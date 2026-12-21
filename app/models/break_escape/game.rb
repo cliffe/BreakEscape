@@ -7754,6 +7754,7 @@ module BreakEscape
           'phoneId' => msg['phoneId'].is_a?(String) ? msg['phoneId'][0, 100] : nil,
           'targetKnot' => msg['targetKnot'].is_a?(String) ? msg['targetKnot'][0, 200] : nil,
           'skipIfGlobal' => msg['skipIfGlobal'].is_a?(String) ? msg['skipIfGlobal'][0, 200] : nil,
+          'holdWhileGlobal' => msg['holdWhileGlobal'].is_a?(String) ? msg['holdWhileGlobal'][0, 200] : nil,
           # sendTimedMessage.waitUntilIdle / maxWaitMs: kept so a reload does not turn a held text into an on-time one
           'deliverWhileTalking' => (true if msg['deliverWhileTalking'] == true),
           'waitUntilIdle' => (true if msg['waitUntilIdle'] == true),

@@ -573,6 +573,26 @@ module BreakEscape
       assert_equal ['npc:hax:0', 'npc:hax:1'], saved['delivered']
     end
 
+    test 'pending timed texts keep holdWhileGlobal only as a string, capped at 200 characters' do
+      game = create_game
+      base = { 'npcId' => 'hax', 'text' => 'Hi', 'remainingMs' => 1000 }
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [
+            base.merge('id' => 'map:a', 'holdWhileGlobal' => 'hax_jammed'),
+            base.merge('id' => 'map:b', 'holdWhileGlobal' => true),
+            base.merge('id' => 'map:c', 'holdWhileGlobal' => 'x' * 300),
+            base.merge('id' => 'map:d')
+          ], 'delivered' => [] } },
+          as: :json
+      assert_response :success
+
+      by_id = scenario_json(game)['savedTimedMessages']['pending'].index_by { |m| m['id'] }
+      assert_equal 'hax_jammed', by_id['map:a']['holdWhileGlobal']
+      assert_not by_id['map:b'].key?('holdWhileGlobal'), 'a non-string value is dropped'
+      assert_equal 200, by_id['map:c']['holdWhileGlobal'].length
+      assert_not by_id['map:d'].key?('holdWhileGlobal')
+    end
+
     test 'pending timed texts keep waitUntilIdle, maxWaitMs and deliverWhileTalking only when well formed' do
       game = create_game
       base = { 'npcId' => 'hax', 'text' => 'Hi', 'remainingMs' => 1000 }
