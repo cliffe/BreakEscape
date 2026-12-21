@@ -155,7 +155,7 @@ VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when th
     The core. His box first. The access code's beside his terminal.
 // R2-m2: while the console still has a share to stop, it comes before the stair.
 - gallery_open and hax_console_pending():
-    The console in the hall is your call. It kills their head start. The stair's the way on.
+    The share controls on the release console are your call. They kill their head start. The stair's the way on.
 - gallery_open:
     Up the stair. The lock's at the end.
     {not hax_stair_told:
@@ -817,7 +817,7 @@ Stair's open. Workshop floor's below you.
 {head_start_killed == "" and head_start_out == "":
     Fifteen minutes to four. Sooner, if that lock opens first.
     {share_zero_day == "live" or share_zero_day == "traced" or share_resale == "live":
-        That console's the sure way to stop it.
+        The share controls on the release console are the sure way to stop it.
     }
 }
 {m03_victoria_fate == "recruited":

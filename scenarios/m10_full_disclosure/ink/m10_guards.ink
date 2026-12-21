@@ -224,7 +224,8 @@ Guard: One more step and we put you on the floor.
     ~ hall_a_warnings = hall_a_warnings + 1
     ~ hall_a_quiet = true
     // F7 m2: say the rule: backing off buys one warning, and the next sighting is the fight.
-    Guard: Stay back there. Come at me again and I won't ask.
+    // R6 m3: the trigger is his line of sight (patrolling cone, any spot in the hall), not the consoles, so the line names sight.
+    Guard: Stay out of my sight. Next time I see you in here, it's the floor.
     #exit_conversation
     -> hall_a
 + [(Go through him anyway.) (Fight him.)]
