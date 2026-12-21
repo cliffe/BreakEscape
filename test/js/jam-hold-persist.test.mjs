@@ -359,11 +359,14 @@ test('P18. engine flags (`_` keys) are never saved or restored with a hold', () 
   assert.deepEqual(other.mgr._globalHeld[0].eventData, { roomId: 'r' });
 });
 
-test('P19. a restored row whose NPC the scenario no longer has is dropped; one for a scenario NPC waits for it', () => {
-  const { mgr } = world({ register: false });
-  window.gameScenario = { rooms: { lobby: { npcs: [{ id: 'hax', npcType: 'phone' }] } } };
-  mgr.restoreTimedMessages({ held: [savedRow(0, { npcId: 'gone' }), savedRow(0)] });
-  assert.deepEqual(mgr.exportTimedMessages().held.map((h) => h.npcId), ['hax']);
+test('P19. served shape: rooms list no NPCs at restore, yet the restored row is kept, saved, and attaches when the NPC registers', () => {
+  const { mgr, registerHax } = world({ register: false });
+  window.gameScenario = { rooms: { office: {} } };   // the live page: room npcs are not on gameScenario at restore
+  mgr.restoreTimedMessages({ held: [savedRow(0)] });
+  mgr.clearDormancyHolds();                          // create(): initializeRooms -> roomDormancy.reset
+  assert.deepEqual(mgr.exportTimedMessages().held.map((h) => h.npcId), ['hax'], 'kept and saved before the NPC registers');
+  registerHax();
+  assert.equal(mgr._globalHeld.length, 1, 'attaches when the NPC registers');
   window.gameScenario = {};
 });
 

@@ -4736,17 +4736,11 @@ export default class NPCManager {
     // The room reset create() runs after this restore keeps these rows (clearDormancyHolds)
     const restoreGen = ++this._heldRestoreGen;
     this._heldRestoreUnreset = true;
-    const rooms = typeof window !== 'undefined' ? window.gameScenario?.rooms : null;
-    const topNpcs = typeof window !== 'undefined' && Array.isArray(window.gameScenario?.npcs) ? window.gameScenario.npcs : [];
     for (const h of Array.isArray(saved.held) ? saved.held : []) {
       if (!h || typeof h.npcId !== 'string' || typeof h.eventPattern !== 'string' || typeof h.global !== 'string'
         || !Number.isInteger(h.handlerIndex) || h.handlerIndex < 0) continue;
-      // An NPC the loaded scenario no longer has would never register: drop its row rather than save it for ever
-      if (rooms && typeof rooms === 'object' && !this.npcs.has(h.npcId) && !this._scenarioNpcDef(h.npcId)
-        && !topNpcs.some(n => (n?.id ?? n) === h.npcId)) {
-        console.log(`🔇 saved hold dropped: ${h.eventPattern} for ${h.npcId} (no such NPC in the scenario)`);
-        continue;
-      }
+      // No drop for an NPC that is not registered yet: at restore the served scenario lists no room NPCs
+      // (they register later in create()), so a row waits in _restoredGlobalHeldPending for registerNPC
       const entry = {
         npcId: h.npcId, eventPattern: h.eventPattern, handlerIndex: h.handlerIndex, global: h.global,
         heldAtElapsedMs: Math.max(0, Math.round(Number(h.heldAtElapsedMs) || 0)),
