@@ -118,7 +118,7 @@ test('review R1 M2: an open answered while a /feed_post is in flight leaves the 
         send: () => inFlight,
         hasFeed: () => true,
         emit: (name, data) => { emitted.push(name); if (name.startsWith('npc_posted:')) phones.onPosted(data); },
-        siteVisited: () => false
+        profileShown: () => false
     });
     const live = { npcId: 'jake', index: 0, site: 'friendface', person: 'jake', done: false, post: { id: 'p1', text: 'one' }, fact: null };
     const use = feed.onUse('jake');
@@ -157,7 +157,7 @@ test('with the real feed: a live post blips, a restore (reload, or an open) neve
         send: () => Promise.resolve(null),
         hasFeed: () => true,
         emit: (name, data) => { if (name.startsWith('npc_posted:')) phones.onPosted(data); },
-        siteVisited: () => false
+        profileShown: () => false
     });
     feed.restore({ jake: { site: 'friendface', person: 'jake', posts: [{ index: 0, post: { id: 'p1', text: 'one' } }], done: false } });
     assert.equal(phones.badgeFor(OWN), 0);

@@ -17,7 +17,7 @@ function harness() {
         send: () => Promise.resolve(null), hasFeed: () => true,
         emit: (name, data) => log.push(['emit', name, data, feed.reactionsFor(data.postId)]),
         toast: (message, title) => log.push(['toast', message, title]),
-        siteVisited: () => true, toastsOn: () => true, npcName: () => null, siteName: () => 'Friendface', profileName: () => null
+        profileShown: () => true, toastsOn: () => true, npcName: () => null, siteName: () => 'Friendface', profileName: () => null
     });
     return { feed, log };
 }
