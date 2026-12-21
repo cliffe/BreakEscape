@@ -60,14 +60,26 @@ function utf8Bytes(s) {
  * ActiveSupport::JSON.encode writes it, which is JSON.stringify plus HTML-safe escaping,
  * < > & as \u003c (5 bytes more each) and U+2028 / U+2029 as \u2028 (3 more each).
  * Measuring s raw would let a save the server refuses through, losing it on reload.
+ * A small number JS writes as 1e-7 Ruby writes as 0.0000001: each number outside a
+ * string with an e-N exponent is counted N bytes heavier, never less than Ruby's width.
  */
 export function storedJsonBytes(value) {
     const json = JSON.stringify(value);
     let extra = 0;
+    let inString = false;
     for (let i = 0; i < json.length; i++) {
         const ch = json.charCodeAt(i);
-        if (ch === 0x3c || ch === 0x3e || ch === 0x26) extra += 5;
-        else if (ch === 0x2028 || ch === 0x2029) extra += 3;
+        if (inString) {
+            if (ch === 0x5c) i++;
+            else if (ch === 0x22) inString = false;
+            else if (ch === 0x3c || ch === 0x3e || ch === 0x26) extra += 5;
+            else if (ch === 0x2028 || ch === 0x2029) extra += 3;
+        } else if (ch === 0x22) {
+            inString = true;
+        } else if (ch === 0x65 && json.charCodeAt(i + 1) === 0x2d) {
+            const m = /^\d+/.exec(json.slice(i + 2));
+            if (m) extra += Number(m[0]);
+        }
     }
     return utf8Bytes(json) + extra;
 }
