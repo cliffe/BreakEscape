@@ -18,8 +18,34 @@ let lastUpdate    = 0;
 let displayedText = null; // what is currently shown — avoids redundant DOM writes
 let proximityText = null; // text from nearest world object (updated on interval)
 let proximityName = null; // that object's display name, shown ahead of the text (infoLineParts)
-let hoverText     = null; // text from HUD element hover (takes priority)
+let hover         = null; // { text, target, at, touch }: a HUD element's hover caption; target is the item img it names, if any
+let worldAt       = 0;    // performance.now() of the last world input (canvas press, key, new pending walk)
+let lastPointerType = 'mouse'; // the last pointerType seen; a desktop's first hover is actionable before any move
+const seenPending = {};   // hook name -> the `at` last stamped from it
 const UPDATE_INTERVAL = 100; // ms
+
+// A caption's click acts on its item, so the pointer has to be able to get from the slot to the
+// caption (about 40px of floor between them). The hover caption lingers this long after the
+// slot's mouseleave; a pointer that heads away from it ends the grace at once.
+export const HOVER_GRACE_MS = 500;
+let graceTimer = null;
+let graceClosest = Infinity;
+const GRACE_AWAY_PX = 8;
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+// Touch and pen show a caption that a tap ends (no hover to leave); a hybrid laptop reports
+// hover: hover, so the last pointer type decides as well.
+function touchMode() {
+    return cannotHover() || lastPointerType !== 'mouse';
+}
+
+// The most recent input wins: a hover (a question) shows only when it is newer than the last
+// world input (a command). On a tie (a key or canvas press and a mouseenter in the same
+// millisecond, rare and harmless) the hover wins, hence >=. A tray tap never stamps the world.
+function hoverShown() {
+    return !!(hover && hover.at >= worldAt);
+}
 
 // A screen that can't hover (a phone, a tablet) fires mouseenter on a tap and never the
 // mouseleave, so a hover label would stick under the HUD buttons (UX slice 16 R1 m13).
@@ -41,6 +67,7 @@ let touchTimer = null;
 let touchTapOff = null;
 
 function stopTouchLabel() {
+    if (labelEl) labelEl.classList.remove('hud-info-touch');
     if (touchTimer) { clearTimeout(touchTimer); touchTimer = null; }
     if (touchTapOff) {
         try { document.removeEventListener('pointerdown', touchTapOff, true); } catch (e) { /* no document */ }
@@ -48,13 +75,19 @@ function stopTouchLabel() {
     }
 }
 
-function showTouchLabel(text) {
+function showTouchLabel(text, target) {
     stopTouchLabel();
-    hoverText = text;
-    _applyText(hoverText);
-    const end = () => {
+    cancelGrace();
+    const mine = { text, target: target || null, at: now(), touch: true };
+    hover = mine;
+    if (labelEl) labelEl.classList.add('hud-info-touch');
+    _applyCurrent();
+    const end = (e) => {
+        // a tap that lands on the visible caption ends it, and its compat mouse events must not
+        // reach the canvas once the caption is hidden (they would walk the player)
+        if (e && labelEl && e.target === labelEl && typeof e.preventDefault === 'function') e.preventDefault();
         stopTouchLabel();
-        if (hoverText === text) hoverText = null;
+        if (hover === mine) hover = null;
         _applyCurrent();
     };
     touchTimer = setTimeout(end, TOUCH_LABEL_MS);
@@ -64,18 +97,61 @@ function showTouchLabel(text) {
     }
 }
 
-/** Called by HUD elements on mouseenter to override the proximity label. */
-export function setHudLabel(text) {
-    if (text && cannotHover()) { showTouchLabel(text); return; }
+/**
+ * Called by HUD elements on mouseenter to show a caption for what the pointer is on.
+ * opts.target: the tray item img the caption names; on mouse, a click on the caption acts on it.
+ * opts.refresh: the tray re-set the text of the hovered slot; it keeps the old stamp, so it
+ * is not a new hover, and does nothing on touch.
+ */
+export function setHudLabel(text, opts = {}) {
+    if (!text) {
+        stopTouchLabel();
+        cancelGrace();
+        hover = null;
+        _applyCurrent();
+        return;
+    }
+    if (opts.refresh) {
+        if (touchMode()) return;
+        hover = { text, target: opts.target || null, at: hover ? hover.at : now(), touch: false };
+        _applyCurrent();
+        return;
+    }
+    if (touchMode()) { showTouchLabel(text, opts.target); return; }
     stopTouchLabel();
-    hoverText = text || null;
+    cancelGrace();
+    hover = { text, target: opts.target || null, at: now(), touch: false };
     _applyCurrent();
 }
 
-/** Called by HUD elements on mouseleave to restore the proximity label. */
+/**
+ * Called by HUD elements on mouseleave. A mouse hover caption that names an item stays for
+ * HOVER_GRACE_MS so the pointer can reach it; anything else clears at once.
+ */
 export function clearHudLabel() {
+    if (!touchMode() && hover && hover.target && hoverShown()) {
+        if (!graceTimer) {
+            graceClosest = Infinity;
+            graceTimer = setTimeout(endGrace, HOVER_GRACE_MS);
+        }
+        _applyCurrent();
+        return;
+    }
     stopTouchLabel();
-    hoverText = null;
+    cancelGrace();
+    hover = null;
+    _applyCurrent();
+}
+
+function cancelGrace() {
+    if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+    graceClosest = Infinity;
+}
+
+function endGrace() {
+    graceTimer = null;
+    graceClosest = Infinity;
+    hover = null;
     _applyCurrent();
 }
 
@@ -120,6 +196,107 @@ export function _resetForTests() {
     lastSeen = null;
     interactionSource = null;
     latch = null;
+    stopTouchLabel();
+    cancelGrace();
+    hover = null;
+    worldAt = 0;
+    lastPointerType = 'mouse';
+    for (const k of Object.keys(seenPending)) delete seenPending[k];
+}
+
+function stampWorld(at = now()) {
+    worldAt = Math.max(worldAt, at);
+    if (graceTimer) { cancelGrace(); hover = null; }
+    // a touch caption the world input has hidden must not keep hud-info-touch (pointer-events
+    // auto), or it would swallow the next tap on the world line's box
+    if (hover && hover.touch && hover.at < worldAt) { stopTouchLabel(); hover = null; }
+    _applyCurrent();
+}
+
+function gameCanvas() {
+    // after the scene's create, window.game is the scene, which has no canvas of its own
+    const g = typeof window !== 'undefined' ? window.game : null;
+    return g?.sys?.game?.canvas ?? g?.canvas ?? null;
+}
+
+function distToLabel(x, y) {
+    const r = labelEl.getBoundingClientRect();
+    const dx = Math.max(r.left - x, 0, x - r.right);
+    const dy = Math.max(r.top - y, 0, y - r.bottom);
+    return Math.hypot(dx, dy);
+}
+
+// The pointer type changed (a hybrid laptop): redo the caption on screen for the new mode.
+function onPointerTypeFlip() {
+    if (lastPointerType !== 'mouse') {
+        // a leftover mouse hover caption cannot be reached by a finger: drop it
+        if (hover && !hover.touch) { cancelGrace(); hover = null; }
+        _applyCurrent();
+        return;
+    }
+    if (touchTimer || touchTapOff) {
+        stopTouchLabel();
+        if (hover) hover.touch = false;
+        clearHudLabel();
+        return;
+    }
+    _applyCurrent();
+}
+
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'NumLock', 'ScrollLock', 'OS', 'Fn'];
+function isTextField(t) {
+    if (!t) return false;
+    const tag = typeof t.tagName === 'string' ? t.tagName.toUpperCase() : '';
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable === true;
+}
+
+function onLabelClick(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const h = hover;
+    if (!(h && h.target && hoverShown() && !h.touch && !touchMode())) return;
+    const t = h.target;
+    const items = typeof window !== 'undefined' ? window.inventory?.items : null;
+    const gone = !t.isConnected || (t.scenarioData && Array.isArray(items) && !items.includes(t));
+    cancelGrace();
+    hover = null;
+    _applyCurrent();
+    if (gone) return;
+    t.dispatchEvent(new MouseEvent('click', { bubbles: false }));
+}
+
+let listenersInstalled = false;
+function installListeners() {
+    if (listenersInstalled) return;
+    listenersInstalled = true;
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        const onPointer = (e) => {
+            if (e.pointerType && e.pointerType !== lastPointerType) {
+                lastPointerType = e.pointerType;
+                onPointerTypeFlip();
+            }
+            if (e.type === 'pointerdown') {
+                const c = gameCanvas();
+                if (c && e.target === c) stampWorld();
+            } else if (graceTimer && labelEl) {
+                const d = distToLabel(e.clientX, e.clientY);
+                if (d > graceClosest + GRACE_AWAY_PX) endGrace();
+                else graceClosest = Math.min(graceClosest, d);
+            }
+        };
+        document.addEventListener('pointerdown', onPointer, true);
+        document.addEventListener('pointermove', onPointer, true);
+        document.addEventListener('keydown', (e) => {
+            if (isTextField(e.target) || MODIFIER_KEYS.includes(e.key)) return;
+            stampWorld();
+        }, true);
+    }
+    if (labelEl && typeof labelEl.addEventListener === 'function') {
+        labelEl.addEventListener('click', onLabelClick);
+        labelEl.addEventListener('mouseenter', () => { if (graceTimer) cancelGrace(); });
+        labelEl.addEventListener('mouseleave', () => { if (hover && hover.target && !hover.touch) { cancelGrace(); hover = null; _applyCurrent(); } });
+        labelEl.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+    }
 }
 
 export function createInfoLabel() {
@@ -129,14 +306,16 @@ export function createInfoLabel() {
     labelEl.id = 'hud-info-label';
     labelEl.setAttribute('aria-live', 'polite');
     document.body.appendChild(labelEl);
+    installListeners();
 }
 
 export function updateInfoLabel() {
     if (!labelEl) return;
 
-    const now = performance.now();
-    if (now - lastUpdate < UPDATE_INTERVAL) return;
-    lastUpdate = now;
+    const t0 = performance.now();
+    if (t0 - lastUpdate < UPDATE_INTERVAL) return;
+    lastUpdate = t0;
+    stampPendingWalks();
 
     const player = window.player;
     const rooms  = window.rooms;
@@ -144,7 +323,7 @@ export function updateInfoLabel() {
     if (minigameOpen) {
         if (!minigameWasOpen) {
             // first look at this minigame: was it opened from something E just acted on?
-            minigameSource = interactionSource && now - interactionSource.at <= SOURCE_MAX_AGE ? interactionSource.sprite : null;
+            minigameSource = interactionSource && t0 - interactionSource.at <= SOURCE_MAX_AGE ? interactionSource.sprite : null;
             // a minigame the code reopens by itself (the episode runner's kiosk return) has no E, but it
             // carries the object it was first opened from as params.lockable: latch off that
             const lockable = window.MinigameFramework.currentMinigame?.params?.lockable || null;
@@ -161,7 +340,7 @@ export function updateInfoLabel() {
     if (!player || !rooms || worldCaptionCovered()) {
         proximityText = null;
         proximityName = null;
-        if (!hoverText) _applyText(null);
+        _applyCurrent();
         return;
     }
 
@@ -173,7 +352,7 @@ export function updateInfoLabel() {
         const isObj = !!(t && t.scenarioData && !t._isNPC && !t.doorProperties);
         proximityText = isObj ? targetText({ kind: 'object', target: t }) : null;
         proximityName = isObj && proximityText ? objectName(t) : null;
-        if (!hoverText) _applyCurrent();
+        _applyCurrent();
         return;
     }
 
@@ -205,15 +384,33 @@ export function updateInfoLabel() {
     if (latch && pick && pick.target === latch.target) hidden = true;
     proximityText = pick && !hidden ? targetText(pick) : null;
     proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
-    if (!hoverText) _applyCurrent();
+    _applyCurrent();
 }
 
-/** The pending tap walk-to target, read from the hooks game.js exposes on window. */
-function pendingTapTarget() {
-    for (const hook of ['__pendingTapUse', '__pendingNpcTalk', '__pendingDoorUse']) {
+const PENDING_HOOKS = ['__pendingTapUse', '__pendingHandoverWalk', '__pendingNpcTalk', '__pendingDoorUse', '__pendingGateWalk', '__pendingOverlapWalk'];
+
+/** A pending walk that newly appears, or re-arms, is a world input, dated to when it armed (a Date.now() stamp). */
+function stampPendingWalks() {
+    for (const hook of PENDING_HOOKS) {
         let p = null;
         try { p = typeof window[hook] === 'function' ? window[hook]() : null; } catch (e) { p = null; }
-        if (p) return { active: true, obj: hook === '__pendingTapUse' ? (p.obj || null) : null };
+        if (!p || typeof p.at !== 'number') { seenPending[hook] = null; continue; }
+        if (seenPending[hook] === p.at) continue;
+        seenPending[hook] = p.at;
+        stampWorld(now() - (Date.now() - p.at));
+    }
+}
+
+/**
+ * The pending walk-to target, read from the hooks game.js exposes on window. A tap use and the
+ * overlap hand-over walk name one object. An NPC, a door, a gate and an overlap walk (more than
+ * one thing could be picked) name nothing: blank, never the nearest prop along the route.
+ */
+function pendingTapTarget() {
+    for (const hook of PENDING_HOOKS) {
+        let p = null;
+        try { p = typeof window[hook] === 'function' ? window[hook]() : null; } catch (e) { p = null; }
+        if (p) return { active: true, obj: hook === '__pendingTapUse' || hook === '__pendingHandoverWalk' ? (p.obj || null) : null };
     }
     return { active: false, obj: null };
 }
@@ -267,10 +464,17 @@ export function infoLineParts(name, text) {
     return { name: shown, text: body };
 }
 
-// The hover text wins; otherwise the proximity line, with its object name when it has one.
+// The newer of the hover caption and the world line shows (see hoverShown); the proximity line
+// carries its object name when it has one. Only a mouse hover caption that names an item takes
+// clicks (hud-info-actionable); the touch caption's class is set by showTouchLabel.
 function _applyCurrent() {
-    if (hoverText) _applyText(hoverText, null);
+    const h = hoverShown();
+    const live = h && hover.target && hover.target.isConnected !== false;
+    if (h) _applyText(hover.text, null);
     else _applyText(proximityText, proximityName);
+    if (!labelEl) return;
+    if (live && !hover.touch && !touchMode()) labelEl.classList.add('hud-info-actionable');
+    else labelEl.classList.remove('hud-info-actionable');
 }
 
 function _applyText(text, name = null) {

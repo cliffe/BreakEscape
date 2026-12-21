@@ -25,7 +25,11 @@ export function forwardSlotPointer(slot, img) {
 // The hover label belongs to the whole slot, so moving between the img and the slot margin
 // neither clears nor re-sets it: it is set once on entering the slot, cleared once on leaving.
 export function bindSlotHover(slot, getLabel) {
-    slot.addEventListener('mouseenter', () => setHudLabel(getLabel()));
+    // the caption's click acts on the item, so it carries the slot's img (none for a slot with no img)
+    slot.addEventListener('mouseenter', () => {
+        const img = slot.querySelector('img');
+        setHudLabel(getLabel(), img ? { target: img } : undefined);
+    });
     slot.addEventListener('mouseleave', () => clearHudLabel());
 }
 
@@ -198,7 +202,7 @@ function refreshHoveredLabel(items) {
     const hovered = items.find(item => {
         try { return item?.matches?.(':hover') === true || item?.parentElement?.matches?.(':hover') === true; } catch { return false; }
     });
-    if (hovered?.scenarioData) setHudLabel(inventoryHoverLabel(hovered.scenarioData));
+    if (hovered?.scenarioData) setHudLabel(inventoryHoverLabel(hovered.scenarioData), { target: hovered, refresh: true });
 }
 
 // ---------------------------------------------------------------------------

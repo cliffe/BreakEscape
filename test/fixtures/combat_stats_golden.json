@@ -7078,6 +7078,15 @@
     "ep_host"
    ]
   },
+  "test_post_toast_open": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "jake",
+    "kim",
+    "lena"
+   ]
+  },
   "test_pq_clue_popup": {
    "fightDifficulty": "story",
    "hostile": {},

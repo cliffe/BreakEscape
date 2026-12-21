@@ -316,7 +316,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             fresh: !o.once && !o.started && o.state === 'queued' ? true : undefined,
             // A call that never rang has not applied this yet; a restored one must (R5 M2).
             setGlobalOnStart: o.started ? undefined : o.setGlobalOnStart || undefined,
+            // A call on the line (row 27 after a reload): its id, after any cut attempts it replays, so the
+            // reload's Missed row is tagged and the callback it leaves folds it (call-log proof F4)
+            attempts: connectedAttempts(o),
         };
+    }
+    function connectedAttempts(o) {
+        if (o !== active || o.state !== 'connected' || !connecting || connecting.npcId !== o.npcId) return undefined;
+        return [...(o.attempts || []), connecting.id].slice(-ATTEMPTS_KEPT);
     }
     /** Higher is more live. A connected call (or a forced one waiting to re-ring) outranks the rest. */
     // A forced call that has been connected (o.keep, R3 M1) outranks everything, a connected
@@ -1006,6 +1013,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (o.displaced && o.displaced.kind === 'phone') o.displaced.callOpened = true;
         o.refusals = 0;
         o.firstRefusalAt = 0;
+        // Saved again now the call has its id (record's attempts): a reload mid-call tags its Missed row (proof F4)
+        save(o);
         run();
     }
 
@@ -1038,9 +1047,15 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // This call's id (read before `connecting` is cleared), added to the attempts a replay of its knot
         // would replace: the ones this call was itself a replay of, then this call's own rows
         const callId = connecting ? connecting.id : null;
+        // Only the last ATTEMPTS_KEPT ids are kept: the rows of older cut attempts are not folded
         const attempts = (callId ? [...(o.attempts || []), callId] : [...(o.attempts || [])]).slice(-ATTEMPTS_KEPT);
         connecting = null;
         o.goneSince = 0;
+        // The call's log row carries its id, so a later replay of the knot can fold it away. A replay that
+        // ran to its end (not hung up early, and for an outgoing one not cut off by something else) folds
+        // the rows of the attempts it replayed into its own: one story call reads as one call.
+        const rowTags = { attempt: callId || undefined };
+        if (!hungUpEarly && (own || o.storyDone === true) && o.attempts && o.attempts.length) rowTags.fold = [...o.attempts];
         let reopenWhat = null;
         let dropWhat = null;
         if (o.direction === 'outgoing') {
@@ -1061,7 +1076,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 if (!contactLive(o.npcId) && setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts)) toastCallEndedEarly(o);
             }
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
-            else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
+            else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor, ...rowTags });
         } else if (own) {
             // Row 25: the story position was reset inside the call already. noReopen (ending "Keep going")
             // drops the displaced popup instead, as for an outgoing call.
@@ -1072,6 +1087,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             call('onOutcome', 'ended', o, {
                 displaced: !!reopenWhat,
                 seconds: o.openedAt ? Math.max(0, Math.floor((now() - o.openedAt) / 1000)) : 0,
+                ...rowTags,
             });
             // A story call the player ended before its knot finished: the call is still owed, so the
             // header "Call back" stays. An authored `call` entry on the same knot is that button already.
@@ -1114,7 +1130,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.displaced = null;
             finishOffer(o);
             call('emit', `phone_call_missed:${o.npcId}`, eventData(o));
-            call('onOutcome', 'dropped', o, { missed: true });
+            // The row carries the call id: it was answered, so it is one attempt of this story call and a
+            // finished replay folds it (a ring never answered keeps its plain Missed row)
+            call('onOutcome', 'dropped', o, { missed: true, attempt: callId || undefined });
             leaveMissed(o, { answered: true, attempts });
         }
         render();
@@ -1708,7 +1726,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             callbackWhen: typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined,
             once: rec.once === true,
             disableClose: false,
-        }, { answered: rec.state === 'connected', quiet: true });
+        }, { answered: rec.state === 'connected', quiet: true,
+            // An answered call's ids (record), so the replay folds the reload's Missed row; a missed ring keeps its row
+            attempts: rec.state === 'connected' ? cleanAttempts(rec.attempts) : undefined });
         if (notify) {
             const name = rec.withheld ? null : call('displayName', npcId);
             const text = name ? `Missed call from ${name}.` : 'Missed call.';

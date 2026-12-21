@@ -443,6 +443,23 @@ html .game-display-dialog {
     opacity: 1;
 }
 
+/* A mouse hover caption that names a tray item takes the click and acts on the item
+   (info-label.js). The 2px border takes the accent on hover; no radius, no new chrome. */
+#hud-info-label.hud-info-actionable {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+#hud-info-label.hud-info-actionable:hover {
+    border-color: #ffcc44;
+}
+
+/* A visible touch caption takes the tap and does nothing with it, so the tap never walks.
+   Tied to .visible: a hidden caption (opacity 0) keeps its box and must never take a tap. */
+#hud-info-label.visible.hud-info-touch {
+    pointer-events: auto;
+}
+
 /* The object's name ahead of its text: "Snack machine: Crisps, ..." (info-label.js infoLineParts) */
 #hud-info-label .hud-info-name {
     color: #ffcc44;

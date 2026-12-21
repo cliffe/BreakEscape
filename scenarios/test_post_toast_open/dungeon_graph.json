@@ -1,0 +1,47 @@
+{
+  "scenario": "test_post_toast_open",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_jake_pc",
+      "label": "Jake's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kim_pc",
+      "label": "Kim's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_jake_pc",
+      "soft": false
+    },
+    {
+      "from": "annex",
+      "to": "lock_kim_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "annex",
+      "soft": false
+    }
+  ]
+}

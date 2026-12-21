@@ -139,6 +139,9 @@ class SoundManager {
         this.scene.load.audio('distant_phone', 'sounds/distant_phone.mp3');
         // PixelLab sound effect, 3 s: the alarm klaxon (scenario play_sound action)
         this.scene.load.audio('klaxon', 'sounds/klaxon.mp3');
+        // PixelLab sound effect, 2.5 s, levelled to the room one-shots (about -25 dB mean): a paper
+        // shredder starting, grinding a few sheets and stopping (scenario play_sound action, m09)
+        this.scene.load.audio('shredder_run', 'sounds/shredder_run.mp3');
     }
 
     /**
@@ -183,8 +186,8 @@ class SoundManager {
             'server_room_ventilation',
             // Room tone (slice 20): beds, the typing loop and the one-shots
             'office_ambient', 'kitchen_tone', 'typing_loop', 'copier_run', 'kettle_boil', 'coffee_machine', 'distant_phone',
-            // Alarm klaxon (play_sound action)
-            'klaxon'
+            // Alarm klaxon and paper shredder (play_sound action)
+            'klaxon', 'shredder_run'
         ];
 
         for (const soundName of soundNames) {
