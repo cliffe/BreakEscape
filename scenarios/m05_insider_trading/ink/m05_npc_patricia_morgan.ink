@@ -396,7 +396,7 @@ Patricia Morgan: What do you need?
     -> share_findings_who
 
 // Puzzle R1 (P6): only once Owen has actually refused.
-+ {(server_door_seen or it_notice_read) and owen_refused_password and not server_password_obtained and not patricia_authorised_server} [The server room wants a password Owen won't give me.]
++ {owen_refused_password and not server_password_obtained and not patricia_authorised_server} [The server room wants a password Owen won't give me.]
     ~ patricia_authorised_server = true
     Patricia Morgan: I sign the access log. IT holds the password. I'll message Owen and tell him it's on my authority.
     -> hub

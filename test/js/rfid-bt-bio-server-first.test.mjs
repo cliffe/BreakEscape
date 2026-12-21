@@ -495,12 +495,12 @@ test('N-b: gated rfid network error says "Failed to verify access", no buzz, no 
     assert.ok(!globalThis.__sounds.includes('reject'));
     assert.deepEqual(failedEvents(), []);
 });
-test('N-b: gated rfid scope refusal plays the buzz and shows the scope line', async () => {
+test('N-b: gated rfid scope refusal shows the scope line with no buzz and no event', async () => {
     reset([keycard]);
     handleUnlock(gatedRfid(), 'object');
     release(pcOff403());
     await tick();
     assert.ok(/PC is off/.test(failureAlerts().map(a => a[0]).join(' ')), JSON.stringify(alerts));
-    assert.ok(globalThis.__sounds.includes('reject'), JSON.stringify(globalThis.__sounds));
+    assert.ok(!globalThis.__sounds.includes('reject'), JSON.stringify(globalThis.__sounds));
     assert.deepEqual(failedEvents(), []);
 });

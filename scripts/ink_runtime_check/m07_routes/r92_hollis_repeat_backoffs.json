@@ -1,0 +1,85 @@
+{
+ "steps": [
+  {
+   "note": "R92 (MI1, PX m07 n7): each back-off moves Hollis's exit line on ('Yeah. Thought so.', 'Go on, then.', 'Keep walking.'), a repeat back-off skips the beam narration, and from the third sighting his challenge is the short 'Say it or go.'"
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me"
+   ]
+  },
+  {
+   "set": {
+    "team_assigned": true,
+    "team_assignment": "fracture"
+   }
+  },
+  {
+   "event": "player_spotted:ray_hollis"
+  },
+  {
+   "talk": "hollis",
+   "knot": "start",
+   "picks": [
+    "Back off"
+   ]
+  },
+  {
+   "said": [
+    "You step back out of his flashlight.",
+    "Yeah. Thought so."
+   ],
+   "notSaid": [
+    "Go on, then."
+   ]
+  },
+  {
+   "expect": {
+    "hollis_backed_off": true
+   }
+  },
+  {
+   "talk": "hollis",
+   "knot": "start",
+   "picks": [
+    "Back off"
+   ]
+  },
+  {
+   "said": [
+    "There you are. I knew something was in here.",
+    "Go on, then."
+   ],
+   "notSaid": [
+    "Keep walking."
+   ]
+  },
+  {
+   "talk": "hollis",
+   "knot": "start",
+   "picks": [
+    "Back off"
+   ]
+  },
+  {
+   "said": [
+    "Still here. Say it or go.",
+    "Keep walking."
+   ]
+  },
+  {
+   "talk": "hollis",
+   "knot": "start",
+   "picks": [
+    "Back off"
+   ]
+  },
+  {
+   "said": [
+    "Say it or go.",
+    "Keep walking."
+   ]
+  }
+ ]
+}

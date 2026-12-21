@@ -413,6 +413,13 @@ export class RFIDMinigame extends MinigameScene {
                         'The card could not be checked. Try again.', 'notice');
                     return;
                 }
+                // Not the card: the lock is switched off, expired, unreachable or its room not reached.
+                // Say the server's line as a notice, with no buzz, no failure animation and no event
+                if (outcome === 'scope' || outcome === 'not_reachable') {
+                    const line = outcome === 'scope' && answer.line ? answer.line : 'Nothing happens. Try again.';
+                    this._showDenial(line, back, null, undefined, 'notice');
+                    return;
+                }
                 if (window.playUISound) window.playUISound('reject');
                 if (emulated) this.animations.showEmulationFailure();
                 else this.animations.showTapFailure();

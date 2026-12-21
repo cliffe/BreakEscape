@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: card refusals that are not the card",
+  "description": "An access-list card lock on a PC folder says the server's reason when the PC is switched off, and a wrong card still says access denied. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 8,
+  "test_type": "rfid_access_scope",
+  "test_objective": "Prove an access-list RFID refusal for a switched-off PC shows the server's line with no reject buzz and no door_unlock_failed, while a refused card still buzzes and says access denied"
+}

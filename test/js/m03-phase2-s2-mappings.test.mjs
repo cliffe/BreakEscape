@@ -933,4 +933,16 @@ test('MS2 S1: the reload twin starts the Terry timer on wing entry (20 s, not be
     assert.equal(ev(m.condition, {}, { terry_to_sterling: true, guard_knocked_out: true }), false);
     assert.equal(ev(m.condition, {}, {}), false, 'never sent');
     assert.equal(ev(m.condition, {}, { terry_to_sterling: true }), true);
+    // PX postland462: he never left, so the walk-in "where's our friend" bark is skipped on this path.
+    assert.equal(m.setGlobal.terry_stayed_put, true);
+    assert.equal(r.globals.terry_stayed_put, true);
+    const walkIn = t.eventMappings.find(x => x.eventPattern === 'global_variable_changed:sterling_alerted' && x.bark === "Right. Where's our friend with the files got to?");
+    const g = { terry_to_sterling: true, guard_told_safetynet: false, guard_knocked_out: false, victoria_fate: '' };
+    assert.equal(ev(walkIn.condition, evt(true), g), true, 'normal walk: the bark plays');
+    assert.equal(ev(walkIn.condition, evt(true), { ...g, terry_stayed_put: true }), false, 'reload path: no bark');
+    // MI1 (PX R5 m29): the told-SAFETYNET twin skips the walk-in the same way.
+    const toldIn = t.eventMappings.find(x => x.eventPattern === 'global_variable_changed:sterling_alerted' && x.bark === "Had to tell her. It's my job.");
+    const gt = { ...g, guard_told_safetynet: true };
+    assert.equal(ev(toldIn.condition, evt(true), gt), true, 'told walk: the bark plays');
+    assert.equal(ev(toldIn.condition, evt(true), { ...gt, terry_stayed_put: true }), false, 'told reload path: no walk-in');
 });

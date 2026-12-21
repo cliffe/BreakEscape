@@ -279,7 +279,7 @@ Delphine Oduya: I read it far more than I post. Ravi keeps the accounts, and I k
 === oduya_show_price ===
 Delphine Oduya: That's rather a lot to ask of someone I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> oduya_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> oduya_show_push
 
 === oduya_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -367,7 +367,7 @@ Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the
 === oduya_gossip_price ===
 Delphine Oduya: I don't trade in gossip with people I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> oduya_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> oduya_gossip_push
 
 === oduya_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -457,7 +457,7 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
 === oduya_quest_refused ===
 {
 - pq_ded_l_oduya_refused == "steps":
-    Delphine Oduya: You've not traced it yet. Read the mail relay, then find the name. Come back when you have it.
+    Delphine Oduya: You've not traced it yet. Read the mail relay panel, in the relay cabinet in the foyer, then find the name. Come back when you have it.
 - pq_ded_l_oduya_refused == "item not held":
     Delphine Oduya: Where's the trace? Come back when you've got it.
 - else:
@@ -503,7 +503,8 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 === oduya_ask_about ===
 { not oduya_ask_priced:
     ~ oduya_ask_priced = true
-    Delphine Oduya: I'll tell you what I've noticed. Ask me too often and I'll stop, no more gossip, and the others will hear you've been asking about them.
+    Delphine Oduya: I'll tell you what I've noticed. Gossip's bad for trade, mind.
+    Delphine Oduya: I may stop at the first name, and I'll be choosier with every one after. If I stop, whoever you asked about will hear of it.
 }
 Delphine Oduya: Whom do you mean?
 + [Never mind.] -> hub.topics
@@ -541,7 +542,7 @@ Delphine Oduya: Ravi told me Harriet is enrolled on the vestry reader. It keeps 
 ~ oduya_ask_shut = true
 ~ ded_l_quayle_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Delphine has decided she's said enough. Harriet will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === oduya_ask_menon ===
@@ -585,7 +586,7 @@ Delphine Oduya: Ravi has a printed committee message in his flight case. I saw i
 ~ oduya_ask_shut = true
 ~ ded_l_menon_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Delphine has decided she's said enough. Ravi will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === oduya_ask_wrona ===
@@ -617,7 +618,7 @@ Delphine Oduya: Tomasz keeps going out to the bench on the terrace. Every time I
 ~ oduya_ask_shut = true
 ~ ded_l_wrona_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Delphine has decided she's said enough. Tomasz will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === oduya_ask_hargreaves ===
@@ -649,7 +650,7 @@ Delphine Oduya: Mei Lin has been taking pictures on her phone all evening, of an
 ~ oduya_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Delphine has decided she's said enough. Mei Lin will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === oduya_ask_after ===

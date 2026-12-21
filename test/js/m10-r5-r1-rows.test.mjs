@@ -19,7 +19,7 @@ test('two pad-bark rows: third attempt, then the delayed one appended after it',
     assert.equal(padRows.length, 2);
     assert.equal(padRows[0].delayMs, undefined);
     assert.match(padRows[0].condition, /pad_tries === 2/);
-    assert.equal(padRows[1].delayMs, 6000);
+    assert.equal(padRows[1].delayMs, 12000, 'PX R6 t7: 6 s landed on top of the first bark');
 });
 
 test('delayed pad bark fires and shows over an open minigame', () => {

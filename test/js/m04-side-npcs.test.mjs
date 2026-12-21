@@ -137,8 +137,17 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     const r2 = after.slice(20, 22);
     assert.equal(r2.length, 2);
     // R4 (21 Dec) appended 20 more after the plant-reader setter.
-    assert.equal(after.slice(22).length, 20);
-    assert.ok(after.slice(22).every(m => /^m04 R4 /.test(m._comment || '')));
+    assert.ok(after.slice(22, 42).every(m => /^m04 R4 /.test(m._comment || '')));
+    // R5 n3 (21 Dec) appended the two Relay-down/calmed dee_freed twins.
+    const r5 = after.slice(42, 44);
+    assert.equal(r5.length, 2);
+    assert.ok(r5.every(m => /^m04 R5 n3: /.test(m._comment || '') && m.eventPattern === 'global_variable_changed:dee_freed'));
+    // R6 (21 Dec) appended the two relay_hunting twins: alarm after the mechanism, and both true at load.
+    const r6 = after.slice(44);
+    assert.equal(r6.length, 2);
+    assert.deepEqual(r6.map(m => m.eventPattern), ['global_variable_changed:cell_alert_1', 'room_entered']);
+    assert.ok(r6.every(m => /^m04 R6 hunt twin: /.test(m._comment || '') && m.setGlobal.relay_hunting === true && m.onceOnly === true));
+    assert.ok(r6.every(m => /relay_hunting !== true/.test(m.condition) && /operative_relay_defeated !== true/.test(m.condition) && /relay_calmed !== true/.test(m.condition)));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
     assert.equal(r2[1].setGlobal.plant_reader_tried, true);
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);

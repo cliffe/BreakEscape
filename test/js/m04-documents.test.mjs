@@ -45,7 +45,7 @@ const tasks = () => (SC.objectives || []).flatMap(a => a.tasks || []);
 const ROWS = {
     'S3-01': ['The shed of a full bank', 'Press the ESD. Grid control releases the load above 50 MW.', 2], // S3-02 uses the same sentence
     'S3-02': ['Press the hardwired ESD pushbutton', '1. Press the ESD. Grid control releases the load above 50 MW.'],
-    'S3-03': ['\u0000never', 'Not with him on his feet. Grid control is holding until the site is secure'],
+    'S3-03': ['Grid control is holding until the site is secure', 'NOT ARMED. GRID PERMISSIVE NOT RECEIVED. Not with him on his feet.'],
     'S3-04': ['"The man holding', "Once you have the crew's kit from the workshop, the man holding the trigger"],
     'S3-05': ['charge ceiling RAISED', 'user optigrid_svc'],
     'S3-06': ['built by SAFETYNET from the reader logs', 'cloned from her card as she went down by your RFID cloner.'],
@@ -103,13 +103,13 @@ test('no player-facing "auditor" in the scenario or mission.json', () => {
     assert.ok(!/auditor/i.test(MISSION));
 });
 
-test('S3-03 the third ESD refusal is gated on voltage_neutralised and keeps the trigger-holder sentence', () => {
+test('S3-03 the third ESD refusal is gated on voltage_neutralised and stops at "on his feet" (R5 n2)', () => {
     const esd = items.find(i => i.type === 'esd_pushbutton' || i.id === 'esd_pushbutton') || {};
     const v = (esd.minigameData || esd).unauthorizedTextVariants || [];
     const third = v[2];
     assert.ok(third, 'third variant exists');
     assert.match(third.condition, /voltage_neutralised/);
-    assert.match(third.text, /Not with him on his feet\. Grid control is holding until the site is secure, and the trigger holder is still within reach of the laptop\./);
+    assert.strictEqual(third.text, 'NOT ARMED. GRID PERMISSIVE NOT RECEIVED. Not with him on his feet.');
     assert.strictEqual(v[1].text.includes('has the hazard, not the cause'), true, 'S3-27 second refusal unchanged');
     assert.ok(v[0].text.includes("won't drop supply on a screen that says everything is fine"), 'S3-27 first refusal unchanged');
 });

@@ -1,0 +1,8 @@
+{
+"globals": { "dock_heard": true, "bin_chosen": true, "tran_asked_reels": false },
+"steps": [
+{ "note": "PX m09 Tran reels echo: the player never asked Tran what he is wiping, so HaX still says what the reels are." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Tran.", "That's all for now"] },
+{ "said": ["Those reels are old recruiting interviews. People this archive placed, in their own voices, saying yes."] }
+]
+}

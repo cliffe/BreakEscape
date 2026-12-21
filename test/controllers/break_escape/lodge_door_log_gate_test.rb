@@ -2,7 +2,7 @@ require 'test_helper'
 
 module BreakEscape
   # PQ S8c: the lodge door log is an rfid reader that needs Siobhan's staff card. The server refuses an unlock
-  # without the card, and Siobhan's quest hand-in is the other way in (it writes unlock_object server-side).
+  # without the card (CUT3: Siobhan's quest hand-in, the old other way in, is gone).
   class LodgeDoorLogGateTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
@@ -55,15 +55,11 @@ module BreakEscape
       assert_includes unlocked_objects(game), 'lodge_door_log'
     end
 
-    test "Siobhan's hand-in writes lodge_door_log into unlockedObjects" do
-      game = build_game('encounteredNPCs' => %w[ded_l_secretary],
-                        'logsRead' => %w[forum_signins], 'signedInPcs' => %w[lodge_forum_pc],
-                        'globalVariables' => { 'lodge_forum_log_done' => true })
-      refute_includes unlocked_objects(game), 'lodge_door_log'
-      post deduction_quest_game_url(game), params: { suspect: 'ded_l_secretary' }, as: :json
-      assert_response :success, response.body
-      assert_includes unlocked_objects(game), 'lodge_door_log'
-      assert Game.find(game.id).player_state['globalVariables']['pq_ded_l_secretary_tool']
+    test 'Siobhan has no personal quest: nothing but the card opens the door log' do
+      data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+      quests = data.dig('social', 'deduction', 'quests')
+      assert_nil quests['ded_l_secretary']
+      refute(quests.values.any? { |q| Array(q['reward']).any? { |a| a['objectId'] == 'lodge_door_log' } })
     end
   end
 end
