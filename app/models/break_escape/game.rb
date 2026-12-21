@@ -2677,7 +2677,7 @@ module BreakEscape
     end
     public :npc_ko_claimable?
 
-    # Ids of the scenario's room NPCs that are not koImmune and not phone NPCs. Reads scenario_data when it is
+    # Ids of the scenario's room NPCs that are not koImmune, not nonCombatant (never a punch target) and not phone NPCs. Reads scenario_data when it is
     # loaded; sync_state's narrow load leaves it out, so there the room NPC stubs are read (narrow_room_npc_stubs),
     # as scenario_npc_ids does. Bounded by the scenario.
     def ko_claimable_room_npc_ids
@@ -2690,7 +2690,7 @@ module BreakEscape
           next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
 
           room['npcs'].each do |npc|
-            next unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true && npc['npcType'] != 'phone'
+            next unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
             next if AccessIdentities.account_only?(npc) # S5c: no person to knock out
 
             ids << npc['id']
@@ -2700,18 +2700,18 @@ module BreakEscape
       end
 
       narrow_room_npc_stubs.each_with_object(Set.new) do |npc, ids|
-        next unless npc['id'].is_a?(String) && npc['koImmune'] != true && npc['npcType'] != 'phone'
+        next unless npc['id'].is_a?(String) && npc['koImmune'] != true && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
         next if AccessIdentities.account_only?(npc) # S5c: no person to knock out
 
         ids << npc['id']
       end
     end
 
-    # The scenario's room NPCs as { 'id', 'koImmune', 'npcType' } stubs, read without loading
+    # The scenario's room NPCs as { 'id', 'koImmune', 'nonCombatant', 'accountOnly', 'npcType' } stubs, read without loading
     # scenario_data (sync_state's narrow load). jsonb_each / jsonb_array_elements /
     # jsonb_build_object only, so it runs on PostgreSQL 9.5 (jsonpath needs 12). Bounded by the scenario.
     NARROW_ROOM_NPC_STUBS_SQL = <<~SQL.squish
-      SELECT jsonb_build_object('id', n.npc -> 'id', 'koImmune', n.npc -> 'koImmune', 'accountOnly', n.npc -> 'accountOnly', 'npcType', n.npc -> 'npcType')
+      SELECT jsonb_build_object('id', n.npc -> 'id', 'koImmune', n.npc -> 'koImmune', 'nonCombatant', n.npc -> 'nonCombatant', 'accountOnly', n.npc -> 'accountOnly', 'npcType', n.npc -> 'npcType')
       FROM break_escape_games g
       CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(g.scenario_data -> 'rooms') = 'object'
                                          THEN g.scenario_data -> 'rooms' ELSE '{}'::jsonb END) AS r(room_id, room)
@@ -2777,7 +2777,7 @@ module BreakEscape
     # walk of the room states; the claim check and the delivered walk run only for a KO'd NPC,
     # and the caller may pass the delivered set so one room load walks the state once.
     def npc_ko_drop_pending_ids(npc, delivered = nil)
-      return [] unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true
+      return [] unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true && npc['nonCombatant'] != true
       return [] unless npc['itemsHeld'].is_a?(Array) && !npc['itemsHeld'].empty?
       return [] unless npc_ko_record_present?(npc['id']) && npc_ko_claimable?(npc['id'])
 
@@ -9570,7 +9570,7 @@ module BreakEscape
     # koImmune NPC or a headless record never is, so a koDrop flag on one of their entries counts for
     # nothing here: the client copy loses the flag and the entry is withheld as any gated entry is.
     def npc_can_be_knocked_out?(holder)
-      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true
+      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true && holder['nonCombatant'] != true
     end
 
     def ignore_ko_drop_unless_ko_able!(item, ko_able:)
