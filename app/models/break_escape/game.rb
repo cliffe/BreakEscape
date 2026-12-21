@@ -7717,7 +7717,8 @@ module BreakEscape
     # ("pending", with the time left) and the ids of NPC-level timed texts already
     # delivered. Without it a reload between a mapping's event and its delayed
     # text lost the text, since the onceOnly handler was already saved as fired.
-    # The client sends its whole current set, so this replaces rather than merges.
+    # The client sends its whole current set of pending and delivered, so those are replaced rather
+    # than merged; `held` is replaced only when the body carries it.
     # Does not save!; the caller does.
     def replace_timed_messages!(incoming)
       return unless incoming.is_a?(Hash)
@@ -7747,7 +7748,11 @@ module BreakEscape
                     .select { |id| id.is_a?(String) && id.length <= 300 }
                     .uniq.first(MAX_TIMED_MESSAGES)
 
-      held = sanitise_held_mappings(incoming['held'])
+      # The client sends `held` only when it changed (state-sync.js timedHeldKeyOf): a body without it
+      # keeps the stored rows, and an empty list clears them.
+      stored = player_state['timedMessages']
+      kept = stored.is_a?(Hash) && stored['held'].is_a?(Array) ? stored['held'] : []
+      held = incoming.key?('held') ? sanitise_held_mappings(incoming['held']) : kept
       player_state['timedMessages'] = { 'pending' => pending, 'delivered' => delivered }
       player_state['timedMessages']['held'] = held if held.any?
     end

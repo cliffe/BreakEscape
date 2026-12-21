@@ -631,6 +631,14 @@ module BreakEscape
       assert_response :success
       assert_equal [row], scenario_json(game)['savedTimedMessages']['held']
 
+      # The client sends `held` only when it changed: a timed-texts body without it keeps the stored rows
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => ['npc:x:1'] } }, as: :json
+      assert_response :success
+      saved = scenario_json(game)['savedTimedMessages']
+      assert_equal [row], saved['held'], 'held kept when the body leaves it out'
+      assert_equal ['npc:x:1'], saved['delivered']
+
       put sync_state_game_url(game),
           params: { timedMessages: { 'pending' => [], 'delivered' => [], 'held' => [] } }, as: :json
       assert_response :success

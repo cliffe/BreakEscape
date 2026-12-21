@@ -281,7 +281,9 @@ test('P14. the first sync after a reload does not erase the saved holds on the s
   mgr.clearDormancyHolds();
   for (const step of ['after the reset', 'after the NPC registers']) {
     const change = sync.buildChanges();
-    if (change?.body?.timedMessages) assert.equal(change.body.timedMessages.held?.length, 2, `${step}: anything sent still holds both`);
+    // The held set is unchanged: `held` is not sent (the server keeps its copy); a send with it must carry both rows
+    if (change?.body?.timedMessages && 'held' in change.body.timedMessages) assert.equal(change.body.timedMessages.held.length, 2, step);
+    assert.equal(change?.ack?.timedHeldKey, undefined, `${step}: no held change`);
     if (change) sync.confirm(change);
     registerHax();
   }
@@ -323,7 +325,7 @@ test('P16. a released hold syncs its removal', () => {
   run(10000);
   const gone = sync.buildChanges();
   assert.ok(gone?.body?.timedMessages, 'the release is a change');
-  assert.equal(gone.body.timedMessages.held, undefined, 'the server copy loses the row');
+  assert.deepEqual(gone.body.timedMessages.held, [], 'an empty list clears the server copy');
   delete window.npcManager;
 });
 
@@ -363,4 +365,24 @@ test('P19. a restored row whose NPC the scenario no longer has is dropped; one f
   mgr.restoreTimedMessages({ held: [savedRow(0, { npcId: 'gone' }), savedRow(0)] });
   assert.deepEqual(mgr.exportTimedMessages().held.map((h) => h.npcId), ['hax']);
   window.gameScenario = {};
+});
+
+test('P20. `held` is sent once when a hold starts and once when it clears, never riding along with other saves', () => {
+  const { mgr, g, run } = world();
+  const sync = syncFor(mgr);
+  const bodies = [];
+  const save = () => { const c = sync.buildChanges(); if (c) { bodies.push(c.body); sync.confirm(c); } };
+  save();
+  fire(mgr, 0);
+  save();                                            // the hold starts
+  for (let n = 0; n < 4; n++) { g[`other_${n}`] = n; run(5000); save(); }   // other changes go; the held set does not
+  g.hax_jammed = false;
+  save();                                            // the clear itself, before the release lead runs out
+  run(10000);
+  save();                                            // released
+  for (let n = 0; n < 3; n++) { g[`after_${n}`] = n; run(5000); save(); }
+  const withHeld = bodies.filter((b) => b.timedMessages && 'held' in b.timedMessages).map((b) => b.timedMessages.held.length);
+  assert.deepEqual(withHeld, [1, 0], 'one send with the row, one with an empty list that clears it');
+  assert.ok(bodies.filter((b) => b.timedMessages && !('held' in b.timedMessages)).length >= 4, 'other saves still carry the timed texts');
+  delete window.npcManager;
 });
