@@ -181,32 +181,51 @@ export function feedFactRead(globals, factId) {
 }
 
 /**
- * Dwell timing for the shown read. `visible(fact, on)` says whether the post is at least half in view;
- * `tick(active)` (every few hundred ms) fires `onRead(fact)` once for each fact that has been in view for
- * `dwellMs` with no break. `active` false (the tab is hidden, or another minigame is on top) is a break, like
- * scrolling away, so the clock restarts. `isRead(fact)` true drops the fact without a write. A non-string
- * fact is never tracked. `reset()` is a break for every fact (the page re-rendered).
+ * Is this observer entry a post "in view"? At least half of the post is inside the scroll area, or the
+ * visible part covers at least half of the scroll area (a post taller than twice the area can never
+ * reach half of its own height).
+ */
+export function feedPostInView(entry, ratio = FEED_READ_RATIO) {
+    if (!entry || !entry.isIntersecting) return false;
+    if (entry.intersectionRatio >= ratio) return true;
+    const seen = entry.intersectionRect?.height;
+    const area = entry.rootBounds?.height;
+    return typeof seen === 'number' && typeof area === 'number' && area > 0 && seen >= ratio * area;
+}
+
+/**
+ * Dwell timing for the shown read. `visible(fact, on)` says whether the post is in view (the scene passes
+ * `feedPostInView`); the tracker keeps that set. `tick(active)` (every few hundred ms) fires `onRead(fact)`
+ * once for each fact that has been in view for `dwellMs` with no break. `active` false (the tab is hidden,
+ * or another minigame is on top) is a break, like scrolling away: it clears the timers only, and the next
+ * active tick restarts timing for the posts still in view (no new observer event is needed, the post has not
+ * moved). `isRead(fact)` true drops the fact without a write. A non-string fact is never tracked. `reset()`
+ * forgets everything (the page re-rendered, so the observer reports the posts afresh).
  */
 export function createFeedReadTracker({ dwellMs = FEED_READ_DWELL_MS, now = () => Date.now(), onRead = () => {}, isRead = () => false } = {}) {
-    const since = new Map(); // fact -> when it came into view
+    const inView = new Set();
+    const since = new Map(); // fact -> when its clock started
     const done = new Set();
     return {
         visible(fact, on) {
             if (!isStr(fact) || !fact || done.has(fact)) return;
-            if (!on) { since.delete(fact); return; }
+            if (!on) { inView.delete(fact); since.delete(fact); return; }
+            inView.add(fact);
             if (!since.has(fact)) since.set(fact, now());
         },
         tick(active = true) {
             if (!active) { since.clear(); return; }
             const t = now();
+            for (const fact of inView) if (!since.has(fact)) since.set(fact, t);
             for (const [fact, from] of [...since]) {
-                if (isRead(fact)) { done.add(fact); since.delete(fact); continue; }
+                if (isRead(fact)) { done.add(fact); since.delete(fact); inView.delete(fact); continue; }
                 if (t - from < dwellMs) continue;
                 done.add(fact);
                 since.delete(fact);
+                inView.delete(fact);
                 onRead(fact);
             }
         },
-        reset() { since.clear(); }
+        reset() { inView.clear(); since.clear(); }
     };
 }

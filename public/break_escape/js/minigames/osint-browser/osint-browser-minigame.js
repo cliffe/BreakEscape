@@ -36,7 +36,7 @@ import { createConceptCard } from './concept-card.js';
 import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
     visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
-    FEED_READ_PREFIX, FEED_READ_RATIO, createFeedReadTracker, feedFactOf, feedFactRead
+    FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedPostInView
 } from './osint-model.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -680,9 +680,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (!posts.length) return;
         this._feedObserver = new IntersectionObserver((entries) => {
             for (const e of entries) {
-                tracker.visible(e.target.getAttribute('data-feed-fact'), e.isIntersecting && e.intersectionRatio >= FEED_READ_RATIO);
+                tracker.visible(e.target.getAttribute('data-feed-fact'), feedPostInView(e));
             }
-        }, { root: this.main, threshold: [0, FEED_READ_RATIO, 1] });
+        }, { root: this.main, threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); // fine steps: a tall post's visible height crosses half the area between the ratio marks
         for (const el of posts) this._feedObserver.observe(el);
         if (!this._feedTimer) this._feedTimer = setInterval(() => this._feedTracker().tick(this._feedReadActive()), 250);
     }

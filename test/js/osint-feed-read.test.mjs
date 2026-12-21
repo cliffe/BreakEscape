@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const model = await import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/osint-browser/osint-model.js')).href);
-const { createFeedReadTracker, feedFactOf, feedFactRead, FEED_READ_DWELL_MS } = model;
+const { createFeedReadTracker, feedPostInView, feedFactOf, feedFactRead, FEED_READ_DWELL_MS } = model;
 
 function rig(extra = {}) {
     const clock = { t: 0 };
@@ -143,4 +143,15 @@ test('only feed blocks with a fact are tracked, and the se_intel_ prefix is drop
     clock.t = 5000;
     tracker.tick();
     assert.deepEqual(reads, []);
+});
+
+test('in view: half of the post, or half of the scroll area (a post taller than twice the area)', () => {
+    const e = (isIntersecting, intersectionRatio, seen, area) => ({ isIntersecting, intersectionRatio, intersectionRect: { height: seen }, rootBounds: { height: area } });
+    assert.equal(feedPostInView(e(true, 0.5, 50, 400)), true, 'half of a short post');
+    assert.equal(feedPostInView(e(true, 0.49, 49, 400)), false, 'just under half of a short post');
+    assert.equal(feedPostInView(e(true, 0.3, 200, 400)), true, 'tall post: 30% of itself, half of the area');
+    assert.equal(feedPostInView(e(true, 0.3, 199, 400)), false, 'tall post: just under half of the area');
+    assert.equal(feedPostInView(e(false, 0, 0, 400)), false);
+    assert.equal(feedPostInView({ isIntersecting: true, intersectionRatio: 0.3 }), false, 'no rects: ratio only');
+    assert.equal(feedPostInView(null), false);
 });
