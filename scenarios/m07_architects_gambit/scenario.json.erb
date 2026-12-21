@@ -500,14 +500,18 @@ scada_password = "CascadeWindow19"
         PASS 5 scenario design r1 (m1): reach_the_control_room opens on the
         first server-hall entry (server_hall_reached), not on commit_the_team.
         Blind fix 1218: this aim (trace_the_intrusion) now opens on
-        flag1_submitted instead, so the panel stays short in the server hall. %>
+        flag1_submitted instead, so the panel stays short in the server hall.
+        m07 t7 (21 Dec): flag 1 can go in before the server hall (route c,
+        00:18 at the checkpoint), so this aim sat alone above the main step
+        until the control-room aim opened. It now opens on trace_aim_open,
+        set once both flag1_submitted and server_hall_reached are true. %>
     {
       "aimId": "trace_the_intrusion",
       "title": "Trace How They Got In (Optional)",
       "description": "The control stack did not reach the breakers by wishing. Something physical was put in this building months ago. Follow it down through the plant, before the abort or after it. Once you call HaX for the debrief, the building belongs to the police.",
       "status": "locked",
       "order": 3,
-      "unlockCondition": { "globalVariable": "flag1_submitted" },
+      "unlockCondition": { "globalVariable": "trace_aim_open" },
       "tasks": [
         <%# U5: optional again (post-engine follow-ups, 2026-10-16). Engine 7.5c
             completes an all-optional aim only when every task is settled, so the
@@ -1800,10 +1804,11 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 2500, "message": "Twelve substations are still down. Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
             {
-              "_comment": "Blind m07 minor m2 (2026-12-18): the optional trace aim no longer opens on server-hall entry, where it put about ten tasks on the panel beside the one main step. It opens when flag 1 goes through the relay, once the player has the first step done. Appended LAST (server keys mappings by index). The server re-derives the unlock from the saved flag1_submitted global on reload.",
+              "_comment": "Blind m07 minor m2 (2026-12-18): the optional trace aim no longer opens on server-hall entry, where it put about ten tasks on the panel beside the one main step. It opens when flag 1 goes through the relay, once the player has the first step done. m07 t7: only once the server hall is reached too (the last row on this list is the twin for flag 1 first); the aim gates on trace_aim_open. Appended LAST (server keys mappings by index). The server re-derives the unlock from the saved trace_aim_open global on reload.",
               "eventPattern": "global_variable_changed:flag1_submitted",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.server_hall_reached === true",
               "onceOnly": true,
+              "setGlobal": { "trace_aim_open": true },
               "unlockAim": ["trace_the_intrusion"]
             },
             {
@@ -2084,6 +2089,14 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 9000, "message": "Plant door, south side of this hall, is a keyed lock. There's a key on the ops floor, but your picks will open it. Want the lockpicking guide?" }
+            },
+            {
+              "_comment": "m07 t7 (21 Dec): twin of the flag-1 row for a player who submits flag 1 before reaching the server hall, so the optional trace aim never shows ahead of the control-room aim. Appended LAST (server keys mappings by index). A failed condition doesn't spend onceOnly.",
+              "eventPattern": "global_variable_changed:server_hall_reached",
+              "condition": "value === true && globalVars.flag1_submitted === true",
+              "onceOnly": true,
+              "setGlobal": { "trace_aim_open": true },
+              "unlockAim": ["trace_the_intrusion"]
             }
           ],
           "itemsHeld": [
@@ -3602,6 +3615,7 @@ scada_password = "CascadeWindow19"
     "splice_found": false,
     "inside_reached": false,
     "server_hall_reached": false,
+    "trace_aim_open": false,
     "ops_staff_gone": false,
 
 <%# --- Win condition and lore --------------------------------------------- %>
