@@ -1006,7 +1006,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
-                "message": "That's the full picture. The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Go and confront Derek."
+                "message": "The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Call me before you go after Derek."
               }
             },
             {
@@ -1365,12 +1365,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_aborted_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief." } },
-            { "_comment": "PX R4-8: the archive is read before the launch device is used: nothing rang, so the report was easy to miss (the debrief waits for it). Text thread, not voiced. Appended so saved-game indices hold.",
-              "eventPattern": "global_variable_changed:entropy_reveal_read",
-              "condition": "value === true && !globalVars.player_launched_attack && !globalVars.player_aborted_attack && !globalVars.operation_shatter_reported",
-              "onceOnly": true, "delayMs": 8000,
-              "sendTimedMessage": { "message": "Read it? Ring me first. I need to know what Shatter is before you face Derek." } }
+              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief." } }
           ]
         },
         {
