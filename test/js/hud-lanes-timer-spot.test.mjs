@@ -435,3 +435,114 @@ test('m6: rows of a scrolling list are not blockers, and phone texts are', () =>
   assert.notEqual(withText.name, 'top');
   assert.ok(!hit(withText, size, B(0, 0, 390, 70)) || withText.name === 'default');
 });
+
+// ---- a toast over an open panel while the timer stays at its CSS home (backlog 56)
+
+const TIMER_AT_HOME = { left: 337, top: 92, right: 507, bottom: 176 };
+const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+// 844x390 as live: the timer (170x84) sits at [337,92,507,176]; the chat's frame, title and
+// controls leave it clear, so timerSpot keeps it, and the header and a control row refuse the lane
+function homeScene({ sidesBlocked = false, ring = false } = {}) {
+  const r = rig(844, 390);
+  const base = win => win.Element.prototype.getBoundingClientRect;
+  const was = base(r.win);
+  r.win.Element.prototype.getBoundingClientRect = function () {
+    if (this.id === 'scenario-timer-display') return { left: 337, top: 92, right: 507, bottom: 176, width: 170, height: 84 };
+    if (this.classList?.contains('notification') && this.dataset.h) {
+      const w = parseFloat(this.style.width) || 300;
+      const h = Number(this.dataset.h);
+      return { left: 0, top: 0, right: w, bottom: h, width: w, height: h };
+    }
+    return was.call(this);
+  };
+  const add = (html, rect, parent = r.doc.body) => {
+    const t = r.doc.createElement('template');
+    t.innerHTML = html;
+    const el = t.content.firstElementChild;
+    if (rect) el._r = rect;
+    parent.appendChild(el);
+    return el;
+  };
+  if (ring) {
+    // A device minigame that yields to a call, so the ringing banner stays up over it: a short frame
+    // across the top, a control row low down. The bottom spots are blocked, the one under the frame
+    // (top 94) is where the timer sits, and the end of the notify lane (top 184) is clear.
+    const dev = add('<div class="minigame-container"></div>', [0, 0, 844, 390]);
+    add('<div class="minigame-game-container"></div>', [0, 0, 844, 86], dev);
+    add('<button class="key">Keys</button>', [8, 290, 836, 380], dev);
+    r.win.MinigameFramework = { currentMinigame: { _ending: false, yieldsToCall: true } };
+    const layer = add('<div id="phone-ring-layer"></div>', [242, 12, 602, 104]);
+    add('<div class="incoming-call"></div>', [242, 12, 602, 104], layer);
+    return { r, layer };
+  }
+  const mg = add('<div class="minigame-container" data-minigame="person-chat"></div>', [0, 0, 844, 390]);
+  const gc = add('<div class="minigame-game-container"></div>', [0, 180, 844, 390], mg);
+  add('<div class="person-chat-container"></div>', [0, 180, 844, 390], gc);
+  add('<div class="minigame-header">Chat</div>', [8, 184, 780, 214], mg);
+  add('<button class="minigame-close-button">x</button>', [800, 184, 836, 218], mg);
+  // The lane starts under the timer (top 184). The header at y 184 refuses it; the row only decides
+  // where the block goes next. Without it the nearest clear place is just under the header (224), so
+  // the old code never touched the timer. Running to 260, it makes the gap above (top 112, where the
+  // timer sits) the nearer place than under it (264).
+  add('<button class="reply">Options</button>', [8, 182, 836, 260], mg);
+  if (sidesBlocked) {
+    // Rows either side of the timer leave a 256 px gap round it: the one place a 240 px toast is clear
+    add('<button class="reply">Left</button>', [8, 8, 296, 178], mg);
+    add('<button class="reply">Right</button>', [552, 8, 836, 178], mg);
+  }
+  r.win.MinigameFramework = { currentMinigame: { _ending: false } };
+  const container = add('<div id="notification-container"></div>');
+  const toast = (type, h, extra = '') => {
+    const el = add(`<div class="notification ${type} show ${extra}" data-h="${h}"></div>`, null, container);
+    el._toast = { type, shownAt: Date.now(), arrivedAt: Date.now(), duration: 5000 };
+    return el;
+  };
+  return { r, container, toast };
+}
+
+test('pass: a panel that keeps the timer at home but refuses the lane: the toast block does not land on the timer', () => {
+  const { r, container, toast } = homeScene();
+  toast('warning', 60);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.timerSpot, null, 'the timer stays at its CSS home');
+  const px = v => parseFloat(v);
+  const block = { left: px(container.style.left), top: px(container.style.top), right: px(container.style.left) + px(container.style.width), bottom: px(container.style.top) + 60 };
+  assert.ok(r.win.__hudLanes.notifyAway, `the block left the lane: ${JSON.stringify(block)}`);
+  const t = { left: 337, top: 92, right: 507, bottom: 176 };
+  assert.ok(!(block.left < t.right && t.left < block.right && block.top < t.bottom && t.top < block.bottom),
+    `toast block ${JSON.stringify(block)} covers the timer ${JSON.stringify(t)}`);
+  r.win.close();
+});
+
+test('pass: a second warning that would only fit over the timer at home does not stack: it replaces the shown one', () => {
+  const { r, container, toast } = homeScene({ sidesBlocked: true });
+  const shown = toast('warning', 60);
+  const waiting = toast('warning', 60, 'toast-pending');
+  waiting._toast.pending = true;
+  const answers = [];
+  waiting._onReplace = (a) => answers.push(a);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.timerSpot, null, 'the timer stays at its CSS home');
+  // Two (60 + gap + 60 = 130) are clear only in the gap round the timer, so once it counts they fit
+  // nowhere: the room under the row is 118 px. One toast fits there.
+  assert.ok(answers.length >= 1, 'the pending warning was answered (once per pass)');
+  assert.ok(!answers.includes('stack'), 'the pending warning must not stack over the countdown');
+  assert.ok(answers.every(a => a === shown), 'it replaces the shown warning at its floor');
+  const px = v => parseFloat(v);
+  const block = { left: px(container.style.left), top: px(container.style.top), right: px(container.style.left) + px(container.style.width), bottom: px(container.style.top) + 60 };
+  assert.ok(!meets(block, TIMER_AT_HOME), `toast block ${JSON.stringify(block)} covers the timer`);
+  r.win.close();
+});
+
+test('pass: a ringing banner over a device keeps off the timer at its CSS home', () => {
+  const { r, layer } = homeScene({ ring: true });
+  applyLanes(r.doc, r.win);
+  const hl = r.win.__hudLanes;
+  assert.equal(hl.timerSpot, null, 'the timer stays at its CSS home');
+  assert.ok(hl.ringSpot, 'the banner was placed over the device');
+  assert.notEqual(layer.style.display, 'none', 'the banner stays up');
+  const box = hl.ringSpot.box;
+  assert.ok(!meets(box, TIMER_AT_HOME), `${hl.ringSpot.name} banner ${JSON.stringify(box)} covers the timer`);
+  r.win.close();
+});
