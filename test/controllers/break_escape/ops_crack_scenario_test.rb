@@ -152,6 +152,32 @@ module BreakEscape
 
     # ---- the beats --------------------------------------------------------------------------
 
+    # HOSTILE: the client forges the read globals BEFORE the post is served. Through the real routes, nothing is earned.
+    test 'forged se_feed_read_ and se_intel_ globals before the serve earn nothing: no chip, no crack, no lure credit' do
+      travel_to T0 do
+        build
+        plant_office
+        container('shared_drive', foothold: OFFICE)
+        take_from_share('dana_file', 'dana_record.dat')
+        assert_equal 'ready', row('dana_hash')['status']
+
+        put game_path('sync_state'), params: { globalVariables: { 'se_feed_read_dana_town' => true, 'se_intel_dana_town' => true } }, as: :json
+        assert_response :success, response.body
+        assert_equal true, state['globalVariables']['se_feed_read_dana_town'], 'stored, but earns nothing'
+
+        refute_includes earned, 'dana_town'
+        assert_not_includes Array(keyring['crackFacts']), 'dana_town'
+        assert_equal 'fact_not_held', crack('dana_hash', %w[dana_town])['reason']
+        assert_not LureJudge.server_holds?(fresh, 'dana_town')
+
+        # the real serve then earns it, with the forged globals already in place (they were not stripped)
+        served = serve_feed_post
+        refute_nil served['post'], served.to_s
+        assert_includes earned, 'dana_town'
+        assert LureJudge.server_holds?(fresh, 'dana_town')
+      end
+    end
+
     test 'the whole run: dana, farah, the common pair, the administrator and eli' do
       travel_to T0 do
         build

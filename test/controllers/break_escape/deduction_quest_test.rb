@@ -130,7 +130,8 @@ module BreakEscape
       assert_not game.deduction_quest_step_ticked?(step), 'a read with no serve does not tick'
     end
 
-    # One reader: the step path and quest_evidence_met? answer the same for every kind, over a set of states.
+    # One reader: the step path delegates to quest_evidence_met?, so this pins the delegation (and, with the
+    # STEP_KINDS assertion, that no kind is added to one list only). It answers the same for every kind over a set of states.
     test 'deduction_quest_step_ticked? and quest_evidence_met? agree for every kind in every state' do
       ids = { 'signed_in' => 'pq_laptop', 'helpdesk_reset' => ROSS, 'capture' => 'cap_x', 'cracked' => 'acct_x',
               'unlocked' => 'pq_case', 'held' => 'pq_ross_key', 'log_read' => 'pq_door_log',
@@ -227,6 +228,27 @@ module BreakEscape
       post deduction_quest_steps_game_url(game), params: {}, as: :json
       assert_response :ok
       assert_equal [true, true], response.parsed_body.dig('steps', ROSS), 'read through sync_state'
+    end
+
+    # HOSTILE: the client forges the read globals for a post the server never served. Through the real routes.
+    test 'a forged read of an unserved post does not tick a feed_fact step, nor pass the hand-in' do
+      mutate = lambda do |deduction, s|
+        deduction['quests'][ROSS]['steps'][0] = { 'kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x', 'label' => 'x' }
+        ross = s['rooms'].values.flat_map { |r| Array(r['npcs']) }.find { |n| n['id'] == ROSS }
+        ross['needs'] = { 'social_media' => { 'decayPerMin' => 1 } }
+        ross['feed'] = { 'posts' => [{ 'id' => 'pq_feed_post', 'text' => 'x', 'fact' => 'se_intel_pq_feed_x' }] }
+      end
+      game = game_for(ready: [READY[ROSS]], mutate: mutate) # no feedRevealed: nothing served
+      assert_empty game.send(:served_feed_fact_ids)
+
+      put sync_state_game_url(game), params: { globalVariables: { 'se_feed_read_pq_feed_x' => true, 'se_intel_pq_feed_x' => true } }, as: :json
+      assert_response :success
+      assert_equal true, globals(game)['se_feed_read_pq_feed_x'], 'the forged globals are stored, they just earn nothing'
+
+      post deduction_quest_steps_game_url(game), params: {}, as: :json
+      assert_response :ok
+      assert_equal [false, true], response.parsed_body.dig('steps', ROSS)
+      assert_equal 'steps', quest(game, ROSS)['error']
     end
 
     test 'the hand-in refuses until the feed post is read, then goes through' do
