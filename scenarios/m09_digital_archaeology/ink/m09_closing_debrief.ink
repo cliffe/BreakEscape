@@ -226,7 +226,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     - else:
         Director Magnus Netherton: She is at large, and you did not let her set the price.
         {deck_pulled == "alpha_tapes":
-            Director Magnus Netherton: And his tapes are with Analysis. If the bunker's on them, we'll know before Sun River.
+            Director Magnus Netherton: The Alpha tapes are with Analysis too. If they show where the bunker is, we'll know before we land.
         }
     }
     { recruiter_secret == "told":
@@ -288,7 +288,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - noor_ko:
     Director Magnus Netherton: Miss Haddad woke up at her own desk with a headache and two of our US liaison's people. She has asked who hit her. I have not told her.
 - noor_told:
-    Director Magnus Netherton: Miss Haddad is in a hotel in Great Falls with two of our US liaison's people. She has not been allowed to ring her father. She asked twice.
+    Director Magnus Netherton: Miss Haddad is in a hotel in Great Falls, under escort. She has not been allowed to ring her father. She asked twice.
 - m05_found_pipeline_list and not m05_recruiter_deal_accepted:
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
@@ -381,7 +381,7 @@ Narrator: He lays the Montana order on a crate and uncaps a pen.
 }
 // R36 (VM weave): HaX names the player's own technical arc once, concept level.
 {asked_walkthrough:
-    agent_0x99: Two boxes, same climb. In through a login on a slip, then a hole in his enrolment site. The keeper's account both times. Get in, get root, take back what's his.
+    agent_0x99: Two boxes, same climb. In through a login on a slip, then a hole in his enrolment site. The keeper's account both times. Get in, get root, get the data out.
 }
 {hax_confession_answer != "same_in_your_place":
     agent_0x99: I still owe you the story of the course. When this is over.

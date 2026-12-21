@@ -389,7 +389,7 @@ I've told the Director. He'll say nothing to them. Neither will you.
     Back in October I'd have kept that between us. Not tonight.
 }
 {not sleeper_named:
-    Harwick and Lowe's lid in the open stacks takes this file number: HL2015-0477. Write that down.
+    Harwick and Lowe's box in the open stacks opens with this file number: HL2015-0477. Write that down.
 }
 The rest of the count waits until after the job.
 // On the last line, so a player who closes early still gets hub topic 7.
@@ -488,7 +488,7 @@ Issued before he left us. Never revoked. The name on it is...
 Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
 Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
 {recruiter_offer == "double_crossed":
-    Director Magnus Netherton: Kowalczyk's on this plane, and she's been warned. I can't hold her at thirty thousand feet.
+    Director Magnus Netherton: Kowalczyk's on this plane, and the Recruiter has warned her. I can't hold her at thirty thousand feet.
 }
 Director Magnus Netherton: HaX. Tell the agent what you know.
 -> confession
@@ -519,7 +519,7 @@ Issued before he left us. Never revoked. The name on it is...
 Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
 Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
 {recruiter_offer == "double_crossed":
-    Director Magnus Netherton: Kowalczyk's on this plane, and she's been warned. I can't hold her at thirty thousand feet.
+    Director Magnus Netherton: Kowalczyk's on this plane, and the Recruiter has warned her. I can't hold her at thirty thousand feet.
 }
 Director Magnus Netherton: HaX. Tell the agent what you know.
 -> confession
@@ -807,7 +807,7 @@ Nobody's called me that since the course. It's HaX. #delivery: a beat's pause af
 tesseract_line: Your agent is in my building tonight. I know their name, and the doors here will open for it.
 tesseract_line: I saw to that.
 {recruiter_offer == "taken" or recruiter_offer == "double_crossed":
-    tesseract_line: You bought a name off the Recruiter tonight. I read the sale.
+    tesseract_line: Your agent bought a name from the Recruiter tonight. It's in her ledger, and I've read it.
 }
 tesseract_line: I'm taking my box back, Ninety-nine.
 tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list of my defences goes with it, sector by sector.
@@ -887,15 +887,9 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     - notice_topic_opened:
         Say the word and it goes.
     - else:
-        {
-        - m04_disclosure_choice == "full" or m04_crew_lost:
-            Albion's inquiry was about what happened. This is about the hole itself, and who else has it.
-        - m04_disclosure_choice != "":
-            Albion's report was about what happened. This is about the hole itself, and who else has it.
-        }
-        His notice to the vendor, on the Albion controller. Four hundred sites.
-        Send it and the vendor starts a fix, and the Critical Mass watch comes down.
-        Hold it and the sites stay open while we watch.
+        His notice to the vendor of the Albion controller. Four hundred water works and substations run it, and every one is open to the hole.
+        Send it and the vendor starts a fix, and we stop seeing what Critical Mass does through that hole.
+        Hold it and they stay open while we keep watching.
         Say the word and it goes.
     }
     ~ notice_topic_opened = true
@@ -1097,7 +1091,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     #set_global:albion_notified:true
     Gone.
     Vendor's acknowledged. They're saying ninety days for a fix. Getting it onto four hundred sites will take a year.
-    Analysis takes down the Critical Mass watch. It's dark by morning.
+    Analysis stops watching Critical Mass's channel. It's dark by morning.
     -> support_hub
 + [Hold it for now.]
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
