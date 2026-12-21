@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: key first, or pick first",
+  "description": "A lock a held key fits opens on the key list. A lock none of your keys fit opens in pick mode with a note. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

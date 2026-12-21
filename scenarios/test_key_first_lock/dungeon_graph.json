@@ -1,0 +1,57 @@
+{
+  "scenario": "test_key_first_lock",
+  "start_room": "kf_room",
+  "nodes": [
+    {
+      "id": "kf_room",
+      "label": "Key test",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick_set",
+      "label": "Lockpick set",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_kf_locker",
+      "label": "Kf Locker",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_kf_case",
+      "label": "Kf Case",
+      "kind": "lock",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "kf_room",
+      "to": "lockpick_set",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set",
+      "to": "lock_kf_locker",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set",
+      "to": "lock_kf_case",
+      "soft": false
+    },
+    {
+      "from": "kf_room",
+      "to": "lock_kf_locker",
+      "soft": false
+    },
+    {
+      "from": "kf_room",
+      "to": "lock_kf_case",
+      "soft": false
+    }
+  ]
+}
