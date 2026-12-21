@@ -156,9 +156,9 @@ test('pick callback: the success toast shows after the server says yes, never on
         const window = { gameAlert: (msg, kind) => toasts.push({ msg, kind }), expectContainerAfterUnlock() {}, minigameClosedByDamage: () => false };
         const refusedAttemptAlert = new Function('window', 'appendLockedHint', 'lockedHintDuration', 'lockScopeRefusalLine',
             `${alertSrc}\nreturn refusedAttemptAlert;`)(window, (m) => m, () => 3000, () => null);
-        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId', 'serverRefusedUnlock', 'refusedAttemptAlert', 'emitDoorUnlockFailed',
+        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId', 'serverRefusedUnlock', 'refusedAttemptAlert', 'emitDoorUnlockFailed', 'isWrongGuessRefusal', 'emitObjectFailed',
             `return (${unlockCbSrc});`)(window, quiet, async () => answer, () => {}, {}, 'object', (f) => f(), () => null,
-            (r) => !r || r.success === false, refusedAttemptAlert, () => {});
+            (r) => !r || r.success === false, refusedAttemptAlert, () => {}, () => false, () => {});
         await cb(true, { method: 'lockpick' });
         return toasts;
     };

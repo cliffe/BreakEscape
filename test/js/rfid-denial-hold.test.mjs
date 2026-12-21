@@ -201,7 +201,7 @@ test('closing the minigame mid-denial cancels the return', () => {
 });
 
 test('unlock-system wires the reader to door_unlock_failed, and reports no card at all', () => {
-    assert.match(unlockSrc, /onRefused: emitDoorUnlockFailed/);
+    assert.match(unlockSrc, /onRefused: \(reason\) => \{ emitDoorUnlockFailed\(reason\);/);
     assert.match(unlockSrc, /Requires RFID keycard[^\n]*\n\s*emitDoorUnlockFailed\('no_card'\)/);
     // the helper emits the generic and the per-room event
     assert.match(unlockSrc, /emit\('door_unlock_failed', payload\)/);
