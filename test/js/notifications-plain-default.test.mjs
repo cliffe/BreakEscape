@@ -30,7 +30,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
 const notif = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
-const { showNotification, gameAlert, gameDisplay, gameConfirm } = notif;
+const { showNotification, gameAlert, gameDisplay, gameConfirm, RECENT_TOAST_MS } = notif;
 
 const NAME = 'Safe <img src=x onerror="window.__pwned=1"> & <b>co</b>';
 const OBS = 'Scratched <u>note</u>\n<script>window.__pwned=2</script>line two';
@@ -44,10 +44,14 @@ function assertNoMarkup(root, label) {
     assert.ok(root.querySelector('[onerror]') === null, `${label}: no handler`);
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
+// Info toasts paint RECENT_TOAST_MS after the call and the call returns null: wait past it, then take the drawn toast
+const settle = () => new Promise((r) => setTimeout(r, RECENT_TOAST_MS + 30));
 
-test('gameAlert: a hostile title and message are text, newlines kept as line breaks', () => {
+test('gameAlert: a hostile title and message are text, newlines kept as line breaks', async () => {
     reset();
-    const el = gameAlert(OBS, 'info', NAME, 0);
+    gameAlert(OBS, 'info', NAME, 0);
+    await settle();
+    const el = document.querySelector('.notification');
     assertNoMarkup(el, 'toast');
     assert.equal(el.querySelector('.notification-title').textContent, NAME);
     const msg = el.querySelector('.notification-message');
@@ -55,15 +59,19 @@ test('gameAlert: a hostile title and message are text, newlines kept as line bre
     assert.equal(msg.querySelectorAll('br').length, 1, 'the newline is one <br> element');
 });
 
-test('showNotification with { html: true } keeps deliberate markup', () => {
+test('showNotification with { html: true } keeps deliberate markup', async () => {
     reset();
-    const el = showNotification('One <strong>two</strong>', 'info', 'T', 0, { html: true });
+    showNotification('One <strong>two</strong>', 'info', 'T', 0, { html: true });
+    await settle();
+    const el = document.querySelector('.notification');
     assert.equal(el.querySelector('.notification-message strong')?.textContent, 'two');
 });
 
-test('the old plainText option still renders plain text', () => {
+test('the old plainText option still renders plain text', async () => {
     reset();
-    const el = showNotification(NAME, 'info', '', 0, { plainText: true });
+    showNotification(NAME, 'info', '', 0, { plainText: true });
+    await settle();
+    const el = document.querySelector('.notification');
     assertNoMarkup(el, 'plainText toast');
     assert.equal(el.querySelector('.notification-message').textContent, NAME);
 });
@@ -235,9 +243,10 @@ const obj = (extra) => {
     return sprite;
 };
 
-test('interactions: an object with only observations raises a toast whose name and observations are text', () => {
+test('interactions: an object with only observations raises a toast whose name and observations are text', async () => {
     interactWindow();
     handleObjectInteraction(obj({}));
+    await settle();
     const toast = document.querySelector('.notification');
     assert.ok(toast, 'a toast was raised');
     assertNoMarkup(toast, 'observation toast');

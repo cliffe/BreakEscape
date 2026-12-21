@@ -92,3 +92,69 @@ for (const [label, gapMs] of [['100 ms', 100], ['1 s', 1000]]) {
         assert.equal(counts.task, 1, 'Task Complete drawn once');
     });
 }
+
+function reset() {
+    drawn.length = 0;
+    box.children = [];
+    MF.currentMinigame = null;
+    T.clearExpectedPanel();
+    T.clearWaitingToasts();
+}
+
+test('(i) a warning is not deferred: it paints at once', () => {
+    reset();
+    T.showNotification('Careful there', 'warning', 'Heads up', 5000);
+    assert.equal(count('Careful there'), 1);
+});
+
+test('(ii) an info toast with no panel paints once, after RECENT_TOAST_MS', async () => {
+    reset();
+    T.showNotification('Deferred info', 'info', 'Info', 4000);
+    await wait(T.RECENT_TOAST_MS - 150);
+    assert.equal(count('Deferred info'), 0, 'not painted yet');
+    await wait(300);
+    assert.equal(count('Deferred info'), 1, 'painted once the timer fired');
+    await wait(500);
+    assert.equal(count('Deferred info'), 1, 'and only once');
+});
+
+test('(ii) a quick repeat while the first is deferred is deduped', async () => {
+    reset();
+    T.showNotification('Same again', 'info', 'Info', 4000);
+    T.showNotification('Same again', 'info', 'Info', 4000);
+    await wait(T.RECENT_TOAST_MS + 150);
+    assert.equal(count('Same again'), 1);
+});
+
+test('(iii) a panel opening during the deferral: nothing drawn under it, drawn once after the close', async () => {
+    reset();
+    T.showNotification('Held while deferred', 'success', 'Done', 4000, { kind: 'feedback' });
+    await wait(100);
+    MF.startMinigame('panel', null, {});
+    await wait(T.RECENT_TOAST_MS + 700);
+    assert.equal(count('Held while deferred'), 0, 'never painted while the panel is open');
+    MF.endMinigame(true, null);
+    assert.equal(count('Held while deferred'), 0, 'not painted at the moment of the close either');
+    await wait(1500);
+    assert.equal(count('Held while deferred'), 1, 'drawn once, after the close');
+});
+
+test('(iv) staleIf true by the release: never drawn', async () => {
+    reset();
+    let stale = false;
+    T.showNotification('Gone by close', 'info', 'Info', 4000, { staleIf: () => stale });
+    await wait(100);
+    MF.startMinigame('panel', null, {});
+    await wait(500);
+    stale = true;
+    MF.endMinigame(true, null);
+    await wait(1500);
+    assert.equal(count('Gone by close'), 0);
+});
+
+test('(iv) staleIf true when the timer fires with no panel: never drawn', async () => {
+    reset();
+    T.showNotification('Gone by paint', 'info', 'Info', 4000, { staleIf: () => true });
+    await wait(T.RECENT_TOAST_MS + 150);
+    assert.equal(count('Gone by paint'), 0);
+});

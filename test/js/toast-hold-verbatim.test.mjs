@@ -22,7 +22,7 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl("export const displayDashes = (s) => String(s).split('--').join('[dash]');")}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, holdRecentNotifications } = await import(dataUrl(notifSrc));
+const { showNotification, holdRecentNotifications, RECENT_TOAST_MS } = await import(dataUrl(notifSrc));
 
 // Elements: children by selector, text nodes and <br>s appended in order
 function fakeEl(tag = 'div') {
@@ -46,6 +46,7 @@ globalThis.document = {
     createElement: (tag) => fakeEl(tag),
     createTextNode: (text) => ({ text })
 };
+const settle = () => new Promise((r) => setTimeout(r, RECENT_TOAST_MS + 30));   // info toasts paint after RECENT_TOAST_MS
 const shown = () => container.children.map(el => ({
     message: el.querySelector('.notification-message').text,
     whiteSpace: el.querySelector('.notification-message').style.whiteSpace,
@@ -57,6 +58,7 @@ test('a verbatim toast pulled back when a minigame opens is shown again verbatim
     window.MinigameFramework = { currentMinigame: null };
     showNotification(pw, 'info', 'Overheard: Sam Okafor', 8000, { plainText: true, verbatim: true });
     showNotification('a plain -- toast', 'info', 'Other', 8000);
+    await settle();
     assert.deepEqual(shown().map(s => s.message), [pw, 'a plain [dash] toast'], 'first shown: only the plain one has the dash display');
 
     window.MinigameFramework.currentMinigame = {};   // a conversation opens at once

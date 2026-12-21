@@ -465,7 +465,7 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
     if (typeof document === 'undefined') return 0;
     const container = document.getElementById('notification-container');
-    if (!container) return 0;
+    if (!container) return holdDeferred();
     const shown = [...container.querySelectorAll('.notification')]
         .filter((el) => el._toast && !el._toast.pulled)
         .map((el) => ({ el, ...el._toast }));
@@ -493,12 +493,14 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Toasts still waiting for a place go behind the pulled ones now, so they keep their
     // order ahead of toasts raised while the panel is open (code review R1 n2).
     holdForPanel(takeWaiting());
+    // Toasts still deferred were never painted: they go in behind, and show once after the close
+    const moved = holdDeferred();
     if (pulled.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
     if (dismissStale) pickStaleHoldable(shown, now).filter((e) => e.overChat !== true).forEach(({ el }) => {
         el._toast.pulled = true;
         removeNotification(el);
     });
-    return pulled.length;
+    return pulled.length + moved;
 }
 if (typeof window !== 'undefined') window.holdRecentNotifications = holdRecentNotifications;
 
@@ -552,6 +554,7 @@ export function showNotification(message, type = 'info', title = '', duration = 
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
         // calling holdRecentNotifications (code review R2 n1).
         holdForPanel(takeWaiting());
+        holdForPanel(takeDeferred());
         // The same toast raised twice while a panel is open (two code paths announcing one
         // event) shows once
         if (isQueuedDuplicate(heldNotifications, message, type, title, options)) {
@@ -565,7 +568,75 @@ export function showNotification(message, type = 'info', title = '', duration = 
         if (!holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
         return null;
     }
+    // Info and success paint RECENT_TOAST_MS late, so a panel that opens in that gap takes the toast
+    // straight into the hold, unseen, and it shows once after the close (see deferFirstPaint).
+    // A toast raised over a chat is meant to be read there and paints at once.
+    if (HOLDABLE_TYPES.has(type) && !overChat && typeof setTimeout === 'function') {
+        return deferFirstPaint([message, type, title, duration, false, options]);
+    }
     return renderNotification(message, type, title, duration, false, options);
+}
+
+// Info and success toasts raised through showNotification wait here, unpainted, for
+// RECENT_TOAST_MS. A panel that opens meanwhile (holdRecentNotifications, a second held toast)
+// moves them into the hold with no paint: the player never saw them, so they show once, after
+// the close. With no panel the timer paints them. Before this they were drawn at once and a
+// panel opening within 300 ms pulled them back and replayed them (m09 cage unlock: "Password
+// Accepted" and "Task Complete" twice).
+const deferredToasts = [];
+
+function deferFirstPaint(args) {
+    // A quick repeat of a toast still waiting is the same toast
+    if (isQueuedDuplicate(deferredToasts, args[0], args[1], args[2], args[5])) return null;
+    // Raised with no panel open while a copy is still in the hold: this one is drawn, so the held copy
+    // must not show a second time on release
+    if (!anyPanelOpen() && !panelExpected()) {
+        for (let i = heldNotifications.length - 1; i >= 0; i--) {
+            if (isQueuedDuplicate([heldNotifications[i]], args[0], args[1], args[2], args[5])) heldNotifications.splice(i, 1);
+        }
+    }
+    args.raisedAt = Date.now();
+    setTimeout(() => paintDeferred(args), RECENT_TOAST_MS);
+    deferredToasts.push(args);
+    // A handle, not an element: objectives-manager cuts the toast it just raised through
+    // removeNotification(handle), which cancels it before it is ever painted
+    return args;
+}
+
+function toastIsStale(options) {
+    if (typeof options?.staleIf !== 'function') return false;
+    try { return options.staleIf() === true; } catch (e) { return false; }
+}
+
+function paintDeferred(args) {
+    const i = deferredToasts.indexOf(args);
+    if (i < 0) return;
+    deferredToasts.splice(i, 1);
+    if (typeof document === 'undefined' || toastIsStale(args[5])) return;
+    const options = args[5];
+    const panelOpen = (anyPanelOpen() && !showsOverEpisode(options)) || panelExpected();
+    if (shouldHoldNotification(args[1], panelOpen)) {
+        holdForPanel(takeWaiting());
+        args.heldAt = args.raisedAt;
+        holdForPanel([args]);
+        return;
+    }
+    args.element = renderNotification(args[0], args[1], args[2], args[3], false, options);
+}
+
+// Take every deferred toast out (timers cleared), in order.
+function takeDeferred() {
+    const all = deferredToasts.splice(0);
+    // The timers are left to fire: paintDeferred ignores a toast that is no longer in the queue
+    all.forEach((args) => { args.heldAt = args.raisedAt; });
+    return all;
+}
+
+// A panel took over: the deferred toasts go into the hold unpainted. Returns how many.
+function holdDeferred() {
+    const list = takeDeferred();
+    holdForPanel(list);
+    return list.length;
 }
 
 /**
@@ -1032,7 +1103,7 @@ export function shownToasts(container) {
 }
 
 /** Forget every toast waiting for a place (tests only: nothing in the engine calls it). */
-export function clearWaitingToasts() { takeWaiting(); }
+export function clearWaitingToasts() { takeWaiting(); takeDeferred(); }
 
 /** Number of info and success toasts waiting for a free place. */
 export function waitingToastCount() { return waitingToasts.length; }
@@ -1447,6 +1518,15 @@ function renderNotification(message, type, title, duration, seen = false, option
 
 // Remove a notification with animation
 export function removeNotification(notification) {
+    if (Array.isArray(notification) && 'raisedAt' in notification) {   // a deferred toast's handle
+        const wait = deferredToasts.indexOf(notification);
+        if (wait >= 0) {
+            deferredToasts.splice(wait, 1);
+            return;
+        }
+        if (!notification.element) return;   // held or never painted: nothing on screen to close
+        notification = notification.element;
+    }
     clearTimeout(notification._hideTimer);
     clearTimeout(notification._floorTimer);
     clearTimeout(notification._supersedeTimer);

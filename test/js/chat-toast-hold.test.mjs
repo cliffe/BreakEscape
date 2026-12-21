@@ -48,6 +48,8 @@ function loadNotifications() {
 globalThis.window = {};
 const T = await loadNotifications();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// info/success toasts defer their first paint by RECENT_TOAST_MS
+const paint = () => wait(T.RECENT_TOAST_MS + 30);
 const titles = (appended) => appended.map((n) => n._toast?.title || n._toast?.message);
 
 function openChat(sceneType = 'person-chat', extra = {}) {
@@ -90,12 +92,12 @@ test('flushed in order on close', async () => {
     assert.deepEqual(titles(appended), ['Note Added', 'Item', 'Task Complete']);
 });
 
-test('nothing held when not talking', () => {
+test('nothing held when not talking', async () => {
     const appended = stubDom();
     closeChat();
-    const shown = T.showNotification('Added "Memo" to your notes.', 'info', 'Note Added', 0);
-    assert.ok(shown, 'shows at once');
-    assert.equal(appended.length, 1);
+    T.showNotification('Added "Memo" to your notes.', 'info', 'Note Added', 0);
+    await paint();
+    assert.equal(appended.length, 1, 'shows (after the deferred first paint), not held');
     assert.equal(T.conversationHoldsToasts(), false);
 });
 
@@ -278,6 +280,7 @@ test('an untilClose toast stays held through phone-chat line flushes and shows o
 test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
     const appended = stubDom();
     T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true });
+    await paint();
     assert.equal(appended.length, 1, 'shown while nothing is open');
     openChat('phone-chat');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');

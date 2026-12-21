@@ -24,6 +24,12 @@ globalThis.document = dom.window.document;
 const T = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
 const L = await import(pathToFileURL(join(js, 'systems/bark-lifetime.js')).href);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Info and success toasts paint RECENT_TOAST_MS after the call (they return null); wait that out
+const PAINT = T.RECENT_TOAST_MS + 30;
+const settle = () => wait(PAINT);
+const elOf = (m) => els().find((e) => e._toast.message === m);
+const raise = async (...a) => { T.showNotification(...a); await settle(); return elOf(a[0]); };
+const raiseAll = async (list) => { list.forEach((a) => T.showNotification(...a)); await settle(); };
 const container = () => document.getElementById('notification-container');
 const els = () => [...container().querySelectorAll('.notification')];
 const messages = () => els().map((e) => e._toast.message);
@@ -81,40 +87,34 @@ test('pickEvictable: a low readable toast only; not hinted, held or stepped asid
 
 test('an immediate toast past the ceiling closes the oldest readable low toast', async () => {
     reset();
-    T.showNotification('a', 'info', '', 60000, { low: true });
-    T.showNotification('b', 'info', '', 60000, { low: true });
-    T.showNotification('Done', 'success', '', 60000, { brief: true });
+    await raiseAll([['a', 'info', '', 60000, { low: true }], ['b', 'info', '', 60000, { low: true }], ['Done', 'success', '', 60000, { brief: true }]]);
     assert.deepEqual(messages(), ['a', 'b', 'Done']);
     els().forEach((el) => old(el, 3000));
     T.showNotification('Card saved', 'success', 'Card copied', 60000, { immediate: true });
-    await wait(400);
+    await wait(PAINT + 400);
     assert.deepEqual(messages(), ['b', 'Done', 'Card saved']);
     reset();
 });
 
 test('M1/B2: eviction never closes a verbatim, whole, hint or unmarked toast', async () => {
     reset();
-    T.showNotification('p4ss word', 'info', '', 60000, { verbatim: true, low: true });
-    T.showNotification('teach line', 'info', '', 60000, { whole: true });
-    T.showNotification('Done', 'success', '', 60000, { brief: true });
+    await raiseAll([['p4ss word', 'info', '', 60000, { verbatim: true, low: true }], ['teach line', 'info', '', 60000, { whole: true }], ['Done', 'success', '', 60000, { brief: true }]]);
     els().forEach((el) => old(el, 5000));
     T.showNotification('Saved', 'success', 'Copied', 60000, { immediate: true });
-    await wait(400);
+    await wait(PAINT + 400);
     assert.deepEqual(messages(), ['p4ss word', 'teach line', 'Done', 'Saved'], 'all kept; the ceiling is soft');
     reset();
 });
 
 test('M2: a toast hud-lanes stepped aside is not evicted', async () => {
     reset();
-    T.showNotification('a', 'info', '', 60000, { low: true });
-    T.showNotification('b', 'info', '', 60000, { low: true });
-    T.showNotification('Done', 'success', '', 60000, { brief: true });
+    await raiseAll([['a', 'info', '', 60000, { low: true }], ['b', 'info', '', 60000, { low: true }], ['Done', 'success', '', 60000, { brief: true }]]);
     const [a, b] = els();
     els().forEach((el) => old(el, 5000));
     a._onLaneYield(true);
     assert.notEqual(a._yieldLeft, null);
     T.showNotification('Saved', 'success', 'Copied', 60000, { immediate: true });
-    await wait(400);
+    await wait(PAINT + 400);
     assert.ok(messages().includes('a'), 'the stepped-aside toast stays');
     assert.ok(!messages().includes('b'), 'the next readable low one went');
     reset();
@@ -122,11 +122,11 @@ test('M2: a toast hud-lanes stepped aside is not evicted', async () => {
 
 test('B1: a long line of hints and teach lines loses none and shortens none', async () => {
     reset();
-    T.showNotification('s1', 'info', 'One', 60000);
-    T.showNotification('s2', 'info', 'Two', 60000);
+    await raiseAll([['s1', 'info', 'One', 60000], ['s2', 'info', 'Two', 60000]]);
     const first = els();
     ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].forEach((m) => T.showNotification(m, 'info', '', 12000));
     T.showNotification('teach', 'info', '', 8000, { whole: true });
+    await settle();
     assert.equal(T.waitingToastCount(), 7, 'every one waits its turn');
     for (const el of first) assert.equal(el._countdownMs, 60000, 'shown toasts keep their time');
     reset();
@@ -139,6 +139,7 @@ test('B1: a long line of low asides drops the oldest low ones and the region end
     T.showNotification('s2', 'info', 'Two', 60000);
     ['aside one', 'aside two', 'aside three', 'aside four', 'aside five'].forEach((m) => T.showNotification(m, 'info', '', 5000, { low: true }));
     T.showNotification('Flag accepted', 'success', 'Flag', 5000);
+    await settle();
     assert.equal(T.waitingToastCount(), 4);
     await wait(200);
     const text = live();
@@ -159,6 +160,7 @@ test('R2 B1: two titled toasts rendered in one tick are both in the region after
     await wait(20);
     T.showNotification('first body', 'success', 'Task Complete', 5000);
     T.showNotification('second body', 'info', 'Intel', 5000);
+    await settle();
     await wait(200);
     const text = live();
     assert.ok(text.includes('first body') && text.includes('second body'), text);
@@ -176,9 +178,8 @@ test('R2 B1: composeAnnouncement puts important first, low next, dropped folded 
 test('R2 M1: the hold moves when the toast above closes and the toasts slide up', async () => {
     reset();
     await wait(20);
-    const a = T.showNotification('top', 'info', '', 60000);
-    const b = T.showNotification('middle', 'info', '', 60000);
-    const c = T.showNotification('bottom', 'success', '', 60000, { brief: true });
+    await raiseAll([['top', 'info', '', 60000], ['middle', 'info', '', 60000], ['bottom', 'success', '', 60000, { brief: true }]]);
+    const a = elOf('top'), b = elOf('middle'), c = elOf('bottom');
     const box = (top) => ({ left: 10, right: 110, top, bottom: top + 50, width: 100, height: 50 });
     let slot = { a: 10, b: 70, c: 130 };
     a.getBoundingClientRect = () => box(slot.a);
@@ -201,9 +202,9 @@ test('R2 M1: the hold moves when the toast above closes and the toasts slide up'
     reset();
 });
 
-test('R3 m2: a touch-type pointer move sets no hover hold; a mouse one does', () => {
+test('R3 m2: a touch-type pointer move sets no hover hold; a mouse one does', async () => {
     reset();
-    const el = T.showNotification('held', 'info', '', 60000);
+    const el = await raise('held', 'info', '', 60000);
     el.getBoundingClientRect = () => ({ left: 10, right: 110, top: 10, bottom: 60, width: 100, height: 50 });
     pointerAt(50, 30, 'touch');
     assert.ok(!el._hoverHeld, 'a touch is not a hover');
@@ -227,9 +228,9 @@ test('R3 n1/n3: verbatim items are joined unaltered, and all-aside batches do no
     assert.equal(T.composeAnnouncement([{ text: 'Teach' }, { text: 'mug', dropped: true }, { text: 'door', dropped: true }]), 'Teach. Also: mug; door.');
 });
 
-test('R2 m1: a mouseleave on an ordinary element does not release the hold', () => {
+test('R2 m1: a mouseleave on an ordinary element does not release the hold', async () => {
     reset();
-    const el = T.showNotification('held', 'info', '', 60000);
+    const el = await raise('held', 'info', '', 60000);
     el.getBoundingClientRect = () => ({ left: 10, right: 110, top: 10, bottom: 60, width: 100, height: 50 });
     mouseAt(50, 30);
     assert.equal(el._hoverHeld, true);
@@ -242,13 +243,13 @@ test('R2 m1: a mouseleave on an ordinary element does not release the hold', () 
     reset();
 });
 
-test('B2: low toasts on screen get a shorter dwell with a backlog; hints do not', () => {
+test('B2: low toasts on screen get a shorter dwell with a backlog; hints do not', async () => {
     reset();
-    T.showNotification('low', 'info', '', 60000, { low: true });
-    T.showNotification('hint', 'info', '', 60000);
+    await raiseAll([['low', 'info', '', 60000, { low: true }], ['hint', 'info', '', 60000]]);
     const [lowEl, hintEl] = els();
     T.showNotification('w1', 'success', 'Three', 5000);
     T.showNotification('w2', 'success', 'Four', 5000);
+    await settle();
     assert.equal(lowEl._countdownMs, T.SHORT_DWELL_MS);
     assert.equal(hintEl._countdownMs, 60000);
     reset();
@@ -256,9 +257,8 @@ test('B2: low toasts on screen get a shorter dwell with a backlog; hints do not'
 
 test('m4: a low toast that waited its turn is not shortened again', async () => {
     reset();
-    T.showNotification('s1', 'info', 'One', 60000);
-    T.showNotification('s2', 'info', 'Two', 60000);
-    T.showNotification('late', 'info', '', 9000, { low: true });
+    await raiseAll([['s1', 'info', 'One', 60000], ['s2', 'info', 'Two', 60000]]);
+    await raise('late', 'info', '', 9000, { low: true });
     els()[0]._toast.shownAt = 0;
     T.removeNotification(els()[0]);
     await wait(400);
@@ -270,7 +270,7 @@ test('m4: a low toast that waited its turn is not shortened again', async () => 
 
 test('B2: hover and focus pause the countdown and it carries on with the time left', async () => {
     reset();
-    const el = T.showNotification('read me slowly', 'info', '', 700);
+    const el = await raise('read me slowly', 'info', '', 700);
     await wait(250);
     el.getBoundingClientRect = () => ({ left: 10, right: 110, top: 10, bottom: 60, width: 100, height: 50 });
     mouseAt(50, 30);
@@ -283,7 +283,7 @@ test('B2: hover and focus pause the countdown and it carries on with the time le
     await wait(left + 700);
     assert.equal(el._toast.closing, true, 'closes after the rest of its time');
     reset();
-    const el2 = T.showNotification('focus me', 'info', '', 400);
+    const el2 = await raise('focus me', 'info', '', 400);
     el2.dispatchEvent(new dom.window.Event('focusin'));
     el2.getBoundingClientRect = () => ({ left: 10, right: 110, top: 10, bottom: 60, width: 100, height: 50 });
     mouseAt(50, 30);
@@ -298,7 +298,7 @@ test('B2: hover and focus pause the countdown and it carries on with the time le
 
 test('B2: the pointer over a click-through toast body pauses it, by position', async () => {
     reset();
-    const el = T.showNotification('under the pointer', 'info', '', 600);
+    const el = await raise('under the pointer', 'info', '', 600);
     el.getBoundingClientRect = () => ({ left: 10, right: 110, top: 10, bottom: 60, width: 100, height: 50 });
     mouseAt(50, 30);
     assert.ok(el._pausedLeft > 0);
@@ -337,18 +337,19 @@ test('M4: toasts held behind a panel and released together all appear, full time
     reset();
 });
 
-test('M4: phone compact mode (one place) queues hints with their full time', () => {
+test('M4: phone compact mode (one place) queues hints with their full time', async () => {
     reset();
     document.body.classList.add('hud-compact');
     T.showNotification('first', 'info', '', 9000);
     ['second', 'third', 'fourth', 'fifth', 'sixth'].forEach((m) => T.showNotification(m, 'info', '', 9000));
+    await settle();
     assert.equal(els().length, 1);
     assert.equal(T.waitingToastCount(), 5, 'nothing dropped on a phone');
     reset();
     document.body.classList.remove('hud-compact');
 });
 
-test('M4/M5: bark budget counts timed toasts only and keeps at least one text', () => {
+test('M4/M5: bark budget counts timed toasts only and keeps at least one text', async () => {
     assert.equal(L.barkMaxVisible(0), 3);
     assert.equal(L.barkMaxVisible(1), 3);
     assert.equal(L.barkMaxVisible(2), 2);
@@ -358,6 +359,7 @@ test('M4/M5: bark budget counts timed toasts only and keeps at least one text', 
     T.showNotification('stay open', 'info', '', 0);
     T.showNotification('stay open too', 'info', '', 0);
     T.showNotification('timed', 'info', '', 9000);
+    await settle();
     assert.equal(window.shownToastCount(), 1, 'stay-open toasts are not counted');
     assert.equal(L.barkMaxVisible(window.shownToastCount()), 3, 'so the phone stack keeps its three');
     reset();
@@ -368,6 +370,7 @@ test('R2: batched announcements are cleared after ANNOUNCE_CLEAR_MS, with a toke
     await wait(20);
     T.showNotification('one', 'info', 'A', 60000);
     T.showNotification('two', 'info', 'B', 60000);
+    await settle();
     await wait(200);
     assert.ok(live().includes('one') && live().includes('two'));
     await wait(T.ANNOUNCE_CLEAR_MS + 200);
@@ -412,6 +415,7 @@ test('a pulled-back fold toast keeps its count when it folds again', async () =>
 test('M1: a pulled-back hint toast survives a 10-toast held burst', async () => {
     reset();
     T.showNotification('Find the key in the lab', 'info', 'Intelligence Received', 8000, { hint: true });
+    await settle();
     assert.deepEqual(messages(), ['Find the key in the lab'], 'shown');
     window.MinigameFramework = { currentMinigame: {} };
     assert.equal(T.holdRecentNotifications(Date.now()), 1, 'pulled back');
