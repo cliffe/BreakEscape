@@ -889,6 +889,23 @@ test('33 a batch that resolves after its 15 s timeout settles the rest the chat 
     assert.equal(settles.n, 0, 'and adds no settle');
     assert.equal(requestSoonCalls, soon, 'and asks for no sync');
     settles.stop();
+
+    // The generation guard alone (no cleanup): a newer generation drops the late finish
+    world();
+    const g = await openAndThank();
+    let late3;
+    g.mg._trackTags(new Promise(r => { late3 = r; }), ['set_global:clue_heard:true']);
+    await clickToRest(g, 'Ethics.');
+    await advance(15100);
+    g.mg._tagGeneration = (g.mg._tagGeneration || 0) + 1;
+    assert.ok(!g.mg._cleanedUp, 'not cleaned up, so only the generation guard can stop it');
+    const genBefore = JSON.stringify(exportStates()[ID]?.s);
+    const genSettles = countSettles();
+    late3();
+    await advance(200);
+    assert.equal(genSettles.n, 0, 'a late finish from an older generation adds no settle');
+    assert.equal(JSON.stringify(exportStates()[ID]?.s), genBefore, 'and changes nothing stored');
+    genSettles.stop();
 }));
 
 /** Count settleNPCState calls from now on. */
