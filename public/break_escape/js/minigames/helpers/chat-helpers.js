@@ -418,21 +418,29 @@ export async function processGameActionTags(tags, ui, options = {}) {
 
                         console.log(`🔴 Processing hostile tag for NPC: ${npcId}`);
 
-                        // Set NPC to hostile state
+                        // Set NPC to hostile state. Only a true return means it turned: a refusal
+                        // (a nonCombatant NPC) shows no toast and fires no event
                         if (window.npcHostileSystem) {
-                            window.npcHostileSystem.setNPCHostile(npcId, true);
-                            result.success = true;
-                            const hostileNpc = window.npcManager?.getNPC?.(npcId) || null;
-                            result.message = hostileTurnMessage(hostileNpc, npcId);
-                            if (ui) ui.showNotification(result.message, 'warning');
+                            if (window.npcHostileSystem.setNPCHostile(npcId, true) === true) {
+                                result.success = true;
+                                const hostileNpc = window.npcManager?.getNPC?.(npcId) || null;
+                                result.message = hostileTurnMessage(hostileNpc, npcId);
+                                if (ui) ui.showNotification(result.message, 'warning');
+
+                                // Emit event for other systems
+                                if (window.eventDispatcher) {
+                                    window.eventDispatcher.emit('npc_became_hostile', { npcId });
+                                }
+                            } else {
+                                console.log(`🕊️ hostile tag for ${npcId} refused (non-combatant or invalid): no toast, no event`);
+                            }
                         } else {
                             result.message = '⚠️ Hostile system not initialized';
                             console.warn(result.message);
-                        }
-
-                        // Emit event for other systems
-                        if (window.eventDispatcher) {
-                            window.eventDispatcher.emit('npc_became_hostile', { npcId });
+                            // Event still emitted when no hostile system exists, as before
+                            if (window.eventDispatcher) {
+                                window.eventDispatcher.emit('npc_became_hostile', { npcId });
+                            }
                         }
                     }
                     break;

@@ -347,6 +347,20 @@ test('lockout until a global: scope character, lifted when the global turns true
     assert.equal(calls.hostile.length, 1, 'not re-run on the lift');
 });
 
+test('combatHostile fallback (no setHostile hook): npc_became_hostile only when the hostile system turned the NPC', () => {
+    for (const [accepts, want] of [[true, 1], [false, 0]]) {
+        const { dispatcher, g } = setup({ install: false });
+        const turned = [];
+        window.npcHostileSystem = { setNPCHostile: (id, v) => { turned.push([id, v]); return accepts; } };
+        const hooks = { now: () => 1000, toast() {}, endConversation() {} };
+        const service = quiet(() => installSocialInfluence({ scenario: window.gameScenario, dispatcher, hooks }));
+        quiet(() => service.addInfluence('lou', -60, 'x', { npcId: 'lou_phone' }));
+        assert.deepEqual(turned, [['lou_desk', true]]);
+        assert.equal(dispatcher.emitted.filter(([e]) => e === 'npc_became_hostile').length, want, `accepts=${accepts}`);
+        delete window.npcHostileSystem;
+    }
+});
+
 test('isLockedOut: the S10 channel check used by the entry points', () => {
     const { service, clock } = setup();
     // dev: a channel-scoped (phone) lockout

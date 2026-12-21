@@ -2093,6 +2093,13 @@ const bridge = {
             return result;
         }
 
+        // "nonCombatant": true NPCs are not punch targets, so they can't be knocked out here either
+        if (npc.nonCombatant === true) {
+            const result = fail('non-combatant', { npcId });
+            logAction('debugKO', { npcId }, result);
+            return result;
+        }
+
         // isNPCHostile and isNPCKO read the state map without creating an
         // entry, so they are safe to call here; a declared-hostile NPC that has
         // not yet engaged still qualifies.
