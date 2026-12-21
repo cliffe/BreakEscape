@@ -13,7 +13,7 @@
   },
   {
    "said": [
-    "Netherton walks this file into the Council at nine. What you carry out tonight is what he puts on the table.",
+    "That ledger's on the Council's table at nine. It's how Netherton answers for Shatter.",
     "I'll send you the next name"
    ]
   },
@@ -26,7 +26,8 @@
   {
    "notSaid": [
     "Council",
-    "Netherton"
+    "Netherton",
+    "There it is. The ProFTPD backdoor"
    ]
   },
   {

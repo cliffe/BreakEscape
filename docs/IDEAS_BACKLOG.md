@@ -108,6 +108,7 @@ From seating (systems/seating.js, 2026-11-05):
 
 - **Carry m03's Sterling and Danny threads forward** (m03 pass-2 dialogue review, 2026-10-12; M). No mission from m04 to m08 mentions Victoria Sterling or Danny Foster. A recruited Sterling could turn up as an asset or a liability later, and the debrief's "Somebody has to tell him she's walking. It should be you." could be paid off. **Partly done 2026-10-17:** m04 now names both fates through carry-over (HaX on Sterling in the briefing, on Danny at Task Force Null in the debrief). Still open: Sterling as a later asset or liability, and the "It should be you" payoff.
 - **m08 pays off the Architect's teacher line** (m07 fixer; S). Nightshade or HaX quotes "Let it hurt afterwards, not during."
+- **m04 onwards: pay back the Command Council review** (m03 launch callback R1, 2026-12-21; S). When `m01_player_launched_attack` is true, m03's briefing and HaX's revelation call say the Council reviews the service at nine on Friday, with the m03 ledger as Netherton's answer for Shatter. No outcome is set. Open it in an m04+ briefing or debrief (carry the flag over) and close it either way.
 
 - **A sticky "What should I be doing?" handler choice** (style guide; M). Answers from current progress, so a hint the player missed isn't gone for good (m02's hint choices retire after one use).
 - **A character file for Nightshade** in `04_characters/` (style guide; S). He has only a paragraph in `insider_threat_initiative.md`, yet he runs through m02–m08.

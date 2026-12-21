@@ -610,7 +610,7 @@ I'm sending the ledger to Command tonight. Above her sign-off there's one more: 
 ~ revelation_heard = true
 // m01 callback: the Council review from the briefing, paid off once, before the one pointer below.
 { m01_player_launched_attack:
-    Netherton walks this file into the Council at nine. What you carry out tonight is what he puts on the table.
+    That ledger's on the Council's table at nine. It's how Netherton answers for Shatter.
 }
 {
     - sterling_gone:
