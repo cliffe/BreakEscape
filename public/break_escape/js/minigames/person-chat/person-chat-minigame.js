@@ -1437,12 +1437,12 @@ export class PersonChatMinigame extends MinigameScene {
             // Clear choice buttons immediately
             this.ui.hideChoices();
 
-            // A choice breaks the shown-line log: a reopen echo can never span it
-            rememberPlayerChoice(this.npcId);
-
             // The rest this click leaves (revertToSettled compares the settled snapshot's rest)
             this._clickRestId = this._atChoiceRest ? this._restId : null;
             this._atChoiceRest = false;
+
+            // A choice breaks the shown-line log: a reopen echo can never span it
+            rememberPlayerChoice(this.npcId);
 
             // Make choice in conversation (this also calls continue() internally)
             const result = this.conversation.makeChoice(choiceIndex);
