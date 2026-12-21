@@ -1,0 +1,22 @@
+{
+ "imports": {
+  "m03_victoria_fate": "escaped",
+  "m03_sterling_on_call_seen": true
+ },
+ "steps": [
+  {
+   "note": "Threat route first meeting: Victoria says Vos isn't coming, so Ghost's 'Vos is in the gallery' is answered."
+  },
+  {
+   "talk": "victoria",
+   "picks": []
+  },
+  {
+   "said": [
+    "My associates offered to deal with you.",
+    "Pieter Vos isn't coming. Zero Day gave me his slot.",
+    "I walk out owing nobody."
+   ]
+  }
+ ]
+}

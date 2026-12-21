@@ -564,7 +564,8 @@ test('MI2-4 two quick hang-ups of two calls on one contact leave one visible toa
     const savedDoc = globalThis.document;
     globalThis.document = w.win.document;   // an earlier test in this file leaves a stub document
     try {
-        const { showNotification, removeNotification } = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+        const { showNotification, removeNotification, RECENT_TOAST_MS } = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+        // info toasts paint RECENT_TOAST_MS after they are raised (the first-paint deferral), on the fake clock
         const box = w.win.document.createElement('div');
         box.id = 'notification-container';
         w.win.document.body.appendChild(box);
@@ -575,13 +576,14 @@ test('MI2-4 two quick hang-ups of two calls on one contact leave one visible toa
         const visible = () => [...w.win.document.querySelectorAll('.notification')]
             .filter((el) => !el._toast?.closing && el.style.display !== 'none' && el.textContent.includes('Call ended early'));
         await ringAnswerEnd(w, HUNG);
+        await w.advance(RECENT_TOAST_MS + 50);
         assert.equal(visible().length, 1);
         openPhone(w);
         assert.equal(w.ringer.placeCall('caller', {}), true);
         w.ringer.outgoingConnected('caller', w.calls.started.at(-1).params.ringerCall.id);
         Object.assign(w.fw.currentMinigame, HUNG);
         w.fw.endMinigame(true);
-        await w.advance(100);
+        await w.advance(RECENT_TOAST_MS + 100);
         assert.equal(visible().length, 1, visible().map((el) => el.textContent).join(' | '));
     } finally { globalThis.document = savedDoc; w.restore(); }
 });

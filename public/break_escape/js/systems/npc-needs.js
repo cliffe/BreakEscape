@@ -36,6 +36,8 @@ const OPEN_ROOM_WINDUP_MARGIN_MS = 2000;
 // inside the window, and startBy stays the only bound
 const BORROW_FAIL_COOLDOWN_MS = 5000;
 const HOME_EPS = 12;
+// The walk home goes on to the post itself, falling back to the one-tile stop after 1.5 s held (an occupied post).
+const HOME_ARRIVE_WITHIN = 3;
 // SIMS-2 (OLMP E6): an arrival counts for a move only if the NPC is within this of the move's
 // destination (1.5 tiles). A farther arrival is a short path that ended before the cell (an async
 // path answer, a path stopped at a door); it is re-issued, not taken as "arrived".
@@ -4867,7 +4869,7 @@ export class NPCNeedsSystem {
         }
         const moveId = this._nextMoveId();
         s.returnMoveId = moveId;
-        return this.world.moveTo(id, s.home.x, s.home.y, this.world.speedFor(id), { yieldToPlayer, avoidRooms: this._avoidRooms(s), moveId, ...(reroute ? { reroute: true } : {}), ...(nudge ? { nudge: true } : {}) });
+        return this.world.moveTo(id, s.home.x, s.home.y, this.world.speedFor(id), { yieldToPlayer, avoidRooms: this._avoidRooms(s), arriveWithin: HOME_ARRIVE_WITHIN, moveId, ...(reroute ? { reroute: true } : {}), ...(nudge ? { nudge: true } : {}) });
     }
 
     /**

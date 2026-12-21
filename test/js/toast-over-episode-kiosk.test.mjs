@@ -21,7 +21,9 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, showsOverEpisode, dropStaleHeldNotifications } = await import(dataUrl(notifSrc));
+const { showNotification, showsOverEpisode, dropStaleHeldNotifications, RECENT_TOAST_MS } = await import(dataUrl(notifSrc));
+// Info and success paint RECENT_TOAST_MS late and showNotification returns null for them
+const settle = () => new Promise((r) => setTimeout(r, RECENT_TOAST_MS + 30));
 
 const stubDocument = (appended) => {
     const el = () => ({
@@ -39,9 +41,12 @@ test('a task toast shows at once over an open episode kiosk, not over another mi
     const appended = [];
     stubDocument(appended);
     window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
-    assert.notEqual(showNotification('✓ Send your message', 'success', 'Task Complete', 0, { overEpisode: true }), null);
+    showNotification('✓ Send your message', 'success', 'Task Complete', 0, { overEpisode: true });
+    await settle();
     assert.equal(appended.length, 1, 'shown while the kiosk is open');
     assert.equal(showNotification('Item Acquired', 'success', 'Item', 0), null, 'a plain toast still waits');
+    await settle();
+    assert.equal(appended.length, 1, 'a plain toast still waits');
     window.MinigameFramework.currentMinigame = { _sceneType: 'phone-chat' };
     assert.equal(showNotification('✓ Another', 'success', 'Task Complete', 0, { overEpisode: true }), null, 'other minigames hold it');
     window.MinigameFramework.currentMinigame = null;
@@ -91,7 +96,7 @@ test('defend-complete with the kiosk open: ticks show at once, the debrief unloc
     m.showTaskCompleteNotification?.(m.taskIndex.sort_task);
     m.showAimCompleteNotification(m.aimIndex.sort);
     m.unlockAim('debrief_aim');
-    await flush(100);
+    await flush(100 + RECENT_TOAST_MS + 30);
     assert.equal(appended.length, 2, 'task tick and aim tick only, no unlock toast over the kiosk');
     window.MinigameFramework.currentMinigame = null;   // step away: the kiosk closes
     await flush(1400);
@@ -221,6 +226,7 @@ test('a task toast raised over the debrief is held, and is shown once the kiosk 
     assert.equal(showNotification('✓ Work reception', 'success', 'Task Complete', 0, { overEpisode: true }), null, 'held over the debrief');
     assert.equal(appended.length, 0);
     window.MinigameFramework.currentMinigame = null;
-    assert.notEqual(showNotification('✓ Work reception', 'success', 'Task Complete', 0, { overEpisode: true }), null, 'shown with no kiosk open');
+    showNotification('✓ Work reception', 'success', 'Task Complete', 0, { overEpisode: true });
+    await settle();
     assert.equal(appended.length, 1);
 });
