@@ -303,12 +303,15 @@ test('a hint toast pulled back by a phone chat opening stays held through the li
     assert.equal(appended.at(-1)._toast.title, 'Handler');
 });
 
-test('a warning hint is not held over a phone chat: it shows at once (R1 m1)', () => {
+test('a warning hint is not held over a phone chat: it shows at once and is not queued', async () => {
     const appended = stubDom();
     openChat('phone-chat');
     T.showNotification('The restore failed.', 'warning', 'Handler', 0, { hint: true });
     assert.deepEqual(titles(appended), ['Handler'], 'a warning is feedback the player must see now');
+    T.flushHeldNotifications();
     closeChat();
+    await wait(450);
+    assert.equal(appended.length, 1, 'nothing was queued: no second copy after a line flush or the close');
 });
 
 test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
