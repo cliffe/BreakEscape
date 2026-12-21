@@ -453,6 +453,98 @@ module BreakEscape
     end
 
     # =========================================================================
+    # Per-NPC person-chat ink state (npcStoryStates)
+    # =========================================================================
+
+    STORY_SAVE = '{"inkSaveVersion":10,"flows":{"DEFAULT_FLOW":{}}}'.freeze
+    STORY_HASH = '0123456789abcd'.freeze
+
+    def story_entry(extra = {})
+      { 's' => STORY_SAVE, 'h' => STORY_HASH }.merge(extra)
+    end
+
+    test 'the bootstrap carries the saved NPC story states' do
+      game = create_game
+      assert_nil scenario_json(game)['savedNpcStoryStates'], 'nothing saved, nothing sent'
+
+      put sync_state_game_url(game),
+          params: { npcStoryStates: { 'ms_chen' => story_entry('k' => 'start', 'x' => true) } }, as: :json
+      assert_response :success
+      assert_nil response.parsed_body['npcStoryRefused']
+
+      saved = scenario_json(game)['savedNpcStoryStates']
+      assert_equal({ 'ms_chen' => story_entry('k' => 'start', 'x' => true) }, saved)
+    end
+
+    test 'a one-key story delta leaves the other NPCs alone' do
+      game = create_game
+      put sync_state_game_url(game),
+          params: { npcStoryStates: { 'a' => story_entry, 'b' => story_entry } }, as: :json
+      put sync_state_game_url(game),
+          params: { npcStoryStates: { 'b' => story_entry('k' => 'later') } }, as: :json
+      assert_response :success
+
+      saved = scenario_json(game)['savedNpcStoryStates']
+      assert_equal story_entry, saved['a']
+      assert_equal story_entry('k' => 'later'), saved['b']
+    end
+
+    test 'a sync without story states leaves them alone' do
+      game = create_game
+      put sync_state_game_url(game), params: { npcStoryStates: { 'a' => story_entry } }, as: :json
+      put sync_state_game_url(game), params: { globalVariables: { 'briefing_played' => true } }, as: :json
+
+      assert_response :success
+      assert_equal story_entry, game.reload.player_state.dig('npcStoryStates', 'a')
+    end
+
+    test 'a nil story entry deletes it and the answer reports no refusal' do
+      game = create_game
+      put sync_state_game_url(game), params: { npcStoryStates: { 'a' => story_entry, 'b' => story_entry } }, as: :json
+      put sync_state_game_url(game), params: { npcStoryStates: { 'a' => nil } }, as: :json
+
+      assert_response :success
+      assert_nil response.parsed_body['npcStoryRefused']
+      assert_equal %w[b], game.reload.player_state['npcStoryStates'].keys
+    end
+
+    test 'a refused story entry comes back in npcStoryRefused and the rest of the batch lands' do
+      game = create_game
+      put sync_state_game_url(game),
+          params: { globalVariables: { 'briefing_played' => true },
+                    npcStoryStates: { 'good' => story_entry, 'forged' => story_entry('d' => { 'not_a_global' => [0, 1] }),
+                                      'bad_hash' => story_entry('h' => 'NOPE'), '../x' => story_entry } },
+          as: :json
+
+      assert_response :success
+      assert_equal %w[bad_hash forged], response.parsed_body['npcStoryRefused'].sort
+      state = game.reload.player_state
+      assert_equal %w[good], state['npcStoryStates'].keys
+      assert_equal true, state.dig('globalVariables', 'briefing_played')
+    end
+
+    test 'a refused story entry keeps the copy saved before' do
+      game = create_game
+      put sync_state_game_url(game), params: { npcStoryStates: { 'a' => story_entry('k' => 'old') } }, as: :json
+      put sync_state_game_url(game),
+          params: { npcStoryStates: { 'a' => story_entry('k' => 'new', 'd' => { 'nope' => [0, 1] }) } }, as: :json
+
+      assert_equal %w[a], response.parsed_body['npcStoryRefused']
+      assert_equal 'old', game.reload.player_state.dig('npcStoryStates', 'a', 'k')
+    end
+
+    test 'a story entry whose d names a scenario global is kept' do
+      game = create_game
+      scenario_data = game.scenario_data.merge('globalVariables' => { 'victoria_influence' => 0 })
+      game.update!(scenario_data: scenario_data)
+      put sync_state_game_url(game),
+          params: { npcStoryStates: { 'a' => story_entry('d' => { 'victoria_influence' => [0, 25] }) } }, as: :json
+
+      assert_nil response.parsed_body['npcStoryRefused']
+      assert_equal({ 'victoria_influence' => [0, 25] }, game.reload.player_state.dig('npcStoryStates', 'a', 'd'))
+    end
+
+    # =========================================================================
     # Fired onceOnly / maxTriggers eventMapping handlers
     # =========================================================================
 
