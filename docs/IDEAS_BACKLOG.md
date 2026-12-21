@@ -72,7 +72,7 @@ From the security awareness course planning (2026-10-14; details in `planning_no
 - **Auto-advance with no visible click-through setting** (S). Dialogue moves on after 5 s; the click-through option exists but players are never shown it.
 - **No page language** (S). No engine page sets `lang`, so screen readers guess the language.
 - **The game clock can't be paused** (M). Timers keep running in menus; an accessibility problem (WCAG 2.2.1) as well as a convenience one.
-- **Name entry rejects accented letters, hyphens and apostrophes** (S). Players called Wiśniewski or Anne-Marie can't type their names.
+- ~~**Name entry rejects accented letters, hyphens and apostrophes**~~ DONE on `fix/name-accents` (S). Players called Wiśniewski, Anne-Marie or O'Neill can now type their names: NFC, Unicode letters and marks, ASCII digits, space, `_`, `-`, `'` and `’`, 1 to 20 characters (`PlayerPreference::NAME_CHAR`); control and format characters, other spaces and non-ASCII digits stay refused. `sanitise_name` keeps hyphens now (dots still become `_`).
 - **Lighting flicker hasn't been checked against flash thresholds** (S to M). Several flickering lights in one room may exceed the general flash limits; test before relying on flicker in any mission.
 - **Hard-coded mission text in shared minigames** (S each): `warranty-checklist` globals and alert, `ncsc-brief` labels, the "Meridian" form headers, the video-call bar, the "Lab Sheet" popup title, the tutorial greeting.
 

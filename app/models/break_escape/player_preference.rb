@@ -65,25 +65,57 @@ module BreakEscape
     # Validations
     validates :player, presence: true
     validate :selected_sprite_available
-    validates :in_game_name, presence: true, length: { in: 1..20 }, format: {
-      with: /\A[a-zA-Z0-9_ ]+\z/,
-      message: 'only allows letters, numbers, spaces, and underscores'
-    }
+    validates :in_game_name, presence: true, length: { in: 1..20 }
+    validate :in_game_name_characters
 
     DEFAULT_NAME = 'Zero'
     NAME_MAX_LENGTH = 20
+    NAME_ERROR = 'can use letters (accents included), numbers, spaces, hyphens, apostrophes and underscores'
+
+    # The one definition of a code name's characters: Unicode letters and combining
+    # marks, ASCII digits, space, underscore, hyphen-minus, apostrophe and U+2019.
+    # No control or format characters (bidi overrides, zero-width joiners, BOM), no
+    # other punctuation or symbols, no other spaces, no non-ASCII digits.
+    NAME_CHAR = /[\p{L}\p{M}0-9_ '’-]/
+    NAME_PATTERN = /\A#{NAME_CHAR}+\z/
+    NAME_SEPARATORS = /[ '’-]/
+    NAME_HAS_ALNUM = /[\p{L}0-9]/
+
+    # NFC form with surrounding whitespace stripped. Bytes that are not valid
+    # UTF-8 become U+FFFD, which the validation refuses.
+    def self.normalise_name(raw)
+      raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub("�").unicode_normalize(:nfc).strip
+    end
 
     # Turns a host handle (Hacktivity allows hyphens, dots and ampersands, up
-    # to 25 characters) into a code name the validation accepts: hyphens and
-    # dots become underscores, other disallowed characters are dropped, the
-    # result is cut to 20 characters, and 'Zero' stands in when nothing is left.
+    # to 25 characters) into a code name the validation accepts: NFC, dots become
+    # underscores, characters outside NAME_CHAR are dropped (hyphens, apostrophes
+    # and accents are kept), runs of separators shrink to one, separators are
+    # trimmed from the ends, the result is cut to 20 characters without parting a
+    # letter from its combining marks, and 'Zero' stands in when no letter or digit
+    # is left. Its result always passes the validation.
     def self.sanitise_name(raw)
-      name = raw.to_s.tr('-.', '__').gsub(/[^a-zA-Z0-9_ ]/, '').strip[0, NAME_MAX_LENGTH].to_s.strip
-      name.empty? ? DEFAULT_NAME : name
+      text = raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub('')
+      # NFC again after the drops: a mark can end up next to a new base letter
+      name = text.unicode_normalize(:nfc).tr('.', '_').scan(NAME_CHAR).join.unicode_normalize(:nfc)
+      name = tidy_name(name)
+      cut = +''
+      name.scan(/\X/) do |cluster|
+        break if cut.length + cluster.length > NAME_MAX_LENGTH
+
+        cut << cluster
+      end
+      cut = tidy_name(cut)
+      cut.match?(NAME_PATTERN) && cut.match?(NAME_HAS_ALNUM) ? cut : DEFAULT_NAME
+    end
+
+    def self.tidy_name(name)
+      name.gsub(/#{NAME_SEPARATORS}{2,}/) { |run| run[0] }.gsub(/\A#{NAME_SEPARATORS}+|#{NAME_SEPARATORS}+\z/, '')
     end
 
     # Callbacks
     before_validation :set_defaults, on: :create
+    before_validation :normalise_in_game_name
 
     # Avatars this player has unlocked by completing missions (see AvatarUnlocks):
     # { sprite => { 'sprite', 'name', 'missions' } }. Memoised per instance;
@@ -169,6 +201,22 @@ module BreakEscape
     end
 
     private
+
+    def normalise_in_game_name
+      self.in_game_name = self.class.normalise_name(in_game_name) unless in_game_name.nil?
+    end
+
+    # Blank names are presence's job; this adds the character rules: only NAME_CHAR,
+    # at least one letter or digit, no two separators in a row, and no hyphen or
+    # apostrophe at either end.
+    def in_game_name_characters
+      name = in_game_name
+      return if name.blank?
+
+      ok = name.match?(NAME_PATTERN) && name.match?(NAME_HAS_ALNUM) &&
+           !name.match?(/#{NAME_SEPARATORS}{2}/) && !name.match?(/\A#{NAME_SEPARATORS}|#{NAME_SEPARATORS}\z/)
+      errors.add(:in_game_name, NAME_ERROR) unless ok
+    end
 
     # First mission character for a saved starter sprite a spy-only scenario does
     # not offer; nil when the saved sprite is fine, blank, or not a starter.

@@ -6,9 +6,11 @@ module BreakEscape
   class PlayerPreferencesNameTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
+    RLO = [0x202E].pack('U')
+    COMBINING_ACUTE = [0x301].pack('U')
+
     setup do
       @player = break_escape_demo_users(:test_user)
-      @player_double = @player
     end
 
     def acting_as(player)
@@ -18,11 +20,15 @@ module BreakEscape
       PlayerPreferencesController.remove_method(:current_player)
     end
 
-    def patch_name(name)
+    def patch_name(name, accept: 'application/json')
       acting_as(@player) do
         patch configuration_url, params: { player_preference: { in_game_name: name } },
-                                 headers: { 'Accept' => 'application/json' }
+                                 headers: { 'Accept' => accept }
       end
+    end
+
+    def stored_name
+      PlayerPreference.find_by!(player: @player).in_game_name
     end
 
     test 'a hyphenated name saves' do
@@ -31,34 +37,34 @@ module BreakEscape
       body = JSON.parse(response.body)
       assert body['success']
       assert_equal 'Anne-Marie', body.dig('data', 'in_game_name')
-      assert_equal 'Anne-Marie', PlayerPreference.find_by!(player: @player).in_game_name
+      assert_equal 'Anne-Marie', stored_name
     end
 
     test 'an apostrophe and accents save, decomposed input stored as NFC' do
-      patch_name("O'Néill")
+      patch_name("O'Ne#{COMBINING_ACUTE}ill")
       assert_response :success
       assert_equal "O'Néill", JSON.parse(response.body).dig('data', 'in_game_name')
     end
 
     test 'a right-to-left override is refused with an error, not a 500' do
       patch_name('Anne')
-      patch_name("a‮b")
+      patch_name("a#{RLO}b")
       assert_response :unprocessable_entity
       body = JSON.parse(response.body)
       assert_not body['success']
       assert_match(/letters \(accents included\)/, body['error'])
-      assert_equal 'Anne', PlayerPreference.find_by!(player: @player).in_game_name
+      assert_equal 'Anne', stored_name
     end
 
-    test 'invalid UTF-8 is refused with an error, not a 500' do
+    test 'invalid UTF-8 never reaches the name and is not a 500' do
+      patch_name('Anne')
       patch_name("a\xFFb".dup.force_encoding('UTF-8'))
-      assert_response :unprocessable_entity
+      assert_includes [400, 422], response.status
+      assert_equal 'Anne', stored_name
     end
 
     test 'the HTML form shows the refusal escaped' do
-      acting_as(@player) do
-        patch configuration_url, params: { player_preference: { in_game_name: '<script>alert(1)</script>' } }
-      end
+      patch_name('<script>alert(1)</script>', accept: 'text/html')
       assert_response :unprocessable_entity
       assert_not_includes response.body, '<script>alert(1)</script>'
     end
