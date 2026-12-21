@@ -38,6 +38,8 @@ test('a large object keeps the exact test', () => {
     assert.equal(smallObjectSlopPoint(98, 110, [desk], deps()), null, '2 px off a large desk is no hit');
     const wide = sprite('rail', 100, 100, 17, 17);
     assert.equal(smallObjectSlopPoint(98, 105, [wide], deps()), null, 'over 16 px on both sides is large');
+    const edge = sprite('edge', 100, 100, 16, 17);
+    assert.ok(smallObjectSlopPoint(98, 105, [edge], deps()), '16 x 17 is small: short side 16, long side under 32');
 });
 
 test('an exact hit on A beats a slop hit on adjacent B', () => {
