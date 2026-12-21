@@ -154,8 +154,8 @@ test('a reopen of a spent story still runs its tags exactly once', async () => {
         mg.showCurrentDialogue();
         await settle();
         assert.equal(count(events, 'global_variable_changed:x'), 1, `exactly once (events: ${JSON.stringify(events)})`);
-        assert.equal(over.length, 1, 'the end message, as before');
-        assert.deepEqual(closed, []);
+        assert.equal(over.length, 0, 'no end message: the spent exit closes the chat (chat-close cluster, line 84)');
+        assert.deepEqual(closed, [true]);
     } finally { mock.timers.reset(); }
 });
 
