@@ -245,6 +245,19 @@ module BreakEscape
       end
     end
 
+    # R5 M1 (failing until fixed): the caps count raw bytes of s, but player_state is written (and
+    # sent at bootstrap) through ActiveSupport::JSON, which writes each < > & as \u003c (6 bytes)
+    # and each " or \ as 2. An s full of < therefore stores about 6x the 256 KB cap. Backstop bound
+    # pinned here: the encoded section stays within twice the raw total.
+    test 'JSON escaping cannot take the stored section far past the byte cap (R5)' do
+      game = new_game
+      lt = %({"inkSaveVersion":10,"flows":{},"p":"#{'<' * (PER_ENTRY - 40)}"})
+      assert_operator lt.bytesize, :<=, PER_ENTRY
+      merge(game, (1..(TOTAL / PER_ENTRY)).to_h { |i| [format('t%02d', i), entry('s' => lt, 'at' => i)] })
+      encoded = ActiveSupport::JSON.encode(stored(game) || {}).bytesize
+      assert_operator encoded, :<=, 2 * TOTAL, 'encoded npcStoryStates bytes'
+    end
+
     test 'a stored entry whose id is no longer an NPC in the scenario is dropped on merge' do
       game = new_game({ 'npcStoryStates' => { 'renamed_npc' => entry, 'a' => entry } }, npcs: %w[a b])
       assert_equal [], merge(game, 'b' => entry)

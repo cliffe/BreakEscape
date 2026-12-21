@@ -559,6 +559,22 @@ module BreakEscape
       end
     end
 
+    # R5 m1 (failing until fixed): Postgres jsonb cannot hold U+0000, so a d string carrying one
+    # made the save raise and the whole sync answer 500. It should be refused like any bad d.
+    test 'a d string with a NUL character is refused, not a 500 (R5)' do
+      game = create_game
+      game.update!(scenario_data: game.scenario_data.merge('globalVariables' => { 'victoria_influence' => 0 }))
+      put sync_state_game_url(game),
+          params: { globalVariables: { 'briefing_played' => true },
+                    npcStoryStates: { 'a' => story_entry('d' => { 'victoria_influence' => ["x\u0000", 1] }),
+                                      'b' => story_entry } },
+          as: :json
+
+      assert_response :success
+      assert_equal %w[a], response.parsed_body['npcStoryRefused']
+      assert_equal %w[b], game.reload.player_state['npcStoryStates'].keys
+    end
+
     # =========================================================================
     # Fired onceOnly / maxTriggers eventMapping handlers
     # =========================================================================
