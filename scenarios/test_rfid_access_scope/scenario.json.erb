@@ -1,0 +1,213 @@
+{
+  "scenario_brief": "TEST: Refusals that are not the card\n\nOne room. You carry a card copier. A visitor card lies on the desk to copy, and a spare one to pick up. Sam's PC holds a folder with a card reader on it that opens for staff badges only. Copy the visitor card, sign in at Sam's PC, set the delayed cut-out, and try the folder's reader before and after the power goes. Nothing to solve.",
+  "endGoal": "Test only: run the card-refusal steps on the sign.",
+  "startRoom": "scope_lobby",
+  "startPosition": { "x": 5, "y": 8 },
+  "needsDebugOverlay": true,
+
+  "startItemsInInventory": [
+    {
+      "type": "rfid_cloner",
+      "id": "sc_copier",
+      "sprite": "rfid_cloner",
+      "name": "Card copier",
+      "saved_cards": [],
+      "takeable": true,
+      "observations": "A handheld card copier. It reads a card and saves a copy it can play back at a reader."
+    }
+  ],
+
+  "timers": [
+    {
+      "id": "sc_cutout_timer",
+      "label": "Delayed cut-out",
+      "condition": "!globalVars.sc_pc_off",
+      "delayMs": 30000,
+      "startOnGlobal": "sc_cutout_set",
+      "setGlobal": { "sc_pc_off": true },
+      "showCountdown": false
+    }
+  ],
+
+  "globalVariables": {
+    "sc_pc_off": false,
+    "sc_cutout_set": false
+  },
+
+  "rooms": {
+    "scope_lobby": {
+      "type": "room_reception",
+      "door_sign": "Scope test lobby",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "sc_sign",
+          "name": "Sign: Refusal steps",
+          "position": { "x": 2, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Refusals that are not the card (test only). A refusal that is not the card must never be reported as a wrong card.\n\n1. With the copier in your pack, click the visitor card on the desk (north-west). Read it and save the copy. Do not pick up the spare card yet.\n2. Click the staff cabinet (north wall). You hold no card, so the copier opens on the cabinet's reader. Emulate the copy: the reader buzzes, the failure animation plays with a red cross and the screen says 'Card not accepted'. That is what a wrong card looks like.\n3. Sign in at Sam's PC (his login is on a sticky note on the PC). Click the delayed cut-out (east wall) and confirm. Sam's PC loses power 30 seconds later. The cut-out works once per game: if you miss the 30 seconds (the desktop is still open when the power goes, and closes with 'This PC is off.'), the folder step is lost, so start a new game and try again.\n4. Before the 30 seconds are up, click the folder on Sam's desktop. The copier opens on the folder's reader. Wait until the power has gone, then Emulate the copy. The screen says 'This PC is off.' as an amber notice: no buzz, no failure animation, no cross. Tap to go back to the copy list.\n5. Click Sam's PC: it says 'This PC is off.' Click the wall breaker (south-east) and confirm 'Switch on'. Open the desktop again (the sign-in is kept), open the folder and Emulate the copy: the wrong-card result of step 2 returns.\n6. Last: click the spare card, choose 'Take it', then click the staff cabinet. The reader buzzes, and the copier opens on the reader with the spare card marked refused.\n\nNot shown live here: a held keycard refused for a switched-off PC (the first request carries the held card, and a scope answer keeps the copier shut, so there is nothing to click; this demo covers the case with the copier-only steps above), and a room not reached yet (this scenario has one room). Both are covered by the JS tests.",
+          "observations": "A sign on a stand listing the refusal steps."
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "sc_staff_cabinet",
+          "name": "Staff cabinet (S1)",
+          "position": { "x": 8, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "rfid",
+          "access": { "roles": ["staff"] },
+          "observations": "A filing cabinet with a card reader. Staff badges only.",
+          "contents": [
+            {
+              "type": "notes1",
+              "id": "sc_cabinet_note",
+              "name": "Cabinet note",
+              "takeable": true,
+              "readable": true,
+              "text": "The staff cabinet opened.",
+              "observations": "A note from the staff cabinet."
+            }
+          ]
+        },
+        {
+          "type": "keycard",
+          "id": "sc_desk_card",
+          "name": "Visitor card on the desk",
+          "sprite": "keycard",
+          "position": { "x": 3, "y": 7 },
+          "takeable": false,
+          "card_id": "VIS-01",
+          "_comment": "Deliberate decoy: no lock requires it. A visitor card to copy, so the refusal is the access list's.",
+          "rfid_protocol": "EM4100",
+          "observations": "A visitor card left on the desk. Copy it with the copier."
+        },
+        {
+          "type": "keycard",
+          "id": "sc_spare_card",
+          "name": "Spare visitor card",
+          "sprite": "keycard",
+          "position": { "x": 2, "y": 7 },
+          "takeable": true,
+          "card_id": "VIS-02",
+          "_comment": "Deliberate decoy: no lock requires it. A visitor card to hold, so the refusal is the access list's.",
+          "rfid_protocol": "EM4100",
+          "observations": "A spare visitor card from the front desk."
+        },
+        {
+          "type": "pc",
+          "id": "sc_cutout",
+          "name": "Delayed cut-out",
+          "sprite": "network_rack1",
+          "position": { "x": 8, "y": 5 },
+          "takeable": false,
+          "observations": "A cut-out that drops the power to Sam's PC after a delay.",
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.sc_cutout_set",
+              "text": "Set the cut-out? Sam's PC loses power 30 seconds later.",
+              "confirmLabel": "Set it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "sc_cutout_set", "value": true },
+                { "type": "hint", "title": "Delayed cut-out", "message": "The cut-out is set." }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc_sam_pc",
+          "name": "Sam's PC",
+          "host": "SC-SAM-01",
+          "sprite": "pc_desktop",
+          "position": { "x": 6, "y": 5 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "access": { "roles": ["staff"] },
+          "owner": "sc_sam",
+          "offWhen": "sc_pc_off",
+          "contents": [
+            {
+              "type": "safe",
+              "id": "sc_pc_folder",
+              "name": "Card-locked folder (S2, S3)",
+              "takeable": false,
+              "locked": true,
+              "lockType": "rfid",
+              "access": { "roles": ["staff"] },
+              "observations": "A folder behind a card reader. Staff badges only.",
+              "contents": [
+                {
+                  "type": "text_file",
+                  "id": "sc_pc_file",
+                  "name": "folder_note.txt",
+                  "takeable": true,
+                  "readable": true,
+                  "text": "The card-locked folder opened.",
+                  "observations": "A note from the folder."
+                }
+              ]
+            }
+          ],
+          "observations": "Sam's desk PC. A breaker on the wall powers it."
+        },
+        {
+          "type": "pc",
+          "id": "sc_breaker",
+          "name": "Wall breaker",
+          "sprite": "network_rack1",
+          "position": { "x": 8, "y": 7 },
+          "takeable": false,
+          "observations": "A breaker that powers Sam's PC.",
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.sc_pc_off",
+              "text": "Switch Sam's PC off?",
+              "confirmLabel": "Switch off",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "sc_pc_off", "value": true },
+                { "type": "hint", "title": "Wall breaker", "message": "Sam's PC goes dark." }
+              ]
+            },
+            {
+              "type": "confirm_action",
+              "condition": "globalVars.sc_pc_off",
+              "text": "Switch Sam's PC back on?",
+              "confirmLabel": "Switch on",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "sc_pc_off", "value": false },
+                { "type": "hint", "title": "Wall breaker", "message": "Sam's PC powers up." }
+              ]
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sc_sam",
+          "displayName": "Sam Okafor",
+          "npcType": "person",
+          "position": { "x": 4, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": false },
+          "role": "staff",
+          "habits": { "writesDown": true },
+          "creds": { "username": "scsam", "password": "Fixture-Test-1" }
+        }
+      ]
+    }
+  }
+}

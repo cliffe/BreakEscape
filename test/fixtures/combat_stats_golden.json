@@ -7628,6 +7628,13 @@
     "test_rf_mender"
    ]
   },
+  "test_rfid_access_scope": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "sc_sam"
+   ]
+  },
   "test_ring_blocks_screens": {
    "fightDifficulty": "story",
    "hostile": {},

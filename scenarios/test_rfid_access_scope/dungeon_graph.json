@@ -1,0 +1,69 @@
+{
+  "scenario": "test_rfid_access_scope",
+  "start_room": "scope_lobby",
+  "nodes": [
+    {
+      "id": "lock_sc_staff_cabinet",
+      "label": "Staff cabinet (S1)<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc_sam_pc",
+      "label": "Sam's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc_pc_folder",
+      "label": "Card-locked folder (S2, S3)<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_sc_sam",
+      "label": "Sam Okafor sign-in<br/>(scsam)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "scope_lobby",
+      "label": "Scope test lobby",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "scope_lobby",
+      "to": "lock_sc_staff_cabinet",
+      "soft": false
+    },
+    {
+      "from": "scope_lobby",
+      "to": "lock_sc_sam_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_sc_sam_pc",
+      "to": "lock_sc_pc_folder",
+      "soft": false
+    },
+    {
+      "from": "scope_lobby",
+      "to": "signin_sc_sam",
+      "soft": false
+    },
+    {
+      "from": "signin_sc_sam",
+      "to": "lock_sc_sam_pc",
+      "soft": false
+    },
+    {
+      "from": "scope_lobby",
+      "to": "signin_sc_sam",
+      "soft": false,
+      "label": "sticky note at sc_sam_pc"
+    }
+  ]
+}
