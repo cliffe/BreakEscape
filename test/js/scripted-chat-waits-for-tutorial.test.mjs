@@ -80,7 +80,7 @@ function setup({ tutorial = true } = {}) {
     window.showNotification = () => {};
     window.playerInCombat = () => false;
     window.isVmContextActive = () => false;
-    if (tutorial) window.getTutorialManager = () => ({ isPromptShowing: () => promptShowing, isPromptOpen: () => true });
+    if (tutorial) window.getTutorialManager = () => ({ isPromptShowing: () => promptShowing, isPromptOpen: () => false });   // isPromptOpen false: only isPromptShowing may decide
     window.npcManager = m;
     live.push(m);
     NPCManager.SCRIPTED_CALL_RETRY_MS = 20;
@@ -228,6 +228,12 @@ test('f) a tutorial manager that is not showing changes nothing; one that throws
     old.m._queueScriptedConversation(chat({ startDelayMs: 0 }));
     assert.deepEqual(chatsOpened(old.opened), []);
     assert.equal(old.m._scriptedCallQueue.length, 1);
+    // and a manager that has both methods is decided by isPromptShowing alone
+    const both = setup();
+    promptShowing = false;
+    window.getTutorialManager = () => ({ isPromptShowing: () => promptShowing, isPromptOpen: () => { throw new Error('isPromptOpen must not be consulted'); } });
+    both.m._queueScriptedConversation(chat({ startDelayMs: 0 }));
+    assert.deepEqual(chatsOpened(both.opened), ['torres']);
 });
 
 // The tests below use the real TutorialManager and openingScreenUp, with short timings
@@ -313,18 +319,24 @@ test('m1) capped path: the modal opens during a chat\'s start delay, so the chat
     const { m, opened } = setup();
     // The scripted call in its start delay blocks the prompt until the cap (40 ms), then the modal opens
     const { answer } = realPrompt(m, { delayMs: 5, maxWaitMs: 40 });
-    m._queueScriptedConversation(chat({ startDelayMs: 150 }));
+    const named = (npcId, label) => chat({ npcId, label, startDelayMs: 150, params: () => ({ npcId }) });
+    m._queueScriptedConversation(named('first', 'a'));
+    m._queueScriptedConversation(named('second', 'b'));   // waits behind the first, which holds the slot
+    assert.deepEqual(m._scriptedCallQueue.map(q => q.npcId), ['second']);
     await wait(100);
     assert.equal(modalUp(), true, 'the cap let the modal open during the delay');
     await wait(120);   // the delay ends at 150 ms
     assert.deepEqual(chatsOpened(opened), [], 'the delay ended over the modal: not opened');
-    assert.equal(m._scriptedCallQueue.length, 1, 're-queued, not lost');
+    assert.deepEqual(m._scriptedCallQueue.map(q => q.npcId), ['first', 'second'], 're-queued at the head, not lost');
     assert.equal(m._scriptedCall, null, 'the slot is free again');
     assert.ok(!opened.some(o => o.ended));
     document.getElementById('tutorial-no').click();
     await answer;
     await wait(100);
-    assert.deepEqual(chatsOpened(opened), ['torres']);
+    assert.deepEqual(chatsOpened(opened), ['first'], 'the first opens first; the second waits behind it');
+    window.MinigameFramework.currentMinigame = null;   // the first closes
+    await wait(100);
+    assert.deepEqual(chatsOpened(opened), ['first', 'second']);
 });
 
 test('h) the same conversation again while the prompt is showing is dropped as a duplicate, not queued twice', async () => {

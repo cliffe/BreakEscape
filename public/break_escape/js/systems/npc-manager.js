@@ -1514,7 +1514,7 @@ export default class NPCManager {
    * isPromptShowing). A scripted conversation waits it out and opens once the prompt is answered.
    * Like _vmHold, not even a combat-exempt or interrupt conversation cuts in: the modal must be
    * answered first.
-   * It checks isPromptShowing, not isPromptDue: the prompt itself waits for this queue
+   * It checks isPromptShowing (a manager without it falls back to isPromptOpen), not isPromptDue: the prompt itself waits for this queue
    * (openingScreenUp: a conversation starting, queued or open), and isPromptDue stays true through
    * the settle second and the clear-debounce, when nothing is on screen yet. Holding on it would
    * delay a new player's opening briefing by about a second over a bare canvas. Before the modal
