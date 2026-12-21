@@ -127,6 +127,8 @@ export function moreLabel(count, expanded) {
  * Optional objectives the player can see and has not settled: tasks with optional === true
  * (or in an aim with optional === true) whose status is active. Only aims the objectives panel
  * shows count: the manager's getActiveAims (active or completed), the list the panel renders.
+ * With the real manager this filters as before; reading the panel's own list keeps the two
+ * from drifting apart.
  * A task with endingCheck: false never counts. A locked task or aim is hidden from the player,
  * so naming it would give the story away; an active one is already in the panel, so naming it
  * gives nothing away. Returns [{ taskId, title }].
