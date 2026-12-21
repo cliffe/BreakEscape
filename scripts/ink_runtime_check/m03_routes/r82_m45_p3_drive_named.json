@@ -1,7 +1,7 @@
 {"steps":[
-{"note": "m45 P3: office searched (USB seen), Danny settled. Call closes on decode the drive."},
+{"note": "m45 P3: office searched (USB seen), Danny settled. PX R5 P3: the drive ask is the text sent when the drive is read, so the call itself no longer says it."},
 {"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "danny_fate": "protected", "draft_seen": false, "roster_seen": false, "usb_seen": true, "sterling_clock_armed": false, "sterling_gone": false, "exec_wing_night": true}},
 {"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
-{"said": ["Decode the drive and tell me"], "notSaid": ["Her office is next", "I'll send you the next name", "Get to the conference room", "She's leaving. Move now.", "once the paper trail is in"]},
+{"said": ["The logs point at a Phase 2"], "notSaid": ["Decode the drive", "Her office is next", "I'll send you the next name", "Get to the conference room", "She's leaving. Move now.", "once the paper trail is in"]},
 {"maxRun": 9}
 ]}

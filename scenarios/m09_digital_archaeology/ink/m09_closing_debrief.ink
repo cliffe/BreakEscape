@@ -57,6 +57,8 @@ VAR asked_archive = false
 VAR asked_wren = false
 VAR asked_recruiter = false
 VAR asked_notice = false
+// PX m-N1: the cage finds moved out of the archive topic into their own opt-in question.
+VAR asked_cage = false
 VAR asked_walkthrough = false
 VAR notice_answered = false
 
@@ -192,7 +194,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
 === hub ===
 // Beat 6: the question hub. Each topic once (ink-local VARs, which survive a
 // reload); "[Montana, sir.]" always there and goes to the spine.
-{ asked_archive or asked_wren or asked_recruiter or asked_notice:
+{ asked_archive or asked_wren or asked_recruiter or asked_notice or asked_cage:
     // SE R1 optional trim: one re-entry line, not a three-way cycle.
     Director Magnus Netherton: {&Anything more, before I sign?|What else?|Go on.}
 - else:
@@ -201,6 +203,11 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
 + { not asked_archive } [The archive, sir.]
     ~ asked_archive = true
     -> the_archive
+// PX m-N1: seven archive lines in a row on a thorough route. The finds from the cage
+// (and Victoria's gate) are here, asked for only by a player who wants them.
++ { not asked_cage and cage_news() } [What did we come away with, sir?]
+    ~ asked_cage = true
+    -> the_cage
 + { not asked_wren } [WREN.]
     ~ asked_wren = true
     {
@@ -239,7 +246,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     -> hub
 // Blind playtest F4 (the ending rule: warn, and let the player finish first).
 + [Montana, sir.]
-    {not asked_archive or not asked_wren or not asked_recruiter or (debrief_notice_before and not asked_notice):
+    {not asked_archive or not asked_wren or not asked_recruiter or (debrief_notice_before and not asked_notice) or (cage_news() and not asked_cage):
         -> montana_confirm
     }
     -> spine
@@ -259,8 +266,12 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 + [One more thing.]
     -> hub
 
-=== the_archive ===
-// SA §7.1 order. No cap: each line below is gated on its own state; lost files get nothing.
+=== function cage_news() ===
+// True when the_cage has at least one line for this route.
+~ return ((m03_victoria_fate == "recruited" and maintenance_code_used) or cage_bin == "letters" or (cage_bin == "derek_file" and not m08_nightshade_tidied) or cage_bin == "nightshade_copy" or legacy_files_saved)
+
+=== the_cage ===
+// PX m-N1: moved from the_archive unchanged (text and clips kept). The hub only offers it when one line below applies.
 // Playtest round 2 m-2: Victoria's m03 payoff, outside the two-line cap (like Noor's).
 { m03_victoria_fate == "recruited" and maintenance_code_used:
     Director Magnus Netherton: Sterling's people opened that gate for us. The first time we have used her. It will not be the last.
@@ -275,14 +286,18 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - cage_bin == "nightshade_copy":
     Director Magnus Netherton: Nightshade's copy went in the feed. The original is still with Analysis.
 }
+{ legacy_files_saved:
+    Director Magnus Netherton: Eleven names. None of them ours. Tonight that is the best news I have.
+}
+-> hub
+
+=== the_archive ===
+// SA §7.1 order. People outcomes only (PX m-N1); the cage finds are in the_cage.
 { sorensen_fate == "talked":
     Director Magnus Netherton: She wrote down every box she destroyed. She even got the numbers right.
 }
 { sorensen_fate == "ko":
     Director Magnus Netherton: Mrs Sorensen woke up asking for a lawyer. She has not said a word since.
-}
-{ legacy_files_saved:
-    Director Magnus Netherton: Eleven names. None of them ours. Tonight that is the best news I have.
 }
 {
 - noor_ko:

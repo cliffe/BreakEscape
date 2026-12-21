@@ -56,6 +56,7 @@ VAR eager_act_done = false
 VAR read_dropped = false
 VAR read_checked = false
 VAR recruit_refused = false
+VAR decline_just_said = false // set by recruit_declined so confrontation_decision skips "Well?" straight after its own prompt
 // Pass 3b: the lab questions are tracked in variables, not ink visit counts, because a
 // reload restarts the story with variables restored and visit counts lost.
 VAR asked_lab_services = false
@@ -832,9 +833,11 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 
 === confrontation_decision ===
 #speaker:victoria_sterling
-{ victoria_decision_reached:
+// PX R5 m2: recruit_declined has just said "Still one move", so it skips "Well?".
+{ victoria_decision_reached and not decline_just_said:
     Victoria Sterling: Well?
 }
+~ decline_just_said = false
 ~ victoria_decision_reached = true
 // P1: the deal needs the drive from her desk. Without it she declines once.
 + {usb_seen or lore_directive_found} [Work for us from inside. Feed us Phase 2, stay out of a cell. #ending_check]
@@ -861,6 +864,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 === recruit_declined ===
 #speaker:victoria_sterling
 ~ recruit_refused = true
+~ decline_just_said = true
 Victoria Sterling: In exchange for what? You haven't even taken what you'd be asking me to betray.
 Victoria Sterling: Still one move. Choose it.
 -> confrontation_decision

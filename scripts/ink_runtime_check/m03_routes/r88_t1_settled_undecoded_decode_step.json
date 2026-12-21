@@ -1,7 +1,7 @@
 {"steps":[
-{"note": "R1 t1 control: Danny settled, no clock, drive read but not decoded. The call keeps its decode line (the one step); the text twins are held by usb_seen."},
+{"note": "R1 t1 control: Danny settled, no clock, drive read but not decoded. PX R5 P3: the call no longer asks for the drive; the one decode ask is the text sent when the drive is read (lore_fragment_3 mapping), and the text twins are held by usb_seen."},
 {"set": {"briefing_played": true, "clone_call_done": true, "mission_phase": "act2_infiltration", "flag_distcc_submitted": true, "night_confrontation_ready": true, "draft_seen": false, "roster_seen": false, "usb_seen": true, "directive_decoded": false, "sterling_gone": false, "exec_wing_night": true, "danny_fate": "protected", "sterling_clock_armed": false}},
 {"talk": "phone", "knot": "m2_revelation_call", "picks": ["Direct chain", "I'll get everything"]},
-{"said": ["Decode the drive and tell me."], "notSaid": ["She's leaving. Move now.", "I'll send you the next name"]},
+{"said": ["The logs point at a Phase 2."], "notSaid": ["Decode the drive", "She's leaving. Move now.", "I'll send you the next name"]},
 {"maxRun": 9}
 ]}
