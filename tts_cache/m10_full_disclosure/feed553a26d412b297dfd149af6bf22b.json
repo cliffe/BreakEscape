@@ -1,7 +1,7 @@
 {
-  "key": "e8d3dd0749b081016065c8d3e7344173",
+  "key": "feed553a26d412b297dfd149af6bf22b",
   "npc": "tesseract",
-  "text": "The core host terminal. The desk nearest the door you came in by. I'll be here.",
+  "text": "Finish on the core host terminal first, not the field console. Seattle's count hasn't started. It does when you're done.",
   "voice": "Sadaltager",
   "style": "ENTROPY's planner, a man in his sixties, in person at his own console. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused and courteous to the end. Nothing that happens tonight surprises him, including losing.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T06:46:56Z"
+  "recorded_at": "2026-12-21T08:56:00Z"
 }
