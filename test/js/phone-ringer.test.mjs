@@ -832,23 +832,71 @@ test('row 28: a call already connected finishes normally', () => {
     assert.equal(s.ringer.stateOf('ceo'), null);
 });
 
-test('row 29: while paused the ring timer and the auto-answer stop, the ringtone is silent and the banner stays', () => {
+test('row 29: while paused the ring timer and the auto-answer stop, the ringtone is silent and the banner gives way to a held pill', () => {
     const s = setup();
     s.ringer.offer(offer());
     s.clock.advance(10000);
+    assert.equal(s.count('showPill'), 0, 'no pill while the ring is plainly ringing');
     s.w.paused = true;
     s.clock.advance(TICK_MS);
     assert.deepEqual(s.last('ringtone'), ['ringtone', false]);
+    const pill = s.last('showPill');
+    assert.ok(pill, 'a pill takes the banner\'s place while paused');
+    assert.equal(pill[1].held, true);
+    assert.equal(pill[1].npcId, 'ceo');
+    assert.equal(pill[1].canHangUp, false, 'no buttons on the held pill');
+    assert.equal(s.count('hideBanner'), 1);
     s.clock.advance(RING_TIMEOUT_MS * 2);
     assert.equal(s.ringer.stateOf('ceo'), 'ringing');
-    assert.equal(s.count('hideBanner'), 0);
+    assert.equal(s.count('showPill'), 1, 'one pill, not redrawn every tick');
+    const banners = s.count('showBanner');
     s.w.paused = false;
     s.clock.advance(TICK_MS);
     assert.deepEqual(s.last('ringtone'), ['ringtone', true]);
+    assert.equal(s.count('hidePill'), 1, 'the pill goes when the pause lifts');
+    assert.equal(s.count('showBanner'), banners + 1, 'the banner comes back');
+    assert.equal(s.last('showBanner')[1].knot, 'call_a');
     const f = setup({ paused: true });
     f.ringer.offer(offer({ disableClose: true }));
     f.clock.advance(AUTO_ANSWER_MS * 3);
     assert.equal(f.count('emit'), 0, 'a forced call does not auto-answer while paused');
+    f.w.paused = false;
+    f.clock.advance(AUTO_ANSWER_MS + TICK_MS);
+    assert.equal(f.ringer.stateOf('ceo') !== 'ringing', true, 'and it answers itself once the pause lifts');
+});
+
+test('held pill (queued restore): a restored call shows a call-waiting pill before it rings, held when paused, none when its ringWhile went stale', () => {
+    const rec = { forced: [{ knot: 'call_a', state: 'ringing', disableClose: true }] };
+    const s = setup();
+    s.ringer.restore('ceo', rec);   // restore() runs the ringer itself: nothing else has to trigger the pill
+    const early = s.last('showPill');
+    assert.ok(early, 'the pill is up straight after restore()');
+    assert.equal(early[1].waiting, true);
+    assert.equal(early[1].held, undefined);
+    assert.equal(early[1].knot, 'call_a');
+    s.clock.advance(RERING_AFTER_LOAD_MS + TICK_MS);
+    assert.equal(s.ringer.stateOf('ceo'), 'ringing');
+    assert.equal(s.last('showBanner')[1].knot, 'call_a');
+
+    const p = setup({ paused: true });
+    p.ringer.restore('ceo', rec);
+    assert.equal(p.last('showPill')[1].held, true, 'restored while paused: held');
+    p.clock.advance(RERING_AFTER_LOAD_MS + TICK_MS * 2);
+    assert.equal(p.ringer.stateOf('ceo'), 'ringing');
+    assert.equal(p.last('showPill')[1].held, true, 'the pill stays past notBefore, now for a ringing offer');
+    assert.equal(p.count('showBanner'), 0);
+
+    // A queued ringWhile offer whose condition went false while paused: dropped quietly, no pill promised
+    let holds = true;
+    const stale = setup({ paused: true, ringBlocked: true }, (ad) => { ad.ringConditionHolds = () => holds; });
+    stale.ringer.offer(offer({ ringCondition: 'cond' }));
+    stale.clock.advance(TICK_MS * 2);
+    assert.equal(stale.last('showPill')[1].held, true, 'a queued offer that is due and paused is held');
+    holds = false;
+    stale.clock.advance(TICK_MS * 2);
+    assert.equal(stale.ringer.stateOf('ceo'), null, 'dropped quietly');
+    assert.equal(stale.count('hidePill') >= 1, true);
+    assert.equal(stale.count('showBanner'), 0);
 });
 
 // Row 30: an offer keeps its `opening` mark while queued, ringing or held. Seen through the record the ringer
