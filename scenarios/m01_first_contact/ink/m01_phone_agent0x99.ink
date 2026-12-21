@@ -425,7 +425,7 @@ Use it when a note looks like Base64 or a shift cipher. Start with the pattern, 
 === general_advice ===
 Ask away.
 {not talked_to_maya:
-    Remember the mission priorities: gather evidence, identify operatives, minimise innocent casualties.
+    Gather evidence, find the operatives, and keep innocent casualties to zero.
 
     Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
 }
@@ -443,7 +443,7 @@ Ask away.
         It's Derek. Focus on stopping the launch.
     }
     -> support_hub
-+ [What about Maya?]
++ {talked_to_maya} [What about Maya?]
     Protect her. She's the informant who brought this to us. Don't expose her unless absolutely necessary.
     -> support_hub
 + [Understood]

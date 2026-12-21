@@ -11,6 +11,7 @@ VAR asked_about_derek = false
 VAR asked_about_office = false
 VAR asked_about_kevin = false
 VAR asked_about_manager = false
+VAR asked_it_location = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
@@ -69,7 +70,7 @@ Sarah O'Brien: Kevin should be in the IT room. It's through the main office, on 
 // ================================================
 
 === hub ===
-+ {not ready_for_debrief} [Where exactly is the IT room?]
++ {not ready_for_debrief and not asked_it_location} [Where exactly is the IT room?]
     -> ask_it_location
 + {not asked_about_kevin} [Tell me about Kevin]
     -> ask_kevin
@@ -89,6 +90,7 @@ Sarah O'Brien: Kevin should be in the IT room. It's through the main office, on 
 // ================================================
 
 === ask_it_location ===
+~ asked_it_location = true
 Sarah O'Brien: Go through the main office, then look for the door marked "IT" on the east wall.
 
 Sarah O'Brien: The IT room has a keypad lock. Kevin's the one who knows the code.
