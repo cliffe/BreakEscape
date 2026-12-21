@@ -162,7 +162,6 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
         North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
         South, the plant: keyed door, then a keypad down to the cable vault.
     }
-    ~ layout_told = true
     {
     - hollis_ko:
         Hollis is down. Assume every reader still logs you.
@@ -170,9 +169,10 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
         Hollis is still on you at the checkpoint. Get clear if you can. Assume every reader still logs you.
     - hollis_resolved != "":
         The checkpoint is behind you. Assume every reader still logs you.
-    - else:
+    - not layout_told:
         One checkpoint guard is bought. Assume every reader logs you.
     }
+    ~ layout_told = true
     // PASS 5 design r2 (browser N2): back to the hub, so a reopened thread
     // lands on "Where do I stand?" and not on this sub-menu.
     -> hub
