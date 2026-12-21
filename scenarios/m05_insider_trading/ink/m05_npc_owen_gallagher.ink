@@ -364,8 +364,8 @@ Owen Gallagher: After-hours server access gets logged with IT. That's me.
 + {found_incident_log and not found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
     Owen Gallagher: ...Nobody logged that with me. Right.
     -> password_given
-// R5 m8: the player already holds his own printout of that swipe.
-+ {found_incident_log and found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [That 23:47 swipe on the log you printed me. Nobody logged it with you.]
+// R5 m8: the player already holds the door log (printed or picked up).
++ {found_incident_log and found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [That 23:47 swipe on the badge log. Nobody logged it with you.]
     Owen Gallagher: ...No. Nobody did. Right.
     -> password_given
 * {not found_incident_log} [What counts as a reason?]

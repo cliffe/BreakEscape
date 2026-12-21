@@ -482,7 +482,7 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
 }
 {not recruiter_deal_decided and not recruiter_deal_accepted:
     {recruiter_threat_made:
-        Agent HaX: You ended her call without an answer. She'll have taken that for a no by now.
+        Agent HaX: You left her offer unanswered. She'll have taken that for a no by now.
     - else:
         Agent HaX: And the Recruiter. You ended her call without an answer. She'll have taken that for a no by now.
     }

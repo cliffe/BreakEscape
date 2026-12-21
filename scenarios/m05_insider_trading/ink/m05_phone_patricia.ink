@@ -423,6 +423,7 @@ I sign that log off every Monday. I never once read the front door.
 {has_motive() and has_exfil():
     ~ torres_suspected = true
     ~ proof_given = true
+    ~ case_completed_with_patricia = true
     {found_upload_schedule:
         That's a pattern. Put it with the upload schedule and it's proof. Now tell me why he'd do it.
     - else:

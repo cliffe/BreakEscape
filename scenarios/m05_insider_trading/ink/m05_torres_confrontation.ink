@@ -343,15 +343,11 @@ David Torres: Not too far gone? You don't know how far.
     David Torres: Home how? They'll still come for me.
 }
 
-+ [Go back to your desk. Keep feeding her what I give you, and lead me to the rest of her people.]
-    -> torres_deal_offered
+{turn_arg != "elena":
+    David Torres: And Elena?
+}
 
-=== torres_deal_offered ===
-#speaker:david_torres
-
-David Torres: And Elena?
-
-+ [We pay for the trial. If it ever gets dangerous, somewhere quiet for the family.]
++ [Go back to your desk and keep feeding her what I give you, so you lead me to the rest of her people. We pay for the trial, and if it gets dangerous, somewhere quiet for the family.]
     -> torres_deal_terms
 
 === torres_deal_terms ===
@@ -364,6 +360,9 @@ David Torres: And Elena?
 {recruiter_contacted_player and not found_pipeline_list:
     Narrator: You tell him the Recruiter rang you tonight.
     David Torres: She rang you? Then she's already replacing me.
+}
+{not recruiter_contacted_player:
+    David Torres: You'd really pay for it. What do you need from me?
 }
 
 + [I need everything. How she contacts you, how you're paid, who else you've met.]

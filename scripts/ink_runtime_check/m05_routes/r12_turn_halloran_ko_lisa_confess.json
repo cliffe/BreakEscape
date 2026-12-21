@@ -87,7 +87,7 @@
    "talk": "owen",
    "picks": [
     "wants a password",
-    "That 23:47 swipe on the log you printed me",
+    "That 23:47 swipe on the badge log",
     "That's everything"
    ]
   },
@@ -203,14 +203,13 @@
     "help us, and we'll help Elena",
     "Three months",
     "Go back to your desk",
-    "We pay for the trial",
     "I need everything",
     "Pull the drive"
    ]
   },
   {
    "said": [
-    "Go back to your desk. Keep feeding her what I give you, and lead me to the rest of her people."
+    "Go back to your desk and keep feeding her what I give you, so you lead me to the rest of her people. We pay for the trial, and if it gets dangerous, somewhere quiet for the family."
    ],
    "notSaid": [
     "Go back to your desk. Feed them"
