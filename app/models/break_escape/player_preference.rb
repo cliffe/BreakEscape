@@ -66,39 +66,56 @@ module BreakEscape
     validates :player, presence: true
     validate :selected_sprite_available
     validates :in_game_name, presence: true, length: { in: 1..20 }
-    validate :in_game_name_characters
+    validate :in_game_name_characters, if: :will_save_change_to_in_game_name?
 
     DEFAULT_NAME = 'Zero'
     NAME_MAX_LENGTH = 20
     NAME_ERROR = 'can use letters (accents included), numbers, spaces, hyphens, apostrophes and underscores'
 
-    # The one definition of a code name's characters: Unicode letters and combining
-    # marks, ASCII digits, space, underscore, hyphen-minus, apostrophe and U+2019.
-    # No control or format characters (bidi overrides, zero-width joiners, BOM), no
-    # other punctuation or symbols, no other spaces, no non-ASCII digits.
-    NAME_CHAR = /[\p{L}\p{M}0-9_ '’-]/
+    # The one definition of a code name's characters: Unicode letters and spacing or
+    # non-spacing combining marks, ASCII digits, space, underscore, hyphen-minus,
+    # apostrophe and U+2019. No control or format characters (bidi overrides,
+    # zero-width joiners, BOM), no enclosing marks, no other punctuation or symbols,
+    # no other spaces, no non-ASCII digits. Three more rules close the gaps the
+    # character class leaves: no default-ignorable code point (Hangul fillers, the
+    # grapheme joiner and variation selectors are letters or marks that draw nothing),
+    # a mark must follow a letter or another mark, and at most three marks per letter.
+    NAME_CHAR = /[\p{L}\p{Mn}\p{Mc}0-9_ '’-]/
     NAME_PATTERN = /\A#{NAME_CHAR}+\z/
     NAME_SEPARATORS = /[ '’-]/
-    NAME_HAS_ALNUM = /[\p{L}0-9]/
+    NAME_INVISIBLE = /\p{Default_Ignorable_Code_Point}/
+    NAME_ORPHAN_MARK = /(?<![\p{L}\p{M}])\p{M}/
+    NAME_MARK_PILE = /\p{M}{4,}/
+    NAME_HAS_ALNUM = /(?!\p{Default_Ignorable_Code_Point})[\p{L}0-9]/
 
-    # NFC form with surrounding whitespace stripped. Bytes that are not valid
-    # UTF-8 become U+FFFD, which the validation refuses.
+    # NFC form with surrounding whitespace stripped and runs of spaces squeezed to
+    # one. Bytes that are not valid UTF-8 become U+FFFD, which the validation refuses.
     def self.normalise_name(raw)
-      raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub("�").unicode_normalize(:nfc).strip
+      raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub("�").unicode_normalize(:nfc).strip.gsub(/ {2,}/, ' ')
+    end
+
+    # Whether a name passes every character rule (not presence or length).
+    def self.name_characters_ok?(name)
+      name.match?(NAME_PATTERN) && name.match?(NAME_HAS_ALNUM) &&
+        !name.match?(NAME_INVISIBLE) && !name.match?(NAME_ORPHAN_MARK) && !name.match?(NAME_MARK_PILE) &&
+        !name.match?(/#{NAME_SEPARATORS}{2}/) && !name.match?(/\A#{NAME_SEPARATORS}|#{NAME_SEPARATORS}\z/)
     end
 
     # Turns a host handle (Hacktivity allows hyphens, dots and ampersands, up
     # to 25 characters) into a code name the validation accepts: NFC, dots become
-    # underscores, characters outside NAME_CHAR are dropped (hyphens, apostrophes
-    # and accents are kept), runs of separators shrink to one, separators are
-    # trimmed from the ends, the result is cut to 20 characters without parting a
-    # letter from its combining marks, and 'Zero' stands in when no letter or digit
-    # is left. Its result always passes the validation.
+    # underscores, invisible characters and characters outside NAME_CHAR are dropped
+    # (hyphens, apostrophes and accents are kept), marks with no letter before them
+    # are dropped and a pile of marks is cut to three, runs of separators shrink to
+    # one, separators are trimmed from the ends, the result is cut to 20 characters
+    # without parting a letter from its combining marks, and 'Zero' stands in when
+    # no letter or digit is left. Its result always passes the validation.
     def self.sanitise_name(raw)
       text = raw.to_s.dup.force_encoding(Encoding::UTF_8).scrub('')
-      # NFC again after the drops: a mark can end up next to a new base letter
-      name = text.unicode_normalize(:nfc).tr('.', '_').scan(NAME_CHAR).join.unicode_normalize(:nfc)
-      name = tidy_name(name)
+      name = text.unicode_normalize(:nfc).tr('.', '_').gsub(NAME_INVISIBLE, '').scan(NAME_CHAR).join
+      # Orphan marks go first (a drop can strand a mark), then NFC again: a mark can
+      # end up next to a new base letter
+      name = name.unicode_normalize(:nfc).gsub(/#{NAME_ORPHAN_MARK}\p{M}*/, '').gsub(/(\p{M}{3})\p{M}+/, '\1')
+      name = tidy_name(name.unicode_normalize(:nfc))
       cut = +''
       name.scan(/\X/) do |cluster|
         break if cut.length + cluster.length > NAME_MAX_LENGTH
@@ -106,7 +123,7 @@ module BreakEscape
         cut << cluster
       end
       cut = tidy_name(cut)
-      cut.match?(NAME_PATTERN) && cut.match?(NAME_HAS_ALNUM) ? cut : DEFAULT_NAME
+      name_characters_ok?(cut) ? cut : DEFAULT_NAME
     end
 
     def self.tidy_name(name)
@@ -206,16 +223,14 @@ module BreakEscape
       self.in_game_name = self.class.normalise_name(in_game_name) unless in_game_name.nil?
     end
 
-    # Blank names are presence's job; this adds the character rules: only NAME_CHAR,
-    # at least one letter or digit, no two separators in a row, and no hyphen or
-    # apostrophe at either end.
+    # Blank names are presence's job; this adds the character rules (see
+    # name_characters_ok?). It runs only when the name changes, so a legacy row the
+    # old ASCII rule allowed (such as underscores only) can still change its sprite.
     def in_game_name_characters
       name = in_game_name
       return if name.blank?
 
-      ok = name.match?(NAME_PATTERN) && name.match?(NAME_HAS_ALNUM) &&
-           !name.match?(/#{NAME_SEPARATORS}{2}/) && !name.match?(/\A#{NAME_SEPARATORS}|#{NAME_SEPARATORS}\z/)
-      errors.add(:in_game_name, NAME_ERROR) unless ok
+      errors.add(:in_game_name, NAME_ERROR) unless self.class.name_characters_ok?(name)
     end
 
     # First mission character for a saved starter sprite a spy-only scenario does

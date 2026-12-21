@@ -22,7 +22,7 @@ module BreakEscape
       'only hyphens' => '--', 'only apostrophe' => "'", 'leading hyphen' => '-Anne',
       'trailing hyphen' => 'Anne-', 'doubled hyphen' => 'Anne--Marie', 'doubled apostrophe' => "O''Neill",
       'doubled curly apostrophe' => "O#{cp(0x2019, 0x2019)}Neill", 'mixed apostrophes' => "O'#{cp(0x2019)}Neill",
-      'doubled space' => 'a  b', 'hyphen then space' => 'Anne- Marie', 'leading apostrophe' => "'Neill",
+      'hyphen then space' => 'Anne- Marie', 'leading apostrophe' => "'Neill",
       'Arabic-Indic digits' => cp(0x661, 0x662, 0x663), 'fullwidth digits' => cp(0xFF11, 0xFF12, 0xFF13),
       'too long' => 'a' * 21, 'too long, accented' => cp(0x142) * 21, 'emoji' => "Zoe#{cp(0x1F600)}",
       'empty' => '', 'spaces only' => '   ', 'underscore only' => '___',
