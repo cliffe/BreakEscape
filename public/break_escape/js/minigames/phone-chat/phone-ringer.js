@@ -487,7 +487,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * The queue head is a call the player should know is waiting but that neither rings nor is blocked
      * (waitingBehindBlock covers that): a restored call counting down its RERING_AFTER_LOAD_MS, or a due
      * one held under a paused screen. Read-only. A tutorial hold (tutorialHold mutates its counters) is
-     * not read here, so a paused tutorial hold shows the pill too.
+     * not read here, so a paused tutorial hold shows the pill too. Tutorial holds are not excluded because
+     * tutorialHold mutates state: the pill can drop on unpause during a tutorial hold.
      */
     function heldInQueue() {
         const head = queue[0];
@@ -551,7 +552,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (prev.kind === 'banner') call('hideBanner');
             else if (prev.kind === 'pill') call('hidePill');
         } else if (want.key !== prev.key) {
-            ui = { kind: want.kind, key: want.key };
+            // One buzz per call: a redraw of the same call (a pause toggle changes the key) stays quiet, and a
+            // held pill never buzzes (the player is in a modal).
+            const callKey = `${want.v.npcId}:${want.v.knot}`;
+            if (want.v.waiting && !(prev.kind === 'pill' && prev.call === callKey)) want.v.buzz = true;
+            ui = { kind: want.kind, key: want.key, call: callKey };
             if (prev.kind && prev.kind !== want.kind) call(prev.kind === 'banner' ? 'hideBanner' : 'hidePill');
             call(want.kind === 'banner' ? 'showBanner' : 'showPill', want.v);
         }

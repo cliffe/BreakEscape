@@ -247,7 +247,8 @@ body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-ov
   z-index: 10100;
 }
 
-/* The held pill has no buttons and takes no clicks meant for the overlay under it. The id beats
+/* .incoming-call-held is the ring layer's held pill, not the older .phone-incoming-call-held (the in-phone panel).
+   The held pill has no buttons and takes no clicks meant for the overlay under it. The id beats
    "#phone-ring-layer .incoming-call" (pointer-events: auto). */
 #phone-ring-layer .incoming-call.incoming-call-held {
   pointer-events: none;
