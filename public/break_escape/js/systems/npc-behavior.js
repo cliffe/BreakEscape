@@ -4531,6 +4531,9 @@ export class NPCBehavior {
     }
 
     setHostile(hostile) {
+        // A non-combatant is never hostile: this flag must not go true either (it would stop
+        // setInfluence retrying and emit npc_hostile_changed for a fight that cannot happen)
+        if (hostile && window.npcHostileSystem?.isNPCNonCombatant?.(this.npcId)) return;
         // an explicit change replaces the deferred start; a calm set must be saved, since the
         // early return below records nothing and a reload would re-apply startHostile (R3 m1)
         if (!hostile && this._startHostileOnReveal) window.npcHostileSystem?.recordCalm?.(this.npcId);

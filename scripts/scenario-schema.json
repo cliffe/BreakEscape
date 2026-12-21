@@ -6677,6 +6677,10 @@
           "type": "boolean",
           "description": "true: the player can't fight or knock out this NPC. Punches pass over it without turning it hostile."
         },
+        "nonCombatant": {
+          "type": "boolean",
+          "description": "true: this NPC is not a punch target at all (a bed-bound patient, a child). The swing passes through it with no damage, no hostility, no npc_attacked and no shrug event, and it takes no cleave share and blocks no one behind it. setNPCHostile on it is refused. The server never records a KO for it. Stronger than koImmune. Never combine with behavior.hostile, koDrop on its items or an npcKo gate on it (the validator errors)."
+        },
         "storyPath": { "type": "string" },
         "currentKnot": { "type": "string" },
         "callId": {

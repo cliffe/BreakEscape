@@ -190,8 +190,9 @@ Guard: Whoa. Hands where I can see them.
 // so a reload keeps the escalation); once it is above 0 a repeatable sight
 // mapping reopens him at hall_a_final, whose only way on is the fight. That
 // keeps "I won't say it again" true. PX R6 m3: Back off also latches
-// hall_a_backed_off, which a room_exited:server_hall mapping clears, and the
-// reopen waits for it, so standing where you backed off is not a new sighting.
+// hall_a_backed_off, and the reopen waits for it, so standing where you backed
+// off is not a new sighting. MI1: it clears after about 15 s, on leaving
+// server_hall, or on touching a console on the row (mappings in the scenario).
 // ---------------------------------------------------------------
 === hall_a ===
 {hall_guards_stood_down:
@@ -226,9 +227,9 @@ Guard: One more step and we put you on the floor.
     ~ hall_a_warnings = hall_a_warnings + 1
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
-    // F7 m2: say the rule: backing off buys one warning, and the next sighting is the fight.
-    // R6 m3: the trigger is his line of sight (patrolling cone, any spot in the hall), not the consoles, so the line names sight.
-    // PX R6 m3 follow-up: backing off holds until the player leaves the hall (hall_a_backed_off), so the threat names coming back in.
+    // F7 m2: say the rule: backing off buys one warning, and the next sighting after the latch clears is the fight.
+    // R6 m3: the trigger is his line of sight (patrolling cone), not the consoles, so the line names sight.
+    // PX R6 m3 / MI1: the latch (hall_a_backed_off) is a grace period of about 15 s. It also clears on leaving the hall or touching a console on the row; the next sighting after that is the fight, so the threat names coming back in.
     Guard: Get out of my hall. Come back in and it's the floor.
     #exit_conversation
     -> hall_a

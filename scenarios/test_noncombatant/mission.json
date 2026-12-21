@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: a nonCombatant patient is not a punch target",
+  "description": "Engine check: a punch that covers a nonCombatant NPC and a calm one hits only the calm one. The nonCombatant takes no damage and never turns hostile.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}
