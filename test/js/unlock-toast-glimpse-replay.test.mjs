@@ -74,7 +74,9 @@ function raiseUnlockToasts() {
     T.showNotification(TASK, 'success', 'Task Complete', 5000, { overEpisode: true });
 }
 
-for (const [label, gapMs] of [['100 ms', 100], ['1 s', 1000]]) {
+// 350-550 ms: the toasts were painted late (at 300 ms) and have been up under 300 ms when the panel
+// opens; they must not be pulled back and replayed (code review R1 B1)
+for (const [label, gapMs] of [['100 ms', 100], ['350 ms', 350], ['450 ms', 450], ['550 ms', 550], ['1 s', 1000]]) {
     test(`minigame opened ${label} after the unlock: each unlock toast is drawn once`, async () => {
         drawn.length = 0;
         box.children = [];

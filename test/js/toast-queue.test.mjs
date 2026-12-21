@@ -51,10 +51,9 @@ test('the limit is two', () => { assert.equal(T.MAX_SHOWN_TOASTS, 2); });
 test('a third info or success toast waits, then shows as the first goes, in order', async () => {
     T.showNotification('one', 'info', '', 200);
     T.showNotification('two', 'success', '', 600);
-    const third = T.showNotification('three', 'info', '', 200);
-    const fourth = T.showNotification('four', 'success', '', 200);
-    // the call returns a handle for the unpainted toast, not an element (it was null before)
-    assert.ok(!third?._toast && !fourth?._toast, 'no element yet');
+    T.showNotification('three', 'info', '', 200);
+    T.showNotification('four', 'success', '', 200);
+    assert.deepEqual(messages(), [], 'nothing painted before the deferral ends');
     await paint();
     assert.deepEqual(messages(), ['one', 'two']);
     assert.equal(T.waitingToastCount(), 2);
@@ -67,34 +66,36 @@ test('a third info or success toast waits, then shows as the first goes, in orde
 });
 
 test('an immediate toast (action feedback) shows at once, past the limit', async () => {
-    T.showNotification('a', 'info', '', 300);
-    T.showNotification('b', 'info', '', 300);
+    // a and b stay up past c's deferred paint, so c meets a full lane (they were 300 ms before the deferral)
+    T.showNotification('a', 'info', '', 800);
+    T.showNotification('b', 'info', '', 800);
     T.showNotification('Card saved', 'success', 'Card copied', 300, { immediate: true });
     await paint();
     const late = shownEl('Card saved');
     assert.ok(late, 'rendered, not queued');
     assert.equal(T.waitingToastCount(), 0);
     assert.deepEqual(messages(), ['a', 'b', 'Card saved']);
-    const plain = T.showNotification('c', 'success', '', 300);
-    assert.ok(!plain?._toast, 'an ordinary toast still waits');
-    await wait(1500);
+    T.showNotification('c', 'success', '', 300);
+    await paint();
+    assert.ok(!messages().includes('c'), 'an ordinary toast still waits: not painted over the limit');
+    assert.equal(T.waitingToastCount(), 1, 'it joined the waiting line');
+    await wait(2500);
     assert.equal(children.length, 0);
     assert.equal(T.waitingToastCount(), 0);
 });
 
 // Code review R1 M1: the pull-back when a panel opens rebuilt the options without immediate, so
 // "Card copied" replayed after the chat closed was queued behind other toasts again.
+// A toast is only pulled back while it is still deferred (a panel within RECENT_TOAST_MS of the raise):
+// it goes into the hold unpainted with its options, and replays from there.
 test('an immediate toast pulled back by a panel is replayed immediate: past the limit, at once', async () => {
-    // Two others hold the places when the immediate toast arrives (painted late, all three in one tick)
+    // Two others hold the places when the immediate toast arrives (all three raised in one tick)
     T.showNotification('a', 'info', '', 60000);
     T.showNotification('b', 'info', '', 60000);
     T.showNotification('Card saved', 'success', 'Card copied', 300, { immediate: true, whole: true });
-    await paint();
-    const first = shownEl('Card saved');
-    assert.ok(first);
-    assert.equal(first._toast.immediate, true);
+    assert.deepEqual(messages(), [], 'none painted yet: the panel opens inside the deferral');
     globalThis.__panelOpen = true;
-    assert.equal(T.holdRecentNotifications(), 3, 'all three pulled back, so the places are taken again on the replay');
+    assert.equal(T.holdRecentNotifications(), 3, 'all three taken into the hold, so the places are taken again on the replay');
     assert.equal(children.length, 0);
     globalThis.__panelOpen = false;
     await wait(400);   // the hold polls every 300 ms
@@ -185,7 +186,8 @@ test('the wait limit is 4 s', () => { assert.equal(T.MAX_TOAST_WAIT_MS, 4000); }
 test('a toast that has waited past the limit shows anyway', async () => {
     T.showNotification('long one', 'info', '', 60000);
     T.showNotification('long two', 'info', '', 60000);
-    assert.ok(!T.showNotification('late', 'success', '', 200)?._toast, 'no element yet');
+    T.showNotification('late', 'success', '', 200);
+    assert.ok(!messages().includes('late'), 'not painted yet');
     await paint();   // the wait limit counts from when it joined the line, at the paint
     const a = shownEl('long one'), b = shownEl('long two');
     assert.equal(T.waitingToastCount(), 1);
@@ -271,13 +273,10 @@ test('a burst of six task toasts never puts more than three on screen, and shows
 // (low was dropped, the other two had no test).
 const pullAndReplay = async (options, title = 'x') => {
     T.showNotification('pulled ' + title, 'success', title, 60000, options);
-    await paint();
-    const first = shownEl('pulled ' + title);
-    assert.ok(first, 'rendered');
+    assert.equal(children.length, 0, 'not painted yet: the panel opens inside the deferral');
     globalThis.__panelOpen = true;
     assert.equal(T.holdRecentNotifications(), 1, 'pulled back');
     assert.equal(children.length, 0);
-    return first;
 };
 const clearAll = async () => {
     children.slice().forEach((c) => T.removeNotification(c));

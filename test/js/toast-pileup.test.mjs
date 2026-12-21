@@ -415,8 +415,7 @@ test('a pulled-back fold toast keeps its count when it folds again', async () =>
 test('M1: a pulled-back hint toast survives a 10-toast held burst', async () => {
     reset();
     T.showNotification('Find the key in the lab', 'info', 'Intelligence Received', 8000, { hint: true });
-    await settle();
-    assert.deepEqual(messages(), ['Find the key in the lab'], 'shown');
+    assert.deepEqual(messages(), [], 'not painted yet: the panel opens inside the first-paint deferral');
     window.MinigameFramework = { currentMinigame: {} };
     assert.equal(T.holdRecentNotifications(Date.now()), 1, 'pulled back');
     for (let i = 1; i <= 10; i++) T.showNotification(`update ${i}`, 'info', '', 4000);

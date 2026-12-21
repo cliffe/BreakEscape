@@ -131,10 +131,9 @@ test('a toast on screen pauses while the modal is open and resumes after', () =>
 test('a toast fired just before the modal is pulled back and replayed after', () => {
   start();
   N.gameAlert('Just before', 'success', 'Before', DUR);
-  paint();
-  assert.ok(has('Just before'), 'shown for a moment');
+  assert.ok(!has('Just before'), 'not painted yet: the modal opens inside the first-paint deferral');
   N.gameDisplay('A note', 'Note');
-  assert.ok(!has('Just before'), 'pulled back when the modal opened');
+  assert.ok(!has('Just before'), 'pulled back (held unpainted) when the modal opened');
   mock.timers.tick(DUR + 2000);
   document.querySelector('.game-modal-close').click();
   mock.timers.tick(400);

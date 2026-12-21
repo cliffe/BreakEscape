@@ -280,14 +280,13 @@ test('an untilClose toast stays held through phone-chat line flushes and shows o
 test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
     const appended = stubDom();
     T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true });
-    await paint();
-    assert.equal(appended.length, 1, 'shown while nothing is open');
+    assert.equal(appended.length, 0, 'not painted yet: the call opens inside the first-paint deferral');
     openChat('phone-chat');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');
     T.flushHeldNotifications();
-    assert.equal(appended.length, 1, 'the line flush leaves the pulled post toast held (only the first showing so far)');
+    assert.equal(appended.length, 0, 'the line flush leaves the pulled post toast held (nothing shown so far)');
     closeChat();
     await wait(450);
-    assert.equal(appended.length, 2, 'replayed once the call closes');
+    assert.equal(appended.length, 1, 'replayed once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'New post');
 });

@@ -51,8 +51,15 @@ test('holdRecentNotifications replays a glimpsed toast once, and a replayed one 
     window.MinigameFramework = { currentMinigame: null };
     const shownMessages = () => container.els.map((e) => e._toast.message);
 
-    N.showNotification('New Task: Talk to Sorensen', 'info', 'Objective Updated', 0);
+    // Painted from the waiting line (two fillers hold the places), not from the first-paint deferral:
+    // only a toast painted that way is still pulled back by a panel opening soon after.
+    // It has a duration (a until-closed toast never waits for a place).
+    N.showNotification('filler one', 'info', 'Filler', 60000);
+    N.showNotification('filler two', 'info', 'Filler', 60000);
+    N.showNotification('New Task: Talk to Sorensen', 'info', 'Objective Updated', 60000);
     await paint();
+    container.els.slice().forEach((e) => N.removeNotification(e));
+    await new Promise((r) => setTimeout(r, 450));
     assert.deepEqual(shownMessages(), ['New Task: Talk to Sorensen']);
     // panel opens 100 ms later: pulled into the hold
     window.MinigameFramework.currentMinigame = {};

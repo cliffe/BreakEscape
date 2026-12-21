@@ -431,13 +431,20 @@ export const RECENT_TOAST_MS = 300;
 /** Shown info/success toasts not to hold again: dismissed when a panel opens. */
 export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type)
-        && (e.seen === true || (typeof e.shownAt === 'number' && now - e.shownAt >= windowMs)));
+        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs)));
+}
+
+// A toast painted after its deferral counts its age from when it was raised: the deferral already
+// covered the glimpse window, so a panel opening soon after the late paint dismisses it rather
+// than pulling it back and showing it a second time (code review R1 B1).
+function toastAgeBase(e) {
+    return typeof e.raisedAt === 'number' ? e.raisedAt : e.shownAt;
 }
 
 /** Which shown toasts to pull back when a panel opens. entries: [{ type, shownAt, seen? }] */
 export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type) && e.seen !== true
-        && typeof e.shownAt === 'number' && now - e.shownAt < windowMs);
+        && typeof e.shownAt === 'number' && now - toastAgeBase(e) < windowMs);
 }
 
 /**
@@ -622,6 +629,7 @@ function paintDeferred(args) {
         return;
     }
     args.element = renderNotification(args[0], args[1], args[2], args[3], false, options);
+    if (args.element?._toast) args.element._toast.raisedAt = args.raisedAt;
 }
 
 // Take every deferred toast out (timers cleared), in order.
