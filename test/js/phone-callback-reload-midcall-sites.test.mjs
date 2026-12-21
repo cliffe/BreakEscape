@@ -196,17 +196,37 @@ test('m2: End after the connect but before the story loads is an early hang-up: 
         const id = await callbackDial(w);
         const { i, state } = minigameFor(w, id);
         i.conversation.engine.story = null;   // opened, the ink is still loading
-        i._outgoingConnected = true;          // what _connectOutgoing sets
+        i._outgoingConnected = true;          // what _connectOutgoing sets (pinned below)
         i.closeConversation();
         assert.equal(i._hungUpEarly, true);
         assert.notEqual(state.slotAtBeat, null, 'still saved at the beat');
-        Object.assign(w.fw.currentMinigame, { _endedByCall: true, _hungUpEarly: true });
+        Object.assign(w.fw.currentMinigame, { _endedByCall: i._endedByCall, _hungUpEarly: i._hungUpEarly });
         w.fw.endMinigame(true);
         await w.advance(100);
         const cb = w.ringer.callbackFor('caller');
         assert.equal(cb.knot, 'ring_call');
         assert.ok(cb.attempts.includes(id), 'the dial id is chained');
     } finally { w.restore(); tick.restore(); }
+});
+
+test('m1: the real _connectOutgoing sets _outgoingConnected; an instance that only dialled has it falsy', () => {
+    const seen = [];
+    const mk = () => {
+        const i = Object.create(PhoneChatMinigame.prototype);
+        i.params = { ringerCall: { id: 'c1' } };
+        i._ringback = { stop() { seen.push('ringback'); } };
+        i.openConversation = (id) => seen.push(['open', id, i._outgoingConnected]);
+        return i;
+    };
+    const dialled = mk();   // screen showing "Calling...", never connected
+    assert.ok(!dialled._outgoingConnected, 'a dial alone leaves the flag falsy');
+    const prev = globalThis.window;
+    globalThis.window = { phoneRinger: { outgoingConnected: (n, id) => seen.push(['connected', n, id]) } };
+    const i = mk();
+    try { i._connectOutgoing('caller'); } finally { globalThis.window = prev; }
+    assert.equal(i._outgoingConnected, true);
+    assert.deepEqual(seen.slice(1), [['connected', 'caller', 'c1'], ['open', 'caller', true]], 'set before the story opens');
+    assert.ok(!dialled._outgoingConnected, 'the other instance is unaffected');
 });
 
 test('t2b: End while still dialling leaves the original callback untouched', async () => {

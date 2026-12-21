@@ -128,6 +128,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this.allowedNpcIds = safeParams.npcIds || null;  // Filter contacts to only these NPCs if provided
         this.isConversationActive = false;
         this._menuHoldChose = false;
+        this._outgoingConnected = false;   // set by _connectOutgoing once someone answers
         
         console.log('📱 PhoneChatMinigame created', {
             npcId: this.currentNPCId,
