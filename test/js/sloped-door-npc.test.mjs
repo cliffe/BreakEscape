@@ -107,3 +107,51 @@ test('route walker: with the next room not loaded no leaf is opened (the retry c
     assert.equal(w.opened.length, 0);
     assert.equal(w._pathRetryAfter, 3000);
 });
+
+// Depth table (sloped-door depth plan, test 9): the real NPCBehavior.updateDepth and the player formula
+// (core/player.js updatePlayerDepth: y + height*scaleY/2 - 6, plus 0.5) against slopedDoorDepths. Depth line = visible feet + 6.
+const dsMod = await import(join(js, 'systems/door-styles.js'));
+const WALL_OFFSET = 0.2;
+function npcDepth(feetLine, padding, displayHeight) {
+    const sprite = { y: feetLine - displayHeight / 2 + (padding === undefined ? 0 : padding - 6), displayHeight, body: {}, _paddingBottom: padding, setDepth(d) { this.depth = d; } };
+    npcb.NPCBehavior.prototype.updateDepth.call({ sprite });
+    return sprite.depth;
+}
+const playerDepth = (feetLine, height, scaleY) => (feetLine - (height * scaleY) / 2 + 6) + (height * scaleY) / 2 - 6 + 0.5;
+
+test('depth table: NPC updateDepth gives line + 0.5 at padding 6, -1 and 5, and an unset padding', () => {
+    for (const [pad, h] of [[6, 80], [-1, 96], [5, 128], [undefined, 80]]) {
+        for (const line of [100, 250.25]) assert.equal(npcDepth(line, pad, h), line + 0.5, `padding ${pad} height ${h}`);
+    }
+    assert.equal(playerDepth(250, 128, 1.5), 250.5);
+});
+
+test('depth table: a figure sorts over the leaf, under the cut and square from the north frame edge to the south edge', () => {
+    const doorY = 400;
+    const d = dsMod.slopedDoorDepths(doorY);
+    for (const [name, make] of [['npc 6', (l) => npcDepth(l, 6, 80)], ['npc -1', (l) => npcDepth(l, -1, 96)], ['npc 5', (l) => npcDepth(l, 5, 128)], ['player', (l) => playerDepth(l, 128, 1)]]) {
+        for (const line of [doorY - 2, doorY + 12]) {
+            const f = make(line);
+            assert.ok(d.leaf < f && f < d.cut, `${name} at ${line - doorY}: leaf < figure < cut`);
+            assert.ok(f < d.square, `${name} at ${line - doorY}: under the square`);
+        }
+        for (const line of [doorY + 30, doorY + 60]) {
+            const f = make(line);
+            assert.ok(d.cut < f && d.square < f, `${name} at +${line - doorY}: over the cut and square`);
+        }
+    }
+});
+
+test('depth table: a figure north of the gap sorts over the north wall layer and under the leaf', () => {
+    const doorY = 400; const roomWorldY = 0;
+    const d = dsMod.slopedDoorDepths(doorY);
+    const f = npcDepth(doorY - 20, 6, 80);
+    assert.ok(f > roomWorldY + WALL_OFFSET, 'over the north wall layer');
+    assert.ok(f < d.leaf, 'under the leaf');
+    assert.ok(npcDepth(doorY - 2, 6, 80) > d.leaf, 'at the gap it is over the leaf');
+});
+
+test('depth table: both column edges of the gap keep the same ordering (the depths do not depend on x)', () => {
+    const d1 = dsMod.slopedDoorDepths(320); const d2 = dsMod.slopedDoorDepths(416);
+    assert.equal(d2.leaf - d1.leaf, 96); assert.equal(d2.cut - d1.cut, 96); assert.equal(d2.square, d2.cut);
+});
