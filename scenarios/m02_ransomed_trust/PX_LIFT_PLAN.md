@@ -206,6 +206,7 @@ One story call goes to BE0's form (m02 is m01-m03, and this one is not clearly b
      - (a) run `test_ops_logs` PLAYTEST.md beats 8-19 on main;
      - (b) in a `test_ops_*` copy of the security office, check whether a seed row accepts a non-NPC `as` and what IDENTITY then shows;
      - (c) only then add the allowlist line (engine/test item, approval list) and append the anomaly flag's mapping last.
+   - Decision (22 Dec): BE0: B, FYI to owner. Trigger to revisit: PX's regrade records a stall at the post log.
 
 Engine items on the approval list: none for Changes 1-3. If call 1 is taken: the `ops_log_test.rb` allowlist line, and a non-NPC `as` for seed rows if the probe shows the engine lacks it.
 
