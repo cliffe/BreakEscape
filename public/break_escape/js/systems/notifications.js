@@ -372,16 +372,17 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
     return list.length;
 }
 
-/**
- * Show every held toast now. While a person-chat is open this does nothing: the queue
- * stays, and releaseHeldNotifications() shows it in order once the chat has closed.
- * Phone-chat still flushes per line (E5), even though the call is an open panel.
- * The hold itself stays for later toasts either way.
- */
 function keptThroughLineFlush(args) {
     return args[5]?.untilClose === true || args[5]?.hint === true;
 }
 
+/**
+ * Show the held toasts now, except untilClose and hint toasts while a phone-chat is open: those
+ * wait for the close. While a person-chat is open this does nothing: the queue stays, and
+ * releaseHeldNotifications() shows it in order once the chat has closed.
+ * Phone-chat still flushes per line (E5), even though the call is an open panel.
+ * The hold itself stays for later toasts either way.
+ */
 export function flushHeldNotifications() {
     // Person-chat holds until close. Phone-chat is a panel too, but its line flush
     // must still run, so the guard is the person-chat check alone.
