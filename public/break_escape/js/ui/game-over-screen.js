@@ -166,8 +166,21 @@ export class GameOverScreen {
     buttonsContainer.appendChild(restartBtn);
     buttonsContainer.appendChild(menuBtn);
 
+    // The kept-damage line (textContent only; filled in show()), directly under "Knocked out by …"
+    const kept = document.createElement('p');
+    kept.id = 'game-over-kept-damage';
+    kept.style.cssText = `
+      color: #c9a0e8;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.keptLine = kept;
+
     this.overlay.appendChild(title);
     this.overlay.appendChild(message);
+    this.overlay.appendChild(kept);
     this.overlay.appendChild(buttonsContainer);
 
     // What Respawn does, so it is not mistaken for a wipe (the resume screen's Start over is)
@@ -181,19 +194,6 @@ export class GameOverScreen {
       margin: 0;
     `;
     this.overlay.appendChild(note);
-
-    // The scenario's kept-damage line (textContent only; filled in show())
-    const kept = document.createElement('p');
-    kept.id = 'game-over-kept-damage';
-    kept.style.cssText = `
-      color: #c9a0e8;
-      font-size: 20px;
-      font-family: 'VT323', monospace;
-      margin: 0;
-      display: none;
-    `;
-    this.keptLine = kept;
-    this.overlay.appendChild(kept);
 
     // Any scenario clock on the HUD keeps running under this screen: say so, with the time left now
     const clockNote = document.createElement('p');
