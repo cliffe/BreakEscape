@@ -1071,6 +1071,8 @@ function discardFailedRoom(roomId) {
     console.error(`Room ${roomId} was left half-built by a failed preview; loading it again`);
     window.roomDormancy?.discardRoom?.(roomId);
     delete window.rooms[roomId];
+    // The sloped-doorway cuts copy a painter room's column and sit on an owner room: take them down with the room
+    window.hideSlopedCutsForDiscarded?.(roomId);
     window.roomPreload?.abandonPreview?.(roomId);
 }
 

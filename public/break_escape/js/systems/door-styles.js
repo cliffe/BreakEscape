@@ -220,6 +220,9 @@ export const SD2_CUT_ORIGIN_Y = SD2_CUT_ROWS_ABOVE / SD2_CUT_ROWS;
 /** The opaque block of the square sprite (art space, inclusive): x 22-29, rows 12-43 of its 32x64 frame. */
 export const SD2_SQUARE_BLOCK = { x0: 22, x1: 29, y0: 12, y1: 43 };
 
+/** Rule 4: the nearest another sloped door may stand on the same column (the Ruby validator has the same number). */
+export const SD2_NEIGHBOUR_MIN_PX = SD2_CUT_ROWS_ABOVE - 4;
+
 /** Is k = (depth - body bottom) inside the range the sloped depths keep in order? */
 export function figureKInRange(k) {
     return k > SLOPED_K_RANGE.min && k < SLOPED_K_RANGE.max;
@@ -232,8 +235,8 @@ export function figureKInRange(k) {
  *   doorYA/doorYB the y each room places the door at
  *   posYA/posYB   the two rooms' top y
  *   neighbourYs   y of every other sloped door on the same wall column
- *   ownerHasTile  the owner room has a visible non-walls tile at the door cell
- *   formatOk / formatReason   the owner map's wall-cut format check
+ *   ownerHasTile  the painter (west) room has a visible non-walls tile at the door cell
+ *   formatOk / formatReason   the painter map's wall-cut format check
  * Returns { ok, rule, reason }.
  */
 export function slopedEligible(i) {
@@ -242,8 +245,10 @@ export function slopedEligible(i) {
     if (i.doorYA !== i.doorYB) return no(2, `the two rooms place it at different heights (${i.doorYA} and ${i.doorYB})`);
     const floorY = Math.max(i.posYA, i.posYB) + 80;
     if (i.doorYA < floorY) return no(3, `its centre ${i.doorYA} is above ${floorY}, so the leaf would sit under a sheet layer`);
-    const near = (i.neighbourYs || []).find(y => Math.abs(y - i.doorYA) < 96);
-    if (near !== undefined) return no(4, `another sloped door on the same wall is ${Math.abs(near - i.doorYA)} px away (96 needed)`);
+    // The cut canvas reaches SD2_CUT_ROWS_ABOVE rows up and keeps the cap columns, so a neighbour's square block
+    // (world rows y - 36 .. y - 5) must lie below the canvas top: D >= SD2_CUT_ROWS_ABOVE - 4
+    const near = (i.neighbourYs || []).find(y => Math.abs(y - i.doorYA) < SD2_NEIGHBOUR_MIN_PX);
+    if (near !== undefined) return no(4, `another sloped door on the same wall is ${Math.abs(near - i.doorYA)} px away (${SD2_NEIGHBOUR_MIN_PX} needed)`);
     // ownerHasTile / formatOk are about the painter room (the west room, whose copy of the shared column is on screen)
     if (!i.ownerHasTile) return no(5, 'the painter room has no visible tile at the door cell');
     if (!i.formatOk) return no(6, i.formatReason || 'the painter map cannot be read by the wall-cut builder');
@@ -368,7 +373,7 @@ export function sd2CutKeepCols() {
 
 if (typeof window !== 'undefined') {
     window.DoorStyles = {
-        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };

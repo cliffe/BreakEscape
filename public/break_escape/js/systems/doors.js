@@ -98,12 +98,39 @@ export function cutDrawListFor(ds, d) {
         const pos = window.roomPositions?.[id];
         const json = rawMapJson(sc?.rooms?.[id]?.type);
         if (!pos || !json) continue;
+        // Either map can feed the cut, and wallCutDrawList reads layer data directly: a map the wall-cut builder cannot
+        // read (chunked, compressed, no layers) is skipped, not thrown on. The painter's own failure is rule 6.
+        if (!ds.checkTiledFormat(json, sc.rooms[id].type).ok) continue;
         const col = Math.round((d.x - 16 - pos.x) / TILE_SIZE);
+        const opened = openedSpans(id, d);
         for (const t of ds.wallCutDrawList(json, col, canvasTop - pos.y, ds.SD2_CUT_ROWS)) {
-            if (paints(canvasTop + t.dy) === isPainter) out.push(t);
+            if (paints(canvasTop + t.dy) !== isPainter) continue;
+            // A tile another door on this column took away at runtime (collision.js removeTilesUnderDoor) is an open
+            // gap on screen: the cut must not paint it back
+            const top = canvasTop + t.dy;
+            if (opened.some(([a, b]) => top < b && top + t.sh > a)) continue;
+            out.push(t);
         }
     }
     return out;
+}
+
+/**
+ * World y spans [from, to) of the cells of room `id` that a door other than the doorway `d` opens on the same
+ * column: removeTilesUnderDoor takes the 1 x 1 tile under every door that is not a sloped doorway (a sloped one only
+ * gives up its hidden walls tile, which the cut never draws). The same door list collision.js walks, so the two
+ * agree. A door whose sloped decision is not taken yet counts as sloped when its style says so (rule 4 keeps
+ * such neighbours out of the band unless they are 140 px or more away).
+ */
+function openedSpans(id, d) {
+    const spans = [];
+    for (const o of roomDoorList(id)) {
+        if ((o.direction !== 'east' && o.direction !== 'west') || Math.abs(o.x - d.x) >= 2 || Math.abs(o.y - d.y) < 1) continue;
+        const decided = slopedDecisions.get(`${Math.round(o.x)}|${Math.round(o.y)}`);
+        const sloped = decided ? decided.sloped : isSlopedStyleSpec(resolveStyleFor(id, o.connectedRoom, o.direction));
+        if (!sloped) spans.push([o.y - TILE_SIZE / 2, o.y + TILE_SIZE / 2]);
+    }
+    return spans;
 }
 
 /**
@@ -317,6 +344,20 @@ export function hideSlopedCutsFor(westId) {
     }
 }
 window.hideSlopedCutsFor = hideSlopedCutsFor;
+
+/**
+ * A room was dropped from window.rooms (rooms.js discardFailedRoom, a preview build left half-built): hide every cut
+ * that copies it or sits on it. The painter's cut stays hidden until that room loads again (buildDoorStyleParts lifts
+ * it); an owner's cut is re-evaluated, which hides it while the owner is missing.
+ */
+export function hideSlopedCutsForDiscarded(roomId) {
+    hideSlopedCutsFor(roomId);
+    for (const [key, d] of slopedDecisions) {
+        const parts = doorwayStyleParts.get(key);
+        if (d.sloped && d.ownerId === roomId && parts) showCutIfPainted(key, d, parts);
+    }
+}
+window.hideSlopedCutsForDiscarded = hideSlopedCutsForDiscarded;
 
 
 let gameRef = null;

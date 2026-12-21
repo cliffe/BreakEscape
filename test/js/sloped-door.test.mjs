@@ -59,17 +59,17 @@ test('unionProfiles takes the lowest row of every frame; mirrorProfile reverses 
 });
 
 // ---- layout through the real rooms.js, with full raw map JSON ----
-const mapJson = (w) => {
-    const cells = w * 10;
+const mapJson = (w, rows = 10) => {
+    const cells = w * rows;
     const room = new Array(cells).fill(5), walls = new Array(cells).fill(0), dlayer = new Array(cells).fill(0);
-    for (let r = 0; r < 10; r++) walls[r * w + (w - 1)] = 1;
+    for (let r = 0; r < rows; r++) walls[r * w + (w - 1)] = 1;
     return {
-        width: w, height: 10, tilewidth: 32, tileheight: 32, infinite: false,
+        width: w, height: rows, tilewidth: 32, tileheight: 32, infinite: false,
         tilesets: [{ firstgid: 1, name: 'shell', columns: 4, tilewidth: 32, tileheight: 32, margin: 2, spacing: 1, tilecount: 16 }],
         layers: [
-            { type: 'tilelayer', name: 'room', width: w, height: 10, data: room },
-            { type: 'tilelayer', name: 'walls', width: w, height: 10, data: walls },
-            { type: 'tilelayer', name: 'doors', width: w, height: 10, data: dlayer }
+            { type: 'tilelayer', name: 'room', width: w, height: rows, data: room },
+            { type: 'tilelayer', name: 'walls', width: w, height: rows, data: walls },
+            { type: 'tilelayer', name: 'doors', width: w, height: rows, data: dlayer }
         ]
     };
 };
@@ -119,8 +119,11 @@ test('slopedEligible: each of the six rules fails with its own rule number; a go
     assert.equal(ds.slopedEligible({ ...good, doorYB: 112 }).rule, 2);
     assert.equal(ds.slopedEligible({ ...good, doorYA: 64, doorYB: 64 }).rule, 3);
     assert.equal(ds.slopedEligible({ ...good, posYB: 10 }).ok, false, 'the lower room top counts for rule 3');
-    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [175] }).rule, 4, '95 px apart fails');
-    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [176] }).ok, true, '96 px apart passes');
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [80 + 139] }).rule, 4, '139 px apart fails');
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [80 - 139] }).rule, 4, 'a neighbour 139 px north fails too');
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [80 + 140] }).ok, true, '140 px apart passes');
+    assert.equal(ds.SD2_NEIGHBOUR_MIN_PX, 140);
+    assert.equal(ds.SD2_NEIGHBOUR_MIN_PX, ds.SD2_CUT_ROWS_ABOVE - 4);
     assert.equal(ds.slopedEligible({ ...good, ownerHasTile: false }).rule, 5);
     const r6 = ds.slopedEligible({ ...good, formatOk: false, formatReason: 'bad map' });
     assert.equal(r6.rule, 6); assert.equal(r6.reason, 'bad map');
@@ -586,6 +589,23 @@ test('decision step reads the painter map: a bad painter map draws flat with the
     } finally { mapOverride = null; }
 });
 
+// Minor 3 of the R1 review: the owner map feeds the cut too, so its format is checked before it is read. A chunked or
+// non-array owner layer used to throw inside wallCutDrawList (in slopedDecisionFor); it is skipped now.
+test('an owner map the wall-cut builder cannot read (chunked, non-array data) neither throws nor changes the decision', () => {
+    warnings.length = 0;
+    for (const bad of [(j) => { j.layers[0].data = { not: 'an array' }; }, (j) => { j.layers[0].chunks = [{ data: [5] }]; delete j.layers[0].data; }, (j) => { j.layers = null; }]) {
+        mapOverride = (t, w) => { const j = mapJson(w); if (w === 10) bad(j); return j; };
+        try {
+            const w = buildWorld(PAIR, ['a', 'b']);
+            assert.equal(sides('a')[0].doorProperties.sloped, true, 'the painter map decides: still sloped');
+            assert.equal(warnings.filter(x => /uses sd2/.test(x)).length, 0, warnings.join('|'));
+            const dd = doorsOf(w.L, 'a')[0];
+            const list = doors.cutDrawListFor(ds, { ownerId: 'b', otherId: 'a', x: dd.x, y: dd.y });
+            assert.ok(list.length > 0, 'the painter column is still drawn');
+        } finally { mapOverride = null; }
+    }
+});
+
 test('M1: the cut shows only while the painter room is loaded and paired (east only hidden, both shown, west unloaded hidden, reload shown with the same pixels)', async () => {
     const stacking = await import(join(js, 'utils/room-stacking.js'));
     const saved = window.seamPairsForRoom;
@@ -613,6 +633,33 @@ test('M1: the cut shows only while the painter room is loaded and paired (east o
         assert.equal(parts.cut.visible, false, 'west gone: hidden');
         // a hook that does nothing for a room that is not any doorway's painter
         doors.hideSlopedCutsFor('zzz');
+    } finally { window.seamPairsForRoom = saved; }
+});
+
+// Minor 4 of the R1 review: a room a failed preview left half-built is dropped by rooms.js discardFailedRoom (not exported:
+// the call is pinned from source), and the cut that copies it, or sits on it, comes down with it.
+test('discardFailedRoom hides the cuts of the discarded room: painter and owner; the painter\'s stays down until it loads again', async () => {
+    const roomsSrc = readFileSync(join(js, 'core/rooms.js'), 'utf8');
+    assert.match(roomsSrc, /function discardFailedRoom\(roomId\) \{[\s\S]*?delete window\.rooms\[roomId\];[\s\S]*?window\.hideSlopedCutsForDiscarded\?\.\(roomId\);[\s\S]*?\n\}/);
+    const stacking = await import(join(js, 'utils/room-stacking.js'));
+    const saved = window.seamPairsForRoom;
+    window.seamPairsForRoom = (id) => stacking.seamPairsFor(id, window.rooms, window.roomDimensions);
+    try {
+        const w = buildWorld(PAIR, ['a', 'b']);
+        doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+        const [parts] = [...doors.doorwayStyleParts.values()];
+        assert.equal(parts.cut.visible, true, 'both loaded: shown');
+        delete window.rooms.b; doors.hideSlopedCutsForDiscarded('b');
+        assert.equal(parts.cut.visible, false, 'owner discarded: hidden');
+        w.add('b'); doors.buildDoorStyleParts('b');
+        assert.equal(parts.cut.visible, true, 'owner loads again: shown');
+        delete window.rooms.a; doors.hideSlopedCutsForDiscarded('a');
+        assert.equal(parts.cut.visible, false, 'painter discarded: hidden');
+        w.add('b'); doors.buildDoorStyleParts('b');
+        assert.equal(parts.cut.visible, false, 'an owner load does not bring it back');
+        w.add('a'); doors.buildDoorStyleParts('a');
+        assert.equal(parts.cut.visible, true, 'painter loads again: shown');
+        doors.hideSlopedCutsForDiscarded('zzz'); // a room that is no doorway's: nothing happens
     } finally { window.seamPairsForRoom = saved; }
 });
 
@@ -1168,21 +1215,83 @@ test('eh_lodge_light_sd2: the leaf and square use the light textures; the wall c
     assert.equal(light.cleared, base.cleared, 'the same cut profile and clear columns');
 });
 
-// Rule 4 (two sloped doorways one tile pair apart on a wall have overlapping canvases): the cap rows in the overlap are
-// the same draw entries, so the overlapped pixels are identical whichever canvas is on top.
-test('rule 4: two doorways 96 apart both build a cut; their depths differ by 96; the overlap rows draw the same tiles', () => {
+// Rule 4 (Major 1 of the R1 review): the lower door's canvas keeps the cap columns from lowerY - ABOVE down, at depth
+// lowerY + 27.5, which is above the upper door's square (upperY + 27.5). The upper square's opaque block is world rows
+// upperY - 36 .. upperY - 5 (SD2_SQUARE_BLOCK, art top upperY - 48). The rule keeps that block outside the lower canvas,
+// and this test checks the pixels of the upper square, not only the overlap of the draw lists.
+test('rule 4: the lower door\'s canvas never covers the upper door\'s square block: 140 px apart clear, 139 not (rule fails there)', () => {
+    const ABOVE = ds.SD2_CUT_ROWS_ABOVE, B = ds.SD2_SQUARE_BLOCK;
+    const upperY = 400;
+    const blockTop = upperY - 48 + B.y0, blockBottom = upperY - 48 + B.y1; // inclusive world rows of the square's opaque block
+    const covers = (D) => {
+        // pixels of the lower canvas at the square block's columns that stay opaque (kept cap columns, minus its own square block)
+        const lowerY = upperY + D, canvasTop = lowerY - ABOVE;
+        const lowerRects = ds.wallCutClearRects(Array(32).fill(-1), ds.SD2_CUT_ROWS, [], ds.SD2_CUT_ART_TOP, ds.sd2CutKeepCols(), B);
+        let n = 0;
+        for (let wy = blockTop; wy <= blockBottom; wy++) {
+            const cy = wy - canvasTop; // the canvas row this world row falls on
+            if (cy < 0 || cy >= ds.SD2_CUT_ROWS) continue;
+            for (let x = B.x0; x <= B.x1; x++) {
+                const [, y0, , h] = lowerRects[x];
+                const cleared = cy >= y0 && cy < y0 + h;
+                if (!cleared) n++; // an opaque cap pixel painted over the upper square
+            }
+        }
+        return n;
+    };
+    assert.equal(covers(140), 0, '140 apart: no cap pixel of the lower cut lies over the upper square');
+    assert.ok(covers(139) > 0, '139 apart: the lower cut paints over the upper square (this is what rule 4 forbids)');
+    assert.ok(covers(96) > 0, '96 apart (the old threshold) did cover it');
+    // and the rule itself draws the line at the same place
+    const good = { shared: true, doorYA: upperY, doorYB: upperY, posYA: 0, posYB: 0, ownerHasTile: true, formatOk: true };
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [upperY + 139] }).rule, 4);
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [upperY + 140] }).ok, true);
+});
+
+test('rule 4: two doorways 140 apart both build a cut; their depths differ by 140; the overlap rows draw the same tiles', () => {
     buildWorld(PAIR, ['a', 'b']);
     const bx = window.roomPositions.b.x;
-    const top = 64, ABOVE = ds.SD2_CUT_ROWS_ABOVE;
+    const top = 64, ABOVE = ds.SD2_CUT_ROWS_ABOVE, D = ds.SD2_NEIGHBOUR_MIN_PX;
     const d1 = { ownerId: 'b', otherId: 'a', x: bx + 16, y: top + ABOVE };
-    const d2 = { ownerId: 'b', otherId: 'a', x: bx + 16, y: top + ABOVE + 96 };
+    const d2 = { ownerId: 'b', otherId: 'a', x: bx + 16, y: top + ABOVE + D };
     const world = (d) => doors.cutDrawListFor(ds, d).map(t => ({ ...t, wy: d.y - ABOVE + t.dy })).filter(t => t.wy >= d2.y - ABOVE && t.wy + 32 <= d1.y + 48);
     const key = (t) => `${t.sx},${t.sy},${t.wy}`;
     const a = world(d1).map(key).sort(), b = world(d2).map(key).sort();
     assert.ok(a.length > 0, 'the overlap has tiles');
     assert.deepEqual(a, b, 'the same entries in the overlap');
     const D1 = ds.slopedDoorDepths(d1.y), D2 = ds.slopedDoorDepths(d2.y);
-    assert.equal(D2.cut - D1.cut, 96); assert.equal(D2.leaf - D1.leaf, 96);
+    assert.equal(D2.cut - D1.cut, D); assert.equal(D2.leaf - D1.leaf, D);
+});
+
+// Major 2 of the R1 review: a flat side door on the same column opens its cell (collision.js removeTilesUnderDoor takes the
+// tile from every layer), so the cut must leave that gap open instead of painting the raw-map tile back over it.
+test('a flat side door on the same column inside the band leaves its gap open in the cut', () => {
+    // Room heights (a 8 rows, b 5, c 4) put b's and c's doors 96 px apart on a's east wall, c's the lower. b's doorway is
+    // flat, c's is sloped, so the flat door's cell is inside c's cut canvas (it reaches 144 rows up)
+    const spec = { a: [11, { east: ['b', 'c'] }], b: [8, { west: 'a' }], c: [10, { west: 'a' }] };
+    const mutate = (sc) => { sc.rooms.b.doorStyles = [{ connectedRoom: 'a', direction: 'west', doorStyle: 'default' }]; };
+    const prevOverride = mapOverride;
+    mapOverride = (t, w) => mapJson(w, { 11: 8, 8: 5, 10: 4 }[w]);
+    try {
+    const w = buildWorld(spec, ['a', 'b', 'c'], 'sd2', { mutate });
+    const east = doorsOf(w.L, 'a').filter(x => x.direction === 'east');
+    const flatD = east.find(x => x.connectedRoom === 'b'), slopedD = east.find(x => x.connectedRoom === 'c');
+    assert.equal(sides('a').find(s => s.doorProperties.connectedRoom === 'c').doorProperties.sloped, true, `c is the sloped doorway: ${warnings.slice(-3).join(' | ')} ${JSON.stringify(east.map(e => [e.connectedRoom, e.y]))}`);
+    assert.ok(!sides('a').find(s => s.doorProperties.connectedRoom === 'b').doorProperties.sloped, 'b is flat');
+    const dy = Math.abs(flatD.y - slopedD.y);
+    assert.ok(dy >= 1 && dy < ds.SD2_CUT_ROWS_ABOVE, `the flat door is inside the band (${dy} px away)`);
+    const d = { ownerId: 'c', otherId: 'a', x: slopedD.x, y: slopedD.y };
+    const canvasTop = d.y - ds.SD2_CUT_ROWS_ABOVE;
+    const list = doors.cutDrawListFor(ds, d);
+    const hits = (t) => canvasTop + t.dy < flatD.y + 16 && canvasTop + t.dy + t.sh > flatD.y - 16;
+    assert.equal(list.filter(hits).length, 0, 'no tile is drawn over the flat door\'s gap');
+    // control: the raw painter map does have tiles on those rows, so the gap is the doing of the flat-door rule
+    const raw = ds.wallCutDrawList(mapJson(11, 8), 10, canvasTop - w.L.positions.a.y, ds.SD2_CUT_ROWS);
+    assert.ok(raw.filter(hits).length > 0, 'the raw map paints the flat door\'s rows');
+    // the rows outside the flat door's cell are still drawn (the cap stripe stays)
+    assert.ok(list.filter(t => !hits(t)).length > 0, 'the rest of the column is still drawn');
+    assert.equal(list.length, raw.filter(t => !hits(t)).length, 'exactly the flat door\'s rows are missing');
+    } finally { mapOverride = prevOverride; }
 });
 
 // m2: the cap stripe (x 20-31) is drawn from the room layer of the painter column, not from walls (the cut never
