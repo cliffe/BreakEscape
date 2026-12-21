@@ -60,7 +60,7 @@
               "text": ""
             },
             {
-              "text": "OPERATION SHATTER: NEUTRALISED",
+              "text": "OPERATION SHATTER: ABORTED",
               "style": "entry",
               "condition": "!globalVars.player_launched_attack"
             },
@@ -225,7 +225,7 @@
           "autoStop": true,
           "playlist": "victory",
           "condition": "!globalVars.player_launched_attack",
-          "statusText": "SHATTER NEUTRALISED",
+          "statusText": "SHATTER ABORTED",
           "disableClose": true
         },
         {
@@ -251,7 +251,7 @@
               "text": ""
             },
             {
-              "text": "OPERATION SHATTER: NEUTRALISED",
+              "text": "OPERATION SHATTER: ABORTED",
               "style": "entry",
               "condition": "!globalVars.player_launched_attack"
             },

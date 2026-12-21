@@ -106,7 +106,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
       },
 <%# One credits list, two endings: the STATUS row reads per ending (gate m01 item 1). The first
     entry whose condition holds also drives the credits on reload of a concluded game. %>
-<% [["!globalVars.player_launched_attack", "SHATTER NEUTRALISED"], ["globalVars.player_launched_attack", "SHATTER EXECUTED"]].each_with_index do |(ending_cond, ending_status), ending_i| %>
+<% [["!globalVars.player_launched_attack", "SHATTER ABORTED"], ["globalVars.player_launched_attack", "SHATTER EXECUTED"]].each_with_index do |(ending_cond, ending_status), ending_i| %>
       {
         "trigger": "conversation_closed:closing_debrief_person",
         "condition": "<%= ending_cond %>",
@@ -122,7 +122,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "MISSION FAILED",                            "style": "title",    "condition": "globalVars.player_launched_attack", "outcome": "active" },
           { "text": "FIRST CONTACT",                             "style": "subtitle" },
           { "text": "" },
-          { "text": "OPERATION SHATTER: NEUTRALISED",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
+          { "text": "OPERATION SHATTER: ABORTED",           "style": "entry",    "condition": "!globalVars.player_launched_attack" },
           { "text": "OPERATION SHATTER: EXECUTED",               "style": "entry",    "condition": "globalVars.player_launched_attack" },
           { "text": "LIVES SAVED: 42-85 (estimated)",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
           { "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
