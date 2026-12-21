@@ -363,7 +363,7 @@ module BreakEscape
       ids = (1..count).map { |i| format('t%02d', i) }
       merge(game, ids.index_with { entry('s' => save_of(PER_ENTRY - weight), 'd' => d) })
       assert_equal count, stored(game).size
-      assert_equal [], merge(game, 'zz' => entry('s' => save_of(10)))
+      assert_equal [], merge(game, 'zz' => entry('s' => save_of(60)))
       slack = TOTAL - stored(game).values.sum { |e| e['s'].bytesize + (e['d'] ? e['d'].to_json.bytesize : 0) }
       refuses({ 'yy' => entry('s' => save_of(slack + 1)) }, 'one byte over the total', id: 'yy', game: game)
     end
