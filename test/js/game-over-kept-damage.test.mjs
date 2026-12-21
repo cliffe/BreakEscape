@@ -31,13 +31,32 @@ test('no line without the key, without text, at full HP, at its start HP, when K
   const flagged = (extra) => new Map([['d', beh({ keepDamageOnRespawn: true, keptDamageLine: 'x', ...extra })]]);
   assert.equal(keptDamageLineFor(new Map([['d', beh({ keptDamageLine: 'x' })]]), sys({ d: hurt })), 'x', 'no key: damage is kept by default');
   assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: false, keptDamageLine: 'x' })]]), sys({ d: hurt })), '', 'opted out');
-  assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: true })]]), sys({ d: hurt })), '', 'no text');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: true })]]), sys({ d: hurt })), '', 'no text and no name: no line');
+  assert.equal(keptDamageLineFor(new Map([['guard_x', beh({})]]), sys({ guard_x: hurt }), () => 'guard_x'), '', 'name is only the id (no displayName): no line');
+  assert.equal(keptDamageLineFor(new Map([['guard_x', beh({})]]), sys({ guard_x: hurt }), () => '  guard_x '), '', 'padded id: no line');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, currentHP: 300 } })), '', 'full HP');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, currentHP: 55, maxHP: 85, startHP: 55 } })), '', 'at start HP');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isKO: true } })), '', 'KO');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isHostile: false } })), '', 'calm');
   assert.equal(keptDamageLineFor(undefined, sys({})), '');
   assert.equal(keptDamageLineFor(new Map([['d', { config: {} }]]), sys({ d: hurt })), '', 'a behaviour with no hostile config is skipped, not a throw');
+});
+
+test('no keptDamageLine: a plain fallback names the hurt foe; an authored line overrides it (BE0, 21 Dec)', () => {
+  const names = { d: 'Derek Lawson', e: 'Erin' };
+  const nameOf = (id) => names[id];
+  assert.equal(keptDamageLineFor(new Map([['d', beh({})]]), sys({ d: hurt }), nameOf), 'Derek Lawson is still hurt.');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({ keptDamageLine: 'He is limping.' })]]), sys({ d: hurt }), nameOf), 'He is limping.', 'authored line wins');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({ keptDamageLine: '   ' })]]), sys({ d: hurt }), nameOf), 'Derek Lawson is still hurt.', 'blank authored line falls back');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: false })]]), sys({ d: hurt }), nameOf), '', 'opted out: no fallback');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({})]]), sys({ d: { ...hurt, currentHP: 300 } }), nameOf), '', 'full HP: no fallback');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({})]]), sys({ d: { ...hurt, isHostile: false } }), nameOf), '', 'calm: no fallback');
+  assert.equal(keptDamageLineFor(new Map([['x', beh({})]]), sys({ x: hurt }), nameOf), '', 'no display name: no fallback');
+  assert.equal(keptDamageLineFor(new Map([['d', beh({})], ['e', beh({ keptDamageLine: 'Erin line.' })]]), sys({ d: hurt, e: hurt }), nameOf), 'Derek Lawson is still hurt.', 'first qualifying NPC in order, fallback or authored');
+});
+
+test('the card resolves the fallback name from the NPC manager displayName', () => {
+  assert.match(srcText, /keptDamageLineFor\(window\.npcBehaviorManager\?\.behaviors, window\.npcHostileSystem, \(id\) => window\.npcManager\?\.getNPC\?\.\(id\)\?\.displayName\)/);
 });
 
 test('the first qualifying NPC in scenario order gives the one line', () => {
@@ -49,8 +68,19 @@ test('the first qualifying NPC in scenario order gives the one line', () => {
   assert.equal(keptDamageLineFor(m, sys({ a: { ...hurt, currentHP: 300 }, b: hurt })), 'Second.', 'a non-qualifying first NPC is skipped');
 });
 
-test('the card writes the line with textContent, and the engine carries no kept-damage words', () => {
+test('the card writes the line with textContent, and the engine carries no scenario-style kept-damage words', () => {
   assert.match(srcText, /this\.keptLine\.textContent = line/);
   assert.ok(!/innerHTML/.test(srcText.slice(srcText.indexOf('keptDamageLineFor'))));
   assert.ok(!/wounded/i.test(srcText), 'the words come from the scenario');
+});
+
+test('the kept-damage line sits directly under "Knocked out by …", above the buttons (BE0, 21 Dec live proof)', () => {
+  const at = (s) => srcText.indexOf(s);
+  const msg = at('this.overlay.appendChild(message);');
+  const kept = at('this.overlay.appendChild(kept);');
+  const btns = at('this.overlay.appendChild(buttonsContainer);');
+  assert.ok(msg > -1 && kept > -1 && btns > -1, 'all three are appended to the overlay');
+  assert.ok(msg < kept && kept < btns, 'order: message, kept line, buttons');
+  const between = srcText.slice(msg, kept);
+  assert.ok(!/this\.overlay\.appendChild\(/.test(between.slice('this.overlay.appendChild(message);'.length)), 'nothing else between the message and the kept line');
 });
