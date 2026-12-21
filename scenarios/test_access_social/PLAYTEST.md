@@ -184,15 +184,15 @@ a phone (Jake, Lena, Priya, Nadia, Greg) holds its own `phone_friendface` item.
 ## Replies between NPCs (C3): F15 to F17
 
 Plan: `docs/achitechture/ACCESS_MODEL_SLICE_9_2_C3_PLAN.md`, section 8. Run after F14 (the player
-holds `player_phone` from F14a). Before F15, the toasts need no visit: they show whenever the poster's profile is shown on the site
-(optional check: `se_osint_state.visited` holds `friendface`, which F14a leaves there). t = 0
-is the room's load (the `/unlock` answer that carries the room). Times below were measured in the
-dry run (games 1723 and 1731): each NPC's `down` work failure reached the server 5.5 s after load,
-the first post came about 30 s after load, then each NPC posted every 80 s. The failure comes
-before the first post because it drains the NPC's social need by `breakDrain` (default 10, so
-10 s at 60 a minute); the validator's `Feed` estimate takes that drain off and matches these
-times. Keep a 5 s tolerance. The NPCs hold their phones: never take one in these
-beats (a taken phone stops that NPC posting from it).
+holds `player_phone` from F14a). Before F15, the toasts need no visit: they show whenever the
+poster's profile is shown on the site (optional check: `se_osint_state.visited` holds `friendface`,
+which F14a leaves there). t = 0 is the room's load (the `/unlock` answer that carries the room).
+Times below were measured in the dry run (games 1723 and 1731): each NPC's `down` work failure
+reached the server 5.5 s after load, the first post came about 30 s after load, then each NPC posted
+every 80 s. The failure comes before the first post because it drains the NPC's social need by
+`breakDrain` (default 10, so 10 s at 60 a minute); the validator's `Feed` estimate takes that drain
+off and matches these times. Keep a 5 s tolerance. The NPCs hold their phones: never take one in
+these beats (a taken phone stops that NPC posting from it).
 
 | Beat | Do | Expect | Server afterwards | `/feed_post` this beat |
 |---|---|---|---|---|
