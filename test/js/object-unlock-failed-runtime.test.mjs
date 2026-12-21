@@ -59,7 +59,7 @@ test('both key starters hand onWrongKey to the minigame; unlock-system emits the
     const u = src('systems/unlock-system.js');
     assert.match(u, /const onWrongKey = \(\) => \{\s*emitObjectFailed\('wrong_key', 'key'\);\s*\};/);
     assert.match(u, /noPick: !!wardedLine, onWrongKey \}/);
-    assert.match(u, /\}, keyPins, \{ onWrongKey \}\);/);
+    assert.match(u, /\}, keyPins, \{ onWrongKey, noKeyFits: noHeldKeyFits \}\);/);
 });
 
 // A client-refused wrong key: run the real emitters and onWrongKey out of unlock-system.js.
