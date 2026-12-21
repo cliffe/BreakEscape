@@ -75,17 +75,21 @@ test('the HUD widget uses the hours display for a countdownHours timer only', ()
     delete globalThis.document;
 });
 
-test('hasRunningClock is true only while a visible timer is pending', () => {
+test('hasToastHoldingClock is true only while a visible holdToasts timer is pending', () => {
     const ui = Object.create(ScenarioTimerUI.prototype);
     ui.firedTimers = new Set();
     ui.startTime = Date.now();
     ui._nowMs = () => Date.now();
     ui.timers = [];
-    assert.equal(ui.hasRunningClock(), false, 'no timers');
-    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: false }];
-    assert.equal(ui.hasRunningClock(), false, 'a hidden timer is not a clock');
-    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: true }];
-    assert.equal(ui.hasRunningClock(), true);
-    ui.firedTimers.add('a');
-    assert.equal(ui.hasRunningClock(), false, 'fired');
+    assert.equal(ui.hasToastHoldingClock(), false, 'no timers');
+    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: true, holdToasts: true }];
+    assert.equal(ui.hasToastHoldingClock(), true);
+    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: false, holdToasts: true }];
+    assert.equal(ui.hasToastHoldingClock(), false, 'a hidden timer is not a clock');
+    ui.timers = [{ id: 'a', delayMs: 2700000, showCountdown: true }];
+    assert.equal(ui.hasToastHoldingClock(), false, 'a visible clock without the flag holds nothing');
+    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: true }, { id: 'b', delayMs: 60000, showCountdown: true, holdToasts: true }];
+    assert.equal(ui.hasToastHoldingClock(), true, 'a flagged timer later in the list still counts');
+    ui.firedTimers.add('b');
+    assert.equal(ui.hasToastHoldingClock(), false, 'fired');
 });
