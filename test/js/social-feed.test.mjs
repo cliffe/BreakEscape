@@ -379,3 +379,45 @@ test('notebook search finds an escaped feed fact by the text as written', () => 
         assert.equal(noteMatches(note, t.slice(0, 12)), true, t);
     }
 });
+
+test('liveDeps.toast: the Open button only when a held phone can show the post; ids only; staleIf follows the open log', () => {
+    const alerts = [];
+    const pressed = [];
+    let opened = false;
+    const ctx = { npcId: 'jake', postId: 'p1', site: 'ff', person: 'jake' };
+    const w = {
+        gameScenario: { social: { osint: { sites: [] } } },
+        gameAlert: (...a) => alerts.push(a),
+        openFriendfacePost: (c) => pressed.push(c),
+        friendfacePhones: { targetFor: (c) => (c.npcId === 'jake' ? { phone: {}, start: 'ff.jake' } : null), openMark: () => 3, openedSince: (mark) => { assert.equal(mark, 3); return opened; } }
+    };
+    const d = liveDeps({}, w);
+    d.toast('Jake posted on Friendface', 'New post', { ...ctx, npcId: 'kim' });
+    assert.deepEqual(alerts[0][4], { verbatim: true, untilClose: true }, 'no target: as before');
+    d.toast('Jake posted on Friendface', 'New post');
+    assert.deepEqual(alerts[1][4], { verbatim: true, untilClose: true }, 'no context: as before');
+    d.toast('Jake posted on Friendface', 'New post', ctx);
+    const opts = alerts[2][4];
+    assert.equal(opts.verbatim, true);
+    assert.equal(opts.untilClose, true);
+    assert.equal(opts.action.label, 'Open');
+    opts.action.onPress();
+    assert.deepEqual(pressed, [ctx]);
+    assert.equal(opts.staleIf(), false);
+    opened = true;
+    assert.equal(opts.staleIf(), true);
+    delete w.openFriendfacePost;
+    d.toast('Jake posted on Friendface', 'New post', ctx);
+    assert.equal(alerts[3][4].action, undefined, 'no window.openFriendfacePost: no button');
+});
+
+test('SocialFeed passes the toast context as the third argument', () => {
+    const got = [];
+    const feed = new SocialFeed({
+        send: () => Promise.resolve(null), hasFeed: () => true, emit() {},
+        toast: (...a) => got.push(a), profileShown: () => true, toastsOn: () => true,
+        npcName: () => 'Jake Brooks', siteName: () => 'Friendface'
+    });
+    feed.apply('jake', answer(0, 'p1'));
+    assert.deepEqual(got[0][2], { npcId: 'jake', postId: 'p1', site: 'friendface', person: 'jake' });
+});

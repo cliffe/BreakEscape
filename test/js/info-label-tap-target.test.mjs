@@ -43,20 +43,21 @@ globalThis.document = {
 let clock = 0;
 globalThis.performance = { now: () => clock };
 globalThis.window = {};
-const { createInfoLabel, updateInfoLabel, setHudLabel, clearHudLabel, _resetForTests } = await import(pathToFileURL(join(dir, 'info-label.js')));
+const { createInfoLabel, updateInfoLabel, setHudLabel, clearHudLabel, noteInteractionSource, _resetForTests } = await import(pathToFileURL(join(dir, 'info-label.js')));
 createInfoLabel();
 
 const fridge = { x: 300, y: 300, active: true, interactable: true, visible: true, scenarioData: { name: 'Bar fridge', observations: "Kwame's under-counter fridge." } };
 const tablet = { x: 330, y: 300, active: true, interactable: true, visible: true, scenarioData: { name: 'Tablet', observations: "Wrona's tablet." } };
 window.rooms = { bar: { objects: { fridge, tablet } } };
 // the fridge is nearer than the tablet from (296, 300)
-const tick = () => { window.player = { x: 296, y: 300, direction: 'up' }; clock += 150; updateInfoLabel(); };
+const tick = (x = 296) => { window.player = { x, y: 300, direction: 'up' }; clock += 150; updateInfoLabel(); };
 const shown = () => (classes.has('visible') ? label.textContent : null);
 beforeEach(() => {
     _resetForTests();
     clearHudLabel();
     window.MinigameFramework = { currentMinigame: null };
     delete window.__pendingTapUse; delete window.__pendingNpcTalk; delete window.__pendingDoorUse;
+    delete window.__pendingOverlapWalk; delete window.__pendingGateWalk; delete window.__pendingHandoverWalk;
 });
 
 test('(c) no tap target, no minigame: the nearest in-reach caption shows', () => {
@@ -118,4 +119,34 @@ test('(b) a minigame opened after a tap walk clears the caption', () => {
     tick();
     assert.equal(label.textContent, '');
     assert.equal(shown(), null);
+});
+
+test('T15 (minor 2) after a minigame opened by a tap walk closes, the caption stays off for that object until the player moves a tile', () => {
+    window.__pendingTapUse = () => ({ obj: tablet });
+    tick(334);
+    assert.match(shown(), /tablet/i);
+    noteInteractionSource(tablet);
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(334);
+    window.MinigameFramework = { currentMinigame: null };
+    window.__pendingTapUse = () => null;
+    tick(334);
+    assert.equal(shown(), null, 'the latch hides the tablet, which is the pick');
+    tick(296);
+    assert.match(shown(), /fridge/i);
+});
+
+test('T16 (minor 1) overlap and gate walks show nothing; the hand-over walk names its object', () => {
+    window.__pendingOverlapWalk = () => ({ obj: [fridge, tablet], at: Date.now() });
+    tick();
+    assert.equal(shown(), null);
+    delete window.__pendingOverlapWalk;
+    window.__pendingGateWalk = () => ({ door: { doorProperties: {} }, at: Date.now() });
+    tick();
+    assert.equal(shown(), null);
+    delete window.__pendingGateWalk;
+    window.__pendingHandoverWalk = () => ({ obj: tablet, at: Date.now() });
+    tick();
+    assert.match(shown(), /tablet/i);
+    assert.doesNotMatch(shown(), /fridge/i);
 });

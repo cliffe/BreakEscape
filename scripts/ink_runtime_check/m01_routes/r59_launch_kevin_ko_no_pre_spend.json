@@ -1,0 +1,14 @@
+{
+ "globals": {"player_launched_attack": true, "kevin_ko": true, "found_casualty_projections": true, "found_target_database": true,
+             "final_choice": "arrest", "derek_confronted": true},
+ "steps": [
+  {"note": "R59 m01 polish item 2: launch + Kevin knocked out + 'It wasn't my finest moment' no longer pre-spends the failure line; the launch close still lands it. Abort keeps its own line."},
+  {"talk": "debrief", "picks": ["It was me", "I froze", "Yes. It won't happen again", "I wanted to make sure", "finest moment", "Will the charges stick", "Who is The Architect", "We have to find them"]},
+  {"said": ["Kevin will be fine physically", "We failed them"],
+   "notSaid": ["we still failed the people in those projections", "Both things are true", "You stopped an attack that would have killed people"]},
+  {"set": {"player_launched_attack": false, "player_aborted_attack": true}},
+  {"note": "abort twin: the abort line is kept"},
+  {"talk": "debrief", "reload": true, "knot": "kevin_ko_discussion", "picks": ["finest moment"]},
+  {"said": ["You stopped an attack that would have killed people. Keep that in perspective."]}
+ ]
+}

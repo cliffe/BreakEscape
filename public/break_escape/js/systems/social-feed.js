@@ -14,7 +14,9 @@
  *   browser re-renders on it.
  * - A toast "<name> posted on <site name>" shows when the poster's profile is shown on that site
  *   now (profileShown), visit or not, unless social.osint.postToasts is false. It names who and
- *   where, never the post or its fact. Plain text.
+ *   where, never the post or its fact. Plain text. When a held Friendface phone can show the post
+ *   (window.friendfacePhones.targetFor) the toast also carries an "Open" button that opens it at the
+ *   poster's profile (window.openFriendfacePost); the button is the player's shortcut, not a hint.
  * - C3 (ACCESS_MODEL_SLICE_9_2_C3_PLAN.md 4): a reply carries post.replyTo (its thread post) and
  *   the ids replyToNpc, replyToPerson, namedNpc and namedPerson; every served post carries a
  *   game-wide `seq`. A reply is drawn in its thread (repliesFor, oldest first) and, unless it is
@@ -293,12 +295,15 @@ export class SocialFeed {
             const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
             if (this.deps.toastsOn?.() !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
+                // Ids only (nothing from the post's text): what the toast's Open button needs
+                const ctx = { npcId, postId: post.id, site: item.site, person: item.person };
+                if (isStr(post.replyTo)) for (const k of ['replyTo', 'replyToNpc', 'replyToPerson']) if (isStr(data[k])) ctx[k] = data[k];
                 const who = this._name(npcId, item.site, item.person);
                 if (isStr(post.replyTo)) {
                     const named = this._name(entry.namedNpc, item.site, entry.namedPerson);
-                    this.deps.toast?.(`${who} replied to ${named} on ${site}`, 'New reply');
+                    this.deps.toast?.(`${who} replied to ${named} on ${site}`, 'New reply', ctx);
                 } else {
-                    this.deps.toast?.(`${who} posted on ${site}`, 'New post');
+                    this.deps.toast?.(`${who} posted on ${site}`, 'New post', ctx);
                 }
             }
         }
@@ -376,7 +381,21 @@ export function liveDeps(api, w) {
             sc.social.intelFacts[id] = entry;
         },
         emit: (name, data) => w.eventDispatcher?.emit?.(name, data),
-        toast: (message, title) => (typeof w.gameAlert === 'function' ? w.gameAlert(message, 'info', title, 5000, { verbatim: true, untilClose: true }) : null),
+        toast(message, title, ctx) {
+            if (typeof w.gameAlert !== 'function') return null;
+            const opts = { verbatim: true, untilClose: true };
+            // The Open button, when a held phone can show the post. A toast already held without
+            // it stays without it (notifications.js dedupes on text, not on the button, and is not
+            // edited for this); the next post's toast gets it.
+            const phones = w.friendfacePhones;
+            if (ctx && typeof w.openFriendfacePost === 'function' && phones?.targetFor?.(ctx)) {
+                const mark = phones.openMark?.() ?? 0;
+                opts.action = { label: 'Open', onPress: () => w.openFriendfacePost(ctx) };
+                // Dropped unseen if the player opened that profile meanwhile (held copies only)
+                opts.staleIf = () => !!phones.openedSince?.(mark, ctx);
+            }
+            return w.gameAlert(message, 'info', title, 5000, opts);
+        },
         // Same test as osint-model.js showIfHolds (inlined to keep this file import-free)
         profileShown(siteId, personId) {
             const site = (Array.isArray(osint().sites) ? osint().sites : []).find((s) => s?.id === siteId);

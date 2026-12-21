@@ -115,15 +115,12 @@ Agent HaX: I see.
 === launch_aftermath ===
 Agent HaX: The casualties are being assessed. Our teams are on the ground.
 
-Agent HaX: The technical evidence is there. That part of the mission succeeded.
-
-Agent HaX: I need to ask you something, and I need you to answer honestly.
-
 Agent HaX: Are you still fit for the next operation?
 
 + [Yes. It won't happen again.]
     -> evidence_review
 + [I'm not certain.]
+    Agent HaX: Honest answer. We'll talk before your next deployment.
     -> evidence_review
 
 // ================================================
@@ -170,8 +167,6 @@ Agent HaX: The way you got there matters. You got onto their operative's account
 - else:
     Agent HaX: That's the chain that stopped this.
 }
-
-Agent HaX: Now, what you recovered.
 
 {found_casualty_projections && found_target_database:
     -> evidence_complete
@@ -223,7 +218,7 @@ Agent HaX: The critical evidence is secured. That's what matters for prosecution
 === evidence_partial_database ===
 Agent HaX: You found the target demographics database: 2.3 million people profiled for vulnerability.
 
-Agent HaX: We're still missing the casualty projections document, but the database alone proves intent. They were targeting vulnerable populations deliberately.
+Agent HaX: We don't have Derek's projections file itself, but the database alone proves intent. They were targeting vulnerable populations deliberately.
 
 Agent HaX: Our forensics team is recovering the rest from their systems.
 
@@ -376,7 +371,7 @@ Agent HaX: She wasn't ENTROPY. She was trying to help. I'm logging it as an oper
 
 + [The mission still succeeded.]
     {player_launched_attack:
-        Agent HaX: The technical work succeeded. Derek's in custody. But the attack went through. That's a cost that sits alongside Maya's.
+        Agent HaX: The technical work succeeded. Derek's in custody. That doesn't settle what today cost, and Maya is part of that cost.
     - else:
         Agent HaX: It did. Derek's in custody. Operation Shatter is stopped.
     }
@@ -403,7 +398,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 
 + [Understood. The mission came first.]
     {player_launched_attack:
-        Agent HaX: The attack went through and Maya is gone. That's two losses. Hold both of them.
+        Agent HaX: Maya is gone, and her intelligence with her. Hold that.
     - else:
         Agent HaX: And it did. Keep that in proportion: the people in those projections are alive.
         Agent HaX: But we lost Maya's intelligence. That gap shows up in the next mission.
@@ -412,7 +407,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 + [It wasn't something I'm proud of.]
     Agent HaX: Good. The day you stop caring about that is the day I worry about you.
     {player_launched_attack:
-        Agent HaX: The attack went through. But stopping ENTROPY's next operation: that's still worth fighting for. That's what Maya wanted.
+        Agent HaX: Stopping ENTROPY's next operation is still worth fighting for. That's what Maya wanted.
     - else:
         Agent HaX: Focus ahead. Operation Shatter is stopped. That's what Maya wanted.
     }
@@ -425,7 +420,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 === kevin_ko_discussion ===
 + [He was in the way. Mission needed to proceed.]
     {player_launched_attack:
-        Agent HaX: Derek is in custody. But the attack went through: the mission only half-succeeded. Kevin's removal is harder to justify against that outcome.
+        Agent HaX: Derek is in custody. Kevin's removal is harder to justify against how this ended.
     - else:
         Agent HaX: And it did. Derek's in custody. Operation Shatter is stopped.
     }
@@ -438,9 +433,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 + [It wasn't my finest moment.]
     Agent HaX: Honest answer. Those are the calls that stay with you.
     Agent HaX: Kevin will be fine physically. And he'll never know how close he came to being caught in all of this.
-    {player_launched_attack:
-        Agent HaX: The attack still went through. Both things are true: Kevin's removal was costly, and we still failed the people in those projections.
-    - else:
+    {not player_launched_attack:
         Agent HaX: You stopped an attack that would have killed people. Keep that in perspective.
     }
     -> security_audit_review
@@ -698,9 +691,9 @@ Agent HaX: Walk me through your tactical reasoning.
 
 + [He was planning mass murder. I ended the threat.]
     {player_launched_attack:
-        Agent HaX: Direct. Derek's in custody.
+        Agent HaX: Direct. I won't argue with the motive.
     - else:
-        Agent HaX: Direct and effective. Derek's in custody, Operation Shatter is stopped.
+        Agent HaX: Direct and effective. Operation Shatter is stopped.
     }
     -> fight_outcome
 + [He calculated those deaths so coldly. I reacted.]
@@ -712,7 +705,11 @@ Agent HaX: Walk me through your tactical reasoning.
     -> fight_outcome
 
 === fight_outcome ===
-Agent HaX: Derek's in custody. Mission accomplished.
+{player_launched_attack:
+    Agent HaX: Derek's in custody.
+- else:
+    Agent HaX: Derek's in custody. Mission accomplished.
+}
 
 Agent HaX: His defence team is spinning the excessive force angle. You have field immunity, but it'll be part of his trial narrative. Worth noting for future ops.
 
@@ -728,13 +725,17 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
 
 + [Mission complete. That's what matters.]
     {player_launched_attack:
-        Agent HaX: Derek's neutralised. But the attack went through before we stopped him. That's the part that stays with you.
+        Agent HaX: Derek's neutralised. Not in time, though. That's the part that stays with you.
     - else:
         Agent HaX: Agreed. Operation Shatter stopped, lives saved.
     }
     -> phase_3_discussion
 + [He planned to kill 42 to 85 people. No sympathy.]
-    Agent HaX: None deserved. Derek's done. ENTROPY lost this round.
+    {player_launched_attack:
+        Agent HaX: None deserved. Derek's done.
+    - else:
+        Agent HaX: None deserved. Derek's done. ENTROPY lost this round.
+    }
     -> phase_3_discussion
 
 === consequence_ko ===
@@ -816,7 +817,11 @@ Agent HaX: We'll need to find other ways to get inside intelligence.
 === consequence_expose ===
 Agent HaX: Public disclosure. Full transparency.
 
-Agent HaX: The casualty projections are on every news site. Derek's death calculations. The targeting lists.
+{found_casualty_projections:
+    Agent HaX: The casualty projections are on every news site. Derek's death calculations. The targeting lists.
+- else:
+    Agent HaX: Everything we recovered is on every news site. The world can read it.
+}
 
 Agent HaX: The world now knows what ENTROPY was willing to do.
 
@@ -903,13 +908,10 @@ Agent HaX: We always thought ENTROPY was sophisticated cybercrime. Data theft. C
 
 Agent HaX: This is different. Derek calculated deaths and signed off on them.
 
-+ [They're willing to kill for their ideology]
-    -> true_nature
-+ [What does that mean for future missions?]
-    -> true_nature
+-> true_nature
 
 === true_nature ===
-Agent HaX: It means we're fighting true believers.
+Agent HaX: We're fighting true believers.
 
 Agent HaX: People who think killing people is "education." Who see deaths as "acceptable losses."
 
@@ -949,9 +951,7 @@ Agent HaX: Whoever they are, they've built an organisation of fanatics.
 === stop_entropy ===
 Agent HaX: Cell by cell. Operation by operation.
 
-{player_launched_attack:
-    Agent HaX: Today, Operation Shatter went through. We stopped it too late. Tomorrow, we stop the next one before it starts.
-- else:
+{not player_launched_attack:
     Agent HaX: Today you stopped Operation Shatter. Tomorrow, we stop the next one.
 }
 
@@ -963,9 +963,7 @@ Agent HaX: Cell by cell. Operation by operation.
 
 === mission_end ===
 {player_launched_attack:
-    Agent HaX: First mission complete. Derek in custody. The evidence is secured.
-
-    Agent HaX: But the attack went through. The people in those casualty projections: they weren't statistics. We failed them.
+    Agent HaX: The attack went through. The people in those casualty projections weren't statistics. We failed them.
 
     Agent HaX: That stays with you. It should.
 - else:

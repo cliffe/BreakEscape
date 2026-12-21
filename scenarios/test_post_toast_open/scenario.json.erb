@@ -1,0 +1,390 @@
+{
+  "scenario_brief": "TEST: the Open button on the Friendface post toast\n\nA test office with a Friendface terminal, your phone, Jake (posts often), Lena (a chat to hold open), a lab-sheet workstation and an annex with Kim. Nothing to solve.",
+  "endGoal": "Test only: run the post toast beats.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 6,
+    "y": 6
+  },
+  "npcNeedsSeed": "test_post_toast_open",
+  "npcWindupMs": 0,
+  "needsDebugOverlay": true,
+  "officePresets": true,
+  "policies": {
+    "lax": {
+      "autoLockMin": null,
+      "maxAttempts": null,
+      "usb": "allowed",
+      "social": "allowed"
+    }
+  },
+  "globalVariables": {
+    "se_osint_state": {}
+  },
+  "social": {
+    "osint": {
+      "sites": [
+        {
+          "id": "friendface",
+          "type": "social",
+          "name": "Friendface",
+          "url": "friendface.example",
+          "profiles": [
+            {
+              "person": "jake",
+              "name": "Jake Brooks",
+              "bio": "Finance. Dog dad.",
+              "posts": [
+                {
+                  "id": "jake_authored",
+                  "text": "New desk by the window."
+                }
+              ]
+            },
+            {
+              "person": "kim",
+              "name": "Kim Lee",
+              "bio": "Annex. Tea.",
+              "posts": [
+                {
+                  "id": "kim_authored",
+                  "text": "Settling into the annex."
+                }
+              ]
+            },
+            {
+              "person": "lena",
+              "name": "Lena Fox",
+              "bio": "Runner. Tea.",
+              "posts": [
+                {
+                  "id": "lena_authored",
+                  "text": "Rainy run this morning, still worth it."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {
+        "north": "annex"
+      },
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "sign_start",
+          "name": "Sign: Start here",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Post toast Open button. Jake posts about once a minute (12 posts), Kim in the annex about as often (6 posts): budget about two minutes per beat.\nA. Do nothing: the post toast has no Open button.\nB. Pick up your phone, close the browser it opens, wait for Jake's next post, press Open.\nC. Talk to Lena, stay past a post, close the chat: the toast comes with its button.\nD. Ask Kim (annex, north) for her phone, then press Open on one of her posts.\nE. Open the lab sheet workstation, then press Open on a toast: a warning, nothing opens.",
+          "observations": "A beat sign on a stand."
+        },
+        {
+          "type": "osint-workstation",
+          "id": "friendface_terminal",
+          "name": "Friendface terminal",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A public terminal open on Friendface.",
+          "minigameData": {
+            "siteIds": [
+              "friendface"
+            ]
+          }
+        },
+        {
+          "type": "lab-workstation",
+          "id": "lab_ws",
+          "name": "Lab Sheet Workstation",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "labUrl": "/break_escape/test-assets.html",
+          "observations": "The lab-sheet popup."
+        },
+        {
+          "type": "phone_friendface",
+          "id": "player_phone",
+          "name": "Your phone",
+          "takeable": true,
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "observations": "Your own mobile, signed in to Friendface."
+        },
+        {
+          "type": "pc",
+          "id": "jake_pc",
+          "owner": "jake",
+          "name": "Jake's PC",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "policy": "lax",
+          "affordance": {
+            "satisfies": "work",
+            "useSeconds": 5
+          },
+          "observations": "A PC under the lax policy: social media is allowed."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "jake",
+          "displayName": "Jake Brooks",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 5
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_post_toast_open/ink/jake.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "facePlayerDistance": 96
+          },
+          "needsHome": "jake_pc",
+          "needsDeferMin": 0.5,
+          "needs": {
+            "social_media": {
+              "decayPerMin": 60,
+              "urgentAt": 40,
+              "initial": 50
+            }
+          },
+          "feed": {
+            "site": "friendface",
+            "person": "jake",
+            "posts": [
+              {
+                "id": "jake_post_1",
+                "text": "Coffee number two and it is not even ten.",
+                "date": "Day 1"
+              },
+              {
+                "id": "jake_post_2",
+                "text": "Biscuit chewed another shoe. Third this month.",
+                "date": "Day 2"
+              },
+              {
+                "id": "jake_post_3",
+                "text": "Rain again. The bus was packed.",
+                "date": "Day 3"
+              },
+              {
+                "id": "jake_post_4",
+                "text": "Someone left fish in the office fridge.",
+                "date": "Day 4"
+              },
+              {
+                "id": "jake_post_5",
+                "text": "New desk lamp. Life changing.",
+                "date": "Day 5"
+              },
+              {
+                "id": "jake_post_6",
+                "text": "Quiet Friday. I will take it.",
+                "date": "Day 6"
+              },
+              {
+                "id": "jake_post_7",
+                "text": "Team lunch was better than expected.",
+                "date": "Day 7"
+              },
+              {
+                "id": "jake_post_8",
+                "text": "Lost an hour to a spreadsheet.",
+                "date": "Day 8"
+              },
+              {
+                "id": "jake_post_9",
+                "text": "Biscuit has learned to open the gate.",
+                "date": "Day 9"
+              },
+              {
+                "id": "jake_post_10",
+                "text": "Train delayed, again.",
+                "date": "Day 10"
+              },
+              {
+                "id": "jake_post_11",
+                "text": "Finally finished the report.",
+                "date": "Day 11"
+              },
+              {
+                "id": "jake_post_12",
+                "text": "Weekend plans: sleep.",
+                "date": "Day 12"
+              }
+            ]
+          },
+          "phone": false
+        },
+        {
+          "id": "lena",
+          "displayName": "Lena Fox",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_post_toast_open/ink/lena.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "facePlayerDistance": 96
+          }
+        }
+      ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": {
+        "south": "office"
+      },
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "sign_annex",
+          "name": "Sign: Kim's phone",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "D. Ask Kim for her phone. She keeps posting from her PC. With both phones held, a post toast from Kim opens Kim's phone.",
+          "observations": "A beat sign on a stand."
+        },
+        {
+          "type": "pc",
+          "id": "kim_pc",
+          "owner": "kim",
+          "name": "Kim's PC",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "policy": "lax",
+          "affordance": {
+            "satisfies": "work",
+            "useSeconds": 5
+          },
+          "observations": "A PC under the lax policy: social media is allowed."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "kim",
+          "displayName": "Kim Lee",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_post_toast_open/ink/kim.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "facePlayerDistance": 96
+          },
+          "needsHome": "kim_pc",
+          "needsDeferMin": 0.5,
+          "needs": {
+            "social_media": {
+              "decayPerMin": 60,
+              "urgentAt": 40,
+              "initial": 50
+            }
+          },
+          "feed": {
+            "site": "friendface",
+            "person": "kim",
+            "posts": [
+              {
+                "id": "kim_post_1",
+                "text": "The annex heating is on the blink.",
+                "date": "Day 1"
+              },
+              {
+                "id": "kim_post_2",
+                "text": "Found a good tea shop near the station.",
+                "date": "Day 2"
+              },
+              {
+                "id": "kim_post_3",
+                "text": "Printer jammed, as always.",
+                "date": "Day 3"
+              },
+              {
+                "id": "kim_post_4",
+                "text": "Reading a new book on the commute.",
+                "date": "Day 4"
+              },
+              {
+                "id": "kim_post_5",
+                "text": "Long meeting, short sandwich.",
+                "date": "Day 5"
+              },
+              {
+                "id": "kim_post_6",
+                "text": "Home early today.",
+                "date": "Day 6"
+              }
+            ]
+          },
+          "itemsHeld": [
+            {
+              "type": "phone_friendface",
+              "id": "kim_phone",
+              "name": "Kim's phone",
+              "takeable": true,
+              "owner": "kim",
+              "observations": "Kim's mobile, open on Friendface."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -751,7 +751,10 @@ export default class NPCManager {
    * legacy voiced mapping). A missed call is unread; the others are read.
    * @param {string} npcId
    * @param {'missed'|'incoming'|'outgoing'|'no_answer'|'voicemail'} callEvent
-   * @param {{ seconds?: number, withheld?: boolean }} [opts]
+   * @param {{ seconds?: number, withheld?: boolean, attempt?: string, fold?: string[] }} [opts] `attempt`
+   *   is the ringer's id of the call that wrote the row (kept as `callAttempt`); `fold` names the attempts
+   *   a finished replay replaces: their call rows go from the thread first, so one story call is one row.
+   *   Removing rows cannot go as a delta, so the thread is flagged to be sent whole.
    * @returns {Object|null} the row, or null for an unknown event or contact
    */
   addCallRow(npcId, callEvent, opts = {}) {
@@ -774,6 +777,18 @@ export default class NPCManager {
     const timestamp = Date.now();
     const row = { type: 'call', callEvent, text, timestamp, ...this._gameTimeAt(timestamp), read: callEvent !== 'missed' };
     const history = this.conversationHistory.get(npcId);
+    if (typeof opts.attempt === 'string' && NPCManager.PHONE_CALL_ATTEMPT_FORMAT.test(opts.attempt)) row.callAttempt = opts.attempt;
+    const folded = [];
+    if (Array.isArray(opts.fold) && opts.fold.length) {
+      for (let i = history.length - 1; i >= 0; i--) {
+        const old = history[i];
+        if (old && old.type === 'call' && typeof old.callAttempt === 'string' && opts.fold.includes(old.callAttempt)) {
+          history.splice(i, 1);
+          folded.push(old);
+        }
+      }
+      if (folded.length) this._phoneNeedsWhole.add(npcId);
+    }
     history.push(row);
     // The thread is open on screen: draw the row now and count it as seen
     const open = typeof window !== 'undefined' ? window.MinigameFramework?.currentMinigame : null;
@@ -5199,19 +5214,20 @@ export default class NPCManager {
    * that registers later. A saved pendingCall is the slot `{ forced: [...], live }` (A2a notes).
    * Forced calls ring again through phoneRinger.restore(). A non-forced call that was queued,
    * ringing, held or connected is missed: a row, phone_call_missed after game_loaded, and one
-   * "Missed call" toast on a load after a KO Respawn (a plain reload stays quiet, A6).
-   * A callback already saved (state "missed") is handed back to the ringer; a missed live call runs its
-   * `onMissed` (callback or voicemail).
+   * "Missed call" toast on any load, a plain reload or the load after a KO Respawn (BE0, 21 Dec:
+   * a call lost at a reload was otherwise lost without a word). The resume saves the slot cleared,
+   * so the next load shows nothing for it. A callback already saved (state "missed") is handed back
+   * to the ringer and never toasts; a missed live call runs its `onMissed` (callback or voicemail).
    */
   resumePendingCalls() {
     this._pendingCallsResumed = true;
-    // Only this boot pass toasts after a Respawn; a contact registered later resolves quietly.
-    this._respawnNotify = typeof window !== 'undefined' && window.loadIsRespawn === true;
+    // Only this boot pass toasts; a contact registered later resolves quietly.
+    this._bootNotify = true;
     try {
       for (const npc of this.npcs.values()) this._resumeCallState(npc);
       this.resumeHeldConversations();
     } finally {
-      this._respawnNotify = false;
+      this._bootNotify = false;
     }
   }
 
@@ -5345,17 +5361,19 @@ export default class NPCManager {
     if (heldVoicemail || keepCallback) {
       // handled above
     } else if (live && !liveQueuedOnce) {
-      this.addCallRow(npc.id, 'missed', { withheld: live.withheld === true });
+      // A call that was on the line saved its id last in `attempts`: the row carries it, so the callback's replay folds it
+      const liveIds = live.state === 'connected' && Array.isArray(live.attempts) ? live.attempts : [];
+      this.addCallRow(npc.id, 'missed', { withheld: live.withheld === true, attempt: liveIds[liveIds.length - 1] });
       // After game_loaded: mappings on phone_call_missed are all registered by then
       setTimeout(() => {
         this.eventDispatcher?.emit?.(`phone_call_missed:${npc.id}`, { npcId: npc.id, knot: live.knot, reload: true });
       }, 0);
-      // onMissed (callback or voicemail) as for any missed call. Only the boot pass after a KO Respawn shows one
-      // "Missed call" toast (contacts registered later resolve quietly); a plain reload stays quiet (A6). The ringing or connected call's
+      // onMissed (callback or voicemail) as for any missed call. The boot pass of any load shows one
+      // "Missed call" toast (contacts registered later resolve quietly). The ringing or connected call's
       // callbackWhen is recovered from the ring config too, or the callback it leaves
       // would be offered everywhere instead of only where its ring says.
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
-      ringer.missedOffline?.(npc.id, live, { notify: this._respawnNotify === true });
+      ringer.missedOffline?.(npc.id, live, { notify: this._bootNotify === true });
     }
     // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
     // ring them again in order. After the callback above, which restoreCallback needs first.

@@ -141,6 +141,17 @@ what "no blip on reload" needs.
 - Scenario `test_access_social`: every social NPC with a phone holds one; Jake gives his when asked
   (an ink choice, `#give_item`); a spare phone for the player in the lobby. Live proof on :3032.
 
+## Open from the post toast
+
+A Friendface post toast ("<who> posted on <site>") carries an **Open** button when a held phone can show the post. A press opens that phone's osint browser at the poster's profile. The button is an opt-in shortcut: without a held phone the toast reads as before, and the post's text and fact still need reading.
+
+- Raise time: `social-feed.js` passes an ids-only context (`npcId`, `postId`, `site`, `person`, and for a reply `replyTo`, `replyToNpc`, `replyToPerson`) to the toast dep. `liveDeps` adds `action` and `staleIf` when `window.friendfacePhones.targetFor(ctx)` finds a phone. Pick order: the poster's NPC phone, the own phone (skipped when its site is not the post's), for a reply the thread poster's phone. A reply opens the thread poster's profile when it is shown, else the replier's.
+- Press: `window.openFriendfacePost(ctx)` looks the phone up again, then asks the server as the bag does and starts the browser at `<site>.<person>` (the server's answer only decides the site). The badge and the open log clear only once the browser opened.
+- Refusals (`postOpenBlocked`): silent when knocked out, under a confirm or ending overlay, or after a CA ending. A `'warning'` ("Close this screen first...") while a minigame, person-chat, workstation popup, scripted scene or call is up, also if one opens during the request.
+- A held toast is dropped unseen when, since it was raised, a phone was opened at that post's profile or the poster's NPC phone was opened. A bag open of the own phone lands on the site home and drops nothing.
+- Accepted limit: a toast already held without the button stays without it; notifications.js dedupes on text, not on the action, and is not edited for this.
+- Demo: `scenarios/test_post_toast_open/`.
+
 ## Questions for the user
 
 1. The phone does not go back to the NPC once taken, even if the player drops it or hands it

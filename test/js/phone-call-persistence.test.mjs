@@ -1,6 +1,6 @@
 // Slice A4: phone state across a reload (plan 2.3 row 27, 2.7). The saved `pendingCall` slot
 // ({ forced: [...], live }) leaves with the contact's thread, comes back with it, and on game_loaded
-// forced calls ring again and every other saved call is missed (row, no toast, event after load).
+// forced calls ring again and every other saved call is missed (row, one missed-call toast since #395, event after load).
 // Also the delivered mark of a ring timedConversation, and `callEvent` on a thread row.
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -117,7 +117,7 @@ test('callEvent survives the save and the restore, with the row unread', async (
 });
 
 for (const state of ['ringing', 'held', 'connected']) {
-    test(`row 27: a non-forced call saved while ${state} is missed after a reload: row, no toast, event after game_loaded, no ring`, async () => {
+    test(`row 27: a non-forced call saved while ${state} is missed after a reload: row, one missed-call toast, event after game_loaded, no ring`, async () => {
         const w = makeWorld({ npcs: [npc] });
         let w2;
         try {
@@ -138,7 +138,9 @@ for (const state of ['ringing', 'held', 'connected']) {
             assert.deepEqual(rows(w2).map((m) => m.text), ['Missed call']);
             assert.equal(rows(w2)[0].read, false);
             assert.deepEqual(events(w2, 'phone_call_missed'), ['phone_call_missed:caller']);
-            assert.deepEqual(toasts, []);
+            // #395: the boot pass of any load (a plain reload too) tells the player once, with a toast
+            assert.equal(toasts.length, 1, toasts.join(' | '));
+            assert.match(String(toasts[0]), /Missed call/);
             // A6: the call is gone; what is saved is its callback (onMissed defaults to "callback")
             assert.equal(w2.nm.exportPhoneState().caller.pendingCall.live.state, 'missed', 'the live call is replaced by its callback');
         } finally { w.restore(); w2?.restore(); }
@@ -323,10 +325,11 @@ test('m1: each slot change syncs (ringing, connected, cleared), and changes with
         await w.advance(1000);
         w.click('.incoming-call-answer');
         await w.advance(1000);
-        assert.equal(s.n, 2, 'ringing then connected');
+        // connected, then saved again once the call opens with its id (call-log F4: a reload tags its Missed row)
+        assert.equal(s.n, 3, 'ringing, connected, then the open call\'s id');
         endCall(w);
         await w.advance(1000);
-        assert.equal(s.n, 3, 'cleared');
+        assert.equal(s.n, 4, 'cleared');
         // a burst: the same slot saved again does not sync, two changes inside 500 ms sync once
         const before = s.n;
         w.nm._handleEventMapping('caller', 'room_entered', { ...ringConfig(), knot: 'again', handlerIndex: 1 }, {});
