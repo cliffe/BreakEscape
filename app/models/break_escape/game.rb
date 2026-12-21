@@ -1145,6 +1145,16 @@ module BreakEscape
       save!
     end
 
+    # Client-bound copies only: a cutless key takes the pins of the lock it opens (noFit when it
+    # opens none) and a pin-less key lock gets seeded pins. Run before `requires` is stripped.
+    # Never call it on a copy that is stored (player_state) or on scenario_data itself.
+    def derive_key_pins_for_client!(obj)
+      @key_pins_index = nil unless @key_pins_index_source.equal?(scenario_data)
+      @key_pins_index_source = scenario_data
+      @key_pins_index ||= BreakEscape::KeyPinsForClient.lock_pins_index(scenario_data, id)
+      BreakEscape::KeyPinsForClient.apply!(obj, @key_pins_index, id)
+    end
+
     # Check if player has a specific key in inventory
     def has_key_in_inventory?(key_id)
       inventory = player_state['inventory'] || []
@@ -2545,6 +2555,11 @@ module BreakEscape
     end
 
     def filter_inventory_for_client!(obj)
+      derive_key_pins_for_client!(obj)
+      filter_inventory_walk!(obj)
+    end
+
+    def filter_inventory_walk!(obj)
       case obj
       when Hash
         lock_type = obj['lockType']
@@ -2561,9 +2576,9 @@ module BreakEscape
         mark_saved_connection!(obj)
         obj.delete('credential')
         obj.delete('requires') if lock_type && !CARD_REFERENCE_LOCK_TYPES.include?(lock_type)
-        obj.each_value { |value| filter_inventory_for_client!(value) }
+        obj.each_value { |value| filter_inventory_walk!(value) }
       when Array
-        obj.each { |item| filter_inventory_for_client!(item) }
+        obj.each { |item| filter_inventory_walk!(item) }
       end
     end
 
@@ -3350,6 +3365,8 @@ module BreakEscape
           # again on the way out. Doing it here too means the client-bound bootstrap is safe on
           # every path that calls this method, not only the one the controller wraps.
           self.class.set_pin_length!(kept_fields)
+          # A key door with no authored keyPins gets the seeded set its key carries (derived, never stored)
+          derive_key_pins_for_client!(kept_fields)
           lock_type = kept_fields['lockType']
           if lock_type.is_a?(String) && !CARD_REFERENCE_LOCK_TYPES.include?(lock_type)
             kept_fields.delete('requires')
@@ -3682,6 +3699,9 @@ module BreakEscape
       # Remove ONLY the 'requires' field (the solution) and locked 'contents'
       # Keep lockType, locked, observations visible to client. The work plans built on the way
       # share one object index (review R1 M1).
+      # Cutless keys take their lock's pins and pin-less key locks get seeded ones, first, while
+      # `requires` is still there to match on.
+      derive_key_pins_for_client!(room)
       BreakEscape::AccessWork.with_index(scenario_data) { filter_requires_and_contents_recursive(room) }
 
       # Phone-call config from the current scenario (Mission#current_call_configs):
