@@ -16,10 +16,10 @@ VAR cage_bin = ""
 VAR tran_outcome = "left"
 VAR tran_alerted = false
 VAR tran_hostile = false
+VAR tran_asked_reels = false  // MI1: HaX reads it to skip her reels explanation
 
 // Ink-local.
 VAR tran_met = false
-VAR tran_asked_reels = false // Synced scenario global: HaX reads it to skip her reels explanation
 VAR tran_asked_record = false
 VAR tran_asked_stop = false     // blind leg 2 f1: says plainly that only force stops him
 VAR tran_read_letters = false   // dialogue R1 n5: the narrator beat plays once

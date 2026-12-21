@@ -1060,7 +1060,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
         // Scenario design R4 m5: what the reels are (FINALE_ARC row 847).
         // MI1 (PX m09 Tran reels echo): if Tran has already said what they are, only add what he didn't.
         {tran_asked_reels:
-            People this archive placed, in their own voices, saying yes.
+            On them, people this archive placed, in their own voices, saying yes.
         - else:
             Those reels are old recruiting interviews. People this archive placed, in their own voices, saying yes.
         }
