@@ -751,6 +751,9 @@ export function installPhoneRinger(win = window) {
             }
             const npc = nm()?.getNPC?.(npcId);
             if (!npc || npc.callId || popupOpen() || sceneActive() || knockedOut() || !fw()?.startMinigame) return;
+            // Once: the ringer reopens this thread with the params it had (onInit included) when the call
+            // ends, and a second dial would ring the callback the hang-up just left, so End call did nothing
+            let dialled = false;
             const dial = () => { if (liveCallback(npcId)) win.phoneRinger?.placeCall?.(npcId, {}); };
             const go = () => {
                 fw().startMinigame('phone-chat', null, {
@@ -761,7 +764,7 @@ export function installPhoneRinger(win = window) {
                     startKnot: null,
                     phoneId: npc.phoneId,
                     theme: npc.phoneTheme,
-                    onInit: () => setTimeout(dial, 0),
+                    onInit: () => { if (dialled) return; dialled = true; setTimeout(dial, 0); },
                 });
             };
             try {

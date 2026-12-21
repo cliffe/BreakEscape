@@ -627,3 +627,44 @@ test('m1: the Call back dial reaches the phone-chat with the id of the call that
         assert.deepEqual(rc.attempts, [first.id]);
     } finally { w.restore(); }
 });
+
+// ---- MI2 proof A3: End call on a call dialled from the toast ----------------------------------
+
+test('A3: a call dialled from the toast with the phone closed ends on End call, and leaves the callback again', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const calls = withToastCalls(w);
+        await ringAnswerEnd(w, HUNG);
+        assert.equal(calls.length, 1);
+        phoneOpensOnStart(w);
+        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
+        calls[0][4].action.onPress();
+        await w.advance(100);
+        tick(100);
+        // the thread the toast opened was put aside for the call: the call is the open minigame
+        const call = w.fw.currentMinigame;
+        assert.equal(call.params.ringerCall.callback, true, 'the open minigame is the callback call');
+        assert.equal(call.params.ringerCall.direction, 'outgoing');
+        assert.equal(call.params.ringerCall.knot, 'ring_call');
+        assert.equal(w.ringer.stateOf('caller'), 'connected');
+        w.ringer.outgoingConnected('caller', call.params.ringerCall.id);   // the dial ends and the call connects
+        assert.equal(w.ringer.callbackFor('caller'), null, 'dialled: the callback is used');
+        // End call while the first choices show: the real closeConversation on the call's own params
+        const { i } = liveCall();
+        i.params.ringerCall = call.params.ringerCall;
+        i.closeConversation();
+        assert.equal(i._endedByCall, true, 'End call hangs up');
+        assert.equal(i._hungUpEarly, true, 'an early hang-up');
+        Object.assign(call, { _endedByCall: i._endedByCall, _hungUpEarly: i._hungUpEarly });
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(w.fw.currentMinigame?.params?.ringerCall, undefined, 'no call is left open');
+        assert.equal(w.ringer.stateOf('caller'), null);
+        assert.equal(w.ringer.callbackFor('caller').knot, 'ring_call', 'the callback is left again');
+        assert.equal(w.ringer.callbackFor('caller').attempts.length, 2, 'both cut calls are named');
+        // the dialled call's hang-up toasts again with the action (the ringer's rule for a dialled callback: test 7)
+        assert.equal(calls.length, 2);
+        assert.equal(calls[1][4]?.action?.label, 'Call back');
+    } finally { w.restore(); tick.restore(); }
+});
