@@ -43,6 +43,8 @@ const COMPACT_QUERIES = [
   ['hud.css', 'html .game-display-dialog', `(max-height: ${H}px)`],
   ['hud.css', '#combat-buttons', `(min-width: ${MINW}px), (orientation: landscape) and (max-height: ${H}px)`],
   ['hud.css', '#scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
+  // Compact screens with a minigame open: the clock docks to one line at the top edge.
+  ['hud.css', 'body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display', `(max-width: ${W}px), (max-height: ${H}px)`],
   ['hud.css', 'body:has(#combat-buttons) #hud-info-label', `(max-width: ${W}px) and (orientation: portrait), (max-width: ${W}px) and (min-height: ${HP002}px)`],
 ];
 // Queries that carry a compact-rule number for another reason. [file, prelude, reason]. Add here, not to
