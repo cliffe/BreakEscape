@@ -125,8 +125,9 @@ test('pr-verdicts stream: landing notices from the feed name the asking PR, once
     ],
     issues: [{ number: 77, title: 'Merge bot landings feed' }],
     feed: [
-      { body: `bot-landed: B195 sha=${'d'.repeat(40)} prs=410,411 notify=PX,PI1 engine=410 tier=full at=x\nPlain words.` },
-      { body: 'A human comment' },
+      { author_association: 'NONE', body: `bot-landed: B9 sha=${'e'.repeat(40)} prs=411 notify=PI1 engine= tier=full at=x` },
+      { author_association: 'OWNER', body: `bot-landed: B195 sha=${'d'.repeat(40)} prs=410,411 notify=PX,PI1 engine=410 tier=full at=x\nPlain words.` },
+      { author_association: 'OWNER', body: 'A human comment' },
     ],
   });
   const r1 = run('pr-verdicts.sh', ['pi1'], { gh, root });
@@ -244,6 +245,30 @@ test('pr-sweep: a cleared item is forgotten, so it is reported again if it comes
   assert.match(r.stdout, /#3 has no Stream: line/);
 });
 
+test('pr-sweep --quiet: gh down keeps branches and the seen list; main and bot branches never deleted', () => {
+  const f = sweepFixture();
+  f.fx.merged.push(
+    pr(12, { state: 'MERGED', mergedAt: ago(120), headRefName: 'main' }),
+    pr(13, { state: 'MERGED', mergedAt: ago(120), headRefName: 'dependabot/npm/y' }),
+  );
+  git(f.root, 'push', '-q', 'origin', 'main:refs/heads/dependabot/npm/y');
+  const down = stubGh({}).gh.replace(/gh$/, 'gh-down');
+  writeFileSync(down, '#!/bin/sh\nexit 1\n');
+  chmodSync(down, 0o755);
+  const r0 = run('pr-sweep.sh', ['--quiet'], { gh: down, root: f.root });
+  assert.equal(r0.status, 0, r0.stderr);
+  assert.equal(r0.stdout, '');
+  assert.match(git(f.root, 'ls-remote', '--heads', 'origin'), /feat-landed/);
+  const { gh } = stubGh(f.fx);
+  assert.match(run('pr-sweep.sh', ['--quiet'], { gh, root: f.root }).stdout, /#2 /);
+  run('pr-sweep.sh', ['--quiet'], { gh: down, root: f.root });
+  assert.equal(run('pr-sweep.sh', ['--quiet'], { gh, root: f.root }).stdout, '');
+  const heads = git(f.root, 'ls-remote', '--heads', 'origin');
+  assert.doesNotMatch(heads, /feat-landed/);
+  assert.match(heads, /refs\/heads\/main\n|refs\/heads\/main$/);
+  assert.match(heads, /dependabot\/npm\/y/);
+});
+
 test('pr-sweep (loud): prints every step and the needs judgement list', () => {
   const f = sweepFixture();
   const { gh } = stubGh(f.fx);
@@ -262,7 +287,7 @@ test('closes-tally: per mission ids from landed PRs only, with the closing PR', 
   const { root, base } = repo();
   const { gh } = stubGh({
     merged: [
-      pr(410, { body: 'Stream: MI2\nCloses: m09 m2 t4; M10 b1\nNotify: PX' }),
+      pr(410, { body: 'Stream: MI2\r\nCloses: m09 m2, t4; M10 b1; #77 fixed\r\nNotify: PX' }),
       pr(999, { body: 'Closes: m01 x9' }),                   // not in the range
     ],
     view: { 412: { number: 412, body: 'Closes: m09 m10 m1' } },

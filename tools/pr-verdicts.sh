@@ -8,10 +8,11 @@
 #   tools/pr-verdicts.sh MI1      only PRs whose body has "Stream: MI1", plus
 #                                 landed PRs whose body has "Notify: ..., MI1"
 #
-# Landing notices come from the bot's "Merge bot landings feed" issue
-# (`bot-landed: B195 sha=... prs=410,411 notify=PX,MI2 engine=410 ...` comments,
-# issue #431), and, for landings the feed does not cover, from the Notify: line
-# of merged PRs. Each PR is reported once per stream.
+# Landing notices come from the bot's pinned issue titled "Merge bot landings
+# feed" (`bot-landed: B195 sha=... prs=410,411 notify=PX,MI2 engine=410 ...`
+# comments by the owner or a collaborator; design in issue #431), and, for
+# landings the feed does not cover, from the Notify: line of merged PRs. Each PR
+# is reported once per stream. The feed's issue number is cached for a day.
 #
 # Prints exactly "no new verdicts" when there is nothing new.
 # State: <main checkout>/tmp/handover/ac0/pr-verdicts.state.<stream|all>
@@ -41,7 +42,7 @@ feed='[]'
 if [ "$STREAM" != all ]; then
   cache="$DIR/landings-feed.issue"
   issue="${PR_FEED_ISSUE:-}"
-  [ -z "$issue" ] && [ -s "$cache" ] && issue=$(cat "$cache")
+  [ -z "$issue" ] && [ -n "$(find "$cache" -mmin -1440 -size +0 2>/dev/null)" ] && issue=$(cat "$cache")
   if [ -z "$issue" ]; then
     issue=$("$GH" issue list --repo "$REPO" --state open --limit 20 \
       --search 'in:title "Merge bot landings feed"' --json number,title 2>/dev/null |
@@ -51,7 +52,9 @@ if [ "$STREAM" != all ]; then
   fi
   if [[ "$issue" =~ ^[0-9]+$ ]]; then
     since=$(date -u -d '-3 days' +%Y-%m-%dT%H:%M:%SZ)
-    feed=$("$GH" api "repos/$REPO/issues/$issue/comments?since=$since&per_page=100" 2>/dev/null) || feed='[]'
+    # ~10 trains a day: 3 days of landings fit in one page of 100.
+    feed=$("$GH" api "repos/$REPO/issues/$issue/comments?since=$since&per_page=100" 2>/dev/null) ||
+      { feed='[]'; rm -f "$cache"; }
   fi
 fi
 
@@ -64,7 +67,7 @@ printf '%s' "$prs" | ruby -rjson -e '
   seen = File.readlines(state_file).map { |l| l.split("\t", 2) }.to_h { |k, v| [k, v.to_s.chomp] }
   prs = JSON.parse($stdin.read)
   out = []
-  notify_of = ->(body) { (body.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9]+\z/) }
+  notify_of = ->(body) { (body.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
 
   prs.each do |pr|
     s = pr["body"].to_s[/^Stream:\s*(\S+)/i, 1] || "?"
@@ -84,7 +87,8 @@ printf '%s' "$prs" | ruby -rjson -e '
     feed = (JSON.parse(File.read(feed_file)) rescue [])
     feed = [] unless feed.is_a?(Array)
     feed.each do |c|
-      line = c.is_a?(Hash) ? c["body"].to_s.lines.first.to_s.strip : ""
+      next unless c.is_a?(Hash) && %w[OWNER MEMBER COLLABORATOR].include?(c["author_association"])
+      line = c["body"].to_s.lines.first.to_s.strip
       next unless line.start_with?("bot-landed:")
       f = line.scan(/(\w+)=(\S+)/).to_h
       notify = f["notify"].to_s.split(",")

@@ -7,7 +7,9 @@
 # A PR body names what it closes on one or more lines:
 #   Closes: m09 m2 t4             mission m09, findings m2 and t4
 #   Closes: m09 m2; m10 b1        several missions on one line, split by ";"
-# The first word of each group is the mission, the rest are finding ids.
+# The first word of each group is the mission, the rest are finding ids
+# (commas between ids are fine). A group starting with "#" is GitHub's own
+# "Closes #12" and is ignored.
 # Landed PRs are read from the merge commits between the refs ("Train B193:
 # merge #419" and "(#419)" subjects), so only what reached main counts.
 #
@@ -23,7 +25,7 @@ since="${1:-}"; until="${2:-origin/main}"
 git rev-parse -q --verify "$since^{commit}" >/dev/null || { echo "unknown ref: $since" >&2; exit 2; }
 git rev-parse -q --verify "$until^{commit}" >/dev/null || { echo "unknown ref: $until" >&2; exit 2; }
 
-nums=$(git log --format=%s "$since..$until" | grep -oE '(merge #|\(#)[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
+nums=$(git log --first-parent --format=%s "$since..$until" | grep -oE '(merge #|\(#)[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
 [ -n "$nums" ] || { echo "no landed PRs in $since..$until"; exit 0; }
 
 # PR JSON goes through files: one argv string is capped at 128 KB.
@@ -42,8 +44,8 @@ ruby -rjson -e '
   JSON.parse(File.read(ARGV[0])).select { |p| want.include?(p["number"]) }.sort_by { |p| p["number"] }.each do |p|
     p["body"].to_s.scan(/^Closes:[ \t]*(.*)$/i).flatten.each do |line|
       line.split(";").each do |group|
-        mission, *ids = group.split
-        next if mission.nil? || ids.empty?
+        mission, *ids = group.split(/[\s,]+/).reject(&:empty?)
+        next if mission.nil? || ids.empty? || mission.start_with?("#")
         ids.each { |id| tally[mission.downcase][id.downcase] ||= p["number"] }
       end
     end

@@ -82,7 +82,7 @@ while read -r num ref; do
   [ -z "$oid" ] && continue                       # already gone
   git cat-file -e "$oid" 2>/dev/null || git fetch -q origin "$ref" || continue
   if git merge-base --is-ancestor "$oid" origin/main; then
-    git push -q origin --delete "$ref" && deleted+=("#$num $ref") && echo "deleted #$num $ref"
+    git push -q --force-with-lease="refs/heads/$ref:$oid" origin ":refs/heads/$ref" && deleted+=("#$num $ref") && echo "deleted #$num $ref"
   else
     echo "kept #$num $ref (head not in main)"
   fi
@@ -118,7 +118,7 @@ items=$(ruby -rjson -rtime -e '
   open, merged, dir, offline_min, grace_min = ARGV[0], ARGV[1], ARGV[2], ARGV[3].to_i, ARGV[4].to_i
   now = Time.now
   stream_of = ->(b) { b.to_s[/^Stream:\s*(\S+)/i, 1] }
-  notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9]+\z/) }
+  notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
   state_of = lambda do |s|
     Dir.glob(File.join(dir, "pr-verdicts.state.*")).find { |f| File.basename(f).sub("pr-verdicts.state.", "").casecmp?(s) }
   end
@@ -163,7 +163,11 @@ items=$(ruby -rjson -rtime -e '
     end
   end
   out.each { |k, t| puts "#{k}\t#{t}" }
-' "$open_json" "$merged_json" "$DIR" "${SWEEP_OFFLINE_MIN:-60}" "${SWEEP_NOTIFY_GRACE_MIN:-60}")
+' "$open_json" "$merged_json" "$DIR" "${SWEEP_OFFLINE_MIN:-60}" "${SWEEP_NOTIFY_GRACE_MIN:-60}") || {
+  # Keep the seen list: wiping it would re-report every open item next time.
+  echo "sweep: judgement step failed; seen list kept" | tee /dev/fd/3
+  exit 0
+}
 
 touch "$SEEN"
 new=$(awk -F'\t' 'FILENAME == ARGV[1] {seen[$1]=1; next} !($1 in seen)' "$SEEN" - <<<"$items" | sed '/^$/d')
