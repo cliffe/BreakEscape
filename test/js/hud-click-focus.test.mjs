@@ -158,3 +158,41 @@ test('startHudPointerFocus installs once', () => {
     startHudPointerFocus(fake);
     assert.equal(n, 1);
 });
+
+test('BE0: a press on the notes search field (a minigame text box) is not cancelled, and it takes focus and typing', () => {
+    const box = document.createElement('div');
+    box.className = 'minigame-container';
+    const search = document.createElement('input');
+    search.type = 'text';
+    box.appendChild(search);
+    document.body.appendChild(box);
+    assert.equal(press(search), false, 'the press keeps its default (focus)');
+    search.focus();
+    assert.equal(document.activeElement, search);
+    for (const ch of 'fw') {
+        const kd = new dom.window.KeyboardEvent('keydown', { key: ch, bubbles: true, cancelable: true });
+        search.dispatchEvent(kd);
+        assert.equal(kd.defaultPrevented, false, `${ch} is not cancelled on its way to the field`);
+        if (!kd.defaultPrevented) search.value += ch;
+    }
+    assert.equal(search.value, 'fw');
+    box.remove();
+});
+
+test('BE0: range sliders and other typing controls inside a HUD root keep their press (drag still works)', () => {
+    const panel = makePanel();
+    for (const make of [
+        () => { const r = document.createElement('input'); r.type = 'range'; return r; },
+        () => document.createElement('textarea'),
+        () => document.createElement('select'),
+        () => { const d = document.createElement('div'); d.contentEditable = 'true'; d.setAttribute('contenteditable', 'true'); return d; }
+    ]) {
+        const el = make();
+        const inner = document.createElement('span');
+        if (el.tagName === 'DIV') el.appendChild(inner);
+        panel.container.appendChild(el);
+        assert.equal(press(el), false, `${el.tagName} ${el.type || ''} keeps its default`);
+        if (el.tagName === 'DIV') assert.equal(press(inner), false, 'a child of a contenteditable too');
+    }
+    panel.destroy();
+});
