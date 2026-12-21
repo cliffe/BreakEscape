@@ -47,6 +47,10 @@ const TASK_DONE_TOAST_GAP_MS = 5400;
 // A toast the player has just caused (a pickup) may cut the current one short, but only
 // after this long on screen, so the earlier line can still be read. Never two at once.
 const TASK_DONE_TOAST_MIN_MS = 1500;
+// While a scenario clock runs, task and unlock toasts wait (the player's eyes belong on the clock).
+// Re-check each second; a clock that never stops cannot hold them longer than the cap.
+const CLOCK_HOLD_POLL_MS = 1000;
+const CLOCK_HOLD_MAX_MS = 60000;
 
 export class ObjectivesManager {
   constructor(eventDispatcher) {
@@ -2755,12 +2759,15 @@ export class ObjectivesManager {
       id: meta.id ?? null,
       text: meta.text || '',
       title: meta.title || '',
+      staleIf: typeof meta.staleIf === 'function' ? meta.staleIf : null,
     });
     // A pickup wave jumps non-pickup backlog only. Earlier pickup waves keep their place,
     // and raise order within every wave stays.
     if (playerAction) ObjectivesManager.prototype._promotePickupWave.call(this, wave);
     if (q.busy) {
       if (playerAction) ObjectivesManager.prototype._expediteDoneToast.call(this);
+      // A held run is waiting out a clock and this is not a held kind (an aim, the next step): end the hold now
+      else if (q.polling && !ObjectivesManager.prototype._clockHeldKind.call(this, meta)) ObjectivesManager.prototype._pumpDoneToasts.call(this);
       return;
     }
     ObjectivesManager.prototype._pumpDoneToasts.call(this);
@@ -2793,6 +2800,8 @@ export class ObjectivesManager {
     const q = this._doneToasts;
     if (!q) return;
     if (q.timer) { clearTimeout(q.timer); q.timer = null; }
+    q.polling = false;
+    if (ObjectivesManager.prototype._holdForClock.call(this, q)) return;
     const entry = q.waiting.shift();
     if (!entry) {
       q.busy = false; q.current = null; q.el = null;
@@ -2812,6 +2821,98 @@ export class ObjectivesManager {
     if (q.waiting.some((e) => e.playerAction && e.wave !== q.current?.wave)) {
       ObjectivesManager.prototype._expediteDoneToast.call(this);
     }
+  }
+
+  /** Task and unlock toasts are the ones a holding clock holds; aim toasts always pass. */
+  _clockHeldKind(meta) {
+    return meta?.kind === 'task' || meta?.kind === 'unlock';
+  }
+
+  /** The mission is over (won or lost): a held toast would only land on the end screen. */
+  _missionEnded() {
+    const g = window.gameState?.globalVariables;
+    return !!(g?.mission_complete || g?.mission_failed);
+  }
+
+  /**
+   * Whether the held run at the head of the queue waits on a clock now. Only a timer with
+   * "holdToasts": true holds (ScenarioTimerUI.hasToastHoldingClock). The hold does not apply once the
+   * 60 s cap tripped, once the mission is over, or while a non-held entry (an aim: the player's next
+   * step) waits behind the run, which releases the run at once instead.
+   */
+  _clockHoldPlan(q) {
+    const P = ObjectivesManager.prototype;
+    const clock = window.scenarioTimerUI?.hasToastHoldingClock?.() === true;
+    if (!clock) q.holdCapped = false;
+    const isHeld = (e) => P._clockHeldKind.call(this, e);
+    const headHeld = q.waiting.length > 0 && isHeld(q.waiting[0]);
+    const clockActive = clock && !q.holdCapped;
+    const interrupted = q.waiting.some((e) => !isHeld(e));
+    const ended = P._missionEnded.call(this);
+    return { isHeld, headHeld, clockActive, interrupted, ended, hold: headHeld && clockActive && !interrupted && !ended };
+  }
+
+  /**
+   * Called at the top of each pump. While a holdToasts clock runs and the head entry is a held kind,
+   * leave the queue alone and look again in a second (true: the pump is done). When the hold ends
+   * (the clock stopped, 60 s passed, or an aim waits behind the run) the run of held entries at the
+   * head shows as one toast: a lone one as normal, two or more as "N updates" with the last one's
+   * text. Entries gone stale during the hold are dropped; after a failed mission (a hold clock ran
+   * out, or mission_failed) so are the entries the objectives panel already keeps.
+   */
+  _holdForClock(q) {
+    const P = ObjectivesManager.prototype;
+    const plan = P._clockHoldPlan.call(this, q);
+    if (!plan.headHeld) return false;
+    if (plan.hold) {
+      if (q.holdSince == null) q.holdSince = Date.now();
+      if (Date.now() - q.holdSince < CLOCK_HOLD_MAX_MS) {
+        q.busy = true; q.current = null; q.el = null; q.polling = true;
+        q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), CLOCK_HOLD_POLL_MS);
+        q.timer?.unref?.();
+        return true;
+      }
+      q.holdCapped = true;   // no more holding until that clock has ended
+    }
+    if (q.holdSince == null && !plan.clockActive) return false;   // never held: shows as normal
+    q.holdSince = null;
+    const failed = q.clockFailed === true || window.gameState?.globalVariables?.mission_failed || plan.ended;
+    q.clockFailed = false;
+    let n = 0;
+    while (n < q.waiting.length && plan.isHeld(q.waiting[n])) n++;
+    let run = q.waiting.splice(0, n);
+    run = run.filter((e) => {
+      try { if (e.staleIf?.() === true) return false; } catch { /* keep it */ }
+      return !(failed && P._doneToastKept.call(this, e));
+    });
+    if (run.length > 1) {
+      const count = run.length;
+      const last = run[count - 1];
+      const hasTask = run.some((e) => e.kind === 'task');   // a run of unlocks only is info, no chime
+      run = [{
+        show: () => {
+          if (hasTask && window.playUISound) window.playUISound('objective_complete');
+          return window.gameAlert?.(last.text, hasTask ? 'success' : 'info', `${count} updates`, 5000, { overEpisode: true });
+        },
+        playerAction: false, wave: 0, kind: last.kind, id: last.id, text: last.text, title: `${count} updates`, staleIf: null,
+      }];
+    }
+    q.waiting.unshift(...run);
+    return false;
+  }
+
+  /**
+   * A holdToasts clock ended (ScenarioTimerUI, on the clock's own end): clear the cap state, and look
+   * at the held run now instead of at the next 1 s poll. `failed` means the clock ran out (fired), not
+   * that it was cancelled or its condition went false: the held entries the panel keeps are dropped.
+   */
+  onToastClockEnd({ failed = false } = {}) {
+    const q = this._doneToasts;
+    if (!q) return;
+    q.holdCapped = false;
+    if (q.holdSince == null) return;   // nothing was held
+    if (failed) q.clockFailed = true;
+    if (q.polling) ObjectivesManager.prototype._pumpDoneToasts.call(this);
   }
 
   /** Place this pickup wave after still-waiting earlier pickup waves, ahead of other backlog. */
@@ -2849,6 +2950,8 @@ export class ObjectivesManager {
   _expediteDoneToast() {
     const q = this._doneToasts;
     if (!q?.busy) return;
+    // a toast that will only be held is no reason to cut the one on screen
+    if (ObjectivesManager.prototype._clockHoldPlan.call(this, q).hold) return;
     if (q.current?.playerAction && !q.waiting.some((e) => e.playerAction && e.wave !== q.current.wave)) return;
     const minMs = this._doneToastMinMs ?? TASK_DONE_TOAST_MIN_MS;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
@@ -2886,6 +2989,7 @@ export class ObjectivesManager {
         id: cur.id ?? null,
         text: cur.text,
         title: cur.title,
+        staleIf: cur.staleIf || null,
       });
     }
   }
@@ -2922,7 +3026,9 @@ export class ObjectivesManager {
       ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
       return;
     }
-    if (!alwaysQueue && (!waiting || ObjectivesManager.prototype.isEpisodeToastQueue.call(this))) { show(); return; }
+    const clockHold = ObjectivesManager.prototype._clockHeldKind.call(this, meta)
+      && window.scenarioTimerUI?.hasToastHoldingClock?.() === true;
+    if (!alwaysQueue && !clockHold && (!waiting || ObjectivesManager.prototype.isEpisodeToastQueue.call(this))) { show(); return; }
     ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
   }
 
@@ -3070,9 +3176,10 @@ export class ObjectivesManager {
       // "Optional: " in a title repeats the headline when every task is optional
       const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
+      const staleIf = () => !tasks.some(t => t.status === 'active');
       ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
-        staleIf: () => !tasks.some(t => t.status === 'active'),
-      }), false, { text: `${headline}: ${names}${more}`, title: 'Objective Updated', kind: 'unlock', id: tasks[0]?.taskId || null });
+        staleIf,
+      }), false, { text: `${headline}: ${names}${more}`, title: 'Objective Updated', kind: 'unlock', id: tasks[0]?.taskId || null, staleIf });
     }
   }
 
@@ -3083,9 +3190,10 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
+      const staleIf = () => task.status !== 'active';
       ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
-        staleIf: () => task.status !== 'active',
-      }), false, { text: `New Task: ${task.title}`, title: 'Objective Updated', kind: 'unlock', id: task.taskId || null });
+        staleIf,
+      }), false, { text: `New Task: ${task.title}`, title: 'Objective Updated', kind: 'unlock', id: task.taskId || null, staleIf });
     }
   }
   
