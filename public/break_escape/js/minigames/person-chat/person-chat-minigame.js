@@ -604,6 +604,7 @@ export class PersonChatMinigame extends MinigameScene {
      * Loads Ink story and shows initial dialogue
      */
     async startConversation() {
+        this._firstDisplayDone = false;
         try {
             // Create conversation manager using PhoneChatConversation (reused logic)
             this.conversation = new PhoneChatConversation(this.npcId, this.npcManager, this.inkEngine);
@@ -839,6 +840,10 @@ export class PersonChatMinigame extends MinigameScene {
      */
     showCurrentDialogue() {
         if (!this.conversation) return;
+        // Only the chat's opening display may answer with a spentBark: an END reached later
+        // (an auto-advance, a knot jump) is the end of a real conversation.
+        const firstDisplay = !this._firstDisplayDone;
+        this._firstDisplayDone = true;
 
         try {
             // Get current content without advancing
@@ -928,6 +933,7 @@ export class PersonChatMinigame extends MinigameScene {
                     this.conversation.restartAfterEnd()) {
                     console.log(`🔁 Resumed ${this.npcId} had only the end left - restarting at knot: ${this.npc?.currentKnot}`);
                     this._resumedMidKnot = false;
+                    this._firstDisplayDone = false; // nothing shown yet: the restarted pass is still the opening
                     return this.showCurrentDialogue();
                 }
 
@@ -973,7 +979,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // this session, or whose restarted ink ends at once (a guard on a synced
                 // global, e.g. m01 Derek after the confrontation, once reloaded).
                 // A one-shot NPC with a spentBark answers with it and closes: no end screen to tap.
-                if (this._sayBarkAfterClose()) {
+                if (firstDisplay && this._sayBarkAfterClose()) {
                     this._closeAfterTags();
                     return;
                 }
@@ -1593,12 +1599,15 @@ export class PersonChatMinigame extends MinigameScene {
         const barks = window.barkSystem || window.npcManager?.barkSystem;
         if (!text || typeof barks?.showBark !== 'function') return false;
         this._spentBarkSent = true;
+        const npcId = this.npc.id;
         barks.showBark({
             npcId: this.npc.id,
             npcName: this.npc.displayName,
             message: text,
             avatar: this.npc.avatar,
             useTTS: this.npc?.npcType === 'person' && !!this.npc?.voice,
+            // A held bark can come due after the NPC was knocked out; event barks drop then too.
+            stillValid: () => !window.npcHostileSystem?.isNPCKO?.(npcId),
         });
         return true;
     }
