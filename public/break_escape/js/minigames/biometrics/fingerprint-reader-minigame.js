@@ -232,8 +232,9 @@ export class FingerprintReaderMinigame extends MinigameScene {
         this.scanning = false;
         // A lock with a second step is not open yet: an accepted print says only that
         const gated = this.isGated();
-        // S10: a requiresSample lock opens only when the server agrees, so no early success toast either
-        const holdToast = gated || this.requiresSample();
+        // S10: a requiresSample lock opens only when the server agrees, so no early success toast either.
+        // The same holds for any lock the server is asked about (it can still refuse: a switched-off lock).
+        const holdToast = gated || this.requiresSample() || this.serverAsked();
         this.setResult(holdToast && result === 'accepted'
             ? 'Print accepted.'
             : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result);
@@ -287,6 +288,11 @@ export class FingerprintReaderMinigame extends MinigameScene {
         if (!props) return false;
         if (props.secondStep) return true;
         return !!(props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.secondStep);
+    }
+
+    // The unlock POST will be made (same condition as unlock-system.js notifyServerUnlock); offline, the reader speaks itself
+    serverAsked() {
+        return !!(window.ApiClient || window.APIClient) && !!window.breakEscapeConfig?.gameId;
     }
 
     // Server trust S10: the lock asks the server to confirm the print (room flag read as isGated does)
