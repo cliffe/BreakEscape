@@ -1399,7 +1399,7 @@ ops_escrow_bed4 = [
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
               "setGlobal": { "bed4_crisis_live": true, "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
-              "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. Eight more hours on paper." },
+              "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. The console has the restore clock now. Bay B stays on paper until it runs out." },
               "completeTask": "make_ransom_decision"
             },
 <%# Combined recovery (4 h): fast enough. ward_recovering as with ransom. %>
@@ -4922,26 +4922,62 @@ ops_escrow_bed4 = [
             {
               "_comment": "R4 m6: Val's 'Deal.' paid off. After the strike, the player's next pass of her corridor (she patrols it; the security office is her door) when they promised to report and have not: one line, the report stays optional (the report_back hub choice, task tell_val_findings, which the ending warning no longer lists). No setGlobal, so Reeves's arrest bark above is untouched. Appended last (indexed).",
               "eventPattern": "room_entered:office_corridor",
-              "condition": "globalVars.bed2_pump_reset === true && globalVars.cover_restored === true && globalVars.backdoor_fully_exploited === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "condition": "globalVars.bed2_pump_reset === true && globalVars.backdoor_fully_exploited === true && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.val_report_bark_heard && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
               "onceOnly": true,
               "bark": "You said you'd tell me. Go on.",
-              "barkDelay": 600
+              "barkDelay": 600,
+              "applyOnShow": true,
+              "setGlobal": { "val_report_bark_heard": true }
             },
             {
               "_comment": "R4 m6 (R1 S1): twin of the bark above for the no-strike routes (paid before the strike), where the pump is never reset by the strike. Same line; guarded by !val_reported_back and onceOnly. Appended last (indexed).",
               "eventPattern": "room_entered:office_corridor",
-              "condition": "globalVars.paid_ransom === true && !globalVars.bed2_pump_reset && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "condition": "globalVars.paid_ransom === true && !globalVars.bed2_pump_hijacked && globalVars.backdoor_fully_exploited === true && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.val_report_bark_heard && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
               "onceOnly": true,
               "bark": "You said you'd tell me. Go on.",
-              "barkDelay": 600
+              "barkDelay": 600,
+              "applyOnShow": true,
+              "setGlobal": { "val_report_bark_heard": true }
             },
             {
               "_comment": "R4 m6 (R1 S1): twin of the bark above for the no-strike routes (Ghost's keys), where the pump is never reset by the strike. Same line; guarded by !val_reported_back and onceOnly. Appended last (indexed).",
               "eventPattern": "room_entered:office_corridor",
-              "condition": "globalVars.ghost_keys_used === true && !globalVars.bed2_pump_reset && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "condition": "globalVars.ghost_keys_used === true && !globalVars.bed2_pump_hijacked && globalVars.backdoor_fully_exploited === true && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.val_report_bark_heard && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
               "onceOnly": true,
               "bark": "You said you'd tell me. Go on.",
-              "barkDelay": 600
+              "barkDelay": 600,
+              "applyOnShow": true,
+              "setGlobal": { "val_report_bark_heard": true }
+            },
+            {
+              "_comment": "R4b R1 M1: Val report bark, insider route. Same gate as her report_back choice: backdoor_fully_exploited OR insider_identified (no ||, one row per gate). This row is the insider-only gate for the strike route; val_report_bark_heard keeps all six rows to one bark. Appended last (indexed).",
+              "eventPattern": "room_entered:office_corridor",
+              "condition": "globalVars.bed2_pump_reset === true && globalVars.insider_identified === true && !globalVars.backdoor_fully_exploited && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.val_report_bark_heard && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "onceOnly": true,
+              "bark": "You said you'd tell me. Go on.",
+              "barkDelay": 600,
+              "applyOnShow": true,
+              "setGlobal": { "val_report_bark_heard": true }
+            },
+            {
+              "_comment": "R4b R1 M1 + S1: insider-only gate, paid before or without a strike (never hijacked). Appended last (indexed).",
+              "eventPattern": "room_entered:office_corridor",
+              "condition": "globalVars.paid_ransom === true && !globalVars.bed2_pump_hijacked && globalVars.insider_identified === true && !globalVars.backdoor_fully_exploited && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.val_report_bark_heard && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "onceOnly": true,
+              "bark": "You said you'd tell me. Go on.",
+              "barkDelay": 600,
+              "applyOnShow": true,
+              "setGlobal": { "val_report_bark_heard": true }
+            },
+            {
+              "_comment": "R4b R1 M1 + S1: insider-only gate, Ghost keys, never hijacked. Appended last (indexed).",
+              "eventPattern": "room_entered:office_corridor",
+              "condition": "globalVars.ghost_keys_used === true && !globalVars.bed2_pump_hijacked && globalVars.insider_identified === true && !globalVars.backdoor_fully_exploited && globalVars.cover_restored === true && globalVars.val_report_promised === true && !globalVars.val_reported_back && !globalVars.val_report_bark_heard && !globalVars.guard_knocked_out && !globalVars.attacked_guard && !globalVars.mission_complete",
+              "onceOnly": true,
+              "bark": "You said you'd tell me. Go on.",
+              "barkDelay": 600,
+              "applyOnShow": true,
+              "setGlobal": { "val_report_bark_heard": true }
             }
           ],
           "itemsHeld": [
@@ -5668,6 +5704,7 @@ ops_escrow_bed4 = [
     "accused_wrong_suspect": false,
     "gary_cabinet_permission": false,
     "gary_cabinet_opened": false,
+     "val_report_bark_heard": false,
     "val_named_reeves": false,
     "bernie_key_withheld": false,
     "has_countersigned_badge": false,

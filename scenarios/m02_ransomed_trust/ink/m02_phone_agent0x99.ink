@@ -1058,7 +1058,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Ghost's log has the lockbox code now. The key drive in it cuts the restore to four hours.
+    You have the lockbox code from Ghost's log. The key drive inside cuts the restore to four hours.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

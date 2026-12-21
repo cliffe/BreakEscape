@@ -52,6 +52,7 @@ VAR ward_recovering = false // Synced scenario global: a route has restored the 
 VAR bed2_failing = false // Synced scenario global: PX part B M11
 VAR bed2_found_by_doyle = false // Synced scenario global: the ward found Bed 2's pump by hand after the port 17 pull
 VAR doyle_said_found = false
+VAR heard_bay_b = false // NPC-local, saved: the full Bay B line was spoken (ward_tour or stakes); timeline's short form needs it
 VAR doyle_good_news_heard = false // NPC-local, saved: the offline-keys beat was heard (the hub option had no retire VAR)
 
 // ===========================================
@@ -151,6 +152,7 @@ Sister Doyle: Bed five's Ms Chen. Seventy-one, post-op, and she's been doing my 
 Sister Doyle: Six beds in this bay. Two more bays down the corridor.
 
 // R4 m5: names Bay B on the first ward visit so the later Bay B death is not news from nowhere. No pointer.
+~ heard_bay_b = true
 Sister Doyle: Two in Bay B were critical before any of this.
 
 * [Four minutes. And no alarm.]
@@ -208,6 +210,7 @@ Sister Doyle: The machines still run. Nobody's watching them.
 
 Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 
+~ heard_bay_b = true
 Sister Doyle: Two in Bay B were critical before any of this.
 
 -> hub_intro
@@ -331,7 +334,7 @@ Sister Doyle: We're managing.
 === timeline ===
 ~ spoke_about_timeline = true
 
-{spoke_about_patients:
+{heard_bay_b:
     Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and those two in Bay B get worse with every one.
 - else:
     Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and Bay B has two who were critical before any of this started.

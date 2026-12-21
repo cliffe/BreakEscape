@@ -292,7 +292,7 @@ Gary Whitlock: This one. The server room reader's on its own controller, off the
 
 Gary Whitlock: Nobody can cut you a card of your own, either. The issuing machine went with the rest.
 
-{gary_influence >= 25 and not cost_checked and gary_cabinet_opened:
+{gary_influence >= 8 and not cost_checked and gary_cabinet_opened:
     -> cost_check
 }
 {gary_influence >= 25:
@@ -348,7 +348,9 @@ Gary Whitlock: Better than making one up.
 -> keycard_conditional
 
 === cost_wrong ===
-~ gary_influence = 20
+{gary_influence > 20:
+    ~ gary_influence = 20
+}
 ~ cost_failed = true
 # influence_decreased
 -> keycard_conditional

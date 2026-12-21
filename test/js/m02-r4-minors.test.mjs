@@ -64,7 +64,7 @@ test('m5: Doyle names Bay B in the tour; the curtain line opens on the next ward
 });
 
 test('m6: Val\'s bark is last on her list; the report task no longer counts at the ending warning', () => {
-    const m = maps('security_guard_patrol').at(-3);
+    const m = maps('security_guard_patrol').at(-6);
     assert.equal(m.bark, "You said you'd tell me. Go on.");
     assert.equal(m.onceOnly, true);
     const done = { bed2_pump_reset: true, cover_restored: true, backdoor_fully_exploited: true, val_report_promised: true };
@@ -171,23 +171,44 @@ test('R1 M1: "Deal." sets val_report_promised in ink, and the global is declared
     assert.notEqual(other, -1);
 });
 
-test('R1 S1: the no-strike routes get twin barks (paid, Ghost keys), promise required, no ||', () => {
-    const L = maps('security_guard_patrol');
-    const twins = L.slice(-2);
+test('R4b R1 M1/S1: Val\'s report bark rows carry her report_back gate (backdoor_fully_exploited or insider_identified), one row per route and gate, and never double up', () => {
+    const L = maps('security_guard_patrol').slice(-6);
+    const [strikeB, paidB, keysB, strikeI, paidI, keysI] = L;
     const base = { cover_restored: true, val_report_promised: true };
-    const [paid, keys] = twins;
-    for (const t of twins) {
+    for (const t of L) {
         assert.equal(t.bark, "You said you'd tell me. Go on.");
         assert.equal(t.onceOnly, true);
         assert.ok(!t.condition.includes('||'));
-        assert.ok(!holds(t.condition, undefined, { ...base, paid_ransom: true, ghost_keys_used: true, bed2_pump_reset: true }), 'the strike route has its own row');
-        assert.ok(!holds(t.condition, undefined, { paid_ransom: true, ghost_keys_used: true, cover_restored: true }), 'no promise, no bark');
-        assert.ok(!holds(t.condition, undefined, { ...base, paid_ransom: true, ghost_keys_used: true, val_reported_back: true }));
+        assert.deepEqual(t.setGlobal, { val_report_bark_heard: true });
+        assert.ok(!holds(t.condition, undefined, { ...base, paid_ransom: true, ghost_keys_used: true, bed2_pump_reset: true }), 'no gate, no bark');
+        assert.ok(!holds(t.condition, undefined, { paid_ransom: true, ghost_keys_used: true, bed2_pump_reset: true, backdoor_fully_exploited: true, insider_identified: true, cover_restored: true }), 'no promise, no bark');
+        assert.ok(!holds(t.condition, undefined, { ...base, paid_ransom: true, ghost_keys_used: true, bed2_pump_reset: true, backdoor_fully_exploited: true, insider_identified: true, val_report_bark_heard: true }), 'one bark only');
     }
-    assert.ok(holds(paid.condition, undefined, { ...base, paid_ransom: true }));
-    assert.ok(!holds(paid.condition, undefined, { ...base, ghost_keys_used: true }));
-    assert.ok(holds(keys.condition, undefined, { ...base, ghost_keys_used: true }));
-    assert.ok(!holds(keys.condition, undefined, { ...base, paid_ransom: true }));
+    assert.equal(SC.globalVariables.val_report_bark_heard, false);
+    const flag4 = { backdoor_fully_exploited: true }, insider = { insider_identified: true };
+    // the paid and Ghost-keys routes, before flag 4: no report choice, so no bark (fails on 13b884270a)
+    assert.ok(!holds(paidB.condition, undefined, { ...base, paid_ransom: true }));
+    assert.ok(!holds(keysB.condition, undefined, { ...base, ghost_keys_used: true }));
+    // with a gate they fire, on the right row only
+    assert.ok(holds(paidB.condition, undefined, { ...base, ...flag4, paid_ransom: true }));
+    assert.ok(holds(paidI.condition, undefined, { ...base, ...insider, paid_ransom: true }));
+    assert.ok(!holds(paidB.condition, undefined, { ...base, ...insider, paid_ransom: true }));
+    assert.ok(!holds(paidI.condition, undefined, { ...base, ...flag4, ...insider, paid_ransom: true }), 'insider row yields when flag 4 is set');
+    assert.ok(holds(keysB.condition, undefined, { ...base, ...flag4, ghost_keys_used: true }));
+    assert.ok(holds(keysI.condition, undefined, { ...base, ...insider, ghost_keys_used: true }));
+    assert.ok(!holds(paidB.condition, undefined, { ...base, ...flag4, ghost_keys_used: true }));
+    // the strike route: insider-only gate has its own row
+    const strike = { ...base, bed2_pump_reset: true, bed2_pump_hijacked: true };
+    assert.ok(holds(strikeB.condition, undefined, { ...strike, ...flag4 }));
+    assert.ok(!holds(strikeB.condition, undefined, { ...strike, ...insider }));
+    assert.ok(holds(strikeI.condition, undefined, { ...strike, ...insider }));
+    assert.ok(!holds(strikeI.condition, undefined, { ...strike, ...insider, ...flag4 }));
+    // S1: paid during a live strike hears one bark: the twins stay out while the pump is hijacked
+    const midStrike = { ...strike, ...flag4, paid_ransom: true };
+    assert.ok(!holds(paidB.condition, undefined, midStrike), 'twin out during the strike');
+    assert.ok(holds(strikeB.condition, undefined, midStrike), 'main row takes it after the reset');
+    assert.ok(!holds(paidB.condition, undefined, { ...midStrike, bed2_pump_reset: true }));
+    assert.ok(!holds(paidI.condition, undefined, { ...strike, ...insider, paid_ransom: true }));
 });
 
 test('R1 M2: Doyle says the Bay B line once, on both first-choice routes, and timeline does not repeat it', () => {
@@ -204,6 +225,19 @@ test('R1 M2: Doyle says the Bay B line once, on both first-choice routes, and ti
     }
     const late = ink('m02_npc_ward_nurse', { spoke_about_patients: false }, 'timeline');
     assert.ok(late.text.includes('Bay B has two who were critical before any of this started'), 'a player who skipped both still gets the fact');
+});
+
+test('R4b R1 S2: a late meeter (start_main sets spoke_about_patients, no Bay B line heard) gets the long Bay B form once from timeline', () => {
+    const late = ink('m02_npc_ward_nurse', { patient_bed2_deceased: true }, 'start_main');
+    assert.equal(late.st.variablesState.spoke_about_patients, true);
+    assert.equal(late.st.variablesState.heard_bay_b, false);
+    assert.ok(!late.text.includes('Bay B'));
+    const tl = ink('m02_npc_ward_nurse', { spoke_about_patients: true, doyle_late_first: true }, 'timeline');
+    assert.ok(tl.text.includes('Bay B has two who were critical before any of this started'), tl.text);
+    assert.ok(!tl.text.includes('those two in Bay B'));
+    assert.equal(tl.text.split('Bay B').length, 2);
+    const heard = ink('m02_npc_ward_nurse', { spoke_about_patients: true, heard_bay_b: true }, 'timeline');
+    assert.ok(heard.text.includes('those two in Bay B') && !heard.text.includes('critical before any of this'));
 });
 
 test('R1 S3: the curtain beat is a portrait-less narrator line that ends the chat, and both lines say "drawn"', () => {

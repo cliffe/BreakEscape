@@ -559,7 +559,7 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 }
 
 {insider_method_confirmed:
-    Agent HaX: And ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
+    Agent HaX: ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
 }
 
 * [It worked because there was no system left to correct the record in.]
@@ -925,8 +925,11 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
         Agent HaX: And you kept your word to Kim. You said you'd get the keys without paying, and you did.
     }
 }
-{advised_board_time:
+{advised_board_time and not paid_ransom:
     Agent HaX: You told Kim the decision wasn't yours to make and asked her for time instead. She went into that room and bought it.
+}
+{advised_board_time and paid_ransom:
+    Agent HaX: You told Kim the decision wasn't yours to make and asked her for time. She held the board off, and you spent it at the console.
 }
 {advised_board_pay and paid_ransom:
     Agent HaX: You told Kim to pay, and that's how it ended. She trusted your read, and it held.
@@ -956,7 +959,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     - else:
         {ghost_keys_used:
             {exposed_hospital:
-                Agent HaX: You paid ENTROPY nothing, had the wards back inside the hour, and did what you told Ghost you would. All of those are true at once.
+                Agent HaX: You paid ENTROPY nothing, had the wards back inside the hour, and sent the evidence you told Ghost you would, which costs the hospital its good name. All of those are true at once.
             - else:
                 Agent HaX: You paid nothing and had the wards back inside the hour, then broke your word to Ghost. Now Ghost is in that network with a grievance.
             }
