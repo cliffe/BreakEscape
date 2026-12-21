@@ -196,7 +196,7 @@ Agent, report.
     {
     - crew_lost:
         // C2 (D6-1): a recap now; the nine were named at the top.
-        Agent HaX: And deaths on the feed in the six minutes before the grid caught up.
+        Agent HaX: And people on the feed died in the six minutes before the grid caught up.
         // Phase 4 dialogue C1 (D5-3, user decision): the alarm that wasn't sounded,
         // stated once and left. crew_lost means it never went.
         {

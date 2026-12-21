@@ -38,9 +38,9 @@ test('crew_hurt turns every count word to Eight, otherwise Nine', () => {
     for (const opener of ['debrief_attack_stopped', 'debrief_voltage_status']) {
         const h = play(hurt, opener).all, u = play(unhurt, opener).all;
         assert.match(h, /Eight of them\./);
-        assert.match(h, /And deaths on the feed in the six minutes/);
+        assert.match(h, /And people on the feed died in the six minutes/);
         assert.match(u, /Nine of them\./);
-        assert.match(u, /And deaths on the feed in the six minutes/);
+        assert.match(u, /And people on the feed died in the six minutes/);
         assert.ok(!/\bnine\b/i.test(h), `${opener}: a Nine survives with crew_hurt`);
         assert.ok(!/\beight\b/i.test(u), `${opener}: an Eight shows without crew_hurt`);
     }
@@ -64,7 +64,7 @@ test('the crew and thirteen text plays once under either opener', () => {
 test('Bank B is news before the crew text on the Voltage-first opener', () => {
     const lines = play(unhurt, 'debrief_voltage_status').lines;
     const bank = lines.findIndex(l => l.includes('Bank B went before you got to the button'));
-    const crew = lines.findIndex(l => l.includes('And deaths on the feed in the six minutes'));
+    const crew = lines.findIndex(l => l.includes('And people on the feed died in the six minutes'));
     assert.ok(bank >= 0 && crew > bank);
 });
 
