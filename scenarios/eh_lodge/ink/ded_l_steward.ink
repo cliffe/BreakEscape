@@ -468,7 +468,7 @@ Gwen Pryce: Ta, love. I've unlocked the cloakroom for you. Look through the coat
 === gwen_quest_refused ===
 {
 - pq_ded_l_steward_refused == "steps":
-    Gwen Pryce: You've not had a proper look yet, love. The desk machine, when you've a minute.
+    Gwen Pryce: You've not had a proper look yet, love. My desk PC, on the counter, when you've a minute.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
