@@ -762,7 +762,9 @@ export default class NPCBarkSystem {
    *  - an overMinigame warning, a continuation, or a fold waiting on a reply;
    *  - a hint (followUp) that only this bark carries;
    *  - an applyOnShow mapping: its setGlobal is applied only when the line shows (_barkLife onShown);
-   *  - a phone text with no copy in the contact's thread (the toast is the only record).
+   *  - a phone text with no copy in the contact's thread (the toast is the only record);
+   *  - a timed phone text whose start knot differs from the contact's currentKnot (clicking
+   *    the toast is the only way into that knot: _knotOnlyViaToast).
    * Other mapping barks are safe to drop: onDropped gives the once-only count back (bark-only) or
    * owes the line on the next event (mixed mapping, whose other effects ran at fire).
    */
