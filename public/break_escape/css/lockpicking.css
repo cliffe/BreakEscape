@@ -310,7 +310,6 @@
     font-size: 16px;
     line-height: 24px;
     color: #ecf0f1;
-    white-space: nowrap;
 }
 
 @media (max-width: 768px) {

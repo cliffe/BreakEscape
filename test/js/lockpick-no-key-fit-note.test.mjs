@@ -116,7 +116,7 @@ test('CSS: one top-level GNF 16px rule on a 24px line; no radius, shadow, clamp 
     assert.match(rule, /font-family: 'GNF'/);
     assert.match(rule, /font-size: 16px/);
     assert.match(rule, /line-height: 24px/);
-    assert.doesNotMatch(rule, /radius|shadow|clamp|ellipsis|overflow/);
+    assert.doesNotMatch(rule, /radius|shadow|clamp|ellipsis|overflow|nowrap/);
     // top level: not inside any @media block
     const at = css.indexOf('.lockpicking-key-note');
     let depth = 0;

@@ -739,6 +739,50 @@ module BreakEscape
       end
     end
 
+    # EH1 m1: a cutless key that reaches the client by a server-granted path carries its lock's
+    # pins, so the lockpicking pad never reads a fitting key as "none of your keys fit".
+    KEY_FIRST_LOCK_PINS = [60, 20, 50, 30].freeze
+
+    def key_first_scenario(npc_keys: [])
+      {
+        'startRoom' => 'hall',
+        'rooms' => {
+          'hall' => {
+            'type' => 'room_reception',
+            'connections' => {},
+            'locked' => false,
+            'npcs' => [{ 'id' => 'guard', 'itemsHeld' => npc_keys }],
+            'objects' => [
+              { 'id' => 'kf_locker', 'type' => 'suitcase', 'lockType' => 'key',
+                'requires' => 'kf_lock', 'keyPins' => KEY_FIRST_LOCK_PINS.dup, 'locked' => true }
+            ]
+          }
+        }
+      }
+    end
+
+    test 'a cutless key in container contents comes out with the pins of the lock it opens' do
+      @game.update!(scenario_data: key_first_scenario)
+      controller = GamesController.new
+      controller.instance_variable_set(:@game, @game)
+      key = { 'type' => 'key', 'name' => 'Locker Key', 'opens_lock' => 'kf_lock' }
+      result = controller.send(:filter_container_contents, { 'contents' => [key] })
+      assert_equal 1, result.length
+      assert_equal KEY_FIRST_LOCK_PINS, result.first['keyPins']
+      assert_not result.first.key?('requires')
+    end
+
+    test 'a cutless key an NPC holds comes out of the room payload with the pins of the lock it opens' do
+      key = { 'type' => 'key', 'name' => 'Locker Key', 'opens_lock' => 'kf_lock' }
+      @game.update!(scenario_data: key_first_scenario(npc_keys: [key]))
+      room = @game.filtered_room_data('hall')
+      held = room['npcs'].find { |n| n['id'] == 'guard' }['itemsHeld']
+      assert_equal 1, held.length
+      assert_equal KEY_FIRST_LOCK_PINS, held.first['keyPins']
+      assert_not held.first.key?('requires')
+      assert_not room['objects'].find { |o| o['id'] == 'kf_locker' }.key?('requires')
+    end
+
     test 'find_vm_launcher_room finds room containing vm-launcher for matching vm title' do
       controller = GamesController.new
       scenario = {
