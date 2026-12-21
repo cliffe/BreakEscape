@@ -1812,6 +1812,8 @@ export class NPCBehavior {
                 if (!tol || d2 <= tol * tol) { this._triggerGoToStayArrival(); return; }
                 if (!this._nearDestSince) this._nearDestSince = time;
                 else if (time - this._nearDestSince > 1500) { this._triggerGoToStayArrival(); return; }
+            } else {
+                this._nearDestSince = 0; // left the ring: the 1.5 s hold restarts on re-entry
             }
         }
 
