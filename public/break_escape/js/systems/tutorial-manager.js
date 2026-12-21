@@ -27,6 +27,41 @@ const READY_OUTLINE_PX = 4; // Continue's ready outline: 2px plus 2px offset
 const OTHER_DIALOG_SELECTOR = '[aria-modal="true"], .game-confirm-overlay, ' +
     '#player-preferences-modal, .ending-check-overlay, .success-screen-overlay';
 
+// Holding the prompt behind the opening screens: poll this often, treat the screen as clear
+// only after it stays clear for CLEAR_POLLS polls in a row (a cutscene's close, the brief's
+// open and a follow-on chat can leave a gap of a few hundred ms), and after MAX_WAIT_MS stop
+// waiting on the flag holds (a stuck flag cannot suppress the tutorial for good). An open
+// minigame is always waited for: the prompt would sit under it. Same cap as the brief
+// (utils/helpers.js BRIEF_MAX_WAIT_MS).
+const PROMPT_POLL_MS = 250;
+const PROMPT_CLEAR_POLLS = 2;
+const PROMPT_MAX_WAIT_MS = 10 * 60 * 1000;
+
+/**
+ * Is an opening screen up that the tutorial prompt should wait for? A minigame that is not
+ * closing (the opening cutscene and any person-chat, the title screen and the Mission Brief
+ * are all minigames), or, unless ignoreFlags: the brief about to open (missionBriefPending), an
+ * opening conversation still to come, a scripted conversation starting (its 500 ms start delay
+ * has no minigame yet) or queued, or the "Resume session?" overlay.
+ * @param {Object} [opts]
+ * @param {boolean} [opts.ignoreFlags=false] check the open minigame only (the wait has hit its cap)
+ */
+export function openingScreenUp(win = (typeof window !== 'undefined' ? window : null), { ignoreFlags = false } = {}) {
+    if (!win) return false;
+    const m = win.MinigameFramework?.currentMinigame;
+    if (m && !m._ending) return true;
+    if (ignoreFlags) return false;
+    if (win.missionBriefPending === true || win.breakEscapeSessionOverlayShowing) return true;
+    try {
+        const npcs = win.npcManager;
+        return !!npcs?.hasPendingOpeningConversation?.()
+            || !!npcs?.scriptedConversationActive?.()
+            || (npcs?._scriptedCallQueue?.length || 0) > 0;
+    } catch (e) {
+        return false;
+    }
+}
+
 function isShown(el) {
     if (!el) return false;
     try {
@@ -109,6 +144,10 @@ export class TutorialManager {
         // True from the moment the game decides to ask until the player answers,
         // including the settle delay before the modal appears (isPromptOpen)
         this.promptOpen = false;
+        // True only while the modal is on screen (isPromptShowing), not during a wait
+        this.promptShowing = false;
+        // True when the modal shows or is about to (settle delay, debounce): isPromptDue
+        this.promptDue = false;
         this.stepReady = false;
         this.keyHandler = null;
         // True while the panel is collapsed by this tutorial (not by the player)
@@ -184,15 +223,41 @@ export class TutorialManager {
     }
 
     /**
+     * Is the prompt on screen, or about to be? True while the modal shows, through the settle
+     * delay, and through the clear-debounce once the opening screens have closed. False while
+     * the wait is held by a blocker: a blocking minigame holds barks and rings itself, and a
+     * stuck flag hold must not (isPromptOpen stays true then). Barks and rings hold on this one.
+     */
+    isPromptDue() {
+        return this.promptDue;
+    }
+
+    /**
+     * Is the prompt modal on screen right now? Unlike isPromptOpen this is false during the
+     * delay and the wait behind an opening screen, so a conversation that the wait is itself
+     * waiting for can check this one without deadlocking.
+     */
+    isPromptShowing() {
+        return this.promptShowing;
+    }
+
+    /**
      * Show prompt asking if player wants to do tutorial.
      * @param {Object} [options]
      * @param {number} [options.delayMs=0] wait this long before showing the modal;
      *   the prompt counts as open (isPromptOpen) from the call, not from when it appears
+     * @param {Function} [options.isBlocked] when the delay ends, wait until this returns false
+     *   (checked every pollMs, and clear for clearPolls polls after a block) before opening.
+     *   It is called with true once maxWaitMs has passed, when only a real open screen should
+     *   still hold the prompt
      */
-    showTutorialPrompt({ delayMs = 0 } = {}) {
+    showTutorialPrompt({ delayMs = 0, isBlocked = null, pollMs = PROMPT_POLL_MS,
+        clearPolls = PROMPT_CLEAR_POLLS, maxWaitMs = PROMPT_MAX_WAIT_MS } = {}) {
         this.promptOpen = true;
+        this.promptDue = true;
         return new Promise((resolve) => {
           const open = () => {
+            this.promptShowing = true;
             // Create modal overlay
             const overlay = document.createElement('div');
             overlay.className = 'tutorial-prompt-overlay';
@@ -212,6 +277,8 @@ export class TutorialManager {
             document.getElementById('tutorial-yes').addEventListener('click', () => {
                 document.body.removeChild(overlay);
                 this.promptOpen = false;
+                this.promptShowing = false;
+                this.promptDue = false;
                 resolve(true);
             });
 
@@ -219,11 +286,30 @@ export class TutorialManager {
                 this.markDeclined();
                 document.body.removeChild(overlay);
                 this.promptOpen = false;
+                this.promptShowing = false;
+                this.promptDue = false;
                 resolve(false);
             });
           };
-          if (delayMs > 0) setTimeout(open, delayMs);
-          else open();
+          // After the delay, hold behind an opening screen. A clear screen opens at once; one that was
+          // up must stay clear for clearPolls polls, so a gap between two screens does not let it in.
+          const openWhenClear = () => {
+            if (typeof isBlocked !== 'function') return open();
+            const started = Date.now();
+            let seenBlocked = false;
+            let clear = 0;
+            const check = () => {
+                let blocked = false;
+                try { blocked = !!isBlocked(Date.now() - started >= maxWaitMs); } catch (e) { blocked = false; }
+                if (blocked) { seenBlocked = true; clear = 0; } else clear++;
+                this.promptDue = !blocked;
+                if (!blocked && (!seenBlocked || clear >= clearPolls)) return open();
+                setTimeout(check, pollMs);
+            };
+            check();
+          };
+          if (delayMs > 0) setTimeout(openWhenClear, delayMs);
+          else openWhenClear();
         });
     }
 
