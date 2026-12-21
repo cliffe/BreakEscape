@@ -438,7 +438,7 @@ Agent HaX: The police have his name. When they take him is their call now, and h
     -> architect_other_exchanges
 
 === architect_other_exchanges ===
-Agent HaX: The Architect has other exchanges. Tonight doesn't finish him.
+Agent HaX: The Architect has other exchanges. This doesn't finish him.
 -> exchange_aftermath
 
 === exchange_aftermath ===
