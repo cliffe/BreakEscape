@@ -382,6 +382,11 @@ export function createPlayerHUD(scene) {
     if (typeof document !== 'undefined' && !window.__casebookButtonDisabled) m.startCasebookButton(document, window);
   }).catch(e => console.debug('[casebook-button] not started:', e));
 
+  // A click on a HUD control leaves focus where it was, so Space still jumps (hud-pointer-focus.js)
+  import('./hud-pointer-focus.js').then(m => {
+    if (typeof document !== 'undefined') m.startHudPointerFocus(document);
+  }).catch(e => console.debug('[hud-pointer-focus] not started:', e));
+
   // The clue achievement popup (a deduction case with cluePopup: true). Dynamic, like the casebook button.
   import('./clue-popup.js').then(m => {
     if (typeof document !== 'undefined' && !window.__cluePopupDisabled) m.startCluePopup(document, window);
