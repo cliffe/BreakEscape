@@ -150,11 +150,10 @@ test('phone list: an ended ringer call (no contact, thread still showing "Call e
     assert.equal(appended.length, 0);
 });
 
-test('phone list: a closing phone (_ending) is never the list: the hold pulls back as before', () => {
+test('phone list: a closing phone (_ending), even one not yet started, is never the list: the hold pulls back as before', () => {
     stubDom();
     T.showNotification('Picked up keycard', 'info', 'Item', 0);
-    openChat('phone-chat', { ...phoneList(), _ending: true });
-    window.MinigameFramework.currentMinigame = { _sceneType: 'lockpick', params: {} };
+    openChat('phone-chat', { currentNPCId: null, ui: null, gameState: { isActive: false }, _ending: true });
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1);
 });
 
@@ -162,7 +161,8 @@ test('notes return reopens the phone on its thread, not the list then the thread
     const src = read('minigames/phone-chat/phone-chat-minigame.js');
     const fn = src.slice(src.indexOf('export function returnToPhoneAfterNotes'));
     assert.match(fn, /params\.npcId = phoneState\.returnToNPC/);
-    assert.doesNotMatch(fn, /onInit/);
+    assert.doesNotMatch(fn, /params\.onInit\s*=/, 'no delayed openConversation callback');
+    assert.match(fn, /delete params\.onInit/, 'the first open\'s onInit is not re-run');
 });
 
 test('queued while talking: note, item, task and objective toasts stay off the open person-chat', () => {

@@ -3980,6 +3980,8 @@ export function returnToPhoneAfterNotes() {
             // thread in between (toast-hold code review R1 m2).
             if (phoneState.returnToNPC) params.npcId = phoneState.returnToNPC;
             else delete params.npcId;
+            // Nor is onInit re-run: it belongs to the first open (delta R2 N)
+            delete params.onInit;
             
             window.MinigameFramework.startMinigame('phone-chat', null, params);
         }
