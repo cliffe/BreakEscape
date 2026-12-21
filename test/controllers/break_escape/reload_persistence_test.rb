@@ -637,6 +637,17 @@ module BreakEscape
       assert_not scenario_json(game)['savedTimedMessages'].key?('held'), 'no held key once nothing is held'
     end
 
+    # The fixture is a live hold as the client exports it (test/js/jam-hold-persist.test.mjs P17, which also
+    # restores and releases this same data): export -> sanitiser -> bootstrap as one chain.
+    test 'held mappings: the client export fixture comes back from the bootstrap unchanged' do
+      game = create_game
+      fixture = JSON.parse(File.read(Rails.root.join('../../test/js/fixtures/jam_hold_round_trip.json')))
+      timed = fixture.fetch('timedMessages')
+      put sync_state_game_url(game), params: { timedMessages: timed }, as: :json
+      assert_response :success
+      assert_equal timed, scenario_json(game)['savedTimedMessages']
+    end
+
     test 'held mappings: hostile input is dropped or clamped' do
       game = create_game
       ok = { 'npcId' => 'hax', 'eventPattern' => 'e', 'handlerIndex' => 1, 'global' => 'hax_jammed', 'heldAtElapsedMs' => 5 }
@@ -660,7 +671,7 @@ module BreakEscape
         ok.merge('npcId' => 'huge', 'heldAtElapsedMs' => 10**15),
         ok.merge('npcId' => 'data', 'eventData' => {
           'value' => true, 'n' => 2.5, 's' => 'short', 'long' => 'y' * 201, 'nested' => { 'a' => 1 },
-          'list' => [1, 2], 'nil' => nil, 'k' * 101 => 1
+          'list' => [1, 2], 'nil' => nil, 'k' * 101 => 1, '_endingConfirmed' => true, '_reconcile' => 'x'
         }),
         ok.merge('npcId' => 'many', 'eventData' => (1..30).to_h { |i| ["k#{i}", i] }),
         ok.merge('npcId' => 'scalar', 'eventData' => 'nope'),

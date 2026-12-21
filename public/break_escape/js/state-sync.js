@@ -121,11 +121,12 @@ export function pickSample(s) {
 
 // The timed-texts and clock comparison keys, as buildChanges builds them, so the
 // seed and the diff agree (SYNC_DELTAS_PLAN 3.2).
-// Held holdWhileGlobal mappings count by which handlers are held (their saved fields do not
-// change while held); the key is unchanged when none are held.
+// Held holdWhileGlobal mappings count by which handlers are held and when each was held (fixed while
+// held, so no resend per tick); a handler dropped and held again within one sync interval has a new
+// heldAtElapsedMs, so its new data is sent. The key is unchanged when none are held.
 function timedMessagesKeyOf(timed) {
   const key = { pending: (timed?.pending || []).map(m => m.id), delivered: timed?.delivered || [] };
-  const held = (timed?.held || []).map(h => `${h.npcId}:${h.eventPattern}:${h.handlerIndex}`);
+  const held = (timed?.held || []).map(h => `${h.npcId}:${h.eventPattern}:${h.handlerIndex}@${h.heldAtElapsedMs}`);
   if (held.length) key.held = held;
   return stableJson(key);
 }

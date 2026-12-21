@@ -1,0 +1,11 @@
+{
+  "_comment": "One held holdWhileGlobal ring as exportTimedMessages sends it. test/js/jam-hold-persist.test.mjs P17 checks a live hold exports exactly this and that it restores and releases once; test/controllers/break_escape/reload_persistence_test.rb PUTs it through the game.rb sanitiser and checks the bootstrap returns it unchanged.",
+  "timedMessages": {
+    "pending": [],
+    "delivered": [],
+    "held": [
+      { "npcId": "hax", "eventPattern": "gallery_open", "handlerIndex": 1, "global": "hax_jammed",
+        "heldAtElapsedMs": 12345, "eventData": { "value": true, "name": "gallery_open" } }
+    ]
+  }
+}

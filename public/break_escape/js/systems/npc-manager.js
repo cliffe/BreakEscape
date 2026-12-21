@@ -302,6 +302,8 @@ export default class NPCManager {
     // not saved. Release re-judges once, cooldown and the condition, so a game_loaded twin that already ran makes it drop.
     this._globalHeld = [];
     this._restoredGlobalHeldPending = [];   // saved held mappings whose NPC is not registered yet (_attachRestoredGlobalHeld)
+    this._heldRestoreGen = 0;          // counts restoreTimedMessages calls; restored held rows carry the one that made them
+    this._heldRestoreUnreset = false;  // a restore ran and the room reset that follows it in create() has not yet
     this._lastGlobalReleaseAt = 0;     // when _releaseGlobalHolds last let one through
     this._globalClearedAt = 0;         // when the last hold global was seen clear (the lead-in starts here)
     this._globalGatedSince = 0;        // when a release first met its gate (the 120 s fallback counts from here)
@@ -2169,12 +2171,20 @@ export default class NPCManager {
     return ids;
   }
 
-  /** Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8). */
+  /**
+   * Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8).
+   * Held mappings restored from this load's save are not the last run: create() restores them (game.js, restoreTimedMessages)
+   * before initializeRooms calls roomDormancy.reset, so the first reset after a restore keeps the rows that restore made,
+   * held or still waiting for their NPC. A later reset forgets them like the rest.
+   */
   clearDormancyHolds() {
     this._heldTimers?.clear?.();
     this._dormantHeld?.clear?.();
-    this._globalHeld = [];
-    this._restoredGlobalHeldPending = [];
+    const gen = this._heldRestoreUnreset ? this._heldRestoreGen : null;
+    const fromThisLoad = (h) => gen !== null && h.restoreGen === gen;
+    this._globalHeld = this._globalHeld.filter(fromThisLoad);
+    this._restoredGlobalHeldPending = this._restoredGlobalHeldPending.filter(fromThisLoad);
+    this._heldRestoreUnreset = false;
     this._globalReleasedTexts.clear();
     this._lastGlobalReleaseAt = this._globalClearedAt = this._globalGatedSince = 0;
   }
@@ -2199,13 +2209,17 @@ export default class NPCManager {
     console.log(`🔇 ${eventPattern} for ${npcId}: held while ${config.holdWhileGlobal}`);
   }
 
-  /** An event's data as saved with a held mapping: own keys with a short string, finite number or boolean value, 20 at most. */
+  /**
+   * An event's data as saved with a held mapping: own keys with a short string, finite number or boolean value, 20 at most.
+   * Keys starting with `_` are engine flags (_endingConfirmed, _reconcile, ...), never saved: a restored row must not carry one
+   * into the release.
+   */
   static heldEventDataForSave(data) {
     const out = {};
     if (!data || typeof data !== 'object') return out;
     for (const key of Object.keys(data)) {
       if (Object.keys(out).length >= 20) break;
-      if (key.length > 100) continue;
+      if (!key || key.length > 100 || key.startsWith('_')) continue;
       const v = data[key];
       if ((typeof v === 'string' && v.length <= 200) || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[key] = v;
     }
@@ -2221,7 +2235,10 @@ export default class NPCManager {
       global: h.global,
       heldAtElapsedMs: Number.isFinite(h.heldAtElapsedMs) ? h.heldAtElapsedMs : Math.max(0, Math.round(h.heldAt - this.gameStartTime)),
       eventData: NPCManager.heldEventDataForSave(h.eventData)
-    })).concat(this._restoredGlobalHeldPending.map(h => ({ ...h })));   // still waiting for their NPC: kept as saved
+    })).concat(this._restoredGlobalHeldPending.map(h => ({   // still waiting for their NPC: kept as saved
+      npcId: h.npcId, eventPattern: h.eventPattern, handlerIndex: h.handlerIndex, global: h.global,
+      heldAtElapsedMs: h.heldAtElapsedMs, eventData: { ...h.eventData }
+    })));
   }
 
   /**
@@ -2239,12 +2256,18 @@ export default class NPCManager {
       return 'dropped';
     }
     const eventKey = `${saved.npcId}:${saved.eventPattern}:${saved.handlerIndex}`;   // as _mappingWouldFire builds it
-    if (this._globalHeld.some(h => h.eventKey === eventKey)) return 'duplicate';
+    const already = this._globalHeld.find(h => h.eventKey === eventKey);
+    if (already) {
+      if (saved.restoreGen !== undefined) already.restoreGen = saved.restoreGen;   // the save holds it too: kept by the reset
+      return 'duplicate';
+    }
     const heldAtElapsedMs = saved.heldAtElapsedMs;
     this._globalHeld.push({
       npcId: saved.npcId, eventPattern: saved.eventPattern, config, eventData: { ...saved.eventData }, eventKey,
-      handlerIndex: saved.handlerIndex, global: saved.global, heldAtElapsedMs,
-      heldAt: Math.min(Date.now(), this.gameStartTime + heldAtElapsedMs)   // keeps the release order of the saved holds
+      handlerIndex: saved.handlerIndex, global: saved.global, heldAtElapsedMs, restoreGen: saved.restoreGen,
+      // heldAtElapsedMs counts from the last page's gameStartTime, so most restored rows clamp to now; the sort in
+      // _releaseGlobalHolds is stable, so equal heldAt values release in saved (array) order, which is the order they were held
+      heldAt: Math.min(Date.now(), this.gameStartTime + heldAtElapsedMs)
     });
     console.log(`🔇 ${saved.eventPattern} for ${saved.npcId}: held while ${saved.global} (restored)`);
     return 'held';
@@ -4710,19 +4733,30 @@ export default class NPCManager {
       queued++;
     }
     console.log(`📨 Restored ${queued} pending timed message(s)`);
+    // The room reset create() runs after this restore keeps these rows (clearDormancyHolds)
+    const restoreGen = ++this._heldRestoreGen;
+    this._heldRestoreUnreset = true;
+    const rooms = typeof window !== 'undefined' ? window.gameScenario?.rooms : null;
+    const topNpcs = typeof window !== 'undefined' && Array.isArray(window.gameScenario?.npcs) ? window.gameScenario.npcs : [];
     for (const h of Array.isArray(saved.held) ? saved.held : []) {
       if (!h || typeof h.npcId !== 'string' || typeof h.eventPattern !== 'string' || typeof h.global !== 'string'
         || !Number.isInteger(h.handlerIndex) || h.handlerIndex < 0) continue;
+      // An NPC the loaded scenario no longer has would never register: drop its row rather than save it for ever
+      if (rooms && typeof rooms === 'object' && !this.npcs.has(h.npcId) && !this._scenarioNpcDef(h.npcId)
+        && !topNpcs.some(n => (n?.id ?? n) === h.npcId)) {
+        console.log(`🔇 saved hold dropped: ${h.eventPattern} for ${h.npcId} (no such NPC in the scenario)`);
+        continue;
+      }
       const entry = {
         npcId: h.npcId, eventPattern: h.eventPattern, handlerIndex: h.handlerIndex, global: h.global,
         heldAtElapsedMs: Math.max(0, Math.round(Number(h.heldAtElapsedMs) || 0)),
-        eventData: NPCManager.heldEventDataForSave(h.eventData)
+        eventData: NPCManager.heldEventDataForSave(h.eventData), restoreGen
       };
       if (this._restoreGlobalHeldEntry(entry) !== 'pending') continue;
       const key = `${entry.npcId}:${entry.eventPattern}:${entry.handlerIndex}`;
-      if (!this._restoredGlobalHeldPending.some(p => `${p.npcId}:${p.eventPattern}:${p.handlerIndex}` === key)) {
-        this._restoredGlobalHeldPending.push(entry);
-      }
+      const waiting = this._restoredGlobalHeldPending.find(p => `${p.npcId}:${p.eventPattern}:${p.handlerIndex}` === key);
+      if (waiting) waiting.restoreGen = restoreGen;
+      else this._restoredGlobalHeldPending.push(entry);
     }
   }
 

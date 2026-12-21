@@ -7787,7 +7787,8 @@ module BreakEscape
 
       raw.each_with_object({}) do |(k, v), out|
         break out if out.size >= MAX_HELD_EVENT_DATA_KEYS
-        next unless k.is_a?(String) && k.present? && k.length <= 100
+        # Keys starting with "_" are engine flags (_endingConfirmed, ...): never kept from a client
+        next unless k.is_a?(String) && k.present? && k.length <= 100 && !k.start_with?('_')
 
         ok = (v.is_a?(String) && v.length <= 200) || v == true || v == false ||
              (v.is_a?(Numeric) && v.to_f.finite?)

@@ -231,12 +231,136 @@ test('P11. a released phone-chat with no ring still waits while the player is bu
   assert.equal(pumped, 1);
 });
 
-test('P12. clearDormancyHolds and destroy forget restored rows still waiting for their NPC', () => {
-  const { mgr } = world({ register: false });
+test('P12. real load order: restore (game.js) -> initializeRooms -> roomDormancy.reset -> clearDormancyHolds -> registerNPC keeps the holds; each releases once', () => {
+  const { mgr, registerHax, g, run, shown, offers, ringer } = world({ register: false });
+  mgr.restoreTimedMessages({ pending: [], delivered: [], held: [savedRow(0, { eventData: { roomId: 'gallery' } }), savedRow(1)] });
+  mgr.clearDormancyHolds();          // initializeRooms(this) -> window.roomDormancy.reset() -> npcManager.clearDormancyHolds()
+  assert.equal(mgr.exportTimedMessages().held?.length, 2, 'a save made between the reset and registration still carries both');
+  registerHax();                     // phone NPCs register later in create() (npcLazyLoader.loadNPCsForRoom)
+  assert.deepEqual(mgr._globalHeld.map((h) => h.eventKey), ['hax:trace_shared:0', 'hax:gallery_open:1'], 'restored holds survive the load');
+  g.hax_jammed = false;
+  run(20000);
+  ringer.end();
+  run(60000);
+  assert.deepEqual(shown, ['Trace gone'], 'the held text arrives once');
+  assert.deepEqual(offers.map((o) => o.knot), ['gallery_call'], 'the held ring rings once');
+  assert.equal(mgr._globalHeld.length, 0);
+});
+
+test('P13. a later reset (a scene restart) and destroy forget restored rows from the earlier load', () => {
+  const { mgr, registerHax } = world({ register: false });
   mgr.restoreTimedMessages({ held: [savedRow(0)] });
-  mgr.clearDormancyHolds();
+  mgr.clearDormancyHolds();          // this load's reset: kept
+  mgr.clearDormancyHolds();          // a later reset with no new restore: the last run, forgotten
   assert.equal(mgr.exportTimedMessages().held, undefined);
-  mgr.restoreTimedMessages({ held: [savedRow(0)] });
+  registerHax();
+  assert.equal(mgr._globalHeld.length, 0);
+  mgr.restoreTimedMessages({ held: [savedRow(1)] });
+  mgr.clearDormancyHolds();
+  assert.equal(mgr._globalHeld.length, 1, 'a restore with the NPC already registered is kept by its reset too');
+  mgr.clearDormancyHolds();
+  assert.equal(mgr._globalHeld.length, 0);
+  mgr.restoreTimedMessages({ held: [savedRow(0, { npcId: 'later' })] });
   mgr.destroy();
   assert.equal(mgr._restoredGlobalHeldPending.length, 0);
+});
+
+const syncFor = (mgr) => {
+  window.breakEscapeConfig = { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' };
+  window.currentPlayerRoom = 'lobby';
+  window.npcManager = mgr;
+  return new StateSync();
+};
+
+test('P14. the first sync after a reload does not erase the saved holds on the server', () => {
+  const { mgr, registerHax } = world({ register: false });
+  const saved = { pending: [], delivered: [], held: [savedRow(0), savedRow(1)] };
+  const sync = syncFor(mgr);
+  sync.seedFromBootstrap({ savedTimedMessages: json(saved) });
+  mgr.restoreTimedMessages(json(saved));
+  mgr.clearDormancyHolds();
+  for (const step of ['after the reset', 'after the NPC registers']) {
+    const change = sync.buildChanges();
+    if (change?.body?.timedMessages) assert.equal(change.body.timedMessages.held?.length, 2, `${step}: anything sent still holds both`);
+    if (change) sync.confirm(change);
+    registerHax();
+  }
+  delete window.npcManager;
+});
+
+test('P15. a hold dropped and held again within one sync interval sends its new data', () => {
+  const { mgr, g, run, clock } = world();
+  g.told = false;                    // the globals end as they start, so only the held row can make the change
+  const sync = syncFor(mgr);
+  const first = sync.buildChanges();
+  if (first) sync.confirm(first);
+  fire(mgr, 0, { roomId: 'v1' });
+  const v1 = sync.buildChanges();
+  assert.equal(v1.body.timedMessages.held[0].eventData.roomId, 'v1');
+  sync.confirm(v1);
+  g.told = true;                     // at release the condition is false: the hold drops, unspent
+  g.hax_jammed = false;
+  run(5000);
+  assert.equal(mgr._globalHeld.length, 0, 'dropped');
+  g.told = false;
+  g.hax_jammed = true;
+  clock.t += 1000;
+  fire(mgr, 0, { roomId: 'v2' });   // the same handler held again before the next sync
+  const v2 = sync.buildChanges();
+  assert.ok(v2?.body?.timedMessages, 'the re-hold is a change');
+  assert.equal(v2.body.timedMessages.held[0].eventData.roomId, 'v2');
+  delete window.npcManager;
+});
+
+test('P16. a released hold syncs its removal', () => {
+  const { mgr, g, run } = world();
+  const sync = syncFor(mgr);
+  const first = sync.buildChanges();
+  if (first) sync.confirm(first);
+  fire(mgr, 0);
+  sync.confirm(sync.buildChanges());
+  g.hax_jammed = false;
+  run(10000);
+  const gone = sync.buildChanges();
+  assert.ok(gone?.body?.timedMessages, 'the release is a change');
+  assert.equal(gone.body.timedMessages.held, undefined, 'the server copy loses the row');
+  delete window.npcManager;
+});
+
+// Shared with test/controllers/break_escape/reload_persistence_test.rb, which PUTs it through the game.rb sanitiser and
+// checks the bootstrap returns it unchanged: export -> server -> restore -> release as one chain.
+const ROUND_TRIP = JSON.parse(readFileSync(join(here, 'fixtures/jam_hold_round_trip.json'), 'utf8'));
+
+test('P17. round trip: a live hold exports as the shared fixture; the fixture (as the server returns it) restores and releases once', () => {
+  {
+    const { mgr, clock } = world();
+    clock.t += 12345;
+    fire(mgr, 1, { value: true, name: 'gallery_open', _reconcile: true, _heldStateRun: 1 });
+    assert.deepEqual(json(mgr.exportTimedMessages()), ROUND_TRIP.timedMessages, 'the export is the shape the Rails test sends');
+  }
+  const { mgr, registerHax, g, run, offers } = world({ register: false });
+  mgr.restoreTimedMessages(json(ROUND_TRIP.timedMessages));
+  mgr.clearDormancyHolds();
+  registerHax();
+  assert.deepEqual(mgr._globalHeld[0].eventData, { value: true, name: 'gallery_open' });
+  g.hax_jammed = false;
+  run(30000);
+  assert.deepEqual(offers.map((o) => o.knot), ['gallery_call']);
+});
+
+test('P18. engine flags (`_` keys) are never saved or restored with a hold', () => {
+  const { mgr } = world();
+  fire(mgr, 0, { roomId: 'r', _reconcile: true, _heldStateRun: 1 });   // _endingConfirmed skips the hold itself
+  assert.deepEqual(mgr.exportTimedMessages().held[0].eventData, { roomId: 'r' });
+  const other = world();
+  other.mgr.restoreTimedMessages({ held: [savedRow(0, { eventData: { roomId: 'r', _endingConfirmed: true } })] });
+  assert.deepEqual(other.mgr._globalHeld[0].eventData, { roomId: 'r' });
+});
+
+test('P19. a restored row whose NPC the scenario no longer has is dropped; one for a scenario NPC waits for it', () => {
+  const { mgr } = world({ register: false });
+  window.gameScenario = { rooms: { lobby: { npcs: [{ id: 'hax', npcType: 'phone' }] } } };
+  mgr.restoreTimedMessages({ held: [savedRow(0, { npcId: 'gone' }), savedRow(0)] });
+  assert.deepEqual(mgr.exportTimedMessages().held.map((h) => h.npcId), ['hax']);
+  window.gameScenario = {};
 });
