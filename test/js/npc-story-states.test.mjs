@@ -422,3 +422,142 @@ test('10 a global that moved elsewhere wins at the settled position: gated choic
     assert.equal(offered(second, 'Thanks for watching.'), false, `spent choice back: ${JSON.stringify(second.shown.choices)}`);
     assert.ok(offered(second, 'Gate choice.'), `the gated choice is offered: ${JSON.stringify(second.shown.choices)}`);
 }));
+
+// ---- 15-26: sync frequency, saves, deferred settles and the click delta `d` -----------------
+
+const same = (a, b, msg) => assert.ok(a !== undefined && a === b, msg);
+const dOf = (name, id = ID) => { const d = settledOf(id)?.d; return d && Object.hasOwn(d, name) ? Array.from(d[name]) : undefined; };
+const lineShown = (c, text) => c.shown.lines.some(l => l.includes(text));
+
+test('15 one requestSoon for a choice rest; the cleanup at the same rest adds none', withTimers(async () => {
+    // opener_count is not a declared global here, so the opener's counter does not call requestSoon itself
+    const { opener_count, ...declared } = GLOBALS;
+    world({ globals: declared });
+    const c = await open();
+    await advance(3000);
+    assert.equal(requestSoonCalls, 1, 'the first choice rest asks for one sync');
+    c.mg.cleanup();
+    await advance(500);
+    assert.equal(requestSoonCalls, 1, 'cleanup at the same rest asks for none');
+}));
+
+test('16 a click keeps the settled snapshot, and a seeded entry keeps its variables and settled', withTimers(async () => {
+    world();
+    const c = await open();
+    const rest = c.story().state.ToJson();
+    click(c, 'Ethics.');
+    await advance(500);
+    same(exportStates()[ID]?.s, rest, 'within the reply delay the export is still the rest the click was made from');
+
+    const first = await openAndThank();
+    await reload(first);
+    const seeded = await open();
+    const before = { s: settledOf()?.s, vars: JSON.stringify(manager.getNPCState(ID)?.variables) };
+    assert.ok(before.s, 'the seeded entry has a settled snapshot');
+    assert.ok(before.vars && before.vars !== '{}' && before.vars !== undefined, 'and its variables');
+    click(seeded, 'Ethics.');
+    await advance(200);
+    same(settledOf()?.s, before.s, 'settled survives the save after the click');
+    assert.equal(JSON.stringify(manager.getNPCState(ID)?.variables), before.vars, 'variables survive it too');
+}));
+
+test('17 a rest reached while a give_item is in flight settles when the item resolves (one sync); a rejected give does not block the next rest', withTimers(async () => {
+    world();
+    const c = await open();
+    const hold = holdGives();
+    await clickToRest(c, 'Hand it over.');
+    const rest = c.story().state.ToJson();
+    assert.ok(exportStates()[ID]?.s, 'the first rest was exported');
+    assert.ok(exportStates()[ID].s !== rest, 'the rest reached under a held give is not settled yet');
+    const soon = requestSoonCalls;
+    hold.resolve();
+    await advance(200);
+    assert.equal(requestSoonCalls, soon + 1, 'resolving the item settles and asks for one sync');
+    same(exportStates()[ID]?.s, rest, 'the export is the rest reached under the give');
+
+    world();
+    const d = await open();
+    const rejecting = holdGives();
+    await clickToRest(d, 'Hand it over.');
+    rejecting.reject();
+    await advance(200);
+    await clickToRest(d, 'Three lines.');
+    same(exportStates()[ID]?.s, d.story().state.ToJson(), 'after a rejected give the next rest still settles');
+}));
+
+test('18a reload 1.2 s after a +15/+10 click: the replay lands on 25, not 40', withTimers(async () => {
+    world();
+    const first = await open();
+    click(first, 'Ethics.');
+    await advance(1200);
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    await clickToRest(second, 'Ethics.');
+    assert.equal(g('influence'), 25, 'one click worth of influence');
+}));
+
+test('18b reload once the second step of the reply is on screen: no double count', withTimers(async () => {
+    world();
+    const first = await open();
+    click(first, 'Ethics.');
+    await until(() => lineShown(first, 'Then we will get on.'), 30000, 'the second step line');
+    assert.equal(g('influence'), 25);
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    if (offered(second, 'Ethics.')) await clickToRest(second, 'Ethics.');
+    assert.equal(g('influence'), 25, 'resumed: one click worth of influence');
+}));
+
+test('19 d is recorded from the reply steps, not the click: [0,15] during the delay, [0,25] across a held give', withTimers(async () => {
+    world();
+    const calls = [];
+    const realSync = manager.syncGlobalVariablesFromStory;
+    manager.syncGlobalVariablesFromStory = function (...a) { const r = realSync.apply(this, a); calls.push(r); return r; };
+    try {
+        const c = await open();
+        calls.length = 0;
+        click(c, 'Ethics.');
+        await drain();
+        assert.ok(calls.length >= 1 && calls.every(r => r.length === 0), `the click's sync saw no change: ${JSON.stringify(calls)}`);
+        assert.deepEqual(dOf('influence'), [0, 15], 'during the 1.5 s delay d holds the click');
+
+        world();
+        const e = await open();
+        holdGives();
+        await clickToRest(e, 'Hand it over.');
+        await clickToRest(e, 'Ethics.');
+        assert.deepEqual(dOf('influence'), [0, 25], 'a held give blocks settles, so d spans the whole reply');
+    } finally {
+        manager.syncGlobalVariablesFromStory = realSync;
+    }
+}));
+
+test('20 two clicks before a settle: d spans both, a replay lands on 30 not 60, and a cancelling pair drops the name', withTimers(async () => {
+    world();
+    const first = await open();
+    holdGives();
+    await clickToRest(first, 'Hand it over.');
+    await clickToRest(first, 'Ethics.');
+    await clickToRest(first, 'Nudge.');
+    assert.deepEqual(dOf('influence'), [0, 30], 'd runs from the first before to the latest after');
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    await clickToRest(second, 'Hand it over.');
+    await clickToRest(second, 'Ethics.');
+    await clickToRest(second, 'Nudge.');
+    assert.equal(g('influence'), 30, 'the replay is not added on top');
+
+    world();
+    const c = await open();
+    holdGives();
+    await clickToRest(c, 'Hand it over.');
+    await clickToRest(c, 'Nudge.');
+    assert.deepEqual(dOf('influence'), [0, 5]);
+    await clickToRest(c, 'Undo nudge.');
+    assert.equal(g('influence'), 0);
+    assert.ok(settledOf(), 'a settled snapshot is held');
+    assert.equal(dOf('influence'), undefined, 'a name back at its start is dropped');
+}));
