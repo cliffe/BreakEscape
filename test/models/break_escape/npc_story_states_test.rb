@@ -217,6 +217,34 @@ module BreakEscape
       assert_equal %w[a], stored(game).keys
     end
 
+    test 'an id named elsewhere in the scenario but not as an NPC is refused (R5)' do
+      scenario = { 'globalVariables' => { 'gv_name' => 0 },
+                   'items' => [{ 'id' => 'item_id' }],
+                   'rooms' => { 'room_id' => { 'npcs' => [{ 'id' => 'a', 'npcType' => 'person' }],
+                                               'objects' => [{ 'id' => 'obj_id', 'npcs' => [{ 'id' => 'nested_npc' }] }],
+                                               'items' => [{ 'id' => 'room_item' }],
+                                               'connections' => { 'north' => 'conn_room' } } } }
+      game = Game.new(scenario_data: scenario, player_state: {})
+      sent = %w[gv_name item_id room_id obj_id nested_npc room_item conn_room north].index_with { entry }
+      assert_equal sent.keys.sort, merge(game, sent.merge('a' => entry))
+      assert_equal %w[a], stored(game).keys
+    end
+
+    test 'repeated deltas never take the section past the count or byte caps (R5)' do
+      game = new_game
+      ids = (0..101).map { |i| format('n%03d', i) }
+      30.times do |round|
+        batch = ids.rotate(round * 7).first(40).each_with_index.to_h do |id, i|
+          [id, entry('s' => save_of(PER_ENTRY - 64), 'd' => { 'handler_trust' => [round, i] }, 'at' => (round * 100) + i)]
+        end
+        merge(game, batch)
+        all = stored(game)
+        assert_operator all.size, :<=, 100, "round #{round}: count"
+        bytes = all.values.sum { |e| e['s'].bytesize + (e['d'] ? JSON.generate(e['d']).bytesize : 0) }
+        assert_operator bytes, :<=, TOTAL, "round #{round}: bytes"
+      end
+    end
+
     test 'a stored entry whose id is no longer an NPC in the scenario is dropped on merge' do
       game = new_game({ 'npcStoryStates' => { 'renamed_npc' => entry, 'a' => entry } }, npcs: %w[a b])
       assert_equal [], merge(game, 'b' => entry)

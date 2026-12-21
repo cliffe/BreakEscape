@@ -544,6 +544,21 @@ module BreakEscape
       assert_equal({ 'victoria_influence' => [0, 25] }, game.reload.player_state.dig('npcStoryStates', 'a', 'd'))
     end
 
+    test 'hostile npcStoryStates shapes answer 200 and store nothing (R5)' do
+      game = create_game
+      deep = 'x'
+      60.times { deep = [deep] }
+      [nil, 'x', [1, 2], 5, true, { 'a' => deep }, { 'a' => { 's' => deep, 'h' => deep, 'd' => deep } },
+       { 'a' => [story_entry] }, { 'a' => story_entry('d' => { 'briefing_played' => deep }) },
+       { 'a' => story_entry('d' => { 'briefing_played' => [{ 'x' => 1 }, 1] }) },
+       { ('a' * 5000) => story_entry }, { 'a' => 'x' * 300_000 },
+       { 'a' => story_entry('s' => %({"inkSaveVersion":10,"flows":{},"p":"#{'x' * 30_000}"})) }].each do |bad|
+        put sync_state_game_url(game), params: { npcStoryStates: bad }, as: :json
+        assert_response :success, "shape #{bad.inspect[0, 60]}"
+        assert_nil game.reload.player_state['npcStoryStates'], "shape #{bad.inspect[0, 60]}: nothing stored"
+      end
+    end
+
     # =========================================================================
     # Fired onceOnly / maxTriggers eventMapping handlers
     # =========================================================================
