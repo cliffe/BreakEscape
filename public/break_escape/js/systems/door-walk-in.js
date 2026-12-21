@@ -23,6 +23,7 @@ export const PENDING_MS = 15000;      // tap to open, with no minigame in betwee
 export const AFTER_MINIGAME_MS = 2500; // minigame closed, the door must open within this
 export const MINIGAME_WAIT_MS = 4000;  // door open under a minigame that will not close
 export const WATCH_MS = 100;
+export const FIRST_MINIGAME_MS = 1000; // a minigame the tap itself opens shows within this
 
 /**
  * @param {object} deps
@@ -52,17 +53,23 @@ export function createDoorWalkIn(deps) {
         pending = null;
     };
 
-    // While a minigame is up the player cannot move, so a serial change is the minigame's own
+    // While a minigame is up the player cannot move, so a serial change is the minigame's own. The tap's
+    // own minigame is the first one seen, soon after the tap, with the serial bumped once (it stops the walk
+    // under way). A refused tap followed by a walk and a chat is not that: it ends the entry. `ref` is the
+    // serial last seen while the minigame was up, so any move after it closes cancels the walk.
     function watch(p) {
         if (pending !== p) return;
         if (minigameOpen()) {
+            if (!p.sawMinigame && (now() - p.t > FIRST_MINIGAME_MS || serial() - p.ref > 1)) { drop(); return; }
             p.ref = serial();
             p.sawMinigame = true;
             p.closedAt = null;
             return;
         }
+        // The door is opening (the server answered, the far room is loading): no age limit, the room wait has its own
+        if (p.opening) return;
         if (p.sawMinigame) {
-            if (p.closedAt == null) { p.closedAt = now(); p.ref = serial(); }
+            if (p.closedAt == null) p.closedAt = now();
             else if (now() - p.closedAt > AFTER_MINIGAME_MS) drop();   // cancelled or failed: it is not his door now
         } else if (now() - p.t > PENDING_MS) drop();
     }
@@ -93,6 +100,13 @@ export function createDoorWalkIn(deps) {
         /** Forget a tap that did not end in an open (a refusal). */
         cancel() { drop(); },
         get() { return pending; },
+        /** This door has started to open for a player (the far room may still be loading): no age drop now. */
+        opening(door) {
+            const p = pending;
+            if (!p || p.door !== door) return;
+            watch(p);                         // a stale tap that was never answered ends here
+            if (pending === p) p.opening = true;
+        },
         /**
          * This door has finished opening for a player. Walks him through if it was his tap.
          * @returns {boolean} whether a walk was started now, or is waiting for a minigame to close
@@ -105,7 +119,7 @@ export function createDoorWalkIn(deps) {
             if (!minigameOpen()) {
                 const age = p.sawMinigame ? now() - (p.closedAt ?? now()) : now() - p.t;
                 drop();
-                return age <= (p.sawMinigame ? AFTER_MINIGAME_MS : PENDING_MS) && go(door, p.ref);
+                return (p.opening || age <= (p.sawMinigame ? AFTER_MINIGAME_MS : PENDING_MS)) && go(door, p.ref);
             }
             // The door opened under the minigame panel: walk once it has closed, not under it
             const until = now() + MINIGAME_WAIT_MS;
@@ -117,7 +131,7 @@ export function createDoorWalkIn(deps) {
                     if (now() > until) drop();
                     return;
                 }
-                const ref = serial();
+                const ref = p.ref;
                 drop();
                 go(door, ref);
             }, WATCH_MS);

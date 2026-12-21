@@ -1499,7 +1499,7 @@ export function handleGateBump(doorSprite, now = Date.now()) {
 }
 
 // Function to unlock a door (called after successful unlock)
-function unlockDoor(doorSprite, roomData) {
+function unlockDoor(doorSprite, roomData, opts = {}) {
     const props = doorSprite.doorProperties;
     console.log(`Unlocking door: ${props.roomId} -> ${props.connectedRoom}`);
 
@@ -1521,7 +1521,7 @@ function unlockDoor(doorSprite, roomData) {
     // Open the door, unless it is already open (an NPC opened it first: openProppedDoor
     // unlocks every sprite into a room, one of them already gone). Strict tests only.
     if (props.open === true || doorSprite.active === false) return;
-    openDoor(doorSprite);
+    openDoor(doorSprite, opts);
 }
 
 // Make unlockDoor globally available for NPC unlock handlers
@@ -1530,9 +1530,11 @@ window.unlockDoor = unlockDoor;
 // Function to open a door. opts.byNpc (openDoorForNpc): an NPC walking through. The far
 // room is not loaded (the walk has loaded it, or the NPC fades at the doorway), and the
 // event is door_opened_by_npc, never door_opened, which mappings read as a player action.
+// opts.byWorkaround (npc-workarounds openProppedDoor): an NPC's prop opens it, so no walk-through.
 function openDoor(doorSprite, opts = {}) {
     const props = doorSprite.doorProperties;
     const byNpc = opts?.byNpc || null;
+    const byPlayer = !byNpc && !opts?.byWorkaround;   // only his own tap's open walks him on through
     console.log(`Opening door: ${props.roomId} -> ${props.connectedRoom}${byNpc ? ` (by NPC ${byNpc})` : ''}`);
     
     // Wait for game scene to be ready before proceeding
@@ -1547,6 +1549,8 @@ function openDoor(doorSprite, opts = {}) {
             console.warn(`openDoor ignored on gate sprite ${props.roomId} -> ${props.connectedRoom}; use window.doorGates.playerOpen`);
             return;
         }
+        // Opening for him: the far room may take a while (a slow server, a big room), so the walk waits for it
+        if (byPlayer) window.doorWalkOpening?.(doorSprite);
         // Disable the door's physics body immediately so LOS checks stop seeing it
         // right away, even before the sprite is destroyed asynchronously below.
         if (doorSprite.body) doorSprite.body.enable = false;
@@ -1693,7 +1697,7 @@ function openDoor(doorSprite, opts = {}) {
                 });
             }
             // His own tap opened it and the far room exists: walk him on through (a no-op for any other open)
-            if (!byNpc) window.doorWalkOpened?.(doorSprite);
+            if (byPlayer) window.doorWalkOpened?.(doorSprite);
         };
         
         // If we just loaded the room, wait for it to be fully created

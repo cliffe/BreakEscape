@@ -19,6 +19,7 @@ globalThis.window = {};
 globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } };
 console.log = () => {};
 const { canonicalDoorway, openDoorwayWalkThrough } = await load('systems/path-doorways.js');
+const { openProppedDoor } = await load('systems/npc-workarounds.js');
 const walkIn = await load('systems/door-walk-in.js');
 
 let src = readFileSync(join(js, 'systems/doors.js'), 'utf8');
@@ -81,6 +82,7 @@ function world({ direction = 'north', player, locked = false, loaded = true } = 
     window.doorWalkBegin = (d) => glue.begin(d);
     window.doorWalkOpened = (d) => glue.opened(d);
     window.doorWalkCancel = () => glue.cancel();
+    window.doorWalkOpening = (d) => glue.opening?.(d);
     s.glue = glue;
     // An unlocked door opens at once; a locked one is opened by the test (key, PIN, remote, ...)
     globalThis.__hooks = { unlock: (d) => { if (!d.doorProperties.locked) window.unlockDoor(d); } };
@@ -138,7 +140,7 @@ test('an NPC opening the door never walks the player (even with a tap pending on
     assert.deepEqual(s.moves, []);
 });
 
-test('an unlock with no tap (event mapping, ink tag, phone) opens the door and walks nobody', async () => {
+test('an unlock with no tap at all (unlockDoor called straight, as an event or ink unlock ends up doing) opens the door and walks nobody', async () => {
     const s = world({ locked: true });
     window.unlockDoor(s.door);
     await tick();
@@ -212,7 +214,7 @@ test('a minigame unlock: no walk under the panel, one walk after it closes', asy
     window.unlockDoor(s.door);                                // solved: the door opens under the panel
     await tick();
     assert.deepEqual(s.moves, [], 'still under the minigame');
-    s.minigame = false; s.serial++;                           // the panel closes
+    s.minigame = false;                                       // the panel closes (closing is not a move request)
     await tick(walkIn.WATCH_MS * 3);
     assert.equal(s.moves.length, 1);
     assert.equal(s.glue.get(), null);
@@ -279,6 +281,108 @@ test('a cancelled minigame, then a remote unlock later: no walk', async () => {
     } finally { Date.now = realNow; }
     assert.deepEqual(s.moves, []);
 });
+
+
+// ---- R1 review: refused taps, NPC props, slow opens -----------------------------------------------------
+
+// Date.now runs ahead by `skew` ms; the watch and the age checks read it
+let skew = 0;
+const realNow = Date.now;
+Date.now = () => realNow() + skew;
+test.beforeEach(() => { skew = 0; });
+
+test('a refused tap, a walk to a guard and a conversation minigame, then the guard props the door: no walk', async () => {
+    const s = world({ locked: true });
+    await handleDoorInteraction(s.door);                      // refused: the door stays locked, nothing opens
+    skew = 3000; s.serial += 2;                               // he walks off (a tap) and talks (the chat bumps the serial)
+    s.minigame = true;
+    await tick(walkIn.WATCH_MS * 3);
+    s.minigame = false;
+    await tick(walkIn.WATCH_MS * 2);
+    window.rooms.a.doorSprites = [s.door];
+    openProppedDoor('b', null, window);                       // npc-workarounds: the guard props it
+    await tick();
+    assert.equal(s.door.doorProperties.open, true);
+    assert.deepEqual(s.moves, []);
+    assert.equal(s.glue.get(), null);
+});
+
+test('a refused tap, then any prop opening of that sprite (no minigame) while he has moved: no walk', async () => {
+    const s = world({ locked: true });
+    await handleDoorInteraction(s.door);
+    s.serial++;                                               // he walked away
+    skew = 5000;
+    window.rooms.a.doorSprites = [s.door];
+    openProppedDoor('b', null, window);
+    await tick();
+    assert.equal(s.door.doorProperties.open, true);
+    assert.deepEqual(s.moves, []);
+});
+
+test('a refused tap, then a workaround open with him standing still: still no walk', async () => {
+    const s = world({ locked: true });
+    await handleDoorInteraction(s.door);
+    skew = 5000;
+    window.rooms.a.doorSprites = [s.door];
+    openProppedDoor('b', null, window);
+    await tick();
+    assert.deepEqual(s.moves, []);
+});
+
+test('the tap\'s own minigame is allowed to bump the serial once; a later conversation is not his unlock', async () => {
+    const s = world({ locked: true });
+    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
+    await handleDoorInteraction(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    assert.ok(s.glue.get(), 'kept: the first sighting is one bump and inside a second');
+    s.minigame = false;
+});
+
+test('a slow open: the far room takes 6 s to load after the minigame closed, and he still walks', async () => {
+    const s = world({ locked: true, loaded: false });
+    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
+    await handleDoorInteraction(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    s.minigame = false;
+    await tick(walkIn.WATCH_MS * 2);
+    window.loadRoom = async (r) => {
+        await tick(walkIn.WATCH_MS * 3);                      // the watch runs while the room loads
+        skew += 6000;
+        await tick(walkIn.WATCH_MS * 3);
+        window.rooms[r] = {};
+    };
+    window.unlockDoor(s.door);
+    await tick(walkIn.WATCH_MS * 10);
+    assert.equal(s.door.doorProperties.open, true);
+    assert.equal(s.moves.length, 1);
+});
+
+test('a slow open does not hide a move he made while the room loaded', async () => {
+    const s = world({ locked: true, loaded: false });
+    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
+    await handleDoorInteraction(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    s.minigame = false;
+    await tick(walkIn.WATCH_MS * 2);
+    window.loadRoom = async (r) => { await tick(walkIn.WATCH_MS * 3); s.serial++; skew += 6000; window.rooms[r] = {}; };
+    window.unlockDoor(s.door);
+    await tick(walkIn.WATCH_MS * 8);
+    assert.deepEqual(s.moves, []);
+});
+
+test('a tap made in the tick right after the minigame closed cancels the walk', async () => {
+    const s = world({ locked: true });
+    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
+    await handleDoorInteraction(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    window.unlockDoor(s.door);                                // opens under the panel: waits for it to close
+    await tick(walkIn.WATCH_MS * 2);
+    s.minigame = false; s.serial++;                           // closes, and he taps at once, before the next tick
+    await tick(walkIn.WATCH_MS * 3);
+    assert.deepEqual(s.moves, []);
+});
+
+test.after(() => { Date.now = realNow; });
 
 // Stop the watch timers so node exits
 test.after(() => { window.doorWalkBegin = null; });

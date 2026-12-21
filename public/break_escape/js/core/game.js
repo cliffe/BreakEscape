@@ -3516,6 +3516,7 @@ if (typeof window !== 'undefined') {
     window.doorWalkBegin = (door) => doorWalkIn.begin(door);
     window.doorWalkOpened = (door) => doorWalkIn.opened(door);
     window.doorWalkCancel = () => doorWalkIn.cancel();
+    window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)
