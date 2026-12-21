@@ -278,7 +278,7 @@ test('pr-sweep: keeps a landed branch that an open PR is based on (stacked PR)',
   );
   const r = run('pr-sweep.sh', [], { gh: stubGh(f.fx).gh, root: f.root });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /kept #8 feat-landed: base of open PR #14 \(retarget to main first\)/);
+  assert.match(r.stdout, /kept #8 feat-landed: base of open PR #14 #15 \(retarget to main first\)/);
   assert.match(git(f.root, 'ls-remote', '--heads', 'origin'), /feat-landed/);
 });
 
