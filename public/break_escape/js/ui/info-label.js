@@ -41,7 +41,8 @@ function touchMode() {
 }
 
 // The most recent input wins: a hover (a question) shows only when it is newer than the last
-// world input (a command). >= so a tap's compat mouseenter in the same millisecond still shows.
+// world input (a command). >= because a tap's mouseenter can land in the same millisecond as
+// its world stamp (a hybrid's tap on the canvas, then the tray), and the hover should win then.
 function hoverShown() {
     return !!(hover && hover.at >= worldAt);
 }
@@ -206,6 +207,9 @@ export function _resetForTests() {
 function stampWorld(at = now()) {
     worldAt = Math.max(worldAt, at);
     if (graceTimer) { cancelGrace(); hover = null; }
+    // a touch caption the world input has hidden must not keep hud-info-touch (pointer-events
+    // auto), or it would swallow the next tap on the world line's box
+    if (hover && hover.touch && hover.at < worldAt) { stopTouchLabel(); hover = null; }
     _applyCurrent();
 }
 
@@ -465,10 +469,11 @@ export function infoLineParts(name, text) {
 // clicks (hud-info-actionable); the touch caption's class is set by showTouchLabel.
 function _applyCurrent() {
     const h = hoverShown();
+    const live = h && hover.target && hover.target.isConnected !== false;
     if (h) _applyText(hover.text, null);
     else _applyText(proximityText, proximityName);
     if (!labelEl) return;
-    if (h && hover.target && !hover.touch && !touchMode()) labelEl.classList.add('hud-info-actionable');
+    if (live && !hover.touch && !touchMode()) labelEl.classList.add('hud-info-actionable');
     else labelEl.classList.remove('hud-info-actionable');
 }
 

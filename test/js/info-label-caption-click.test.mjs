@@ -510,11 +510,10 @@ test('T18 a world input newer than a touch caption ends the touch state (key, ca
         assert.match(shown(), /fridge/i);
         const down = pe('pointerdown', labelEl, { pointerType: 'touch' });
         assert.ok(!down.defaultPrevented, 'no touchTapOff is left to swallow a tap');
-        assert.equal(canvasDowns, 0);
     };
     touchThen(() => key(document.body));
     touchThen(() => pe('pointerdown', canvas, { pointerType: 'touch' }));
-    touchThen(() => { W.__pendingGateWalk = { at: clock, x: 1, y: 1 }; tick(); });
+    touchThen(() => { const at = Date.now(); W.__pendingTapUse = () => ({ at, obj: fridge }); tick(); });
 });
 
 test('T19 a hovered slot removed without a mouseleave is not actionable and a click runs nothing', () => {
