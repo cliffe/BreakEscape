@@ -2,7 +2,7 @@
 <%# Opened from a host game shell (BreakEscape.configuration.shell_picker): its skin, backdrop and heading. %>
 <% shell_theme = @shell && (BreakEscape::Mission.normalise_ui_theme(@shell[:ui_theme]) || BreakEscape::Mission::DEFAULT_UI_THEME) %>
 <% heading = (@shell && @shell[:heading].presence) || 'Character Configuration' %>
-<html<% if shell_theme %> data-ui-theme="<%= shell_theme %>"<% end %>>
+<html lang="en-GB"<% if shell_theme %> data-ui-theme="<%= shell_theme %>"<% end %>>
 <head>
   <title><%= @shell ? heading : 'Character Configuration - BreakEscape' %></title>
   <%= csrf_meta_tags %>
