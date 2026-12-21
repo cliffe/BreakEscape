@@ -69,6 +69,22 @@ module BreakEscape
       assert_equal 99, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
     end
 
+    test 'an authored edit keeps its change and every draw still takes the stored value' do
+      stored = fixture
+      fresh = fixture(roll: 99, pin: '9876', password: 'Zyxw9876', room: 'finance')
+      redraw = fixture(roll: 42, pin: '1111', password: 'Qwer1111', room: 'finance')
+      fresh.delete('expected')
+      redraw.delete('expected')
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
+      assert_equal 'finance', fresh['scenario']['startRoom']
+      assert_equal 'finance', fresh['playerState']['currentRoom']
+      assert_equal 11, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
+      assert_equal '1234', fresh['scenario']['rooms']['server_room']['requires']
+      assert_equal 'Server room keypad: 1234', fresh['scenario']['rooms']['server_room']['objects'].first['text']
+      assert_equal 'Abcd1234', fresh['scenario']['networks']['office_lan']['wifi']['psk']
+      assert_equal 'Abcd1234', fresh['steps'].first['params']['key']
+    end
+
     test 'keep_existing_capture? is true when replay fields and the script match' do
       stored = fixture
       fresh = fixture
