@@ -23,6 +23,9 @@
 # Env (tests): PR_GH (gh binary), PR_TOOLS_ROOT (main checkout),
 # PR_FEED_ISSUE (feed issue number; otherwise found by title and cached).
 set -euo pipefail
+# Standard-library Ruby only: drop Bundler's environment, which `bundle exec`
+# (CI's node job, a bin/ wrapper) would pass to every ruby call below.
+unset RUBYOPT RUBYLIB BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 M=${PR_TOOLS_ROOT:-$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)}
 GH=${PR_GH:-gh}

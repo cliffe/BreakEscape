@@ -488,7 +488,11 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 
 + {not vance_is_ally and not vance_more_asked} [A few more questions about the facility.]
     ~ vance_more_asked = true
-    Robert Vance: Quickly, then. Three banks{not crew_warned:, {crew_hurt:eight|nine} on the module swap in Hall 2,} and one of me.
+    {racks_vented:
+        Robert Vance: Quickly, then. Two banks left and one of me.
+    - else:
+        Robert Vance: Quickly, then. Three banks{not crew_warned:, {crew_hurt:eight|nine} on the module swap in Hall 2,} and one of me.
+    }
     -> vance_hub
 
 // m04 S6 (cover route only): the number he will ring when OptiGrid calls him.
@@ -685,13 +689,13 @@ Come back to the ops desk when you need me.
 // there is a real reading. crew_discussed retires the "anyone working" ask.
 ~ crew_discussed = true
 {crew_hurt:
-    {anomaly_detected:
+    {anomaly_detected or attack_mechanism_known:
         Robert Vance: I've eight in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
     - else:
         Robert Vance: I've eight on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.
     }
 - else:
-    {anomaly_detected:
+    {anomaly_detected or attack_mechanism_known:
         Robert Vance: I've nine in Hall 2 till six. You've got the reading. Say the word and I'll sound it.
     - else:
         Robert Vance: I've nine on the module swap in Hall 2 till six. Pull them now and OptiGrid knows we're onto them. Bring me a real reading and I'll sound it.

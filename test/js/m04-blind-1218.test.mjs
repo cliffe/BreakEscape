@@ -105,7 +105,7 @@ test('6 the first call ends on the Hall 1 reading; the task names the place', ()
 });
 
 test('7 crew counts follow crew_hurt in Voltage, Relay and Cipher', () => {
-    assert.match(ink('m04_npc_voltage.ink'), /Nine on the night crew\{crew_hurt:, eight of them in Hall 2\|, all in Hall 2\}/);
+    assert.match(ink('m04_npc_voltage.ink'), /Nine on the night crew\{crew_hurt:, eight of them in Hall 2\|\{crew_warned:, in Hall 2 till your klaxon\|, all in Hall 2\}\}/);
     assert.match(ink('m04_npc_operative_cipher.ink'), /\{crew_hurt:Eight\|Nine\} people just walked out/);
     assert.match(ink('m04_npc_operative_cipher.ink'), /VAR crew_hurt/);
     assert.ok(!/You watched nine people/.test(ink('m04_npc_operative_relay.ink')));

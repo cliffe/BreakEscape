@@ -457,7 +457,7 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
 === oduya_quest_refused ===
 {
 - pq_ded_l_oduya_refused == "steps":
-    Delphine Oduya: You've not traced it yet. Read the mail relay, then find the name. Come back when you have it.
+    Delphine Oduya: You've not traced it yet. Read the mail relay panel, in the relay cabinet in the foyer, then find the name. Come back when you have it.
 - pq_ded_l_oduya_refused == "item not held":
     Delphine Oduya: Where's the trace? Come back when you've got it.
 - else:

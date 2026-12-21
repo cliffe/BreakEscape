@@ -1836,6 +1836,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "storyPath": "scenarios/m01_first_contact/ink/m01_derek_confrontation.json",
           "restartOnRetalk": false,
           "spentBark": "You've had your answer. Do what you came here to do.",
+          "spentBarks": [
+            { "condition": "globalVars.derek_fight_triggered === true && !globalVars.derek_confronted", "text": "You want this device, you'll have to take it." }
+          ],
           "currentKnot": "start",
           "voice": {
             "name": "Algieba",
