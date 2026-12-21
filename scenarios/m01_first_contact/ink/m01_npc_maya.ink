@@ -172,7 +172,6 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 + [What about the others here?]
     Maya Chen: Kevin's innocent. He's suspicious of Derek but doesn't know the full picture.
     Maya Chen: Sarah just works reception. She doesn't know anything.
-    Maya Chen: Patricia, the old manager, she figured it out. That's why they fired her.
     -> hub
 
 // ================================================
@@ -206,21 +205,13 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 ~ maya_settled = false
 ~ asked_about_patricia = true
 
-Maya Chen: Patricia Wells. She was our department manager.
-
-Maya Chen: She noticed Derek's late nights and encrypted calls, and started keeping notes in her office.
-
-Maya Chen: One day HR called her in. "Performance issues." She was gone within an hour.
+Maya Chen: Derek got her fired. I saw his emails to HR the week before she went.
 
 Maya Chen: They didn't even let her take her briefcase. It's still in her office.
 
 + [What's in the briefcase?]
     Maya Chen: Her investigation notes, I think. A timeline of what she found.
     Maya Chen: I never got a good look. She kept everything locked up tight. Smart, given what happened to her.
-    -> hub
-+ [That's suspicious timing]
-    Maya Chen: Derek arranged it. I saw emails between him and HR.
-    Maya Chen: Anyone who gets too close gets removed.
     -> hub
 
 // ================================================
