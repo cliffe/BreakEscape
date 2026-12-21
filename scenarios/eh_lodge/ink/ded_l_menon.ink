@@ -300,7 +300,7 @@ Ravi Menon: Members, threads, a spam filter that doesn't work. It's duller than 
 === menon_show_price ===
 Ravi Menon: That's a big ask for someone I met an hour ago.
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> menon_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> menon_show_push
 
 === menon_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -343,7 +343,7 @@ Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat ne
 === menon_gossip_price ===
 Ravi Menon: I don't gossip about people I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> menon_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> menon_gossip_push
 
 === menon_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.

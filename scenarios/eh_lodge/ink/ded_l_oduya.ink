@@ -279,7 +279,7 @@ Delphine Oduya: I read it far more than I post. Ravi keeps the accounts, and I k
 === oduya_show_price ===
 Delphine Oduya: That's rather a lot to ask of someone I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> oduya_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> oduya_show_push
 
 === oduya_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -367,7 +367,7 @@ Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the
 === oduya_gossip_price ===
 Delphine Oduya: I don't trade in gossip with people I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> oduya_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> oduya_gossip_push
 
 === oduya_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.

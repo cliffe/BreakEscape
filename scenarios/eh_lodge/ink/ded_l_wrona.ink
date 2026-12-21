@@ -280,7 +280,7 @@ Tomasz Wrona: Every pilot on this coast has one. We had them done together, the 
 === wrona_show_price ===
 Tomasz Wrona: That is a big thing to ask of a man I met an hour ago.
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> wrona_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> wrona_show_push
 
 === wrona_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -359,7 +359,7 @@ Tomasz Wrona: A pilot reads everything twice. Habit.
 === wrona_gossip_price ===
 Tomasz Wrona: I do not gossip about people I have only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> wrona_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> wrona_gossip_push
 
 === wrona_gossip_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.

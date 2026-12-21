@@ -297,7 +297,7 @@ Prof. Harriet Quayle: There. Nothing more to see.
 === quayle_show_price ===
 Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #delivery: dry
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> quayle_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> quayle_show_push
 
 === quayle_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -370,7 +370,7 @@ Prof. Harriet Quayle: The committee has opinions about the rest of the forum, no
 === quayle_gossip_price ===
 Prof. Harriet Quayle: I don't gossip about members to people I've just met. #delivery: dry
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> quayle_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> quayle_gossip_push
 
 === quayle_gossip_push ===
 { lodge_push_quayle_gossip <= push_odds(10 - ded_l_quayle_influence): -> quayle_gossip_push_ok }

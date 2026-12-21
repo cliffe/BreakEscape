@@ -290,7 +290,7 @@ Mei Lin Hargreaves: That's the lot.
 === hargreaves_show_price ===
 Mei Lin Hargreaves: That's quite a lot to ask when we've only just met. #delivery: uneasy
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> hargreaves_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> hargreaves_show_push
 
 === hargreaves_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -365,7 +365,7 @@ Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his 
 === hargreaves_gossip_price ===
 Mei Lin Hargreaves: I don't really like talking about people behind their backs. #delivery: uneasy
 + [Not yet.] -> hub.topics
-+ [Ask anyway (risk: refused for the night).] -> hargreaves_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> hargreaves_gossip_push
 
 === hargreaves_gossip_push ===
 { lodge_push_hargreaves_gossip <= push_odds(10 - ded_l_hargreaves_influence): -> hargreaves_gossip_push_ok }
