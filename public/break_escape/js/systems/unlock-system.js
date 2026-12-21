@@ -299,11 +299,30 @@ export function heldRfidCardIds({ copies = true } = {}) {
     return ids;
 }
 
+// A refusal that is not the card: a scope refusal (switched-off, expired or unreachable lock) gives
+// { outcome: 'scope', line }, a room not reached yet gives { outcome: 'not_reachable' }. null for
+// anything else (a wrong card is the player's, and stays 'denied').
+function accessRefusalNotCard(error, body) {
+    const line = error ? lockScopeRefusalLine(error) : null;
+    if (line) return { outcome: 'scope', line };
+    if (body && body.reason === 'room_not_reachable') return { outcome: 'not_reachable' };
+    return null;
+}
+
+// The line for an access-list refusal that is not the card (same rules as refusedAttemptAlert):
+// the server's scope line, or "Nothing happens. Try again." No reject sound, no door_unlock_failed.
+function accessNotCardAlert(answer, lockable) {
+    const line = answer.outcome === 'scope' ? answer.line : 'Nothing happens. Try again.';
+    window.gameAlert(appendLockedHint(line, lockable), 'warning', '', lockedHintDuration(lockable, 3000, line));
+}
+
 /**
  * Ask the server to open an rfid lock with an access list, sending every held card id in
  * one request. Resolves to { outcome, response }: 'unlocked' (response is the server's
  * answer), 'uid_only' (a held card would pass but is a UID-only copy and the lock does
- * not take one), 'denied' (any other refusal) or 'error' (no answer from the server).
+ * not take one), 'scope' (the lock is switched off, expired or unreachable: { line } says so, and
+ * it is not the card), 'not_reachable' (a room not reached yet, also not the card), 'denied' (any
+ * other refusal) or 'error' (no answer from the server).
  */
 export async function requestRfidAccessUnlock(lockable, type, cardIds) {
     const apiClient = window.ApiClient || window.APIClient;
@@ -318,12 +337,17 @@ export async function requestRfidAccessUnlock(lockable, type, cardIds) {
         const response = await apiClient.unlock(type, unlockTargetId(lockable, type), null, 'rfid',
             { card_ids: cardIds });
         if (response && response.success) return { outcome: 'unlocked', response };
+        // A refusal body carries the same reason a thrown 403 does
+        const notCard = accessRefusalNotCard(response ? { status: 403, body: response } : null, response);
+        if (notCard) return { ...notCard, response };
         return { outcome: response && response.reason === 'uid_only' ? 'uid_only' : 'denied', response };
     } catch (error) {
         // S8c: a cancelled second step is neither a uid_only nor a denied card
         if (isSecondStepCancel(error)) return { outcome: 'second_step_cancelled', response: error.body || null };
         if (error && error.status) {
             const body = error.body || {};
+            const notCard = accessRefusalNotCard(error, body);
+            if (notCard) return { ...notCard, response: body };
             return { outcome: body.reason === 'uid_only' ? 'uid_only' : 'denied', response: body };
         }
         console.error('RFID access list unlock failed:', error);
@@ -1902,8 +1926,11 @@ export function handleUnlock(lockable, type, opts = {}) {
             // Saved copies to offer at the reader. A cancelled one is still listed, so the
             // copier shows it refused ("Card cancelled") rather than hiding it.
             const copierHasCopies = hasCloner && savedCards.length > 0;
-            const showAccessRefusal = (outcome) => {
-                if (outcome === 'uid_only') {
+            const showAccessRefusal = (answer) => {
+                const outcome = answer.outcome;
+                if (outcome === 'scope' || outcome === 'not_reachable') {
+                    accessNotCardAlert(answer, lockable);
+                } else if (outcome === 'uid_only') {
                     playUISound('reject');
                     window.gameAlert(appendLockedHint('Reader requires full authentication', lockable), 'error', doorRefusalTitle(lockable, 'Access Denied'), lockedHintDuration(lockable, 4000, 'Reader requires full authentication'));
                     emitDoorUnlockFailed('uid_only');
@@ -1952,7 +1979,8 @@ export function handleUnlock(lockable, type, opts = {}) {
                     startRfidReader({ accessList: true });
                 } else {
                     console.log('RFID ACCESS LIST: asking the server', { cards: accessKeycardIds.length });
-                    requestRfidAccessUnlock(lockable, type, accessKeycardIds).then(({ outcome, response }) => {
+                    requestRfidAccessUnlock(lockable, type, accessKeycardIds).then((answer) => {
+                        const { outcome, response } = answer;
                         if (outcome === 'unlocked') {
                             // The server names the player's own card that passed
                             applyRfidAccessUnlock(response, rfidOpenedLine(rfidAccessUnlockResult(response), type));
@@ -1960,6 +1988,10 @@ export function handleUnlock(lockable, type, opts = {}) {
                             // S8c: the step was not passed. No reject sound, no refusal event, no
                             // refusedKeycards (nothing was refused); lockStep gave its own feedback.
                             if (copierHasCopies) startRfidReader({ accessList: true });
+                        } else if (outcome === 'scope' || outcome === 'not_reachable') {
+                            // Not the card: the copies would be refused for the same reason, so the
+                            // copier stays shut and nothing is buzzed or reported
+                            showAccessRefusal(answer);
                         } else if (outcome !== 'error' && copierHasCopies) {
                             // The badges did not open it: the reader buzzes, the refusal is
                             // reported as at any refused door (no toast, the copier says it),
@@ -1968,7 +2000,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                             emitDoorUnlockFailed(outcome === 'uid_only' ? 'uid_only' : 'wrong_card');
                             startRfidReader({ accessList: true, refusedKeycards: accessKeycardIds });
                         } else {
-                            showAccessRefusal(outcome);
+                            showAccessRefusal(answer);
                         }
                     });
                 }
