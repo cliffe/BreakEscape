@@ -59,11 +59,12 @@ test('holdRecentNotifications replays a glimpsed toast once, and a replayed one 
     N.showNotification('New Task: Talk to Sorensen', 'info', 'Objective Updated', 60000);
     await paint();
     container.els.slice().forEach((e) => N.removeNotification(e));
-    await new Promise((r) => setTimeout(r, 450));
+    for (let i = 0; i < 40 && !shownMessages().includes('New Task: Talk to Sorensen'); i++) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 400));   // the fillers finish fading
     assert.deepEqual(shownMessages(), ['New Task: Talk to Sorensen']);
-    // panel opens 100 ms later: pulled into the hold
+    // panel opens 100 ms after its paint (timed from shownAt, not from a sleep): pulled into the hold
     window.MinigameFramework.currentMinigame = {};
-    assert.equal(N.holdRecentNotifications(Date.now() + 100), 1);
+    assert.equal(N.holdRecentNotifications(container.els[0]._toast.shownAt + 100), 1);
     assert.deepEqual(shownMessages(), []);
     // panel closes: it shows again, marked as already seen
     window.MinigameFramework.currentMinigame = null;

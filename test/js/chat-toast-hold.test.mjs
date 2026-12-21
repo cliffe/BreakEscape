@@ -316,6 +316,32 @@ test('a warning hint is not held over a phone chat: it shows at once and is not 
     assert.equal(appended.length, 1, 'nothing was queued: no second copy after a line flush or the close');
 });
 
+// R2 M1: the test below pulls a toast still in the first-paint deferral, which never reaches the option
+// copy in holdRecentNotifications. This one paints from the waiting line (no raisedAt) and is pulled after.
+test('an untilClose toast painted from the waiting line and then pulled back is still held through the call until it closes (R2 M1)', async () => {
+    const appended = stubDom();
+    T.showNotification('filler one', 'info', 'Filler', 60000);
+    T.showNotification('filler two', 'info', 'Filler', 60000);
+    T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 60000, { verbatim: true, untilClose: true });
+    await paint();
+    assert.deepEqual(titles(appended), ['Filler', 'Filler'], 'the post toast waits for a place');
+    appended.slice().forEach((n) => T.removeNotification(n));
+    for (let i = 0; i < 40 && !appended.some((n) => n._toast?.title === 'New post'); i++) await wait(50);
+    const post = appended.find((n) => n._toast?.title === 'New post');
+    assert.ok(post, 'painted from the waiting line');
+    assert.equal(post._toast.raisedAt, undefined);
+    openChat('phone-chat');
+    assert.equal(T.holdRecentNotifications(post._toast.shownAt + 100, { dismissStale: false }), 1, 'pulled back after its paint');
+    const before = appended.filter((n) => n._toast?.title === 'New post').length;
+    T.flushHeldNotifications();
+    assert.equal(appended.filter((n) => n._toast?.title === 'New post').length, before, 'the line flush leaves the pulled post toast held');
+    closeChat();
+    await wait(450);
+    const replays = appended.filter((n) => n._toast?.title === 'New post');
+    assert.equal(replays.length, before + 1, 'replayed once the call closes');
+    assert.equal(replays.at(-1)._toast.untilClose, true);
+});
+
 test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
     const appended = stubDom();
     T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true });

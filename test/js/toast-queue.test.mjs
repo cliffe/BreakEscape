@@ -340,3 +340,98 @@ test('n3: an overEpisode toast pulled back when the kiosk opens shows once over 
         await clearAll();
     }
 });
+
+// R2 M1: since the first-paint deferral, the tests above pull a toast that was never painted, which
+// copies its args unchanged and never reaches the option copy in holdRecentNotifications. That copy
+// only runs for a toast that was painted and then pulled. Two routes paint without a raisedAt:
+// the waiting line (a place frees up), and a replay out of the hold. Both are used below.
+const paintFromLine = async (message, title, options) => {
+    T.showNotification('line one', 'info', '', 60000);
+    T.showNotification('line two', 'info', '', 60000);
+    T.showNotification(message, 'success', title, 60000, options);
+    await paint();
+    assert.deepEqual(messages(), ['line one', 'line two'], 'the toast waits for a place');
+    children.slice().forEach((c) => T.removeNotification(c));
+    for (let i = 0; i < 40 && !shownEl(message); i++) await wait(50);
+    const toast = shownEl(message);
+    assert.ok(toast, 'painted from the waiting line');
+    assert.equal(toast._toast.raisedAt, undefined, 'no raisedAt: only a toast painted this way is pulled back');
+    return toast;
+};
+// The panel opens 100 ms after the toast's own paint, so its age is known whatever the sleep before it
+const pullPainted = (toast) => {
+    globalThis.__panelOpen = true;
+    assert.equal(T.holdRecentNotifications(toast._toast.shownAt + 100), 1, 'pulled back after its paint');
+    assert.equal(children.length, 0);
+};
+
+test('R2 M1: a toast painted from the waiting line and pulled back keeps keep and hint', async () => {
+    try {
+        const toast = await paintFromLine('painted hint', 'Hint', { keep: true, hint: true });
+        pullPainted(toast);
+        globalThis.__panelOpen = false;
+        await wait(700);
+        assert.equal(children.length, 1);
+        assert.equal(children[0]._toast.keep, true);
+        assert.equal(children[0]._toast.hint, true);
+        assert.equal(children[0]._toast.seen, true, 'replayed once, never pulled again');
+    } finally {
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
+
+test('R2 M1: a low aside painted from the waiting line and pulled back is still low', async () => {
+    try {
+        const toast = await paintFromLine('painted aside', 'Dropped key', { low: true });
+        pullPainted(toast);
+        globalThis.__panelOpen = false;
+        await wait(700);
+        assert.equal(children.length, 1);
+        assert.equal(children[0]._toast.low, true);
+    } finally {
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
+
+test('R2 M1: an overEpisode toast painted from the waiting line and pulled back shows once over the open kiosk', async () => {
+    try {
+        const toast = await paintFromLine('painted episode', 'Task Complete', { overEpisode: true });
+        pullPainted(toast);
+        globalThis.window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
+        await wait(700);   // the kiosk is still open (the panel flag stays on)
+        assert.equal(children.length, 1, 'redrawn over the kiosk, not held until it closes');
+        assert.equal(children[0]._toast.overEpisode, true);
+        assert.equal(children[0]._toast.message, 'painted episode');
+        await wait(700);
+        assert.equal(children.length, 1, 'shown once, not pulled or replayed again');
+    } finally {
+        delete globalThis.window.MinigameFramework;
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
+
+// An immediate toast never waits for a place, so it reaches the copy by the other route: pulled
+// while deferred, replayed at once from the hold (no raisedAt), then a second panel within 300 ms.
+test('R2 M1: an immediate, whole toast replayed from the hold and pulled again keeps immediate and whole', async () => {
+    try {
+        await pullAndReplay({ immediate: true, whole: true }, 'Card copied');
+        globalThis.__panelOpen = false;
+        await wait(400);   // the hold polls every 300 ms
+        assert.equal(children.length, 1, 'replayed at once');
+        const toast = children[0];
+        assert.equal(toast._toast.raisedAt, undefined);
+        pullPainted(toast);
+        globalThis.__panelOpen = false;
+        await wait(700);
+        assert.equal(children.length, 1, 'replayed again');
+        assert.equal(children[0]._toast.immediate, true);
+        assert.equal(children[0]._toast.whole, true);
+        assert.equal(children[0]._toast.seen, true);
+    } finally {
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
