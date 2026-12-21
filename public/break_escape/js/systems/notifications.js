@@ -292,12 +292,21 @@ export function dropHeldUnlockFeedback(queue = heldNotifications, itemId = null)
     return dropped;
 }
 
-/** Drops held feedback toasts held longer than maxMs. Returns how many went. */
+/**
+ * Drops held feedback toasts held longer than maxMs, and held replays (a toast a panel covered before it
+ * could be read, seen = true) raised longer than maxMs ago: a replay shown after a long panel is a
+ * stale repeat (m09 PX: "Talk to Sorensen" came back 46.7 s later, "Get into the tape room" 24 s after
+ * it was done). A replay is shown once, and only while it is still recent; a toast the player must copy,
+ * read or press (isFoldProtected) is kept. Returns how many went.
+ */
 export function dropAgedFeedback(queue, now = Date.now(), maxMs = FEEDBACK_MAX_HELD_MS) {
     let dropped = 0;
     for (let i = queue.length - 1; i >= 0; i--) {
-        if (!isFeedbackToast(queue[i][1], queue[i][5])) continue;
-        if (typeof queue[i].heldAt === 'number' && now - queue[i].heldAt > maxMs) { queue.splice(i, 1); dropped++; }
+        const q = queue[i];
+        const agedFeedback = isFeedbackToast(q[1], q[5]) && typeof q.heldAt === 'number' && now - q.heldAt > maxMs;
+        const agedReplay = q[4] === true && !isFoldProtected(q[1], q[5])
+            && typeof q[5]?.originAt === 'number' && now - q[5].originAt > maxMs;
+        if (agedFeedback || agedReplay) { queue.splice(i, 1); dropped++; }
     }
     return dropped;
 }
@@ -344,7 +353,9 @@ export function collapseHeldNotifications(entries) {
     const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount > 0 ? c.e[5].foldCount : 1), 0);
     const kept = entries.filter((e, i) => !gone.has(i));
     const text = folded === 1 ? '+1 earlier update (see Objectives)' : `+${folded} earlier updates (see Objectives)`;
-    return [...kept, [text, 'info', '', 3000, false, { low: true, foldCount: folded }]];
+    // as old as the oldest toast it folds, so a replay of it ages out with them (see dropAgedFeedback)
+    const origins = chosen.map((c) => c.e[5]?.originAt).filter((n) => typeof n === 'number');
+    return [...kept, [text, 'info', '', 3000, false, { low: true, foldCount: folded, ...(origins.length ? { originAt: Math.min(...origins) } : {}) }]];
 }
 
 function releaseHeldNotifications() {
@@ -513,7 +524,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, low }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, low, originAt }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -529,6 +540,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(untilClose === true ? { untilClose } : {}),
             ...(action ? { action } : {}),
             ...(typeof staleIf === 'function' ? { staleIf } : {}),
+            ...(typeof originAt === 'number' ? { originAt } : {}),
         }]);
     });
     // Toasts still waiting for a place go behind the pulled ones now, so they keep their
@@ -583,6 +595,8 @@ export function actionToastDuration(duration, options = {}) {
 export function showNotification(message, type = 'info', title = '', duration = 5000, options = {}) {
     duration = toastDuration(type, duration);
     duration = actionToastDuration(duration, options);
+    // When it was first raised: carried through the hold, a pull-back and the replay, so a replay can age out
+    if (typeof options?.originAt !== 'number') options = { ...options, originAt: Date.now() };
     const overChat = showsOverChat(options);
     const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
     // type 'objective' (NPCGameBridge.setObjective) is not in HOLDABLE_TYPES, so it used to
@@ -1492,6 +1506,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         untilClose: options?.untilClose === true,
+        originAt: typeof options?.originAt === 'number' ? options.originAt : Date.now(),
         foldCount: options?.foldCount > 0 ? options.foldCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
