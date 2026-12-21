@@ -1550,8 +1550,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     ends on the sweep and the call-in. %>
 <%# Pass 5 R3-2: a lethal twin per nag, with no "Good." and no sweep. %>
 <% (1..4).each do |n| %>
-<%# R5 delta 2: the fight survivor gets his own twin, naming the injured Torres. %>
-<% [["!== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'", "The upload's dead. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["=== 'combat_nonlethal'", "The upload's dead and Torres is hurt but breathing. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["=== 'combat_lethal'", "The upload's dead. He's still on that floor. The research server isn't finished: all four flags in the drop-site, then call me."]].each do |op, msg| %>
+<%# R5 delta 2: the fight survivor gets his own twin (appended last, below), so the first entry here leaves out combat_nonlethal. %>
+<% [["!== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'", "The upload's dead. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["=== 'combat_lethal'", "The upload's dead. He's still on that floor. The research server isn't finished: all four flags in the drop-site, then call me."]].each do |op, msg| %>
             {
               "eventPattern": "conversation_closed:david_torres",
               "condition": "globalVars.final_choice !== '' && globalVars.final_choice <%= op %><%(1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
@@ -1817,7 +1817,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "_comment": "R2 m30: track whether the player is in Patricia's office, so the escort waits until they leave.", "eventPattern": "room_entered:patricia_office", "condition": "globalVars.in_patricia_office !== true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": true } },
             { "_comment": "R2 m30: leaving her office for reception.", "eventPattern": "room_entered:reception_lobby", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } },
             { "_comment": "R2 m30 (R1 review m-5): a reload can spawn the player outside her office with the flag still set, which would hold the escort.", "eventPattern": "game_loaded", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } },
-            { "_comment": "R5 M2: twin of the root-flag decline text above. HaX rings in two places only (flag 4 and exposure); a player who went public and declined her exposure ring was told the root flag is in. Appended last (index rule).", "eventPattern": "phone_call_declined:agent_0x99_handler", "condition": "globalVars.final_choice === 'public_exposure'", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You've gone public. Ring me back before the press does." } }
+            { "_comment": "R5 M2: twin of the root-flag decline text above. HaX rings in two places only (flag 4 and exposure); a player who went public and declined her exposure ring was told the root flag is in. Appended last (index rule).", "eventPattern": "phone_call_declined:agent_0x99_handler", "condition": "globalVars.final_choice === 'public_exposure'", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You've gone public. Ring me back before the press does." } },
+<%# R5 delta 2: the fight survivor's flag nags, one per missing flag, naming the injured Torres. Appended last (index rule); disjoint with the nags above through flags_nag_sent and the flag conditions. %>
+<% (1..4).each do |n| %>
+            {
+              "eventPattern": "conversation_closed:david_torres",
+              "condition": "globalVars.final_choice === 'combat_nonlethal'<%(1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
+              "onceOnly": true,
+              "setGlobal": { "flags_nag_sent": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The upload's dead and Torres is hurt but breathing. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me." }
+            }<%= n < 4 ? "," : "" %>
+<% end %>
           ]
         },
         {
