@@ -20,7 +20,9 @@
  */
 
 export const PENDING_MS = 15000;      // tap to open, with no minigame in between
-export const AFTER_MINIGAME_MS = 2500; // minigame closed, the door must open within this
+// Minigame closed, the door must open within this. It covers the unlock request, which is awaited after
+// the close and before openDoor (unlock-system.js), so it allows a slow server; any move he makes cancels.
+export const AFTER_MINIGAME_MS = 8000;
 export const MINIGAME_WAIT_MS = 4000;  // door open under a minigame that will not close
 export const WATCH_MS = 100;
 export const FIRST_MINIGAME_MS = 1000; // a minigame the tap itself opens shows within this

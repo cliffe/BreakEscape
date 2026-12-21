@@ -234,6 +234,23 @@ test('a minigame that closes before the door opens still walks him (minigame clo
     assert.equal(s.moves.length, 1);
 });
 
+test('a slow server check: the door opens 5 s after the minigame closed, and he still walks', async () => {
+    const s = world({ locked: true });
+    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
+    await handleDoorInteraction(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    s.minigame = false;
+    await tick(walkIn.WATCH_MS * 2);
+    const realNow = Date.now;
+    Date.now = () => realNow() + 5000;                        // the unlock request is still in flight
+    try {
+        await tick(walkIn.WATCH_MS * 4);
+        window.unlockDoor(s.door);
+        await tick();
+    } finally { Date.now = realNow; }
+    assert.equal(s.moves.length, 1);
+});
+
 test('a move made after the minigame closed, before the door opens, stops the walk', async () => {
     const s = world({ locked: true });
     globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
