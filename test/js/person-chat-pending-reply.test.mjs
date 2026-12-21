@@ -60,6 +60,8 @@ function harness() {
         npcId: 'sorensen', ui: {}, inkEngine: null, isClickThroughMode: false,
         autoAdvanceTimer: null, pendingContinueCallback: null, isProcessingDialogue: false,
         _tagOptions() { return {}; },
+        // MI2 npcstate settle helpers the lifted methods call (no-ops here)
+        _trackTags(run) { return run; }, _settle() {}, _showChoices(c) { this.ui.showChoices?.(c); },
         createDialogueBlocks: () => [], displayDialogueBlocksSequentially() { shown.push('blocks'); }
     };
     o.scheduleDialogueAdvance = method('scheduleDialogueAdvance', deps);

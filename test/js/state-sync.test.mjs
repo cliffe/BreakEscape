@@ -613,3 +613,111 @@ test('the answer routeHeld ids join window.routeHeldIds; nothing is sent back, a
   assert.ok(!globalThis.window.routeHeldIds.has('lodge_d'), 'a stale answer is not read');
   delete globalThis.window.routeHeldIds;
 });
+
+// ---- MI2: per-NPC person-chat story states (npcStoryStates), fail-first tests 11-14 ----
+// Plan: tmp/handover/mi2/npcstate/PLAN.md sections 5 and 8. Run with: node test/js/state-sync.test.mjs
+
+const { createRequire } = await import('node:module');
+const inkjsLib = createRequire(import.meta.url)(join(js, '../assets/vendor/ink.js'));
+const storyFixture = JSON.parse(readFileSync(join(here, 'fixtures/npc_story_states.json'), 'utf8').replace(/^﻿/, ''));
+const { default: realManager } = await import(pathToFileURL(join(js, 'systems/npc-conversation-state.js')).href);
+
+/** The fixture story at its first choice rest, and at the rest after taking choice `pick`. */
+function fixtureRests() {
+  const story = new inkjsLib.Story(storyFixture);
+  while (story.canContinue) story.Continue();
+  const first = { s: story.state.ToJson(), choices: story.currentChoices.map(c => c.text) };
+  story.ChooseChoiceIndex(0);
+  while (story.canContinue) story.Continue();
+  const second = { s: story.state.ToJson(), choices: story.currentChoices.map(c => c.text) };
+  return { first, second };
+}
+const storyEntry = (s, at) => ({ s, h: '0123456789abcd', k: 'hub', c: 'start', at });
+const storyKeys = (body) => Object.keys(body?.npcStoryStates || {}).sort();
+
+async function withStoryManager(manager, fn) {
+  const before = window.npcConversationStateManager;
+  window.npcConversationStateManager = manager;
+  try { await fn(); } finally { window.npcConversationStateManager = before; }
+}
+
+test('11 one NPC changed: the delta carries exactly that NPC, and its s loads at the same choice set', async () => {
+  const sync = resetGame();
+  const { first, second } = fixtureRests();
+  let states = { a: storyEntry(first.s, 1000), b: storyEntry(first.s, 1001) };
+  await withStoryManager({ exportNpcStoryStates: () => JSON.parse(JSON.stringify(states)) }, async () => {
+    await sync.sync();
+    assert.deepEqual(storyKeys(requests[0]?.body), ['a', 'b'], 'the first sync sends every NPC');
+    states = { ...states, a: storyEntry(second.s, 2000) };
+    clockMs += 30000;
+    await sync.sync();
+    assert.equal(requests.length, 2);
+    assert.deepEqual(storyKeys(requests[1].body), ['a'], 'only the changed NPC');
+    const fresh = new inkjsLib.Story(storyFixture);
+    fresh.state.LoadJson(requests[1].body.npcStoryStates.a.s);
+    assert.deepEqual(fresh.currentChoices.map(c => c.text), second.choices, 'the sent s resumes at the same choice set');
+  });
+});
+
+test('12 an s under 24K characters but over 24 KB is not exported; the other NPCs in the body are', async () => {
+  const sync = resetGame();
+  const { first } = fixtureRests();
+  const wide = JSON.stringify({ ...JSON.parse(first.s), pad: 'é'.repeat(13000) });
+  assert.ok(wide.length < 24 * 1024 && Buffer.byteLength(wide) > 24 * 1024, 'the padded s is under 24K characters and over 24 KB');
+  realManager.conversationStates.clear();
+  realManager.conversationStates.set('wide', { timestamp: 1, hasEnded: false, settled: { ...storyEntry(wide, 3000), rest: 1 } });
+  realManager.conversationStates.set('normal', { timestamp: 1, hasEnded: false, settled: { ...storyEntry(first.s, 3001), rest: 1 } });
+  try {
+    await withStoryManager(realManager, async () => {
+      await sync.sync();
+      assert.deepEqual(storyKeys(requests[0]?.body), ['normal'], 'the multi-byte entry is left out, the other goes');
+    });
+  } finally {
+    realManager.conversationStates.clear();
+  }
+});
+
+test('13 an answer that refuses an NPC does not confirm it, its value is not re-sent, and a new settle goes and is confirmed', async () => {
+  const sync = resetGame();
+  const { first, second } = fixtureRests();
+  let states = { a: storyEntry(first.s, 1000), b: storyEntry(first.s, 1001) };
+  await withStoryManager({ exportNpcStoryStates: () => JSON.parse(JSON.stringify(states)) }, async () => {
+    reply = () => ({ ok: true, json: { success: true, npcStoryRefused: ['a'] } });
+    await sync.sync();
+    assert.deepEqual(storyKeys(requests[0]?.body), ['a', 'b']);
+    reply = () => ({ ok: true, json: { success: true } });
+
+    states = { ...states, b: storyEntry(second.s, 3000) };
+    clockMs += 30000;
+    await sync.sync();
+    assert.equal(requests.length, 2);
+    assert.deepEqual(storyKeys(requests[1].body), ['b'], "the refused value of 'a' is not sent again");
+
+    states = { ...states, a: storyEntry(second.s, 4000) };
+    clockMs += 30000;
+    await sync.sync();
+    assert.equal(requests.length, 3);
+    assert.deepEqual(storyKeys(requests[2].body), ['a'], 'a new settle is sent');
+
+    const sentSoFar = requests.length;
+    clockMs += 30000;
+    await sync.sync();
+    assert.equal(requests.length, sentSoFar, "and confirmed: nothing to send after a clean answer");
+  });
+});
+
+test('14 three 24 KB entries: the pagehide body fits 60 KB and keeps the newest settle', async () => {
+  const sync = resetGame();
+  const { first } = fixtureRests();
+  const big = (pad) => JSON.stringify({ ...JSON.parse(first.s), pad: 'x'.repeat(pad) });
+  const room = 24 * 1024 - 60 - big(0).length;
+  const states = { x: storyEntry(big(room), 1000), y: storyEntry(big(room), 2000), z: storyEntry(big(room), 3000) };
+  await withStoryManager({ exportNpcStoryStates: () => JSON.parse(JSON.stringify(states)) }, async () => {
+    const changes = sync.buildChanges();
+    assert.deepEqual(storyKeys(changes?.body), ['x', 'y', 'z'], 'the full delta holds all three');
+    const sized = sync._sizeFlushBody(changes, Date.now(), 60 * 1024);
+    assert.ok(sized, 'a body fits the budget');
+    assert.ok(Buffer.byteLength(sized.body) <= 60 * 1024, 'within 60 KB');
+    assert.deepEqual(storyKeys(sized.sent), ['z'], 'only the entry with the newest at');
+  });
+});
