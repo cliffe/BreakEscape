@@ -758,7 +758,7 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - exchange_2 == "rebuttal":
     Dr Adrian Tesseract: I waited nine years. Someone still has to act.
 - exchange_2 == "record":
-    Dr Adrian Tesseract: Then disclosure can be done without deaths. Someone still has to make the other sites fix the flaw.
+    Dr Adrian Tesseract: Someone still has to make everyone else fix the pump flaw.
 }
 Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight failing kills people, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
