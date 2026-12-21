@@ -335,9 +335,25 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * no offer. Plain JSON. restore() re-queues the forced entries; A4 turns `live` into a
      * missed call; restoreQueuedOnce() rings the `queuedOnce` entries again, in order.
      */
+    /**
+     * The callback record of a connected Call back dial, saved as the callback it came from until its
+     * story finishes (a reload mid-call then brings back one quiet Call back, not a stranded story). Null
+     * before the connect (`callbacks` still holds it), after the story is done, and for any other call.
+     * Its attempts carry this call's id, so the replay of the callback removes this call's rows.
+     */
+    function inFlightCallback(npcId) {
+        const o = active;
+        if (!o || o.npcId !== npcId || o.direction !== 'outgoing' || !o.callbackDial
+            || !o.connectedAt || o.storyDone || !connecting || connecting.npcId !== npcId) return null;
+        return {
+            knot: o.knot, callLabel: o.callLabel, once: o.once === true,
+            attempts: [...(o.attempts || []), connecting.id].slice(-ATTEMPTS_KEPT),
+        };
+    }
     function syncSave(npcId) {
         const mine = [];
-        // An outgoing call is the player's own and never saved: a reload mid-call is no missed call (A5)
+        // A plain outgoing call is the player's own and never saved: a reload mid-call is no missed call (A5).
+        // A connected Call back is saved as the callback it came from (inFlightCallback) until it finishes.
         if (active && active.npcId === npcId && active.direction !== 'outgoing') mine.push(active);
         for (const q of queue) if (q.npcId === npcId) mine.push(q);
         const forced = mine.filter((o) => o.keep);
@@ -345,7 +361,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         let best = null;
         for (const o of mine) if (!o.keep && (!best || rank(o) > rank(best))) best = o;
         let slot = null;
-        const cb = callbacks.get(npcId);
+        // The in-flight callback first, then the callbacks held in memory, one record per knot
+        const cbList = [];
+        for (const r of [inFlightCallback(npcId), callbacks.get(npcId), ...(onceMore.get(npcId) || [])]) {
+            if (r && !cbList.some((x) => x.knot === r.knot)) cbList.push(r);
+        }
+        const cb = cbList[0];
         if (forced.length || best || cb || vms.length) {
             slot = { forced: forced.map(record) };
             if (best) slot.live = record(best);
@@ -364,7 +385,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 const rec = { knot: cb.knot, state: 'missed', onMissed: 'callback', callLabel: cb.callLabel || undefined, once: cb.once || undefined, attempts: cb.attempts || undefined };
                 if (best || vms.length) slot.callback = rec; else slot.live = rec;
                 // R3 m1: the later once callbacks, rebuilt each save and capped; an old save has none
-                const more = (onceMore.get(npcId) || []).slice(0, CALLBACK_ONCE_MAX - 1);
+                const more = cbList.slice(1, CALLBACK_ONCE_MAX);
                 if (more.length) slot.callbackMore = more.map((m) => ({ knot: m.knot, callLabel: m.callLabel || undefined, once: true, attempts: m.attempts || undefined }));
             }
         }
@@ -985,7 +1006,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.displaced = null;
             finishOffer(o);
             // A callback that connected and was then cut off by something else is left again (A6)
-            if (!own && o.callbackDial && o.connectedAt && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts);
+            if (!own && o.callbackDial && o.connectedAt && !o.storyDone && !o.noAnswer && !contactLive(o.npcId)) setCallback(o.npcId, o.knot, o.callLabel, o.callbackWhen, o.once, attempts);
             // A callback dial the player ended before its story finished leaves the callback again
             // (the event fires for every such hang-up, as for a first call, whatever onHangUp says)
             else if (own && hungUpEarly && o.callbackDial && o.connectedAt && !o.noAnswer) {
@@ -1419,6 +1440,25 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /**
+     * The story of a connected Call back dial has finished (the call is still open for its read beat or
+     * hold). The saved callback goes now, so a reload in that gap restores nothing: the callback is
+     * spent. Only a CONNECTED callback dial with this id counts; anything else (a stale id, a plain
+     * call, a dial still connecting, whose callback is still held in memory) returns false and changes
+     * nothing. Takes the call id only: the caller may have lost its contact id (closeConversation).
+     * A story that sits on hub choices outside the call knots while the call stays open is not seen here
+     * until the player ends the call (the minigame's closeConversation); a reload in that window leaves one
+     * quiet Call back that replays the call, never a stall (the attempts remove its rows).
+     */
+    function callStoryDone(id) {
+        const o = active;
+        if (!o || o.direction !== 'outgoing' || !o.callbackDial || !o.connectedAt || o.storyDone
+            || !connecting || !id || connecting.id !== id) return false;
+        o.storyDone = true;
+        syncSave(o.npcId);
+        return true;
+    }
+
     // ---- row 28 --------------------------------------------------------------------
 
     /** The ending starts: queued, ringing and held offers go with no rows and no events. */
@@ -1642,6 +1682,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         offer,
         dial,
         outgoingConnected,
+        callStoryDone,
         restore,
         answer,
         decline,

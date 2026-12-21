@@ -198,7 +198,7 @@ test('R8: once callbacks: the in-flight one stays the head, the queued one follo
     s.ringer.outgoingConnected('ceo', id);
     const slot = s.lastSlot('ceo');
     assert.equal(slot.live.knot, 'a1');
-    assert.deepEqual(seqIds(slot.live).attempts, ['call-1', 'call-3']);
+    assert.deepEqual(seqIds(slot.live).attempts, ['call-1', 'call-2']);
     assert.deepEqual(slot.callbackMore.map((k) => k.knot), ['b1']);
     const t = setup();
     t.ringer.restoreCallback('ceo', clone(slot.live));
