@@ -484,6 +484,32 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "title": "Confront Voltage in the plant room",
           "type": "custom",
           "status": "active"
+        },
+        <%# R4 m-A (R1 M1 option b): the bench log and the go-bag card are two optional tasks
+            with the ending check on, so the ending warning is the one list that names what
+            is left (HaX's call no longer does). They live here, not in stop_the_runaway, so a
+            pickup cannot reveal that aim early; the plant room and the dock shutter both open
+            only after this aim is shown. Each completes on the same pickup that sets the
+            lore global the ink tests. %>
+        {
+          "taskId": "read_voltage_log",
+          "title": "Read Voltage's operation log",
+          "type": "collect_items",
+          "targetItemIds": ["Voltage's Operation Log"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "optional": true
+        },
+        {
+          "taskId": "open_dock_gobag",
+          "title": "Search the go-bag at the dock",
+          "type": "collect_items",
+          "targetItemIds": ["Social Fabric Safehouse Card (Encoded)"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "optional": true
         }
       ]
     },
@@ -523,11 +549,11 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         {
           "taskId": "call_in_after_sweep",
           "title": "Sweep the site, then call HaX to bring you in",
-          "description": "The banks are isolated. Read the log on the plant-room bench and open the go-bag at the loading dock, then call HaX to bring you in.",
+          "description": "The banks are isolated. Finish any optional tasks you still want, then call HaX to bring you in.",
           "type": "custom",
           "status": "locked",
           "optional": true,
-          <%# Friction trim: the call-in is the ending itself, so the ending overlay does not list it as unfinished (HaX's call names whichever of the bench log and go-bag is still unread; the ending warning lists only active optional tasks, and those are lore pickups, not tasks). %>
+          <%# Friction trim: the call-in is the ending itself, so the ending overlay does not list it as unfinished (the bench log and go-bag are their own optional tasks in take_back_the_plant, and the ending warning lists whichever is still open). %>
           "endingCheck": false
         },
         {

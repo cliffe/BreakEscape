@@ -604,14 +604,8 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 - else:
     Past the gate it's forensics' site, not ours. Anything you want, take it now.
 }
-// R4 M4 (R1 M1): the ending warning lists only active optional tasks, and the bench log and go-bag are
-// lore pickups, not tasks, so the call names whichever is still unread.
-{not lore_architect_directive_found:
-    Voltage's operation log is still on the plant-room bench, for one.
-}
-{not lore_safehouse_address_found:
-    And there's a go-bag at the dock nobody's opened.
-}
+// R4 m-A: HaX does not list leftovers. The bench log and go-bag are optional tasks with the
+// ending check on, so the "Bring me in." warning is the one list.
 -> extract_choices
 
 === extract_choices ===
@@ -620,7 +614,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 + [Bring me in. #ending_check]
     Van with no livery, loading dock. I'll see you at HQ.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
-    // are both done. Leaving without them leaves it open (the offer text above names them).
+    // are both done. Leaving without them leaves it open (the ending warning lists them).
     {lore_architect_directive_found and lore_safehouse_address_found:
         #complete_task:call_in_after_sweep
     }
