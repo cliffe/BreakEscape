@@ -8102,6 +8102,11 @@
     "sam"
    ]
   },
+  "test_wrong_key_refused": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "timed_messages_example": {
    "fightDifficulty": "story",
    "hostile": {},
