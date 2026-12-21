@@ -559,7 +559,8 @@ export function createRegistry(options = {}) {
     /**
      * Apply the display settings object (atmosphereLevel, atmosphereOff) in one pass. The settings event fires for
      * every display change (HUD size too), so only a level or list that differs counts as the player's word here;
-     * the Settings select and Reset lift the cap themselves (a select raises no event for a value already chosen).
+     * Reset lifts the cap itself (clearAutoCap); re-picking the level already set raises no event, so a player
+     * capped at that level uses the menu's "Turn back up" button instead.
      */
     function applySettings(s) {
         if (!s) return;
