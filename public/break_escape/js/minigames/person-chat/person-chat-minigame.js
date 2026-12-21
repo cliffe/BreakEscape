@@ -1125,9 +1125,25 @@ export class PersonChatMinigame extends MinigameScene {
      * restore's context line, a display-only hub line. Remembers the parsed line.
      */
     _showParsedLine(text, speaker, preserveChoices = true) {
-        const parsed = typeof text === 'string' && !text.includes('\n') ? this.parseDialogueLine(text) : null;
+        let parsed = null;
+        if (typeof text === 'string' && text.trim()) {
+            const trimmed = text.trim();
+            if (!trimmed.includes('\n')) {
+                parsed = this.parseDialogueLine(trimmed);
+            } else {
+                // Several lines (a display-only knot that prints more than one): parse each as the
+                // block display does and show the last block, with its own speaker.
+                const tags = speaker === 'player' ? ['speaker:player']
+                    : (speaker && speaker !== this.npc?.id ? [`speaker:npc:${speaker}`] : []);
+                const blocks = this.createDialogueBlocks(trimmed.split('\n').filter(l => l.trim()), tags, { tags })
+                    .filter(b => b.speaker !== null && b.text);
+                const last = blocks[blocks.length - 1];
+                if (last) parsed = { speaker: last.speaker, text: last.text, isNarrator: last.isNarrator, narratorCharacter: last.narratorCharacter };
+            }
+        }
         const shownText = parsed ? parsed.text : text;
         const shownSpeaker = parsed ? parsed.speaker : speaker;
+        if (parsed) this.currentSpeaker = shownSpeaker;
         if (parsed && parsed.isNarrator) {
             this.ui.showDialogue(shownText, shownSpeaker, preserveChoices, true, parsed.narratorCharacter || null);
             return;

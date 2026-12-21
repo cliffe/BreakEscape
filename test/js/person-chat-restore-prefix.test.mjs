@@ -10,6 +10,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
 
 if (!process.env.RT_DEBUG) for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
 const here = dirname(fileURLToPath(import.meta.url));
@@ -30,7 +33,8 @@ globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escap
 const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 
 const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
-const { rememberNpcLine, forgetNpcLine } = await imp('minigames/person-chat/person-chat-reopen.js');
+const { rememberNpcLine, forgetNpcLine, refreshReopenedChoices, rememberShownText, forgetShownText } = await imp('minigames/person-chat/person-chat-reopen.js');
+const { default: InkEngine } = await imp('systems/ink/ink-engine.js');
 
 const ID = 'victoria_sterling';
 const CHARS = {
@@ -73,11 +77,11 @@ for (const [saved, speaker, expected, narr] of CASES) {
         assert.equal(last.isNarrator, narr, `${where}: narrator flag for "${saved}"`);
     };
 
-    test(`re-entry recap of a remembered line "${saved}" shows no prefix`, () => {
+    // Real callers store the parsed line (speaker and text without the prefix); narrator and player lines are never recapped
+    if (!narr && speaker !== 'player') test(`re-entry recap of a remembered line "${saved}" shows it once`, () => {
         forgetNpcLine();
         const { mg, shown } = chat();
-        // The line as an earlier display remembered it, then the reopen's choices-only step
-        rememberNpcLine(ID, { text: saved, speaker: ID });
+        rememberNpcLine(ID, { text: expected, speaker });
         mg.isResumedConversation = true;
         mg.conversation = { continue: () => ({ text: '', tags: [], choices: CHOICES, canContinue: false, hasEnded: false }) };
         mg.showCurrentDialogue();
@@ -108,4 +112,94 @@ test('a seeded position restored on reload shows the line once', () => {
     mg.conversation = { continue: () => ({ text: '', tags: [], choices: CHOICES, canContinue: false, hasEnded: false }) };
     mg.showCurrentDialogue();
     assert.deepEqual(shown.map(s => [s.speaker, s.text]), [[ID, 'Well?']]);
+});
+
+test('trailing newline and surrounding space still parse', () => {
+    forgetNpcLine();
+    const { mg, shown } = chat();
+    mg._showDisplayOnly({ text: 'Victoria Sterling: Well?\n', tags: [], actionTags: [] }, CHOICES);
+    assert.deepEqual(shown.map(s => [s.speaker, s.text]), [[ID, 'Well?']]);
+});
+
+test('a multi-line display-only text shows its last block under its own speaker', () => {
+    forgetNpcLine();
+    const { mg, shown } = chat();
+    mg._showDisplayOnly({ text: "Narrator: Sterling hasn't left.\nVictoria Sterling: Well?", tags: [], actionTags: [] }, CHOICES);
+    assert.deepEqual(shown.map(s => [s.speaker, s.text, s.isNarrator]), [[ID, 'Well?', false]]);
+    assert.equal(mg.currentSpeaker, ID);
+});
+
+test('a multi-line display-only text ending on a narrator line shows it as narrator, never in an NPC bubble', () => {
+    forgetNpcLine();
+    const { mg, shown } = chat();
+    mg._showDisplayOnly({ text: "Victoria Sterling: Well?\nNarrator: She waits.", tags: [], actionTags: [] }, CHOICES);
+    assert.deepEqual(shown.map(s => [s.speaker, s.text, s.isNarrator]), [['narrator', 'She waits.', true]]);
+});
+
+test('an unprefixed multi-line text keeps the tagged speaker and all its lines', () => {
+    forgetNpcLine();
+    const { mg, shown } = chat();
+    mg._showDisplayOnly({ text: 'One.\nTwo.', tags: ['speaker:player'], actionTags: [] }, CHOICES);
+    assert.deepEqual(shown.map(s => [s.speaker, s.text]), [['player', 'One.\nTwo.']]);
+});
+
+test('a display-only line prefixed You: sets currentSpeaker to the player', () => {
+    forgetNpcLine();
+    const { mg } = chat();
+    mg._showDisplayOnly({ text: 'You: Fine.', tags: [], actionTags: [] }, CHOICES);
+    assert.equal(mg.currentSpeaker, 'player');
+});
+
+// ---- the real reload route: ink -> refreshReopenedChoices -> displayOnly -> showCurrentDialogue ----
+function compile(src) {
+    const d = mkdtempSync(join(tmpdir(), 'person-chat-restore-prefix-'));
+    writeFileSync(join(d, 's.ink'), src);
+    const r = spawnSync(join(root, 'bin/inklecate'), ['-o', join(d, 's.json'), join(d, 's.ink')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    return JSON.parse(readFileSync(join(d, 's.json'), 'utf8').replace(/^\uFEFF/, ''));
+}
+const REAL_INK = `
+=== hub ===
+{&
+- Victoria Sterling: Hm.
+- Victoria Sterling: Well?
+}
++ [Go on] -> hub
+=== hub2 ===
+{&
+- Victoria Sterling: Hm.
+- Narrator: Sterling hasn't left.
+  Victoria Sterling: Well?
+}
++ [Go on] -> hub2
+`;
+async function reloadRoute(knot) {
+    const json = compile(REAL_INK);
+    const id = `prefix_${knot}`;
+    const engine = new InkEngine(id);
+    await engine.loadStory(json);
+    const story = engine.story;
+    forgetShownText(id);
+    story.ChoosePathString(knot);
+    let r;
+    do { r = engine.continue(); if (r.text && r.text.trim()) rememberShownText(id, r.text, r.tags); } while (!r.choices.length && r.canContinue);
+    const savedJson = story.state.ToJson();
+    const refresh = refreshReopenedChoices({ npcId: id, story, engine, savedJson, isGlobal: () => false });
+    assert.ok(refresh.result && refresh.result.displayOnly === true, `${knot}: reopen gives a display-only result (${refresh.mode})`);
+    forgetNpcLine();
+    const { mg, shown } = chat();
+    mg._reopenResult = refresh.result;
+    mg._reopenRefreshed = true;
+    mg.showCurrentDialogue();
+    return shown;
+}
+
+test('real reload route: one-line knot prints "Victoria Sterling: Well?" once, label not in the text', async () => {
+    const shown = await reloadRoute('hub');
+    assert.deepEqual(shown.map(s => [s.speaker, s.text]), [[ID, 'Well?']]);
+});
+
+test('real reload route: Narrator line first, then Victoria: shows Victoria once as "Well?"', async () => {
+    const shown = await reloadRoute('hub2');
+    assert.deepEqual(shown.map(s => [s.speaker, s.text, s.isNarrator]), [[ID, 'Well?', false]]);
 });
