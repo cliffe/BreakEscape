@@ -418,3 +418,76 @@ test('the "unlocked" callers: a cancel is silent, any other refusal still shows 
     assert.equal(errorAlerts().length, 1);
     assert.equal(errorAlerts()[0][0], 'Access denied');
 });
+
+// ---- R1 minors: refusal wording by reason, 5xx, disabled locks, no game id --------------
+const refusal403 = (reason) => Object.assign(new Error('API Error: 403'), { status: 403, body: { success: false, reason } });
+
+test('key refused: a 403 scope reason (PC off) says so, never "That key doesn\'t fit."', async () => {
+    reset({ answer: refusal403('off'), items: [key] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    assert.equal(alerts.filter(a => /fit/.test(a[0])).length, 0);
+    assert.equal(alerts.filter(a => a[0] === 'This PC is off.').length, 1);
+    assert.equal(o.scenarioData.locked, true);
+});
+
+test('key refused: room_not_reachable gets the neutral line, not "doesn\'t fit"', async () => {
+    reset({ answer: Object.assign(new Error('API Error: 403'), { status: 403, body: { success: false, reason: 'room_not_reachable', retryable: false } }), items: [key] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    assert.equal(alerts.filter(a => /fit/.test(a[0])).length, 0);
+    assert.equal(alerts.filter(a => a[0] === 'Nothing happens. Try again.').length, 1);
+});
+
+test('key refused at a door: door_unlock_failed (wrong_key) fires and the lockedHint is appended', async () => {
+    reset({ answer: refusal422(), items: [key] });
+    const d = { layer: 'L', doorProperties: { roomId: 'a', connectedRoom: 'b', direction: 'north', locked: true, lockType: 'key', requires: 'k1', lockedHint: 'Ask Ruth.' } };
+    handleUnlock(d, 'door');
+    globalThis.__cb.key(d, 'door', 'L', 'key');
+    await settle();
+    const failed = events.filter(e => e[0] === 'door_unlock_failed');
+    assert.equal(failed.length, 1);
+    assert.equal(failed[0][1].reason, 'wrong_key');
+    assert.equal(refusalTexts()[0][0], "That key doesn't fit. Ask Ruth.");
+});
+
+test('a 5xx gives "Failed to verify access" once and stays locked', async () => {
+    reset({ answer: Object.assign(new Error('API Error: 500'), { status: 500, body: {} }), items: [key] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    assert.equal(o.scenarioData.locked, true);
+    assert.deepEqual(successTexts(), []);
+    assert.equal(alerts.filter(a => a[0] === 'Failed to verify access').length, 1);
+    assert.equal(alerts.filter(a => /fit/.test(a[0])).length, 0);
+});
+
+test('DISABLE_LOCKS with a game id: opens through handleUnlock, no server call, no extra toast', async () => {
+    reset({ answer: refusal422(), items: [key] });
+    window.DISABLE_LOCKS = true;
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    await settle();
+    assert.ok(opened(o));
+    assert.equal(unlockCalls.length, 0);
+    assert.deepEqual(refusalTexts(), []);
+    assert.deepEqual(errorAlerts(), []);
+});
+
+test('no game id: a key success through handleUnlock raises exactly one success toast path (none from the callback)', async () => {
+    reset({ items: [key] });
+    delete window.breakEscapeConfig;
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    // the starter (stubbed here) owns the offline toast; the callback adds none
+    assert.deepEqual(successTexts(), []);
+    assert.equal(unlockCalls.length, 0);
+    assert.ok(opened(o));
+});

@@ -129,7 +129,8 @@ test('key -> pick -> key -> pick: panel and mode rows return every time, caption
 // ── what the key-first starter hands the minigame ────────────────────────────
 const src = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
 const from = src.indexOf('export function startKeySelectionMinigame');
-const fnSrc = src.slice(from, src.indexOf('export function startPinMinigame')).replace('export function', 'function');
+const cutsHelperSrc = src.slice(src.indexOf('function keyCutsForMinigame'), src.indexOf('export {', src.indexOf('function keyCutsForMinigame')));
+const fnSrc = cutsHelperSrc + src.slice(from, src.indexOf('export function startPinMinigame')).replace('export function', 'function');
 
 function runStarter(items, { keyMode } = {}) {
     const posted = [];
@@ -445,7 +446,7 @@ function deferredBlock() {
 const LOCK = { id: 'derek_door' };
 function runDeferred(mg, lockable = LOCK) {
     const fn = new Function('window', 'playerKeys', 'lockable', 'requiredKeyId', 'KeyCutCalculator', 'generateKeyCutsForLock',
-        `return (${deferredBlock()});`);
+        `${cutsHelperSrc}\nreturn (${deferredBlock()});`);
     const w = { MinigameFramework: { currentMinigame: mg }, lockRef: (d) => d.name };
     const keys = [{ scenarioData: { name: 'Derek', keyPins: [35, 55, 45, 25] } }];
     fn(w, keys, lockable, 'derek_key', KeyCutCalculator, () => [1, 1, 1, 1])();

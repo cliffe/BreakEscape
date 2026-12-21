@@ -146,17 +146,23 @@ test('onComplete: no success toast while the server is asked; the callback toast
     assert.deepEqual(c.toasts.map(t => t.kind), ['success']);
 });
 
-test('pick callback: the success toast shows after the server says yes, never on a refusal', async () => {
+test('pick callback: the success toast shows after the server says yes, never on a refusal (real refusedAttemptAlert)', async () => {
     const quiet = { log() {}, warn() {}, error() {} };
-    const run = async (answer, refused) => {
+    const alertFrom = unlock.indexOf('function refusedAttemptAlert(');
+    const alertSrc = unlock.slice(alertFrom, unlock.indexOf('\n// S8c: the error a cancelled second step', alertFrom));
+    assert.ok(alertFrom > 0 && alertSrc.length > 50, 'refusedAttemptAlert found');
+    const run = async (answer) => {
         const toasts = [];
         const window = { gameAlert: (msg, kind) => toasts.push({ msg, kind }), expectContainerAfterUnlock() {}, minigameClosedByDamage: () => false };
-        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId', 'serverRefusedUnlock', 'refusedAttemptAlert',
+        const refusedAttemptAlert = new Function('window', 'appendLockedHint', 'lockedHintDuration', 'lockScopeRefusalLine',
+            `${alertSrc}\nreturn refusedAttemptAlert;`)(window, (m) => m, () => 3000, () => null);
+        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId', 'serverRefusedUnlock', 'refusedAttemptAlert', 'emitDoorUnlockFailed',
             `return (${unlockCbSrc});`)(window, quiet, async () => answer, () => {}, {}, 'object', (f) => f(), () => null,
-            () => refused, () => toasts.push({ msg: "The lock won't give.", kind: 'warning' }));
+            (r) => !r || r.success === false, refusedAttemptAlert, () => {});
         await cb(true, { method: 'lockpick' });
         return toasts;
     };
-    assert.deepEqual((await run({ success: true }, false)).map(t => t.msg), ['Successfully picked the lock!']);
-    assert.deepEqual((await run({ success: false, refused: true }, true)).map(t => t.msg), ["The lock won't give."]);
+    assert.deepEqual((await run({ success: true })).map(t => t.msg), ['Successfully picked the lock!']);
+    // the real refusal text (a server 422 shape), not a stub's
+    assert.deepEqual((await run({ success: false, refused: true })).map(t => t.msg), ["The lock won't give."]);
 });

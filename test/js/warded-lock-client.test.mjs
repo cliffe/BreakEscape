@@ -36,7 +36,7 @@ const unlockSrc = stubAll(read('systems/unlock-system.js'), {
     '../utils/remote-host-text.js': dataUrl(read('utils/remote-host-text.js')),
     '../minigames/biometrics/fingerprint-reader-minigame.js': dataUrl('export function startFingerprintReader() {}'),
     '../minigames/ble-scanner/ble-scanner-minigame.js': dataUrl('export function applyBlePairEffects() {}'),
-    '../utils/lock-scope-refusal.js': dataUrl('export async function unlockWithRouteRoomRetry() { if (globalThis.__throw) throw globalThis.__throw; return { ok: true }; }'),
+    '../utils/lock-scope-refusal.js': dataUrl('export async function unlockWithRouteRoomRetry() { if (globalThis.__throw) throw globalThis.__throw; return { ok: true }; } export function lockScopeRefusalLine() { return null; }'),
     '../utils/dispense-on-unlock.js': dataUrl('export const wantsDispense = () => false; export const dispenseContents = async () => ({ ok: false }); export const afterContainerUnlock = async () => {};'),
     './lockpick-catch.js': dataUrl('export function catchLockpickInView() { return false; } export function anyKeyMightFitLock() { return true; } export function lockKeyPinsOf() { return undefined; }')
 });

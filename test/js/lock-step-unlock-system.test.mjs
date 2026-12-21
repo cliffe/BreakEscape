@@ -84,7 +84,10 @@ test('notifyServerUnlock: a cancelled second step answers secondStepCancelled; o
     assert.deepEqual(r, { success: false, secondStepCancelled: true });
     const refused = Object.assign(new Error('x'), { status: 422, body: loadAnswer('first_factor_wrong').body });
     reset({ answer: refused });
-    assert.deepEqual(await notifyServerUnlock(object({}), 'object', 'key'), { success: false, refused: true });
+    const refusedAnswer = await notifyServerUnlock(object({}), 'object', 'key');
+    assert.equal(refusedAnswer.success, false);
+    assert.equal(refusedAnswer.refused, true);
+    assert.equal(refusedAnswer.error, refused, 'the refusal carries the error, so callers can word it by reason');
     reset({ answer: Object.assign(new Error('net'), { status: undefined }) });
     assert.deepEqual(await notifyServerUnlock(object({}), 'object', 'key'), { success: false, networkError: true });
     const open = loadAnswer('open_object').body;

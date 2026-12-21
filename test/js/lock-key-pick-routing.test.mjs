@@ -46,7 +46,7 @@ const unlockSrc = stubAll(read('systems/unlock-system.js'), {
     '../utils/remote-host-text.js': dataUrl(read('utils/remote-host-text.js')),
     '../minigames/biometrics/fingerprint-reader-minigame.js': dataUrl('export function startFingerprintReader() {}'),
     '../minigames/ble-scanner/ble-scanner-minigame.js': dataUrl('export function applyBlePairEffects() {}'),
-    '../utils/lock-scope-refusal.js': dataUrl(`export async function unlockWithRouteRoomRetry(...a) { globalThis.__unlocks.push(a); return { ok: true }; }`),
+    '../utils/lock-scope-refusal.js': dataUrl(`export async function unlockWithRouteRoomRetry(...a) { globalThis.__unlocks.push(a); return { ok: true }; } export function lockScopeRefusalLine() { return null; }`),
     '../utils/dispense-on-unlock.js': dataUrl('export const wantsDispense = () => false; export const dispenseContents = async () => ({ ok: false }); export const afterContainerUnlock = async (d, o = {}) => { if (o.autoOpen !== false && o.openScreen) o.openScreen(); };'),
     './lockpick-catch.js': catchUrl
 });
@@ -80,6 +80,18 @@ test('a fitting key + lockpick: key selection opens', () => {
 test('a key ring holding the fitting key counts too', () => {
     const ring = { scenarioData: { type: 'key_ring', allKeys: [{ name: 'r', keyPins: lock }] } };
     assert.deepEqual(run([keyItem([45, 25, 55, 35]), ring, pickItem]).calls, ['keys']);
+});
+test('a noFit key + lockpick: the pick minigame opens (the key opens nothing)', () => {
+    assert.deepEqual(run([{ scenarioData: { type: 'key', name: 'k', noFit: true } }, pickItem]).calls, ['pick']);
+});
+test('a noFit key beside a key with the right pins + lockpick: key selection opens', () => {
+    assert.deepEqual(run([{ scenarioData: { type: 'key', name: 'n', noFit: true } }, keyItem(lock), pickItem]).calls, ['keys']);
+});
+test('a cutless key carrying another lock\'s server pins + lockpick: the pick minigame opens', () => {
+    assert.deepEqual(run([keyItem([60, 20, 50, 30], { id: 'locker_key' }), pickItem]).calls, ['pick']);
+});
+test('a noFit key, no lockpick: key selection, as before (nothing else to offer)', () => {
+    assert.deepEqual(run([{ scenarioData: { type: 'key', name: 'k', noFit: true } }]).calls, ['keys']);
 });
 test('wrong keys, no lockpick: key selection, as before', () => {
     assert.deepEqual(run([keyItem([45, 25, 55, 35])]).calls, ['keys']);
@@ -263,4 +275,16 @@ test('mode rows round trip pick -> key -> pick -> key without losing a way back'
     } finally {
         delete globalThis.document;
     }
+});
+
+test('anyKeyMightFitLock: noFit never fits; a key with no data fits offline only', async () => {
+    assert.equal(anyKeyMightFitLock([{ scenarioData: { noFit: true } }], lock), false);
+    assert.equal(anyKeyMightFitLock([{ scenarioData: { noFit: true, keyPins: lock } }], lock), false);
+    const saved = window.breakEscapeConfig;
+    delete window.breakEscapeConfig;
+    assert.equal(anyKeyMightFitLock([{ scenarioData: {} }], lock), true, 'offline: cannot tell');
+    window.breakEscapeConfig = { gameId: 3 };
+    try {
+        assert.equal(anyKeyMightFitLock([{ scenarioData: {} }], lock), false, 'online: the server resolves every key');
+    } finally { delete window.breakEscapeConfig; }
 });
