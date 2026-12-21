@@ -259,7 +259,8 @@ export function refreshHostileStats() {
 /**
  * The player chose Restart after a knockout (7.1d; m05 D5, m07 U11): every
  * hostile NPC that isn't knocked out goes back to its start state, calm (or
- * hostile again if the scenario starts it hostile) and at full health. The
+ * hostile again if the scenario starts it hostile). It keeps the HP it has (the first
+ * loss is a real stake) unless it sets keepDamageOnRespawn: false. The
  * reload that follows puts it back at its post. A KO'd NPC stays down, so
  * what it dropped stays dropped; nothing here touches an NPC's itemsHeld, so
  * one that wasn't KO'd still holds its items. An NPC that goes hostile -> calm
@@ -285,8 +286,8 @@ export function resetHostilesForRespawn() {
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.resetGlancing?.(npcId);
     window.npcCombat?.clearBeat?.(npcId);
-    // keepDamageOnRespawn: the hurt boss stays hurt (and in its phase); the reload that follows restores its HP
-    if (behavior?.config?.hostileBase?.keepDamageOnRespawn !== true) {
+    // A hurt NPC stays hurt (and in its phase) unless it authors keepDamageOnRespawn: false; the reload that follows restores its HP
+    if (behavior?.config?.hostileBase?.keepDamageOnRespawn === false) {
       state.currentHP = startingHP(state.maxHP, state.startHP);
       // refreshHostileStats ran before this reset, so the numbers are still the old phase's: install again at the new HP
       installWorkingHostile(npcId, { behavior });

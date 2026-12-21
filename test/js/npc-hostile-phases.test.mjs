@@ -560,8 +560,8 @@ test('a punch 1200 ms into a phase-3 recovery is open (the widened punish window
   assert.equal(combat.isInPunishWindow(id1), false, 'phase 1 (guarded recovery 1000) is closed by then');
 });
 
-test('respawn order: a non-kept boss in phase 3 is back in phase 1 at full HP in process, with no reload', () => {
-  const { id, st, beh } = setup();
+test('respawn order: a boss that opts out (keepDamageOnRespawn: false) in phase 3 is back in phase 1 at full HP in process, with no reload', () => {
+  const { id, st, beh } = setup({ base: { ...bossBase(), keepDamageOnRespawn: false } });
   sys.damageNPC(id, 70);
   assert.equal(st.phase, 3);
   sys.resetHostilesForRespawn();
