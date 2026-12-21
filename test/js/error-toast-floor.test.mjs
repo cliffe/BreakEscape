@@ -106,7 +106,7 @@ test('doorRefusalTitle: the sign of a door, else the fallback', () => {
 test('the door sign titles RFID and gate refusals only (review R2 n8)', () => {
     const u = read('systems/unlock-system.js');
     const titled = u.split('\n').filter(l => l.includes('doorRefusalTitle(lockable'));
-    assert.equal(titled.length, 5, 'four RFID refusals and the RFID keycard server refusal');
+    assert.equal(titled.length, 6, 'four RFID refusals, the RFID keycard server refusal and the card or copy the server refused (rfidRefused)');
     const start = u.indexOf("case 'rfid':");
     const end = u.indexOf('default:', start);
     for (const l of titled) {

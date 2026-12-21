@@ -1,0 +1,38 @@
+require 'test_helper'
+require_relative '../../scripts/validate_scenario'
+
+# spentBark is the line a spent one-shot NPC (restartOnRetalk: false) says when re-talked to.
+# The client ignores it on any other NPC, and voiced lines print no variables.
+class ValidateSpentBarkTest < ActiveSupport::TestCase
+  def scenario(extra)
+    npc = { 'id' => 'n1', 'npcType' => 'person' }.merge(extra)
+    { 'startRoom' => 'r', 'rooms' => { 'r' => { 'objects' => [], 'npcs' => [npc] } } }
+  end
+
+  def found(extra)
+    check_spent_bark(scenario(extra))
+  end
+
+  test 'a spentBark on a one-shot NPC is accepted' do
+    assert_empty found('restartOnRetalk' => false, 'spentBark' => 'Not now.')
+  end
+
+  test 'an NPC with no spentBark is not mentioned' do
+    assert_empty found({})
+    assert_empty found('restartOnRetalk' => false)
+  end
+
+  test 'spentBark without restartOnRetalk false is a warning' do
+    [{}, { 'restartOnRetalk' => true }].each do |opts|
+      out = found(opts.merge('spentBark' => 'Not now.'))
+      assert_equal 1, out.size
+      assert_match(/WARNING.*n1.*spentBark is ignored unless restartOnRetalk is false/, out.first)
+    end
+  end
+
+  test 'spentBark containing a variable brace is a warning' do
+    out = found('restartOnRetalk' => false, 'spentBark' => 'Not now, {player_name}.')
+    assert_equal 1, out.size
+    assert_match(/WARNING.*n1.*spentBark.*\{/, out.first)
+  end
+end
