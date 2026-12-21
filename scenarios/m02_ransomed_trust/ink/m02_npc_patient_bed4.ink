@@ -215,3 +215,9 @@ Narrator: The bed is still. The ventilator cycles on, breathing for a man who ha
 Narrator: There's nothing to say to him now.
 #exit_conversation
 -> DONE
+
+// R4 m5: opened by a room_entered:hospital_ward mapping on the player's next ward visit after he dies.
+=== curtain_drawn ===
+Narrator: The curtains are drawn round Mr Pryce's bed.
+#exit_conversation
+-> DONE

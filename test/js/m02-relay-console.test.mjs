@@ -137,7 +137,7 @@ test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran 
 test('5b. each confirm prints its full warning once; a re-run on the same confirm shows only the header', () => {
     for (const [choice, head, body] of [
         ['Send nothing. It stays inside the hospital.', 'CONFIRM: SEND NOTHING?', /stay inside the hospital/],
-        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /43 other trusts/],
+        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /Gary Whitlock's warnings become public/], // R4 m9: the confirm is two lines; the send warning is printed by the menu
     ]) {
         const p = relay(ROUTE.combined, 'decision_menu');
         p.s.ChooseChoiceIndex(p.choices.indexOf(choice));

@@ -23,7 +23,7 @@ const holds = (c, value, G) => new Function('value', 'globalVars', 'data', `retu
 test('M1: the badge text for a strike route waits for the pump reset and follows the console pointer', () => {
     const m = HAX.find(x => x.eventPattern === 'global_variable_changed:bed2_pump_reset');
     assert.ok(m);
-    assert.equal(HAX.indexOf(m), HAX.length - 4, 'appended last: then the two nurse/patient no-strike badge texts and the M3 mapping');
+    assert.equal(HAX.indexOf(m), HAX.length - 8, 'appended last: then the two nurse/patient no-strike badge texts, the M3 mapping, the R4 m2 cabinet mapping and the three R4 m7 left_lobby setters');
     assert.ok(holds(m.condition, true, { flag_ghost_log_submitted: true }));
     assert.ok(!holds(m.condition, true, {}), 'not before flag 4');
     assert.ok(m.sendTimedMessage.delay > 4000, 'after the outcome (2 s) and the console pointer (4 s)');
@@ -70,7 +70,7 @@ test('t2: the conditional key-drive text stays and is gated off once the route i
 test('M3: the SSH foothold flag closes both HUD tasks, once, appended last', () => {
     const m = HAX.find(x => x.eventPattern === 'global_variable_changed:flag_ssh_submitted');
     assert.ok(m);
-    assert.equal(HAX.indexOf(m), HAX.length - 1);
+    assert.equal(HAX.indexOf(m), HAX.length - 5); // then the R4 m2 cabinet mapping and the three R4 m7 left_lobby setters
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.completeTask, ['obtain_password_hints', 'decode_ransomware_note']);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));

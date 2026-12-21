@@ -372,6 +372,9 @@ Graham Reeves: I'm the man who made sure it ran on schedule. Badge SC-4471. A fi
 
 Graham Reeves: And the telephone call, which I imagine cost you a good deal of your night.
 
+// R4 m3: the reason he gives himself up. Tenure per STORY_FACTS (on nights since July), not "years".
+Graham Reeves: Since July on nights. Overtime nobody paid, on a post the rota doesn't even give a name.
+
 // Round 2: one reply for the player before he goes. Every answer ends the same way. R3 n3 cut the "You won't get far." reply choice.
 * [Go for the door.]
     Narrator: He's closer to it than you are. He planned it that way.

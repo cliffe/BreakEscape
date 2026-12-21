@@ -150,6 +150,9 @@ Sister Doyle: Bed five's Ms Chen. Seventy-one, post-op, and she's been doing my 
 
 Sister Doyle: Six beds in this bay. Two more bays down the corridor.
 
+// R4 m5: names Bay B on the first ward visit so the later Bay B death is not news from nowhere. No pointer.
+Sister Doyle: Two in Bay B were critical before any of this.
+
 * [Four minutes. And no alarm.]
     ~ showed_empathy = true
     ~ influence += 2

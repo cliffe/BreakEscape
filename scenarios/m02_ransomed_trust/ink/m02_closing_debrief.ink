@@ -681,7 +681,11 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
 {ghost_deal_accepted and paid_ransom:
     Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money and the example.
 }
-{ghost_deal_refused:
+{ghost_deal_refused and paid_ransom:
+    // R4 m4: owns the cost on the paid route (Ghost was paid and the board papers still went out).
+    Agent HaX: Ghost offered you the keys to publish this. You refused, then paid and published it anyway. Ghost got both. The trusts got the warning. That was worth more.
+}
+{ghost_deal_refused and not paid_ransom:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
 }
 

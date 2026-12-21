@@ -121,7 +121,9 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
     for (const t of ['cut before he used it', "pump he's on", 'which pump he changed', 'He keeps a way in']) assert.ok(!texts.includes(t), t);
     const line320 = inkSrc('m02_phone_agent0x99.ink');
     assert.ok(!/friendly face/.test(line320));
-    assert.match(line320, /Which means somebody on the staff is helping them\. Don't rule anyone out because they've been helpful\./);
+    // R4 m8: the "somebody on the staff is helping them" recap is cut (told at the booking warning).
+    assert.ok(!/somebody on the staff is helping them/.test(line320));
+    assert.match(line320, /That call needed someone who knew you existed and that your booking was informal\./);
 });
 
 // ---- 5: Bernie knock-out, last on HaX's list

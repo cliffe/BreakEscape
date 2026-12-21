@@ -16,6 +16,7 @@ VAR hint_vm_given = false
 VAR hint_encoding_given = false
 VAR hint_pin_given = false
 VAR pin_hint_narrowed = false
+VAR pin_hint_plaque_given = false // R4 m8: the whole PIN-safe ladder has been given, so the hub choice goes
 VAR keypad_hint_pointed = false
 VAR keypad_nudge_sent = false // Synced scenario global: set by the S7 Boardroom keypad text (hint layer 1)
 VAR hint_ransom_given = false
@@ -184,7 +185,7 @@ Front desk first. Then Gary in IT.
 + {flag_ghost_log_submitted and not ideology_discussed} [What do we do about ENTROPY's cells?]
     -> discuss_ideology
 
-+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]
++ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made and not pin_hint_plaque_given} [I need the offline backup keys]
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_pin_safe
 
@@ -333,16 +334,9 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-That call needed someone who knew you existed, that your booking was informal, and that nobody could check it.
-
-If Ghost wanted you stopped, Ghost had cleaner ways.
-This is somebody standing in the building with a telephone and a working knowledge of the procedures.
-
-{insider_evidence_partial:
-    And you've already found that an ENTROPY affiliate is embedded in that staff. Stop treating those as two problems. They're one.
-- else:
-    Which means somebody on the staff is helping them. Don't rule anyone out because they've been helpful.
-}
+// R4 m8: the "someone inside made that call" recap lines are cut (told at the booking warning already); this answers the question once with the new fact.
+That call needed someone who knew you existed and that your booking was informal.
+Someone who knew nobody could check it, and knew the procedures.
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
@@ -775,7 +769,8 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 === hint_pin_safe ===
 #speaker:agent_0x99
 {hint_pin_given:
-    The PIN safe in the emergency store, far end of Ward 3. Four digits.
+    // R4 m8: a repeat is one line and a pointer to the same clue; the ladder below still holds the steps not yet asked for.
+    Same as before: the emergency store safe, four digits, and a number that means something to the hospital.
     -> hint_pin_safe_choices
 }
 ~ hint_pin_given = true
@@ -802,6 +797,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     Probably a year. Look at what the hospital puts up on its walls.
     -> ladder
 + {pin_hint_narrowed} [Just tell me where.]
+    ~ pin_hint_plaque_given = true
     The founding plaque by the main doors in reception. Try the year on it.
     -> ladder
 + [I've already found a clue]

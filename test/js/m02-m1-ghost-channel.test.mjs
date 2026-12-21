@@ -119,7 +119,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     const group = GHOST.filter(g => g.eventPattern === 'objective_task_completed:make_ransom_decision' && g.sendTimedMessage?.targetKnot === 'post_decision_contact');
     assert.equal(group.length, 4);
     const m = group[0];
-    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 6, 'appended before the ghost_deal_broken text, the two S2-10 texts, the deal-then-paid text and the S11 deal-accepted strike text');
+    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 7, 'appended before the ghost_deal_broken text, the two S2-10 texts, the deal-then-paid text, the S11 deal-accepted strike text and the R4 m4 paid-route text');
     for (const g of group) {
         assert.equal(g.onceOnly, true);
         assert.equal(holds(g, undefined, { paid_ransom: true }), false, 'paid already has its text');

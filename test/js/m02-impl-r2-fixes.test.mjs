@@ -64,7 +64,9 @@ test('Mrs Hargreaves in the arrest names the crash team, not the nurses', () => 
 test('HaX does not predict what Ghost will say', () => {
     const src = readFileSync(join(DIR, 'ink/m02_phone_agent0x99.ink'), 'utf8');
     assert.ok(!/when Ghost tells you|had help inside/.test(src));
-    assert.match(src, /Which means somebody on the staff is helping them\./);
+    // R4 m8: the recap line is cut; the answer is one line about someone who knew the procedures.
+    assert.ok(!/somebody on the staff is helping them/.test(src));
+    assert.match(src, /Someone who knew nobody could check it, and knew the procedures\./);
 });
 
 // ---- finding 3, 6: HaX's texts

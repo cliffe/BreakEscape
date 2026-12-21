@@ -370,11 +370,10 @@ This screen does not refresh while it is open. Step away from the relay, wait a 
 
 CONFIRM SEND?
 
-One send. The 43 other trusts and the 14 press contacts all get the whole bundle, tonight.
+// R4 m9: the send warning is already on screen from decision_menu; this confirm does not print it again.
+Gary Whitlock's warnings become public.
 
-A send cannot be recalled. Gary Whitlock's warnings become public.
-
-Sent in your name, as the incident's security consultant.
+Sent in your name.
 ->->
 
 === do_upload ===

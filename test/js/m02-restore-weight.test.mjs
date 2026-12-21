@@ -250,7 +250,7 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
         ransom_payment: "Ransom's paid. Wards back by seven. Bay B's monitors come back last, and one of the two might not hold on till then.",
         offline_keys_only: "Offline keys are running. Eight more hours on paper.",
         combined_recovery: "Both key sets are in. Four more hours on paper. Bay B's still the worry.",
-        ghost_keys: "Ghost's keys are in. Ward monitoring comes back first, by half seven."
+        ghost_keys: "Ghost's keys are in. Ward monitoring back by half seven, and whatever they decrypt, Ghost can reach again."
     };
     for (const [id, msg] of Object.entries(want)) {
         const m = hax.filter(x => x.eventPattern === 'global_variable_changed:backup_recovery_source' && x.condition === `value === '${id}'`);
