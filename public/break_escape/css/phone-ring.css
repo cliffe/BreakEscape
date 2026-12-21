@@ -1,5 +1,6 @@
 /* Incoming call layer (phone calls plan 2.4). Above minigames (1500), workstation popups, the
-   HUD and toasts (2000); below the pause menu (2500) and confirm dialogs (3000). Top centre keeps
+   HUD and toasts (2000); below the pause menu (2500) and confirm dialogs (3000). A held pill (.ring-held,
+   a ringing call under a full-screen overlay) is lifted above them all, see the end of this file. Top centre keeps
    it clear of the notification column (top right) and the bark column (bottom left). It is never
    inside #npc-bark-container, so body.minigame-holds-barks does not move it. */
 #phone-ring-layer {
@@ -232,3 +233,33 @@ body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-ov
 
 /* Where the banner sits over the popup is placed by hud-lanes.js (placeRingLayer: measureMinigame lists
    the popup's title and X, ringLayerSpot moves the banner clear of them, at any size or --hud-zoom). */
+
+/* A held call-waiting pill (a call rings under the preferences modal, the pause menu, a lock pane, the KO
+   screen or the ending question): the layer rises above those overlays so the player sees a call is waiting.
+   10100 is above the lock-step pane (10050) and the ending question (10001), below the credits (99999) and the
+   session-resume overlay (20000). The 3100 display-popup rule above has a body:has() prefix, so the held rule
+   repeats it to win on specificity, with no !important. */
+#phone-ring-layer.ring-held {
+  z-index: 10100;
+}
+
+body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-overlay:not(.game-display-overlay))) #phone-ring-layer.ring-held {
+  z-index: 10100;
+}
+
+/* .incoming-call-held is the ring layer's held pill, not the older .phone-incoming-call-held (the in-phone panel).
+   The held pill has no buttons and takes no clicks meant for the overlay under it. The id beats
+   "#phone-ring-layer .incoming-call" (pointer-events: auto). */
+#phone-ring-layer .incoming-call.incoming-call-held {
+  pointer-events: none;
+}
+
+#phone-ring-layer .incoming-call-held .incoming-call-status {
+  color: #9fb4c0;
+}
+
+/* The call can never ring over the success screen, the scenario end screen or the credits: no pill there.
+   The KO screen and the ending question keep it (the call rings once they close). */
+body:has(#scenario-success-screen, #scenario-end-screen, #bv-credits-overlay.bv-cr-active) #phone-ring-layer.ring-held {
+  display: none;
+}

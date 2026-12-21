@@ -1,0 +1,13 @@
+{
+ "steps": [
+  { "note": "MI2: the arrival chat's 'Go to his terminal' reply says where the core host terminal is, and the flag-4 reminder repeats it." },
+  { "set": { "outer_lock_open": true, "casualty_sheet_read": true, "whodunit_live": false } },
+  { "talk": "tesseract", "picks": ["Go to his terminal"] },
+  { "said": ["The core host terminal. The desk nearest the door you came in by. I'll be here."] },
+  { "set": { "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true } },
+  { "talk": "tesseract", "picks": [] },
+  { "said": ["Finish on the core host terminal first. The desk nearest the door. Seattle's count hasn't started."], "notSaid": ["isn't done. Go back to it."] },
+  { "expect": { "flag4_heard": false, "release_armed": true } },
+  { "maxRun": 9 }
+ ]
+}
