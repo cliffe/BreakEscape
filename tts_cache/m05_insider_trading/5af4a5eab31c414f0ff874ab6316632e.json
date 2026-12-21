@@ -1,7 +1,7 @@
 {
-  "key": "833043b9d7ed26e0284c27f619e2b64f",
+  "key": "5af4a5eab31c414f0ff874ab6316632e",
   "npc": "recruiter",
-  "text": "David's stopped answering, I hear. A waste.",
+  "text": "David's gone quiet. A waste.",
   "voice": "Gacrux",
   "style": "ENTROPY's recruiter, a former intelligence-agency talent spotter in her fifties, calling from somewhere comfortable. Speak with a consistent educated American (Washington DC, Mid-Atlantic) accent throughout — do not shift to any other accent. Low, warm pitch; slow, patient pace, never raised. Charming and empathetic on the surface, utterly ruthless underneath; talks about people as placements.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m05_insider_trading",
   "source": "generate",
   "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T12:13:45Z"
+  "recorded_at": "2026-12-21T13:07:37Z"
 }
