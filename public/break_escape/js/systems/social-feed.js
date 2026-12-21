@@ -290,7 +290,7 @@ export class SocialFeed {
             }
             this.deps.emit?.(`npc_posted:${npcId}`, data);
             const shown = this.deps.profileShown;
-            const needsNamed = isStr(post.replyTo) && isStr(entry.namedPerson);
+            const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
             if (this.deps.toastsOn?.() !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
                 const who = this._name(npcId, item.site, item.person);
