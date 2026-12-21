@@ -26,6 +26,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const T = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const settle = () => wait(T.RECENT_TOAST_MS + 30);
 const container = () => document.getElementById('notification-container');
 const els = () => [...container().querySelectorAll('.notification')];
 const messages = () => els().map((e) => e._toast.message);
@@ -34,18 +35,20 @@ const reset = () => {
     window.MinigameFramework = undefined; window.pendingConversationReturn = undefined;
 };
 
-test('an immediate pickup toast is not queued behind a full stack and a backlog', () => {
+test('an immediate pickup toast is not queued behind a full stack and a backlog', async () => {
     reset();
     T.showNotification('Aim: get in', 'info', 'New Objective', 60000);
     T.showNotification('Task done', 'success', 'Task Complete', 60000);
     T.showNotification('Mission Updated', 'info', '', 60000);   // waits
     T.showNotification('Objective done', 'success', 'Objective Complete', 60000);   // waits
+    await settle();
     assert.equal(T.waitingToastCount(), 2);
-    const queued = T.showNotification('Picked up late', 'info', '', 2500);
-    assert.equal(queued, null, 'a plain pickup would join the line');
+    T.showNotification('Picked up late', 'info', '', 2500);   // returns a deferral handle, not an element
+    await settle();
+    assert.ok(!messages().includes('Picked up late'), 'a plain pickup would join the line, not be drawn');
     assert.equal(T.waitingToastCount(), 3);
-    const shown = T.showNotification('Picked up QR card', 'info', '', 2500, { immediate: true });
-    assert.ok(shown, 'rendered now');
+    T.showNotification('Picked up QR card', 'info', '', 2500, { immediate: true });
+    await settle();
     assert.ok(messages().includes('Picked up QR card'));
     assert.equal(T.waitingToastCount(), 3, 'nothing added to the line');
     reset();
@@ -65,6 +68,7 @@ test('the stack stays capped: immediate toasts push the oldest closable one out'
         T.showNotification(`pickup ${i}`, 'info', '', 60000, { immediate: true });
         assert.ok(T.shownToasts(container()).length <= T.IMMEDIATE_STACK_CAP, `at most ${T.IMMEDIATE_STACK_CAP} shown after ${i}`);
     }
+    await settle();
     await wait(400);
     assert.deepEqual(messages().slice(-1), ['pickup 8'], 'the newest is on screen');
     assert.ok(!messages().includes('pickup 1'), 'the oldest went');

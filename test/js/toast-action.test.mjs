@@ -30,15 +30,22 @@ function page({ panel = false } = {}) {
 const tick = (ms) => mock.timers.tick(ms);
 const done = (win) => { mock.timers.reset(); globalThis.__panelOpen = false; win.close(); };
 const toasts = () => [...document.querySelectorAll('.notification')];
+// Info toasts paint RECENT_TOAST_MS after the call: raise one, tick exactly to the paint (so a
+// duration is measured from the paint), and return the element drawn for that message.
+const raise = (message, ...rest) => {
+  N.showNotification(message, ...rest);
+  tick(N.RECENT_TOAST_MS);
+  return toasts().find((t) => t.querySelector('.notification-message').textContent === message) ?? null;
+};
 
 test('no action: no button, markup as before', () => {
   const win = page();
-  const el = N.showNotification('Plain', 'info', '', 0);
+  const el = raise('Plain', 'info', '', 0);
   assert.equal(el.querySelector('.notification-action'), null);
   assert.deepEqual([...el.children].map((c) => c.className), ['notification-message', 'notification-close']);
   const bad = [{ label: '', onPress() {} }, { label: 'Go' }, { label: 5, onPress() {} }, { label: 'Go', onPress: 'x' }, null];
   for (const [i, action] of bad.entries()) {
-    const e = N.showNotification(`Bad ${i}`, 'info', '', 0, { action });
+    const e = raise(`Bad ${i}`, 'info', '', 0, { action });
     assert.equal(e.querySelector('.notification-action'), null, `invalid action ${i}`);
   }
   done(win);
@@ -46,7 +53,7 @@ test('no action: no button, markup as before', () => {
 
 test('the label is text, the button follows the message and sits outside it', () => {
   const win = page();
-  const el = N.showNotification('Hash collected', 'info', '', 0, { action: { label: '<b>Crack</b>', onPress() {} } });
+  const el = raise('Hash collected', 'info', '', 0, { action: { label: '<b>Crack</b>', onPress() {} } });
   const btn = el.querySelector('button.notification-action');
   assert.equal(btn.type, 'button');
   assert.equal(btn.textContent, '<b>Crack</b>');
@@ -61,7 +68,7 @@ test('the label is text, the button follows the message and sits outside it', ()
 test('a press calls onPress once and the toast goes; a throw is caught', () => {
   const win = page();
   let calls = 0;
-  const el = N.showNotification('Go?', 'info', '', 0, { action: { label: 'Go', onPress() { calls++; throw new Error('boom'); } } });
+  const el = raise('Go?', 'info', '', 0, { action: { label: 'Go', onPress() { calls++; throw new Error('boom'); } } });
   const err = mock.method(console, 'error', () => {});
   const btn = el.querySelector('.notification-action');
   btn.click();
@@ -75,7 +82,7 @@ test('a press calls onPress once and the toast goes; a throw is caught', () => {
 
 test('Enter and Space on the button do not bubble', () => {
   const win = page();
-  const el = N.showNotification('Keys', 'info', '', 0, { action: { label: 'Go', onPress() {} } });
+  const el = raise('Keys', 'info', '', 0, { action: { label: 'Go', onPress() {} } });
   const seen = [];
   document.addEventListener('keydown', (e) => seen.push(`d${e.key}`));
   document.addEventListener('keyup', (e) => seen.push(`u${e.key}`));
@@ -119,12 +126,12 @@ test('the stylesheet gives the button pointer events and a focus style', () => {
 test('follow-up A: an action toast stays at least 12 s; plain toasts keep their time', () => {
   const win = page();
   assert.equal(N.ACTION_TOAST_MIN_MS, 12000);
-  const el = N.showNotification('Hash collected', 'info', '', 5000, { action: { label: 'Crack', onPress() {} } });
+  const el = raise('Hash collected', 'info', '', 5000, { action: { label: 'Crack', onPress() {} } });
   tick(11_500);
   assert.ok(el.isConnected && !el._toast.closing, 'still up and pressable at 11.5 s');
   tick(1_500);
   assert.ok(!document.body.contains(el) || el._toast.closing, 'gone after the 12 s');
-  const plain = N.showNotification('Plain toast', 'info', '', 3000);
+  const plain = raise('Plain toast', 'info', '', 3000);
   tick(4_000);
   assert.ok(!document.body.contains(plain) || plain._toast.closing, 'a plain 3 s toast is not lengthened');
   assert.equal(N.actionToastDuration(0, { action: { label: 'Go', onPress() {} } }), 0, 'until closed is kept');
@@ -135,7 +142,7 @@ test('follow-up A: an action toast stays at least 12 s; plain toasts keep their 
 
 test('follow-up A: an action toast does not fade while its button has focus', () => {
   const win = page();
-  const el = N.showNotification('Hash collected', 'info', '', 5000, { action: { label: 'Crack', onPress() {} } });
+  const el = raise('Hash collected', 'info', '', 5000, { action: { label: 'Crack', onPress() {} } });
   tick(500);
   el.querySelector('.notification-action').dispatchEvent(new win.FocusEvent('focusin', { bubbles: true }));
   tick(60_000);

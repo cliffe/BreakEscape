@@ -22,7 +22,7 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl("export const displayDashes = (s) => String(s).split('--').join('[dash]');")}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, holdRecentNotifications } = await import(dataUrl(notifSrc));
+const { showNotification, holdRecentNotifications, removeNotification, RECENT_TOAST_MS } = await import(dataUrl(notifSrc));
 
 // Elements: children by selector, text nodes and <br>s appended in order
 function fakeEl(tag = 'div') {
@@ -46,6 +46,7 @@ globalThis.document = {
     createElement: (tag) => fakeEl(tag),
     createTextNode: (text) => ({ text })
 };
+const settle = () => new Promise((r) => setTimeout(r, RECENT_TOAST_MS + 30));   // info toasts paint after RECENT_TOAST_MS
 const shown = () => container.children.map(el => ({
     message: el.querySelector('.notification-message').text,
     whiteSpace: el.querySelector('.notification-message').style.whiteSpace,
@@ -55,8 +56,15 @@ const shown = () => container.children.map(el => ({
 test('a verbatim toast pulled back when a minigame opens is shown again verbatim when it closes', async () => {
     const pw = "It's sokafor. Password's  Spring--24 ";
     window.MinigameFramework = { currentMinigame: null };
+    // Both are painted from the waiting line (not from the first-paint deferral), so a panel opening
+    // soon after still pulls them back and they replay marked seen
+    showNotification('filler one', 'info', 'Filler', 60000);
+    showNotification('filler two', 'info', 'Filler', 60000);
     showNotification(pw, 'info', 'Overheard: Sam Okafor', 8000, { plainText: true, verbatim: true });
     showNotification('a plain -- toast', 'info', 'Other', 8000);
+    await settle();
+    container.children.slice().forEach((el) => removeNotification(el));
+    await new Promise((r) => setTimeout(r, 450));
     assert.deepEqual(shown().map(s => s.message), [pw, 'a plain [dash] toast'], 'first shown: only the plain one has the dash display');
 
     window.MinigameFramework.currentMinigame = {};   // a conversation opens at once

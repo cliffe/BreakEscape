@@ -48,6 +48,8 @@ function loadNotifications() {
 globalThis.window = {};
 const T = await loadNotifications();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// info/success toasts defer their first paint by RECENT_TOAST_MS
+const paint = () => wait(T.RECENT_TOAST_MS + 30);
 const titles = (appended) => appended.map((n) => n._toast?.title || n._toast?.message);
 
 function openChat(sceneType = 'person-chat', extra = {}) {
@@ -72,10 +74,12 @@ test.afterEach(async () => {
 const phoneList = () => ({ currentNPCId: null, ui: { getCurrentView: () => 'contact-list' } });
 const phoneThread = (id = 'handler') => ({ currentNPCId: id, ui: { getCurrentView: () => 'conversation' } });
 
-test('phone list: a toast raised while the phone shows its contact list shows at once', () => {
+// Since the first-paint deferral, "shows" means it paints after the usual 300 ms, not held for the phone
+test('phone list: a toast raised while the phone shows its contact list shows, not held', async () => {
     const appended = stubDom();
     openChat('phone-chat', phoneList());
     assert.notEqual(T.showNotification('Picked up keycard', 'info', 'Item', 0), null);
+    await paint();
     assert.deepEqual(titles(appended), ['Item']);
 });
 
@@ -123,12 +127,17 @@ test('phone list: a phone opened straight on a thread still pulls back a recent 
     assert.equal(T.showNotification('Picked up badge', 'info', 'Item', 0), null, 'and holds new ones');
 });
 
-test('phone list: once the list is built, a confirm dialog opening over it still pulls back a toast just shown (code review R1 m1)', () => {
+// Since the first-paint deferral a toast "just shown" is one still inside its 300 ms deferral: the dialog
+// opening then takes it into the hold unpainted. Once painted it is older than the glimpse window, so it
+// is not pulled back (it counts its age from raisedAt).
+test('phone list: once the list is built, a confirm dialog opening over it still pulls back a toast just shown (code review R1 m1)', async () => {
     const appended = stubDom();
     openChat('phone-chat', phoneList());
     T.showNotification('Picked up keycard', 'info', 'Item', 0);
-    assert.equal(appended.length, 1, 'shown over the list');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1);
+    assert.equal(appended.length, 0, 'not painted over the dialog');
+    await wait(450);
+    assert.equal(appended.length, 1, 'then shown once, not twice');
 });
 
 test('phone list: a confirm dialog over the list holds new toasts until it closes', async () => {
@@ -188,12 +197,12 @@ test('flushed in order on close', async () => {
     assert.deepEqual(titles(appended), ['Note Added', 'Item', 'Task Complete']);
 });
 
-test('nothing held when not talking', () => {
+test('nothing held when not talking', async () => {
     const appended = stubDom();
     closeChat();
-    const shown = T.showNotification('Added "Memo" to your notes.', 'info', 'Note Added', 0);
-    assert.ok(shown, 'shows at once');
-    assert.equal(appended.length, 1);
+    T.showNotification('Added "Memo" to your notes.', 'info', 'Note Added', 0);
+    await paint();
+    assert.equal(appended.length, 1, 'shows (after the deferred first paint), not held');
     assert.equal(T.conversationHoldsToasts(), false);
 });
 
@@ -390,14 +399,14 @@ test('a hint toast (a trigger hint such as the Handler\'s bar report) stays held
 test('a hint toast pulled back by a phone chat opening stays held through the line flush', async () => {
     const appended = stubDom();
     T.showNotification('Oduya and Wrona have both left the bar.', 'info', 'Handler', 0, { hint: true });
-    assert.equal(appended.length, 1, 'shown while nothing is open');
+    assert.equal(appended.length, 0, 'not painted yet: the call opens inside the first-paint deferral');
     openChat('phone-chat');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');
     T.flushHeldNotifications();
-    assert.equal(appended.length, 1, 'the line flush leaves the pulled hint held');
+    assert.equal(appended.length, 0, 'the line flush leaves the pulled hint held');
     closeChat();
     await wait(450);
-    assert.equal(appended.length, 2, 'replayed once the call closes');
+    assert.equal(appended.length, 1, 'shown once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'Handler');
 });
 
@@ -412,17 +421,43 @@ test('a warning hint is not held over a phone chat: it shows at once and is not 
     assert.equal(appended.length, 1, 'nothing was queued: no second copy after a line flush or the close');
 });
 
+// R2 M1: the test below pulls a toast still in the first-paint deferral, which never reaches the option
+// copy in holdRecentNotifications. This one paints from the waiting line (no raisedAt) and is pulled after.
+test('an untilClose toast painted from the waiting line and then pulled back is still held through the call until it closes (R2 M1)', async () => {
+    const appended = stubDom();
+    T.showNotification('filler one', 'info', 'Filler', 60000);
+    T.showNotification('filler two', 'info', 'Filler', 60000);
+    T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 60000, { verbatim: true, untilClose: true });
+    await paint();
+    assert.deepEqual(titles(appended), ['Filler', 'Filler'], 'the post toast waits for a place');
+    appended.slice().forEach((n) => T.removeNotification(n));
+    for (let i = 0; i < 40 && !appended.some((n) => n._toast?.title === 'New post'); i++) await wait(50);
+    const post = appended.find((n) => n._toast?.title === 'New post');
+    assert.ok(post, 'painted from the waiting line');
+    assert.equal(post._toast.raisedAt, undefined);
+    openChat('phone-chat');
+    assert.equal(T.holdRecentNotifications(post._toast.shownAt + 100, { dismissStale: false }), 1, 'pulled back after its paint');
+    const before = appended.filter((n) => n._toast?.title === 'New post').length;
+    T.flushHeldNotifications();
+    assert.equal(appended.filter((n) => n._toast?.title === 'New post').length, before, 'the line flush leaves the pulled post toast held');
+    closeChat();
+    await wait(450);
+    const replays = appended.filter((n) => n._toast?.title === 'New post');
+    assert.equal(replays.length, before + 1, 'replayed once the call closes');
+    assert.equal(replays.at(-1)._toast.untilClose, true);
+});
+
 test('an untilClose toast pulled back by a chat opening keeps the flag through the phone-chat line flush (delta R2 m)', async () => {
     const appended = stubDom();
     T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true });
-    assert.equal(appended.length, 1, 'shown while nothing is open');
+    assert.equal(appended.length, 0, 'not painted yet: the call opens inside the first-paint deferral');
     openChat('phone-chat');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');
     T.flushHeldNotifications();
-    assert.equal(appended.length, 1, 'the line flush leaves the pulled post toast held (only the first showing so far)');
+    assert.equal(appended.length, 0, 'the line flush leaves the pulled post toast held (nothing shown so far)');
     closeChat();
     await wait(450);
-    assert.equal(appended.length, 2, 'replayed once the call closes');
+    assert.equal(appended.length, 1, 'shown once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'New post');
 });
 

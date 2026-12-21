@@ -182,7 +182,9 @@ test('m5: with the real hold, the last note shows its toast at once and a reopen
     // Last note: no panel expected, the toast shows now
     takeFrom(noteOf('n3', 'Final Note'), []);
     returnToContainerAfterNotes();
-    assert.ok(toasts().some(t => /Added "Final Note" to your notes\./.test(t)), `toast shown at once: ${toasts().join('|')}`);
+    // info toasts defer their first paint by RECENT_TOAST_MS; no panel is up, so it paints then
+    await new Promise(r => setTimeout(r, N.RECENT_TOAST_MS + 30));
+    assert.ok(toasts().some(t => /Added "Final Note" to your notes\./.test(t)), `toast shown (no panel to hold it): ${toasts().join('|')}`);
     N.clearWaitingToasts();
 });
 

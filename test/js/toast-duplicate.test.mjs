@@ -39,16 +39,27 @@ function el() {
 globalThis.document = { getElementById: (id) => (id === 'notification-container' ? container : null), createElement: el,
     createTextNode: (text) => ({ text }) };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// Info toasts paint RECENT_TOAST_MS after the call and the call returns null until then: wait
+// past the paint, then take the drawn element from the container.
+const settle = () => wait(T.RECENT_TOAST_MS + 30);
 const HINT = 'The screen is locked. Wait for Chris to come back and unlock it.';
 
 test('the same message, type and title while still on screen: one toast, and the same element comes back', async () => {
-    const first = T.gameAlert(HINT, 'info', '', 400);
-    const second = T.gameAlert(HINT, 'info', '', 400);
-    const third = T.showNotification(HINT, 'info', '', 400);
+    T.gameAlert(HINT, 'info', '', 400);
+    T.gameAlert(HINT, 'info', '', 400);
+    T.showNotification(HINT, 'info', '', 400);
+    await settle();
+    assert.equal(children.length, 1, 'three quick calls, one toast');
+    const first = children[0];
+    // Raised again once it is drawn: the call is deferred (returns null) and the paint finds the
+    // toast on screen, so the same element stays the only one
+    T.gameAlert(HINT, 'info', '', 400);
+    T.showNotification(HINT, 'info', '', 400);
+    await settle();
     assert.equal(children.length, 1);
-    assert.equal(second, first);
-    assert.equal(third, first);
-    await wait(800);
+    assert.equal(children[0], first, 'the same element');
+    assert.equal(T.findShownDuplicate(container, HINT, 'info', ''), first);
+    await wait(900);
     assert.equal(children.length, 0, 'it still goes away');
 });
 
@@ -57,6 +68,7 @@ test('a different message, type or title is its own toast', async () => {
     T.gameAlert('Requires key', 'info', '', 300);
     T.gameAlert(HINT, 'warning', '', 300);   // not 'error': a timed error lasts at least 5 s
     T.gameAlert(HINT, 'info', 'Locked', 300);
+    await settle();
     // Three on screen: two info toasts fill the places, the warning shows at once, and the
     // fourth (info) waits its turn (UX access R2, toast queue)
     assert.equal(children.length, 3);
@@ -67,36 +79,56 @@ test('a different message, type or title is its own toast', async () => {
 });
 
 test('the repeat restarts the countdown and the progress bar, with the new duration', async () => {
-    const toast = T.gameAlert(HINT, 'info', '', 300);
+    // 600 ms (not 300): the repeat paints RECENT_TOAST_MS after its call and must find this one up
+    T.gameAlert(HINT, 'info', '', 600);
+    await settle();
+    const toast = children[0];
     const bar = toast.querySelector('.notification-progress');
-    await wait(200);
+    await wait(100);
     assert.equal(bar.style.width, '0%', 'the bar was running down');
+    const widths = [];   // the bar's width is set to 100% and then, 10 ms on, to 0% again: record the writes
+    let w = bar.style.width;
+    Object.defineProperty(bar.style, 'width', { get: () => w, set: (v) => { widths.push(v); w = v; } });
     const before = toast._toast.shownAt;
     T.gameAlert(HINT, 'info', '', 500);
-    assert.equal(bar.style.width, '100%', 'back to full');
+    await settle();   // the repeat paints: the countdown restarts
+    assert.equal(widths[0], '100%', 'back to full');
     assert.equal(bar.style.transition, 'width 500ms linear');
     assert.equal(toast._toast.duration, 500);
     assert.ok(toast._toast.shownAt >= before);
-    await wait(300);   // 500 ms after the first call: the first timer would have removed it
+    assert.equal(children.length, 1, 'one toast');
+    await wait(300);   // past the first timer (600 ms after the first paint): it would have removed it
     assert.equal(children.length, 1, 'still up: the first timer was replaced');
     await wait(600);
     assert.equal(children.length, 0);
 });
 
 test('a toast that is closing is not reused: the next one is new', async () => {
-    const first = T.gameAlert(HINT, 'info', '', 5000);
+    T.gameAlert(HINT, 'info', '', 5000);
+    await settle();
+    const first = children[0];
     first.querySelector('.notification-close').click();   // closing: 300 ms fade
-    const second = T.gameAlert(HINT, 'info', '', 300);
+    T.gameAlert(HINT, 'info', '', 300);
+    await settle();
+    const second = children.find((c) => c !== first);
+    assert.ok(second, 'a new toast was drawn');
     assert.notEqual(second, first);
     await wait(700);
     assert.equal(children.length, 0, 'the closed toast\'s 5 s timer is gone with it');
 });
 
 test('a toast that stays until closed and a timed one are not duplicates of each other', async () => {
-    const stay = T.gameAlert(HINT, 'info', '', 0);
-    const timed = T.gameAlert(HINT, 'info', '', 200);
+    T.gameAlert(HINT, 'info', '', 0);
+    await settle();
+    const stay = children[0];
+    T.gameAlert(HINT, 'info', '', 200);
+    await settle();
+    const timed = children.find((c) => c !== stay);
+    assert.ok(timed, 'the timed one is its own toast');
     assert.notEqual(timed, stay);
-    assert.equal(T.gameAlert(HINT, 'info', '', 0), stay, 'two that stay are one');
+    T.gameAlert(HINT, 'info', '', 0);
+    await settle();
+    assert.deepEqual(children.filter((c) => c === stay || c._toast.duration === 0), [stay], 'two that stay are one');
     await wait(600);
     assert.deepEqual(children, [stay]);
     T.removeNotification(stay);
@@ -112,13 +144,19 @@ test('findShownDuplicate: no container, or one with no query, finds nothing (fir
 // Code review R2, E-m5: a toast that holdRecentNotifications has pulled back behind a
 // panel is on its way out, so the next identical call must make a new one.
 test('a toast pulled back behind a panel is not reused', async () => {
-    const first = T.gameAlert(HINT, 'info', '', 300);
+    // The first lasts 1000 ms (not 300) so that it is still up when the second paints, 300 ms later
+    T.gameAlert(HINT, 'info', '', 1000);
+    await settle();
+    const first = children[0];
     first._toast.pulled = true;
-    const second = T.gameAlert(HINT, 'info', '', 300);
+    T.gameAlert(HINT, 'info', '', 300);
+    await settle();
+    const second = children.find((c) => c !== first);
+    assert.ok(second, 'a new element, not the pulled one');
     assert.notEqual(second, first, 'a new element, not the pulled one');
     assert.equal(children.length, 2);
     assert.equal(T.findShownDuplicate(container, HINT, 'info', ''), second);
-    await wait(700);
+    await wait(1500);
     assert.equal(children.length, 0);
 });
 
@@ -126,17 +164,21 @@ test('a toast pulled back behind a panel is not reused', async () => {
 // renders as plain text: the markup holds no message, and the text goes in as text nodes.
 test('plain text (the default, and with plainText): the title and message go in as text, never as markup', async () => {
     const label = '<img src=x onerror=alert(1)>';
-    const toast = T.gameAlert(`Your session on ${label} ended.\nSecond line`, 'info', `Host ${label}`, 300, { plainText: true });
+    T.gameAlert(`Your session on ${label} ended.\nSecond line`, 'info', `Host ${label}`, 300, { plainText: true });
+    T.gameAlert(`Plain ${label}`, 'info', '', 300);
+    await settle();
+    const [toast, byDefault] = children;
     assert.ok(!toast.html.includes(label), 'no author text in the markup');
     assert.equal(toast.querySelector('.notification-title').textContent, `Host ${label}`);
     const nodes = toast.querySelector('.notification-message').nodes;
     assert.deepEqual(nodes.filter((n) => 'text' in n).map((n) => n.text), [`Your session on ${label} ended.`, 'Second line']);
     assert.equal(nodes.length, 3, 'a line break element between the two lines');
     assert.equal(toast._toast.html, false);
-    const byDefault = T.gameAlert(`Plain ${label}`, 'info', '', 300);
     assert.ok(!byDefault.html.includes(label), 'plain text without any option too (review R4 M1)');
     await wait(700);   // two toasts on screen at most: let these go before the third
-    const markup = T.gameAlert(`Marked <b>up</b>`, 'info', '', 300, { html: true });
+    T.gameAlert(`Marked <b>up</b>`, 'info', '', 300, { html: true });
+    await settle();
+    const markup = children[0];
     assert.ok(markup.html.includes('<b>up</b>'), 'html: true keeps the markup path');
     await wait(700);
     assert.equal(children.length, 0);
