@@ -1158,6 +1158,10 @@ async function handleDoorInteraction(doorSprite) {
 
     const props = doorSprite.doorProperties;
     console.log(`Interacting with door: ${props.roomId} -> ${props.connectedRoom}`);
+    // An ordinary door he tapped, in reach: when it opens for him (after the far room's pre-load, a key, PIN,
+    // lockpick or server check) he is walked on through it, as through a gate (core/game.js, door-walk-in.js).
+    // Begun here so its move-request count is the tap's; a gate takes its own path and drops it below.
+    window.doorWalkBegin?.(doorSprite);
 
     // A gate door (door-gates.js). The player never reaches handleUnlock -> openDoor
     // (which would destroy the sprite for good) by clicking. A gate is a CLIENT-SIDE
@@ -1236,6 +1240,7 @@ async function handleDoorInteraction(doorSprite) {
         }
     }
     if (props.gate || gateGroup) {
+        window.doorWalkCancel?.();   // a gate walks him through by its own rule (walkThroughOpenedGate)
         // Both rooms' sprites of the doorway take the same click: answer once
         if (gateGroup && isRepeatInteraction(gateGroup)) return;
         // Asked once, before the credential test. A player inside the secured room gets
@@ -1687,6 +1692,8 @@ function openDoor(doorSprite, opts = {}) {
                     ...(doorSprite.proppedOpening ? { restored: true } : {})
                 });
             }
+            // His own tap opened it and the far room exists: walk him on through (a no-op for any other open)
+            if (!byNpc) window.doorWalkOpened?.(doorSprite);
         };
         
         // If we just loaded the room, wait for it to be fully created
