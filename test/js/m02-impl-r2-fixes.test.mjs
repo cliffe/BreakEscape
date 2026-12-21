@@ -68,11 +68,11 @@ test('HaX does not predict what Ghost will say', () => {
 });
 
 // ---- finding 3, 6: HaX's texts
-test('flag 4 text keeps the key drive link inside 25 words', () => {
+test('flag 4 text names the badge, with no key drive pointer (R4 M1), inside 30 words', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
     assert.match(m.sendTimedMessage.message, /SC-4471/);
-    assert.match(m.sendTimedMessage.message, /Take the key drive\./);
-    assert.ok(words(m.sendTimedMessage.message) <= 25);
+    assert.doesNotMatch(m.sendTimedMessage.message, /Take the key drive/);
+    assert.ok(words(m.sendTimedMessage.message) <= 30);
 });
 test('sign-in text: skipped after a knock-out, IT errand first, keys as a side note, no setGlobal to lose', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:sign_in_at_reception');

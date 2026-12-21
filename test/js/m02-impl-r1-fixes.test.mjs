@@ -101,19 +101,18 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
 });
 
 // ---- finding 8: timed-text clusters
-test('flag 4: one HaX text per order of play (round 2 F1): badge and key drive before the decision, badge only after', () => {
+test('flag 4: one badge text per route, never both; the key drive pointer is gone (R4 M1/t2)', () => {
     const hax = npc('agent_0x99');
     const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
-    assert.equal(msgs.length, 2, 'two conditional texts, never both for one player');
-    const [before, after] = msgs;
-    assert.equal(before.condition, '!globalVars.ransom_decision_made');
-    assert.equal(after.condition, 'globalVars.ransom_decision_made === true');
-    assert.match(before.sendTimedMessage.message, /SC-4471/);
-    assert.match(before.sendTimedMessage.message, /Take the key drive\./);
-    assert.match(after.sendTimedMessage.message, /SC-4471/);
-    assert.doesNotMatch(after.sendTimedMessage.message, /key drive/);
+    // no-strike routes get it on the flag; a strike route gets it after the pump reset (mapping on bed2_pump_reset)
+    assert.deepEqual(msgs.map(m => m.condition), [
+        'globalVars.paid_ransom === true', 'globalVars.ghost_keys_used === true && !globalVars.paid_ransom',
+        'globalVars.ward_nurse_ko === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used',
+        'globalVars.patient_bed2_ko === true && !globalVars.ward_nurse_ko && !globalVars.paid_ransom && !globalVars.ghost_keys_used']);
     for (const m of msgs) {
-        assert.ok(words(m.sendTimedMessage.message) <= 25);
+        assert.match(m.sendTimedMessage.message, /SC-4471/);
+        assert.doesNotMatch(m.sendTimedMessage.message, /key drive/);
+        assert.ok(words(m.sendTimedMessage.message) <= 30);
         assert.equal(m.sendTimedMessage.delay, 1500);
         assert.equal(m.onceOnly, true);
         assert.ok(!m.setGlobal, 'a text mapping that sets nothing');
@@ -121,9 +120,9 @@ test('flag 4: one HaX text per order of play (round 2 F1): badge and key drive b
     // the original flag-4 mapping keeps its setGlobals and no longer carries text
     const orig = hax.eventMappings.find(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.setGlobal && m.setGlobal.ghost_strike_go);
     assert.ok(orig && !orig.sendTimedMessage);
-    // both were appended (the server keys mappings by index, so they stay put): part B appended its own mappings after them
-    assert.equal(hax.eventMappings.indexOf(before), 118);
-    assert.equal(hax.eventMappings.indexOf(after), 119);
+    // the first two keep their indexes (the server keys mappings by index)
+    assert.equal(hax.eventMappings.indexOf(msgs[0]), 118);
+    assert.equal(hax.eventMappings.indexOf(msgs[1]), 119);
 });
 test('key drive: the pairing text is sent only before the restore decision (round 2 F1)', () => {
     const hax = npc('agent_0x99');
@@ -135,11 +134,13 @@ test('key drive: the pairing text is sent only before the restore decision (roun
     assert.ok(!text.setGlobal && text.onceOnly === true);
     assert.equal(hax.eventMappings.indexOf(text), 120, 'appended right after the two flag-4 texts; part B mappings follow it');
 });
-test('strike: HaX\'s Ward 3 text lands at least 4 s after Ghost\'s', () => {
+test('strike: HaX\'s Ward 3 text lands 1 to 2 s after Ghost\'s (R4 M1)', () => {
     const hijack = 'global_variable_changed:bed2_pump_hijacked';
     const ghost = npc('ghost').eventMappings.find(m => m.eventPattern === hijack && m.sendTimedMessage);
     const hax = npc('agent_0x99').eventMappings.find(m => m.eventPattern === hijack && m.sendTimedMessage);
-    assert.ok(hax.sendTimedMessage.delay - ghost.sendTimedMessage.delay >= 4000);
+    const gap = hax.sendTimedMessage.delay - ghost.sendTimedMessage.delay;
+    assert.ok(gap >= 1000 && gap <= 2000);
+    assert.equal(hax.sendTimedMessage.skipIfGlobal, 'ghost_clinical_cut');
 });
 
 // ---- finding 9 and 10: edited voiced lines
