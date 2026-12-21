@@ -184,6 +184,13 @@ export function refusedToastText(missing, manager = win()?.objectivesManager) {
     return `${openCountPhrase(taskIds.length)}: ${titles.join('; ')}. ${allTasks ? 'The mission ends once they are done.' : 'Check your objectives.'}`;
 }
 
+/** The plain line for required tasks whose aim the player has not reached yet (never named: that would give the story away). */
+export function unrevealedRequiredLine(count) {
+    return count === 1
+        ? '1 more required objective you have not reached yet. Follow your current objectives to find it.'
+        : `${count} more required objectives you have not reached yet. Follow your current objectives to find them.`;
+}
+
 /**
  * The required work the server would refuse the ending for, mirrored from its rule
  * (Game#unmet_conclude_requirements): the missionConclusion aim's concludeRequires.tasksCompleted
@@ -192,10 +199,16 @@ export function refusedToastText(missing, manager = win()?.objectivesManager) {
  * `open` lists the blockers the objectives panel shows (an active task in an active aim) by title;
  * `hidden` counts blockers it does not show (a locked task), which still block. A Cyber Aware
  * episode never blocks here (it has its own end card). `exceptTaskId` leaves out the task that is
- * itself about to conclude the mission. Returns { open: [{ taskId, title }], hidden, blocked }.
+ * itself about to conclude the mission.
+ * `listed` is what the warning names, so it is never empty while blocked (m10 live run, PR #379):
+ * every `open` task, then for each hidden blocker the nearest thing the player has seen: the task's
+ * own title when its aim is revealed (active or completed) and the task is not locked, else its aim's
+ * title when the aim is revealed (once per aim), else one plain line (unrevealedRequiredLine) for all
+ * blockers in aims still locked.
+ * Returns { open: [{ taskId, title }], hidden, blocked, listed: [{ taskId?, aimId?, title, plain? }] }.
  */
 export function blockingRequired(deps = {}) {
-    const none = { open: [], hidden: 0, blocked: false };
+    const none = { open: [], hidden: 0, blocked: false, listed: [] };
     const config = deps.config ?? win()?.breakEscapeConfig;
     if (isCaEpisode(config)) return none;
     const manager = deps.manager ?? win()?.objectivesManager;
@@ -206,6 +219,9 @@ export function blockingRequired(deps = {}) {
     // The aim's own status is not looked at: its tasks can finish before the required ones, and the
     // server (unmet_conclude_requirements) checks every listed task regardless.
     const open = [];
+    const named = [];        // hidden blockers named by their own title or their aim's
+    const namedAims = new Map();   // aim key -> its named entry and how many blocking tasks it stands for
+    let unrevealed = 0;
     let hidden = 0;
     for (const id of ids) {
         if (id === deps.exceptTaskId) continue;
@@ -214,11 +230,32 @@ export function blockingRequired(deps = {}) {
         const aim = task ? aims.find((a) => a && (a.tasks || []).includes(task)) : null;
         if (task && task.status === 'active' && aim?.status === 'active') {
             open.push({ taskId: id, title: listedTaskTitle(task) });
+            continue;
+        }
+        hidden += 1;
+        const aimShown = aim && (aim.status === 'active' || aim.status === 'completed');
+        if (aimShown && task.status !== 'locked' && listedTaskTitle(task)) {
+            named.push({ taskId: id, title: listedTaskTitle(task) });
+        } else if (aimShown && aim.title) {
+            const key = aim.aimId ?? aim;
+            if (!namedAims.has(key)) {
+                const entry = { aimId: aim.aimId ?? null, title: String(aim.title) };
+                namedAims.set(key, { entry, count: 0 });
+                named.push(entry);
+            }
+            namedAims.get(key).count += 1;
         } else {
-            hidden += 1;
+            unrevealed += 1;
         }
     }
-    return { open, hidden, blocked: open.length + hidden > 0 };
+    // A folded aim line says how many of its steps are still to come
+    for (const { entry, count } of namedAims.values()) {
+        entry.title = `${entry.title} (${count} ${count === 1 ? 'step' : 'steps'} still to come)`;
+    }
+    const listed = [...open, ...named];
+    // plain: the openModal shows it as its own paragraph, never folded behind "+N more"
+    if (unrevealed > 0) listed.push({ title: unrevealedRequiredLine(unrevealed), plain: true });
+    return { open, hidden, blocked: open.length + hidden > 0, listed };
 }
 
 /** Whether the warning applies to this game at all (not the opt-out, not a replayed ending). */
@@ -479,7 +516,8 @@ export function confirmEnding(opts = {}, deps = {}) {
     // Required work still open: the mission cannot end, so the warning says so and offers only
     // "Keep going". It never commits and never resolves true.
     const required = blockingRequired(deps);
-    const open = required.blocked ? required.open : openOptionalObjectives(deps.manager);
+    // Blocked: list every blocker in words the player can act on (listed), never an empty list
+    const open = required.blocked ? required.listed : openOptionalObjectives(deps.manager);
     if (showing) return showing;
     if (typeof document === 'undefined') return Promise.resolve(!required.blocked);
 
@@ -494,7 +532,7 @@ export function confirmEnding(opts = {}, deps = {}) {
             showing = null;
             finishOpen = null;
             if (endNow) {
-                confirmTasks(open.map((o) => o.taskId));
+                confirmTasks(open.map((o) => o.taskId).filter(Boolean));
                 writeHeldRecord(null);
                 if (commits) commitEnding(opts.reason || 'end-now');
             }
@@ -1003,7 +1041,8 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const intro = doc.createElement('p');
     intro.className = 'ending-check-intro game-confirm-message';
     // A CA body may hold several paragraphs (send-off, a pending closing beat, the standing line).
-    const paras = copy ? String(copy.body).split(/\n\n/) : [blocked ? blockedIntroText(open.length) : introText(open.length, early)];
+    // Blocked: the count is every blocker (the list may fold several into an aim or one plain line)
+    const paras = copy ? String(copy.body).split(/\n\n/) : [blocked ? blockedIntroText(blocked.open.length + blocked.hidden) : introText(open.length, early)];
     intro.textContent = displayDashes(paras[0]);
     if (paras[0] || !copy?.single) content.appendChild(intro);   // a single-button screen may have no body at all
     for (const more of paras.slice(1)) {
@@ -1038,7 +1077,8 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     const list = doc.createElement('ul');
     list.className = 'ending-check-list';
     const extra = [];
-    (copy ? [] : open).forEach((o, i) => {
+    const plainLines = copy ? [] : open.filter((o) => o.plain);
+    (copy ? [] : open.filter((o) => !o.plain)).forEach((o, i) => {
         const li = doc.createElement('li');
         li.textContent = displayDashes(plainTitle(o.title));
         if (i >= LIST_VISIBLE) { li.hidden = true; extra.push(li); }
@@ -1063,6 +1103,13 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
             more.textContent = moreLabel(extra.length, show);
         });
         content.appendChild(more);
+    }
+    // The plain "not reached yet" line sits outside the list, so the fold can never hide it
+    for (const o of plainLines) {
+        const p = doc.createElement('p');
+        p.className = 'ending-check-plain game-confirm-message';
+        p.textContent = displayDashes(o.title);
+        content.appendChild(p);
     }
 
     const ask = doc.createElement('p');
