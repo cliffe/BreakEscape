@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "found_casualty_projections": true,
+  "talked_to_kevin": true,
+  "final_choice": "fight",
+  "confrontation_approach": "evidence_based",
+  "derek_fight_triggered": true,
+  "derek_confronted": true,
+  "player_aborted_attack": true
+ },
+ "steps": [
+  {
+   "note": "R41: a fight route after an evidence-based opener hears the evidence-before-anything-else line once in the debrief."
+  },
+  {
+   "talk": "debrief",
+   "picks": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  },
+  {
+   "said": [
+    "You put the evidence in front of him before anything else",
+    "You took Derek down physically"
+   ]
+  }
+ ]
+}

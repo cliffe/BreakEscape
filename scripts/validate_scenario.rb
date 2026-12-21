@@ -1413,7 +1413,9 @@ def check_unknown_fields(json_data)
 
     required = schema_keys.flat_map { |k| minigame_schemas[k]['required'] || [] }.uniq
     optional = schema_keys.flat_map { |k| minigame_schemas[k]['optional'] || [] }.uniq
-    known    = (required + optional + ['_comment']).to_set
+    # interactions.js gates any object whose minigameData sets requiresGlobal (showing lockedMessage
+    # while shut), so both are known on every schema rather than listed in each.
+    known    = (required + optional + %w[_comment requiresGlobal lockedMessage]).to_set
 
     missing = required.reject { |k| md.key?(k) && !md[k].nil? }
     missing.each do |k|
@@ -3355,7 +3357,7 @@ LOCK_IGNORED_IDS = %w[ehr_terminal claims_management_system warranty_checklist s
 # interactionType values matched in handleObjectInteraction before the generic lock check.
 LOCK_IGNORED_INTERACTION_TYPES = %w[blockchain_explorer shredded_document].freeze
 LOCK_IGNORED_REMEDY = 'Lock the room or a container that holds it, gate it with a condition ' \
-                      '(minigameData.requiresGlobal where the type supports it), or remove locked.'
+                      '(minigameData.requiresGlobal, which works on any object), or remove locked.'
 
 # Why the game ignores node's lock, as a list of short reasons (empty when it honours it).
 def lock_ignored_reasons(node)

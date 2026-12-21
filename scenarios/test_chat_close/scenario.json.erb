@@ -1,0 +1,93 @@
+{
+  "scenario_brief": "TEST: Chat-close cluster\n\nThree cases. (1) Open the phone, open Dispatch and pick 'Ring me: the call drifts back to this menu.': the call talks, you answer, and when its ink falls into the contact's menu the call hangs up ('Call ended') and the thread shows the menu. The other ring option stays in its own knots and ends on its exit tag as before. (2) Talk to the Sentry, pick the one choice, and close the chat before her last line is read; talk to her again: the chat closes, with no end message. (3) Talk to the Usher and pick 'Never mind.': the chat closes at once, with no empty chat first.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "try_cases",
+      "title": "Try the three cases",
+      "description": "Dispatch's call, the Sentry's re-talk and the Usher's quiet exit.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open the phone", "type": "custom", "status": "active" },
+        { "taskId": "look_around", "title": "Optional: look around the room", "type": "custom", "status": "active", "optional": true }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["dispatch"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "dispatch",
+          "displayName": "Dispatch",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_chat_close/ink/dispatch.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "voice": { "name": "Kore", "style": "A calm, businesslike dispatcher. Consistent British accent. Short, even sentences.", "language": "en-GB" },
+          "currentKnot": "start",
+          "call": [
+            { "knot": "divert_call", "button": false },
+            { "knot": "stay_call", "button": false }
+          ],
+          "eventMappings": []
+        },
+        {
+          "id": "sentry",
+          "displayName": "Sentry",
+          "npcType": "person",
+          "position": { "x": 3, "y": 3 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_chat_close/ink/sentry.json",
+          "currentKnot": "start",
+          "restartOnRetalk": false,
+          "eventMappings": []
+        },
+        {
+          "id": "usher",
+          "displayName": "Usher",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_chat_close/ink/usher.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: phone Dispatch and ring the drifting call; talk to the Sentry and close before her last line, then talk again; talk to the Usher and pick Never mind.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

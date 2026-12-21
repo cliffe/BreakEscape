@@ -1247,6 +1247,13 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
 
+        // A call whose ink diverted into the contact's home knot has left the call: hang up rather than
+        // put the text thread's menu on the call screen
+        if (this._callRestsOnHome?.(lastResult)) {
+            this._exitRingerCall();
+            return;
+        }
+
         // Display choices if available
         if (lastResult.choices && lastResult.choices.length > 0) {
             this.ui.addChoices(lastResult.choices);
@@ -2402,6 +2409,12 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
 
+        // As in _presentOutput: a call that diverted into the home knot hangs up
+        if (this._callRestsOnHome?.(lastResult)) {
+            this._exitRingerCall();
+            return;
+        }
+
         // Display choices if available
         if (lastResult.choices && lastResult.choices.length > 0) {
             this.ui.addChoices(lastResult.choices);
@@ -2882,6 +2895,23 @@ export class PhoneChatMinigame extends MinigameScene {
     _tellRingerStoryDone() {
         const id = this.params?.ringerCall?.id;
         if (id) window.phoneRinger?.callStoryDone?.(id);
+    }
+
+    /**
+     * True when a ringer call's story has come to rest on choices of the contact's home knot (the
+     * text thread's menu, where voicing stops): the call has left its own knots, so it ends through
+     * the normal hang-up and the thread underneath shows the home menu. A call whose own knots include
+     * the home knot (its start knot is the home knot) is not affected.
+     */
+    _callRestsOnHome(lastResult) {
+        if (!this.params?.ringerCall || !lastResult?.choices?.length) return false;
+        const callKnots = this.conversation?.callKnots;
+        const npc = this.npcManager?.getNPC?.(this.currentNPCId);
+        const home = callHomeKnot(npc);
+        if (!home || callKnots?.has(home)) return false;
+        const story = this.conversation?.engine?.story;
+        const knot = String(story?.currentChoices?.[0]?.sourcePath || '').split('.')[0];
+        return knot === home;
     }
 
     /** #exit_conversation on a ringer call: save, reset, mark the own-path end, complete. */
