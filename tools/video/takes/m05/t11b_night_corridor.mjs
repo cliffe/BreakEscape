@@ -11,6 +11,7 @@ export async function setup(page, bridge) {
   console.error('SETUP', JSON.stringify({ p: s.player, near: s.nearby.map(n => n.id).slice(0, 20) }));
 }
 export default async (page, bridge, mark) => {
+  await page.evaluate(() => window.__test.doors.walkIn(false));   // keep the pre-#376 door tap (stop at the door, no walk-through); the page is fresh per take
   await sleep(2500);
   mark('corridor-start', (await bridge.getState()).player);
   const r = await bridge.interact('door:main_corridor->reception_lobby', { timeoutMs: 20000 });
