@@ -692,11 +692,25 @@ test('26a an entry that d would push over 24 KB is not exported, and the other N
     a.s = JSON.stringify(o);
     assert.equal(storedJsonBytes(exportStates()[ID]), 24 * 1024);
     assert.ok(exportStates()[ID], 'positive control: exactly at the cap it is exported');
+    o.pad += 'x';
+    a.s = JSON.stringify(o);
+    assert.equal(exportStates()[ID], undefined, 'one byte over the cap it is dropped');
+    o.pad = o.pad.slice(1);
+    a.s = JSON.stringify(o);
     a.d = Object.assign(Object.create(null), { influence: [0, 15] });
     const out = exportStates();
     assert.equal(out[ID], undefined, 'with d over the cap the entry is dropped');
     assert.ok(out[ID2], 'the other NPC stays');
 }));
+
+test('26c a small number is weighed at least as wide as Ruby writes it', () => {
+    // ActiveSupport::JSON.encode writes 1e-7 as 0.0000001 (9 bytes), JS as 1e-7 (4)
+    assert.ok(storedJsonBytes({ d: { a: [0, 1e-7] } }) >= JSON.stringify({ d: { a: [0, 0] } }).length + 8);
+    assert.ok(storedJsonBytes({ d: { a: [0, 1.5e-9] } }) >= JSON.stringify({ d: { a: [0, 0] } }).length + 11);
+    // e- inside a string is text, not an exponent
+    assert.equal(storedJsonBytes({ s: 'see-5' }), JSON.stringify({ s: 'see-5' }).length);
+    assert.equal(storedJsonBytes({ s: '1e-9' }), JSON.stringify({ s: '1e-9' }).length);
+});
 
 test('26b a forged d is applied only for valid names, and nothing else is written', withTimers(async () => {
     world();
