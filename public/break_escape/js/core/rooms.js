@@ -2511,7 +2511,7 @@ export function createRoom(roomId, roomData, position) {
         
         regularTilesets.forEach(tileset => {
             console.log(`Attempting to add tileset: ${tileset.name}`);
-            const loadedTileset = map.addTilesetImage(tileset.name, tileset.name);
+            const loadedTileset = map.addTilesetImage(tileset.name, window.WallTops?.textureFor?.(roomId, tileset.name) ?? tileset.name);
             if (loadedTileset) {
                 tilesets.push(loadedTileset);
                 console.log(`Added regular tileset: ${tileset.name}`);

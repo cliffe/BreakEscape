@@ -16,7 +16,7 @@ import { setHudLabel, clearHudLabel } from './info-label.js';
 import { attacksDisabled } from '../systems/player-combat.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
-    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, getDisplaySettings, updateDisplaySettings, missionTheme,
+    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, DEFAULTS, getDisplaySettings, updateDisplaySettings, missionTheme,
 } from './display-settings.js';
 
 const PAGES = [
@@ -192,9 +192,15 @@ export class GameMenu {
                 <span>Game zoom</span>
                 <select data-setting="zoomStep">${optionList(SIZE_STEPS, s.zoomStep)}</select>
             </label>
+            <label class="game-menu-field game-menu-atmosphere-level">
+                <span>Atmosphere effects</span>
+                <select data-setting="atmosphereLevel">${optionList(ATMOSPHERE_LEVELS, s.atmosphereLevel)}</select>
+            </label>
+            <div class="game-menu-atmosphere-rows"></div>
             <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn.</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
         `;
+        this._renderAtmosphereRows(page, s);
         page.querySelectorAll('input[data-setting="storyMode"]').forEach(box => {
             box.addEventListener('change', () => updateDisplaySettings({ storyMode: box.checked }));
         });
@@ -202,15 +208,50 @@ export class GameMenu {
             sel.addEventListener('change', () => {
                 const key = sel.dataset.setting;
                 const value = key === 'theme' ? (sel.value || null)
-                    : key === 'healthStyle' ? sel.value
+                    : (key === 'healthStyle' || key === 'atmosphereLevel') ? sel.value
                     : parseInt(sel.value, 10);
                 updateDisplaySettings({ [key]: value });
+                if (key === 'atmosphereLevel') this._renderAtmosphereRows(page, getDisplaySettings());
             });
         });
         page.querySelector('.game-menu-reset').addEventListener('click', () => {
-            updateDisplaySettings({ theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false });
+            updateDisplaySettings({ ...DEFAULTS, atmosphereOff: [] });
             this._renderDisplay();
         });
+    }
+
+    /** One checkbox per effect this scenario configures (window.atmosphere.listEffects), plus a note when the game has lowered the level. */
+    _renderAtmosphereRows(page, s) {
+        const host = page.querySelector('.game-menu-atmosphere-rows');
+        if (!host) return;
+        host.textContent = '';
+        const atmo = window.atmosphere;
+        const rows = atmo?.listEffects?.(window.gameScenario) || [];
+        // The level select stays: it also gates the scenario's existing fog, shimmer, flames and colour grade.
+        if (atmo?.autoLevel && atmo.autoLevel !== 'full') {
+            const note = document.createElement('p');
+            note.className = 'game-menu-note';
+            note.textContent = 'Reduced automatically to keep the game smooth.';
+            host.appendChild(note);
+        }
+        const off = new Set(s.atmosphereOff || []);
+        for (const row of rows) {
+            const label = document.createElement('label');
+            label.className = 'game-menu-field game-menu-atmosphere-row';
+            const span = document.createElement('span');
+            span.textContent = row.label;
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.dataset.effect = row.id;
+            box.checked = !off.has(row.id);
+            box.addEventListener('change', () => {
+                const now = new Set(getDisplaySettings().atmosphereOff || []);
+                if (box.checked) now.delete(row.id); else now.add(row.id);
+                updateDisplaySettings({ atmosphereOff: [...now] });
+            });
+            label.append(span, box);
+            host.appendChild(label);
+        }
     }
 
     _renderControls() {

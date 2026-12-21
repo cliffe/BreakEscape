@@ -1,0 +1,108 @@
+{
+  "scenario_id": "test_atmosphere_fx",
+  "scenario_name": "Atmosphere Effects Test",
+  "scenario_brief": "Technical test for the atmosphere framework (EH2 slice A1). Walk vestry, crypt and the two yards, and open Settings, Display, to switch the effects. The magenta square in a room's top-left corner is the test marker: one per room that has effects on.",
+  "endGoal": "Reach the second yard.",
+  "version": "1.0",
+  "startRoom": "vestry",
+
+  "colorGrade": { "saturation": -0.2, "contrast": 0.05 },
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "atmosphere": {
+    "probe": true,
+    "dropShadows": true,
+    "vignette": { "strength": 0.3 },
+    "ditherFalloff": true,
+    "fogParallax": { "layers": 2 },
+    "dust": { "count": 12 },
+    "waterLap": true,
+    "rain": { "intensity": 0.5, "spray": true },
+    "lightning": { "gapS": [12, 30], "strength": 0.1 },
+    "roomGrade": { "saturation": -0.1 }
+  },
+
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Check the effects",
+      "description": "Walk through each room and watch the test marker and Settings.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_yard_b", "title": "Reach the second yard", "type": "enter_room", "targetRoom": "yard_b", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "vestry": {
+      "type": "room_lodge_vestry",
+      "door_sign": "Vestry (effects on, inherits the scenario)",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#c4cad8",
+        "lights": [
+          { "x": 5.0, "y": 5.0, "color": "#ffd9a0", "radius": 110, "intensity": 0.35 }
+        ]
+      },
+      "connections": { "east": "crypt" },
+      "npcs": [],
+      "objects": []
+    },
+    "crypt": {
+      "type": "room_lodge_culvert",
+      "door_sign": "Crypt (lit, effects tuned for this room)",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#8890a8",
+        "glow": [
+          { "x": 7.5, "y": 6.5, "color": "#ffcc66", "radius": 28, "intensity": 0.7, "effect": "fire" }
+        ],
+        "atmosphere": { "fogParallax": { "layers": 3 }, "dust": { "count": 20 }, "roomGrade": { "saturation": -0.3, "contrast": 0.1 } }
+      },
+      "connections": { "west": "vestry", "east": "yard_a" },
+      "npcs": [],
+      "objects": []
+    },
+    "yard_a": {
+      "type": "room_reception",
+      "door_sign": "Yard A (outdoor, open to Yard B)",
+      "outdoor": { "openSides": ["east"] },
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#a0aac0",
+        "atmosphere": { "waterLap": { "edges": [ { "x": 2, "y": 8, "w": 4, "side": "s" } ] } }
+      },
+      "connections": { "west": "crypt", "east": "yard_b" },
+      "npcs": [],
+      "objects": []
+    },
+    "yard_b": {
+      "type": "room_reception",
+      "door_sign": "Yard B (outdoor, atmosphere switched off for this room)",
+      "outdoor": { "openSides": ["west"] },
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#a0aac0",
+        "atmosphere": false
+      },
+      "connections": { "west": "yard_a" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}

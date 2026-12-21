@@ -62,6 +62,8 @@ export function readGradeConfig(scenario, location, storage) {
     const loc = location ?? (typeof window !== 'undefined' ? window.location : null);
     const store = storage ?? (typeof window !== 'undefined' ? safeStorage() : null);
     if (gradeSwitchedOff(loc, store)) return null;
+    // The player's atmosphere level "off" (Settings, systems/atmosphere/) removes the grade too
+    if (typeof window !== 'undefined' && window.atmosphere?.gradeAllowed?.() === false) return null;
     return normaliseGrade(scenario?.colorGrade);
 }
 
@@ -107,7 +109,31 @@ export function applyColorGrade(scene, cfg) {
     return grade;
 }
 
+/**
+ * Change the grade in place: the same ColorMatrix effect is updated with `set`, never removed and re-added, so a
+ * per-room grade can move a little each frame (systems/atmosphere/room-grade.js) without a new postFX each call.
+ * The effect is made on first use. A grade that does nothing (null, or both zero) removes it, once.
+ * Returns the clamped grade, or null.
+ */
+export function setGradeMatrix(cfg, scene = activeScene || (typeof window !== 'undefined' ? window.game : null)) {
+    const cam = webglCamera(scene);
+    if (!cam) return null;
+    const grade = normaliseGrade(cfg);
+    if (!grade) {
+        if (activeFx) { try { cam.postFX.remove(activeFx); } catch (e) { /* already gone */ } activeFx = null; }
+        return null;
+    }
+    if (!activeFx) {
+        activeFx = cam.postFX.addColorMatrix?.() || null;
+        if (!activeFx) return null;
+        activeScene = scene;
+    }
+    activeFx.set(gradeMatrix(grade));
+    return grade;
+}
+
 if (typeof window !== 'undefined') {
+    window.setGradeMatrix = setGradeMatrix;
     window.initColorGrade = (scene, scenario) => applyColorGrade(scene, readGradeConfig(scenario));
     window.setColorGrade = (cfg) => applyColorGrade(activeScene || window.game, cfg);
     window.colorGradeMatrix = gradeMatrix;

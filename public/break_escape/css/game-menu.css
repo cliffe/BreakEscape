@@ -126,6 +126,28 @@
   min-width: min(190px, 100%);
   max-width: 100%;
   text-overflow: ellipsis;
+  border: 2px solid var(--ui-border, #888);
+  border-radius: 0;
+  background: var(--ui-panel, #111);
+  color: var(--ui-text, #fff);
+}
+
+/* Pixel checkboxes: a square with a 2px border and a filled centre when on (no radius, no native chrome). */
+.game-menu-field input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid var(--ui-border, #888);
+  border-radius: 0;
+  background: var(--ui-panel, #111);
+  cursor: pointer;
+}
+
+.game-menu-field input[type="checkbox"]:checked {
+  background: var(--ui-accent, #6c6);
+  box-shadow: inset 0 0 0 3px var(--ui-panel, #111);
 }
 
 .game-menu-note {

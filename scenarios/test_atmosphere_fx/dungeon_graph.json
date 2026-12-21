@@ -1,0 +1,47 @@
+{
+  "scenario": "test_atmosphere_fx",
+  "start_room": "vestry",
+  "nodes": [
+    {
+      "id": "vestry",
+      "label": "Vestry (effects on, inherits the scenario)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "crypt",
+      "label": "Crypt (lit, effects tuned for this room)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "yard_a",
+      "label": "Yard A (outdoor, open to Yard B)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "yard_b",
+      "label": "Yard B (outdoor, atmosphere switched off for this room)",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "vestry",
+      "to": "crypt",
+      "soft": false
+    },
+    {
+      "from": "crypt",
+      "to": "yard_a",
+      "soft": false
+    },
+    {
+      "from": "yard_a",
+      "to": "yard_b",
+      "soft": false
+    }
+  ]
+}
