@@ -307,7 +307,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             withheld: o.withheld,
             untilAnswered: o.untilAnswered,
             callLabel: o.callLabel,
-            opening: o.opening,
+            opening: o.opening,   // kept on the saved record; no runtime reader since hasOpeningOffer went
             answerSeconds: o.answerSeconds,
             once: o.once || undefined,
             // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it

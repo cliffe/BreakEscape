@@ -4355,7 +4355,8 @@ export default class NPCManager {
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
     // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
-    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
+    // data-blocks-ring, so the ring waits under it and keeps the time it had left (its full window if
+    // it was offered under the brief).
     // An answered call is `connected` and not yet a minigame during the open delay:
     // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;

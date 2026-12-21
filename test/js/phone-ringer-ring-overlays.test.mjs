@@ -2,7 +2,7 @@
 // follow-up): the player preferences / character modal, the bond visualiser (the whole overlay,
 // not only its credits) and a lock's second-step pane. Each is put up by its real code in the ring
 // harness's jsdom, in front of the real ringer: a ring offered under it does not time out, and it
-// gets its full window once the overlay closes.
+// gets its full window once the overlay closes (a ring already ringing when it opens keeps the\n// time it had left). A forced call waits too: it does not answer itself behind the overlay.
 // Also NPCManager._ringsOnPhone (backlog 571): one check for "this conversation rings on the phone",
 // used by hasPendingOpeningConversation and _deliverTimedConversation.
 // Run with: node test/js/phone-ringer-ring-overlays.test.mjs
@@ -118,6 +118,43 @@ for (const o of OVERLAYS) {
             close();
             await w.advance(RING_WINDOW - 1500);
             assert.equal(w.ringer.stateOf('caller'), 'ringing', 'the full window is left after it closes');
+            await w.advance(3000);
+            assert.equal(w.ringer.stateOf('caller'), null, 'then it runs out');
+            assert.equal(missed(w), 1);
+        } finally { w.restore(); }
+    });
+}
+
+for (const o of OVERLAYS) {
+    // R1 M1: a forced call ignores ringHidden; only isPaused stops its auto-answer into a phone
+    // nobody can see behind the overlay
+    test(`${o.name}: a forced call waits behind it and answers itself only after it closes`, async () => {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const close = await o.open(w);
+            w.nm._handleEventMapping('caller', 'door_unlock_attempt', { ...ringConfig, disableClose: true }, {});
+            await w.advance(30000);
+            assert.equal(w.ringer.stateOf('caller'), 'ringing', `not auto-answered behind the ${o.name}`);
+            close();
+            await w.advance(8000);
+            assert.notEqual(w.ringer.stateOf('caller'), 'ringing', 'answers itself once the overlay is gone');
+            assert.equal(missed(w), 0, 'a forced call is never missed');
+        } finally { w.restore(); }
+    });
+
+    // R1 N3: an overlay that opens mid-ring hands back only the time the ring had left
+    test(`${o.name}: opened mid-ring, the ring keeps the time it had left`, async () => {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            w.nm._handleEventMapping('caller', 'door_unlock_attempt', ringConfig, {});
+            await w.advance(15000);
+            assert.equal(w.ringer.stateOf('caller'), 'ringing');
+            const close = await o.open(w);
+            await w.advance(30000);
+            assert.equal(w.ringer.stateOf('caller'), 'ringing', `held while the ${o.name} is up`);
+            close();
+            await w.advance(RING_WINDOW - 15000 - 1500);
+            assert.equal(w.ringer.stateOf('caller'), 'ringing', 'the time left is still left');
             await w.advance(3000);
             assert.equal(w.ringer.stateOf('caller'), null, 'then it runs out');
             assert.equal(missed(w), 1);
