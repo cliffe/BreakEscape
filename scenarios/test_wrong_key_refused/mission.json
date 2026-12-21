@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: a refused key must not show success",
+  "description": "A key with no cuts for another lock is refused at a key-lock case; the lockpick opens it. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

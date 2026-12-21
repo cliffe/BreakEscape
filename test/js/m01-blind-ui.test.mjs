@@ -33,9 +33,9 @@ const derekLock = [35, 55, 45, 25];
 test('m01 Derek door: only the Main Office Key held, so no key fits', () => {
     assert.equal(anyKeyMightFitLock([key([45, 25, 55, 35])], derekLock), false);
 });
-test('the matching key (within 5px) fits', () => {
+test('the matching key fits, a near cut does not', () => {
     assert.equal(anyKeyMightFitLock([key([45, 25, 55, 35]), key([35, 55, 45, 25])], derekLock), true);
-    assert.equal(anyKeyMightFitLock([key([38, 52, 45, 25])], derekLock), true);
+    assert.equal(anyKeyMightFitLock([key([38, 52, 45, 25])], derekLock), false);
 });
 test('a key with explicit cuts is compared as pin - 20', () => {
     assert.equal(anyKeyMightFitLock([{ scenarioData: { cuts: [15, 35, 25, 5] } }], derekLock), true);

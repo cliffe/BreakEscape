@@ -169,6 +169,10 @@ app/models/break_escape/game.rb#needs_npc_ids:
   action: keep
   why: reads the authored scenario for tooling, models or the server's own checks,
     never an answer; an account keeps its place
+app/models/break_escape/game.rb#damage_refill_room_npc_ids:
+  action: keep
+  why: collects keepDamageOnRespawn-false ids only to let their synced HP rise; an
+    account-only id in the set reveals nothing and gets no record the client can see
 app/models/break_escape/game.rb#non_combatant_room_npc_ids:
   action: keep
   why: collects nonCombatant ids only to calm their saved hostility; an account-only
