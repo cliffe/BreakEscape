@@ -37,6 +37,20 @@ test('M1: the badge text for a strike route waits for the pump reset and follows
     for (const g of ['paid_ransom', 'ghost_keys_used', 'ward_nurse_ko', 'patient_bed2_ko']) {
         assert.equal(onFlag.filter(x => holds(x.condition, undefined, { [g]: true })).length, 1, g);
     }
+    // R1 SF2: held until the player is idle, off the console pointer, and skipped once the insider is named
+    assert.ok(m.sendTimedMessage.delay >= 30000);
+    assert.equal(m.sendTimedMessage.waitUntilIdle, true);
+    assert.equal(m.sendTimedMessage.skipIfGlobal, 'insider_identified');
+});
+
+test('M1 (R1 SF1): over every combination of the four no-strike states, at most one badge text fires, exactly one when any is set', () => {
+    const onFlag = HAX.filter(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
+    const names = ['paid_ransom', 'ghost_keys_used', 'ward_nurse_ko', 'patient_bed2_ko'];
+    for (let bits = 0; bits < 16; bits++) {
+        const G = Object.fromEntries(names.map((n, i) => [n, !!(bits & (1 << i))]));
+        const fired = onFlag.filter(x => holds(x.condition, undefined, G)).length;
+        assert.equal(fired, bits ? 1 : 0, JSON.stringify(G));
+    }
 });
 
 test('M1: the ward text follows Ghost within 2 s and is skipped once the lead is pulled', () => {
@@ -81,7 +95,32 @@ test('m12: one name for the log, and the flag-2 text reads plainly', () => {
     assert.match(f2.sendTimedMessage.message, /^Ghost's Deployment Log: their inside contact is unpaid and angry\. Someone's override badge held the doors during a fire drill six weeks ago, and again on Friday\. No badge number\.$/);
     const titles = findAll(SC.objectives, n => typeof n.title === 'string' && /Ghost's/.test(n.title)).map(n => n.title);
     assert.ok(titles.length >= 2);
-    for (const t of titles) assert.doesNotMatch(t, /operational log/);
+    for (const t of titles) assert.match(t, /Ghost's operational log/);
+    assert.deepEqual(titles.filter(t => /Deployment Log/i.test(t)), []);
+});
+
+test('m12 (R1 MF1): each document has its own name; "Deployment Log" is flag 2 only, "operational log" is flag 4 only', () => {
+    const msgs = HAX.filter(x => x.sendTimedMessage).map(x => ({ x, t: x.sendTimedMessage.message }));
+    for (const { x, t } of msgs) {
+        if (/badge that held the doors/.test(t)) {
+            assert.match(t, /Ghost's operational log/, 'flag-4 badge text');
+            assert.doesNotMatch(t, /Deployment Log/i);
+        }
+        if (x.eventPattern === 'objective_task_completed:submit_proftpd_flag') assert.doesNotMatch(t, /operational log/i);
+    }
+    const item = findAll(SC.rooms, n => n.id === 'equipment_deployment_log')[0];
+    assert.match(item.name, /Deployment Log/);
+    assert.match(item.observations, /Ghost's operational log/);
+    assert.doesNotMatch(item.observations, /Deployment Log/);
+    const lockbox = findAll(SC.rooms, n => n.id === 'entropy_staging_cache')[0];
+    assert.match(JSON.stringify(lockbox.flagRewards), /operational log/);
+    assert.doesNotMatch(JSON.stringify(lockbox), /Deployment Log/i);
+    // the phone: flag-4 lines say "operational log", flag-2 lines say "Deployment Log"
+    const phone = readFileSync(join(DIR, 'ink/m02_phone_agent0x99.ink'), 'utf8');
+    assert.match(phone, /Next is Ghost's operational log, still on that server/);
+    assert.match(phone, /Ghost's operational log names the badge\. Get it off/);
+    assert.match(phone, /Ghost's Deployment Log is still unfiled\. Submit it at the drop-site\./);
+    assert.doesNotMatch(phone, /Ghost's Deployment Log (names|, still on that server)/);
 });
 
 test('M4: the Derek comparison is made once; the second and third retells are cut when the player made it', () => {
@@ -90,7 +129,7 @@ test('M4: the Derek comparison is made once; the second and third retells are cu
     assert.doesNotMatch(made.text, /Yes\. ENTROPY\. The same network|Somebody taught both of them|Same school as Derek/);
     const control = playDebrief({}, { prefer: ['Somebody taught Ghost', 'This was ENTROPY again', 'Who was Ghost, really?'] });
     assert.match(control.text, /Somebody taught both of them\./);
-    assert.match(control.text, /Same school as Derek\./);
+    assert.doesNotMatch(control.text, /Same school as Derek/, 'R1 SF4: the same-teacher point is told once, not twice');
     // the Architect option is still reachable after the comparison
     const arch = playDebrief({}, { prefer: ['Ghost did the casualty sums before starting', "Then who's running the cells?"] });
     assert.match(arch.text, /The Architect\. Derek's letter named them\./);

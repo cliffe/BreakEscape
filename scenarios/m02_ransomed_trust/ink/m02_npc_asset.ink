@@ -104,7 +104,7 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 // "Nothing for now". Shown where the deflection below is not (its mirror condition), so
 // the hub never carries two versions of the same question. Sets nothing.
 + {cover_burned and insider_badge_id_found and not inspected_asset_post and (asked_badge or read_night_rota or reeves_safe_opened) and not insider_identified} [Ghost's log gives me a number. Whose post is it?]
-    Graham Reeves: Bring me the duty sheet.
+    Graham Reeves: Then bring me that post's log.
     -> cover_hub
 
 + {cover_burned and insider_badge_id_found and inspected_asset_post and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]

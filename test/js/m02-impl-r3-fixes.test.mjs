@@ -95,7 +95,7 @@ test('flag 4 text names the badge and no longer the key drive (R4 M1), at most 3
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
     assert.ok(!/key cache/.test(m.sendTimedMessage.message));
     assert.doesNotMatch(m.sendTimedMessage.message, /key drive/);
-    assert.match(m.sendTimedMessage.message, /Ghost's Deployment Log names the badge/);
+    assert.match(m.sendTimedMessage.message, /Ghost's operational log names the badge/);
     assert.ok(words(m.sendTimedMessage.message) <= 30);
 });
 

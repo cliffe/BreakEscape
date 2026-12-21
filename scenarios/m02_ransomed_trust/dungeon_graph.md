@@ -176,7 +176,7 @@ flowchart TD
   vmch_submit_proftpd_flag["Exploit the ProFTPD backdoor and submit the flag"]
   vmfl_submit_proftpd_flag{"Proftpd Flag"}
   lock_database_backup_accessible["Database Backup Accessible"]
-  vmch_submit_ghost_log_flag["Recover Ghost's Deployment Log and use its code on the ENTROPY lockbox"]
+  vmch_submit_ghost_log_flag["Recover Ghost's operational log and use its code on the ENTROPY lockbox"]
   vmfl_submit_ghost_log_flag{"Ghost Log Flag"}
   lock_ghost_lore_unlocked["Ghost Lore Unlocked"]
   ward_hall("Ward Link")
@@ -505,7 +505,7 @@ flowchart TD
   vmch_submit_proftpd_flag["Exploit the ProFTPD backdoor and submit the flag"]
   vmfl_submit_proftpd_flag{"Proftpd Flag"}
   lock_database_backup_accessible["Database Backup Accessible"]
-  vmch_submit_ghost_log_flag["Recover Ghost's Deployment Log and use its code on the ENTROPY lockbox"]
+  vmch_submit_ghost_log_flag["Recover Ghost's operational log and use its code on the ENTROPY lockbox"]
   vmfl_submit_ghost_log_flag{"Ghost Log Flag"}
   lock_ghost_lore_unlocked["Ghost Lore Unlocked"]
   ward_hall("Ward Link")

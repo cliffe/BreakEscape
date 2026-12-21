@@ -106,8 +106,9 @@ test('flag 4: one badge text per route, never both; the key drive pointer is gon
     const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
     // no-strike routes get it on the flag; a strike route gets it after the pump reset (mapping on bed2_pump_reset)
     assert.deepEqual(msgs.map(m => m.condition), [
-        'globalVars.paid_ransom === true', 'globalVars.ghost_keys_used === true',
-        'globalVars.ward_nurse_ko === true', 'globalVars.patient_bed2_ko === true']);
+        'globalVars.paid_ransom === true', 'globalVars.ghost_keys_used === true && !globalVars.paid_ransom',
+        'globalVars.ward_nurse_ko === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used',
+        'globalVars.patient_bed2_ko === true && !globalVars.ward_nurse_ko && !globalVars.paid_ransom && !globalVars.ghost_keys_used']);
     for (const m of msgs) {
         assert.match(m.sendTimedMessage.message, /SC-4471/);
         assert.doesNotMatch(m.sendTimedMessage.message, /key drive/);

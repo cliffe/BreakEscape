@@ -584,10 +584,6 @@ Agent HaX: Fourteen months of preparation, and comms discipline so clean we've g
 
 Agent HaX: Ransomware Incorporated's field operative. To Ghost, the patients were a way to make the board pay, and St. Catherine's was the warning to the rest.
 
-{q_entropy_link > 0 and not derek_link_made:
-    Agent HaX: And that discipline? It's trained. Nobody's that careful by accident. Same school as Derek.
-}
-
 -> debrief_hub
 
 === q_entropy_link ===

@@ -133,7 +133,7 @@ test('Reeves is not hidden by insider_asset_arrested: the retired mapping can ne
 });
 
 // R4 M2: a player with the number and no post log is told what is missing, and nothing is set.
-test('Reeves hub: the probe answers "Bring me the duty sheet." and sets nothing; it never shares the hub with the deflection', () => {
+test('Reeves hub: the probe names the post log and sets nothing; it never shares the hub with the deflection', () => {
     const PROBE = "Ghost's log gives me a number. Whose post is it?";
     const ASK = 'SC-4471. Whose badge is that?';
     const labels = (v) => open(reevesSrc, 'cover_hub', { ...base, ...v }).labels();
@@ -149,7 +149,7 @@ test('Reeves hub: the probe answers "Bring me the duty sheet." and sets nothing;
     for (const v of [{ asked_badge: true }, { read_night_rota: true }]) {
         const r = open(reevesSrc, 'cover_hub', { ...base, ...v });
         r.s.ChooseChoiceIndex(r.labels().findIndex((t) => t.includes(PROBE))); r.pump();
-        assert.match(r.out.text, /Bring me the duty sheet\./);
+        assert.match(r.out.text, /Then bring me that post's log\./);
         assert.ok(!r.out.tags.some((t) => /^(complete_task|set_global)/.test(t)), 'sets nothing');
         assert.ok(r.labels().some((t) => t.includes(PROBE)), 'returns to the hub');
     }

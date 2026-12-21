@@ -5692,7 +5692,7 @@
       "graphHtmlHash": "5099ba7e623bb0b80ce0e370128c8d7910373f02c79225eca8be0543e6070b8b"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "839023a3703fd23a494d6fbe0f04a28270d4a7244bd47c6e55f6ee194f3da509",
+      "sourceHash": "95f8c1856690af9c8b041ac7dcbc2eeedf1ae4976aa990bfd7a35637b5d71f50",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5819,7 +5819,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 38 issue(s) and suggestion(s):",
+        "⚠️ Found 37 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/office_corridor/npcs[0]/eventMappings[0]' is a person-chat cutscene without 'onceOnly: true'. Cutscenes typically should only trigger once. Add 'onceOnly: true' unless you want the cutscene to repeat",
         "2. ⚠️ WARNING: 2 items all point to the same unlock target 'vm_launcher_rooting_for_a_win' — multiple solution paths exist. Sources: [rooms/it_department/objects[6], startItemsInInventory[2]]. If one path is intentionally optional, add puzzle_graph_optional: true to that item. Otherwise this may allow players to bypass a challenge.",
@@ -5851,14 +5851,13 @@
         "28. ⚠️ WARNING: event 'global_variable_changed:ransom_decision_made' can send timed texts less than 4 s apart that fire together: agent_0x99 @30000 ms \"Before the comms relay: whoever carr\" + agent_0x99 @30000 ms \"Before the comms relay: whoever carr\"; agent_0x99 @30000 ms \"Before the comms relay: whoever carr\" + agent_0x99 @30000 ms \"Before the comms relay: whoever carr\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
         "29. ⚠️ WARNING: event 'global_variable_changed:bed2_pump_hijacked' can send timed texts less than 4 s apart that fire together: agent_0x99 @2000 ms \"Ward 3, now. Find which pump they're\" + ghost @1000 ms \"You read my log. One pump on Ward 3 \"; agent_0x99 @2000 ms \"Ward 3, now. Find which pump they're\" + ghost @1000 ms \"You said yes to my keys. Saying yes \". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
         "30. ⚠️ WARNING: event 'global_variable_changed:restore_aftermath_shown' can send timed texts less than 4 s apart that fire together: agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \" + agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \"; agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\" + agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "31. ⚠️ WARNING: event 'objective_task_completed:submit_ghost_log_flag' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"Ghost's Deployment Log names the bad\" + agent_0x99 @1500 ms \"Ghost's Deployment Log names the bad\"; agent_0x99 @1500 ms \"Ghost's Deployment Log names the bad\" + agent_0x99 @1500 ms \"Ghost's Deployment Log names the bad\" (and 4 more pairs). Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "32. ⚠️ WARNING: event 'global_variable_changed:ghost_strike_go' can send timed texts less than 4 s apart that fire together: ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\"; ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\" (and 1 more pair). Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "33. 💡 SUGGESTION: global 'ghost_pharmacy_relocked' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:432) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "34. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "35. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "36. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "37. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "38. ❌ ERROR: importGlobals[3]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "31. ⚠️ WARNING: event 'global_variable_changed:ghost_strike_go' can send timed texts less than 4 s apart that fire together: ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\"; ghost @3000 ms \"You pulled my lead before I could us\" + ghost @2000 ms \"You read my log. Ward 3 was next. Yo\" (and 1 more pair). Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
+        "32. 💡 SUGGESTION: global 'ghost_pharmacy_relocked' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:432) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "33. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "34. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "35. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "36. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "37. ❌ ERROR: importGlobals[3]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 3/8; reveal and left-behind globals 1/6; office-life onceOnly mappings 2/10; office-life items 1/4; small keys 6/64",
         "",
@@ -5870,7 +5869,7 @@
         "ℹ Desk boxes: legacy in 13 map(s) (room_hospital_hall, room_hospital_hall_waiting, room_hospital_hall_ward, room_hospital_meeting, room_hospital_office_cto, room_hospital_office_it, room_hospital_office_security, room_hospital_reception, room_hospital_servers, room_hospital_staff, room_hospital_storage_1x1gu, room_hospital_waiting_1x1gu, room_hospital_ward); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 4 errors (0 known), 49 warnings",
+        "Result: 4 errors (0 known), 48 warnings",
         ""
       ],
       "graphExit": 0,
@@ -6522,7 +6521,7 @@
           },
           {
             "id": "vmch_submit_ghost_log_flag",
-            "label": "Recover Ghost's Deployment Log and use its code on the ENTROPY lockbox",
+            "label": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
             "kind": "vm",
             "optional": false
           },
@@ -7218,8 +7217,8 @@
           }
         ]
       },
-      "graphMdHash": "f68482d52009d9ca178494ccfb17a08283101b0db2ad15b0eab062f92271e8c0",
-      "graphHtmlHash": "51872c6cb3be1197ee783b21c088de4d2cce255751f8ba758e3578a2fdb51803"
+      "graphMdHash": "6a5dca9052c079c5760159db3b15f1aabad6d8abb10f30f1f4b1e5ae2ce8a0ba",
+      "graphHtmlHash": "f286e32c78338b52f184b4ec1f328fa691a18cd0937d0b7a88b8dc3a5c0f5751"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",

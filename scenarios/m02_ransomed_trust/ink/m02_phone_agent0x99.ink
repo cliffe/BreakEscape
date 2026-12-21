@@ -973,7 +973,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's Deployment Log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
 - tier == 3:
     {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1035,7 +1035,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ghost_log_submitted and not flag_proftpd_submitted:
-    The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site.
+    Ghost's Deployment Log is still unfiled. Submit it at the drop-site.
     Without it the incident record stays incomplete.
     -> support_hub
 }
@@ -1054,7 +1054,7 @@ That's the last decision tonight.
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
     The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
-    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's Deployment Log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:

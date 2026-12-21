@@ -493,7 +493,7 @@ ops_escrow_bed4 = [
             The server ignores 'locked', so an early flag 4 counts. %>
         {
           "taskId": "submit_ghost_log_flag",
-          "title": "Recover Ghost's Deployment Log and use its code on the ENTROPY lockbox",
+          "title": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
           "type": "submit_flags",
           "targetFlags": ["hospital_backup_server:flag_4"],
           "targetCount": 1,
@@ -543,7 +543,7 @@ ops_escrow_bed4 = [
       "tasks": [
         {
           "taskId": "unmask_ghost_badge",
-          "title": "Recover the badge number from Ghost's Deployment Log",
+          "title": "Recover the badge number from Ghost's operational log",
           "type": "manual",
           "status": "active"
         },
@@ -1719,14 +1719,14 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:submit_ghost_log_flag",
               "condition": "globalVars.paid_ransom === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "F1 / R4 M1 (index kept; was the badge text for a player who had decided the restore before flag 4): the badge text for a player who took Ghost's keys, so no strike comes.",
               "eventPattern": "objective_task_completed:submit_ghost_log_flag",
-              "condition": "globalVars.ghost_keys_used === true",
+              "condition": "globalVars.ghost_keys_used === true && !globalVars.paid_ransom",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "F1: the key-drive pairing text, before the restore decision only (the pickup mapping at index 52 sets ghost_key_material_obtained). After it the drive is no longer needed. Appended last (indexed).",
@@ -1943,25 +1943,25 @@ ops_escrow_bed4 = [
               "completeTask": "investigate_gary_office"
             },
             {
-              "_comment": "R4 M1: flag 4's badge text for a player the strike reached. It is held until the pump is reset (every end of the strike sets bed2_pump_reset: bedside save, Doyle by hand, the ward finding it, the arrest revive). HaX's outcome text lands 2 s after the reset and the console pointer 4 s, so this one follows at 8 s, one pointer at a time. A player the strike does not reach gets the task-completed mapping instead. Appended last (indexed).",
+              "_comment": "R4 M1: flag 4's badge text for a player the strike reached. It is held until the pump is reset (every end of the strike sets bed2_pump_reset: bedside save, Doyle by hand, the ward finding it, the arrest revive). HaX's outcome text lands 2 s after the reset and the console pointer 4 s, so this one is held 30 s and until the player is idle (R4 R1 SF2), skipped once the insider is named: one pointer at a time. A player the strike does not reach gets the task-completed mapping instead. Appended last (indexed).",
               "eventPattern": "global_variable_changed:bed2_pump_reset",
               "condition": "value === true && globalVars.flag_ghost_log_submitted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 8000, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+              "sendTimedMessage": { "delay": 30000, "waitUntilIdle": true, "skipIfGlobal": "insider_identified", "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "R4 M1: flag 4's badge text where the strike will not arm because Doyle is down (the bed2_hijack_arm condition). Split from the paid mapping because conditions take no '||'. Appended last (indexed).",
               "eventPattern": "objective_task_completed:submit_ghost_log_flag",
-              "condition": "globalVars.ward_nurse_ko === true",
+              "condition": "globalVars.ward_nurse_ko === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "R4 M1: flag 4's badge text where the strike will not arm because Bed 2's patient is down (the bed2_hijack_arm condition). Split from the paid mapping because conditions take no '||'. Appended last (indexed).",
               "eventPattern": "objective_task_completed:submit_ghost_log_flag",
-              "condition": "globalVars.patient_bed2_ko === true",
+              "condition": "globalVars.patient_bed2_ko === true && !globalVars.ward_nurse_ko && !globalVars.paid_ransom && !globalVars.ghost_keys_used",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "R4 M3: the HUD tracker pinned 'Get the admin login for the backup server' and 'Read an encrypted terminal screen...' on a route that never meets them. A player holding the SSH foothold flag has the login and is past the note, so both close here. completeTask on a completed task is a no-op (objectives-manager _completeTask returns early), so the Gary-down completion and the note decode are unaffected. Appended last (indexed).",
@@ -3795,8 +3795,8 @@ ops_escrow_bed4 = [
               "name": "Ghost's Deployment Log and Invoice",
               "takeable": true,
               "readable": true,
-              "text": "RI // DEPLOYMENT LOG -- ST CATHERINE'S\n\nBridge placed in IT during the fire drill, six weeks before go-live.\nInside contact: unpaid. Came to us with a grievance, not for a wage.\nContact's override badge ran that drill, and held the server-room doors again on Friday 15 November.\nBadge number: see ops log.\n\n---- ALSO IN /root/.ghost_ops/ ----\n\nZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847\n\nCLIENT: Ransomware Incorporated (Ghost)\nPROJECT: Healthcare Sector Exploit Package\nTARGET: St. Catherine's Regional Medical\n\nDELIVERABLES:\n- ProFTPD 1.3.3c Backdoor Exploit: $25,000\n- Reconnaissance (214 hospitals): $15,000\n- Target Selection Consultation: $10,000\n- Deployment Guide: $5,000\n\nTOTAL: $55,000\n\nARCHITECT APPROVAL: CONFIRMED",
-              "observations": "Pulled from Ghost's folder under root once the ProFTPD backdoor gave way. Ghost's deployment log, and beside it the invoice Zero Day Syndicate sent Ghost for this hospital. The badge number is in the operational log, not here.",
+              "text": "RI // DEPLOYMENT LOG -- ST CATHERINE'S\n\nBridge placed in IT during the fire drill, six weeks before go-live.\nInside contact: unpaid. Came to us with a grievance, not for a wage.\nContact's override badge ran that drill, and held the server-room doors again on Friday 15 November.\nBadge number: see operational log.\n\n---- ALSO IN /root/.ghost_ops/ ----\n\nZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847\n\nCLIENT: Ransomware Incorporated (Ghost)\nPROJECT: Healthcare Sector Exploit Package\nTARGET: St. Catherine's Regional Medical\n\nDELIVERABLES:\n- ProFTPD 1.3.3c Backdoor Exploit: $25,000\n- Reconnaissance (214 hospitals): $15,000\n- Target Selection Consultation: $10,000\n- Deployment Guide: $5,000\n\nTOTAL: $55,000\n\nARCHITECT APPROVAL: CONFIRMED",
+              "observations": "Pulled from Ghost's folder under root once the ProFTPD backdoor gave way. Ghost's deployment log, and beside it the invoice Zero Day Syndicate sent Ghost for this hospital. The badge number is in Ghost's operational log, not here.",
               "puzzle_graph_role": "reward"
             },
             {
