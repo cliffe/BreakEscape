@@ -67,6 +67,8 @@ await ev(page, (m) => {
   }).observe(document.body, { subtree: true, childList: true, characterData: true });
 }, mode);
 const net0 = page.net.length;
+// door walk-in, backlog 589: a tap now walks him through the door; off here, so the saved room and the reload checks are as written
+await ev(page, () => window.__test.doors.walkIn(false));
 const ir = await ev(page, () => window.__test.interact('door:finance_lobby->finance_office'));
 step('interact door', { ok: ir.ok, opened: ir.opened, reason: ir.reason });
 await waitText(page, /Emulate/);

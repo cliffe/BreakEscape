@@ -142,6 +142,8 @@ async function rfidCase(mode) {
     new MutationObserver(check).observe(document.body, { subtree: true, childList: true, characterData: true });
   }, mode);
   const net0 = page.net.length;
+  // door walk-in, backlog 589: a tap now walks him through the door; off here, so the saved room and the reload checks are as written
+  await ev(page, () => window.__test.doors.walkIn(false));
   const ir = await ev(page, () => window.__test.interact('door:battery_hall_1->battery_hall_2'));
   step('interact door', { ok: ir.ok, mode: ir.mode, reason: ir.reason, opened: ir.opened });
   await waitText(page, /Emulate Facility/);
@@ -209,6 +211,8 @@ async function pinCase(mode) {
     }).observe(document.body, { subtree: true, childList: true, characterData: true });
   }, PIN_CLOSE);
   const net0 = page.net.length;
+  // door walk-in, backlog 589: a tap now walks him through the door; off here, so the saved room and the reload checks are as written
+  await ev(page, () => window.__test.doors.walkIn(false));
   const ir = await ev(page, () => window.__test.interact('door:reception->office1'));
   step('interact door', { ok: ir.ok, opened: ir.opened, reason: ir.reason });
   const st = await waitText(page, /PIN|\d/, 30000);
