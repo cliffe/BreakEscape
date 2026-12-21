@@ -3390,11 +3390,11 @@ not_tethered = '!globalVars.nightshade_tethered'
           "position": "as-type:cctv_monitors",
           "observations": "The monitoring desk's log for the core level's two doors. Their desk reads it to you now.",
           "observationVariants": [
-            { "condition": "!globalVars.flag1_submitted", "value": "The monitoring desk's door log. Locked to their desk's own login." }
+            { "condition": "!globalVars.flag1_submitted", "value": "The monitoring desk's door log. Locked to their desk's own login. HaX can read it from her end: check your phone." }
           ],
           "text": <%= j.(txt[:door_log]) %>,
           "textVariants": [
-            { "condition": "!globalVars.flag1_submitted", "value": "Locked to their desk's own login." },
+            { "condition": "!globalVars.flag1_submitted", "value": "Locked to their desk's own login. HaX can read it from her end: check your phone." },
             { "condition": "globalVars.m09_recruiter_offer === 'double_crossed'", "value": <%= j.(txt[:door_log_dx]) %> },
             { "condition": "globalVars.m09_recruiter_offer === 'taken'", "value": <%= j.(txt[:door_log_taken]) %> }
           ],
@@ -4072,7 +4072,7 @@ not_tethered = '!globalVars.nightshade_tethered'
         {
           "type": "vm-launcher",
           "id": "hall_console",
-          "name": "Field Console (Server Hall)",
+          "name": "Field Console (Kali)",
           "takeable": false,
           "observations": "The field console, racked between two of the old map tables.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
@@ -4105,7 +4105,7 @@ not_tethered = '!globalVars.nightshade_tethered'
         {
           "type": "aes_control_panel1",
           "id": "release_console_controls",
-          "name": "Release Console Controls",
+          "name": "Release Console: Share Controls",
           "takeable": false,
           "position": "as-type:m10_console_controls",
           "observations": "Locked to the staging copy.",

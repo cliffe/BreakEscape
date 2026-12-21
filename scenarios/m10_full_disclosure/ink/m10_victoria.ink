@@ -33,6 +33,7 @@ VAR vic_missed = false  // threat: a miss raised the pistol
     {not vic_seen:
         ~ vic_seen = true
         Victoria Sterling: There you are. I could have opened that lock for you, or for them. Nobody asked me.
+        Victoria Sterling: Pieter Vos isn't coming. Zero Day gave me his slot.
     }
     -> gallery_rest
 }
@@ -49,6 +50,7 @@ VAR vic_missed = false  // threat: a miss raised the pistol
 }
 ~ vic_seen = true
 Victoria Sterling: There you are. Zero Day sent me to collect at four, and here I am, standing at their door.
+Victoria Sterling: Pieter Vos isn't coming. Zero Day gave me his slot.
 Victoria Sterling: I can open that lock for you. I can also open it for them. Nobody's told me yet which.
 -> recruited_menu
 
@@ -124,6 +126,7 @@ Victoria Sterling: I'll see myself down the stair. Don't follow me. You've somew
 }
 ~ vic_seen = true
 Victoria Sterling: You. St. Catherine's was a proof of concept. This is the rest.
+Victoria Sterling: Pieter Vos isn't coming. Zero Day gave me his slot.
 // Dialogue R1 m1: after four the lock is open and the order has gone (or was stopped), so she sells only her absence.
 {
 - outer_lock_open:
@@ -182,6 +185,7 @@ Victoria Sterling: You. St. Catherine's was a proof of concept. This is the rest
 ~ vic_seen = true
 Narrator: Victoria Sterling waits on the walkway, a pistol held low against her coat.
 Victoria Sterling: My associates offered to deal with you. I said I'd do it myself. I still might.
+Victoria Sterling: Pieter Vos isn't coming. Zero Day gave me his slot.
 Victoria Sterling: If I walk out of here, I walk out owing nobody. Including you.
 -> threat_menu
 
