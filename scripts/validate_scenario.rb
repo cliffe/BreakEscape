@@ -3170,8 +3170,11 @@ end
 
 # ─────────────────────────────────────────────────────────────
 # A key with no cuts or keyPins is served the pins of the key lock it opens
-# (BreakEscape::KeyPinsForClient). Info only: a decoy that opens nothing is legitimate (it is
-# given pins that fit no lock), but a key whose matching locks carry different keyPins can fit only the first.
+# (BreakEscape::KeyPinsForClient). A decoy that opens nothing is legitimate (info: it is given pins
+# that fit no lock). Warnings: a key whose matching locks carry different keyPins fits only the
+# first, and a key whose pins are only in snake-case key_pins carries nothing the client reads
+# (it reads cuts and keyPins). Either way the lockpicking screen would tell the player
+# "None of your keys fit this lock." about a key that opens it.
 def check_cutless_key_fit(json_data)
   issues = []
   locks = Hash.new { |h, k| h[k] = [] }
@@ -3182,6 +3185,11 @@ def check_cutless_key_fit(json_data)
     when Hash
       if node['lockType'] == 'key'
         Array(node['requires']).each { |r| locks[r.to_s] << node['keyPins'] if r.is_a?(String) }
+      end
+      if node['type'] == 'key' && node['key_pins'].is_a?(Array) && node['key_pins'].any? &&
+         %w[cuts keyPins].none? { |f| node[f].is_a?(Array) && node[f].any? }
+        issues << "⚠️ WARNING: key '#{node['name'] || node['id']}' gives its pins only as key_pins, which the " \
+                  "client does not read, so it never fits a lock in the browser. Rename it to keyPins."
       end
       keys << node if node['type'] == 'key' && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
       node.each_value { |v| walk.call(v) }
@@ -3198,8 +3206,8 @@ def check_cutless_key_fit(json_data)
     sets = refs.flat_map { |r| locks[r] }.select { |p| p.is_a?(Array) && p.any? }.uniq
     next unless sets.length > 1
 
-    issues << "ℹ️ INFO: cutless key '#{name}' opens locks with different keyPins; it takes the first set. " \
-              "Author keyPins on the locks to match."
+    issues << "⚠️ WARNING: cutless key '#{name}' opens locks with different keyPins; it takes the first set, " \
+              "so it does not fit the others in the browser. Author keyPins on the locks to match."
   end
   issues
 end
