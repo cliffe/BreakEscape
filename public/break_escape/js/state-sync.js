@@ -149,6 +149,15 @@ export function pickSample(s) {
 function timedMessagesKeyOf(timed) {
   return stableJson({ pending: (timed?.pending || []).map(m => m.id), delivered: timed?.delivered || [] });
 }
+// Held holdWhileGlobal mappings have their own key: `held` is sent only when it changes (a hold starts,
+// is released or dropped), never riding along with other timed-text sends; the server keeps its copy
+// when a body has no `held`. Each row counts by handler and when it was held (fixed while held, so no
+// resend per tick); a handler dropped and held again within one sync interval has a new heldAtElapsedMs,
+// so its new data is sent.
+function timedHeldKeyOf(timed) {
+  return stableJson((timed?.held || []).map(h => `${h.npcId}:${h.eventPattern}:${h.handlerIndex}@${h.heldAtElapsedMs}`));
+}
+const NO_HELD_KEY = timedHeldKeyOf(null);
 function clockKeyOf(clock) {
   const t = clock?.timers || {};
   return stableJson({ fired: t.fired || [], cancelled: t.cancelled || [], started: Object.keys(t.started || {}).sort() });
@@ -174,6 +183,7 @@ function sentAckOf(ack, sent) {
     if (ack[key] !== undefined && sent[key] !== undefined) out[key] = ack[key];
   }
   if (sent.timedMessages !== undefined && ack.timedMessagesKey !== undefined) out.timedMessagesKey = ack.timedMessagesKey;
+  if (sent.timedMessages?.held !== undefined && ack.timedHeldKey !== undefined) out.timedHeldKey = ack.timedHeldKey;
   if (sent.scenarioClock !== undefined) {
     if (ack.clockKey !== undefined) out.clockKey = ack.clockKey;
     if (ack.clockElapsedMs !== undefined) out.clockElapsedMs = ack.clockElapsedMs;
@@ -192,7 +202,7 @@ function layerAck(confirmed, ack) {
     }
     out[section] = kept;
   }
-  for (const key of [...WHOLE_SECTIONS, 'currentRoom', 'scenarioBriefShown', 'timedMessagesKey', 'clockKey', 'clockElapsedMs']) {
+  for (const key of [...WHOLE_SECTIONS, 'currentRoom', 'scenarioBriefShown', 'timedMessagesKey', 'timedHeldKey', 'clockKey', 'clockElapsedMs']) {
     if (ack[key] !== undefined) out[key] = ack[key];
   }
   return out;
@@ -243,7 +253,10 @@ export function seedFromSaved(saved, mailKeys = {}) {
   if (saved?.savedPlayerHealth) confirmed.playerHealth = stableJson(saved.savedPlayerHealth);
   if (saved?.scenarioBriefShown) confirmed.scenarioBriefShown = true;
   if (typeof saved?.savedCurrentRoom === 'string') confirmed.currentRoom = saved.savedCurrentRoom;
-  if (saved?.savedTimedMessages) confirmed.timedMessagesKey = timedMessagesKeyOf(saved.savedTimedMessages);
+  if (saved?.savedTimedMessages) {
+    confirmed.timedMessagesKey = timedMessagesKeyOf(saved.savedTimedMessages);
+    confirmed.timedHeldKey = timedHeldKeyOf(saved.savedTimedMessages);
+  }
   if (saved?.savedScenarioClock) {
     confirmed.clockKey = clockKeyOf(saved.savedScenarioClock);
     confirmed.clockElapsedMs = saved.savedScenarioClock.elapsedMs;
@@ -730,7 +743,7 @@ export class StateSync {
    * @param {number} [opts.clockConfirmedAt] - when base's clock was sent (5-minute rule)
    * @returns {{ body: Object, ack: Object }|null}
    */
-  buildChanges({ forceClock = false, now = Date.now(), base = this.confirmed, clockConfirmedAt = this.clockConfirmedAt } = {}) {
+  buildChanges({ forceClock = false, now = Date.now(), base = this.confirmed, clockConfirmedAt = this.clockConfirmedAt, heldBase = base } = {}) {
     const full = this.buildPayload({ onlyChanged: true });
     const body = {};
     const ack = {};
@@ -795,12 +808,13 @@ export class StateSync {
     // change in which texts are pending or delivered counts as a change; the
     // current times ride along with anything else that is sent.
     let timedKey = null;
+    let heldUnconfirmed = false;   // a held change only a flush in flight carries: it rides with any timedMessages sent
     if (full.timedMessages) {
-      timedKey = stableJson({
-        pending: (full.timedMessages.pending || []).map(m => m.id),
-        delivered: full.timedMessages.delivered || []
-      });
+      timedKey = timedMessagesKeyOf(full.timedMessages);
       if (timedKey !== base.timedMessagesKey) ack.timedMessagesKey = timedKey;
+      const heldKey = timedHeldKeyOf(full.timedMessages);
+      if (heldKey !== (base.timedHeldKey ?? NO_HELD_KEY)) ack.timedHeldKey = heldKey;
+      else if (heldKey !== (heldBase.timedHeldKey ?? NO_HELD_KEY)) heldUnconfirmed = true;
     }
 
     // Clock: elapsed time alone is not a change. Timer state is.
@@ -816,7 +830,7 @@ export class StateSync {
     const hasParts = Object.keys(partBodies).length > 0;
 
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
-    const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined;
+    const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined || ack.timedHeldKey !== undefined;
     const timerRunning = Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
     const clockDue = full.scenarioClock &&
       full.scenarioClock.elapsedMs !== base.clockElapsedMs &&
@@ -830,7 +844,10 @@ export class StateSync {
       ack.clockElapsedMs = full.scenarioClock.elapsedMs;
     }
     if (full.timedMessages) {
-      body.timedMessages = full.timedMessages;
+      // `held` goes only when its key changed (an empty list clears the server copy); otherwise the server keeps it
+      const { held, ...timed } = full.timedMessages;
+      if (heldUnconfirmed) ack.timedHeldKey = timedHeldKeyOf(full.timedMessages);
+      body.timedMessages = ack.timedHeldKey !== undefined ? { ...timed, held: held || [] } : timed;
       ack.timedMessagesKey = timedKey;
     }
     // Mail jobs' current times ride along with anything else that is sent
@@ -906,7 +923,7 @@ export class StateSync {
     }
     // currentRoom is confirmed even when refused (see the note above): a refusal
     // must not make the client re-send the same room forever.
-    for (const key of [...WHOLE_SECTIONS, 'currentRoom', 'scenarioBriefShown', 'timedMessagesKey', 'clockKey', 'clockElapsedMs']) {
+    for (const key of [...WHOLE_SECTIONS, 'currentRoom', 'scenarioBriefShown', 'timedMessagesKey', 'timedHeldKey', 'clockKey', 'clockElapsedMs']) {
       if (ack[key] !== undefined) this.confirmed[key] = ack[key];
     }
     if (body.scenarioClock) this.clockConfirmedAt = now;
@@ -1199,8 +1216,11 @@ export class StateSync {
    * wrote while merging that flush's unique sections (the ones left out here), so no
    * section is lost in either order. The ring is what makes stamping above safe: without
    * it, an older flush landing second would look wholly stale and its unique sections
-   * would be dropped. Null when nothing has changed since (a genuinely empty
-   * difference), in which case no stamp is drawn.
+   * would be dropped. One exception: `held` rides inside timedMessages, a whole section
+   * on the ring, so a reduced body carrying timedMessages repeats an unconfirmed `held`
+   * change (built against `confirmed`, not the flush's sent values); otherwise the ring
+   * would skip the older flush's copy and the hold would be lost. Null when nothing has
+   * changed since (a genuinely empty difference), in which case no stamp is drawn.
    * @returns {{ changes: Object, clientTs: number }|null}
    */
   _changesSinceInFlight() {
@@ -1211,7 +1231,9 @@ export class StateSync {
       base = layerAck(base, f.sentAck);
       if (f.sentAck.clockKey !== undefined) clockConfirmedAt = Math.max(clockConfirmedAt, f.sentAt);
     }
-    const changes = this.buildChanges({ base, clockConfirmedAt });
+    // `held` is judged against what the server confirmed, not what a flush in flight carries: if that flush
+    // lands stale the ring skips its timedMessages, so this body's copy is the one that must hold the row.
+    const changes = this.buildChanges({ base, clockConfirmedAt, heldBase: this.confirmed });
     if (!changes) return null;
     const clientTs = this.nextClientTs();
     return { changes, clientTs };

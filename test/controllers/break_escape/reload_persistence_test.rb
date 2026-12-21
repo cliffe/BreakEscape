@@ -714,6 +714,94 @@ module BreakEscape
       assert_equal({}, pick.call('map:h'))
     end
 
+    test 'held holdWhileGlobal mappings round-trip with the timed texts' do
+      game = create_game
+      row = { 'npcId' => 'hax', 'eventPattern' => 'global_variable_changed:gallery_open', 'handlerIndex' => 198,
+              'global' => 'hax_jammed', 'heldAtElapsedMs' => 12_345, 'eventData' => { 'value' => true, 'name' => 'gallery_open' } }
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'held' => [row] } }, as: :json
+      assert_response :success
+      assert_equal [row], scenario_json(game)['savedTimedMessages']['held']
+
+      # The client sends `held` only when it changed: a timed-texts body without it keeps the stored rows
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => ['npc:x:1'] } }, as: :json
+      assert_response :success
+      saved = scenario_json(game)['savedTimedMessages']
+      assert_equal [row], saved['held'], 'held kept when the body leaves it out'
+      assert_equal ['npc:x:1'], saved['delivered']
+
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'held' => [] } }, as: :json
+      assert_response :success
+      assert_not scenario_json(game)['savedTimedMessages'].key?('held'), 'no held key once nothing is held'
+    end
+
+    # The fixture is a live hold as the client exports it (test/js/jam-hold-persist.test.mjs P17, which also
+    # restores and releases this same data): export -> sanitiser -> bootstrap as one chain.
+    test 'held mappings: the client export fixture comes back from the bootstrap unchanged' do
+      game = create_game
+      fixture = JSON.parse(File.read(Rails.root.join('../../test/js/fixtures/jam_hold_round_trip.json')))
+      timed = fixture.fetch('timedMessages')
+      put sync_state_game_url(game), params: { timedMessages: timed }, as: :json
+      assert_response :success
+      assert_equal timed, scenario_json(game)['savedTimedMessages']
+    end
+
+    test 'held mappings: hostile input is dropped or clamped' do
+      game = create_game
+      ok = { 'npcId' => 'hax', 'eventPattern' => 'e', 'handlerIndex' => 1, 'global' => 'hax_jammed', 'heldAtElapsedMs' => 5 }
+      rows = [
+        ok.merge('npcId' => 'n0'),
+        ok.merge('npcId' => 7),
+        ok.merge('npcId' => 'x' * 101),
+        ok.merge('npcId' => ''),
+        ok.merge('eventPattern' => 'e' * 201),
+        ok.merge('eventPattern' => { 'a' => 1 }),
+        ok.merge('handlerIndex' => -1),
+        ok.merge('handlerIndex' => 10_001),
+        ok.merge('handlerIndex' => '3'),
+        ok.merge('handlerIndex' => 1.5),
+        ok.merge('global' => 'a;b'),
+        ok.merge('global' => '../x'),
+        ok.merge('global' => ''),
+        ok.merge('global' => 'g' * 101),
+        ok.merge('heldAtElapsedMs' => '5'),
+        ok.merge('npcId' => 'neg', 'heldAtElapsedMs' => -50),
+        ok.merge('npcId' => 'huge', 'heldAtElapsedMs' => 10**15),
+        ok.merge('npcId' => 'data', 'eventData' => {
+          'value' => true, 'n' => 2.5, 's' => 'short', 'long' => 'y' * 201, 'nested' => { 'a' => 1 },
+          'list' => [1, 2], 'nil' => nil, 'k' * 101 => 1, '_endingConfirmed' => true, '_reconcile' => 'x'
+        }),
+        ok.merge('npcId' => 'many', 'eventData' => (1..30).to_h { |i| ["k#{i}", i] }),
+        ok.merge('npcId' => 'scalar', 'eventData' => 'nope'),
+        'junk', nil, [1]
+      ]
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'held' => rows } }, as: :json
+      assert_response :success
+
+      held = scenario_json(game)['savedTimedMessages']['held']
+      by_npc = held.index_by { |h| h['npcId'] }
+      assert_equal %w[n0 neg huge data many scalar], held.map { |h| h['npcId'] }, 'every malformed row is dropped'
+      assert_equal 0, by_npc['neg']['heldAtElapsedMs']
+      assert_equal 7 * 86_400_000, by_npc['huge']['heldAtElapsedMs']
+      assert_equal({ 'value' => true, 'n' => 2.5, 's' => 'short' }, by_npc['data']['eventData'])
+      assert_equal 20, by_npc['many']['eventData'].size
+      assert_equal({}, by_npc['scalar']['eventData'])
+
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [],
+                                     'held' => (1..60).map { |i| ok.merge('npcId' => "n#{i}") } } }, as: :json
+      assert_response :success
+      assert_equal 50, scenario_json(game)['savedTimedMessages']['held'].size
+
+      put sync_state_game_url(game),
+          params: { timedMessages: { 'pending' => [], 'delivered' => [], 'held' => 'not a list' } }, as: :json
+      assert_response :success
+      assert_not scenario_json(game)['savedTimedMessages'].key?('held')
+    end
+
     # =========================================================================
     # Game clock and scenario timers (D14), NPC visibility (N2)
     # =========================================================================

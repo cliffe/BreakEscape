@@ -144,6 +144,35 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     assert.equal(evv(heldOpen.condition, { ...base, gallery_call_sent: true }, true), false, 'released after the re-offer rang: dropped, no second ring');
 });
 
+// A held row is now saved and restored on a reload (jam-hold-persist.test.mjs), so on the reload both the restored held row
+// and its game_loaded twin can come due. Whichever runs first must leave the other's condition false through its setGlobal.
+test('held rows restored on a reload never double with their game_loaded twins', { skip }, () => {
+    const all = hax().eventMappings;
+    const evv = (m, g, value) => new Function('globalVars', 'data', 'value', `return (${m.condition})`)(g, {}, value);
+    const after = (m, g) => ({ ...g, ...m.setGlobal });
+    const pairs = [
+        // [held row, its value at the event, twin, a state in which both are due]
+        [162, 'stopped', 350, { share_zero_day: 'stopped', head_start_killed: 'trace', trace_loss_told: false }],
+        [198, true, 351, { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' }],
+        [196, false, 197, { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: true, mercer_fighting: false, outer_lock_open: false, head_start_out: '' }]
+    ];
+    for (const [hi, value, ti, state] of pairs) {
+        const held = all[hi], twin = all[ti];
+        assert.equal(held.holdWhileGlobal, 'hax_jammed', `${hi} is a held row`);
+        assert.equal(twin.eventPattern, 'game_loaded', `${ti} is a reload twin`);
+        assert.equal(evv(held, state, value), true, `${hi} is due in the test state`);
+        assert.equal(evv(twin, state, true), true, `${ti} is due in the test state`);
+        assert.equal(evv(twin, after(held, state), true), false, `${hi} ran first: twin ${ti} must not deliver again`);
+        assert.equal(evv(held, after(twin, state), value), false, `twin ${ti} ran first: restored ${hi} must drop at release`);
+    }
+    // The cross pairs: the gallery call's two held rows against the other gallery twin
+    const g198 = { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' };
+    assert.equal(evv(all[197], after(all[198], g198), true), false, '198 ran: 197 (deferred twin) needs the deferred flag 198 never sets');
+    const g196 = { ...g198, gallery_call_deferred: true };
+    assert.equal(evv(all[351], after(all[196], g196), true), false, '196 ran: 351 sees gallery_call_sent');
+    assert.equal(evv(all[196], after(all[351], g198), false), false, '351 ran with nothing deferred: 196 needs the deferred flag');
+});
+
 test('jam-stale: newly held texts drop at release once they would read wrong late', { skip }, () => {
     const all = hax().eventMappings;
     const evv = (cond, g, value = true) => new Function('globalVars', 'data', 'value', `return (${cond})`)(g, {}, value);

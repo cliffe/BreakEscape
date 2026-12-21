@@ -7938,7 +7938,8 @@ module BreakEscape
     # ("pending", with the time left) and the ids of NPC-level timed texts already
     # delivered. Without it a reload between a mapping's event and its delayed
     # text lost the text, since the onceOnly handler was already saved as fired.
-    # The client sends its whole current set, so this replaces rather than merges.
+    # The client sends its whole current set of pending and delivered, so those are replaced rather
+    # than merged; `held` is replaced only when the body carries it.
     # Does not save!; the caller does.
     def replace_timed_messages!(incoming)
       return unless incoming.is_a?(Hash)
@@ -7968,8 +7969,59 @@ module BreakEscape
                     .select { |id| id.is_a?(String) && id.length <= 300 }
                     .uniq.first(MAX_TIMED_MESSAGES)
 
+      # The client sends `held` only when it changed (state-sync.js timedHeldKeyOf): a body without it
+      # keeps the stored rows, and an empty list clears them.
+      stored = player_state['timedMessages']
+      kept = stored.is_a?(Hash) && stored['held'].is_a?(Array) ? stored['held'] : []
+      held = incoming.key?('held') ? sanitise_held_mappings(incoming['held']) : kept
       player_state['timedMessages'] = { 'pending' => pending, 'delivered' => delivered }
+      player_state['timedMessages']['held'] = held if held.any?
     end
+
+    MAX_HELD_MAPPINGS = 50
+    MAX_HELD_EVENT_DATA_KEYS = 20
+    MAX_HELD_AT_ELAPSED_MS = 7 * 24.hours.in_milliseconds
+    HELD_GLOBAL_FORMAT = /\A[A-Za-z0-9_]{1,100}\z/
+
+    # Event mappings held by holdWhileGlobal (npc-manager.js _holdForGlobal), so a reload while the
+    # global is on keeps them. Each names its NPC's mapping by index; the client rebuilds the config
+    # from the scenario and checks the pattern and global still match. eventData keeps flat scalars only.
+    def sanitise_held_mappings(raw)
+      return [] unless raw.is_a?(Array)
+
+      raw.first(MAX_HELD_MAPPINGS).filter_map do |h|
+        next unless h.is_a?(Hash)
+        next unless h['npcId'].is_a?(String) && h['npcId'].present? && h['npcId'].length <= 100
+        next unless h['eventPattern'].is_a?(String) && h['eventPattern'].present? && h['eventPattern'].length <= 200
+        next unless h['handlerIndex'].is_a?(Integer) && h['handlerIndex'].between?(0, 10_000)
+        next unless h['global'].is_a?(String) && h['global'].match?(HELD_GLOBAL_FORMAT)
+        next unless h['heldAtElapsedMs'].is_a?(Numeric) && h['heldAtElapsedMs'].to_f.finite?
+
+        {
+          'npcId' => h['npcId'],
+          'eventPattern' => h['eventPattern'],
+          'handlerIndex' => h['handlerIndex'],
+          'global' => h['global'],
+          'heldAtElapsedMs' => h['heldAtElapsedMs'].to_i.clamp(0, MAX_HELD_AT_ELAPSED_MS),
+          'eventData' => sanitise_held_event_data(h['eventData'])
+        }
+      end
+    end
+
+    def sanitise_held_event_data(raw)
+      return {} unless raw.is_a?(Hash)
+
+      raw.each_with_object({}) do |(k, v), out|
+        break out if out.size >= MAX_HELD_EVENT_DATA_KEYS
+        # Keys starting with "_" are engine flags (_endingConfirmed, ...): never kept from a client
+        next unless k.is_a?(String) && k.present? && k.length <= 100 && !k.start_with?('_')
+
+        ok = (v.is_a?(String) && v.length <= 200) || v == true || v == false ||
+             (v.is_a?(Numeric) && v.to_f.finite?)
+        out[k] = v if ok
+      end
+    end
+    private :sanitise_held_mappings, :sanitise_held_event_data
 
     MAX_PHONE_STATE_BYTES = 512.kilobytes
     MAX_PHONE_HISTORY_MESSAGES = 150

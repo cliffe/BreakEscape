@@ -11,7 +11,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { openDoorwayWalkThrough } from '../systems/path-doorways.js';
+import { openDoorwayWalkThrough, canonicalDoorway } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -57,6 +57,7 @@ import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdo
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
+import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
@@ -3500,6 +3501,28 @@ if (typeof window !== 'undefined') {
     });
     window.gateWalkToken = () => gateWalkThrough.token();
     window.walkThroughOpenedGate = (door, token) => gateWalkThrough.walk(door, token);
+    // An ordinary door he tapped (doors.js doorWalkBegin) that then opens for him (doorWalkOpened): walk him
+    // to the far side of the doorway, the point a tap inside the open doorway walks to.
+    const doorWalkIn = createDoorWalkIn({
+        player: () => window.player,
+        throughPoint: (door, feet) => {
+            const pr = door.doorProperties;
+            const d = pr && canonicalDoorway({ x: pr.worldX ?? door.x, y: pr.worldY ?? door.y, direction: pr.direction, shared: pr.shared === true });
+            return d ? openDoorwayWalkThrough([d], { x: d.cx, y: d.cy }, feet) : null;
+        },
+        moveTo: (x, y) => movePlayerToPoint(x, y),
+        feet: (p) => playerFeet(p),
+        range: DOOR_INTERACTION_RANGE,
+        busy: () => tapWalkBusy(),
+        minigameOpen: () => !!window.MinigameFramework?.currentMinigame,
+        serial: () => getMoveSerial(),
+        walkingTo: (x, y) => isWalkingTo(x, y),
+        disabled: () => window.__doorWalkInOff === true   // only window.__test.doors.walkIn(false) sets it
+    });
+    window.doorWalkBegin = (door) => doorWalkIn.begin(door);
+    window.doorWalkOpened = (door) => doorWalkIn.opened(door);
+    window.doorWalkCancel = () => doorWalkIn.cancel();
+    window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)
