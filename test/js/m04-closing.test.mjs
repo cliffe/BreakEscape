@@ -76,7 +76,7 @@ test('alarm-clock vent says Eight when Dee was taken', () => {
 
 test('Dee lines show only under their conditions', () => {
     const free = play({ ...hurt, dee_freed: true }, 'debrief_attack_stopped').all;
-    assert.match(free, /Dee Okafor's got rope burns and a statement for the police\. She'll be all right\./);
+    assert.match(free, /Dee Okafor shouted for Gareth when you cut her loose, and Relay heard it\. She's got rope burns and a statement for the police\. She'll be all right\./);
     assert.ok(!free.includes('tied to a rack'));
     const tied = play(hurt, 'debrief_attack_stopped').all;
     assert.match(tied, /Dee Okafor sat it out tied to a rack, which kept Relay's attention on you\. She'll be all right\./);

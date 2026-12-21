@@ -136,8 +136,8 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     // PX R2 then appended the early-hydrogen text and the plant-reader-tried setter.
     const r2 = after.slice(20, 22);
     assert.equal(r2.length, 2);
-    // R4 (21 Dec) appended 17 more after the plant-reader setter.
-    assert.equal(after.slice(22).length, 17);
+    // R4 (21 Dec) appended 20 more after the plant-reader setter.
+    assert.equal(after.slice(22).length, 20);
     assert.ok(after.slice(22).every(m => /^m04 R4 /.test(m._comment || '')));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
     assert.equal(r2[1].setGlobal.plant_reader_tried, true);

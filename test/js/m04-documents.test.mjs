@@ -45,7 +45,7 @@ const tasks = () => (SC.objectives || []).flatMap(a => a.tasks || []);
 const ROWS = {
     'S3-01': ['The shed of a full bank', 'Press the ESD. Grid control releases the load above 50 MW.', 2], // S3-02 uses the same sentence
     'S3-02': ['Press the hardwired ESD pushbutton', '1. Press the ESD. Grid control releases the load above 50 MW.'],
-    'S3-03': ['\u0000never', 'Grid control is holding until the site is secure.'],
+    'S3-03': ['\u0000never', 'Not with him on his feet. Grid control is holding until the site is secure'],
     'S3-04': ['"The man holding', "Once you have the crew's kit from the workshop, the man holding the trigger"],
     'S3-05': ['charge ceiling RAISED', 'user optigrid_svc'],
     'S3-06': ['built by SAFETYNET from the reader logs', 'cloned from her card as she went down by your RFID cloner.'],
@@ -73,9 +73,9 @@ const ROWS = {
     'S3-37': ["You're on the OT network.", "That terminal's on their OT network."],
     'S3-38': ['OptiGrid case by the bench', 'Their tool case is on the bench.', 2], // R4 m9: the all_flags_in workshop twin repeats it
     'S3-39': ['shoved against the end of the bench', 'at the end of the bench. Padlocked.'],
-    'S3-40': ['keep pressing for harder', 'fight: press F to punch harder. Hold Q to block.', 4], // ERB loop: one copy per hostile NPC
+    'S3-40': ['keep pressing for harder', 'fight: F or E punches. Hold Q to block.', 4], // ERB loop: one copy per hostile NPC
     'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "That's the kit. Vance's print is on the Hall 1 duty panel.", 2], // second copy is the attack_mechanism_known variant
-    'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches, hold Q to block.'],
+    'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches.'],
     'S3-43': ["inducting anyone tonight", "Nobody's inducting anyone this morning, are they?"],
     'S3-45': ['\u0000never', 'Second half of the fee on completion.'],
     'S3-46': ['\u0000never', 'Only Vance can sound the evacuation, from the ops-desk klaxon.', 2], // friction trim: merged into the two crew-hint texts
@@ -109,7 +109,7 @@ test('S3-03 the third ESD refusal is gated on voltage_neutralised and keeps the 
     const third = v[2];
     assert.ok(third, 'third variant exists');
     assert.match(third.condition, /voltage_neutralised/);
-    assert.match(third.text, /Grid control is holding until the site is secure\. The trigger holder is still within reach of the laptop\./);
+    assert.match(third.text, /Not with him on his feet\. Grid control is holding until the site is secure, and the trigger holder is still within reach of the laptop\./);
     assert.strictEqual(v[1].text.includes('has the hazard, not the cause'), true, 'S3-27 second refusal unchanged');
     assert.ok(v[0].text.includes("won't drop supply on a screen that says everything is fine"), 'S3-27 first refusal unchanged');
 });

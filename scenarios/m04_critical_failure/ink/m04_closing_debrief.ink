@@ -250,7 +250,7 @@ Agent, report.
 }
 // S9-17: Dee.
 {dee_freed:
-    Dee Okafor's got rope burns and a statement for the police. She'll be all right.
+    Dee Okafor shouted for Gareth when you cut her loose, and Relay heard it. She's got rope burns and a statement for the police. She'll be all right.
 - else:
     {crew_hurt:
         Dee Okafor sat it out tied to a rack, which kept Relay's attention on you. She'll be all right.
