@@ -110,3 +110,53 @@ test('a correct key still toasts its success once', () => {
     h.onComplete(true, { method: 'key' });
     assert.deepEqual(h.toasts.map(t => t.kind), ['success']);
 });
+
+// A refused key or pick must not show success. While the server is asked (a gameId and an api
+// client) the starters hold the toast; unlock-system.js raises it on the server's yes. With no
+// server to ask (offline, tests) the starter toasts as before.
+test('onComplete: no success toast while the server is asked; the callback toasts after its yes', async () => {
+    const quiet = { log() {}, warn() {}, error() {} };
+    const run = (asked, response) => {
+        const toasts = [];
+        const window = {
+            gameAlert: (msg, kind) => toasts.push({ msg, kind }),
+            expectContainerAfterUnlock() {},
+            MinigameFramework: { currentMinigame: { keyMode: true } },
+            ...(asked ? { ApiClient: {}, breakEscapeConfig: { gameId: 1 } } : {}),
+        };
+        return { toasts, window };
+    };
+    // key mode, server asked: the starter raises nothing at completion
+    const a = run(true);
+    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
+        `return (${keyFirstSrc});`)(a.window, quiet, {}, 'door', () => {}, (m) => m, () => 4000, () => null);
+    onComplete(true, {});
+    assert.deepEqual(a.toasts, []);
+    // pick mode, server asked: likewise
+    const b = run(true);
+    const pickComplete = new Function('window', 'console', 'callback', 'lockable', 'lockItemId',
+        `return (${onCompleteSrc});`)(b.window, quiet, () => {}, {}, () => null);
+    pickComplete(true, { method: 'lockpick' });
+    assert.deepEqual(b.toasts, []);
+    // no server to ask: the starter toasts at once, as before
+    const c = run(false);
+    const offline = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
+        `return (${keyFirstSrc});`)(c.window, quiet, {}, 'door', () => {}, (m) => m, () => 4000, () => null);
+    offline(true, {});
+    assert.deepEqual(c.toasts.map(t => t.kind), ['success']);
+});
+
+test('pick callback: the success toast shows after the server says yes, never on a refusal', async () => {
+    const quiet = { log() {}, warn() {}, error() {} };
+    const run = async (answer, refused) => {
+        const toasts = [];
+        const window = { gameAlert: (msg, kind) => toasts.push({ msg, kind }), expectContainerAfterUnlock() {}, minigameClosedByDamage: () => false };
+        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId', 'serverRefusedUnlock', 'refusedAttemptAlert',
+            `return (${unlockCbSrc});`)(window, quiet, async () => answer, () => {}, {}, 'object', (f) => f(), () => null,
+            () => refused, () => toasts.push({ msg: "The lock won't give.", kind: 'warning' }));
+        await cb(true, { method: 'lockpick' });
+        return toasts;
+    };
+    assert.deepEqual((await run({ success: true }, false)).map(t => t.msg), ['Successfully picked the lock!']);
+    assert.deepEqual((await run({ success: false, refused: true }, true)).map(t => t.msg), ["The lock won't give."]);
+});

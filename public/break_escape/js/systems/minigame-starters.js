@@ -235,7 +235,11 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
                 // door's room's) is not open yet: no toast and no container expected
                 const gated = !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
                     || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
-                if (!gated) {
+                // The same holds while the server is asked: the callback in unlock-system.js raises the
+                // toast on the server's yes, so a refused attempt never says "Unlock Successful"
+                // (inline: the tests lift this body as text; same condition as notifyServerUnlock)
+                const serverAsked = !!(window.ApiClient || window.APIClient) && !!window.breakEscapeConfig?.gameId;
+                if (!gated && !serverAsked) {
                     window.expectContainerAfterUnlock?.(lockable);
                     if (usedKey) {
                         window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
@@ -492,7 +496,11 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                 // door's room's) is not open yet: no toast and no container expected
                 const gated = !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
                     || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
-                if (!gated) {
+                // Also held while the server is asked: unlockWithServerNotification (unlock-system.js)
+                // raises it on the server's yes, so a refused key never says "Unlock Successful"
+                // (inline: the tests lift this body as text; same condition as notifyServerUnlock)
+                const serverAsked = !!(window.ApiClient || window.APIClient) && !!window.breakEscapeConfig?.gameId;
+                if (!gated && !serverAsked) {
                     window.expectContainerAfterUnlock?.(lockable, type);
                     window.gameAlert(successMsg, 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                 }

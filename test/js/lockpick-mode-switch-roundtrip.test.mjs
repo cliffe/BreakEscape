@@ -681,8 +681,8 @@ test('R5: N mode switches, then a pick success: one "Successfully picked the loc
         const win = { gameAlert: (m) => toasts.push(m), expectContainerAfterUnlock() {}, minigameClosedByDamage: () => false };
         const quiet = { log() {}, warn() {}, error() {} };
         const timers = [];
-        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId',
-            `return (${pickCb});`)(win, quiet, async () => ({}), () => {}, {}, 'door', (f) => { timers.push(f); }, () => null);
+        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId', 'serverRefusedUnlock', 'refusedAttemptAlert',
+            `return (${pickCb});`)(win, quiet, async () => ({}), () => {}, {}, 'door', (f) => { timers.push(f); }, () => null, () => false, () => {});
         const onComplete = new Function('window', 'console', 'callback', 'lockable', 'lockItemId', `return (${pickOnComplete});`)(win, quiet, cb, {}, () => null);
         // what LockpickingMinigame.complete(true) reports for a pick in pick mode
         onComplete(true, { method: mg.keyMode ? 'key' : 'lockpick' });

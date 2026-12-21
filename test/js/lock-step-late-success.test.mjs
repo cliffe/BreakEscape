@@ -115,15 +115,87 @@ test('key (gated): a cancelled second step shows nothing and opens nothing', asy
     assert.ok(!opened(o));
 });
 
-test('key (ungated): the callback raises no toast of its own', async () => {
+test('key (ungated): the starter holds its toast while the server is asked; the callback raises it on the yes', async () => {
     reset({ answer: success(), items: [key] });
     const o = object({ lockType: 'key', requires: 'k1' });
     handleUnlock(o, 'object');
     globalThis.__cb.key(o, 'object', 'L', 'key');
     await settle();
-    assert.deepEqual(alerts, []);
-    assert.deepEqual(expected, []);
+    assert.deepEqual(successTexts(), ['Successfully unlocked with the correct key!']);
+    assert.equal(expected.length, 1);
     assert.ok(opened(o));
+});
+
+// ---- a refused key or pick (wrong key at a key lock) ------------------------------------
+const refusal422 = () => Object.assign(new Error('API Error: 422'), { status: 422, body: { success: false, error: 'Key not in inventory' } });
+const refusalTexts = () => alerts.filter(a => /fit|won't give/.test(a[0]));
+
+test('key refused (422): no success text, stays locked, nothing opens, "That key doesn\'t fit."', async () => {
+    reset({ answer: refusal422(), items: [key] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    assert.deepEqual(successTexts(), []);
+    assert.deepEqual(expected, []);
+    assert.deepEqual(events, []);
+    assert.equal(o.scenarioData.locked, true);
+    assert.equal(refusalTexts().length, 1);
+    assert.equal(refusalTexts()[0][0], "That key doesn't fit.");
+    assert.notEqual(refusalTexts()[0][1], 'error');
+    assert.ok(!refusalTexts()[0][2], 'no Error title');
+    assert.deepEqual(errorAlerts(), []);
+});
+
+test('key refused (422): a retry sends method key again, not unlocked', async () => {
+    reset({ answer: refusal422(), items: [key] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    globalThis.__cb = {};
+    handleUnlock(o, 'object');
+    assert.ok(globalThis.__cb.key, 'key selection started again');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    assert.deepEqual(unlockCalls.map(c => c[3]), ['key', 'key']);
+    assert.equal(o.scenarioData.locked, true);
+});
+
+test('pick refused (422): no success text, stays locked, "The lock won\'t give."', async () => {
+    reset({ answer: refusal422(), items: [pick] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    await globalThis.__cb.lockpick(true, { method: 'lockpick' });
+    await settle();
+    assert.deepEqual(successTexts(), []);
+    assert.equal(o.scenarioData.locked, true);
+    assert.deepEqual(refusalTexts().map(a => a[0]), ["The lock won't give."]);
+    assert.deepEqual(errorAlerts(), []);
+});
+
+test('key refused at a door: the door stays locked and no door_unlocked event fires', async () => {
+    reset({ answer: refusal422(), items: [key] });
+    const d = { layer: 'L', doorProperties: { roomId: 'a', connectedRoom: 'b', direction: 'north', locked: true, lockType: 'key', requires: 'k1' } };
+    handleUnlock(d, 'door');
+    globalThis.__cb.key(d, 'door', 'L', 'key');
+    await settle();
+    assert.equal(d.doorProperties.locked, true);
+    assert.deepEqual(events.filter(e => e[0] === 'door_unlocked'), []);
+    assert.deepEqual(successTexts(), []);
+    assert.equal(refusalTexts()[0][0], "That key doesn't fit.");
+});
+
+test('a network error does not unlock: key stays locked, no success text, no unlock event', async () => {
+    reset({ answer: Object.assign(new Error('Failed to fetch'), { status: undefined }), items: [key] });
+    const o = object({ lockType: 'key', requires: 'k1' });
+    handleUnlock(o, 'object');
+    globalThis.__cb.key(o, 'object', 'L', 'key');
+    await settle();
+    assert.equal(o.scenarioData.locked, true);
+    assert.deepEqual(successTexts(), []);
+    assert.deepEqual(events, []);
+    assert.equal(alerts.filter(a => a[0] === 'Failed to verify access').length, 1);
 });
 
 test('lockpick (gated): a pick success raises its toast after the answer; a cancel shows nothing', async () => {
@@ -152,13 +224,13 @@ test('lockpick (gated): a pick success raises its toast after the answer; a canc
     assert.ok(!opened(o));
 });
 
-test('lockpick (ungated): no toast of ours', async () => {
+test('lockpick (ungated): the toast is raised here on the server\'s yes', async () => {
     reset({ answer: success(), items: [pick] });
     const o = object({ lockType: 'key', requires: 'k1' });
     handleUnlock(o, 'object');
     await globalThis.__cb.lockpick(true, { method: 'lockpick' });
     await settle();
-    assert.deepEqual(alerts, []);
+    assert.deepEqual(successTexts(), ['Successfully picked the lock!']);
     assert.ok(opened(o));
 });
 
