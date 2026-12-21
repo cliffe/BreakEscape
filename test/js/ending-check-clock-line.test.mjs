@@ -98,3 +98,63 @@ test('the line follows the clock while open, and stops once answered', async () 
     await wait(650);
     assert.equal(calls, after, 'no refresh after the question closed');
 });
+
+const task = (taskId, title, status = 'active', optional = false) => ({ taskId, title, status, optional });
+function blockingManager() {
+    const aims = [
+        { aimId: 'work', title: 'Work', status: 'active', tasks: [task('req_a', 'Find the router')] },
+        { aimId: 'end', title: 'End It', status: 'locked', missionConclusion: true, tasks: [], concludeRequires: { tasksCompleted: ['req_a'] } },
+    ];
+    return { aims, taskIndex: { req_a: aims[0].tasks[0] } };
+}
+
+test('a blocked question (required work open) carries no clock line', async () => {
+    fresh();
+    window.scenarioTimerUI = { runningClockLines: () => ['SEATTLE UPLOAD 03:21'] };
+    window.objectivesManager = blockingManager();
+    const p = E.confirmEnding({ reason: 'credits' });
+    assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the blocked question is up');
+    assert.equal(clockLine(), null, 'no clock line on the blocked screen');
+    click('ending-check-keep');
+    assert.equal(await p, false);
+    delete window.objectivesManager;
+});
+
+test('the Cyber Aware end card (custom copy) carries no clock line', async () => {
+    fresh();
+    window.scenarioTimerUI = { runningClockLines: () => ['SEATTLE UPLOAD 03:21'] };
+    window.breakEscapeConfig = { missionTitleStyle: 'ca' };
+    window.gameScenario = { social: { awarenessEpisode: { id: 'ca_t', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'] } } };
+    window.MinigameFramework = { currentMinigame: null };
+    const p = E.confirmCaEpisodeEnd({ forceOpen: true });
+    assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the CA card is up');
+    assert.equal(clockLine(), null, 'no clock line on the CA card');
+    click('ending-check-keep');
+    await p;
+    delete window.breakEscapeConfig; delete window.gameScenario; delete window.MinigameFramework;
+});
+
+test('a throwing timer widget gives a hidden line and the question still works', async () => {
+    fresh();
+    window.scenarioTimerUI = { runningClockLines: () => { throw new Error('boom'); } };
+    const p = E.confirmEnding({ reason: 'early', commit: false }, { manager: manager(['margin_note']) });
+    assert.ok(noLine(), 'hidden and empty');
+    await wait(650);
+    assert.ok(noLine(), 'still hidden after a refresh');
+    click('ending-check-keep');
+    assert.equal(await p, false);
+});
+
+test('closed without a click (overlay removed), the refreshes stop', async () => {
+    fresh();
+    let calls = 0;
+    window.scenarioTimerUI = { runningClockLines: () => { calls++; return ['A 01:00', 'B-SIDE 02:00']; } };
+    E.confirmEnding({ reason: 'early', commit: false }, { manager: manager(['margin_note']) });
+    assert.equal(clockLine().textContent.startsWith('Countdowns are running: A 01:00, B'), true);
+    document.getElementById(E.ENDING_CHECK_ID).remove();
+    await wait(650);
+    const after = calls;
+    await wait(650);
+    assert.equal(calls, after, 'no refresh once the overlay is gone');
+    E._resetEndingCheck();
+});

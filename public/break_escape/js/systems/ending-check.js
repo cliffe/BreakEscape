@@ -1133,7 +1133,8 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
     ask.className = 'ending-check-ask game-confirm-message';
     ask.textContent = early ? EARLY_ASK : 'End the mission now, or keep going?';
     // A running HUD clock goes above the question, kept live while the question is open
-    // (the clocks keep running under it); the interval stops once the overlay is gone.
+    // (the clocks keep running under it); the interval stops on an answer or once the overlay is gone.
+    let clockTimer = null;
     if (!copy && !blocked) {
         const clock = doc.createElement('p');
         clock.className = 'ending-check-clock game-confirm-message';
@@ -1146,8 +1147,8 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
         };
         refresh();
         content.appendChild(clock);
-        const timer = setInterval(() => {
-            if (!overlay.isConnected) { clearInterval(timer); return; }
+        clockTimer = setInterval(() => {
+            if (!overlay.isConnected) { clearInterval(clockTimer); clockTimer = null; return; }
             refresh();
         }, CLOCK_REFRESH_MS);
     }
@@ -1164,6 +1165,7 @@ function openModal(open, done, copy = null, early = false, blocked = null) {
         if (finished) return;
         if (copy?.blockClose?.()) return;   // leaving: X and Esc do nothing
         finished = true;
+        if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
         overlay.remove();
         try { w?.modalDialogClosed?.(); } catch (e) { /* a toast-hold fault must never keep the question open */ }
         if (keyHandler) w?.removeEventListener('keydown', keyHandler, true);
