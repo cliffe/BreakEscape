@@ -2710,9 +2710,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "bark": "Right. Where's our friend with the files got to?"
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: the told-SAFETYNET return, a mutter with a reason.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: the told-SAFETYNET return, a mutter with a reason. MI1 (PX R5 m29): skipped when he never left (terry_stayed_put), as on the believed-lie twin.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === '' && globalVars.terry_stayed_put !== true",
               "onceOnly": true,
               "walkIn": { "from": "main_hallway" },
               "bark": "Had to tell her. It's my job."
