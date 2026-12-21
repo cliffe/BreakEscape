@@ -100,6 +100,9 @@ function manager() {
 }
 
 const tick = () => new Promise((r) => setImmediate(r));
+// The read time counts from the paint, read off Date.now() when the cut is scheduled, so these
+// waits move the mock clock in small steps (one big jump shows the callbacks the end of the jump).
+const advance = (ms, step = 25) => { for (let t = 0; t < ms; t += step) mock.timers.tick(Math.min(step, ms - t)); };
 
 test('notifications.js puts removeNotification on window', () => {
     assert.equal(typeof window.removeNotification, 'function');
@@ -124,13 +127,13 @@ test('m06 wordlist pickup: the pickup toast jumps the backlog and shows after 1.
         await tick();
         assert.equal(m.taskIndex.obtain_access_tools.status, 'completed');
         assert.equal(toasts.length, beforePickup, 'pickup toast waits: queue still busy');
-        mock.timers.tick(1499);
-        assert.equal(toasts.length, beforePickup, 'current toast still has its 1.5 s');
-        mock.timers.tick(1);
+        advance(1799);
+        assert.equal(toasts.length, beforePickup, 'current toast still has its 1.5 s read, counted from its paint');
+        advance(1);
         assert.ok(toasts.some((t) => /password dictionary list/i.test(t.message)),
             'pickup toast shows once the current toast has had 1.5 s');
         const pickup = toasts.find((t) => /password dictionary list/i.test(t.message));
-        assert.ok(pickup.at - started <= 1500, 'pickup toast lands within 1.5 s of the action');
+        assert.ok(pickup.at - started <= 1800, 'pickup toast lands within 1.8 s of the action (1.5 s read from the paint, 0.3 s after the raise)');
         assert.ok(shownNodes().length <= N.MAX_SHOWN_TOASTS, 'cut toast left the shown count');
     } finally {
         mock.timers.reset();
@@ -168,7 +171,7 @@ test('a cut toast whose id is not kept in the manager is shown again after the p
         });
         await tick();
         await tick();
-        mock.timers.tick(1500);
+        advance(1800);
         const messages = toasts.map((t) => t.message);
         assert.ok(messages.some((t) => /password dictionary list/i.test(t)), 'pickup toast shown');
         for (let i = 0; i < 6; i++) mock.timers.tick(5400);
@@ -195,7 +198,7 @@ test('a cut task-done toast whose id is completed in the manager is not replayed
         });
         await tick();
         await tick();
-        mock.timers.tick(1500);
+        advance(1800);
         for (let i = 0; i < 8; i++) mock.timers.tick(5400);
         assert.equal(
             toasts.filter((t) => /Introduce yourself to Dr. Irina Volkova/i.test(t.message)).length,
@@ -230,10 +233,10 @@ test('repro backlog: pickup jumps four queued toasts, no duplicate lines, no dup
         m._pickupToastWave = true;
         m.showTaskCompleteNotification({ taskId: 'pick', title: 'Pick it up' });
         m._pickupToastWave = false;
-        mock.timers.tick(1500);
+        advance(1800);
         const pickup = toasts.find((t) => /Pick it up/.test(t.message));
         assert.ok(pickup, 'pickup toast shown');
-        assert.ok(pickup.at - started <= 1500, 'pickup toast within 1.5 s of a backlog of 4');
+        assert.ok(pickup.at - started <= 1800, 'pickup toast within 1.8 s of a backlog of 4');
         for (let i = 0; i < 12; i++) mock.timers.tick(5400);
         const messages = toasts.map((t) => t.message);
         assert.equal(messages.filter((t) => /Task A/.test(t)).length, 1, 'Task A once');
@@ -263,7 +266,7 @@ test('a pickup wave does not cut its own later toast at 1.5 s', () => {
         m.showAimCompleteNotification({ aimId: 'aim_pick', title: 'Pickup Aim', tasks: [] });
         m._pickupToastWave = false;
         assert.equal(toasts.length, 1);
-        mock.timers.tick(1500);
+        advance(1800);
         assert.equal(toasts.length, 1, 'own aim-complete does not cut the pickup task toast');
         mock.timers.tick(3900);
         assert.equal(toasts.length, 2);
@@ -366,7 +369,7 @@ test('an unlock toast cut by a pickup is shown exactly once when the task is on 
         });
         await tick();
         await tick();
-        mock.timers.tick(1500);
+        advance(1800);
         for (let i = 0; i < 8; i++) mock.timers.tick(5400);
         assert.equal(
             toasts.filter((t) => /New Task: Find the ledger/.test(t.message)).length,
@@ -392,7 +395,7 @@ test('an unlock toast cut before it was readable is replayed once', async () => 
         });
         await tick();
         await tick();
-        mock.timers.tick(1500);
+        advance(1800);
         for (let i = 0; i < 8; i++) mock.timers.tick(5400);
         assert.equal(
             toasts.filter((t) => /A task the panel does not hold/.test(t.message)).length,

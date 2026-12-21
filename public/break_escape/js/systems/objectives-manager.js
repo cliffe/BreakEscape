@@ -45,8 +45,11 @@ function aimToastIsClosedWithGap(aim) {
 // How long a task-complete toast holds the line before the next one shows (its 5 s plus a beat).
 const TASK_DONE_TOAST_GAP_MS = 5400;
 // A toast the player has just caused (a pickup) may cut the current one short, but only
-// after this long on screen, so the earlier line can still be read. Never two at once.
+// after this long on screen (counted from its paint, not from the moment it was raised: it paints
+// a beat late), so the earlier line can still be read. Never two at once.
 const TASK_DONE_TOAST_MIN_MS = 1500;
+// How often a cut waits to see whether the toast on screen has painted yet.
+const TOAST_PAINT_POLL_MS = 100;
 // While a scenario clock runs, task and unlock toasts wait (the player's eyes belong on the clock).
 // Re-check each second; a clock that never stops cannot hold them longer than the cap.
 const CLOCK_HOLD_POLL_MS = 1000;
@@ -2844,10 +2847,12 @@ export class ObjectivesManager {
     const P = ObjectivesManager.prototype;
     const clock = window.scenarioTimerUI?.hasToastHoldingClock?.() === true;
     if (!clock) q.holdCapped = false;
-    const isHeld = (e) => P._clockHeldKind.call(this, e);
+    // A replay of a toast the player already saw is shown straight after the toast that cut it: a
+    // clock never holds it, and it never counts as the interruption that ends a hold
+    const isHeld = (e) => e?.replay !== true && P._clockHeldKind.call(this, e);
     const headHeld = q.waiting.length > 0 && isHeld(q.waiting[0]);
     const clockActive = clock && !q.holdCapped;
-    const interrupted = q.waiting.some((e) => !isHeld(e));
+    const interrupted = q.waiting.some((e) => e.replay !== true && !isHeld(e));
     const ended = P._missionEnded.call(this);
     return { isHeld, headHeld, clockActive, interrupted, ended, hold: headHeld && clockActive && !interrupted && !ended };
   }
@@ -2931,19 +2936,24 @@ export class ObjectivesManager {
     ObjectivesManager.prototype._flushReplaysAfterWave.call(this, wave);
   }
 
-  /** Replays of cut toasts sit immediately after the player-action wave, in cut order. */
-  _flushReplaysAfterWave(wave) {
+  /**
+   * Replays of cut toasts go to the head of the line, so each comes straight after the toast that cut
+   * it, in cut order. One whose message no longer applies is dropped: the panel holds it by now, its
+   * own staleIf says so, or the same toast is on screen or waiting (a replay is never a second copy).
+   */
+  _flushReplaysAfterWave() {
     const q = this._doneToasts;
     if (!q?.replays?.length) return;
     const replays = q.replays;
     q.replays = [];
-    let idx = -1;
-    for (let i = 0; i < q.waiting.length; i++) {
-      if (q.waiting[i].playerAction && (!wave || q.waiting[i].wave === wave)) idx = i;
-    }
-    if (idx >= 0) q.waiting.splice(idx + 1, 0, ...replays);
-    else if (q.current?.playerAction && (!wave || q.current.wave === wave)) q.waiting.unshift(...replays);
-    else q.waiting.push(...replays);
+    const same = (a, b) => a && b && a.kind && a.id && a.kind === b.kind && a.id === b.id
+      || (a && b && a.text && a.text === b.text && a.title === b.title);
+    const live = replays.filter((r) => {
+      try { if (r.staleIf?.() === true) return false; } catch { /* keep it */ }
+      if (ObjectivesManager.prototype._doneToastKept.call(this, r)) return false;
+      return !(same(r, q.current) || q.waiting.some((e) => same(r, e)));
+    });
+    q.waiting.unshift(...live);
   }
 
   /** A pickup toast is waiting: let the current one finish a 1.5 s read, then advance. */
@@ -2956,22 +2966,65 @@ export class ObjectivesManager {
     const minMs = this._doneToastMinMs ?? TASK_DONE_TOAST_MIN_MS;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     if (gap <= minMs) return;
-    const elapsed = Date.now() - (q.shownAt || 0);
-    const wait = Math.max(0, minMs - elapsed);
-    if (q.timer) clearTimeout(q.timer);
-    q.timer = setTimeout(() => {
+    ObjectivesManager.prototype._scheduleDoneToastCut.call(this);
+  }
+
+  /**
+   * When the toast on screen has been up its read time, cut it and move on. The read time counts from
+   * the paint (notifications.js paints a beat after the raise, and a toast waiting for a place paints
+   * later still), so a toast is never cut before it could be read. One that has not painted by the time
+   * its own slot ends is cut as before.
+   */
+  _scheduleDoneToastCut() {
+    const q = this._doneToasts;
+    if (!q) return;
+    const minMs = this._doneToastMinMs ?? TASK_DONE_TOAST_MIN_MS;
+    const gap = ObjectivesManager.prototype._doneToastGap.call(this);
+    const step = () => {
+      const now = Date.now();
+      const deadline = (q.shownAt || 0) + gap;
+      const paintedAt = ObjectivesManager.prototype._doneToastPaintedAt.call(this, q);
+      const due = paintedAt == null ? Math.min(now + TOAST_PAINT_POLL_MS, deadline) : paintedAt + minMs;
+      if (now < due && now < deadline) {
+        q.timer = setTimeout(step, Math.max(0, due - now));
+        q.timer?.unref?.();
+        return;
+      }
       ObjectivesManager.prototype._cutCurrentDoneToast.call(this);
       ObjectivesManager.prototype._pumpDoneToasts.call(this);
-    }, wait);
+    };
+    if (q.timer) clearTimeout(q.timer);
+    q.timer = setTimeout(step, 0);
     q.timer?.unref?.();
+  }
+
+  /**
+   * When the current toast painted: a Date.now() time, or null while it has not painted yet (a
+   * deferred or waiting toast: gameAlert returns a handle with no element, or null). A stand-in
+   * element with no _toast record (tests) counts from the raise.
+   */
+  _doneToastPaintedAt(q) {
+    const el = Array.isArray(q.el) ? q.el.element : q.el;
+    if (!el) return Array.isArray(q.el) ? null : (q.shownAt || 0);
+    const t = el._toast;
+    if (!t) return q.shownAt || 0;
+    return t.pending || typeof t.shownAt !== 'number' ? null : t.shownAt;
   }
 
   _cutCurrentDoneToast() {
     const q = this._doneToasts;
     if (!q) return;
     const cur = q.current;
-    const el = q.el;
+    const handle = q.el;
+    q.current = null;   // the cut toast is gone: it is not a copy a replay must avoid
+    // A deferred toast is a handle: its element once painted. One with no element is held for a
+    // panel or waiting for a place; it shows by itself, so there is nothing to cut or replay.
+    const el = Array.isArray(handle) ? (handle.element || null) : handle;
+    const unpainted = Array.isArray(handle) && !handle.element;
     q.el = null;
+    // a toast that ran its full time has been read; it closed itself
+    const finished = el?._toast?.closing === true;
+    if (unpainted) return;
     if (el) {
       try {
         if (typeof window.removeNotification === 'function') window.removeNotification(el);
@@ -2979,9 +3032,10 @@ export class ObjectivesManager {
       } catch { /* a toast cut must never undo the pickup */ }
     }
     // BE0: a cut toast the panel does not already hold is shown again after the pickup wave.
-    if (el && cur && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
+    if (el && !finished && cur && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
       if (!q.replays) q.replays = [];
       q.replays.push({
+        replay: true,
         show: cur.show,
         playerAction: false,
         wave: 0,
