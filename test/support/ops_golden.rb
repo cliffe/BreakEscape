@@ -158,14 +158,32 @@ module OpsGolden
   def draw_pairs(fresh, redraw, stored)
     if fresh.is_a?(Integer) || fresh.is_a?(Float)
       stored.class == fresh.class ? [[nil, fresh, stored]] : []
-    elsif fresh.is_a?(String) && redraw.is_a?(String) && stored.is_a?(String) && stored.length == fresh.length
+    elsif fresh.is_a?(String) && redraw.is_a?(String) && stored.is_a?(String)
       spans = draw_spans(fresh, redraw)
-      return [] unless outside_spans_equal?(fresh, stored, spans)
-      return [] unless spans.all? { |span| same_shape?(fresh[span], stored[span]) }
+      stored_spans = stored_counterparts(fresh, redraw, stored, spans)
+      return [] unless stored_spans && spans.zip(stored_spans).all? { |f, s| same_shape?(fresh[f], stored[s]) }
 
-      spans.map { |span| [span, fresh[span], stored[span]] }
+      spans.zip(stored_spans).map { |f, s| [f, fresh[f], stored[s]] }
     else
       []
+    end
+  end
+
+  # The spans of +stored+ that line up with +spans+ of +fresh+, or nil when stored has other
+  # text outside them. Same-length renders compare character by character; renders of
+  # different lengths compare token by token (see draw_spans).
+  def stored_counterparts(fresh, redraw, stored, spans)
+    return nil if spans.empty?
+
+    if fresh.length == redraw.length
+      spans if stored.length == fresh.length && outside_spans_equal?(fresh, stored, spans)
+    elsif same_token_layout?(fresh, stored)
+      fresh_tokens = token_ranges(fresh)
+      stored_tokens = token_ranges(stored)
+      drawn = differing_tokens(fresh, redraw)
+      return nil unless fresh_tokens.each_index.all? { |i| drawn.include?(i) || fresh[fresh_tokens[i]] == stored[stored_tokens[i]] }
+
+      stored_tokens.values_at(*drawn)
     end
   end
 
@@ -194,30 +212,44 @@ module OpsGolden
   end
 
   # The drawn spans of +fresh+ as ranges. Equal lengths: each maximal run of characters
-  # that differ. Different lengths: one span between the common prefix and suffix. Each
-  # span then grows over the letters and digits touching it, so a whole drawn token is the
-  # span even when the two renders share a character inside it; touching spans merge.
+  # that differ, grown over the letters and digits touching it so a whole drawn token is
+  # the span even when the two renders share a character inside it; touching spans merge.
+  # Different lengths: the renders must split into the same tokens (letter and digit runs)
+  # with identical separators, and each token that differs is a span; any other layout has
+  # no spans, so the string is kept as rendered.
   def draw_spans(fresh, redraw)
-    runs =
-      if fresh.length == redraw.length
-        fresh.length.times.chunk_while { |a, b| (fresh[a] != redraw[a]) == (fresh[b] != redraw[b]) }
-             .select { |run| fresh[run.first] != redraw[run.first] }.map { |run| run.first...(run.last + 1) }
-      else
-        limit = [fresh.length, redraw.length].min
-        prefix = 0
-        prefix += 1 while prefix < limit && fresh[prefix] == redraw[prefix]
-        suffix = 0
-        suffix += 1 while suffix < limit - prefix && fresh[-1 - suffix] == redraw[-1 - suffix]
-        prefix < fresh.length - suffix ? [prefix...(fresh.length - suffix)] : []
-      end
-    merge_touching(runs.map { |run| grow_over_word(fresh, run) })
+    if fresh.length == redraw.length
+      runs = fresh.length.times.chunk_while { |a, b| (fresh[a] != redraw[a]) == (fresh[b] != redraw[b]) }
+                  .select { |run| fresh[run.first] != redraw[run.first] }.map { |run| run.first...(run.last + 1) }
+      merge_touching(runs.map { |run| grow_over_word(fresh, run) })
+    elsif same_token_layout?(fresh, redraw)
+      token_ranges(fresh).values_at(*differing_tokens(fresh, redraw))
+    else
+      []
+    end
+  end
+
+  WORD = /\p{Alnum}+/.freeze
+
+  def token_ranges(text)
+    text.enum_for(:scan, WORD).map { Regexp.last_match.then { |m| m.begin(0)...m.end(0) } }
+  end
+
+  def same_token_layout?(left, right)
+    left.split(WORD, -1) == right.split(WORD, -1)
+  end
+
+  # Indexes of the tokens that differ between two renders with the same layout.
+  def differing_tokens(fresh, redraw)
+    pairs = token_ranges(fresh).zip(token_ranges(redraw))
+    pairs.each_index.reject { |i| fresh[pairs[i][0]] == redraw[pairs[i][1]] }
   end
 
   def grow_over_word(text, span)
     from = span.begin
     to = span.end
-    from -= 1 while from.positive? && text[from - 1].match?(/[A-Za-z0-9]/)
-    to += 1 while to < text.length && text[to].match?(/[A-Za-z0-9]/)
+    from -= 1 while from.positive? && text[from - 1].match?(WORD)
+    to += 1 while to < text.length && text[to].match?(WORD)
     from...to
   end
 
