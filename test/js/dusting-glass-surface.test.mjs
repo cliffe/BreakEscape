@@ -50,7 +50,8 @@ test('the scenario schema accepts "glass" as a fingerprintSurface', () => {
 });
 
 // Review R1: render the art on a stub 2D context and check it stays a light backing, since the
-// minigame picks its ridge colours from the surface's brightness (dusting-game.js: luma > 150).
+// minigame picks its ridge colours from the brightness of pixel (0,0) (dusting-game.js: luma > 150,
+// weights 0.3/0.59/0.11), and uses the mean luma elsewhere.
 function stubCanvas(w, h) {
     const px = new Float64Array(w * h * 3);
     const parse = (s) => {
@@ -73,14 +74,17 @@ function stubCanvas(w, h) {
         },
         save() {}, restore() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, fill() {}, stroke() {},
     };
-    const meanLuma = () => { let s = 0; for (let i = 0; i < px.length; i += 3) s += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]; return s / (w * h); };
-    return { c, meanLuma };
+    const luma = (i) => 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+    const meanLuma = () => { let s = 0; for (let i = 0; i < px.length; i += 3) s += luma(i); return s / (w * h); };
+    const cornerLuma = () => luma(0);
+    return { c, meanLuma, cornerLuma };
 }
 
 test('the glass art draws without error and reads as a light backing', () => {
     const slot = ART_SLOTS[SURFACE_SLOT.glass];
-    const { c, meanLuma } = stubCanvas(slot.w, slot.h);
+    const { c, meanLuma, cornerLuma } = stubCanvas(slot.w, slot.h);
     slot.draw(c, slot.w, slot.h);
+    assert.ok(cornerLuma() > 150, `pixel (0,0) luma ${cornerLuma().toFixed(1)} sets surfaceLight and should be above 150`);
     assert.ok(meanLuma() > 150, `mean luma ${meanLuma().toFixed(1)} should be above 150`);
 });
 

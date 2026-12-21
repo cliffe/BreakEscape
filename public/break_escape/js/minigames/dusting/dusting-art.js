@@ -38,7 +38,7 @@ function drawCeramic(c, w, h) {
 }
 
 function drawGlass(c, w, h) {
-    // pale paper seen through the pane, a cool tint, two reflection streaks and a thin frame edge
+    // a pale backing seen through the pane, a cool tint, two reflection streaks and a thin frame edge (light, so ridges draw dark)
     rect(c, '#e4e6e3', 0, 0, w, h);
     speckle(c, w, h, 41, ['#dadedb', '#eceeeb', '#d6dad7'], 200);
     for (let y = 0; y < h; y++) {
