@@ -103,7 +103,7 @@ function reset() { calls.length = 0; started.length = 0; alerts.length = 0; fram
 const roomSprite = (data) => ({ name: data.type, objectId: data.id, x: 0, y: 8, scenarioData: data,
     texture: { key: data.type }, frame: { name: '__BASE', cutWidth: 32, cutHeight: 24 } });
 
-const consoleData = { type: 'workstation', id: 'console', name: 'Release console', takeable: false, observations: 'A locked-down release console.' };
+const consoleData = { type: 'desk', id: 'console', name: 'Release console', takeable: false, observations: 'A locked-down release console.' };
 const emitCount = () => window.eventDispatcher.emits.length;
 const examines = () => started.filter(s => s[0] === 'examine').length;
 
