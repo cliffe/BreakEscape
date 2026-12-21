@@ -48,6 +48,7 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R1 fixes (7 Dec) appended HaX 77-79 (sold twin, Danny KO, list in the scene) and Terry 12 (fate-set reload twin).
 // Blind fix c3e4 (11 Dec) appended closing_debrief 21 (skip Face Sterling on escape); R1 fix (12 Dec) appended 22 (game_loaded catch-up for that skip).
 // MS2 (m29) appended Terry 15 (conversation_closed:terry_mott sets terry_walk_started, the Terry timer's start).
+// MS2 R1 (S1) appended Terry 16 (room_entered:executive_wing_hallway reload twin of Terry 15: a reload before the close fires no close).
 // Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
 // Office-life alignment (Dec 16) appended HaX 83-84 (npc_attacked:ffion_rees: receptionist_attacked and text; wh_staff_upset by day).
 // Friction pass (18 Dec) appended HaX 85 (terry_ordered_out hallway text).
@@ -65,7 +66,7 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R4 KO residual (20 Dec) appended HaX 111-113 (t15 Sterling pointer on npc_ko:danny_foster, one per read state) and HaX 114 (KO latch).
 // m03 polish (20 Dec) appended HaX 115-116 (t16 last_move_held close and KO latches) and HaX 117-118 (PX-A exposed and left KO texts).
 // m03 polish R1 fixes (20 Dec) appended HaX 119 (short decode text on last_move_held_short); the six t15 senders also set sterling_pointer_texted in place.
-const NEW = { agent_0x99: 53, closing_debrief: 9, terry_mott: 15, victoria_sterling: 4, danny_foster: 4 };
+const NEW = { agent_0x99: 53, closing_debrief: 9, terry_mott: 16, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -874,10 +875,14 @@ test('predeploy: Terry says she has driven off, only while he is on his feet', (
     assert.equal(fires('terry_mott', i, evt(true), { guard_attacking: true }), false, 'not mid-chase');
     assert.equal(fires('terry_mott', i, evt(true), { guard_knocked_out: true }), false);
 });
-test('round 3: Terry resume mapping is last and matches challengeOnSight.resumeEvent; Sterling expiry shows a toast', () => {
+test('round 3: Terry resume mapping matches challengeOnSight.resumeEvent and sits third from last (close mapping, then the reload twin, follow it); Sterling expiry shows a toast', () => {
     const t = npcs.terry_mott;
+    const n = t.eventMappings.length;
     const last = t.eventMappings.find(m => m.eventPattern === t.los.challengeOnSight.resumeEvent);
     assert.ok(last, 'the resume mapping exists');
+    assert.equal(t.eventMappings[n - 3], last, 'resume mapping at length-3');
+    assert.equal(t.eventMappings[n - 2].eventPattern, 'conversation_closed:terry_mott', 'close mapping at length-2');
+    assert.equal(t.eventMappings[n - 1].eventPattern, 'room_entered:executive_wing_hallway', 'reload twin at length-1');
     assert.equal(last.targetKnot, 'reopen_menu');
     assert.equal(last.conversationMode, 'person-chat');
     const gone = npcs.agent_0x99.eventMappings.find(m => m.eventPattern === 'global_variable_changed:sterling_gone');
@@ -889,7 +894,7 @@ test('MS2: a chat open past 20 s after the excuse no longer leaves the Terry tim
     const t = sc.timers.find(x => x.id === 'terry_reaches_sterling');
     assert.equal(t.startOnGlobal, 'terry_walk_started'); assert.equal(t.delayMs, 20000);
     const i = npcs.terry_mott.eventMappings.findIndex(m => m.eventPattern === 'conversation_closed:terry_mott');
-    assert.ok(i >= 15, 'appended last'); assert.deepEqual(npcs.terry_mott.eventMappings[i].setGlobal, { terry_walk_started: true });
+    assert.equal(i, npcs.terry_mott.eventMappings.length - 2, 'after the resume mapping, before the reload twin'); assert.deepEqual(npcs.terry_mott.eventMappings[i].setGlobal, { terry_walk_started: true });
     const r = rig({ clone_call_done: true });
     r.set('terry_to_sterling', true);
     r.tick(60000); // the chat stays open for a minute (slow reader, voiced lines)
@@ -906,4 +911,26 @@ test('MS2: a chat open past 20 s after the excuse no longer leaves the Terry tim
     lieToldAndClosed(f);
     f.tick(19000); assert.equal(f.globals.sterling_alerted, false);
     f.tick(21000); assert.equal(f.globals.sterling_alerted, true);
+});
+
+// MS2 R1 (S1): a reload between the excuse and the chat close fires no conversation_closed, so the timer never started.
+test('MS2 S1: the reload twin starts the Terry timer on wing entry (20 s, not before) and does nothing once it has started or he is down', () => {
+    const t = npcs.terry_mott;
+    const i = t.eventMappings.findIndex(m => m.eventPattern === 'room_entered:executive_wing_hallway' && m.setGlobal && m.setGlobal.terry_walk_started === true);
+    assert.equal(i, t.eventMappings.length - 1, 'appended last');
+    const m = t.eventMappings[i];
+    assert.equal(m.onceOnly, true); assert.ok(!m.walkOut && !m.setVisible, 'he never left after a reload either');
+    const r = rig({ clone_call_done: true });
+    r.set('terry_to_sterling', true); // reload: no conversation_closed follows
+    r.tick(5000); assert.equal(r.globals.terry_walk_started, false);
+    r.bus.emit('room_entered:executive_wing_hallway', {});
+    assert.equal(r.globals.terry_walk_started, true);
+    r.tick(19000); assert.equal(r.globals.sterling_alerted, false, 'not before 20 s');
+    r.tick(21000); assert.equal(r.globals.sterling_alerted, true, 'at +20 s');
+    assert.deepEqual(r.walked, [], 'no walk-out from the twin');
+    // already started (close fired first): the twin adds nothing
+    assert.equal(ev(m.condition, {}, { terry_to_sterling: true, terry_walk_started: true }), false);
+    assert.equal(ev(m.condition, {}, { terry_to_sterling: true, guard_knocked_out: true }), false);
+    assert.equal(ev(m.condition, {}, {}), false, 'never sent');
+    assert.equal(ev(m.condition, {}, { terry_to_sterling: true }), true);
 });
