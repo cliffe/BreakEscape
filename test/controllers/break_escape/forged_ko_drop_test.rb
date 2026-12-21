@@ -229,6 +229,31 @@ module BreakEscape
       assert_equal true, @game.player_state.dig('npcHostility', 'patient', 'hostile'), 'the stored record is not rewritten'
     end
 
+    test 'the scenario payload serves a nonCombatant NPC calm and standing from a stale hostile, KO record (delta t2, t4)' do
+      build
+      state = @game.player_state.deep_dup
+      state['npcHostility'] = { 'patient' => { 'hostile' => true, 'ko' => true, 'koRoom' => 'reception_area',
+                                               'koX' => 300, 'koY' => 400, 'facing' => 'left' },
+                                'sarah' => { 'hostile' => true, 'ko' => false } }
+      @game.update!(player_state: state)
+      get scenario_game_url(@game)
+      assert_response :success
+      saved = response.parsed_body['savedNpcHostility']
+      assert_equal({ 'hostile' => false, 'ko' => false }, saved['patient'])
+      assert_equal true, saved.dig('sarah', 'hostile'), 'a combatant keeps its record'
+      assert_equal true, @game.reload.player_state.dig('npcHostility', 'patient', 'hostile'), 'the stored record is not rewritten'
+    end
+
+    test 'a stale KO fall spot does not move a nonCombatant NPC (delta t4)' do
+      build
+      state = @game.player_state.deep_dup
+      state['npcHostility'] = { 'patient' => { 'hostile' => false, 'ko' => true, 'koRoom' => 'reception_area', 'koX' => 300, 'koY' => 400 } }
+      @game.update!(player_state: state)
+      assert_empty @game.ko_positions
+      patient = get_room('reception_area')['npcs'].find { |n| n['id'] == 'patient' }
+      assert_equal({ 'x' => 6, 'y' => 3 }, patient['position'], 'stands at its scenario spot')
+    end
+
     test 'a npcKo gate on a nonCombatant NPC is never met, even with a forged KO' do
       build
       get_room('reception_area')

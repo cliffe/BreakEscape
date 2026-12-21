@@ -91,3 +91,43 @@ test('a saved hostile record for a nonCombatant restores calm; a combatant stays
     assert.deepEqual(takeRestoredHostility('guard'), { hostile: true, ko: false });
     assert.equal(sys.isNPCHostile('guard'), true);
 });
+
+test('a stale saved ko: true for a nonCombatant restores standing and calm (delta t4)', () => {
+    restoreHostility({ patient2: { hostile: true, ko: true, koRoom: 'ward', koX: 10, koY: 20, facing: 'left' } });
+    npcs.set('patient2', { id: 'patient2', nonCombatant: true });
+    assert.equal(sys.isNPCKO('patient2'), false, 'sprites ask isNPCKO first: not KO');
+    assert.deepEqual(takeRestoredHostility('patient2'), { hostile: false, ko: false });
+    assert.equal(sys.isNPCHostile('patient2'), false);
+    const out = sys.exportHostility().patient2;
+    assert.deepEqual(out, { hostile: false, ko: false }, 'no saved fall spot or pose is re-exported');
+});
+
+test('a saved ko for a combatant still restores KO', () => {
+    restoreHostility({ guard2: { hostile: true, ko: true } });
+    npcs.set('guard2', { id: 'guard2' });
+    assert.equal(sys.isNPCKO('guard2'), true);
+    assert.deepEqual(takeRestoredHostility('guard2'), { hostile: true, ko: true });
+});
+
+// NPCGameBridge.setNPCHostile, lifted from the source with a fake `this` (delta t5)
+const bsrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/systems/npc-game-bridge.js'), 'utf8');
+const bm = bsrc.match(/\n  setNPCHostile\(npcId, hostile\) \{\n([\s\S]*?)\n  \}\n\n/);
+assert.ok(bm, 'bridge setNPCHostile found');
+const bridgeSetHostile = new Function('return function (npcId, hostile) {\n' + bm[1] + '\n};')();
+
+test('bridge setNPCHostile reports success:false with a reason for a nonCombatant, true for a combatant', () => {
+    const calls = [];
+    const self = { _logAction: (a, p, r) => calls.push(r) };
+    const states = [];
+    window.npcBehaviorManager = { getBehavior: (id) => ({ config: {}, setState: (k, v) => states.push([id, k, v]) }) };
+    const refused = bridgeSetHostile.call(self, 'patient', true);
+    assert.equal(refused.success, false);
+    assert.match(refused.error, /nonCombatant/);
+    assert.equal(states.length, 0, 'the behaviour is not touched');
+    assert.equal(sys.isNPCHostile('patient'), false);
+    const ok = bridgeSetHostile.call(self, 'nurse', true);
+    assert.equal(ok.success, true);
+    assert.equal(bridgeSetHostile.call(self, 'patient', false).success, true, 'calming is harmless');
+    sys.setNPCHostile('nurse', false);
+    window.npcBehaviorManager = { getBehavior: () => null };
+});

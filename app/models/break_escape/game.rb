@@ -2731,7 +2731,8 @@ module BreakEscape
     end
 
     # The saved hostility records for the client (savedNpcHostility): a nonCombatant NPC is
-    # always calm, whatever an older or forged record says (nonCombatant review m1).
+    # always calm and never knocked out, whatever an older or forged record says (nonCombatant
+    # review m1, delta t4): hostile and ko are cleared, and the saved fall spot and pose go.
     def npc_hostility_for_client
       saved = player_state['npcHostility']
       return saved unless saved.is_a?(Hash) && saved.any?
@@ -2739,7 +2740,11 @@ module BreakEscape
       calm = non_combatant_room_npc_ids
       return saved if calm.empty?
 
-      saved.to_h { |npc_id, rec| [npc_id, calm.include?(npc_id) && rec.is_a?(Hash) ? rec.merge('hostile' => false) : rec] }
+      saved.to_h do |npc_id, rec|
+        next [npc_id, rec] unless calm.include?(npc_id) && rec.is_a?(Hash)
+
+        [npc_id, rec.except('facing', 'koRoom', 'koX', 'koY').merge('hostile' => false, 'ko' => false)]
+      end
     end
     public :npc_hostility_for_client
 
@@ -3868,8 +3873,11 @@ module BreakEscape
       hostility = player_state['npcHostility']
       return {} unless hostility.is_a?(Hash)
 
+      calm = nil
       hostility.each_with_object({}) do |(npc_id, entry), out|
         next unless npc_id.is_a?(String) && entry.is_a?(Hash) && entry['ko'] == true
+        # A nonCombatant NPC is never knocked out: a stale saved fall spot must not move it
+        next if (calm ||= non_combatant_room_npc_ids).include?(npc_id)
 
         room_id = entry['koRoom']
         kx = entry['koX']

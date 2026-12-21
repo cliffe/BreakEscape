@@ -4534,10 +4534,10 @@ def check_npc_pop(json_data)
 end
 
 # nonCombatant NPCs (npc-hostile.js isNPCNonCombatant) are never in a fight, so nothing that waits on a
-# fight with one can fire. ERROR for an eventMapping on npc_ko:<id>, npc_attacked:<id> or
-# npc_shrugged_off:<id> naming one; WARNING for a social combatHostile effect on a channel person that
+# fight with one can fire. ERROR for an eventMapping on npc_ko:<id>, npc_attacked:<id>,
+# npc_shrugged_off:<id>, npc_phase:<id>[:<n>] or npc_calmed:<id> naming one; WARNING for a social combatHostile effect on a channel person that
 # is one. Only a Boolean true counts, as the engine reads it.
-NONCOMBATANT_COMBAT_EVENT = /\A(npc_ko|npc_attacked|npc_shrugged_off):(.+)\z/
+NONCOMBATANT_COMBAT_EVENT = /\A(npc_ko|npc_attacked|npc_shrugged_off|npc_phase|npc_calmed):([^:]+)(?::\d+)?\z/
 
 def noncombatant_combat_ref_issues(json_data)
   issues = []
@@ -4548,21 +4548,33 @@ def noncombatant_combat_ref_issues(json_data)
   end
   return issues if ids.empty?
 
-  check = lambda do |mappings, where|
-    Array(mappings).each_with_index do |m, i|
-      next unless m.is_a?(Hash) && m['eventPattern'].is_a?(String)
-      match = NONCOMBATANT_COMBAT_EVENT.match(m['eventPattern'])
-      next unless match && ids.include?(match[2])
-      issues << "❌ ERROR: #{where}/eventMappings[#{i}] listens for '#{m['eventPattern']}', but '#{match[2]}' is nonCombatant, so it is never #{match[1] == 'npc_ko' ? 'knocked out' : 'attacked'} and this can never fire. Drop the mapping, or drop nonCombatant."
-    end
+  check = lambda do |m, where|
+    next unless m.is_a?(Hash) && m['eventPattern'].is_a?(String)
+    match = NONCOMBATANT_COMBAT_EVENT.match(m['eventPattern'])
+    next unless match && ids.include?(match[2])
+    what = case match[1] when 'npc_ko' then 'knocked out' when 'npc_phase', 'npc_calmed' then 'in a fight' else 'attacked' end
+    issues << "❌ ERROR: #{where} listens for '#{m['eventPattern']}', but '#{match[2]}' is nonCombatant, so it is never #{what} and this can never fire. Drop the mapping, or drop nonCombatant."
   end
+  # NPC holders (Array or Hash eventMappings, rooms, top-level npcs, phoneNPCs) as the engine reads them.
+  all_npc_event_mappings(json_data).each { |m, where| check.call(m, where) }
+  # Objects and start items never fire eventMappings at all; still an error if they name a nonCombatant.
   json_data['rooms']&.each do |room_id, room|
     next unless room.is_a?(Hash)
-    Array(room['npcs']).each_with_index { |n, i| check.call(n['eventMappings'], "rooms/#{room_id}/npcs[#{i}]") if n.is_a?(Hash) }
-    Array(room['objects']).each_with_index { |o, i| check.call(o['eventMappings'], "rooms/#{room_id}/objects[#{i}]") if o.is_a?(Hash) }
+    Array(room['objects']).each_with_index do |o, i|
+      Array(o['eventMappings']).each_with_index { |m, j| check.call(m, "rooms/#{room_id}/objects[#{i}]/eventMappings[#{j}]") } if o.is_a?(Hash)
+    end
   end
-  Array(json_data['startItemsInInventory']).each_with_index { |it, i| check.call(it['eventMappings'], "startItemsInInventory[#{i}]") if it.is_a?(Hash) }
-  Array(json_data['npcs']).each_with_index { |n, i| check.call(n['eventMappings'], "npcs[#{i}]") if n.is_a?(Hash) }
+  Array(json_data['startItemsInInventory']).each_with_index do |it, i|
+    Array(it['eventMappings']).each_with_index { |m, j| check.call(m, "startItemsInInventory[#{i}]/eventMappings[#{j}]") } if it.is_a?(Hash)
+  end
+  # The singular eventMapping key some holders carry.
+  json_data['rooms']&.each do |room_id, room|
+    next unless room.is_a?(Hash)
+    Array(room['npcs']).each_with_index { |n, i| check.call(n['eventMapping'], "rooms/#{room_id}/npcs[#{i}]/eventMapping") if n.is_a?(Hash) }
+  end
+  %w[npcs phoneNPCs].each do |key|
+    Array(json_data[key]).each_with_index { |n, i| check.call(n['eventMapping'], "#{key}[#{i}]/eventMapping") if n.is_a?(Hash) }
+  end
 
   characters = json_data.dig('social', 'characters')
   if characters.is_a?(Hash)

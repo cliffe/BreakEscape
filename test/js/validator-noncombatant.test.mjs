@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
@@ -75,6 +75,54 @@ for (const ev of ['npc_ko', 'npc_attacked', 'npc_shrugged_off']) {
         assert.ok(has(out, '❌', `listens for '${ev}:patient'`), out.join('\n'));
     });
 }
+
+for (const pat of ['npc_phase:patient', 'npc_phase:patient:2', 'npc_calmed:patient']) {
+    test(`an eventMapping on ${pat} is an ERROR (delta m1)`, { skip }, () => {
+        const out = check(withMapping(pat));
+        assert.ok(has(out, '❌', `listens for '${pat}'`), out.join('\n'));
+        assert.ok(has(out, '❌', 'never in a fight'), out.join('\n'));
+    });
+}
+
+test('a phase mapping for a combatant NPC raises nothing', { skip }, () => {
+    assert.ok(!check(withMapping('npc_phase:nurse:1')).some(s => s.includes('listens for')));
+});
+
+test('a Hash-form eventMappings on an NPC is covered (delta t1)', { skip }, () => {
+    const s = scenarioWith({ nonCombatant: true });
+    s.phoneNPCs = [{ id: 'handler', displayName: 'Handler', npcType: 'phone', eventMappings: { 'npc_ko:patient': { conversationState: 'x' } } }];
+    // Called directly: other check_common_issues walks still assume Array-form mappings.
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(noncombatant_combat_ref_issues(JSON.parse(STDIN.read)))`;
+    const r = rubySync(['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.ok(has(out, '❌', "listens for 'npc_ko:patient'"), out.join('\n'));
+});
+
+test('the whole validator reports the nonCombatant ERROR (delta t2)', { skip }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ncfull-'));
+    try {
+        const sdir = join(dir, 'test_nc_full');
+        mkdirSync(sdir);
+        const file = join(sdir, 'scenario.json.erb');
+        writeFileSync(file, JSON.stringify({
+            scenario_id: 'test_nc_full', scenario_name: 'NC fixture', scenario_brief: 'Fixture.', startRoom: 'ward',
+            player: { id: 'player', displayName: 'P', spriteSheet: 'female_office_worker_v2' },
+            objectives: [], globalVariables: {},
+            rooms: { ward: { type: 'room_office', connections: {}, objects: [], npcs: [
+                { id: 'patient', displayName: 'Patient', npcType: 'person', nonCombatant: true },
+                { id: 'nurse', displayName: 'Nurse', npcType: 'person', eventMappings: [{ eventPattern: 'npc_calmed:patient', conversationState: 'x' }] }
+            ] } }
+        }));
+        writeFileSync(join(sdir, 'mission.json'), JSON.stringify({ display_name: 'Fixture', description: 'Fixture.', difficulty_level: 1, secgen_scenario: null }));
+        const r = rubySync([join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--no-lint', '--skip-ink', '--no-known-failures'],
+            { env: { ...process.env, LANG: 'C.UTF-8' }, cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
+        assert.ok(r.stdout.split('\n').some(l => l.includes('❌') && l.includes("listens for 'npc_calmed:patient'")), r.stdout.slice(-2000));
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
 
 test('an object eventMapping on npc_ko:<nonCombatant id> is an ERROR too', { skip }, () => {
     const out = check(withMapping('npc_ko:patient', 'object'));

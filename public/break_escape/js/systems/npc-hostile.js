@@ -422,12 +422,30 @@ export function takeRestoredHostility(npcId) {
   restoredPending.delete(npcId);
   // restoreHostility runs before any NPC registers, so it could not check nonCombatant; here the
   // NPC is known. A stale or forged hostile record comes back calm: no bar, no music, no chase.
-  if (entry.hostile && isNPCNonCombatant(npcId)) {
-    const state = npcHostileStates.get(npcId);
-    if (state) { state.isHostile = false; recordHostility(npcId, state); }
-    return { ...entry, hostile: false };
+  if ((entry.hostile || entry.ko) && isNPCNonCombatant(npcId)) {
+    calmNonCombatant(npcId);
+    return { ...entry, hostile: false, ko: false };
   }
   return entry;
+}
+
+/**
+ * A nonCombatant NPC is never hostile and never knocked out. Clears a stale or forged restored
+ * hostile or KO state (and the saved fall spot, so the NPC stands at its scenario spot) and re-records it.
+ */
+function calmNonCombatant(npcId) {
+  const state = npcHostileStates.get(npcId);
+  if (!state) return;
+  state.isHostile = false;
+  if (state.isKO) {
+    state.isKO = false;
+    state.currentHP = state.maxHP;
+    delete state.koFacing;
+    delete state.koRoom;
+    delete state.koX;
+    delete state.koY;
+  }
+  recordHostility(npcId, state);
 }
 
 /**
@@ -1332,5 +1350,6 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
 
 function isNPCKO(npcId) {
   const state = npcHostileStates.get(npcId);
+  if (state?.isKO && isNPCNonCombatant(npcId)) calmNonCombatant(npcId); // a stale restored KO (sprites ask first)
   return state ? state.isKO : false;
 }
