@@ -46,7 +46,7 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
 ~ hub_quiet = false
 + {not tran_asked_reels} [What are you wiping?]
     ~ tran_asked_reels = true
-    Jesse Tran: Interviews. Old ones, on reels. Nobody's played them since phones had cords.
+    Jesse Tran: Recruiting interviews, on reels. Everyone this place signed up, saying yes in their own voice.
     Jesse Tran: Peg wants them gone by the end of the run. Peg gets what Peg wants.
     -> back
 + {not tran_asked_record} [Somebody's going to want a record of this.]

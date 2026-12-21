@@ -169,8 +169,30 @@ export function modalDialogOpen() {
         && !!document.querySelector('.game-confirm-overlay');
 }
 
+/**
+ * True while the phone is open on its contact list, with no thread showing (the player went back
+ * from a thread, a call ended there, or the phone opened on the list). The list is not something
+ * the player reads line by line, so toasts show over it instead of waiting for the whole phone to
+ * close (EH toast-hold proof m1, 21 Dec). A phone opened on a contact (params.npcId, already
+ * currentNPCId in the constructor) never counts as the list, even before start() shows the thread.
+ * Kept here, not in overlay-open.js, because many toast tests stub that module with fixed exports.
+ */
+function phoneListShowing(win = (typeof window !== 'undefined' ? window : {})) {
+    const m = win.MinigameFramework?.currentMinigame;
+    if (!m || m._ending || m._sceneType !== 'phone-chat' || m.currentNPCId) return false;
+    if (m.ui) return m.ui.getCurrentView?.() === 'contact-list';
+    // Not started yet (the minigame manager's open-time toast hold runs before init() builds the
+    // UI): with no contact named, start() shows the list
+    return m.gameState?.isActive === false;
+}
+
 function anyPanelOpen() {
-    return fullScreenPanelOpen() || modalDialogOpen();
+    // The phone on its contact list is not a panel toasts wait for (phoneListShowing)
+    // (no minigame passed in, so fullScreenPanelOpen then asks only about the workstation popups)
+    const panel = phoneListShowing()
+        ? fullScreenPanelOpen({}, typeof document !== 'undefined' ? document : undefined)
+        : fullScreenPanelOpen();
+    return panel || modalDialogOpen();
 }
 
 function setModalHold(on) {
@@ -406,7 +428,7 @@ if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNoti
 function chatPanelOpen(win = (typeof window !== 'undefined' ? window : {})) {
     if (conversationHoldsToasts(win)) return true;
     const m = win.MinigameFramework?.currentMinigame;
-    return !!(m && !m._ending && m._sceneType === 'phone-chat');
+    return !!(m && !m._ending && m._sceneType === 'phone-chat') && !phoneListShowing(win);
 }
 
 function pushHeld(entry, heldAt = Date.now()) {
@@ -479,6 +501,10 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
 
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
     if (typeof document === 'undefined') return 0;
+    // A phone opening on its contact list (not started yet, so no UI) does not hold toasts, so
+    // pulling one back would only replay it a moment later. Once the list is built, other callers
+    // (a confirm dialog, a scripted conversation) pull back as usual (code review R1 m1).
+    if (phoneListShowing() && !window.MinigameFramework?.currentMinigame?.ui) return 0;
     const container = document.getElementById('notification-container');
     if (!container) return holdDeferred();
     const shown = [...container.querySelectorAll('.notification')]

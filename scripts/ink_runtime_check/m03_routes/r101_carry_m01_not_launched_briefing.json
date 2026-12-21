@@ -1,0 +1,29 @@
+{
+ "imports": {
+  "m01_player_launched_attack": false
+ },
+ "steps": [
+  {
+   "note": "R101: m01 aborted the attack. The briefing goes straight from the line to the hand-over."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "What are my objectives"
+   ]
+  },
+  {
+   "said": [
+    "That is a line I do not let anyone cross",
+    "HaX runs you, Nightshade the technical side"
+   ],
+   "notSaid": [
+    "Operation Shatter",
+    "Command Council"
+   ]
+  },
+  {
+   "maxRun": 8
+  }
+ ]
+}

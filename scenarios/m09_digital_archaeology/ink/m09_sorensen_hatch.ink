@@ -161,7 +161,7 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
     #set_global:bin_chosen:true
     Margaret Sorensen: The letters. You'd rather save someone who's still walking around.
     Narrator: She passes them through the hatch and tips Derek Lawson's file into the feed.
-    agent_0x99: Arakawa's ringing Butte. She'll hear it from us first.
+    agent_0x99: Our US liaison's ringing Butte. She'll hear it from us first.
     -> back
 + {not bin_chosen and not bin_pulled and m08_nightshade_tidied} [Pull Nightshade's copy through.]
     ~ bin_pulled = true

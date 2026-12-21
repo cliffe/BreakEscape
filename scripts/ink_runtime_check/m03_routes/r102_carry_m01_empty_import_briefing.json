@@ -1,0 +1,27 @@
+{
+ "imports": {},
+ "steps": [
+  {
+   "note": "R102: m01 never played (empty import). The briefing acts as the non-launch route."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "What are my objectives"
+   ]
+  },
+  {
+   "said": [
+    "That is a line I do not let anyone cross",
+    "HaX runs you, Nightshade the technical side"
+   ],
+   "notSaid": [
+    "Operation Shatter",
+    "Command Council"
+   ]
+  },
+  {
+   "maxRun": 8
+  }
+ ]
+}

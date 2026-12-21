@@ -3,7 +3,7 @@
 "steps": [
 { "note": "R26: the cage door as a player who fought at Viral Dynamics and knocked Maya out. Sorensen quotes the fight, the player takes the letters, HaX says Butte is warned." },
 { "talk": "door", "knot": "door", "picks": ["The Architect writes about me", "Pull the letters"] },
-{ "said": ["You put a man on the floor after you'd already won", "You came in by the maintenance code, not my hatch", "Social Fabric letters", "Put that down", "You keep hold of them", "Then take them. You'd rather save someone who's still walking around", "Arakawa's ringing Butte"],
+{ "said": ["You put a man on the floor after you'd already won", "You came in by the maintenance code, not my hatch", "Social Fabric letters", "Put that down", "You keep hold of them", "Then take them. You'd rather save someone who's still walking around", "Our US liaison's ringing Butte"],
   "notSaid": ["Nightshade cleared from his locker", "[choice] Pull Nightshade's copy", "Then take it. He'd want to be read"] },
 { "expect": { "cage_bin": "letters", "bin_chosen": true } }
 ]
