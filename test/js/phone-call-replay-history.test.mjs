@@ -105,9 +105,9 @@ async function replay(ringerCall, { seed = firstAttempt(), flush = false, resume
     return store;
 }
 
-const ONCE = ['Earlier text', 'Sixty-one hours.', ENDED, 'You rang.', 'Nightshade went quiet.', 'His words, not mine.'];
+const ONCE = ['Earlier text', ENDED, 'You rang.', 'Nightshade went quiet.', 'His words, not mine.'];
 
-test('a Call back replay: each repeated line is in the thread once, after the ended row', async () => {
+test('a Call back replay: the cut attempt\'s rows go and the replay\'s are written once, after the ended row', async () => {
     assert.deepEqual(texts(await replay({ id: 'c2', callback: true, knot: KNOT, attempts: ['c1'] })), ONCE);
 });
 
@@ -150,17 +150,22 @@ test('call-recorded rows carry the call knot (so a later replay can find them)',
         [['Sixty-one hours.', KNOT, 'c1'], ['Left in the queue.', KNOT, 'c1']]);
 });
 
-test('supersedeEarlierAttempt removes the latest row of the named attempt with the same type, text and knot, and returns its index', () => {
-    const { h, store } = make([
+test('supersedeAttempts removes every npc and player row of the named attempts on the knot, whatever the text, and returns their indices', () => {
+    const { h, store, mgr } = make([
         { type: 'npc', text: 'A', callKnot: KNOT, callAttempt: 'c1' },
-        { type: 'npc', text: 'A', callKnot: KNOT, callAttempt: 'c1' },
-        { type: 'npc', text: 'B', callKnot: KNOT, callAttempt: 'c1' },
+        { type: 'call', text: ENDED },
+        { type: 'player', text: 'P', callKnot: KNOT, callAttempt: 'c1' },
+        { type: 'npc', text: 'A', callKnot: KNOT, callAttempt: 'c2' },
+        { type: 'npc', text: 'B', callKnot: 'other', callAttempt: 'c1' },
+        { type: 'npc', text: 'C', callKnot: KNOT, callAttempt: 'c1' },
     ]);
-    assert.equal(h.supersedeEarlierAttempt('npc', 'A', KNOT, ['c1']), 1);
-    assert.deepEqual(store.map(r => r.text), ['A', 'B'], 'one row goes, the latest of the two');
-    assert.equal(h.supersedeEarlierAttempt('npc', 'A', 'nope', ['c1']), -1);
-    assert.equal(h.supersedeEarlierAttempt('npc', 'B', KNOT), -1, 'no attempt named: nothing is removed');
-    assert.equal(h.supersedeEarlierAttempt('npc', 'B', KNOT, ['c9']), -1, 'another attempt: nothing is removed');
+    assert.deepEqual(h.supersedeAttempts('nope', ['c1']), []);
+    assert.deepEqual(h.supersedeAttempts(KNOT), [], 'no attempt named: nothing is removed');
+    assert.deepEqual(h.supersedeAttempts(KNOT, ['c9']), [], 'another attempt: nothing is removed');
+    assert.equal(mgr._phoneNeedsWhole.size, 0);
+    assert.deepEqual(h.supersedeAttempts(KNOT, ['c1']), [0, 2, 5]);
+    assert.deepEqual(store.map(r => r.text), [ENDED, 'A', 'B'], 'the call row, the other attempt and the other knot stay');
+    assert.ok(mgr._phoneNeedsWhole.has('caller'));
 });
 
 // ---- MI2 fix round 1 -------------------------------------------------------------------------
@@ -248,7 +253,7 @@ test('M3: callViewFrom still points at the call\'s first row after lines are sup
 test('a supersede flags the thread to go to the server whole', async () => {
     const { mgr } = await run(['Nightshade went quiet.'], CB, firstAttempt());
     assert.ok(mgr._phoneNeedsWhole.has('caller'));
-    const none = await run(['Brand new line.'], CB, firstAttempt());
+    const none = await run(['Brand new line.'], { id: 'c3', callback: true, knot: KNOT }, firstAttempt());
     assert.equal(none.mgr._phoneNeedsWhole.size, 0, 'nothing removed, nothing flagged');
 });
 
@@ -264,4 +269,38 @@ test('R2 m1: a replay in a new load does not remove rows tagged by an earlier lo
     const seed = firstAttempt(KNOT, 'call-aaaa-1');
     const store = await replay({ id: 'call-bbbb-1', callback: true, knot: KNOT, attempts: ['call-bbbb-1'] }, { seed });
     assert.equal(store.filter(r => r.text === 'Nightshade went quiet.').length, 2, 'the finished call\'s rows stay');
+});
+
+test('a replay whose opener differs from the cut attempt\'s still removes the cut attempt\'s opener', async () => {
+    const seed = [
+        { type: 'npc', text: 'Earlier text', read: true },
+        { type: 'npc', text: 'Owed here. I have news.', read: true, callKnot: KNOT, callAttempt: 'c1' },
+        { type: 'npc', text: 'Second line.', read: true, callKnot: KNOT, callAttempt: 'c1' },
+        { type: 'call', text: 'Incoming call, 0:32', callEvent: 'incoming', read: true },
+        { type: 'npc', text: 'A text between.', read: true },
+    ];
+    const { store } = await run(['Thanks for ringing back.', 'Second line.', { player: 'Tell me.' }], CB, seed);
+    assert.deepEqual(texts(store), ['Earlier text', 'Incoming call, 0:32', 'A text between.', 'Thanks for ringing back.', 'Second line.', 'Tell me.']);
+});
+
+test('the clear happens once, with the first row: later rows of the replay are never removed', async () => {
+    const { store } = await run(['Thanks.', 'Same.', 'Same.'], CB, [
+        { type: 'npc', text: 'Same.', read: true, callKnot: KNOT, callAttempt: 'c1' }]);
+    assert.deepEqual(texts(store), ['Thanks.', 'Same.', 'Same.']);
+});
+
+test('callViewFrom drops by the number of removed rows below it', async () => {
+    const { store, mg } = await run(['New one.'], CB, firstAttempt());   // three removed, call row stays
+    assert.equal(mg.params.callViewFrom, 2, 'Earlier text and the ended row sit before the call');
+    assert.deepEqual(texts(store.slice(mg.params.callViewFrom)), ['New one.']);
+});
+
+test('a hit re-ring that resumes removes nothing, even when its lines differ', async () => {
+    const { store } = await (async () => {
+        const { h, store, mgr } = make(firstAttempt());
+        const mg = fakeCall({ history: h, mgr, resume: true, ringerCall: { id: 'c2', callback: false, replay: true, knot: KNOT, attempts: ['c1'] } });
+        await mg._showStoryLine('Different line.', 0);
+        return { store };
+    })();
+    assert.equal(store.filter(r => r.callAttempt === 'c1').length, 3);
 });

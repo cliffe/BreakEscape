@@ -1591,7 +1591,7 @@ export class PhoneChatMinigame extends MinigameScene {
             }
         } else {
             // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
-            this._supersedeForReplay(line.type, line.text);
+            this._supersedeForReplay();
             this.history.addMessage(line.type, line.text, { read: true, ...this._callRowTags() });
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor; voiced floor kept (test)
@@ -2194,7 +2194,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // Display player's choice as a message
             this.ui.addMessage('player', choiceText);
-            this._supersedeForReplay('player', choiceText);
+            this._supersedeForReplay();
             this.history.addMessage('player', choiceText, { choice: choiceIndex, ...this._callRowTags() });
         }
 
@@ -3300,7 +3300,7 @@ export class PhoneChatMinigame extends MinigameScene {
         console.log(`📱 Phone closed by the story's own output; keeping ${messages.length} line(s) for ${npcId}`);
         if (npcId && this.npcManager) {
             messages.filter(m => m && m.trim()).forEach(m => {
-                this._supersedeForReplay('npc', m.trim());
+                this._supersedeForReplay();
                 this.npcManager.addMessage(npcId, 'npc', m.trim(), this._callRowTags());
             });
         }
@@ -3532,19 +3532,20 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * Before a replayed call writes a row (an NPC line or the player's choice), remove the earlier
-     * attempt's copy: only rows of the attempts that left this callback (ringerCall.attempts). Anything
-     * stored as an index into the thread (params.callViewFrom) that sat after the removed row moves up
-     * one, so it still points at the same row.
-     * @param {string} type - 'npc' or 'player'
-     * @param {string} text - the line as it will be recorded
+     * When a replayed call is about to write its first row, remove the cut attempts' rows in one go: every
+     * NPC and player row of the attempts that left this callback (ringerCall.attempts) on this knot. Once per
+     * call. Anything stored as an index into the thread (params.callViewFrom) that sat after a removed row
+     * moves up for each, so it still points at the same row.
      */
-    _supersedeForReplay(type, text) {
+    _supersedeForReplay() {
         const callKnot = this._callKnotForRecord();
         if (!callKnot || !this._isCallReplay()) return;
-        const removed = this.history?.supersedeEarlierAttempt?.(type, text, callKnot, this.params.ringerCall.attempts) ?? -1;
-        if (removed >= 0 && typeof this.params.callViewFrom === 'number' && removed < this.params.callViewFrom) {
-            this.params.callViewFrom -= 1;
+        const id = this.params.ringerCall.id;
+        if (this._replayClearedFor === id) return;
+        this._replayClearedFor = id;
+        const removed = this.history?.supersedeAttempts?.(callKnot, this.params.ringerCall.attempts) ?? [];
+        if (typeof this.params.callViewFrom === 'number') {
+            this.params.callViewFrom -= removed.filter(i => i < this.params.callViewFrom).length;
         }
     }
 
@@ -3591,7 +3592,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
                 return;
             }
-            this._supersedeForReplay(line.type, line.text);
+            this._supersedeForReplay();
             this.npcManager.addMessage(this.currentNPCId, 'npc', raw, this._callRowTags());
         });
         const npc = this.npcManager.getNPC(this.currentNPCId);
