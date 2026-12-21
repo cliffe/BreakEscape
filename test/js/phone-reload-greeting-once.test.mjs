@@ -84,3 +84,36 @@ test('a greeting the player has never seen (the first event was a call) still sh
         assert.deepEqual(lines, ['Home line one.'], 'an unseen greeting is not hidden');
     } finally { w.restore(); }
 });
+
+test('the reset returns true and rewrites the saved story to the home knot', async () => {
+    const w = await reloaded([['npc', 'Home line one.'], ['call', 'Call'], ['npc', 'Go ahead.']]);
+    try {
+        const npc = w.nm.getNPC('caller');
+        const saved = npc.storyState;
+        assert.equal(await PhoneChatConversation.resetToHome(npc, w.nm, new InkEngine('caller')), true);
+        assert.notEqual(npc.storyState, saved, 'the saved story was rewritten');
+        assert.equal(npc.currentKnot, 'start');
+    } finally { w.restore(); }
+});
+
+test('a home knot that is a call knot is never settled, even when the thread shows its lines', async () => {
+    // A home router that runs into a call's own knot must not be treated as the home hub: settling there
+    // would leave the call's choices on the thread as texts. Here the home knot is the call knot itself.
+    const w = await reloaded([['call', 'Call'], ['npc', 'Go ahead.']]);
+    try {
+        const npc = w.nm.getNPC('caller');
+        npc.homeKnot = 'ring_talk';
+        const { lines: callLines } = await (async () => {
+            const conv = new PhoneChatConversation('caller', w.nm, new InkEngine('caller'));
+            await conv.loadStory(json);
+            conv.goToKnot('ring_talk');
+            const out = [];
+            while (conv.engine.story.canContinue) out.push(conv.continue().text.trim());
+            return { lines: out };
+        })();
+        for (const line of callLines) w.nm.addMessage('caller', 'npc', line);
+        assert.equal(await PhoneChatConversation.resetToHome(npc, w.nm, new InkEngine('caller')), true);
+        const { lines } = await nextOpenPrints(w);
+        assert.ok(lines.length > 0, 'the call knot is left unsettled, so its lines come at the next open');
+    } finally { w.restore(); }
+});
