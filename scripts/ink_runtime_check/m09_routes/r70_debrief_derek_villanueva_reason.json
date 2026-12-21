@@ -2,7 +2,7 @@
 "globals": { "cage_bin": "derek_file", "hax_confession_answer": "should_have_told" },
 "steps": [
 { "note": "R70 M11/OC5: Derek's file saved; debrief gives the reason Villanueva was not warned." },
-{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The archive", "Montana", "Sign it", "Just sign"] },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The archive", "What did we come away with", "Montana", "Sign it", "Just sign"] },
 { "said": ["Without the letters we have no date and nothing to put in front of Mrs Villanueva"],
   "notSaid": ["nobody has warned Teresa Villanueva"] },
 { "credits": true },
