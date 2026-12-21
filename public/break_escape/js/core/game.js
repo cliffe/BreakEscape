@@ -50,7 +50,7 @@ import { installNpcWorkarounds } from '../systems/npc-workarounds.js'; // Access
 import { installFriendfacePhones } from '../systems/friendface-phone.js'; // q35: Friendface phone items, their open route and the post blip
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { installSocialFeed } from '../systems/social-feed.js'; // Access slice 9.2 C (8.3): revealed posts in place before the browser can open
-import { getTutorialManager } from '../systems/tutorial-manager.js';
+import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager.js';
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
@@ -3128,10 +3128,11 @@ async function checkAndShowTutorial() {
         return;
     }
 
-    // Ask if player wants tutorial, after a second for the game to settle (title
-    // screen, etc.). The prompt counts as open from now, so sight challenges hold
-    // through the delay too (npc-sight-challenge.js).
-    const wantsTutorial = await tutorialManager.showTutorialPrompt({ delayMs: 1000 });
+    // Ask if player wants tutorial, after a second for the game to settle, and then only once
+    // the opening cutscene, title screen and Mission Brief have closed (openingScreenUp). The
+    // prompt counts as open from now, so sight challenges hold through the wait too
+    // (npc-sight-challenge.js).
+    const wantsTutorial = await tutorialManager.showTutorialPrompt({ delayMs: 1000, isBlocked: () => openingScreenUp() });
 
     if (wantsTutorial) {
         // Start the tutorial

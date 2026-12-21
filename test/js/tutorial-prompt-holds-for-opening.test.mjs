@@ -1,0 +1,152 @@
+// The "would you like a tutorial?" prompt waits for the opening cutscene, title screen and
+// Mission Brief (backlog row 57): after its settle delay it opens only once none is up, and
+// opens anyway after a cap. isPromptOpen stays true through the wait; isPromptShowing is true
+// only while the modal is on screen.
+// Run with: node test/js/tutorial-prompt-holds-for-opening.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+
+const elements = new Map();
+function fakeElement() {
+    return {
+        className: '', listeners: {},
+        set innerHTML(html) {
+            for (const [, id] of html.matchAll(/id="([^"]+)"/g)) elements.set(id, fakeElement());
+        },
+        addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+        click() { (this.listeners.click || []).forEach(fn => fn()); }
+    };
+}
+globalThis.document = {
+    createElement: () => fakeElement(),
+    getElementById: (id) => elements.get(id) || null,
+    body: {
+        children: [],
+        appendChild(el) { this.children.push(el); },
+        removeChild(el) { this.children = this.children.filter(c => c !== el); }
+    }
+};
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'node' }, configurable: true, writable: true });
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.window = { innerWidth: 1280, gameState: { globalVariables: {} } };
+
+const { TutorialManager, openingScreenUp } = await import(dataUrl(readFileSync(join(js, 'systems/tutorial-manager.js'), 'utf8')
+    .split("'../ui/hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`)));
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const FAST = { pollMs: 5, clearPolls: 2 };
+const modalUp = () => document.getElementById('tutorial-no') !== null;
+function reset() {
+    elements.clear();
+    window.MinigameFramework = { currentMinigame: null };
+    window.missionBriefPending = false;
+    window.breakEscapeSessionOverlayShowing = false;
+    window.npcManager = { hasPendingOpeningConversation: () => false };
+}
+
+test('openingScreenUp: a minigame, a pending brief, a queued opening chat or the resume overlay', () => {
+    reset();
+    assert.equal(openingScreenUp(window), false);
+    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    assert.equal(openingScreenUp(window), true, 'cutscene / title screen / brief are minigames');
+    window.MinigameFramework.currentMinigame = { _ending: true };
+    assert.equal(openingScreenUp(window), false, 'a minigame that is closing no longer counts');
+    window.MinigameFramework.currentMinigame = null;
+    window.missionBriefPending = true;
+    assert.equal(openingScreenUp(window), true, 'brief about to open');
+    window.missionBriefPending = false;
+    window.npcManager.hasPendingOpeningConversation = () => true;
+    assert.equal(openingScreenUp(window), true, 'opening conversation still to come');
+    window.npcManager.hasPendingOpeningConversation = () => { throw new Error('boom'); };
+    assert.equal(openingScreenUp(window), false, 'a failing check does not hold the prompt');
+    window.npcManager = null;
+    window.breakEscapeSessionOverlayShowing = true;
+    assert.equal(openingScreenUp(window), true, 'resume overlay');
+});
+
+test('opens on time when nothing is up', async () => {
+    reset();
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 20, isBlocked: () => openingScreenUp(window), ...FAST });
+    assert.equal(tm.isPromptOpen(), true);
+    assert.equal(tm.isPromptShowing(), false, 'not on screen during the delay');
+    await sleep(30);
+    assert.equal(modalUp(), true, 'opened right after the delay, no extra poll wait');
+    assert.equal(tm.isPromptShowing(), true);
+    document.getElementById('tutorial-yes').click();
+    assert.equal(await answer, true);
+    assert.equal(tm.isPromptOpen(), false);
+    assert.equal(tm.isPromptShowing(), false);
+});
+
+test('waits while a cutscene is up, opens after it closes', async () => {
+    reset();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 10, isBlocked: () => openingScreenUp(window), ...FAST });
+    await sleep(60);
+    assert.equal(modalUp(), false, 'held behind the cutscene');
+    assert.equal(tm.isPromptOpen(), true, 'still counts as open for sight challenges during the wait');
+    assert.equal(tm.isPromptShowing(), false);
+    window.MinigameFramework.currentMinigame = null;
+    await sleep(40);
+    assert.equal(modalUp(), true, 'opens once the cutscene has closed');
+    document.getElementById('tutorial-no').click();
+    assert.equal(await answer, false);
+});
+
+test('a cutscene then the brief: a gap between them does not let the prompt in', async () => {
+    reset();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: () => openingScreenUp(window), pollMs: 10, clearPolls: 3 });
+    await sleep(30);
+    window.MinigameFramework.currentMinigame = null;       // cutscene closes
+    await sleep(15);                                        // brief not open yet: shorter than the debounce
+    window.MinigameFramework.currentMinigame = { _sceneType: 'notes' }; // brief opens
+    await sleep(80);
+    assert.equal(modalUp(), false, 'held behind the brief');
+    window.MinigameFramework.currentMinigame = null;       // brief closed
+    await sleep(80);
+    assert.equal(modalUp(), true);
+    document.getElementById('tutorial-yes').click();
+    await answer;
+});
+
+test('the cap: a stuck overlay cannot suppress the prompt for good', async () => {
+    reset();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 5, isBlocked: () => openingScreenUp(window), pollMs: 5, maxWaitMs: 60 });
+    await sleep(30);
+    assert.equal(modalUp(), false, 'still held before the cap');
+    await sleep(80);
+    assert.equal(modalUp(), true, 'opens once the cap has passed, overlay or not');
+    document.getElementById('tutorial-no').click();
+    assert.equal(await answer, false);
+});
+
+test('no isBlocked: behaves as before (delay only)', async () => {
+    reset();
+    window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+    const tm = new TutorialManager();
+    const answer = tm.showTutorialPrompt({ delayMs: 10 });
+    await sleep(25);
+    assert.equal(modalUp(), true);
+    document.getElementById('tutorial-yes').click();
+    await answer;
+});
+
+test('game.js passes the detector to the prompt', () => {
+    const src = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.match(src, /import \{[^}]*openingScreenUp[^}]*\} from '\.\.\/systems\/tutorial-manager\.js'/);
+    assert.match(src, /showTutorialPrompt\(\{ delayMs: 1000, isBlocked: \(\) => openingScreenUp\(\) \}\)/);
+});
