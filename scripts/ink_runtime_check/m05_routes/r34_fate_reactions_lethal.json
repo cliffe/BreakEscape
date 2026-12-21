@@ -62,7 +62,7 @@
 "He's dead. I'm sorry"
 ]
 },
-{ "said": ["I signed his overtime every week", "Then there's nothing left to decide. I signed his overtime."], "notSaid": ["[choice] That depends on whether he helps us", "[choice] He'll face justice", "[choice] It's out of my hands now", "I've rung David twice"] },
+{ "said": ["I signed his overtime every week", "Then there's nothing left to decide."], "notSaid": ["[choice] That depends on whether he helps us", "[choice] He'll face justice", "[choice] It's out of my hands now", "I've rung David twice"] },
 {
 "talk": "lisa",
 "picks": [

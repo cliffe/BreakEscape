@@ -27,6 +27,9 @@
 #
 # Env (tests): PR_GH (gh binary), PR_TOOLS_ROOT (main checkout).
 set -uo pipefail
+# Standard-library Ruby only: drop Bundler's environment, which `bundle exec`
+# (CI's node job, a bin/ wrapper) would pass to every ruby call below.
+unset RUBYOPT RUBYLIB BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 M=${PR_TOOLS_ROOT:-$(cd "$here" && cd "$(git rev-parse --git-common-dir)/.." && pwd)}
 GH=${PR_GH:-gh}
@@ -62,7 +65,7 @@ open_json=$(mktemp); merged_json=$(mktemp)
 trap 'rm -f "$open_json" "$merged_json"' EXIT
 gh_ok=1
 "$GH" pr list --repo "$REPO" --state open --limit 100 \
-  --json number,isDraft,labels,body,headRefOid,headRefName,title,author,files,statusCheckRollup > "$open_json" || gh_ok=0
+  --json number,isDraft,labels,body,headRefOid,headRefName,baseRefName,title,author,files,statusCheckRollup > "$open_json" || gh_ok=0
 "$GH" pr list --repo "$REPO" --state merged --limit 30 \
   --json number,headRefName,body,mergedAt,files,title > "$merged_json" || gh_ok=0
 if [ $gh_ok = 0 ]; then
@@ -72,12 +75,16 @@ fi
 
 echo "=== landed branches (origin/main $main)"
 open_refs=$(ruby -rjson -e 'JSON.parse(File.read(ARGV[0])).each { |p| puts p["headRefName"] }' "$open_json")
+# GitHub closes every open PR whose base branch is deleted: keep those bases.
+open_bases=$(ruby -rjson -e 'JSON.parse(File.read(ARGV[0])).each { |p| puts "#{p["baseRefName"]} ##{p["number"]}" }' "$open_json")
 remote_heads=$(git ls-remote --heads origin | awk '{sub("refs/heads/","",$2); print $2" "$1}')
 deleted=()
 while read -r num ref; do
   [ -z "$ref" ] && continue
   case "$ref" in main|dependabot/*) continue ;; esac
   grep -qxF "$ref" <<<"$open_refs" && continue
+  stacked=$(awk -v r="$ref" '$1==r {printf "%s%s", sep, $2; sep=" "}' <<<"$open_bases")
+  if [ -n "$stacked" ]; then echo "kept #$num $ref: base of open PR $stacked (retarget to main first)"; continue; fi
   oid=$(awk -v r="$ref" '$1==r {print $2}' <<<"$remote_heads")
   [ -z "$oid" ] && continue                       # already gone
   git cat-file -e "$oid" 2>/dev/null || git fetch -q origin "$ref" || continue

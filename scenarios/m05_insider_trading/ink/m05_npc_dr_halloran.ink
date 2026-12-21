@@ -363,12 +363,12 @@ Dr Ruth Halloran: What happens to him now?
     -> hub
 
 + {final_choice == "combat_lethal"} [He's dead. I'm sorry.]
-    Dr Ruth Halloran: Then there's nothing left to decide. I signed his overtime.
+    Dr Ruth Halloran: Then there's nothing left to decide.
     ~ hub_quiet = true
     -> hub
 
 + {final_choice != "" and final_choice != "combat_lethal"} [It's out of my hands now.]
-    Dr Ruth Halloran: It was never in yours. I signed his overtime.
+    Dr Ruth Halloran: It was never in yours.
     ~ hub_quiet = true
     -> hub
 
