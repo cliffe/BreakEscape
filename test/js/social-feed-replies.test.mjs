@@ -171,3 +171,12 @@ test('two copies of one NPC\'s phone held count a post once', () => {
     p.onPosted({ npcId: 'tomasz', postId: 'tom_re', replyTo: 'ivy_vent', replyToNpc: 'ivy' });
     assert.equal(p.badgeFor(phone('ivy')), 1);
 });
+
+test('a reply that names an NPC but no person gives no toast: the named profile cannot be checked', () => {
+    // profileShown is false for a missing id, as the live dep is (no profile has an undefined person)
+    const h = harness({ shown: (_site, person) => typeof person === 'string' });
+    const item = reply('tomasz', 0, 2, 'tom_re', 'ivy_vent', 'ivy', 'ivy');
+    delete item.namedPerson;
+    h.feed.apply('tomasz', item);
+    assert.equal(h.log.filter((e) => e[0] === 'toast').length, 0);
+});
