@@ -173,7 +173,7 @@ Officer Kenji Arakawa: That hum's in my teeth. Let's not stay long.
 + {arak_can_accuse()} [You're WREN.]
     -> accuse_check
 + [Keep moving.]
-    Officer Kenji Arakawa: {&Right behind you.|With you.|Go on. I'll watch the back.}
+    Officer Kenji Arakawa: {~Right behind you.|With you.|Go on. I'll watch the back.}
     ~ arak_quiet = true
     #exit_conversation
     -> menu
