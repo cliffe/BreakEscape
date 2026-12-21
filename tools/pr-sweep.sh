@@ -22,7 +22,8 @@
 #     60) whose Notify: streams have not polled the notice, or that has no
 #     Notify: line at all (someone should decide who to tell). That second
 #     check skips PRs opened before the Notify rule landed
-#     (SWEEP_NOTIFY_RULE_SINCE, default 2026-12-21T12:00:00Z).
+#     (SWEEP_NOTIFY_RULE_SINCE, default 2026-12-21T12:00:00Z) and PRs whose
+#     body says "Notify: none" (nobody needs telling).
 #
 # Landed-branch rule (AGENTS.md safe methods): a merged PR's remote branch is
 # deleted only if its head oid is an ancestor of origin/main. main, dependabot/*
@@ -70,7 +71,8 @@ gh_ok=1
 "$GH" pr list --repo "$REPO" --state open --limit 100 \
   --json number,isDraft,labels,body,headRefOid,headRefName,baseRefName,title,author,files,statusCheckRollup > "$open_json" || gh_ok=0
 # A busy day lands 150 PRs: ask for the last 25 hours by time, not the newest N.
-since=$(date -u -d '25 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-25H +%Y-%m-%dT%H:%M:%SZ)
+since=$(date -u -d '25 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-25H +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)
+[ -n "$since" ] || { echo "date cannot count back 25 hours; nothing done"; exit 0; }
 "$GH" pr list --repo "$REPO" --state merged --limit 300 --search "merged:>=$since" \
   --json number,headRefName,body,mergedAt,createdAt,files,title > "$merged_json" || gh_ok=0
 if [ $gh_ok = 0 ]; then
@@ -128,7 +130,12 @@ echo "=== logged: PR sweep $stamp"
 # --- Needs judgement. Prints "KEY<TAB>text" for every current item.
 items=$(ruby -rjson -rtime -e '
   open, merged, dir, offline_min, grace_min = ARGV[0], ARGV[1], ARGV[2], ARGV[3].to_i, ARGV[4].to_i
-  rule_since = (Time.parse(ARGV[5]) rescue Time.at(0))
+  rule_since = begin
+    Time.parse(ARGV[5])
+  rescue ArgumentError
+    warn "SWEEP_NOTIFY_RULE_SINCE unreadable; no-Notify check off"
+    Time.now + 86_400
+  end
   now = Time.now
   stream_of = ->(b) { b.to_s[/^Stream:\s*(\S+)/i, 1] }
   notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
@@ -169,6 +176,8 @@ items=$(ruby -rjson -rtime -e '
     next unless at && now - at < 86_400 && now - at > grace_min * 60
     next unless (p["files"] || []).any? { |f| f["path"] =~ engine }
     n = p["number"]
+    line = p["body"].to_s[/^Notify:[ \t]*(.*)$/i, 1]
+    next if line && line.strip =~ /\A(none|-)?\z/i # "Notify: none": nobody, on purpose
     streams = notify_of.(p["body"])
     if streams.empty?
       opened = (Time.parse(p["createdAt"].to_s) rescue nil)
