@@ -259,8 +259,6 @@
       "headerRef",
       "claimsManager",
       "openVar",
-      "requiresGlobal",
-      "lockedMessage",
       "formTitle",
       "outcomeSpeaker",
       "outcomeQuoteSection",
@@ -356,8 +354,6 @@
   "report-workstation": {
     "required": [],
     "optional": [
-      "requiresGlobal",
-      "lockedMessage"
     ]
   },
   "phone": {
@@ -495,8 +491,6 @@
   },
   "pc": {
     "optional": [
-      "requiresGlobal",
-      "lockedMessage"
     ]
   }
 }

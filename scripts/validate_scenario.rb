@@ -1413,7 +1413,9 @@ def check_unknown_fields(json_data)
 
     required = schema_keys.flat_map { |k| minigame_schemas[k]['required'] || [] }.uniq
     optional = schema_keys.flat_map { |k| minigame_schemas[k]['optional'] || [] }.uniq
-    known    = (required + optional + ['_comment']).to_set
+    # interactions.js gates any object whose minigameData sets requiresGlobal (showing lockedMessage
+    # while shut), so both are known on every schema rather than listed in each.
+    known    = (required + optional + %w[_comment requiresGlobal lockedMessage]).to_set
 
     missing = required.reject { |k| md.key?(k) && !md[k].nil? }
     missing.each do |k|
