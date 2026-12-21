@@ -276,9 +276,9 @@ test('T6c touch swallow: a tap on the visible touch caption walks nowhere and op
     hoverMedia = true;
     const { slot, img } = mkSlot('Hi-vis vest');
     pe('pointerdown', img, { pointerType: 'touch' }); enter(slot);
+    const down = pe('pointerdown', labelEl, { pointerType: 'touch' });
     const ts = new W.Event('touchstart', { bubbles: true, cancelable: true });
     labelEl.dispatchEvent(ts);
-    const down = pe('pointerdown', labelEl, { pointerType: 'touch' });
     const c = click(labelEl);
     assert.equal(canvasDowns, 0);
     assert.equal(W.__pendingTapUse, undefined);
@@ -287,6 +287,7 @@ test('T6c touch swallow: a tap on the visible touch caption walks nowhere and op
     assert.ok(c.defaultPrevented);
     assert.equal(docClicks, 0);
     assert.ok(down.defaultPrevented, 'touchTapOff cancels the compat events');
+    assert.ok(ts.defaultPrevented, 'the touchstart that follows is prevented too');
 });
 
 test('T6d(i) hybrid flip to mouse, slot left after the flip: the caption turns actionable and runs once', () => {
@@ -366,8 +367,10 @@ test('T6h a touchstart on the visible touch label is default-prevented', () => {
     hoverMedia = true;
     const { slot, img } = mkSlot('Hi-vis vest');
     pe('pointerdown', img, { pointerType: 'touch' }); enter(slot);
+    const down = pe('pointerdown', labelEl, { pointerType: 'touch' });
     const ts = new W.Event('touchstart', { bubbles: true, cancelable: true });
     labelEl.dispatchEvent(ts);
+    assert.ok(down.defaultPrevented);
     assert.ok(ts.defaultPrevented);
 });
 
@@ -376,7 +379,7 @@ test('T7 a hover with no target (a HUD button) is never actionable', () => {
     assert.equal(shown(), 'Menu');
     assert.ok(!has('hud-info-actionable'));
     clearHudLabel();
-    assert.notEqual(shown(), 'Menu');
+    assert.equal(shown(), null);
 });
 
 test('T8 hud.css and ui-themes.css style the two classes; the base rule stays click-through', () => {
@@ -491,4 +494,66 @@ test('T17 inventory.js and game.js carry the plan\'s hooks', () => {
     assert.match(inv, /setHudLabel\(inventoryHoverLabel\(hovered\.scenarioData\),\s*\{\s*target:\s*hovered,\s*refresh:\s*true\s*\}\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /window\.__pendingHandoverWalk\s*=\s*\(\)\s*=>\s*pendingHandoverWalk\.get\(\)/);
+});
+
+test('T18 a world input newer than a touch caption ends the touch state (key, canvas pointerdown, pending walk)', () => {
+    hoverMedia = true;
+    const { slot, img } = mkSlot('Hi-vis vest');
+    const touchThen = (world) => {
+        tick();
+        clock += 10;
+        pe('pointerdown', img, { pointerType: 'touch' }); enter(slot);
+        assert.ok(has('hud-info-touch'));
+        clock += 10;
+        world();
+        assert.ok(!has('hud-info-touch'), 'the touch class goes with the touch caption');
+        assert.match(shown(), /fridge/i);
+        const down = pe('pointerdown', labelEl, { pointerType: 'touch' });
+        assert.ok(!down.defaultPrevented, 'no touchTapOff is left to swallow a tap');
+        assert.equal(canvasDowns, 0);
+    };
+    touchThen(() => key(document.body));
+    touchThen(() => pe('pointerdown', canvas, { pointerType: 'touch' }));
+    touchThen(() => { W.__pendingGateWalk = { at: clock, x: 1, y: 1 }; tick(); });
+});
+
+test('T19 a hovered slot removed without a mouseleave is not actionable and a click runs nothing', () => {
+    const { slot } = mkSlot('Hi-vis vest');
+    enter(slot);
+    assert.ok(has('hud-info-actionable'));
+    slot.remove();
+    advance(5000);
+    tick();
+    assert.ok(!has('hud-info-actionable'));
+    click(labelEl);
+    assert.equal(state.img, 0);
+});
+
+test('T20 a key press during the grace ends the lingering hover at once', () => {
+    const { slot } = mkSlot('Hi-vis vest');
+    tick();
+    clock += 10;
+    enter(slot); leave(slot);
+    assert.ok(has('hud-info-actionable'));
+    clock += 10;
+    key(document.body);
+    assert.ok(!has('hud-info-actionable'));
+    assert.match(shown(), /fridge/i);
+    click(labelEl);
+    assert.equal(state.img, 0);
+    assert.equal(timers.length, 0, 'no grace timer remains');
+});
+
+test('T20b a canvas pointerdown during the grace ends the lingering hover at once', () => {
+    const { slot } = mkSlot('Hi-vis vest');
+    tick();
+    clock += 10;
+    enter(slot); leave(slot);
+    clock += 10;
+    pe('pointerdown', canvas);
+    assert.ok(!has('hud-info-actionable'));
+    assert.match(shown(), /fridge/i);
+    click(labelEl);
+    assert.equal(state.img, 0);
+    assert.equal(timers.length, 0, 'no grace timer remains');
 });
