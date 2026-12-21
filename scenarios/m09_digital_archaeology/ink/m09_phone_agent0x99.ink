@@ -257,8 +257,8 @@ Once you're in, use the laptop in the reading room and get me into their catalog
 // player who closes the call at its first choice still holds it.
 #give_item:notes:catalogue_salvage_line
 {not stacks_entered:
-    Series R is the restricted series. R-114 to R-161, bay ten, behind the cage mesh in the restricted stacks.
-    Sorensen's in there with them. The boxes on the clerk's trolleys are the ones on this list.
+    The list is Sorensen's shred run: Series R, R-114 to R-161, bay ten, behind the cage mesh in the restricted stacks.
+    She's in there with them. The boxes on the clerk's trolleys are the next ones for the shredder.
 }
 The catalogue keeps something else live. Their ledger.
 -> ask

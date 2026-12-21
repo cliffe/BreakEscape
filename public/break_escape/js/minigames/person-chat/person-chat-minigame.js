@@ -23,6 +23,7 @@ import npcConversationStateManager from '../../systems/npc-conversation-state.js
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
 import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, spentBarkFor } from './person-chat-reopen.js';
+import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
@@ -1590,14 +1591,14 @@ export class PersonChatMinigame extends MinigameScene {
     }
 
     /**
-     * A spent one-shot NPC's answer to a re-talk (scenario `spentBark`, see spentBarkFor): hand it
+     * A spent one-shot NPC's answer to a re-talk (scenario `spentBarks` / `spentBark`, see spentBarkFor): hand it
      * to the bark system, which holds it while this chat is open and shows it once the chat has
      * closed, voiced for a voiced person like an event bark. Once per chat.
      * @returns {boolean} true when a bark was sent
      */
     _sayBarkAfterClose() {
         if (this._spentBarkSent) return false;
-        const text = spentBarkFor(this.npc);
+        const text = spentBarkFor(this.npc, (c) => safeEvaluateCondition(c, {}));
         const barks = window.barkSystem || window.npcManager?.barkSystem;
         if (!text || typeof barks?.showBark !== 'function') return false;
         this._spentBarkSent = true;

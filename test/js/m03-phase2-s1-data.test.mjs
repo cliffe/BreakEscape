@@ -28,7 +28,7 @@ const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, '
 const { ScenarioTimerUI } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8').split("'../utils/parse-literal.js'").join(`'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`).split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
 const { evaluateGlobalCondition, resolveConditionalText } = await import(join(js, 'utils/conditional-text.js'));
 
-const NEW = ['terry_to_sterling', 'sterling_alerted', 'sterling_clock_armed', 'sterling_gone', 'next_site_sold', 'sites_phoned', 'bag_seen'];
+const NEW = ['terry_to_sterling', 'terry_walk_started', 'sterling_alerted', 'sterling_clock_armed', 'sterling_gone', 'next_site_sold', 'sites_phoned', 'bag_seen'];
 const timer = (id) => sc.timers.find(t => t.id === id);
 const fakeDom = () => {
     globalThis.document = { getElementById: () => null, body: { appendChild() {} },
@@ -58,7 +58,7 @@ test('timers and HUD: the planned timers and maxClocks 2', () => {
     assert.equal(sale.delayMs, 1200000); assert.equal(sale.showCountdown, true); assert.deepEqual(sale.setGlobal, { next_site_sold: true });
     assert.equal(leave.startOnGlobal, 'sterling_clock_armed'); assert.equal(leave.cancelOnGlobal, 'victoria_fate');
     assert.equal(leave.delayMs, 480000); assert.deepEqual(leave.setGlobal, { sterling_gone: true });
-    assert.equal(terry.startOnGlobal, 'terry_to_sterling'); assert.equal(terry.delayMs, 20000);
+    assert.equal(terry.startOnGlobal, 'terry_walk_started'); assert.equal(terry.delayMs, 20000);
     assert.equal(terry.showCountdown, false); assert.equal(terry.condition, "globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.victoria_fate === ''"); assert.deepEqual(terry.setGlobal, { sterling_alerted: true });
     for (const t of [sale, leave, terry]) assert.equal(t.waitUntilIdle, true);
     // every start/cancel/set global is declared
@@ -116,7 +116,7 @@ test('a game with none of the new flags: no clock on the HUD, the hidden Terry t
     assert.equal(ui.clockElement.textContent, '');
     assert.equal(ui.labelElement.textContent, '');
     // even with Terry's trigger on, its timer has showCountdown false: no clock
-    const ui2 = hud({ terry_to_sterling: true }, { terry_reaches_sterling: 1000 });
+    const ui2 = hud({ terry_walk_started: true }, { terry_reaches_sterling: 1000 });
     assert.equal(ui2.clockElement.textContent, '');
     delete globalThis.document;
 });
