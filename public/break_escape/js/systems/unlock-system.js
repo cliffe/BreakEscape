@@ -1545,7 +1545,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                             window.gameAlert('Failed to pick the lock. Try again.', 'error', 'Pick Failed', 3000);
                         }
                     }
-                }, keyPins, { onWrongKey });  // Pass keyPins to minigame starter
+                }, keyPins, { onWrongKey, noKeyFits: noHeldKeyFits });  // Pass keyPins to minigame starter
             } else {
                 console.log('NO KEYS OR LOCKPICK AVAILABLE');
                 emitDoorUnlockFailed(wardedLine ? 'not_pickable' : 'no_key');
