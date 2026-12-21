@@ -21,7 +21,7 @@ Infiltrate Viral Dynamics Media to investigate suspected ENTROPY operations. Gat
 
 9 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Establish Access → Survey the Scene → Build the Case → Search Derek's Office → Capture Technical Evidence → Decrypt ENTROPY Intelligence → Disrupt the Cell → Deactivate the Launch → + → Close the Case**
+**Establish Access → Survey the Scene → Build the Case → Search Derek's Office → Capture Technical Evidence → Decrypt ENTROPY Intelligence → Disrupt the Cell → Decide on the Launch → + → Close the Case**
 
 ## How to Read These Diagrams
 
@@ -226,7 +226,7 @@ flowchart TD
   aim_decrypt_entropy_intel{{"Decrypt ENTROPY Intelligence"}}
   aim_return_intel{{"Return Intel"}}
   aim_disrupt_the_cell{{"Disrupt the Cell"}}
-  aim_deactivate_the_launch{{"Deactivate the Launch"}}
+  aim_deactivate_the_launch{{"Decide on the Launch"}}
   aim_close_the_case{{"Close the Case"}}
   aim_andgate_close_the_case((" + "))
 
@@ -329,7 +329,7 @@ flowchart TD
   aim_decrypt_entropy_intel{{"Decrypt ENTROPY Intelligence"}}
   aim_return_intel{{"Return Intel"}}
   aim_disrupt_the_cell{{"Disrupt the Cell"}}
-  aim_deactivate_the_launch{{"Deactivate the Launch"}}
+  aim_deactivate_the_launch{{"Decide on the Launch"}}
   aim_close_the_case{{"Close the Case"}}
   aim_andgate_close_the_case((" + "))
 
