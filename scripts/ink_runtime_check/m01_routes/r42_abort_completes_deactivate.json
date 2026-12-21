@@ -1,6 +1,6 @@
 {
  "steps": [
-  {"note": "R42 N6: abort completes Deactivate the Launch."},
+  {"note": "R42 N6: abort completes the Deactivate the Launch task (its aim is now titled Decide on the Launch)."},
   {"event": "attack_aborted"},
   {"tasks": {"deactivate_launch": "completed"}}
  ]

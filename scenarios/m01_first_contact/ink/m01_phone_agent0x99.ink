@@ -153,7 +153,7 @@ Stay put. I'm sending a team to secure the servers.
 They'll be a while, so finish up in there.
 
 + [Understood. I'll be here.]
-    Good. Well done.
+    Good. Well done. Call me when you're ready for the debrief.
     #exit_conversation
     -> DONE
 + {operation_shatter_reported} [Debrief now]
@@ -203,6 +203,8 @@ They'll be a while, so finish up in there.
     -> cyberchef_help
 + {cyberchef_guide_offered and not cyberchef_guide_hint_given} [Send me the CyberChef decoding guide]
     -> request_cyberchef_guide
++ [What now?]
+    -> what_now
 + [Got any general advice?]
     -> general_advice
 + [I'm good for now]
@@ -430,22 +432,6 @@ Ask away.
     Most people at Viral Dynamics are legitimate employees. We want ENTROPY, not collateral damage.
 }
 
-+ [What now?]
-    {
-    - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
-        It's done. Call me for the debrief when you're ready.
-    - (player_aborted_attack or player_launched_attack) and not entropy_reveal_read:
-        It's done, but you can't report yet. Read the ENTROPY archive in the server room first.
-    - player_aborted_attack or player_launched_attack:
-        It's done. Report Operation Shatter first.
-    - derek_confronted:
-        Derek's dealt with. Use the launch device to abort Shatter.
-    - entropy_reveal_read:
-        You've got the proof. Confront Derek.
-    - else:
-        Derek's our primary suspect, but gather proof before confronting.
-    }
-    -> support_hub
 + {not entropy_reveal_read} [How do I know who's ENTROPY?]
     Evidence correlation. Look for encrypted communications, connections to known cells, suspicious behaviour.
     -> support_hub
@@ -466,6 +452,23 @@ Ask away.
     Good. Stay sharp.
     -> support_hub
 
+=== what_now ===
+{
+- (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
+    It's done. Call me for the debrief when you're ready.
+- (player_aborted_attack or player_launched_attack) and not entropy_reveal_read:
+    It's done, but you can't report yet. Read the ENTROPY archive in the server room first.
+- player_aborted_attack or player_launched_attack:
+    It's done. Report Operation Shatter first.
+- derek_confronted:
+    Derek's dealt with. Use the launch device to abort Shatter.
+- entropy_reveal_read:
+    You've got the proof. Confront Derek.
+- else:
+    Derek's our primary suspect, but gather proof before confronting.
+}
+-> support_hub
+
 // ================================================
 // REPORT OPERATION SHATTER DISCOVERY
 // ================================================
@@ -473,7 +476,7 @@ Ask away.
 === report_operation_shatter ===
 #unlock_task:inform_safetynet_operation_shatter
 
-Shatter. That's the name in Maya's tip. We didn't know what it meant.
+Shatter. {talked_to_maya: That's the name in Maya's tip.|That's the name in the tip that brought us here.} We didn't know what it meant.
 
 + [Operation Shatter - coordinated disinformation attack]
     -> shatter_details_1

@@ -1,0 +1,10 @@
+{
+ "globals": {"launch_code_submitted": true, "operation_shatter_reported": true},
+ "steps": [
+  {"note": "R63 PX R4-3 and R4-8 negatives: once the device has accepted the code the pickup text about the shatter account is not sent; a player who has already reported does not get 'ring me first'."},
+  {"set": {"entropy_reveal_read": true}},
+  {"notSaid": ["Read it? Ring me first"]},
+  {"event": "item_picked_up:launch-device", "data": {"itemName": "Launch Device"}},
+  {"notSaid": ["The authorisation code to abort the launch"]}
+ ]
+}
