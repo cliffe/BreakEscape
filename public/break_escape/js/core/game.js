@@ -3941,7 +3941,8 @@ function npcWalkBlocked(npc) {
 // search keeps a line stand that is open floor, so a stand across a counter that the walk cannot reach is not
 // caught until here; search again with no stand to keep, from where the feet are now, and walk to a cell that is
 // reachable and in talk range, then talk on arrival as any tap does. Once per tap (npcRetry.altUsed, reset by
-// walkTowardNpc); with no such cell, or after the try, say so (the hint only while another side is untried).
+// walkTowardNpc); with no such cell, or after the try, say so. No "try the other side" hint: the search starts
+// from the feet, so finding no cell means no side is reachable from here and the hint would send her nowhere.
 function npcWalkStoppedShort(npc) {
     const name = (npc?.npcId && window.npcManager?.getNPC?.(npc.npcId)?.displayName) || 'them';
     if (npcBesidePlayer(npc)) {
@@ -3959,7 +3960,7 @@ function npcWalkStoppedShort(npc) {
             return;
         }
     }
-    window.gameAlert?.(`Can't reach ${name} from here.${npcRetry.altUsed ? '' : ' Try the other side.'}`, 'info', '', 2500, { low: true });
+    window.gameAlert?.(`Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
 }
 
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;

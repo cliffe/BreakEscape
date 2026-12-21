@@ -1439,7 +1439,7 @@ test('far NPC tap: ending out of reach says her name, not "it"', () => {
     w.tap(220, 100);
     w.state.moving = false;                       // stopped short, her still out of reach
     w.pendingNpcTalk.update(Date.now() + 500);
-    assert.ok(w.log.includes("alert:Can't reach Graham Hale from here. Try the other side."), w.log.join());
+    assert.ok(w.log.includes("alert:Can't reach Graham Hale from here."), w.log.join());
     assert.ok(!w.log.some(l => l.includes(' it ')), w.log.join());
 });
 
@@ -1452,7 +1452,7 @@ test('far NPC tap: the target beside the feet is not "someone in the way"; a bys
     w.pendingNpcTalk.update(Date.now() + 500);          // stopped short: the one retry step is spent first
     w.state.moving = false;
     w.pendingNpcTalk.update(Date.now() + 1500);         // ...and ends out of reach: the message
-    assert.ok(w.log.includes("alert:Can't reach Graham Hale from here. Try the other side."), w.log.join());
+    assert.ok(w.log.includes("alert:Can't reach Graham Hale from here."), w.log.join());
     assert.ok(!w.log.some(l => l.includes('in the way')), w.log.join());
     const bystander = npc('sam', 110, 100, { depth: 50 });
     const w2 = world({ player, npcs: [graham, bystander] });

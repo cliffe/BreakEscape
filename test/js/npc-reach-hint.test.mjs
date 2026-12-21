@@ -84,10 +84,10 @@ test('reach hint: stopped short behind a counter, a stand on the other side is w
     assert.ok(!t.log.some((l) => l.startsWith('alert:')), 'no "can\'t reach" line while a stand exists');
 });
 
-test('reach hint: no reachable stand keeps the line and adds the hint, no walk', () => {
+test('reach hint: no reachable stand keeps the plain line (no false "other side" hint), no walk', () => {
     const t = build({ blocked: SEALED });
     t.npcWalkStoppedShort(t.ben);
-    assert.deepEqual(t.log, ["alert:Can't reach Ben Barman from here. Try the other side."]);
+    assert.deepEqual(t.log, ["alert:Can't reach Ben Barman from here."]);
 });
 
 test('reach hint: someone in the way keeps its own line and takes no retry', () => {
