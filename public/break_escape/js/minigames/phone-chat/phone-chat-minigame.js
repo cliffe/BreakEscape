@@ -3975,15 +3975,11 @@ export function returnToPhoneAfterNotes() {
             // the phone was first opened at
             delete params.startKnot;
             
-            // If we need to return to a specific conversation, add callback
-            if (phoneState.returnToNPC) {
-                params.onInit = (minigame) => {
-                    // Wait a bit for UI to render, then open the conversation
-                    setTimeout(() => {
-                        minigame.openConversation(phoneState.returnToNPC);
-                    }, 100);
-                };
-            }
+            // Reopen on the thread the player was on, or on the list (as the ringer's reopenSurface
+            // does). Opening the list then the thread 100 ms later let held toasts show over the
+            // thread in between (toast-hold code review R1 m2).
+            if (phoneState.returnToNPC) params.npcId = phoneState.returnToNPC;
+            else delete params.npcId;
             
             window.MinigameFramework.startMinigame('phone-chat', null, params);
         }

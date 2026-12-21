@@ -486,9 +486,10 @@ export function isQueuedDuplicate(queue, message, type, title, options = {}) {
 
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
     if (typeof document === 'undefined') return 0;
-    // A phone opening on its contact list does not hold toasts, so pulling one back would only
-    // replay it a moment later. A minigame opened from the list pulls back again as it opens.
-    if (phoneListShowing()) return 0;
+    // A phone opening on its contact list (not started yet, so no UI) does not hold toasts, so
+    // pulling one back would only replay it a moment later. Once the list is built, other callers
+    // (a confirm dialog, a scripted conversation) pull back as usual (code review R1 m1).
+    if (phoneListShowing() && !window.MinigameFramework?.currentMinigame?.ui) return 0;
     const container = document.getElementById('notification-container');
     if (!container) return 0;
     const shown = [...container.querySelectorAll('.notification')]
