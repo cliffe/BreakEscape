@@ -1,13 +1,13 @@
 {
-  "key": "d2ede181105d527efcf057831c40ec89",
+  "key": "767bad64728d7e1002dea7f911e5a2e1",
   "npc": "farah_guard",
-  "text": "Core. \"Do not detain.\" Fine. I didn't see you.",
+  "text": "Core. \"Do not detain.\" Fine. I was never here.",
   "voice": "Zephyr",
   "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T11:38:18Z"
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T14:57:46Z"
 }
