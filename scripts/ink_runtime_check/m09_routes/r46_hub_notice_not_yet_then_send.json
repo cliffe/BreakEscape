@@ -3,14 +3,14 @@
 "steps": [
 { "note": "R46: the notice topic answered Not yet. HaX names the equities call and the optional send_the_notice task closes, but nothing is sent and the topic stays on the hub; reopening it, the player sends it." },
 { "talk": "phone", "knot": "support_hub", "picks": ["His notice", "Hold it for now", "That's all for now"] },
-{ "said": ["Then the hole stays open while we wait", "Every service that finds a hole makes this call"],
+{ "said": ["Held. Every service that finds a hole makes this call"],
 
   "notSaid": ["Vendor's acknowledged", "Analysis is pulling the watch"] },
 { "expect": { "albion_notified": false } },
 { "tasks": { "send_the_notice": "completed" } },
 { "talk": "phone", "knot": "support_hub", "reload": true, "picks": ["His notice", "Send it", "That's all for now"] },
 { "said": ["[choice] His notice", "Gone.", "Vendor's acknowledged"],
-  "notSaid": ["Then the hole stays open while we wait"] },
+  "notSaid": ["Held. Every service"] },
 { "expect": { "albion_notified": true } }
 ]
 }

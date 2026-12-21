@@ -383,19 +383,13 @@ I've told the Director. He'll say nothing to them. Neither will you.
     The Social Fabric letters are gone. So is the Recruiter's list.
 }
 {cage_bin == "letters":
-    Arakawa reached Teresa Villanueva in Butte before they did. She's safe.
+    Our US liaison reached Teresa Villanueva in Butte before they did. She's safe.
 }
 {recruiter_secret == "told":
     Back in October I'd have kept that between us. Not tonight.
 }
-{recruiter_offer == "double_crossed":
-    Kowalczyk's warned. The handler in Baltimore is ours.
-}
-{legacy_clock_run and not legacy_files_saved:
-    And the legacy box went in the shredder.
-}
 {not sleeper_named:
-    File number HL2015-0477. Write that down. The screen won't keep it.
+    Harwick and Lowe's lid in the open stacks takes this file number: HL2015-0477. Write that down.
 }
 The rest of the count waits until after the job.
 // On the last line, so a player who closes early still gets hub topic 7.
@@ -541,9 +535,12 @@ Director Magnus Netherton: HaX. Tell the agent what you know.
     He was mine, and I wanted to be wrong.
 - m06_architect_identity_found:
     I gave you his name after HashChain and called it Satoshi's guess. I've been hoping ever since that it was only his.
-    // Dialogue R1 n6, R2 m1: the scene's opening has just said the notebook (its tag lands
-    // after the batch, so a branch on hand_matched can't tell), so the short form always.
-    He taught me. The margins in that notebook are his.
+    // Dialogue R1 n6, R2 m1; PX R6 m5: the margins line only when no hand check has been answered
+    // (hand_answered_here is set in the same batch, so it is current here).
+    He taught me.
+    {not (hand_matched or hand_answered_here):
+        The margins in that notebook are his.
+    }
     He was mine, and I wanted to be wrong.
 - m07_teacher_discussed:
     I told you somebody taught me that line. I didn't say who.
@@ -551,7 +548,10 @@ Director Magnus Netherton: HaX. Tell the agent what you know.
     He was mine, and I wanted to be wrong.
 - else:
     There was a file on a crypto fund, with his name in it at eighty-seven per cent. I put it in a drawer.
-    He taught me. The margins in that notebook are his.
+    He taught me.
+    {not (hand_matched or hand_answered_here):
+        The margins in that notebook are his.
+    }
     He was mine, and I wanted to be wrong.
 }
 // Fixed (CONTRACT §2.1), split at a sentence break for the 25-word phone cap.
@@ -582,7 +582,6 @@ I don't know if saying it would have saved them. I didn't say it.
 = said_should
 #set_global:hax_confession_answer:should_have_told
 #set_global:identity_scene_done:true
-#unlock_task:send_the_notice
 #complete_task:hear_the_name
 // Script edit R2 follow-up: the first half of the other answers' Reading
 // form, one clip shared. R3 A-R3-01: her own turn after it, so "Yes. I
@@ -598,7 +597,6 @@ You get all of it from now on.
 = said_same
 #set_global:hax_confession_answer:same_in_your_place
 #set_global:identity_scene_done:true
-#unlock_task:send_the_notice
 #complete_task:hear_the_name
 {reading_told_hax:
     He wrote that I'd cover for you.
@@ -610,7 +608,6 @@ Don't be kind about it. But thank you. #delivery: a beat's pause before the than
 = said_afterwards
 #set_global:hax_confession_answer:afterwards
 #set_global:identity_scene_done:true
-#unlock_task:send_the_notice
 #complete_task:hear_the_name
 {reading_told_hax:
     He wrote that I'd cover for you.
@@ -640,9 +637,8 @@ Don't be kind about it. But thank you. #delivery: a beat's pause before the than
 // choice, the inquiry as its own sentence. R2 audio cut 1: the watch and the
 // send are one line.
 = albion
-// Walkthrough R1 m-05: #unlock_task:send_the_notice moved into the three
-// answer stitches, beside identity_scene_done, so a reload before these
-// lines can't leave the task hidden.
+// PX R6 M1a: send_the_notice opens when the race ends (scenario mappings on
+// beta_uplink_cut and beta_wiped), and from the hub's "His notice." row.
 {
 - m04_disclosure_choice == "full":
     That's Albion's hole. We marked it "retain" nine years ago. The vendor never heard a word from us.
@@ -751,7 +747,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 + [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
-    It doesn't tick his. He shredded everyone but himself.
+    He shredded everyone but himself.
     -> read_close
 + [Read me the defences.]
     ~ hr_defences_taken = true
@@ -764,7 +760,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 = read_close
 + {hr_choice_offered and not hr_schedule_taken} [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
-    It doesn't tick his. He shredded everyone but himself.
+    He shredded everyone but himself.
     -> read_close
 + {hr_choice_offered and not hr_defences_taken} [Read me the defences.]
     ~ hr_defences_taken = true
@@ -783,7 +779,6 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
     #exit_conversation
     -> DONE
 - hour_read_choice_reached:
-    Still here. Anything to add?
     -> hour_read.realisation_choice
 - else:
     -> hour_read.body
@@ -805,6 +800,9 @@ tesseract_line: Ninety-nine. Seven years, and you still answer on the second rin
 Nobody's called me that since the course. It's HaX. #delivery: a beat's pause after the first sentence, then firmer
 tesseract_line: Your agent is in my building tonight. I know their name, and the doors here will open for it.
 tesseract_line: I saw to that.
+{recruiter_offer == "taken" or recruiter_offer == "double_crossed":
+    tesseract_line: You bought a name off the Recruiter tonight. I read the sale.
+}
 tesseract_line: I'm taking my box back, Ninety-nine.
 tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list of my defences goes with it, sector by sector.
 tesseract_line: You'll see the count. Try to be quick. #set_global:tesseract_call_done:true
@@ -854,6 +852,8 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // px B5: each read-out guard also checks its _done flag. flag1_read and ledger_read
 // divert straight back here when _done is set, so _done without _heard (a seed, or
 // a sync that lands out of order) would loop forever and freeze the page.
+- tesseract_call_done and not tesseract_call_closed and not beta_wipe_started:
+    -> tesseract_understood
 - not hax_scene_pending() and flag1_submitted and not flag1_read_heard and not flag1_read_done:
     -> flag1_read
 - not hax_scene_pending() and flag2_submitted and not ledger_read_heard and not ledger_read_here and not ledger_read_done:
@@ -876,17 +876,19 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     // Educational R1 E-m3: incident disclosure (m04) and vulnerability disclosure, kept apart.
     // Dialogue R2 n5: the cue line last, above the buttons.
     // Scenario design R4 m1: "inquiry" only on the routes that had one (as the albion stitch).
+    #unlock_task:send_the_notice
     {
     - notice_topic_opened:
-        Say the word.
-    - m04_disclosure_choice == "full" or m04_crew_lost:
-        Albion's inquiry was about what happened. This is about the hole itself, and who else has it.
-        Still with us, unsent. Say the word.
-    - m04_disclosure_choice != "":
-        Albion's report was about what happened. This is about the hole itself, and who else has it.
-        Still with us, unsent. Say the word.
+        Say the word and it goes.
     - else:
-        Still with us, unsent. Say the word.
+        {
+        - m04_disclosure_choice == "full" or m04_crew_lost:
+            Albion's inquiry was about what happened. This is about the hole itself, and who else has it.
+        - m04_disclosure_choice != "":
+            Albion's report was about what happened. This is about the hole itself, and who else has it.
+        }
+        His notice to the vendor, on the Albion controller. Four hundred sites. Send it and the vendor starts a fix, and the Critical Mass watch comes down. Hold it and the sites stay open while we watch.
+        Say the word and it goes.
     }
     ~ notice_topic_opened = true
     -> notice_ask
@@ -1001,7 +1003,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
         Read the notebook scan in my case file first, on the desk in the reading room. Then look again.
         -> support_hub
     - else:
-        You've got both in front of you. Tell me.
+        Well? Same hand or not?
         -> hand_ask
     }
 // 12. VM help, flag 2.
@@ -1020,8 +1022,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // the topic comes back.
 + {m03_victoria_fate == "recruited" and stacks_entered and not cage_opened} [Can Victoria's people get me through that gate?]
     #set_global:maintenance_code_used:true
-    There's a maintenance code for that gate. Sorensen never changed it.
-    The cabinet in there takes her print. It's on the stamp on her shelf.
+    Victoria's people pulled the maintenance code out of the building's mail. Sorensen never changed it. I've used it. The gate's open.
     -> support_hub
 // 15. The restricted series. Stage 8 M-01: an Act 1 topic, gone once the
 // cage is open.
@@ -1088,7 +1089,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     #set_global:albion_notified:true
     Gone.
     Vendor's acknowledged. They're saying ninety days for a fix. Getting it onto four hundred sites will take a year.
-    Analysis is pulling the watch. It's dark by morning.
+    Analysis takes down the Critical Mass watch. It's dark by morning.
     -> support_hub
 + [Hold it for now.]
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
@@ -1098,9 +1099,9 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
         Still holding.
     - else:
         ~ notice_held_here = true
-        Then the hole stays open while we wait.
+        // PX R6 U13: the cost is in the hub row now; this keeps the equities point, in two sentences.
         // Educational R1 E-m2: the equities call, named as a real practice.
-        Every service that finds a hole makes this call: keep it to use, or tell the vendor.
+        Held. Every service that finds a hole makes this call: keep it to use, or tell the vendor.
     }
     -> support_hub
 
@@ -1137,9 +1138,6 @@ Sent. He'll read it tonight.
     #complete_task:match_the_hand
     #set_global:hand_matched:true
     Those are my notes. That's his pen.
-    {bin_chosen and cage_bin == "derek_file":
-        Two samples. One pen.
-    }
     Hold that. I want it from two directions before anyone says a word.
     // N1: flag 3 already in, so the identity scene rings as this thread closes.
     {flag3_submitted:
@@ -1281,11 +1279,7 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 }
 {open_told < 2 and not deed_found:
     ~ open_told = open_told + 1
-    Her lease file's still in her office. It's the bunker's address.
-}
-{open_told < 2 and tran_outcome == "left" and not tran_hostile:
-    ~ open_told = open_told + 1
-    Tran's still at his tapes. Arakawa's people can collect him.
+    Her deed and construction file's still in her office.
 }
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.

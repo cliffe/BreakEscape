@@ -4,7 +4,7 @@
 "steps": [
 { "note": "R45: the hub's His notice topic after the identity scene. HaX frames it with the m04 inquiry line, the player sends it, and the topic is gone from the hub on the next open." },
 { "talk": "phone", "knot": "support_hub", "picks": ["His notice", "Send it", "That's all for now"] },
-{ "said": ["Albion's inquiry was about what happened. This is about the hole itself, and who else has it", "Still with us, unsent. Say the word", "[choice] Send it", "[choice] Hold it for now", "Vendor's acknowledged. They're saying ninety days for a fix", "Analysis is pulling the watch. It's dark by morning"],
+{ "said": ["Albion's inquiry was about what happened. This is about the hole itself, and who else has it", "Four hundred sites. Send it and the vendor starts a fix", "Say the word and it goes", "[choice] Send it", "[choice] Hold it for now", "Vendor's acknowledged. They're saying ninety days for a fix", "Analysis takes down the Critical Mass watch. It's dark by morning"],
   "notSaid": ["Then the hole stays open while we wait"] },
 { "expect": { "albion_notified": true } },
 { "talk": "phone", "knot": "support_hub", "reload": true },

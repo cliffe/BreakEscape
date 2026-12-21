@@ -7,7 +7,7 @@
 { "said": ["First time we've used Victoria. Her people read this building's mail. Ask me about that gate"] },
 { "set": { "stacks_entered": true } },
 { "talk": "phone", "knot": "support_hub", "picks": ["Can Victoria's people", "That's all for now"] },
-{ "said": ["[choice] Can Victoria's people get me through that gate", "There's a maintenance code for that gate. Sorensen never changed it", "The cabinet in there takes her print. It's on the stamp on her shelf"] },
+{ "said": ["[choice] Can Victoria's people get me through that gate", "Victoria's people pulled the maintenance code out of the building's mail", "Sorensen never changed it", "The gate's open"] },
 { "expect": { "maintenance_code_used": true } },
 { "talk": "phone", "knot": "support_hub", "reload": true },
 { "said": ["[choice] Can Victoria's people"] },
