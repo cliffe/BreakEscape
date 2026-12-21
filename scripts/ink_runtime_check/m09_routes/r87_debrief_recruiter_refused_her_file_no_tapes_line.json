@@ -1,0 +1,9 @@
+{
+"globals": { "recruiter_offer": "refused", "sleeper_named": false, "hax_confession_answer": "same_in_your_place", "deck_pulled": "her_file" },
+"steps": [
+{ "note": "R87 m9: same topic with her file pulled instead: the tapes line must not play." },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The Recruiter", "Montana"] },
+{ "said": ["She is at large, and you did not let her set the price"],
+  "notSaid": ["The Alpha tapes are with Analysis too"] }
+]
+}

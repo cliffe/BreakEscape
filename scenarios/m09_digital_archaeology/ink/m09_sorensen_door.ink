@@ -79,7 +79,7 @@ agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's 
     Narrator: You keep hold of them.
     Margaret Sorensen: Then take them. You'd rather save someone who's still walking around.
     Narrator: She tips Derek Lawson's file into the feed.
-    agent_0x99: Arakawa's ringing Butte. She'll hear it from us first.
+    agent_0x99: Our US liaison's ringing Butte. She'll hear it from us first.
     #exit_conversation
     -> DONE
 + {m08_nightshade_tidied} [Pull Nightshade's copy through.]

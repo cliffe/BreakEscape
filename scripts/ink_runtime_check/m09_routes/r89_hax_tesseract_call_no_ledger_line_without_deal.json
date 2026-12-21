@@ -1,0 +1,9 @@
+{
+"globals": { "recruiter_offer": "refused" },
+"steps": [
+{ "note": "R89 m16: no name bought, so the call skips the ledger line." },
+{ "talk": "phone", "knot": "tesseract_call", "picks": ["Understood"] },
+{ "said": ["I'm taking my box back, Ninety-nine"],
+  "notSaid": ["bought a name from the Recruiter tonight"] }
+]
+}

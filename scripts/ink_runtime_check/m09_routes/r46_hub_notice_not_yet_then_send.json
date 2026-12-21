@@ -5,7 +5,7 @@
 { "talk": "phone", "knot": "support_hub", "picks": ["His notice", "Hold it for now", "That's all for now"] },
 { "said": ["Held. Every service that finds a hole makes this call"],
 
-  "notSaid": ["Vendor's acknowledged", "Analysis is pulling the watch"] },
+  "notSaid": ["Vendor's acknowledged", "Analysis stops watching Critical Mass's channel"] },
 { "expect": { "albion_notified": false } },
 { "tasks": { "send_the_notice": "completed" } },
 { "talk": "phone", "knot": "support_hub", "reload": true, "picks": ["His notice", "Send it", "That's all for now"] },

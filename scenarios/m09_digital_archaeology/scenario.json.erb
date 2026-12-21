@@ -286,7 +286,7 @@ hax_maps << text_map("global_variable_changed:cage_opened", "value === true && g
                      "Open that cabinet and she'll feed the box while your back's turned.", msg_delay: 5000,
                      extra: { "sendTimedMessage" => { "delay" => 5000, "message" => "Open that cabinet and she'll feed the box while your back's turned.", "skipIfGlobal" => "legacy_clock_run" } })
 hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run", "onceOnly" => true, "setGlobal" => { "legacy_clock_run" => true } }
-hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run && !globalVars.in_cage", "delayMs" => 1500, "setGlobal" => { "legacy_clock_run" => true } }
+hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run && !globalVars.cage_reentered", "delayMs" => 1500, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << text_map("room_entered:restricted_cage", "!globalVars.plan_cabinet_opened", "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000,
                      extra: { "sendTimedMessage" => { "delay" => 8000, "message" => "That cabinet takes a print. She stamps everything.", "skipIfGlobal" => "plan_cabinet_opened" } })
 # Teaching R2-m5: the biometric lesson, once the print has opened the cabinet.
@@ -644,6 +644,12 @@ hax_maps << { "_comment" => "t-N5: the cabinet accepted the player's print; drop
 # PX R6 M1a, appended last (mapping indexes): the notice opens when the race ends (cut or wiped), not when HaX first mentions it.
 hax_maps << { "eventPattern" => "global_variable_changed:beta_uplink_cut", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "send_the_notice" }
 hax_maps << { "eventPattern" => "global_variable_changed:beta_wiped", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "send_the_notice" }
+# R6 B1, appended last (mapping indexes): the exit debounce above cannot read in_cage (the Recruiter's setter runs after HaX's check at event time, so in_cage is still true).
+# It reads cage_reentered instead: true for 1.6 s after a re-entry (longer than the 1.5 s debounce), so a walk back in refuses the fire; the window closes by itself.
+# A first entry is not a re-entry (the cage opens on it), so the visited marker is written after the re-entry setter reads it.
+hax_maps << { "eventPattern" => "room_entered:restricted_cage", "condition" => "globalVars.cage_visited && !globalVars.legacy_clock_run", "setGlobal" => { "cage_reentered" => true }, "cooldown" => 0 }
+hax_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "cage_visited" => true }, "cooldown" => 0 }
+hax_maps << { "eventPattern" => "room_entered:restricted_cage", "condition" => "globalVars.cage_reentered", "delayMs" => 1600, "setGlobal" => { "cage_reentered" => false }, "cooldown" => 0 }
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
@@ -2995,6 +3001,8 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "plan_cabinet_opened": false,
     "debrief_minute": false,
     "in_cage": false,
+    "cage_reentered": false,
+    "cage_visited": false,
     "nightshade_file_held": false,
     "notebook_read": false,
     "legacy_clock_run": false,

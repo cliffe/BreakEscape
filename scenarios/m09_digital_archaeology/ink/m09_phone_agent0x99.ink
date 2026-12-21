@@ -818,7 +818,7 @@ It's in the server closet, east of the open stacks. Go.
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 // Alignment R3 r3-1: the music's spy-action cue keys on this, once.
 // S4-4b: the tap is the starting gun for the wipe race (timer beta_wipe). A call that
-// ends early (a knock-out) never sets it: no race, Bring me in shows, no softlock.
+// ends early (a knock-out) never sets it: no race, and the call goes through tesseract_understood, no softlock.
 + [Understood.]
     #set_global:tesseract_call_closed:true
     #set_global:beta_wipe_started:true
