@@ -15,7 +15,8 @@
 # Checks (any failure refuses the whole batch, exit 1):
 #   - each branch exists on origin and has commits not on origin/main
 #   - 0 Co-authored-by trailers and 0 "Generated with" lines
-#   - no markdown heading line (^#) removed relative to the merge-base, per file
+#   - no markdown heading line (^#) removed relative to the merge-base, per file;
+#     a heading with an explicit {#anchor} may be reworded if the anchor stays
 #     (learning sections must stay); prints the offending heading text
 #   - merge of the batch succeeds without conflicts in a scratch worktree
 # Warnings (do not refuse):
@@ -198,8 +199,11 @@ refuse() {
   FAIL=1
 }
 
+# One key per heading line. A heading with an explicit {#anchor} is keyed by
+# its anchor, so rewording it (e.g. a corrected time) is not a removal as long
+# as the anchor, and so every link to that section, survives.
 heading_lines() {
-  grep '^#' || true
+  { grep '^#' || true; } | sed -E 's/^#+[^{]*(\{#[^}]+\}).*$/anchor \1/'
 }
 
 sheet_exists() {
