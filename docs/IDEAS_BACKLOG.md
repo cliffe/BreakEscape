@@ -684,6 +684,7 @@ With only keys that fit nothing (for example eh_lodge with only Gwen's keys), th
 Friction for a key holder: none for a player who holds the right key, because that key is offered as normal. It costs the player with only wrong keys: no sign that their keys were tried.
 
 ## Validator: two key-pin gaps that would make the "none of your keys fit" note false (EH2, key-first REVIEW_R1 m2)
+DONE on eh/validator-key-pins: `check_cutless_key_fit` now warns on both (a) and (b), with tests in `test/unit/validate_cutless_key_fit_test.rb`; a sweep of all 331 scenarios gives no hits.
 No current scenario triggers either. (a) A cutless key that opens two key locks with different authored `keyPins` takes the first set only (`key_pins_for_client.rb:122`), so on the second lock the right key reads as no fit; `scripts/validate_scenario.rb` reports it only as INFO (~3198-3202), raise it to WARNING. (b) A key authored with snake-case `key_pins` only is skipped by the server and ignored by the client (`lockpick-catch.js:214-217`); have the validator flag `key_pins` on a key. Validator-only, no server change. Size S.
 
 ## Post toast Open: a buttonless repeat post toast stays buttonless (EH1, post-toast delta review R2 m2; accepted limit)
