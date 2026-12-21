@@ -51,6 +51,8 @@ function isStaticNpc(npcId, npcSprite) {
 export function landPunch(combat, npcId, damage, wasHostile, npcSprite, kind, info) {
   const hostile = window.npcHostileSystem;
   if (!hostile) return;
+  // A non-combatant is not a punch target (the swing skips it); this covers a caller that names one directly
+  if (hostile.isNPCNonCombatant?.(npcId)) return;
   if (wasHostile === undefined) {
     if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId) || hostile.isNPCWakeHeld?.(npcId)) return;
     wasHostile = hostile.isNPCHostile(npcId);
@@ -291,6 +293,7 @@ export class PlayerCombat {
         for (const sprite of window.rooms[roomId]?.npcSprites || []) {
           if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
           const id = sprite.npcId;
+          if (window.npcHostileSystem.isNPCNonCombatant?.(id)) continue;
           if (window.npcHostileSystem.getState?.(id)?.bystander !== false) continue;
           if (!window.npcHostileSystem.isNPCHostile(id) || window.npcHostileSystem.isNPCKO(id)) continue;
           if (Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y) > radius) continue;
@@ -357,6 +360,7 @@ export class PlayerCombat {
     for (const roomId in window.rooms) {
       for (const sprite of window.rooms[roomId]?.npcSprites || []) {
         if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
+        if (window.npcHostileSystem.isNPCNonCombatant?.(sprite.npcId)) continue;
         if (!window.npcHostileSystem.isNPCHostile(sprite.npcId)) continue;
         if (window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
         const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
@@ -755,6 +759,11 @@ export class PlayerCombat {
           if (!npcSprite || !npcSprite.npcId) return;
 
           const npcId = npcSprite.npcId;
+
+          // A "nonCombatant": true NPC is not a target: the swing passes through it, with no damage,
+          // hostility, npc_attacked or shrug, and it takes no cleave share or blocks no one behind it
+          if (window.npcHostileSystem.isNPCNonCombatant?.(npcId)) return;
+
           const isHostile = window.npcHostileSystem.isNPCHostile(npcId);
 
           // Don't damage NPCs that are invisible (not yet revealed)

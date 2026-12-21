@@ -7,10 +7,10 @@ require 'tmpdir'
 class ValidateRequiresGlobalAnyObjectTest < ActiveSupport::TestCase
   ROOT = File.expand_path('../..', __dir__)
 
-  def validator_output(minigame_data)
+  def validator_output(minigame_data, globals = { 'ready' => false })
     Dir.mktmpdir do |dir|
       scenario = {
-        'scenarioName' => 'gate', 'startRoom' => 'office', 'globalVariables' => { 'ready' => false },
+        'scenarioName' => 'gate', 'startRoom' => 'office', 'globalVariables' => globals,
         'rooms' => { 'office' => { 'type' => 'room_office', 'connections' => {}, 'objects' => [
           { 'type' => 'checklist', 'id' => 'gated_list', 'name' => 'List', 'minigameData' => minigame_data }
         ] } }
@@ -38,5 +38,15 @@ class ValidateRequiresGlobalAnyObjectTest < ActiveSupport::TestCase
       refute_includes((s['optional'] || []) + (s['required'] || []), 'requiresGlobal', name)
       refute_includes((s['optional'] || []) + (s['required'] || []), 'lockedMessage', name)
     end
+  end
+
+  test 'a gate naming an undeclared global is a warning' do
+    out = validator_output({ 'warranties' => [], 'requiresGlobal' => 'raedy' })
+    assert_match(/WARNING: .*requiresGlobal' names 'raedy', which is not declared/, out)
+    refute_match(/ERROR: .*requiresGlobal' names/, out)
+  end
+
+  test 'a gate naming a declared global gets no warning' do
+    refute_match(/requiresGlobal' names/, validator_output({ 'warranties' => [], 'requiresGlobal' => 'ready' }))
   end
 end

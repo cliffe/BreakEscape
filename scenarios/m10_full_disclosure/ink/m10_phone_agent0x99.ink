@@ -694,7 +694,7 @@ The line into our vault is open from there. We left it open.
     - share_zero_day == "live" and (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
         Two shares are live and the console only handles one. Kill either, or trace Zero Day's.
     - share_zero_day == "live":
-        One share. Kill it or trace it.
+        {console > 1:Still that share. Kill it or trace it?|One share. Kill it or trace it.}
     - (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
         Ghost's resale is live. I can kill it, and the console only does that once.
     - backdoor_channel_live and not backdoor_closed:

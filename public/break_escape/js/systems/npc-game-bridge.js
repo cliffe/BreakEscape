@@ -800,6 +800,12 @@ export class NPCGameBridge {
 
     const behavior = window.npcBehaviorManager.getBehavior(npcId);
     if (behavior) {
+      // A nonCombatant NPC is never in a fight: report the refusal instead of success
+      if (hostile && window.npcHostileSystem?.isNPCNonCombatant?.(npcId)) {
+        const result = { success: false, error: `NPC ${npcId} is nonCombatant and cannot turn hostile` };
+        this._logAction('setNPCHostile', { npcId, hostile }, result);
+        return result;
+      }
       behavior.setState('hostile', hostile);
       console.log(`🎮 Set behavior hostile for ${npcId}`);
       

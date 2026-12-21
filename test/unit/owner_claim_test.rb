@@ -98,6 +98,14 @@ class OwnerClaimTest < ActiveSupport::TestCase
     assert_equal 'knock_out', route(data(attacks: true), pc: nil), 'no PC given: the knock-out counts'
   end
 
+  test 'a nonCombatant owner cannot be knocked out, so the knock-out is no leave route' do
+    d = data(attacks: true) { |x| jake_pc(x)['lockChance'] = 0.5; jake(x)['nonCombatant'] = true }
+    assert_nil route(d), 'nonCombatant'
+    assert OC.never_leaves?(d, jake(d), jake_pc(d), story: NO_STORY)
+    d = data(attacks: true) { |x| jake_pc(x)['lockChance'] = 0.5; jake(x)['nonCombatant'] = 'true' }
+    assert_equal 'knock_out', route(d), 'a string "true" is not the flag'
+  end
+
   test 'a knock-out that always locks still finds a need route behind it' do
     d = data(attacks: true) do |x|
       (jake(x)['habits'] ||= {})['screen'] = { 'lockIfAwayOverSeconds' => 20 }

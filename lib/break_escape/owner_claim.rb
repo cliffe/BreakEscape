@@ -70,8 +70,8 @@ module BreakEscape
       return nil unless data.is_a?(Hash) && owner.is_a?(Hash)
 
       # workstation-state.js onKnockedOut: a knock-out counts as a leave for a tracked owner.
-      # The punch is refused only by disableAttacks (player-combat.js) or koImmune (npc-hostile.js).
-      can_ko = data['disableAttacks'] != true && owner['koImmune'] != true
+      # The punch is refused only by disableAttacks (player-combat.js), koImmune or nonCombatant (npc-hostile.js).
+      can_ko = data['disableAttacks'] != true && owner['koImmune'] != true && owner['nonCombatant'] != true
       return 'knock_out' if can_ko && (pc.nil? || open_without_estimate?(pc, owner))
 
       AccessWork.with_index(data) do

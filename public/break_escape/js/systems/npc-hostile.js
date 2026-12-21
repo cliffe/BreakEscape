@@ -210,6 +210,7 @@ export function initNPCHostileSystem() {
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
     isNPCKOImmune: (npcId) => isNPCKOImmune(npcId),
+    isNPCNonCombatant: (npcId) => isNPCNonCombatant(npcId),
     isNPCWakeHeld: (npcId) => isNPCWakeHeld(npcId),
     getKOFacing: (npcId) => getKOFacing(npcId),
     exportHostility: () => exportHostility(),
@@ -259,7 +260,8 @@ export function refreshHostileStats() {
 /**
  * The player chose Restart after a knockout (7.1d; m05 D5, m07 U11): every
  * hostile NPC that isn't knocked out goes back to its start state, calm (or
- * hostile again if the scenario starts it hostile) and at full health. The
+ * hostile again if the scenario starts it hostile). It keeps the HP it has (the first
+ * loss is a real stake) unless it sets keepDamageOnRespawn: false. The
  * reload that follows puts it back at its post. A KO'd NPC stays down, so
  * what it dropped stays dropped; nothing here touches an NPC's itemsHeld, so
  * one that wasn't KO'd still holds its items. An NPC that goes hostile -> calm
@@ -285,8 +287,11 @@ export function resetHostilesForRespawn() {
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.resetGlancing?.(npcId);
     window.npcCombat?.clearBeat?.(npcId);
-    // keepDamageOnRespawn: the hurt boss stays hurt (and in its phase); the reload that follows restores its HP
-    if (behavior?.config?.hostileBase?.keepDamageOnRespawn !== true) {
+    // A hurt NPC stays hurt (and in its phase) unless it authors keepDamageOnRespawn: false; the reload that follows restores its HP.
+    // Read as the KO card reads it (hostileBase, else hostile). With no behaviour (room not loaded) the opt-out is unknown and the
+    // saved HP is kept; no scenario sets false today (R1 audit, 21 Dec), so a per-tab list like the keep-hostile one waits for one.
+    const damageBase = behavior?.config?.hostileBase || behavior?.config?.hostile;
+    if (damageBase?.keepDamageOnRespawn === false) {
       state.currentHP = startingHP(state.maxHP, state.startHP);
       // refreshHostileStats ran before this reset, so the numbers are still the old phase's: install again at the new HP
       installWorkingHostile(npcId, { behavior });
@@ -419,7 +424,32 @@ export function takeRestoredHostility(npcId) {
   const entry = restoredPending.get(npcId);
   if (!entry) return null;
   restoredPending.delete(npcId);
+  // restoreHostility runs before any NPC registers, so it could not check nonCombatant; here the
+  // NPC is known. A stale or forged hostile record comes back calm: no bar, no music, no chase.
+  if ((entry.hostile || entry.ko) && isNPCNonCombatant(npcId)) {
+    calmNonCombatant(npcId);
+    return { ...entry, hostile: false, ko: false };
+  }
   return entry;
+}
+
+/**
+ * A nonCombatant NPC is never hostile and never knocked out. Clears a stale or forged restored
+ * hostile or KO state (and the saved fall spot, so the NPC stands at its scenario spot) and re-records it.
+ */
+function calmNonCombatant(npcId) {
+  const state = npcHostileStates.get(npcId);
+  if (!state) return;
+  state.isHostile = false;
+  if (state.isKO) {
+    state.isKO = false;
+    state.currentHP = state.maxHP;
+    delete state.koFacing;
+    delete state.koRoom;
+    delete state.koX;
+    delete state.koY;
+  }
+  recordHostility(npcId, state);
 }
 
 /**
@@ -470,6 +500,8 @@ function setNPCHostile(npcId, isHostile, config) {
     console.error('setNPCHostile: Invalid NPC ID');
     return false;
   }
+  // A non-combatant is never hostile; turning it calm is harmless and still allowed
+  if (isHostile && isNPCNonCombatant(npcId)) return refuseNonCombatantHostile(npcId);
 
   // Get or create state with config
   let state = npcHostileStates.get(npcId);
@@ -572,6 +604,26 @@ export function isNPCKOImmune(npcId) {
 }
 
 /**
+ * An NPC with "nonCombatant": true (a bed-bound patient, a child) is not a punch target at all:
+ * the swing passes through it (player-combat.js skips it when it picks targets, so it also takes no
+ * cleave share and does not block a hit on someone behind it), it can never turn hostile, and it
+ * takes no damage, so no KO, drop or npc_attacked comes from it. Stronger than koImmune, which
+ * still shrugs the punch off. Only a Boolean true counts.
+ */
+export function isNPCNonCombatant(npcId) {
+  return window.npcManager?.getNPC?.(npcId)?.nonCombatant === true;
+}
+
+const warnedNonCombatant = new Set();
+function refuseNonCombatantHostile(npcId) {
+  if (!warnedNonCombatant.has(npcId)) {
+    warnedNonCombatant.add(npcId);
+    console.warn(`🕊️ NPC ${npcId} is nonCombatant - refusing to turn it hostile`);
+  }
+  return false;
+}
+
+/**
  * A boss held by hostile.wakeHoldGlobal (behavior.isWakeHeld) is dormant: it cannot be hurt or
  * knocked out, so a punch cannot skip the wave that holds it (the deep ones before Dagon).
  */
@@ -580,6 +632,10 @@ export function isNPCWakeHeld(npcId) {
 }
 
 function damageNPC(npcId, amount) {
+  if (isNPCNonCombatant(npcId)) {
+    console.log(`🕊️ NPC ${npcId} is nonCombatant - no damage`);
+    return false;
+  }
   if (isNPCWakeHeld(npcId)) {
     console.log(`💤 NPC ${npcId} is held asleep - no damage`);
     return false;
@@ -1298,5 +1354,6 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
 
 function isNPCKO(npcId) {
   const state = npcHostileStates.get(npcId);
+  if (state?.isKO && isNPCNonCombatant(npcId)) calmNonCombatant(npcId); // a stale restored KO (sprites ask first)
   return state ? state.isKO : false;
 }
