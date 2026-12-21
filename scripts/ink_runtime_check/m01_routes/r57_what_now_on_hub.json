@@ -13,6 +13,13 @@
   {"said": ["Call me for the debrief when you're ready."]},
   {"set": {"player_launched_attack": false, "player_aborted_attack": false, "operation_shatter_reported": false, "derek_confronted": true}},
   {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
-  {"said": ["Use the launch device to abort Shatter."]}
+  {"said": ["Use the launch device to abort Shatter."]},
+  {"note": "R1 m4: archive read, not yet reported, Derek not yet confronted: report first (from this thread), then Derek. Once reported, the old line applies again."},
+  {"set": {"derek_confronted": false, "entropy_reveal_read": true, "operation_shatter_reported": false}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["Report what the archive showed first, here in this thread. Then go after Derek."], "notSaid": ["You've got the proof. Confront Derek."]},
+  {"set": {"operation_shatter_reported": true}},
+  {"talk": "phone", "knot": "support_hub", "reload": true, "picks": ["What now?"]},
+  {"said": ["You've got the proof. Confront Derek."], "notSaid": ["Report what the archive showed first"]}
  ]
 }

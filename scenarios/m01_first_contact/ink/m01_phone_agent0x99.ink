@@ -462,6 +462,8 @@ Ask away.
     It's done. Report Operation Shatter first.
 - derek_confronted:
     Derek's dealt with. Use the launch device to abort Shatter.
+- entropy_reveal_read and not operation_shatter_reported:
+    Report what the archive showed first, here in this thread. Then go after Derek.
 - entropy_reveal_read:
     You've got the proof. Confront Derek.
 - else:

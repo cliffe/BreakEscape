@@ -397,7 +397,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 
 + [Understood. The mission came first.]
     {player_launched_attack:
-        Agent HaX: The attack went through and Maya is gone. That's two losses. Hold both of them.
+        Agent HaX: Maya is gone, and her intelligence with her. Hold that.
     - else:
         Agent HaX: And it did. Keep that in proportion: the people in those projections are alive.
         Agent HaX: But we lost Maya's intelligence. That gap shows up in the next mission.
@@ -406,7 +406,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 + [It wasn't something I'm proud of.]
     Agent HaX: Good. The day you stop caring about that is the day I worry about you.
     {player_launched_attack:
-        Agent HaX: The attack went through. But stopping ENTROPY's next operation: that's still worth fighting for. That's what Maya wanted.
+        Agent HaX: Stopping ENTROPY's next operation is still worth fighting for. That's what Maya wanted.
     - else:
         Agent HaX: Focus ahead. Operation Shatter is stopped. That's what Maya wanted.
     }
@@ -419,7 +419,7 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 === kevin_ko_discussion ===
 + [He was in the way. Mission needed to proceed.]
     {player_launched_attack:
-        Agent HaX: Derek is in custody. But the attack went through: the mission only half-succeeded. Kevin's removal is harder to justify against that outcome.
+        Agent HaX: Derek is in custody. Kevin's removal is harder to justify against how this ended.
     - else:
         Agent HaX: And it did. Derek's in custody. Operation Shatter is stopped.
     }
@@ -808,7 +808,11 @@ Agent HaX: We'll need to find other ways to get inside intelligence.
 === consequence_expose ===
 Agent HaX: Public disclosure. Full transparency.
 
-Agent HaX: The casualty projections are on every news site. Derek's death calculations. The targeting lists.
+{found_casualty_projections:
+    Agent HaX: The casualty projections are on every news site. Derek's death calculations. The targeting lists.
+- else:
+    Agent HaX: Everything we recovered is on every news site. The world can read it.
+}
 
 Agent HaX: The world now knows what ENTROPY was willing to do.
 
@@ -950,7 +954,7 @@ Agent HaX: Cell by cell. Operation by operation.
 
 === mission_end ===
 {player_launched_attack:
-    Agent HaX: But the attack went through. The people in those casualty projections: they weren't statistics. We failed them.
+    Agent HaX: The attack went through. The people in those casualty projections weren't statistics. We failed them.
 
     Agent HaX: That stays with you. It should.
 - else:

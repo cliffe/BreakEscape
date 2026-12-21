@@ -2252,7 +2252,7 @@
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "delay": 2500,
-                    "message": "The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Call me before you go after Derek."
+                    "message": "The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Report in before you go after Derek."
                   }
                 },
                 {

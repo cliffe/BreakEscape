@@ -1,8 +1,8 @@
 {
  "steps": [
-  {"note": "R62 PX R4-8: reading the archive before the device is used ends HaX's text with a prompt to call her before going after Derek (was 'Go and confront Derek.'). R4-3: picking up the launch device before the code is accepted still gets the pointer to the shatter account. R4-4 wiring: the fight KO opens the existing fight_outcome chat."},
+  {"note": "R62 PX R4-8: reading the archive before the device is used ends HaX's text with a prompt to report in before going after Derek (was 'Go and confront Derek.', then 'Call me before...': the report is a text-thread choice, not a call). R4-3: picking up the launch device before the code is accepted still gets the pointer to the shatter account. R4-4 wiring: the fight KO opens the existing fight_outcome chat."},
   {"set": {"entropy_reveal_read": true}},
-  {"said": ["Call me before you go after Derek."], "notSaid": ["Go and confront Derek."]},
+  {"said": ["Report in before you go after Derek."], "notSaid": ["Call me before you go after Derek", "Go and confront Derek."]},
   {"event": "item_picked_up:launch-device", "data": {"itemName": "Launch Device"}},
   {"said": ["The authorisation code to abort the launch is in the shatter account on the server"]},
   {"set": {"derek_fight_triggered": true, "final_choice": "fight"}},
