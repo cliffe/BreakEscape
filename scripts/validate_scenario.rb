@@ -1385,11 +1385,21 @@ def check_unknown_fields(json_data)
     end
   end
 
+  declared_gate_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'].keys.map(&:to_s).to_set : Set.new
   check_minigame_data = lambda do |obj, path|
     md = obj['minigameData']
     return unless md.is_a?(Hash)
 
     check_alarm_lamps.call(md, path)
+
+    # interactions.js keeps the object shut until globalVariables[requiresGlobal] === true. A name
+    # that is not declared is most likely a typo, and the object never opens. Some globals are set
+    # only from ink, so this is a warning rather than an error.
+    gate = md['requiresGlobal']
+    if gate.is_a?(String) && !gate.empty? && !declared_gate_globals.include?(gate)
+      warnings << "⚠️ WARNING: '#{path}/minigameData/requiresGlobal' names '#{gate}', which is not declared in " \
+                  'globalVariables, so the object may never open. Declare it (usually false) or fix the name.'
+    end
 
     # Every layer that reads minigameData has its own schema, and an object can hit
     # several: a locked 'pc' (type: the requiresGlobal gate) with lockType
