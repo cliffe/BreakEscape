@@ -4,7 +4,7 @@
 // sis02, lab_social_engineering) keep the trophy toast and must NOT opt in, except those named in
 // OPT_IN_ALLOWED: m02 opts in so paying the ransom closes the unused safe tasks with "Aim closed",
 // not a trophy for a safe the player never opened (m02 S11 R1 M1, 19 Dec); m01 opts in so the launch,
-// which skips Deactivate the Launch, closes the aim with "Objective Closed", not a trophy for an abort never done (m01 R4).
+// which skips the Deactivate the Launch task, closes the aim "Decide on the Launch" with "Objective Closed", not a trophy for an abort never done (m01 R4).
 // Run with: node --test test/js/closed-toast-on-skip-guard.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';

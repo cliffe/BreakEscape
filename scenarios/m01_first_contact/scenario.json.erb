@@ -136,8 +136,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "" },
           { "text": "OPERATION SHATTER: ABORTED",                "style": "entry",    "condition": "!globalVars.player_launched_attack" },
           { "text": "OPERATION SHATTER: EXECUTED",               "style": "entry",    "condition": "globalVars.player_launched_attack", "outcome": "active" },
-          { "text": "LIVES SAVED: 42-85 (estimated)",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
-          { "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
+          { "text": "LIVES SAVED: 42 to 85 (estimated)",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
+          { "text": "ESTIMATED CASUALTIES: 42 to 85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
           { "text": "" },
           { "text": "── EVIDENCE ──",                            "style": "section-header" },
           { "text": "COMPLETE: All critical documents recovered",          "style": "entry", "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip && globalVars.architect_letter_taken && globalVars.campaign_materials_taken" },
@@ -476,7 +476,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     },
     {
       "aimId": "deactivate_the_launch",
-      "title": "Deactivate the Launch",
+      "title": "Decide on the Launch",
       "description": "The launch device is in your hands. Abort Operation Shatter before it's too late.",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "disrupt_the_cell" },
@@ -1006,7 +1006,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2500,
-                "message": "That's the full picture. The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Go and confront Derek."
+                "message": "The Architect is real. Derek is one node in ENTROPY's network. Stopping Operation Shatter buys time; finding The Architect ends the war. Report in before you go after Derek."
               }
             },
             {
@@ -1100,7 +1100,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "item_picked_up:launch-device",
-              "condition": "!globalVars.player_aborted_attack",
+              "condition": "!globalVars.player_aborted_attack && !globalVars.launch_code_submitted",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,

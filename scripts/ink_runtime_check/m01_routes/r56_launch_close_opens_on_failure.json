@@ -1,0 +1,19 @@
+{
+ "globals": {"player_launched_attack": true, "found_casualty_projections": true, "found_target_database": true,
+             "final_choice": "arrest", "derek_confronted": true},
+ "steps": [
+  {"note": "R56 m01 polish items 1 and 5 (launch): the close opens on the failure, not 'First mission complete'; stop_entropy does not say 'went through' before it; the debrief drops the 'answer honestly' preamble, 'That part of the mission succeeded', 'Now, what you recovered', and the two-option fake choice before true_nature."},
+  {"talk": "debrief", "picks": ["It was me", "I froze", "Yes. It won't happen again", "I wanted to make sure", "Will the charges stick", "Who is The Architect", "We have to find them"]},
+  {"said": ["Are you still fit for the next operation?", "Now, about Derek Lawson", "We're fighting true believers.",
+            "Every cell we disrupt, every operation we stop, brings us closer.",
+            "The attack went through. The people in those casualty projections weren't statistics. We failed them.", "That stays with you. It should.",
+            "You did your job, Agent. Shatter went through, and we carry that into the next one."],
+   "notSaid": ["But the attack went through", "First mission complete", "Derek in custody. The evidence is secured", "Today, Operation Shatter went through",
+               "That part of the mission succeeded", "answer honestly", "Now, what you recovered",
+               "It means we're fighting true believers", "[choice] They're willing to kill", "[choice] What does that mean for future missions"]},
+  {"note": "the other way in, 'How do we stop them?': stop_entropy no longer says 'went through' before the close"},
+  {"talk": "debrief", "reload": true, "knot": "stop_entropy", "picks": []},
+  {"said": ["Cell by cell. Operation by operation.", "The attack went through. The people in those casualty projections weren't statistics. We failed them."],
+   "notSaid": ["But the attack went through", "Today, Operation Shatter went through", "We stopped it too late", "First mission complete"]}
+ ]
+}

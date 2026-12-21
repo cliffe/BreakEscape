@@ -1,0 +1,10 @@
+{
+ "globals": {"player_aborted_attack": true, "found_casualty_projections": false, "found_target_database": true,
+             "final_choice": "arrest", "derek_confronted": true},
+ "steps": [
+  {"note": "R61 PX R4-2: the abort opener quotes '42 to 85 people' from the projections, so the database-only branch must not say we are missing the projections document."},
+  {"talk": "debrief", "picks": ["That's what matters"]},
+  {"said": ["Those casualty projections: 42 to 85 people.", "We don't have Derek's projections file itself, but the database alone proves intent."],
+   "notSaid": ["We're still missing the casualty projections document"]}
+ ]
+}

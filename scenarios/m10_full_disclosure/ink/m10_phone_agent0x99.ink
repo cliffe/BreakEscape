@@ -735,7 +735,7 @@ The line into our vault is open from there. We left it open.
     -> stair_told ->
     -> console_menu
 + {backdoor_channel_live and not backdoor_closed} [Close the backdoor.] -> console_backdoor
-+ [Leave it for now.]
++ [{head_start_killed == "": Leave it for now.|Good. Moving on.}]
     {head_start_killed == "":
         It'll be here. Their head start won't wait for it.
     - else:
