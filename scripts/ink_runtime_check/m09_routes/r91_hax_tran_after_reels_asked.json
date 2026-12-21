@@ -1,0 +1,9 @@
+{
+"globals": { "dock_heard": true, "bin_chosen": true, "tran_asked_reels": true },
+"steps": [
+{ "note": "PX m09 Tran reels echo: Tran has already said the reels are old recruiting interviews, so HaX's tran topic adds only who is on them." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Tran.", "That's all for now"] },
+{ "said": ["He's wiping tapes from the server closet off the open stacks.", "People this archive placed, in their own voices, saying yes."],
+  "notSaid": ["Those reels are old recruiting interviews."] }
+]
+}

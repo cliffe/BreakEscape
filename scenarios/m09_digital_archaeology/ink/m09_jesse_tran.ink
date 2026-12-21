@@ -19,7 +19,7 @@ VAR tran_hostile = false
 
 // Ink-local.
 VAR tran_met = false
-VAR tran_asked_reels = false
+VAR tran_asked_reels = false // Synced scenario global: HaX reads it to skip her reels explanation
 VAR tran_asked_record = false
 VAR tran_asked_stop = false     // blind leg 2 f1: says plainly that only force stops him
 VAR tran_read_letters = false   // dialogue R1 n5: the narrator beat plays once
@@ -46,6 +46,8 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
 ~ hub_quiet = false
 + {not tran_asked_reels} [What are you wiping?]
     ~ tran_asked_reels = true
+    // MI1 (PX m09 Tran reels echo): synced, so HaX doesn't explain the reels again.
+    #set_global:tran_asked_reels:true
     Jesse Tran: Old recruiting interviews, on reels.
     Jesse Tran: Peg wants them gone by the end of the run. Peg gets what Peg wants.
     -> back
