@@ -24,7 +24,7 @@ async function loadInkEngineClass() {
  *   "data.result.maxAttemptsReached === true"   (dotted paths; a missing link is undefined)
  *   "data.level < data.previous"                (a data./globalVars. operand on the right)
  */
-function safeEvaluateCondition(conditionStr, eventData) {
+export function safeEvaluateCondition(conditionStr, eventData) {
   const value = eventData?.value;
   const name  = eventData?.name;
 
