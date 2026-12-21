@@ -36,6 +36,7 @@ export const END_PROMPT = 'Tap Close or press Space.';
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
 const LINE_PRESS_GUARD_MS = 280; // A Skip/Space this soon after a line appears is ignored (it was for the line before)
+const PANEL_HOLD_FAILSAFE_MS = 1500; // A panel held for its first display (spentBark NPCs) shows by then whatever happens
 const DIALOGUE_END_DELAY = 1000; // Delay in milliseconds for ending conversations (1 second)
 
 export class PersonChatMinigame extends MinigameScene {
@@ -596,8 +597,29 @@ export class PersonChatMinigame extends MinigameScene {
         window.currentConversationNPCId = this.npcId;
         window.currentConversationMinigameType = 'person-chat';
         
+        // A one-shot NPC with a spentBark may answer a re-talk with the bark alone: keep the
+        // panel hidden until the first display decides, so a spent re-talk shows no empty
+        // panel before it closes (engine-sweep F, m01 Derek after a lost fight).
+        this._holdPanelForFirstDisplay();
+
         // Start conversation with Ink
         this.startConversation();
+    }
+
+    /** Hide the panel (visibility only, layout kept) when this NPC has a spentBark; failsafe reveal. */
+    _holdPanelForFirstDisplay() {
+        const npc = this.npc || {};
+        const hasSpent = (typeof npc.spentBark === 'string' && npc.spentBark.trim() !== '') ||
+            (Array.isArray(npc.spentBarks) && npc.spentBarks.length > 0);
+        if (!hasSpent || !this.container?.classList) return;
+        this.container.classList.add('pc-await-first-display');
+        this._panelHoldTimer = setTimeout(() => this._revealPanel(), PANEL_HOLD_FAILSAFE_MS);
+    }
+
+    /** Show a panel held by _holdPanelForFirstDisplay. Idempotent. */
+    _revealPanel() {
+        if (this._panelHoldTimer) { clearTimeout(this._panelHoldTimer); this._panelHoldTimer = null; }
+        this.container?.classList?.remove?.('pc-await-first-display');
     }
     
     /**
@@ -607,6 +629,7 @@ export class PersonChatMinigame extends MinigameScene {
     async startConversation() {
         this._firstDisplayDone = false;
         this._spentBarkSent = false; // one spentBark per chat, even if this instance runs another
+        this._closingSpent = false;
         try {
             // Create conversation manager using PhoneChatConversation (reused logic)
             this.conversation = new PhoneChatConversation(this.npcId, this.npcManager, this.inkEngine);
@@ -983,6 +1006,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // global, e.g. m01 Derek after the confrontation, once reloaded).
                 // A one-shot NPC with a spentBark answers with it and closes: no end screen to tap.
                 if (firstDisplay && this._sayBarkAfterClose()) {
+                    this._closingSpent = true; // the held panel stays hidden through the close
                     this._closeAfterTags();
                     return;
                 }
@@ -1066,6 +1090,8 @@ export class PersonChatMinigame extends MinigameScene {
         } catch (error) {
             console.error('❌ Error showing dialogue:', error);
             this.showError('An error occurred during conversation');
+        } finally {
+            if (firstDisplay && !this._closingSpent) this._revealPanel();
         }
     }
     
@@ -2732,6 +2758,7 @@ export class PersonChatMinigame extends MinigameScene {
      * This is called by the base class before the minigame is removed
      */
     cleanup() {
+        if (this._panelHoldTimer) { clearTimeout(this._panelHoldTimer); this._panelHoldTimer = null; }
         // Drop an auto-advance held for the session-resume overlay
         this._releaseOverlayHold?.();
         this._releaseOverlayHold = null;
@@ -2871,6 +2898,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     showError(message) {
         console.error(`❌ ${message}`);
+        this._revealPanel();
         
         if (this.ui.elements.dialogueText) {
             // The message can name an NPC id or carry error text: plain text after the label

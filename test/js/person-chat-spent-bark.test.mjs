@@ -192,3 +192,57 @@ test('the bark is dropped if the NPC has been knocked out by the time it is due'
   assert.equal(bark.stillValid(), false);
   delete window.npcHostileSystem;
 });
+
+// Engine-sweep F (PX postland464, m01 Derek after a lost fight): the panel flashed empty for
+// ~100 ms before the spent re-talk closed. A spentBark NPC's panel is now held hidden until the
+// first display decides; a spent re-talk closes without it ever showing.
+const HELD = 'pc-await-first-display';
+function withContainer(chat) {
+    chat.mg.container = document.createElement('div');
+    chat.mg.container.className = 'minigame-container';
+    return chat;
+}
+
+test('F: a spent re-talk keeps the held panel hidden through its close', async () => {
+  barks.length = 0;
+  const { second } = await secondRetalk(fatima({ spentBark: 'Not now.' }));
+  withContainer(second);
+  second.mg._holdPanelForFirstDisplay();
+  assert.equal(second.mg.container.classList.contains(HELD), true, 'held at start');
+  second.mg.showCurrentDialogue();
+  assert.deepEqual(second.shown.closed, [true]);
+  assert.equal(second.mg.container.classList.contains(HELD), true, 'never shown before the close');
+});
+
+test('F: a spentBark NPC whose story is not spent shows the panel with its first line', async () => {
+  const npc = fatima({ spentBark: 'Not now.' });
+  const conv = await conversation(npc.id, npc);
+  conv.goToKnot('start');
+  const chat = withContainer(reopenedChat({ conv, npc }));
+  chat.mg.isResumedConversation = false; chat.mg._resumedMidKnot = false;
+  chat.mg._holdPanelForFirstDisplay();
+  chat.mg.showCurrentDialogue();
+  assert.equal(chat.shown.closed.length, 0, 'not closed');
+  assert.ok(chat.shown.accumulated.length > 0, 'a line was shown');
+  assert.equal(chat.mg.container.classList.contains(HELD), false, 'revealed on the first display');
+  assert.equal(chat.mg._panelHoldTimer, null, 'failsafe cleared');
+});
+
+test('F: no spentBark, no hold; the failsafe reveals a held panel on its own', async () => {
+  const plain = withContainer(reopenedChat({ conv: await conversation('fatima_begum', fatima()), npc: fatima() }));
+  plain.mg._holdPanelForFirstDisplay();
+  assert.equal(plain.mg.container.classList.contains(HELD), false);
+  assert.equal(plain.mg._panelHoldTimer, undefined);
+
+  const npc = fatima({ spentBarks: [{ condition: 'globalVars.x === true', text: 'Hm.' }] });
+  const held = withContainer(reopenedChat({ conv: await conversation(npc.id, npc), npc }));
+  held.mg._holdPanelForFirstDisplay();
+  assert.equal(held.mg.container.classList.contains(HELD), true, 'spentBarks alone holds too');
+  await new Promise(r => setTimeout(r, 1600));
+  assert.equal(held.mg.container.classList.contains(HELD), false, 'failsafe revealed it');
+});
+
+test('F: the hold CSS hides by visibility only', () => {
+  const css = readFileSync(join(root, 'public/break_escape/css/person-chat-minigame.css'), 'utf8');
+  assert.match(css, /\.minigame-container\.pc-await-first-display\s*\{\s*visibility:\s*hidden;\s*\}/);
+});
