@@ -120,6 +120,7 @@ Agent HaX: Are you still fit for the next operation?
 + [Yes. It won't happen again.]
     -> evidence_review
 + [I'm not certain.]
+    Agent HaX: Honest answer. We'll talk before your next deployment.
     -> evidence_review
 
 // ================================================
@@ -690,9 +691,9 @@ Agent HaX: Walk me through your tactical reasoning.
 
 + [He was planning mass murder. I ended the threat.]
     {player_launched_attack:
-        Agent HaX: Direct. Derek's in custody.
+        Agent HaX: Direct. I won't argue with the motive.
     - else:
-        Agent HaX: Direct and effective. Derek's in custody, Operation Shatter is stopped.
+        Agent HaX: Direct and effective. Operation Shatter is stopped.
     }
     -> fight_outcome
 + [He calculated those deaths so coldly. I reacted.]
@@ -704,7 +705,11 @@ Agent HaX: Walk me through your tactical reasoning.
     -> fight_outcome
 
 === fight_outcome ===
-Agent HaX: Derek's in custody. Mission accomplished.
+{player_launched_attack:
+    Agent HaX: Derek's in custody.
+- else:
+    Agent HaX: Derek's in custody. Mission accomplished.
+}
 
 Agent HaX: His defence team is spinning the excessive force angle. You have field immunity, but it'll be part of his trial narrative. Worth noting for future ops.
 
@@ -726,7 +731,11 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
     }
     -> phase_3_discussion
 + [He planned to kill 42 to 85 people. No sympathy.]
-    Agent HaX: None deserved. Derek's done. ENTROPY lost this round.
+    {player_launched_attack:
+        Agent HaX: None deserved. Derek's done.
+    - else:
+        Agent HaX: None deserved. Derek's done. ENTROPY lost this round.
+    }
     -> phase_3_discussion
 
 === consequence_ko ===
