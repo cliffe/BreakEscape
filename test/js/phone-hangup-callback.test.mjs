@@ -24,6 +24,9 @@ writeFileSync(join(dir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-
     .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
 const { callUnfinished } = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 
+// Call ids are "call-<nonce>-<n>" (unique per page load, R2 m1): the tests compare the sequence part.
+const seqIds = (cb) => cb && { ...cb, attempts: cb.attempts?.map(a => a.replace(/^call-[a-z0-9]{4}-/, 'call-')) };
+
 function setup(over = {}) {
     let t = 1000;
     let seq = 0;
@@ -91,7 +94,7 @@ test('1: hanging up an unfinished story call leaves a callback on its knot, one 
     const s = setup();
     answered(s);
     endCall(s, hungUp);
-    assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss', attempts: ['call-1'] });
+    assert.deepEqual(seqIds(s.ringer.callbackFor('ceo')), { knot: 'ring_call', callLabel: 'Boss', attempts: ['call-1'] });
     assert.deepEqual(toasts(s), ['Call ended early. Call The CEO back from the phone.']);
     assert.equal(s.all('outcome').filter((e) => e[1] === 'ended').length, 1);
     assert.equal(s.all('outcome').filter((e) => e[1] === 'missed').length, 0, 'no missed row: the row stays "Incoming call"');
@@ -265,7 +268,7 @@ test('m1: a hung-up call leaves a callback that names its call id; a missed ring
     const a = setup();
     answered(a);
     endCall(a, hungUp);
-    assert.deepEqual(a.ringer.callbackFor('ceo').attempts, ['call-1']);
+    assert.deepEqual(seqIds(a.ringer.callbackFor('ceo')).attempts, ['call-1']);
     const b = setup();
     b.ringer.offer(offer());
     b.ringer.decline('ceo');
@@ -280,7 +283,7 @@ test('m1: dialling the callback passes its attempts to the call, and a second ha
     assert.equal(s.ringer.dial('ceo', { knot: cb.knot, callLabel: cb.callLabel }, { callback: true }), 'dialling');
     s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
     endCall(s, hungUp);
-    assert.deepEqual(s.ringer.callbackFor('ceo').attempts, ['call-1', 'call-2']);
+    assert.deepEqual(seqIds(s.ringer.callbackFor('ceo')).attempts, ['call-1', 'call-2']);
 });
 
 test('m1: a reloaded callback has no attempts (a replay after a reload removes nothing)', () => {
@@ -288,4 +291,17 @@ test('m1: a reloaded callback has no attempts (a replay after a reload removes n
     assert.equal(s.ringer.restoreCallback('ceo', { knot: 'ring_call', callLabel: 'Boss' }), 'kept');
     assert.equal(s.ringer.callbackFor('ceo').attempts, undefined);
     assert.equal(JSON.stringify(s.lastSlot('ceo')).includes('attempts'), false, 'attempts are not saved');
+});
+
+test('R2 m1: call ids are unique per ringer instance (a page load) and fit the server format', () => {
+    const ids = [];
+    for (let i = 0; i < 2; i++) {
+        const s = setup();
+        answered(s);
+        endCall(s, hungUp);
+        ids.push(s.ringer.callbackFor('ceo').attempts[0]);
+    }
+    assert.match(ids[0], /^[A-Za-z0-9_-]{1,32}$/);
+    assert.match(ids[1], /^[A-Za-z0-9_-]{1,32}$/);
+    assert.notEqual(ids[0], ids[1], 'two loads, both on their first call: different ids');
 });

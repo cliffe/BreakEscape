@@ -176,7 +176,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     const callbacks = new Map();
     /** How many earlier call ids a callback remembers (a call hung up and called back again and again). */
     const ATTEMPTS_KEPT = 8;
-        /**
+    /**
      * R3 m1: once callbacks queued behind the head one, per contact, earliest first: { knot, callLabel, once, callbackWhen? }.
      * Only ever holds entries while the head in `callbacks` is a once callback (a repeatable one never displaces
      * a once one). Head plus these stay within CALLBACK_ONCE_MAX. Dialling or clearing the head promotes the next.
@@ -186,6 +186,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     // Saved in the slot as a missed call that owes a voicemail, so a reload still delivers it (A6 R1 M1).
     const voicemails = new Map();
     let callSeq = 0;
+    // Call ids repeat after a reload if they are only a counter: rows a finished call tagged "call-1" would
+    // match a new call-1 on the same knot, and a replay would remove them (R2 m1). The nonce is made once
+    // per ringer, so ids are unique per page load: "call-<nonce>-<n>" (well inside the server's 32 characters).
+    const callNonce = Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0');
     let lastAdvance = c.now ? c.now() : 0;
     let tickId = null;
     let running = false;
@@ -894,7 +898,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (o.displaced) dropDisplaced(o.displaced);
             o.displaced = d;
         }
-        const id = `call-${++callSeq}`;
+        const id = `call-${callNonce}-${++callSeq}`;
         connecting = { id, npcId: o.npcId, answerSeconds: o.answerSeconds || 0, isCallback: false };
         const opened = call('openCall', o, {
             ringerCall: { id, direction: 'incoming', callback: false },
@@ -1352,7 +1356,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         active = o;
         const d = call('putAside', npcId);
         if (d) o.displaced = d;
-        const id = `call-${++callSeq}`;
+        const id = `call-${callNonce}-${++callSeq}`;
         connecting = { id, npcId, answerSeconds: 0, isCallback: !!o_.callback };
         const opened = call('openCall', o, {
             ringerCall: { id, direction: 'outgoing', callback: !!o_.callback },
