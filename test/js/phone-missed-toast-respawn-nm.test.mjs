@@ -72,6 +72,35 @@ test('(f2) the slot the resume saves loads again with no second toast', () => {
     } finally { w.restore(); }
 });
 
+test('(f4) a plain reload with a ringing voicemail call shows "Missed call" with no Call back', () => {
+    const vmMapping = { ...mapping, ring: { onMissed: 'voicemail', voicemailKnot: 'vm_knot' } };
+    const slot = { live: { knot: 'ring_call', state: 'ringing', onMissed: 'voicemail', voicemailKnot: 'vm_knot', callLabel: 'Caller' } };
+    const w = makeWorld({ npcs: [{ ...npc, eventMappings: [vmMapping], pendingCall: slot }] });
+    const toasts = [];
+    w.win.showNotification = (text, type, title, ms, opts) => { toasts.push([text, opts]); };
+    w.win.loadIsRespawn = false;
+    try {
+        w.nm.resumePendingCalls();
+        const missedToasts = toasts.filter(([t]) => /^Missed call/.test(t));
+        assert.equal(missedToasts.length, 1);
+        assert.equal(missedToasts[0][1]?.action, undefined, 'no Call back for a voicemail call');
+        assert.equal(w.ringer.callbackFor('caller'), null);
+    } finally { w.restore(); }
+});
+
+test('(f5) a plain reload with a withheld caller shows "Missed call." without the name', () => {
+    const slot = { live: { knot: 'ring_call', state: 'ringing', onMissed: 'callback', withheld: true, callLabel: 'Caller' } };
+    const w = makeWorld({ npcs: [{ ...npc, eventMappings: [mapping], pendingCall: slot }] });
+    const toasts = [];
+    w.win.showNotification = (text) => { toasts.push(text); };
+    w.win.loadIsRespawn = false;
+    try {
+        w.nm.resumePendingCalls();
+        assert.equal(toasts.filter((t) => /^Missed call/.test(t)).length, 1);
+        assert.ok(!toasts.some((t) => t.includes('Caller One')), 'the withheld name is never shown');
+    } finally { w.restore(); }
+});
+
 test('(f3) a plain reload with no call in the slot shows nothing', () => {
     const w = makeWorld({ npcs: [{ ...npc, eventMappings: [mapping] }] });
     const toasts = [];
