@@ -111,12 +111,16 @@ test('M1: a silent exit step carrying a state tag settles (sync) before the chat
     } finally { restore(); }
 });
 
-test('M1: a silent exit step with no tags still closes at once (no extra wait)', async () => {
+test('M1: a silent exit step closes within microtasks, with no timer ticked', async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+    try {
     world();
     const json = inkFrom('-> start\n=== start ===\n# exit_conversation\n-> DONE\n');
     const { mg, completed } = await chat(json, 'dana_silent_plain');
     mg.showCurrentDialogue();
-    assert.deepEqual(completed, [true], 'closed synchronously');
+    for (let i = 0; i < 20; i++) await Promise.resolve();   // the exit tag's own run
+    assert.deepEqual(completed, [true], 'closed with no timer ticked');
+    } finally { mock.timers.reset(); }
 });
 
 test('M3: a silent exit step waits for the session overlay before it completes', async () => {
@@ -160,7 +164,8 @@ async function spentReopen(source, npcId, restartOnRetalk = false) {
         isResumedConversation: true, _resumedMidKnot: true, characters: {}, isConversationActive: true, params: {},
         ui: new Proxy({}, { get: () => () => {} }),
         displayAccumulatedDialogue: () => {},
-        showConversationOverMessage: (m) => over.push(m)
+        showConversationOverMessage: (m) => over.push(m),
+        _eventListeners: [], gameState: { isActive: true }
     });
     mg._tagOptions = () => ({});
     return { mg, over };

@@ -83,6 +83,7 @@ test('an exit step with no line closes at once, not after 1 s', async () => {
         const json = inkFrom('-> start\n=== start ===\n~ temp x = 1\n# exit_conversation\n-> DONE\n');
         const { mg, shown, over, completed } = await chat(json, 'dana_silent_exit');
         mg.showCurrentDialogue();
+        for (let i = 0; i < 20; i++) await Promise.resolve();   // the exit tag's own run (microtasks, no timer)
         assert.deepEqual(completed, [true], 'closed with no timer ticked');
         assert.equal(shown.length, 0);
         assert.equal(over.length, 0, 'no end message');
@@ -96,6 +97,7 @@ test('an exit step with no line closes in click-through mode too (no click on an
         const json = inkFrom('-> start\n=== start ===\n# exit_conversation\n-> DONE\n');
         const { mg, completed } = await chat(json, 'dana_silent_exit_ct', { isClickThroughMode: true });
         mg.showCurrentDialogue();
+        for (let i = 0; i < 20; i++) await Promise.resolve();
         assert.deepEqual(completed, [true]);
     } finally { mock.timers.reset(); }
 });
