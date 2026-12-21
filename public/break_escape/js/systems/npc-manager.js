@@ -2592,6 +2592,34 @@ export default class NPCManager {
     // that opens the door. Stop here, before completeTask and the rest.
     if (eventData && eventData._reconcile) return;
 
+    // Unlock tasks directly. Unlocks run before completeTask: a locked task that one mapping both
+    // unlocks and completes must be unlocked first, or completeTask (whose first call starts
+    // synchronously) leaves it not-locked and unlockTask returns early, so the unlock is never
+    // saved (persistUnlock) and its aim is never revealed. (Its reveal toast is queued but dropped
+    // by staleIf once the task completes: the completion toast names it.) If unlockTask itself completes the task
+    // (_reconcileUnlocked, an event missed while locked), completeTask then finds it completing: the toast
+    // still shows (quiet mutes only refusals), but this mapping's "toast": false is not passed on.
+    if (config.unlockTask) {
+      const tasks = Array.isArray(config.unlockTask) ? config.unlockTask : [config.unlockTask];
+      tasks.forEach(taskId => {
+        if (window.objectivesManager) {
+          window.objectivesManager.unlockTask(taskId);
+          console.log(`🔓 Event unlockTask: ${taskId}`);
+        }
+      });
+    }
+
+    // Unlock aims directly (before completeTask, for the same reason as unlockTask above)
+    if (config.unlockAim) {
+      const aims = Array.isArray(config.unlockAim) ? config.unlockAim : [config.unlockAim];
+      aims.forEach(aimId => {
+        if (window.objectivesManager) {
+          window.objectivesManager.unlockAim(aimId);
+          console.log(`🔓 Event unlockAim: ${aimId}`);
+        }
+      });
+    }
+
     // Complete tasks directly (bypasses broken ink knot jumping)
     // Sequenced (not Promise.all/forEach) so each task's server round-trip
     // finishes before the next starts — two parallel completeTask requests
@@ -2620,28 +2648,6 @@ export default class NPCManager {
           }
         }
       })();
-    }
-
-    // Unlock tasks directly
-    if (config.unlockTask) {
-      const tasks = Array.isArray(config.unlockTask) ? config.unlockTask : [config.unlockTask];
-      tasks.forEach(taskId => {
-        if (window.objectivesManager) {
-          window.objectivesManager.unlockTask(taskId);
-          console.log(`🔓 Event unlockTask: ${taskId}`);
-        }
-      });
-    }
-
-    // Unlock aims directly
-    if (config.unlockAim) {
-      const aims = Array.isArray(config.unlockAim) ? config.unlockAim : [config.unlockAim];
-      aims.forEach(aimId => {
-        if (window.objectivesManager) {
-          window.objectivesManager.unlockAim(aimId);
-          console.log(`🔓 Event unlockAim: ${aimId}`);
-        }
-      });
     }
 
     // Unlock doors through the server's NPC unlock path (F19), so the unlock is
