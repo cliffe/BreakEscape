@@ -35,6 +35,7 @@ export const HOLD_POLL_MS = 300;
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 const POPUP_IDS = ['laptop-popup', 'lab-popup'];
+// Bounds memory; a held toast older than 50 opens is not reachable in play
 const OPEN_LOG_CAP = 50;
 export const POST_BUSY_TEXT = 'Close this screen first. The phone also opens from your bag.';
 
@@ -259,7 +260,11 @@ export function postOpenBlocked(w) {
     if (doc?.querySelector?.('.game-confirm-overlay') || doc?.getElementById?.('ending-check-overlay')) return 'quiet';
     if (w.endingCheck?.isCa?.() && w.endingCheck.caEnded?.()) return 'quiet';
     const m = w.MinigameFramework?.currentMinigame;
-    if (m && !m._ending) return 'busy';
+    // The phone on its contact list is not busy: startMinigame ends it before opening the browser
+    // (same test as notifications.js phoneListShowing, copied here to keep this file import-free)
+    const listShowing = !!m && m._sceneType === 'phone-chat' && !m.currentNPCId
+        && (m.ui ? m.ui.getCurrentView?.() === 'contact-list' : m.gameState?.isActive === false);
+    if (m && !m._ending && !listShowing) return 'busy';
     if (barkHold(w)) return 'busy';
     const popup = POPUP_IDS.some((id) => {
         const el = doc?.getElementById?.(id);
@@ -267,7 +272,7 @@ export function postOpenBlocked(w) {
     });
     if (popup) return 'busy';
     if (w.npcManager?.scriptedConversationActive?.()) return 'busy';
-    if (w.phoneRinger?.callActive?.()) return 'busy';
+    if (w.phoneRinger?.callActive?.() || w.phoneRinger?.current?.()) return 'busy';
     return null;
 }
 

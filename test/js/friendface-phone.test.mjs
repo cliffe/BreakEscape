@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FriendfacePhones, openFriendfacePhone, phoneKey, startKey, PHONE_TYPE, postTarget, defaultSocialSite, phoneSite, postOpenBlocked, installFriendfacePhones, POST_BUSY_TEXT } from '../../public/break_escape/js/systems/friendface-phone.js';
-import { SocialFeed } from '../../public/break_escape/js/systems/social-feed.js';
+import { SocialFeed, liveDeps } from '../../public/break_escape/js/systems/social-feed.js';
 
 const OWN = { type: PHONE_TYPE, id: 'mine', name: 'Your phone' };
 const JAKE = { type: PHONE_TYPE, id: 'jake_phone', name: "Jake's phone", owner: 'jake' };
@@ -271,6 +271,13 @@ test('postOpenBlocked: each busy screen, the quiet ones, and what does not block
     assert.equal(postOpenBlocked({ document: doc(['laptop-popup'], false, { 'laptop-popup': '' }) }), null);
     assert.equal(postOpenBlocked(w({ npcManager: { scriptedConversationActive: () => true } })), 'busy');
     assert.equal(postOpenBlocked(w({ phoneRinger: { callActive: () => true } })), 'busy');
+    assert.equal(postOpenBlocked(w({ phoneRinger: { callActive: () => false, current: () => ({ id: 'c1' }) } })), 'busy', 'a ringing, unanswered call');
+    assert.equal(postOpenBlocked(w({ phoneRinger: { callActive: () => false, current: () => null } })), null);
+    const phoneChat = (extra) => w({ MinigameFramework: { currentMinigame: { _ending: false, _sceneType: 'phone-chat', ...extra } } });
+    assert.equal(postOpenBlocked(phoneChat({ currentNPCId: null, ui: { getCurrentView: () => 'contact-list' } })), null, 'phone contact list');
+    assert.equal(postOpenBlocked(phoneChat({ currentNPCId: null, gameState: { isActive: false } })), null, 'phone list not built yet');
+    assert.equal(postOpenBlocked(phoneChat({ currentNPCId: 'jake', ui: { getCurrentView: () => 'conversation' } })), 'busy', 'conversation open');
+    assert.equal(postOpenBlocked(phoneChat({ currentNPCId: null, ui: { getCurrentView: () => 'conversation' } })), 'busy', 'not the list view');
     assert.equal(postOpenBlocked({ document: doc([], true) }), 'quiet', 'confirm overlay');
     assert.equal(postOpenBlocked({ document: doc(['ending-check-overlay']) }), 'quiet', 'ending check');
     assert.equal(postOpenBlocked(w({ playerIsKnockedOut: () => true })), 'quiet');
@@ -330,10 +337,30 @@ test('openFriendfacePost: no target shows the 403 text and asks nothing', async 
 });
 
 test('openFriendfacePost: the poster\'s phone is gone, the own phone is used (npc_id null) at the post\'s profile', async () => {
-    await withInstall({ items: [OWN] }, async ({ win, requests, started }) => {
+    await withInstall({ items: [JAKE, OWN] }, async ({ win, requests, started }) => {
+        win.inventory.items = win.inventory.items.filter((i) => i.scenarioData !== JAKE);
         await win.openFriendfacePost(POST);
         assert.deepEqual(requests, [['/friendface_phone', { npc_id: null }]]);
         assert.equal(started.length, 1);
+        assert.equal(started[0][2].start, 'friendface.jake');
+    });
+});
+
+test('press Open: another held toast for the same profile goes stale, one for another poster does not; a bag open drops nothing', async () => {
+    await withInstall({ items: [OWN] }, async ({ win }) => {
+        const d = liveDeps({}, win);
+        const toasts = [];
+        win.gameAlert = (msg, type, title, ms, opts) => { toasts.push(opts); return {}; };
+        d.toast('Jake posted', 'Friendface', POST);
+        d.toast('Jake posted again', 'Friendface', { ...POST, postId: 'p2' });
+        d.toast('Kim posted', 'Friendface', { npcId: 'kim', postId: 'p3', site: 'friendface', person: 'kim' });
+        assert.ok(toasts.every((o) => o.action && o.staleIf), 'all three carry Open and staleIf');
+        const [jakeA, jakeB, kim] = toasts;
+        assert.deepEqual([jakeA.staleIf(), jakeB.staleIf(), kim.staleIf()], [false, false, false]);
+        await win.startFriendfacePhone(OWN);
+        assert.deepEqual([jakeA.staleIf(), jakeB.staleIf(), kim.staleIf()], [false, false, false], 'a bag open of the own phone drops nothing');
+        await win.openFriendfacePost(POST);
+        assert.deepEqual([jakeA.staleIf(), jakeB.staleIf(), kim.staleIf()], [true, true, false]);
     });
 });
 
