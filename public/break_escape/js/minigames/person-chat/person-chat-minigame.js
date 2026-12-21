@@ -2760,10 +2760,10 @@ export class PersonChatMinigame extends MinigameScene {
      * This is called by the base class before the minigame is removed
      */
     cleanup() {
-        if (this._panelHoldTimer) { clearTimeout(this._panelHoldTimer); this._panelHoldTimer = null; }
         // Drop an auto-advance held for the session-resume overlay
         this._releaseOverlayHold?.();
         this._releaseOverlayHold = null;
+        if (this._panelHoldTimer) { clearTimeout(this._panelHoldTimer); this._panelHoldTimer = null; }
         this._cleanedUp = true;
         // Closed under its own ending question: answer it "Keep going", or a later "End the mission
         // now" commits an ending whose choice this chat can no longer take (as phone chat's cleanup).
