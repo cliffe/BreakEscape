@@ -93,8 +93,10 @@ player. The client applies one scalar choice; the server never scales numbers. A
   textContent, HP fill, and a dim segment for HP above startHP. Shown while the NPC is hostile and visible.
   boss-bar.css has no media queries (compact-hud-rule.test.mjs scans only objectives.css, ui-themes.css and
   hud.css, l.49; a P1 test asserts boss-bar.css stays free of them). A ui-hud-lanes.test.mjs case covers it with and without the doom strip at 360 px; a screenshot proves it live.
-- `hostile.keepDamageOnRespawn: true`: Restart keeps that NPC's lost HP (resetHostilesForRespawn skips its HP
-  reset) and the KO screen (ui/game-over-screen.js) adds "It is still hurt." Absent: today's full reset.
+- `hostile.keepDamageOnRespawn`: Restart keeps a hurt NPC's lost HP (resetHostilesForRespawn skips its HP
+  reset) and the KO screen (ui/game-over-screen.js) adds "It is still hurt." Default since 21 Dec (BE0, MI1/PX m2:
+  a full heal after a KO read as a bug); `false` restores the full reset for a fight meant to restart. Was opt-in
+  (`true`) from 11 Dec.
 
 **E3 Poise and committed swings.** Order of rules, highest first:
 1. **While attacking** (npcCombat.npcAttacking, set at windup start in performAttack l.207 and cleared by
