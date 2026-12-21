@@ -1369,6 +1369,10 @@
             "type": "number",
             "description": "The countdown stands for this many hours in the story (scenario-timer.js)."
           },
+          "holdToasts": {
+            "type": "boolean",
+            "description": "While this visible clock runs, task and unlock toasts wait (objectives-manager.js), for at most 60 s."
+          },
           "waitUntilIdle": {
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
