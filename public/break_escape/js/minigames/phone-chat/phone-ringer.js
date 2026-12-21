@@ -548,15 +548,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // ui is updated before the adapter is called, so a re-entrant render sees the new state.
         const prev = ui;
         if (!want) {
+            // The call left the pill, so a later return is a new wait and buzzes again.
             ui = { kind: null, key: null };
             if (prev.kind === 'banner') call('hideBanner');
             else if (prev.kind === 'pill') call('hidePill');
         } else if (want.key !== prev.key) {
-            // One buzz per call: a redraw of the same call (a pause toggle changes the key) stays quiet, and a
-            // held pill never buzzes (the player is in a modal).
+            // One buzz per call, at the first waiting pill. `buzzed` is the call that has buzzed, carried
+            // across held, waiting, owed and banner redraws of the same call. A held pill never buzzes and
+            // does not count as the buzz. A restored call buzzes on the first render after a reload; the
+            // browser may mute that until the player has made a gesture.
             const callKey = `${want.v.npcId}:${want.v.knot}`;
-            if (want.v.waiting && !(prev.kind === 'pill' && prev.call === callKey)) want.v.buzz = true;
-            ui = { kind: want.kind, key: want.key, call: callKey };
+            let buzzed = prev.buzzed === callKey ? callKey : null;
+            if (want.v.waiting && buzzed !== callKey) {
+                want.v.buzz = true;
+                buzzed = callKey;
+            }
+            ui = { kind: want.kind, key: want.key, call: callKey, buzzed };
             if (prev.kind && prev.kind !== want.kind) call(prev.kind === 'banner' ? 'hideBanner' : 'hidePill');
             call(want.kind === 'banner' ? 'showBanner' : 'showPill', want.v);
         }
