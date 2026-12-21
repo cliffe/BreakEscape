@@ -76,7 +76,7 @@ test('no minigame boxes: the banner stays top centre', () => {
 
 test('the lanes module places #phone-ring-layer after the other lanes and watches it', () => {
   const src = readFileSync(join(root, 'ui/hud-lanes.js'), 'utf8');
-  assert.match(src, /const ringSpot = placeRingLayer\(doc, win, lanes, measure, timerPlace\?\.box \|\| null\);\s*const block = placeNotifyBlock\(doc, win, lanes, measure, prevBlock, ringSpot, timerPlace\);\s*win\.__hudLanes/);
+  assert.match(src, /const ringSpot = placeRingLayer\(doc, win, lanes, measure, panelOpen \? timerBox : null\);\s*const block = placeNotifyBlock\(doc, win, lanes, measure, prevBlock, ringSpot, timerBox\);\s*win\.__hudLanes/);
   assert.match(src, /getElementById\('phone-ring-layer'\)/);
   assert.match(src, /mo\.observe\(ring, \{ childList: true/);
   assert.match(src, /MINIGAME_TITLES = \[[^\n]*console-titlebar[^\n]*minigame-close-button/);

@@ -353,8 +353,8 @@ export function outermostBoxes(boxes) {
  * thread's message bubbles: avoided like titles; the last one is marked `newest: true`, and the
  * fallback ranks places by it, see rung 1), `xs` (the close X on its own), `controls` (boxes;
  * those with `listRow: true` are rows in a scrolling list and are not avoided), `canvases` (play
- * canvases), `banner` (the incoming-call banner, or null) and `timer` (the scenario countdown's box while
- * it has been moved off the panel, or null; hard like the banner).
+ * canvases), `banner` (the incoming-call banner, or null) and `timer` (the scenario countdown's box
+ * wherever it shows, moved or at its CSS home, or null; hard like the banner).
  *   1. the lane, at the lane width, when clear (checked first, so a block that moved comes back)
  *   2. `current`, the block's place now when it is away from the lane, if still clear (no jitter)
  *   3. the nearest clear place: sides right-aligned to the lane, centred, the 16 px left gutter;
@@ -1074,7 +1074,7 @@ function clearBlockPlacing(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace = null) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -1134,11 +1134,8 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace =
     };
     const mg = panelOpen ? measure() : null;
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
-    // The countdown stays readable over an open panel wherever it sits: moved (timerPlace) or at its
-    // CSS home, which timerSpot keeps when home already clears the panel (a chat on a phone held
-    // sideways, backlog 56). Either way a toast that leaves the lane must not land on it.
-    const timerHome = mg && !timerPlace ? shownRect(doc.querySelector(TIMER)) : null;
-    const timerBox = timerPlace?.box || (timerHome && !doc.querySelector(TIMER).classList.contains('hidden') ? boxOf(timerHome) : null);
+    // The countdown stays readable over an open panel wherever it sits (moved, or at its CSS home
+    // when that already clears the panel, backlog 56): a toast that leaves the lane must not land on it.
     const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
       controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
@@ -1235,7 +1232,13 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
   const measure = () => (shared.panel ||= measureMinigame(doc, win, cursor));
   // The countdown first: a moved one is left out of the top bar that measureHud reads
-  const timerPlace = placeTimer(doc, win, measure, panelOpenIn(doc, win));
+  const panelOpen = panelOpenIn(doc, win);
+  const timerPlace = placeTimer(doc, win, measure, panelOpen);
+  // The countdown's box wherever it shows: moved by placeTimer, or at its CSS home (timerSpot keeps it
+  // there when home already clears the panel). The banner and the toast block both keep off it.
+  const timerEl = doc.querySelector(TIMER);
+  const timerHome = !timerPlace && timerEl && !timerEl.classList.contains('hidden') ? shownRect(timerEl) : null;
+  const timerBox = timerPlace?.box || (timerHome ? boxOf(timerHome) : null);
   const m = measureHud(doc, win);
   const bossEl = doc.querySelector(BOSS_BAR);
   const boss = foldBossBar(m, { on: !!bossEl && bossEl.classList.contains('boss-bar--on'), zoom: bossEl ? zoomOf(bossEl) : 1 });
@@ -1446,8 +1449,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerPlace?.box || null);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerPlace);
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }
