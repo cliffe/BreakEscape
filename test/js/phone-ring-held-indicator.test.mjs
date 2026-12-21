@@ -148,18 +148,18 @@ const rules = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ 
 test('css: the held layer outranks the 3100 display-popup rule (M1)', () => {
     const popup = rules(ringCss).find((r) => r.sel.startsWith('body:has(.game-display-overlay') && /z-index:\s*3100/.test(r.body));
     assert.ok(popup, 'the 3100 popup rule is still there');
-    const heldRule = rules(ringCss).find((r) => /ring-held/.test(r.sel) && /z-index:\s*10100/.test(r.body));
-    assert.ok(heldRule, 'a ring-held rule sets z-index 10100');
-    assert.ok(heldRule.sel.startsWith('body:has(.game-display-overlay'), 'it repeats the popup rule\'s body:has() prefix, so it wins on specificity');
-    assert.ok(/#phone-ring-layer\.ring-held\s*$/.test(heldRule.sel));
-    assert.ok(rules(ringCss).some((r) => /^#phone-ring-layer\.ring-held$/.test(r.sel) && /z-index:\s*10100/.test(r.body)), 'and the plain rule covers the case with no popup');
+    const heldRules = rules(ringCss).filter((r) => /#phone-ring-layer\.ring-held$/.test(r.sel) && /z-index:\s*10100/.test(r.body));
+    assert.ok(heldRules.some((r) => r.sel === '#phone-ring-layer.ring-held'), 'the plain rule sets z-index 10100');
+    const withPrefix = heldRules.find((r) => r.sel.startsWith('body:has(.game-display-overlay'));
+    assert.ok(withPrefix, 'a second rule repeats the popup rule\'s body:has() prefix, so it wins on specificity');
+    assert.equal(withPrefix.sel, popup.sel + '.ring-held', 'the same prefix and the same layer, plus .ring-held');
+    assert.ok(!/!important/.test(withPrefix.body));
 });
 
 test('css: the held pill takes no clicks and its selector beats the .incoming-call rule (m3)', () => {
-    const r = rules(ringCss).find((x) => /incoming-call-held/.test(x.sel) && /pointer-events:\s*none/.test(x.body));
-    assert.ok(r, 'a rule sets pointer-events: none on the held pill');
-    assert.ok(r.sel.startsWith('#phone-ring-layer'), 'with the layer id, so it outranks "#phone-ring-layer .incoming-call"');
-    assert.ok(/\.incoming-call\.incoming-call-held|\.incoming-call-held/.test(r.sel));
+    const r = rules(ringCss).find((x) => /^#phone-ring-layer .*\.incoming-call-held$/.test(x.sel) && /pointer-events:\s*none/.test(x.body));
+    assert.ok(r, 'a rule sets pointer-events: none on the held pill, under the layer id');
+    assert.ok(/\.incoming-call\.incoming-call-held/.test(r.sel), 'two classes plus the id: beats "#phone-ring-layer .incoming-call"');
 });
 
 test('css: the layer is hidden while the success screen, the scenario end screen or the credits show', () => {

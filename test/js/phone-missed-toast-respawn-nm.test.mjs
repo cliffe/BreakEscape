@@ -75,3 +75,46 @@ test('(h) a contact registered after the boot pass resolves its missed call quie
         assert.equal(w.ringer.callbackFor('late')?.knot, 'ring_call', 'the callback is still left');
     } finally { w.restore(); }
 });
+
+// Held-ring indicator: the "Missed call" toast and the call-waiting pill never describe the same call. A live
+// (non-forced) call goes to missedOffline; only forced entries are restored into the queue, which is all the pill reads.
+function loadSlot(slot, respawn) {
+    const w = makeWorld({ npcs: [{ ...npc, eventMappings: [mapping], pendingCall: slot }] });
+    const toasts = [];
+    w.win.showNotification = (text) => { toasts.push(text); };
+    w.win.loadIsRespawn = respawn;
+    return { w, toasts };
+}
+const pills = (w) => [...w.win.document.querySelectorAll('#phone-ring-layer .incoming-call-hold')];
+
+test('(i) a Respawn load with a forced call A and a live call B: the toast is for B, the pill is only for A', () => {
+    const { w, toasts } = loadSlot({ forced: [{ knot: 'call_a', state: 'ringing', disableClose: true }],
+        live: { knot: 'ring_call', state: 'ringing', onMissed: 'callback' } }, true);
+    try {
+        w.nm.resumePendingCalls();
+        assert.equal(toasts.length, 1);
+        assert.equal(toasts[0], 'Missed call from Caller One.');
+        assert.equal(w.ringer.callbackFor('caller')?.knot, 'ring_call');
+        assert.equal(pills(w).length, 1, 'one pill');
+        assert.equal(w.ringer.stateOf('caller'), 'queued', 'for the restored forced call, not for B');
+        assert.equal(pills(w)[0].querySelector('.incoming-call-status').textContent, 'Caller One · call waiting');
+    } finally { w.restore(); }
+});
+
+test('(j) a slot with only a live call: the toast (Respawn) and no pill', () => {
+    const { w, toasts } = loadSlot(slotWith('ringing'), true);
+    try {
+        w.nm.resumePendingCalls();
+        assert.equal(toasts.length, 1);
+        assert.equal(pills(w).length, 0);
+    } finally { w.restore(); }
+});
+
+test('(k) a plain reload with only a forced call: the pill and no toast', () => {
+    const { w, toasts } = loadSlot({ forced: [{ knot: 'call_a', state: 'ringing', disableClose: true }] }, false);
+    try {
+        w.nm.resumePendingCalls();
+        assert.equal(toasts.length, 0);
+        assert.equal(pills(w).length, 1);
+    } finally { w.restore(); }
+});

@@ -33,7 +33,9 @@
  *                        puts them on hold). Missing: fall back to minigameOpen.
  *     knockedOut()       the player is knocked out
  *     isPaused()         the session overlay, pause menu, a hidden tab or a visible
- *                        [data-blocks-ring] screen (the title screen, the Mission Brief)
+ *                        [data-blocks-ring] screen (the title screen, the Mission Brief).
+ *                        While it is true a ringing call shows showPill({ held: true }) in place
+ *                        of the banner (nothing to press, nothing lost).
  *     lastHitAt()        clock time of the last hit on the player, or null (the DOM adapter
  *                        also gives null once the fight is won, so the holds below end then)
  *     outgoingActive()   an outgoing call is dialling or connected (A5)
@@ -481,6 +483,20 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return true;
     }
 
+    /**
+     * The queue head is a call the player should know is waiting but that neither rings nor is blocked
+     * (waitingBehindBlock covers that): a restored call counting down its RERING_AFTER_LOAD_MS, or a due
+     * one held under a paused screen. Read-only. A tutorial hold (tutorialHold mutates its counters) is
+     * not read here, so a paused tutorial hold shows the pill too.
+     */
+    function heldInQueue() {
+        const head = queue[0];
+        if (!head || closed || suspended || ringStale(head)) return false;
+        if (head.disableClose && head.recheckOnStart && head.ringCondition
+            && call('ringConditionHolds', head.ringCondition) === false) return false;
+        return !!head.restored || (isPaused() && now() >= head.notBefore);
+    }
+
     function render() {
         const o = active;
         let want = null;
@@ -493,7 +509,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 : !!call('minigameOpen', o.npcId);
             // A3: the call rings inside the player's own phone when it is open (row 10)
             const inPhone = !!call('phoneHost', o.npcId);
-            want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}`, v: view(o, { overMinigame: over, inPhone }) };
+            if (isPaused()) {
+                // A screen the player cannot see past (a modal, the pause menu, a lock pane) is up: Answer
+                // cannot be pressed, so a button-less pill says a call is waiting. The ring itself is
+                // frozen (advance, the ringtone and the auto-answer all follow isPaused()).
+                want = { kind: 'pill', key: `h:${o.npcId}:${o.knot}`, v: view(o, { held: true, canHangUp: false }) };
+            } else {
+                want = { kind: 'banner', key: `b:${o.npcId}:${o.knot}:${over}:${inPhone}`, v: view(o, { overMinigame: over, inPhone }) };
+            }
         } else if (connectingInPhone(o)) {
             // Menu hold: keep the strip up from Answer until the call opens (menuHoldMs stays
             // after the menu clears, so the Connecting panel does not cover the thread again).
@@ -509,7 +532,17 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             // A ring sent back behind a conversation, a fight or a knock-out (rows 23, 24) is still owed:
             // the same pill look says so, with no buttons, until it rings again or goes.
             const head = queue[0];
-            want = { kind: 'pill', key: `w:${head.npcId}:${head.knot}`, v: view(head, { waiting: true, canHangUp: false }) };
+            // (under a paused screen too, e.g. the KO screen: then it is lifted above it, as a held pill)
+            const paused = isPaused();
+            want = { kind: 'pill', key: `w:${head.npcId}:${head.knot}${paused ? ':held' : ''}`,
+                v: view(head, paused ? { held: true, canHangUp: false } : { waiting: true, canHangUp: false }) };
+        } else if (!o && heldInQueue()) {
+            // A restored call (a reload) or a due call under a paused screen: the same pill, held when the
+            // player cannot see the game. Keyed on the pause so it redraws when that changes.
+            const head = queue[0];
+            const paused = isPaused();
+            want = { kind: 'pill', key: `q:${head.npcId}:${head.knot}:${paused}`,
+                v: view(head, paused ? { held: true, canHangUp: false } : { waiting: true, canHangUp: false }) };
         }
         // ui is updated before the adapter is called, so a re-entrant render sees the new state.
         const prev = ui;
