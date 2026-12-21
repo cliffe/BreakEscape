@@ -31,10 +31,13 @@
 # (lodge_ask_* / lodge_push_* rolls, ScenarioBinding PINs and passwords). Replay uses the
 # stored fixture, so those draws are compared there, but a fresh render redraws them and
 # would rewrite the golden. Capture renders each case twice; a field is a draw only when
-# those two fresh renders disagree. reuse_stored_render_values copies the stored value
-# onto those draw fields. A field that matches in both fresh renders but differs from
-# the stored golden is an authored change and keeps the fresh value. If two draws happen
-# to land on the same value, a third render is taken so that field still counts as a draw.
+# those two fresh renders disagree. reuse_stored_render_values decides each draw field on
+# its own, so an authored edit elsewhere in the scenario no longer re-rolls the draws:
+# a number, boolean or nil takes the stored value when it has the same class; a string
+# takes the stored one only when it matches the fresh string outside the drawn span (an
+# authored edit inside the same string wins and its draw re-rolls). A field that matches
+# in both fresh renders is never a draw and keeps the fresh value. If two draws happen to
+# land on the same value, a third render is taken so that field still counts as a draw.
 # keep_existing_capture? then keeps the existing file when the replayed answers and state
 # still match and the script is otherwise unchanged.
 require 'json'
@@ -60,19 +63,15 @@ module OpsGolden
 
   SCRIPT_KEYS = %w[name clock description scenario playerState steps].freeze
 
-  # Copy stored values onto +fresh+ only where +fresh+ and +redraw+ disagree, so a
-  # recapture of an unchanged scenario plays the same script the golden already holds.
-  # Mutates +fresh+. Fields that match in both fresh renders keep the fresh value, even
-  # when they differ from +stored+. If the live scenario has changed beyond those draws,
-  # +fresh+ is left as rendered.
+  # Put the stored value back on each field that is a per-render draw, so a recapture
+  # plays the same script the golden already holds. A draw is a field where +fresh+ and
+  # +redraw+ (a second fresh render) disagree; the rule per field is in copy_draw_values!.
+  # Authored edits stay as rendered, draws elsewhere are still kept. Mutates and returns
+  # +fresh+.
   def reuse_stored_render_values(fresh, stored, redraw)
     return fresh unless stored.is_a?(Hash) && fresh.is_a?(Hash) && redraw.is_a?(Hash)
 
-    original = Marshal.load(Marshal.dump(fresh))
     copy_draw_values!(fresh, redraw, stored)
-    return fresh if script_equal?(fresh, stored)
-
-    fresh.replace(original)
     fresh
   end
 
@@ -89,8 +88,15 @@ module OpsGolden
     SCRIPT_KEYS.all? { |key| left[key] == right[key] }
   end
 
-  # Walk +fresh+ against a second fresh render. Where they disagree, take the stored
-  # value at that path. Recurse through hashes and arrays of the same shape.
+  # Walk +fresh+ against a second fresh render and decide each differing field on its own:
+  #   - a string takes the stored string only when the stored one matches +fresh+ outside
+  #     the drawn span (the text that differs between the two renders, found by common
+  #     prefix and suffix). If the stored string differs elsewhere, an authored edit sits
+  #     in the same string: +fresh+ is kept and its draw re-rolls.
+  #   - any other scalar takes the stored value when it has the same class as +fresh+
+  #     (true and false count as one class), else +fresh+ is kept.
+  # Recurses through hashes and through arrays of equal size; arrays of different sizes
+  # are skipped.
   def copy_draw_values!(fresh, redraw, stored)
     case fresh
     when Hash
@@ -99,24 +105,48 @@ module OpsGolden
       fresh.each_key do |key|
         next unless redraw.key?(key) && stored.key?(key)
 
-        if draw_container?(fresh[key], redraw[key])
-          copy_draw_values!(fresh[key], redraw[key], stored[key])
-        elsif fresh[key] != redraw[key]
-          fresh[key] = deep_copy(stored[key])
-        end
+        fresh[key] = draw_value(fresh[key], redraw[key], stored[key])
       end
     when Array
       return unless redraw.is_a?(Array) && stored.is_a?(Array)
       return unless fresh.size == redraw.size && fresh.size == stored.size
 
-      fresh.each_index do |i|
-        if draw_container?(fresh[i], redraw[i])
-          copy_draw_values!(fresh[i], redraw[i], stored[i])
-        elsif fresh[i] != redraw[i]
-          fresh[i] = deep_copy(stored[i])
-        end
-      end
+      fresh.each_index { |i| fresh[i] = draw_value(fresh[i], redraw[i], stored[i]) }
     end
+  end
+
+  def draw_value(fresh, redraw, stored)
+    if draw_container?(fresh, redraw)
+      copy_draw_values!(fresh, redraw, stored)
+      fresh
+    elsif fresh == redraw
+      fresh
+    elsif fresh.is_a?(String) && redraw.is_a?(String)
+      stored.is_a?(String) && same_outside_draw?(fresh, redraw, stored) ? stored.dup : fresh
+    elsif same_scalar_class?(fresh, stored)
+      deep_copy(stored)
+    else
+      fresh
+    end
+  end
+
+  def same_scalar_class?(left, right)
+    return true if [true, false].include?(left) && [true, false].include?(right)
+
+    !left.is_a?(String) && left.class == right.class && !draw_container?(left, right)
+  end
+
+  # True when +stored+ has the same text as +fresh+ before the first and after the last
+  # character where +fresh+ and +redraw+ differ.
+  def same_outside_draw?(fresh, redraw, stored)
+    limit = [fresh.length, redraw.length].min
+    prefix = 0
+    prefix += 1 while prefix < limit && fresh[prefix] == redraw[prefix]
+    suffix = 0
+    suffix += 1 while suffix < limit - prefix && fresh[-1 - suffix] == redraw[-1 - suffix]
+    return false if stored.length < prefix + suffix
+
+    stored[0, prefix] == fresh[0, prefix] && (suffix.zero? || stored[-suffix, suffix] == fresh[-suffix, suffix])
   end
 
   def draw_container?(left, right)

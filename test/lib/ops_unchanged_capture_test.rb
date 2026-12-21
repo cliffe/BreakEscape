@@ -5,9 +5,11 @@ require_relative '../support/ops_unchanged_cases'
 # (lib/tasks/ops_unchanged.rake). It plays each case from OpsUnchangedCases on the code as it
 # stands and writes test/fixtures/files/ops_unchanged/<name>.json. It does nothing unless
 # OPS_UNCHANGED_CAPTURE is set, so a normal test run never rewrites a fixture.
-# An unchanged scenario keeps the existing file: each case is rendered twice, only fields
-# that differ between those renders take the stored value, and the file is left alone
-# when replay would still match. A third render is used only when two draws collide.
+# An unchanged scenario keeps the existing file: each case is rendered twice, and each field
+# that differs between those renders takes the stored value (a string only when it matches
+# outside the drawn span, a scalar only when the class is the same), so an authored edit
+# changes its own lines and leaves the draws alone. The file is left alone when replay would
+# still match. A third render is used only when two draws collide.
 module BreakEscape
   class OpsUnchangedCaptureTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers

@@ -55,7 +55,7 @@ module BreakEscape
       assert_equal '5678', fresh['scenario']['rooms']['server_room']['requires']
       assert_equal 'FixedPw1', fresh['scenario']['networks']['office_lan']['wifi']['psk']
       assert_equal 'FixedPw1', fresh['steps'].first['params']['key']
-      assert_equal 99, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
+      assert_equal 11, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
     end
 
     test 'reuse leaves a real scenario edit as rendered' do
@@ -66,7 +66,7 @@ module BreakEscape
       redraw.delete('expected')
       OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
       assert_equal 'finance', fresh['scenario']['startRoom']
-      assert_equal 99, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
+      assert_equal 11, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
     end
 
     test 'an authored edit keeps its change and every draw still takes the stored value' do
@@ -83,6 +83,54 @@ module BreakEscape
       assert_equal 'Server room keypad: 1234', fresh['scenario']['rooms']['server_room']['objects'].first['text']
       assert_equal 'Abcd1234', fresh['scenario']['networks']['office_lan']['wifi']['psk']
       assert_equal 'Abcd1234', fresh['steps'].first['params']['key']
+    end
+
+    test 'a string mixing a draw with an authored edit keeps the fresh string' do
+      stored = fixture
+      fresh = fixture(pin: '9876')
+      redraw = fixture(pin: '1111')
+      [fresh, redraw].each do |f|
+        f.delete('expected')
+        f['scenario']['rooms']['server_room']['objects'].first['text'] = "Server room keypad (new): #{f['scenario']['rooms']['server_room']['requires']}"
+      end
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
+      assert_equal 'Server room keypad (new): 9876', fresh['scenario']['rooms']['server_room']['objects'].first['text']
+      assert_equal '1234', fresh['scenario']['rooms']['server_room']['requires']
+    end
+
+    test 'a string whose only change is the draw takes the stored string' do
+      assert_equal 'Keypad: 1234 ok', OpsGolden.reuse_stored_render_values(
+        { 'a' => 'Keypad: 9876 ok' }, { 'a' => 'Keypad: 1234 ok' }, { 'a' => 'Keypad: 1111 ok' }
+      )['a']
+    end
+
+    test 'a draw whose stored value has another class keeps the fresh value' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'n' => 5, 'b' => true, 'z' => 3 }, { 'n' => '5', 'b' => false, 'z' => 8 }, { 'n' => 6, 'b' => false, 'z' => 4 }
+      )
+      assert_equal 5, result['n']
+      assert_equal false, result['b']
+      assert_equal 8, result['z']
+    end
+
+    test 'reuse mutates and returns fresh' do
+      fresh = { 'n' => 5 }
+      assert_same fresh, OpsGolden.reuse_stored_render_values(fresh, { 'n' => 1 }, { 'n' => 6 })
+      assert_equal 1, fresh['n']
+    end
+
+    test 'a draw that collides in two renders is found with a third render' do
+      stored = fixture
+      fresh = fixture(roll: 99, room: 'finance')
+      second = fixture(roll: 99, room: 'finance')
+      third = fixture(roll: 42, room: 'finance')
+      [fresh, second, third].each { |f| f.delete('expected') }
+      OpsGolden.reuse_stored_render_values(fresh, stored, second)
+      assert_equal 99, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
+      redraw = OpsGolden.redraw_with_any_disagreement(fresh, second, third)
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
+      assert_equal 11, fresh['scenario']['globalVariables']['lodge_ask_quayle_menon']
+      assert_equal 'finance', fresh['scenario']['startRoom']
     end
 
     test 'keep_existing_capture? is true when replay fields and the script match' do
