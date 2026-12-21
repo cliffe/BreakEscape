@@ -176,7 +176,7 @@ The mission always reaches the debrief; no timer ends the run (`sc` timers comme
 | Alarm sounded, no vent | crew_warned | credits "NIGHT CREW: out of Hall 2 on Vance's alarm, and the cell heard it too"; `closing` "Thirteen people walked out" |
 | No alarm, no vent | none | `closing` "The nine on the night crew... went home at six", then the unwarned near miss: ally "You never asked him to sound it", otherwise "Nobody told them to get out"; both "Any later on that button and they'd have been in Hall 2 when Bank B went" |
 | Vent with crew in Hall 2 | crew_lost, casualties_occurred | credits "CASUALTIES: the Hall 2 night crew, and the dropped feed"; `closing` "Nine in Hall 2, and deaths on the feed" |
-| Vent, crew out | casualties_occurred | credits "CASUALTIES: deaths on the dropped feed. Hall 2 was empty when it went"; `closing` "Deaths on the feed in the six minutes before the grid caught up. It could have been forty." |
+| Vent, crew out | casualties_occurred | credits "CASUALTIES: deaths on the dropped feed. Hall 2 was empty when it went"; `closing` "People on the feed died in the six minutes before the grid caught up. It could have been forty." |
 | Vent on the early-alarm clock | vented_by_alarm_clock | `closing` "Your alarm started his clock. Bank B and the dropped feed are what it cost." |
 | Anyone on site knocked out | *_ko | credits "EVERYONE ON SITE GOT OUT ALIVE: not all of them on their own feet"; office staff: "OFFICE STAFF: hurt, and that's on you" |
 | Ibrahim or Joanne hit, not knocked out | office_staff_attacked (and aes_staff_off) | credits "OFFICE STAFF: struck by us, and they'll remember it" (hidden once either is knocked out); HaX text "Those two aren't on tonight's rota" |

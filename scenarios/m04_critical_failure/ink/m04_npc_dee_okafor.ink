@@ -16,15 +16,16 @@ VAR dee_freed = false
 === dee_tied ===
 Dee Okafor: Get these off me. She said she'd be back.
 
-+ [Cut the ties. She can walk out the front.]
-    Dee Okafor: Thanks. I'm going out the front and I'm not stopping.
++ [Cut the ties. She'll call for Gareth, and Relay will hear.]
+    Dee Okafor: Thanks. Gareth! Gareth, I'm in here! #delivery: shouting for help
+    Dee Okafor: I'm going out the front and I'm not stopping.
     ~ dee_freed = true
     #set_global:dee_freed:true
     #exit_conversation
     -> dee_gone
 
-+ [Leave her tied. Relay is still hunting.]
-    Dee Okafor: Don't be long.
++ [Leave her tied. Relay stays on you, not her.]
+    Dee Okafor: Don't be long. She's still out there.
     #exit_conversation
     -> dee_tied
 

@@ -18,6 +18,6 @@
 {"talk": "debrief", "reload": "page", "picks": ["Voltage is", "Tell me we came out", "how did they get in", "fix first", "goes in the report", "I'm in", "Keep it classified", "sorry about your people"]},
 { "said": ["The banks are isolated, but he reached the laptop before you stopped him, and Bank B went with it."] },
 {"credits": true},
-{"said": ["COSTLY SUCCESS", "MISSION 4: CRITICAL FAILURE", "RACK BANK B LOST: he reached the laptop before you put him down", "VOLTAGE: CAPTURED", "CLASSIFIED: filed as an industrial accident"], "notSaid": ["MISSION COMPLETE", "THERMAL RUNAWAY AVERTED", "maintenance fault", "VOLTAGE: ESCAPED"]}
+{"said": ["COSTLY SUCCESS", "MISSION 4: CRITICAL FAILURE", "RACK BANK B LOST: he reached the laptop before you stopped him", "VOLTAGE: CAPTURED", "CLASSIFIED: filed as an industrial accident"], "notSaid": ["MISSION COMPLETE", "THERMAL RUNAWAY AVERTED", "maintenance fault", "VOLTAGE: ESCAPED"]}
 ]
 }

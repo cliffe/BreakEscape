@@ -9,7 +9,7 @@ Infiltrate the Albion Energy Storage facility (200 MWh of grid-scale lithium-ion
 | Metric | Value |
 |---|---|
 | Story aims | 6 |
-| Total tasks | 19 (6 optional) |
+| Total tasks | 21 (8 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 8 |
 | AND-gate convergences | 0 |
@@ -377,6 +377,7 @@ flowchart TD
   vmfl_submit_privesc_flag -.-> aim_map_the_attack
   vmfl_submit_erlang_rce_flag -.-> aim_map_the_attack
   door_plant_room -.-> aim_take_back_the_plant
+  social_fabric_safehouse_card_encoded -.-> aim_take_back_the_plant
   bms_jump_server_terminal -.-> aim_map_the_attack
   analogue_thermometer_rack_bank_c_wall -.-> aim_confirm_the_lie
   lock_esd_pushbutton -.-> aim_stop_the_runaway

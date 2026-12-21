@@ -23,6 +23,9 @@ VAR static_quiet = false
 VAR cell_alert_1 = false
 // F1: read only (synced), so the opening can warn that Relay is behind the player.
 VAR operative_relay_defeated = false
+// R4 m7/m8: read only (synced). Relay talked down; Bank B already vented.
+VAR relay_calmed = false
+VAR racks_vented = false
 
 === start ===
 {static_stood_aside: -> static_watching}
@@ -57,7 +60,11 @@ ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 // Engine robustness audit (m01-m08): set here, after his opening lines, so an Esc and a
 // reload during them replay the challenge instead of opening on bare choices.
 ~ static_challenged = true
-* [(Fight him.) That hall's about to catch fire, and you're standing next to it.]
+* {not racks_vented} [(Fight him.) That hall's about to catch fire, and you're standing next to it.]
+    ENTROPY Operative 'Static': Then I won't keep you long.
+    -> static_refuses
+
+* {racks_vented} [(Fight him.) Bank B's already burning, and you're standing next to it.]
     ENTROPY Operative 'Static': Then I won't keep you long.
     -> static_refuses
 
@@ -110,10 +117,10 @@ ENTROPY Operative 'Static': Talk, then. From there.
     -> static_refuses
 
 === static_refuses ===
-ENTROPY Operative 'Static': Not past me.
+ENTROPY Operative 'Static': {static_stood_aside:You had your talk. }Not past me.
 
 // F1: a beat before the first blow, so the turn is seen coming.
-Narrator: He drops his weight onto his back foot and raises his guard. {cell_alert_1 and not operative_relay_defeated:Behind you, Relay's footsteps stop outside the door. Two of them, then.|He's alone, and the door's behind you.}
+Narrator: He drops his weight onto his back foot and raises his guard. {cell_alert_1 and not operative_relay_defeated and not relay_calmed:Behind you, Relay's footsteps stop outside the door. Two of them, then.|He's alone, and the door's behind you.}
 
 #hostile
 #exit_conversation

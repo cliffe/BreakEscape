@@ -1,0 +1,13 @@
+{
+  "key": "df1c7ec6d34e71f737bcb65035aab4bd",
+  "npc": "gareth_price",
+  "text": "Dee's out. Somebody cut her loose. Good.",
+  "voice": "Schedar",
+  "style": "Night-shift foreman at an energy storage site, in his 50s, steady and dry. Speak with a consistent South Wales (Cardiff) accent throughout, with no shift to any other accent. Mid-low pitch; unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T16:17:21Z"
+}
