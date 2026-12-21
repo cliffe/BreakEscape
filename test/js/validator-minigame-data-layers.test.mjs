@@ -17,6 +17,8 @@ const ruby = rubySync(['--version']);
 const ransom = { organisation: 'Org', ransomAmount: '1', groupName: 'G', walletAddress: 'w', extraLines: ['x'] };
 const pc = (id, lockType, minigameData) => ({ type: 'pc', id, name: id, takeable: false, locked: !!lockType, ...(lockType && { lockType }), minigameData });
 const scenario = {
+  // 'g' is declared so the requiresGlobal-not-declared warning stays out of this test's way
+  globalVariables: { g: false },
   rooms: {
     hall: {
       type: 'room_office', connections: {},
