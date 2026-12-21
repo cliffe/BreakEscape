@@ -1076,6 +1076,33 @@ module BreakEscape
                    'A KO stays a KO, with no HP')
     end
 
+    # Opus delta pass: a corrupt saved entry must neither fail the sync nor act as a ceiling
+    test 'NPC hostility ignores a corrupt saved entry or HP pair' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [{ 'id' => 'guard', 'npcType' => 'person' }]
+      game.player_state['encounteredNPCs'] = %w[guard]
+      game.save!
+
+      ['str', 7, [1, 2], { 'hostile' => true, 'ko' => false, 'hp' => 0, 'maxHP' => 60 },
+       { 'hostile' => true, 'ko' => false, 'hp' => -5, 'maxHP' => 60 },
+       { 'hostile' => true, 'ko' => false, 'hp' => 70, 'maxHP' => 60 },
+       { 'hostile' => true, 'ko' => false, 'hp' => 10, 'maxHP' => 0 }].each do |corrupt|
+        game.player_state['npcHostility'] = { 'guard' => corrupt }
+        game.save!
+        put sync_state_game_url(game), params: { npcHostility: { 'guard' => { hostile: true, ko: false, hp: 50, maxHP: 60 } } },
+                                       as: :json
+        assert_response :success
+        assert_equal({ 'hostile' => true, 'ko' => false, 'hp' => 50, 'maxHP' => 60 },
+                     game.reload.player_state.dig('npcHostility', 'guard'), "Saved #{corrupt.inspect} is no ceiling")
+      end
+
+      game.player_state['npcHostility'] = { 'guard' => { 'hostile' => true, 'ko' => false, 'hp' => 60, 'maxHP' => 60 } }
+      game.save!
+      put sync_state_game_url(game), params: { npcHostility: { 'guard' => { hostile: true, ko: false } } }, as: :json
+      assert_equal({ 'hostile' => true, 'ko' => false }, game.reload.player_state.dig('npcHostility', 'guard'),
+                   'A saved full pair is not carried forward')
+    end
+
     test 'NPC hostility does not hold a nonCombatant NPC HP' do
       game = create_game
       game.scenario_data['rooms']['lobby']['npcs'] = [{ 'id' => 'patient', 'npcType' => 'person', 'nonCombatant' => true }]
