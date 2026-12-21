@@ -117,7 +117,7 @@ Narrator: She goes out through the lock without looking back at him.
 - head_start_out == "zero_day":
     Dr Adrian Tesseract: Zero Day has it. You didn't stop that one.
 - head_start_out == "ghost":
-    Dr Adrian Tesseract: Someone's buyers have it. Not Zero Day's.
+    Dr Adrian Tesseract: Ghost's buyers have it. Not Zero Day's.
 // PX-M4 (c): credit only what the player did. "Thorough" only when the console killed Zero Day's share.
 - head_start_killed == "zero_day":
     Dr Adrian Tesseract: Nothing went out at four. You were thorough.
@@ -169,7 +169,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
     { head_start_out == "none":
         Dr Adrian Tesseract: Paying, yes. I'm glad they got nothing for it.
     - else:
-        Dr Adrian Tesseract: Two hours for people who'll waste it. They were always scenery. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
+        Dr Adrian Tesseract: Two hours for people who'll waste it. They never mattered. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
     }
     ~ tess_menu = true
     -> arrival_menu_2
@@ -198,7 +198,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
 ~ tess_fired_said = true
 ~ tess_menu = false
 Narrator: The readout flips to RELEASED. Somewhere in Seattle, a list goes out.
-Dr Adrian Tesseract: Seattle's gone. The other cities wait for six, or for you.
+Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 -> core_router
 
 // OT §4.6 step 3: walked up before flag 4.
@@ -283,7 +283,7 @@ agent_0x99: Our vault's line is open from here, so whatever you decide reaches o
     #exit_conversation
     -> parked
 -
-Dr Adrian Tesseract: Your service spent decades hoarding the world's weak points. At six, I give them back. #delivery: calm and reasonable, almost generous
+Dr Adrian Tesseract: Your service spent decades hoarding the world's weak points. At six, I publish them. #delivery: calm and reasonable, almost generous
 // Pace (blind 1218 round 3): the pitch is three lines with no stops ("You'd kill..." and "And then what?" are gone); the why-question stops are gone from case_why too.
 Dr Adrian Tesseract: If you press this, it goes out everywhere at once. Hospitals, dispatch, water go first. I won't pretend otherwise. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
 Dr Adrian Tesseract: Then every vendor on earth patches at once. Your service sits on weaknesses nobody else is told about, and every year of that costs more than this does. I counted.
@@ -355,11 +355,11 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 ~ temp memo = m09_completed and m09_memo_stance != ""
 {
 - m04_completed and m04_disclosure_choice == "full":
-    Dr Adrian Tesseract: You told them the truth, and they audited every site. That was my lesson, delivered by you.
+    Dr Adrian Tesseract: You told them the truth, and they audited every site. You made my argument for me.
 - m04_completed and m04_disclosure_choice == "partial":
-    Dr Adrian Tesseract: You told them half. Half is how we got here.
+    Dr Adrian Tesseract: You told them half. So did we.
 - m04_completed and m04_disclosure_choice == "quiet":
-    Dr Adrian Tesseract: You buried it. You understand me better than you admit.
+    Dr Adrian Tesseract: You buried it. I'd hoped for better.
 - else:
     Dr Adrian Tesseract: Albion. A site left open because someone decided the hole was worth more than the fix. I argued against that, once.
 }
@@ -381,9 +381,9 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { not memo and m04_disclosure_choice == "quiet" } [I bought time to fix it.]
     Dr Adrian Tesseract: So did we. Nine years of it.
 + { memo } [I'm not saying it for you.]
-    Dr Adrian Tesseract: No. You said it for Magnus. That's how it starts.
+    Dr Adrian Tesseract: No. You said it for Magnus.
 + { not memo } [That was my call. Not yours.]
-    Dr Adrian Tesseract: It was. I'm only reading it back.
+    Dr Adrian Tesseract: It was. I'm only reminding you.
 -
 ~ tess_rec_albion = true
 ~ tess_rec = tess_rec + 1
@@ -413,15 +413,15 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { m01_final_choice == "fight" } [He had his hand on the launch.]
     Dr Adrian Tesseract: He had my launch in his hand. I wanted to see what you'd do.
 + { m01_final_choice == "recruit" } [I gave him a way out.]
-    Dr Adrian Tesseract: You did. He couldn't see where it led.
+    Dr Adrian Tesseract: You did. He wasn't free to take it.
 + { m01_final_choice == "expose" } [People had a right to know what he did.]
     Dr Adrian Tesseract: They read it, and some of them came to me.
 + { m01_final_choice == "surrender" } [I did wonder.]
-    Dr Adrian Tesseract: Good. Keep wondering.
+    Dr Adrian Tesseract: Good. He was a test of you.
 + { m01_final_choice == "arrest" } [He'll talk, in the end.]
-    Dr Adrian Tesseract: He won't. He believes. That was the point of him.
+    Dr Adrian Tesseract: He won't. He believes. That's why I chose him.
 + [That was my first day.]
-    Dr Adrian Tesseract: Yes. And I've been reading since.
+    Dr Adrian Tesseract: Yes. I set it up.
 -
 ~ tess_rec_derek = true
 ~ tess_rec = tess_rec + 1
@@ -447,13 +447,13 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { m07_debrief_stance == "defended" } [I'd make it again tonight.]
     Dr Adrian Tesseract: I know. That's why you're in this room.
 + { m07_debrief_stance == "owned" } [I carry it.]
-    Dr Adrian Tesseract: Everyone does, until the weight changes.
+    Dr Adrian Tesseract: Everyone does. Can you carry hundreds?
 + { m07_debrief_stance == "refused" } [Nobody should rank them.]
     Dr Adrian Tesseract: Somebody always does. Tonight it's you.
 + { m07_debrief_stance == "hardened" } [I looked. I'm still here.]
     Dr Adrian Tesseract: So am I.
 + [That was my call. Not yours.]
-    Dr Adrian Tesseract: It was. I'm only reading it back.
+    Dr Adrian Tesseract: It was. I'm only reminding you.
 -
 ~ tess_rec_debrief = true
 ~ tess_rec = tess_rec + 1
@@ -509,9 +509,9 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
 {
 - m09_recruiter_offer == "double_crossed":
     Narrator: He glances at the service door.
-    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand costing.
+    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand prices.
 - m09_recruiter_offer == "taken":
-    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand costing.
+    Dr Adrian Tesseract: You bought WREN from my Recruiter. You understand prices.
 - (m09_recruiter_offer == "named" or m09_recruiter_offer == "refused") and m09_albion_notified:
     Dr Adrian Tesseract: My Recruiter offered you a name. You wouldn't buy it. I would have.
 }
@@ -534,9 +534,9 @@ Dr Adrian Tesseract: I'll ask you three things. Answer them properly and I'll te
 // Exchange 1. "The cost is acceptable."
 === exch_1 ===
 { casualty_sheet_read:
-    Dr Adrian Tesseract: You've seen the sheet. You think the number's obscene. It's the cheapest it will ever be.
+    Dr Adrian Tesseract: You've seen the sheet. You think the number's obscene. Waiting only makes it higher.
 - else:
-    Dr Adrian Tesseract: You've heard the number. You think it's obscene. It's the cheapest it will ever be.
+    Dr Adrian Tesseract: You've heard the number. You think it's obscene. Waiting only makes it higher.
 }
 Dr Adrian Tesseract: Is the price worth paying?
 ~ tess_menu = true
@@ -756,11 +756,11 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 === exch_3 ===
 {
 - exchange_2 == "rebuttal":
-    Dr Adrian Tesseract: Then I'm late. Someone still has to do it.
+    Dr Adrian Tesseract: I waited nine years. Someone still has to act.
 - exchange_2 == "record":
-    Dr Adrian Tesseract: Then it can be done without bodies. Someone still has to make them do it.
+    Dr Adrian Tesseract: Someone still has to make everyone else fix the pump flaw.
 }
-Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight there's no afterwards, and I'd rather the blame was mine than yours.
+Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight failing kills people, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
     agent_0x99: He put it shorter on your handset. Let it hurt afterwards, not during.
 }
@@ -815,7 +815,7 @@ Dr Adrian Tesseract: Last. Who does the hurting, if not me?
     ~ exchange_3 = "rebuttal"
     -> ko_sting ->
     -> first_landed ->
-    Dr Adrian Tesseract: Better me, I said. And I brought you.
+    Dr Adrian Tesseract: Yes. I need you to be the one who presses it.
     -> exch_3_done
 // slot 4 (ruling 5: the notes answer needs the optional annotation read): the Tomb Alpha notes > what HaX does with the line > plain decoy
 // Puzzle chains P4: what an m09 player who opened the sheet saw.
@@ -1074,13 +1074,13 @@ Dr Adrian Tesseract: It's a key. You press it. Everything I've told you happens.
 - m06_satoshi_stance == "wondered":
     Dr Adrian Tesseract: You told a man waiting for the police that you sometimes wonder whether we're right. I liked that.
 - m06_satoshi_stance == "rejected":
-    Dr Adrian Tesseract: You told him murder was murder. I'm offering you a number instead.
+    Dr Adrian Tesseract: You told him murder was murder. Weigh the numbers this time.
 - m06_satoshi_stance == "refused":
     Dr Adrian Tesseract: You told him no without thinking. Think now.
 }
 // m09 A1: the memo answer as a signpost on the Join path.
 { m09_completed and m09_memo_stance == "yes_albion":
-    Dr Adrian Tesseract: You said I was right about Albion. This is Albion, for everyone.
+    Dr Adrian Tesseract: You said I was right about Albion. Then you already know why this has to go out.
 }
 Narrator: Pressing it publishes everything, everywhere, at once. You can still step back.
 ~ tess_menu = true
@@ -1568,11 +1568,11 @@ Narrator: His hands are empty and in plain sight. He isn't moving. If you fire n
     agent_0x99: That's it. He's done. #delivery: a breath out before the last sentence, relief
     Narrator: He takes his hand off the key and looks at it.
     Dr Adrian Tesseract: Ninety-nine.
-    Dr Adrian Tesseract: I wanted to see if you'd let them shoot. #delivery: after a pause, conceding, quieter
+    Dr Adrian Tesseract: I wanted to see if you'd shoot. #delivery: after a pause, conceding, quieter
     Narrator: Then he holds out his wrists.
 - else:
     Narrator: He holds out his wrists before anyone asks.
-    Dr Adrian Tesseract: A courtroom, then. I did cost it.
+    Dr Adrian Tesseract: A courtroom, then. I'm ready.
 }
 ~ tess_quiet = true
 #exit_conversation
