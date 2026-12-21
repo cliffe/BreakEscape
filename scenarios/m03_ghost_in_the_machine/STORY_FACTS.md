@@ -120,6 +120,7 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 
 ### Netherton and Nightshade
 - Netherton: briefing; frames the operation. In the debrief only as reported by HaX.
+- Council review (m01 launch route only, `m01_player_launched_attack`): the SAFETYNET Command Council has opened a review of the service after Operation Shatter went through. Netherton says so once in the briefing (`brief:start`: "Operation Shatter went through on our watch. The Command Council has opened a review of this service." and "This operation goes in front of them. I would like it to be the one they cannot fault."). HaX adds one fact at the end of the revelation call (`hax:m2_revelation_end`): Netherton takes the file into the Council at nine, and what the player carries out tonight is what he puts on the table. Nothing in m03 resolves the review and no outcome changes; m04 onwards may pay it off or close it. Not in the debrief (Netherton has no debrief lines).
 - Nightshade: builds the relayed card copy if Sterling is knocked out before the clone (`hax:on_victoria_ko_card` "Nightshade had a sniffer on the conference reader and caught her keys (A13, 6 Dec; was "lifted its keys from the reader logs"); the relay copy is the fallback, HaX now says take or clone her own card first. Old quote: "Nightshade lifted its keys from the reader logs": "its" is the card).
 
 ## 5. World facts
@@ -211,6 +212,7 @@ Only globals that stand for a story fact. Grepped 6 Dec in the ink and `sc`; "Ha
 | `called_it_murder` | player said the hospital was priced in | `brief:mission_stakes` | `closing:mission_impact` |
 | `sable_named` | player has heard "Sable" | `brief:topic_victoria` | `vic:nighttime_confrontation` |
 | `m02_paid_ransom`, `m02_ghost_keys_used`, `m02_ward_recovering`, `m02_bed4_manually_stabilised`, `m02_completed` | imported m02 outcome | `sc` `importGlobals` from m02 | `brief:st_catherines_connection` |
+| `m01_player_launched_attack` | imported m01 outcome: the player let Operation Shatter launch (default false: aborted or m01 never played) | `sc` `importGlobals` from m01 (`player_launched_attack`) | `brief:start`, `hax:m2_revelation_end` |
 | `reception_badge_cloned` | staff badge saved in the cloner | `sc` mapping on Ffion, `card_cloned` with cardName "Staff Access Badge" | `ffion` hub and clone knots, `closing:security_recap`, `hax:report_progress` |
 | `victoria_card_cloned` | Sterling's executive card saved | HaX mapping, `card_cloned` with cardName "Executive Keycard" (also completes `clone_rfid_card`) | `vic` start, hub and clone knots, `closing:security_recap`, HaX hub |
 | `mission_phase` | `act1_meeting`, then `act2_infiltration` | HaX mapping on `objective_task_completed:clone_rfid_card` (every route, including Sterling knocked out first) | Ffion and Terry day and night knots, `sc` day-staff hiding |

@@ -1,0 +1,24 @@
+{
+ "steps": [
+  {
+   "note": "R104: no m01 launch import. The revelation call ends on the one pointer alone."
+  },
+  {
+   "talk": "phone",
+   "knot": "m2_revelation_end",
+   "picks": []
+  },
+  {
+   "said": [
+    "I'll send you the next name"
+   ],
+   "notSaid": [
+    "Council",
+    "Netherton"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
