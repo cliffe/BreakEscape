@@ -3563,7 +3563,7 @@ const NPC_STAND_OFFSET = INTERACTION_RANGE - ARRIVAL_THRESHOLD - 2;
 const NPC_RETRY_OFFSET = 10;
 // One retry per tap: reset by walkTowardNpc (every tap on a person goes through it). The scene's pointerdown
 // clears the pending use, which makes a stale record inert; the next tap on a person resets it
-let npcRetry = { used: false, stepAt: 0, sawMove: false };
+let npcRetry = { used: false, stepAt: 0, sawMove: false, altUsed: false };
 function npcWalkingOut(npc) {
     return !!(npc?.npcId && window.npcBehaviorManager?.isWalkingOut?.(npc.npcId));
 }
@@ -3679,8 +3679,8 @@ window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, np
 // A far NPC: walk towards her to a stand point that cannot fall short of talk range (also the overlap
 // walk's hand-over, which is walk only: its next click decides, review R3 m1)
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
-    npcRetry = { used: false, stepAt: 0, sawMove: false };
-    window.__npcTalkVia = null; window.__npcTalkRetried = null;   // the live proofs read these per tap
+    npcRetry = { used: false, stepAt: 0, sawMove: false, altUsed: false };
+    window.__npcTalkVia = null; window.__npcTalkRetried = null; window.__npcTalkOtherSide = null;   // the live proofs read these per tap
     const p = window.player;
     if (!p) return;
     const feet = playerFeet(p);
@@ -3937,9 +3937,29 @@ function retryCoveredFarTap(obj) {
 function npcWalkBlocked(npc) {
     window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : "Something's in the way.", 'info', '', 2500, { low: true });
 }
+// The walk ended out of reach. Not when someone stands in the way. Otherwise one try at another side: the first
+// search keeps a line stand that is open floor, so a stand across a counter that the walk cannot reach is not
+// caught until here; search again with no stand to keep, from where the feet are now, and walk to a cell that is
+// reachable and in talk range, then talk on arrival as any tap does. Once per tap (npcRetry.altUsed, reset by
+// walkTowardNpc); with no such cell, or after the try, say so (the hint only while another side is untried).
 function npcWalkStoppedShort(npc) {
     const name = (npc?.npcId && window.npcManager?.getNPC?.(npc.npcId)?.displayName) || 'them';
-    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+    if (npcBesidePlayer(npc)) {
+        window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
+        return;
+    }
+    if (!npcRetry.altUsed && window.player) {
+        const feet = playerFeet(window.player);
+        const alt = npcStandAllSides(npc, null, feet);
+        if (alt && Math.hypot(alt.x - feet.x, alt.y - feet.y) > ARRIVAL_THRESHOLD) {
+            npcRetry.altUsed = true;
+            window.__npcTalkOtherSide = { from: feet, to: { x: alt.x, y: alt.y } };   // read-only proof hook
+            if (alt.arrival) movePlayerToPoint(alt.x, alt.y, { arrival: alt.arrival }); else movePlayerToPoint(alt.x, alt.y);
+            pendingNpcTalk.arm(npc, Date.now());
+            return;
+        }
+    }
+    window.gameAlert?.(`Can't reach ${name} from here.${npcRetry.altUsed ? '' : ' Try the other side.'}`, 'info', '', 2500, { low: true });
 }
 
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;
