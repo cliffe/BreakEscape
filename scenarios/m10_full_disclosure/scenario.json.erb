@@ -4029,10 +4029,12 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%# Playtest B-03: the second guard's challenge waits 4 s after the first (re-checked then), so the two do not land back to back; neither plays once the raid team has stood them down. %>
             { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>", "cooldown": 0<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
 <%# Blind fix R1 m1, R2 M1/m2: after Back off (the guard's warnings above 0) the next sighting, 30 s on at the earliest, reopens the guard at its _final knot, where the only way on is the fight. Repeatable, so a reload or a long wait does not lose it; the sight cooldown keeps it from looping, and <id>_engaged (set when the guard turns hostile) stops it for good, so it never opens over a fight. A KO'd NPC is skipped by the chat opener itself. %>
-            { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged", "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off", "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
             <%# Playtest B-03: the talk-past (ink: hall_guards_stood_down) stops both patrols where they turn. %>
             { "eventPattern": "global_variable_changed:hall_guards_stood_down", "condition": "value === true", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 60 } },
-            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.hall_guards_stood_down === true && !globalVars.closing_done", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 200 } }
+            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.hall_guards_stood_down === true && !globalVars.closing_done", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 200 } },
+            <%# PX R6 m3: Back off latches <id>_backed_off (ink), which holds the _final sighting above; leaving the hall clears it, so the warning counts from the next sighting after a return, not from where the player stood when they backed off. %>
+            { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall'", "setGlobal": { "<%= wv %>_backed_off": false } }
           ],
           "observations": "<%= look %>"
         },
@@ -4972,6 +4974,8 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "hall_a_engaged": false,
     "hall_b_warnings": 0,
     "hall_b_engaged": false,
+    "hall_a_backed_off": false,
+    "hall_b_backed_off": false,
     "duty_warnings": 0,
     "gallery_call_deferred": false,
     "gallery_call_sent": false,

@@ -189,7 +189,9 @@ Guard: Whoa. Hands where I can see them.
 // the fight. Blind fix R1: hall_a counts Back offs in hall_a_warnings (a VAR,
 // so a reload keeps the escalation); once it is above 0 a repeatable sight
 // mapping reopens him at hall_a_final, whose only way on is the fight. That
-// keeps "I won't say it again" true.
+// keeps "I won't say it again" true. PX R6 m3: Back off also latches
+// hall_a_backed_off, which a room_exited:server_hall mapping clears, and the
+// reopen waits for it, so standing where you backed off is not a new sighting.
 // ---------------------------------------------------------------
 === hall_a ===
 {hall_guards_stood_down:
@@ -223,6 +225,7 @@ Guard: One more step and we put you on the floor.
 + {hall_a_warnings < 2} [(Back off.)]
     ~ hall_a_warnings = hall_a_warnings + 1
     ~ hall_a_quiet = true
+    ~ hall_a_backed_off = true
     // F7 m2: say the rule: backing off buys one warning, and the next sighting is the fight.
     // R6 m3: the trigger is his line of sight (patrolling cone, any spot in the hall), not the consoles, so the line names sight.
     Guard: Stay out of my sight. Next time I see you in here, it's the floor.
@@ -288,6 +291,7 @@ Guard: Last chance. Step away from the row.
 + {hall_b_warnings == 0} [(Back off.)]
     ~ hall_b_warnings = hall_b_warnings + 1
     ~ hall_b_quiet = true
+    ~ hall_b_backed_off = true
     Guard: Stay off the row. Come back and I won't ask.
     #exit_conversation
     -> hall_b
