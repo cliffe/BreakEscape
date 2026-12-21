@@ -412,7 +412,7 @@ David Torres: If anyone traces tonight back to me, I'm dead.
     #speaker:david_torres
 }
 
-David Torres: I don't know if I believe you. But nobody else has offered.
+David Torres: I don't know if I believe you. But I've run out of other ways.
 
 David Torres: All right. All right. I'll do it.
 

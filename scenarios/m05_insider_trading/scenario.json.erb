@@ -1932,14 +1932,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text). Slice B1 m31: not on public_exposure; that twin is appended last.",
+              "_comment": "Story rework S1: post-fate copy of the declined follow-up; reworded in R5 delta 2 so it reads right once the fate is taken. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_declined:recruiter",
               "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. Whatever happened tonight, we should still talk. Ring me when you can. - R." }
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording. Slice B1 m31: not on public_exposure; that twin is appended last.",
+              "_comment": "Story rework S1: post-fate copy of the missed follow-up; reworded in R5 delta 2 so it reads right once the fate is taken. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_missed:recruiter",
               "condition": "!data.reload && globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
