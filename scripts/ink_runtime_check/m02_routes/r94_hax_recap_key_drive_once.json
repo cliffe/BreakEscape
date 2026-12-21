@@ -14,8 +14,8 @@
   "flag_database_submitted": true
  },
  "steps": [
-  { "note": "r94 (R3 t6): with Ghost's log in, the recap tells the key-drive half once, in four words, without repeating the lockbox. The flag-4 text in the scenario is the single telling." },
+  { "note": "r94 (R3 t6): with Ghost's log in, the recap tells the key-drive half once, in one line, without repeating the lockbox. The flag-4 text in the scenario is the single telling." },
   { "talk": "phone", "knot": "general_advice" },
-  { "said": ["Four with Ghost's key drive."], "notSaid": ["in the open lockbox", "Take it and it's four"] }
+  { "said": ["cuts the restore to four hours"], "notSaid": ["in the open lockbox", "Take it and it's four"] }
  ]
 }

@@ -1,0 +1,8 @@
+{
+ "globals": { "relay_decision_sent": true },
+ "steps": [
+  { "note": "r97 (R4 m14): the relay went quiet (nothing exposed), so the report cannot change and Reeves's stance choice does not offer going public." },
+  { "talk": "asset", "knot": "confrontation_choice" },
+  { "said": ["What happens now is your call"], "notSaid": ["You go public"] }
+ ]
+}

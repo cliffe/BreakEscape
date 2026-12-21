@@ -189,7 +189,9 @@ test('7. every route states its expected deaths in the at-risk bullet and the co
             assert.ok(hits[0].endsWith(`Expected deaths: ${n}.`), hits[0]);
             assert.ok(hits[0].startsWith('At risk'), 'the figure sits in the at-risk bullet');
         }
-        assert.ok(s.confirmNote.endsWith(`Expected deaths: ${n}.`), `${id} confirm note`);
+        // R4 B2 t3: the pay and Ghost-keys panels state the figure once, in the bullet; their confirm notes no longer repeat it
+        if (id === 'ransom_payment' || id === 'ghost_keys') assert.doesNotMatch(s.confirmNote, /Expected deaths/, `${id} confirm note`);
+        else assert.ok(s.confirmNote.endsWith(`Expected deaths: ${n}.`), `${id} confirm note`);
     }
     assert.match(src('combined_recovery').bullets[0], /checked against the offline keys/);
     assert.doesNotMatch(src('combined_recovery').bullets[0], /cannot be checked/);

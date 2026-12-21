@@ -33,6 +33,7 @@ VAR insider_badge_id_found = false
 VAR inspected_asset_post = false
 VAR read_night_rota = false // Synced: the player has read the Security Office night rota (a second source for this post)
 VAR exposed_hospital = false
+VAR relay_decision_sent = false // Synced: the relay decision has gone (sent or kept quiet); the report can no longer change, so "You go public" is not offered
 VAR awaiting_ambush = false
 VAR mission_complete = false
 
@@ -44,6 +45,7 @@ VAR asked_drill_doors = false
 VAR read_handover_board = false
 VAR reeves_safe_opened = false // Synced: the player has read the drill override form from the wall safe
 VAR asked_override_form = false
+VAR named_to_his_face = false // local, saved: the player named him here, not to HaX, so the confrontation opener can say so
 
 === start ===
 // Before the confronted check: the ambush sets insider_confronted as it starts, so
@@ -172,8 +174,9 @@ Graham Reeves: If somebody wanted to make a person disappear tonight, they would
     Graham Reeves: Do.
     -> cover_hub
 
-// The player's own deduction, made to his face (pass 4). HaX confirms by text.
+// The player's own deduction, made to his face (pass 4). No HaX text follows: his confession and the task toast confirm it.
 === name_him ===
+~ named_to_his_face = true
 ~ insider_identified = true
 #set_global:insider_identified:true
 #complete_task:unmask_identify
@@ -184,7 +187,11 @@ Graham Reeves: If somebody wanted to make a person disappear tonight, they would
 // ===========================================
 
 === confrontation ===
-Narrator: You say the badge number out loud. SC-4471. The fire drill nobody scheduled.
+{named_to_his_face:
+    Narrator: You say the badge number out loud. SC-4471. The fire drill nobody scheduled.
+- else:
+    Narrator: You tell him you know whose post it is. SC-4471. The fire drill nobody scheduled.
+}
 
 Narrator: He stops smiling.
 
@@ -227,18 +234,19 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
 === confrontation_why ===
 * [You held the door open for people who put a ward on generators.]
     Graham Reeves: I held a door open. Be precise about that. Everyone in this building held one, and none of them will be asked about it.
+    Graham Reeves: You'll be thinking money.
     -> monologue_1
 
 * [You've held this post since the summer and you sold it.]
+    Graham Reeves: Money. That's the first guess, always.
     -> monologue_1
 
 * [I don't need why. I need you away from that relay.]
     Graham Reeves: You'll get the why anyway. It's the only part of this I'm here for.
+    Graham Reeves: You'll be thinking money.
     -> monologue_1
 
 === monologue_1 ===
-Graham Reeves: Money. That's the first guess, always.
-
 Graham Reeves: Do you know what this hospital pays a night supervisor to hold a building full of sick people together?
 
 Graham Reeves: Not enough to be listened to. Gary Whitlock asked all summer for a backup server, and I stood outside that boardroom while they noted it.
@@ -254,7 +262,7 @@ Graham Reeves: I've been raising things since the day I arrived. I was told to m
     -> monologue_2
 
 * [Gary was ignored too. He wrote seven emails. He didn't do this.]
-    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a day or two they'll sack him for it.
+    Graham Reeves: No. He waited to be listened to. In a day or two they'll sack him for it.
     -> monologue_2
 
 === monologue_2 ===
@@ -274,7 +282,7 @@ Graham Reeves: So. You've found me. What happens now is your call, agent.
 + [Quietly. You're under arrest. SAFETYNET has you.]
     -> choice_arrest
 
-+ {not exposed_hospital} [You go public. Your name, alongside every one of theirs.]
++ {not exposed_hospital and not relay_decision_sent} [You go public. Your name, alongside every one of theirs.]
     -> choice_expose
 
 + [I'm done talking. Explain it to SAFETYNET.]
@@ -312,7 +320,7 @@ Graham Reeves: Then publish all of it. My name against the board's, same paragra
 
 Graham Reeves: Let the readers decide which of us they're angrier at. I suspect it won't be me.
 
-Narrator: You log his name into the evidence package. He stays where he is.
+Narrator: You log his name into the evidence package and radio SAFETYNET to collect him. He stays where he is.
 
 #set_global:reeves_stance:public
 #set_global:insider_confronted:true
@@ -377,6 +385,7 @@ Graham Reeves: Since July on nights. Overtime nobody paid, on a post the rota do
 
 // Round 2: one reply for the player before he goes. Every answer ends the same way. R3 n3 cut the "You won't get far." reply choice.
 * [Go for the door.]
+    Graham Reeves: Brisk. I'd have done the same. #delivery: dry, almost approving
     Narrator: He's closer to it than you are. He planned it that way.
 * [Say nothing.]
     Graham Reeves: That's fair. I'd have nothing to say to me either.

@@ -31,6 +31,27 @@
    "knot": "ransom_paid_outcomes"
   },
   {
+   "note": "R4 m15: meeting Kim is not advice, so the debrief still says the console"
+  },
+  {
+   "said": [
+    "on your call from the console"
+   ],
+   "notSaid": [
+    "on your word"
+   ]
+  },
+  {
+   "set": {
+    "advised_board_pay": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "reload": "wipe",
+   "knot": "ransom_paid_outcomes"
+  },
+  {
    "said": [
     "on your word"
    ],

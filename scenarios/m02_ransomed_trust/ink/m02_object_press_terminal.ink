@@ -372,7 +372,9 @@ CONFIRM SEND?
 
 // R4 m9: the send warning is already on screen from decision_menu; this confirm does not print it again.
 Gary Whitlock's warnings become public.
-
+{insider_asset_exposed:
+    The inside man's name goes out with them.
+}
 Sent in your name.
 ->->
 

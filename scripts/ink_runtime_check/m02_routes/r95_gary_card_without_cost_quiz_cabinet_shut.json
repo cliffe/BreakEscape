@@ -1,0 +1,8 @@
+{
+ "globals": {},
+ "steps": [
+  { "note": "r95 (R4 m11): same sums as r40, but the cabinet has not been opened, so the emails are unread and Gary hands the card over without the cost question." },
+  { "talk": "gary", "knot": "start", "picks": ["Seven times", "paper trail", "I need into the server room"] },
+  { "expect": { "gary_influence": 27 }, "said": ["There. It's got my name on it"], "notSaid": ["What did I cost it at?"] }
+ ]
+}

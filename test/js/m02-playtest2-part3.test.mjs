@@ -133,7 +133,7 @@ const HAS = [
     ["S59 general, not cut", "H", "Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station."],
     ["S59 general, cut", "H", "Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2."],
     ["S60 recovery", "H", "You have both key sets. Recovery without paying is on the table."],
-    ["S60 estimates", "H", "The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has."],
+    ["S60 estimates", "H", "They're estimates, and tonight they're the best figures anyone has."],
     ["S60 trade-off", "H", "Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't."],
     ["S61 doors", "H", "They can see which doors you've opened, and they want you to know it."],
     ["S61 pressure", "H", "Mostly that's pressure. Don't assume it's all they can do."],

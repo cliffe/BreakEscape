@@ -29,7 +29,7 @@ test('m2: the scenario has catchHint false; Gary\'s cabinet permission completes
     assert.equal(m.completeTask, 'investigate_gary_office');
     assert.equal(m.onceOnly, true);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));
-    assert.equal(HAX.indexOf(m), HAX.length - 4, 'then the three left_lobby setters');
+    assert.equal(HAX.indexOf(m), HAX.length - 5, 'then the three left_lobby setters and the B2 cabinet-opened flag');
 });
 
 test('m3: Reeves voices the grievance once in the ambush', () => {
@@ -113,6 +113,30 @@ test('m8: one ghost_keys text; the PIN-safe hub choice goes once the ladder is g
 test('m9: the press confirm screen shows two lines', () => {
     const src = inkSrc('m02_object_press_terminal.ink');
     const body = src.split('=== confirm_upload ===')[1].split('->->')[0];
-    const spoken = body.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//') && !l.startsWith('#') && l !== 'CONFIRM SEND?');
-    assert.deepEqual(spoken, ["Gary Whitlock's warnings become public.", 'Sent in your name.']);
+    const spoken = body.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//') && !l.startsWith('#') && l !== 'CONFIRM SEND?' && !/^[{}]/.test(l));
+    // R4 B2 UB8: one extra line, only when the inside man has been exposed
+    assert.deepEqual(spoken, ["Gary Whitlock's warnings become public.", "The inside man's name goes out with them.", 'Sent in your name.']);
+    assert.match(body, /\{insider_asset_exposed:\s+The inside man's name goes out with them\.\s+\}/);
+});
+
+// m02 R4 slice B2 (minors m10, m11, m14, m15, m16 and trivials)
+test('B2 m11: opening the filing cabinet sets gary_cabinet_opened, last on HaX, no onceOnly; Gary skips the quiz until then', () => {
+    const m = HAX.at(-1);
+    assert.equal(m.eventPattern, 'item_unlocked');
+    assert.match(m.condition, /it_filing_cabinet/);
+    assert.deepEqual(m.setGlobal, { gary_cabinet_opened: true });
+    assert.ok(!m.onceOnly);
+    assert.equal(SC.globalVariables.gary_cabinet_opened, false);
+    assert.equal(SC.globalVariables.val_named_reeves, false);
+    assert.match(inkSrc('m02_npc_gary_whitlock.ink'), /gary_influence >= 25 and not cost_checked and gary_cabinet_opened/);
+});
+
+test('B2 t6: both "Backups found" texts are skipped once the restore manifest is held', () => {
+    const texts = HAX.filter(x => /There's more on that server|restore manifest's in your kit/.test(x.sendTimedMessage?.message || ''));
+    assert.equal(texts.length, 2);
+    for (const t of texts) assert.equal(t.sendTimedMessage.skipIfGlobal, 'restore_manifest_obtained');
+});
+
+test('B2 m14: the go-public option needs the relay decision not to have been sent', () => {
+    assert.match(inkSrc('m02_npc_asset.ink'), /\+ \{not exposed_hospital and not relay_decision_sent\} \[You go public\./);
 });

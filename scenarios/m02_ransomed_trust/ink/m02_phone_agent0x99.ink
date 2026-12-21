@@ -81,6 +81,7 @@ VAR ghost_keys_used = false
 VAR read_handover_board = false
 VAR read_night_rota = false
 VAR reeves_known = false
+VAR val_named_reeves = false // Synced scenario global: Val has told the player about Reeves (set in m02_npc_security_guard)
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
 VAR lore_ghosts_manifesto_found = false
@@ -829,9 +830,9 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ghost's casualty figures are on Ghost's machine. Ignore them.
+Ignore the casualty figures on Ghost's machine. The Hospital Recovery Console in the server room prints expected deaths for every route.
 
-The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has.
+They're estimates, and tonight they're the best figures anyone has.
 
 Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
 -> hint_ransom_decision_choices
@@ -969,7 +970,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
 - tier == 3:
     {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1058,7 +1059,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Offline keys and a restore point: eight hours to the wards. Four with Ghost's key drive.
+    Ghost's log has the lockbox code now. The key drive in it cuts the restore to four hours.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

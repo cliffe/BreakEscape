@@ -55,6 +55,8 @@ VAR hub_quiet = false                // pass 4 dialogue: re-entry line on a re-t
 // Synced from globalVars by engine at call-open
 VAR gary_evidence_recovered = false
 VAR gary_cabinet_permission = false  // Gary said "take the lot": the cabinet catch no longer fires. Synced scenario global, set here
+VAR gary_cabinet_opened = false      // Synced scenario global: the IT filing cabinet lock has been opened (his emails are readable); gates the cost quiz
+VAR val_named_reeves = false         // Synced scenario global: Val has told the player about Reeves; Gary stops pointing at her
 VAR board_coverup_email_found = false
 VAR kim_statement_given = false      // Synced scenario global: Dr Kim has signed her statement for the player to carry
 VAR cover_burned = false // Synced scenario global: the player's booking has been pulled; also set by the talk_to_gary task mapping
@@ -290,7 +292,7 @@ Gary Whitlock: This one. The server room reader's on its own controller, off the
 
 Gary Whitlock: Nobody can cut you a card of your own, either. The issuing machine went with the rest.
 
-{gary_influence >= 25 and not cost_checked:
+{gary_influence >= 25 and not cost_checked and gary_cabinet_opened:
     -> cost_check
 }
 {gary_influence >= 25:
@@ -913,8 +915,10 @@ Gary Whitlock: Have a think about that. Go on. I'll wait.
     ~ gary_accuse_soft_heard = true
     # influence_increased
     Gary Whitlock: No, it doesn't.
-    Gary Whitlock: Ask Val on security. She's had somebody in her notebook for weeks, and nobody upstairs wants to hear it.
-    Gary Whitlock: Ask her. Not me.
+    {not val_named_reeves:
+        Gary Whitlock: Ask Val on security. She's had somebody in her notebook for weeks, and nobody upstairs wants to hear it.
+        Gary Whitlock: Ask her. Not me.
+    }
     ~ hub_quiet = true
     -> hub
 

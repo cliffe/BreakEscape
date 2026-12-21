@@ -680,6 +680,7 @@ Val Okonkwo: He's been right for six months, and they've told him off for it.
 === discuss_reeves ===
 ~ talked_about_reeves = true
 #set_global:reeves_known:true
+#set_global:val_named_reeves:true
 
 {discuss_reeves > 1:
     Val Okonkwo: Reeves. Same as I told you. Not on my rota, never signs Bernie's book, and I've been told twice to drop it.

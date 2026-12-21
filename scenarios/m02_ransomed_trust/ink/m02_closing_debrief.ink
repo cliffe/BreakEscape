@@ -222,8 +222,10 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 {
 - advised_board_refuse:
     Agent HaX: You told Dr Kim not to pay, then paid from the console. Monitoring was back inside the hour.
-- dr_kim_met:
+- advised_board_pay:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
+- advised_board_time:
+    Agent HaX: Dr Kim bought you the time, and you paid from the console. Monitoring was back inside the hour.
 - else:
     Agent HaX: Dr Kim paid on your call from the console. Monitoring was back inside the hour.
 }
@@ -549,9 +551,12 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 #speaker:agent_0x99
 ~ asked_about_the_call = true
 
-Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
+// R4 t12 (UB9): Reeves told the player about the call to his face, so after the confrontation HaX skips the retell.
+{not insider_confronted:
+    Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
 
-Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
+    Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
+}
 
 {insider_method_confirmed:
     Agent HaX: And ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
@@ -932,7 +937,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 - else:
     {ghost_keys_used:
         {exposed_hospital:
-            Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys and kept your word, and Ghost still has a way in.
+            Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys and kept your word.
         - else:
             Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys, then broke the promise they cost.
         }
@@ -951,7 +956,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     - else:
         {ghost_keys_used:
             {exposed_hospital:
-                Agent HaX: You paid ENTROPY nothing, had the wards back inside the hour, and kept your promise to Ghost. Ghost is still in that network. All of those are true at once.
+                Agent HaX: You paid ENTROPY nothing, had the wards back inside the hour, and did what you told Ghost you would. All of those are true at once.
             - else:
                 Agent HaX: You paid nothing and had the wards back inside the hour, then broke your word to Ghost. Now Ghost is in that network with a grievance.
             }

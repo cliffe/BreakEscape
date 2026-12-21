@@ -1288,7 +1288,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:submit_database_flag",
               "condition": "!globalVars.flag_proftpd_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Backups found. There's more on that server than the hospital put there. Keep digging." }
+              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "restore_manifest_obtained", "message": "Backups found. There's more on that server than the hospital put there. Keep digging." }
             },
             {
               <%# Playtest loop round 1 (11.1): quotes flag_2's VM document (Ghost's
@@ -1341,7 +1341,7 @@ ops_escrow_bed4 = [
               "unlockTask": "tell_val_findings"
             },
             {
-              "_comment": "Backstop: both naming routes (HaX's hub, Reeves' name_him) complete unmask_identify themselves; this covers any other setter. HaX confirms in her own knot; Reeves confirms it to the player's face.",
+              "_comment": "Backstop: both naming routes (HaX's hub, Reeves' name_him) complete unmask_identify themselves; this covers any other setter. HaX sends no confirming text; Reeves confirms it to the player's face and the toast marks the task.",
               "eventPattern": "global_variable_changed:insider_identified",
               "condition": "value === true",
               "onceOnly": true,
@@ -1890,7 +1890,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:submit_database_flag",
               "condition": "globalVars.flag_proftpd_submitted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Backups found. The restore manifest's in your kit." }
+              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "restore_manifest_obtained", "message": "Backups found. The restore manifest's in your kit." }
             },
             {
               "_comment": "G3e fix: the 90 s push, fired by timer bed2_90_reached (the timer checks the strike is still live, unpulled and uncut when it fires). Twin of the retired delayMs mapping. Appended last (indexed).",
@@ -1999,6 +1999,12 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:staff_room",
               "onceOnly": true,
               "setGlobal": { "left_lobby": true }
+            },
+            {
+              "_comment": "R4 m11: Gary's cost quiz asks about figures in emails the player has only read if the IT filing cabinet is open, so he skips it until then (the card is handed over either way). No once-only: setting a true global twice is harmless. Appended last (indexed).",
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === 'it_filing_cabinet'",
+              "setGlobal": { "gary_cabinet_opened": true }
             }
           ]
         },
@@ -3305,7 +3311,7 @@ ops_escrow_bed4 = [
             { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "!globalVars.bed2_pump_hijacked",
               "message": "NORADRENALINE · RUNNING · rate as prescribed.\n\nA network lead runs into the dock. Nothing wrong with it." },
             { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated",
-              "text": "NORADRENALINE · RUNNING · rate as prescribed · REMOTE OVERRIDE ACTIVE (10.20.3.41). Pull its network lead? The pump keeps running on its own settings.",
+              "text": "NORADRENALINE · RUNNING · rate overridden remotely · REMOTE OVERRIDE ACTIVE (10.20.3.41). Pull its network lead? The pump keeps running on its own settings.",
               "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
               "onConfirm": [ { "type": "set_global", "key": "bed2_pump_isolated", "value": true } ] },
             { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated",
@@ -3953,7 +3959,7 @@ ops_escrow_bed4 = [
                 "bannerTone": "warning",
                 "bannerText": "WARNING: PAYS THE ATTACKER · BAY B RESTORED LAST",
                 "icon": "[BTC]",
-                "confirmNote": "Dr Kim pays on emergency authority. £150,000, not recoverable. Bay B's monitors come back last. Expected deaths: 1.",
+                "confirmNote": "Dr Kim pays on emergency authority. Bay B's monitors come back last.",
                 "bullets": [
                   "At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host and their monitors come back last. Expected deaths: 1.",
                   "Cost: £150,000 to the attacker. Not recoverable.",
@@ -4042,7 +4048,7 @@ ops_escrow_bed4 = [
                 "outcomeStatus": "CLINICAL SYSTEMS DECRYPTING -- ETA UNDER AN HOUR",
                 "outcomeBullets": [
                   "Attacker-supplied keys accepted, unpaid.",
-                  "Ward monitoring is restored first, inside the hour.",
+                  "Ward monitoring back inside the hour.",
                   "Nothing paid."
                 ],
                 "status": "NO KEYS OFFERED",
@@ -4050,11 +4056,11 @@ ops_escrow_bed4 = [
                 "marker": "?",
                 "statusTone": "warning",
                 "bannerTone": "warning",
-                "bannerText": "CAUTION: ATTACKER'S KEYS, CANNOT BE CHECKED",
+                "bannerText": "CAUTION: KEYS SUPPLIED BY THE ATTACKER",
                 "icon": "[G]",
-                "confirmNote": "These keys come from the attacker and cannot be checked. Treat every system they unlock as still open to the attacker. Expected deaths: 1.",
+                "confirmNote": "These keys come from the attacker. Treat every system they unlock as still open to the attacker.",
                 "bullets": [
-                  "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
+                  "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
                   "Cost: nothing paid.",
                   "Not available unless the attacker's offer of free keys is accepted. Without that offer, there are no keys to use.",
                   "Prerequisite: the verified restore manifest, and the attacker's free keys."
@@ -4063,7 +4069,7 @@ ops_escrow_bed4 = [
                   "name": "Transmitted Keys (the Deal)",
                   "status": "WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER",
                   "bullets": [
-                    "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
+                    "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
                     "Cost: nothing paid."
                   ]
                 }
@@ -5638,6 +5644,8 @@ ops_escrow_bed4 = [
     "insider_ambushed": false,
     "accused_wrong_suspect": false,
     "gary_cabinet_permission": false,
+    "gary_cabinet_opened": false,
+    "val_named_reeves": false,
     "bernie_key_withheld": false,
     "has_countersigned_badge": false,
     <%# S7a: Ghost's strike on Ward 3 (PLAN_R5 2.3.7). bed2_arrest_known_at_decision and

@@ -74,10 +74,10 @@ const esc_ = t => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const ROUTES = {
     ransom_payment: { status: 'WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER',
         atRisk: esc_("At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host and their monitors come back last. Expected deaths: 1."),
-        note: "Dr Kim pays on emergency authority. £150,000, not recoverable. Bay B's monitors come back last. Expected deaths: 1.", arrestBullet: null },
+        note: "Dr Kim pays on emergency authority. Bay B's monitors come back last.", arrestBullet: null },
     ghost_keys: { status: 'WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER',
-        atRisk: esc_("At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1."),
-        note: 'These keys come from the attacker and cannot be checked. Treat every system they unlock as still open to the attacker. Expected deaths: 1.', arrestBullet: null },
+        atRisk: esc_("At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1."),
+        note: 'These keys come from the attacker. Treat every system they unlock as still open to the attacker.', arrestBullet: null },
     combined_recovery: { status: 'WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER',
         atRisk: esc_("At risk -- Bay B: 2 critical since before the attack. Every host's key is checked against the offline keys before it decrypts: four more hours on paper, longer than either is expected to last. Expected deaths: 2."),
         note: "Four more hours on paper obs. Bay B's two patients are not expected to last that long. Expected deaths: 2.", arrestBullet: 'Ward 3 (Sister Doyle): Bed 2 should hold for four hours.' },

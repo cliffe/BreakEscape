@@ -115,10 +115,11 @@ test('ransom paid: Ghost and HaX each add one short plain text, on their lists',
     assert.match(h.sendTimedMessage.message, /no trail back to Ghost/);
 });
 
-test('console: the ransom confirm note states the sum and that it is not recoverable', () => {
+test('console: the ransom panel states the sum and that it is not recoverable, once (R4 B2 t3: in the bullet, not the confirm note)', () => {
     const find = n => (n && typeof n === 'object') ? (n.id === 'hospital_recovery_console' ? n : Object.values(n).map(find).find(Boolean)) : null;
     const src = find(SC.rooms).minigameData.backupRecoverySources.find(x => x.id === 'ransom_payment');
-    assert.match(src.confirmNote, /£150,000, not recoverable/);
+    assert.ok(src.bullets.some(b => /^Cost: £150,000 to the attacker\. Not recoverable\./.test(b)));
+    assert.doesNotMatch(src.confirmNote, /£150,000|not recoverable/i);
 });
 
 test('S11 R1: a paid skip of the safe tasks closes the aim without a trophy; one strike text per deal state', () => {
