@@ -2519,8 +2519,8 @@ test('seat_no_chair: a free static chair refused on facing is logged once, with 
         assert.equal(got[0].chair, 'pierce_chair');
         assert.equal(got[0].angle, 180);
         assert.ok(got[0].stop, 'the stop is named');
-        window.npcNeedsSystem.clockMs = 500;   // before the retry is due: no new attempt, no second line
-        seating.updateSeatedNPC(rig.behavior, null);
-        assert.equal(log.filter(e => e.ev === 'seat_no_chair').length, 1, 'not one a frame');
+        window.npcNeedsSystem.clockMs = 5000;  // past POST_SEAT_RETRY_MS: a real second try, same chair, same angle
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), false, 'she still stands');
+        assert.equal(log.filter(e => e.ev === 'seat_no_chair').length, 1, 'not one a try');
     } finally { rig.restore(); }
 });

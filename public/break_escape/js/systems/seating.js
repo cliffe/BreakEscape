@@ -2792,11 +2792,12 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     const here = bodyFeet(sprite);
     const sittable = c => c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward);
     const seatable = c => free(c) && sittable(c);
-    // Free static chairs in range that only their facing ruled out, nearest first (the log's "why he stands")
+    // Free static chairs in range that only their facing ruled out, nearest first (the log's "why he stands").
+    // Past NEAR_CHAIR a post NPC only walks to a walkTo chair, so only those count there
     const logFacingRefused = () => {
         const range = stop.post ? FIXED_WALK_RANGE : NEAR_CHAIR;
         logSeatNoChair(behavior, stop, chairsNear(behavior.roomId, feet.x, feet.y, range)
-            .filter(c => freeWithin(c, range) && !sittable(c))
+            .filter(c => (c.d <= NEAR_CHAIR || isWalkTo(c.obj)) && freeWithin(c, range) && !sittable(c))
             .map(c => ({ obj: c.obj, angle: staticFacingAngle(c.seat, feet, toward) })));
     };
     const fetchReachable = c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj)));
