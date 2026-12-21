@@ -39,7 +39,7 @@ export function cpSlice(s, n) {
 // Per-NPC person-chat story states (MI2 npcstate, tmp/handover/mi2/npcstate/PLAN.md
 // sections 2-5). These mirror the server's checks (game.rb clean_npc_story_entry), so the
 // client never sends an entry the server would refuse.
-export const NPC_STORY_MAX_ENTRY_BYTES = 24 * 1024;   // bytes of s plus bytes of JSON(d)
+export const NPC_STORY_MAX_ENTRY_BYTES = 24 * 1024;   // the whole entry as the server encodes it (storedJsonBytes)
 export const NPC_STORY_MAX_TOTAL_BYTES = 256 * 1024;
 export const NPC_STORY_MAX_ENTRIES = 100;
 const NPC_STORY_MAX_DELTA_NAMES = 50;
@@ -53,6 +53,23 @@ const NPC_STORY_BANNED_NAMES = new Set(['__proto__', 'constructor', 'prototype']
 /** UTF-8 bytes of a string (the server counts bytesize). */
 function utf8Bytes(s) {
     return new TextEncoder().encode(s).length;
+}
+
+/**
+ * The bytes the server weighs an entry at (game.rb npc_story_weight): the whole entry as
+ * ActiveSupport::JSON.encode writes it, which is JSON.stringify plus HTML-safe escaping,
+ * < > & as \u003c (5 bytes more each) and U+2028 / U+2029 as \u2028 (3 more each).
+ * Measuring s raw would let a save the server refuses through, losing it on reload.
+ */
+export function storedJsonBytes(value) {
+    const json = JSON.stringify(value);
+    let extra = 0;
+    for (let i = 0; i < json.length; i++) {
+        const ch = json.charCodeAt(i);
+        if (ch === 0x3c || ch === 0x3e || ch === 0x26) extra += 5;
+        else if (ch === 0x2028 || ch === 0x2029) extra += 3;
+    }
+    return utf8Bytes(json) + extra;
 }
 
 /** A scalar `d` may hold: a boolean, a finite number within the safe-integer range (the server's bound), or a string of at most 200 bytes. */
@@ -604,8 +621,8 @@ class NPCConversationStateManager {
      * window.npcManager.npcs at export time (read-only), so a mapping that moved the
      * knot after the last settle still reaches the server. Over the count or total
      * cap the oldest `at` are left out (state-sync then deletes them on the server).
-     * `at` is client-only: state-sync compares entries without it and the server
-     * ignores it.
+     * state-sync compares entries without `at`; the server orders evictions by it, and
+     * every key counts towards the caps (storedJsonBytes, the server's measure).
      * @returns {Object}
      */
     exportNpcStoryStates() {
@@ -623,12 +640,12 @@ class NPCConversationStateManager {
             if (settled.x === true) out.x = true;
             const d = this._exportableDelta(settled.d);
             if (d) out.d = d;
-            const weight = utf8Bytes(out.s) + (d ? utf8Bytes(JSON.stringify(d)) : 0);
+            out.at = Number.isFinite(settled.at) ? settled.at : 0;
+            const weight = storedJsonBytes(out);
             if (weight > NPC_STORY_MAX_ENTRY_BYTES) {
                 this._logStoryCap(npcId, `is ${weight} bytes, over the ${NPC_STORY_MAX_ENTRY_BYTES}-byte entry cap`);
                 continue;
             }
-            out.at = Number.isFinite(settled.at) ? settled.at : 0;
             candidates.push({ npcId, out, weight });
         }
         // Newest first; keep within the count and total caps

@@ -3,7 +3,7 @@ require 'test_helper'
 module BreakEscape
   # MI2: per-NPC person-chat ink state (player_state['npcStoryStates']). The server
   # checks every entry the client sends: id, hash, knots, the ink save in `s`, the
-  # click delta `d`, and the size caps (UTF-8 bytes of `s` plus `d`). A bad entry is
+  # click delta `d`, and the size caps (the whole entry as encoded JSON). A bad entry is
   # refused on its own (its id is returned) and nothing of it is written; the rest of
   # the batch still lands. Plan: tmp/handover/mi2/npcstate/PLAN.md sections 5, 7, 8.
   class NpcStoryStatesTest < ActiveSupport::TestCase
@@ -119,8 +119,8 @@ module BreakEscape
     end
 
     test 'at counts against the caps' do
-      refuses({ 'ms_chen' => entry('s' => save_of(PER_ENTRY, 'at' => 1).sub('"pad":"', '"pad":"xxxxxxxx'), 'at' => 1) },
-              'an entry one `at` over the cap')
+      refuses({ 'ms_chen' => entry('s' => save_of(PER_ENTRY + 1, 'at' => 1), 'at' => 1) },
+              'one byte over the cap once at is counted')
       game = new_game
       assert_equal [], merge(game, 'ms_chen' => entry('s' => save_of(PER_ENTRY, 'at' => 1), 'at' => 1))
     end
@@ -262,15 +262,38 @@ module BreakEscape
 
     # R5 M1 (failing until fixed): the caps count raw bytes of s, but player_state is written (and
     # sent at bootstrap) through ActiveSupport::JSON, which writes each < > & as \u003c (6 bytes)
-    # and each " or \ as 2. An s full of < therefore stores about 6x the 256 KB cap. Backstop bound
-    # pinned here: the encoded section stays within twice the raw total.
+    # and each " or \ as 2. An s full of < therefore stored about 6x the 256 KB cap. R5 fix: entries
+    # are weighed encoded, so the section stays within the total plus its id keys and braces.
     test 'JSON escaping cannot take the stored section far past the byte cap (R5)' do
       game = new_game
       lt = %({"inkSaveVersion":10,"flows":{},"p":"#{'<' * (PER_ENTRY - 40)}"})
       assert_operator lt.bytesize, :<=, PER_ENTRY
       merge(game, (1..(TOTAL / PER_ENTRY)).to_h { |i| [format('t%02d', i), entry('s' => lt, 'at' => i)] })
       encoded = ActiveSupport::JSON.encode(stored(game) || {}).bytesize
-      assert_operator encoded, :<=, 2 * TOTAL, 'encoded npcStoryStates bytes'
+      assert_operator encoded, :<=, TOTAL + 1.kilobyte, 'encoded npcStoryStates bytes'
+    end
+
+    # R6: a real ink save (lab_scanning instructor.json after 400 random choices, inklecate output
+    # run in the vendored inkjs; the largest of 32 compiled stories measured) is accepted as sent,
+    # and its stored form is well inside the per-entry cap. Real saves measured 1.13-1.23x raw once
+    # encoded (quote escaping) and none held < > &, so the encoded caps leave them headroom.
+    REAL_SAVE = File.read(File.expand_path('../../fixtures/files/npc_story_states/lab_scanning_instructor_400_turns.json',
+                                           __dir__)).freeze
+
+    test 'a real ink save is accepted byte for byte, with room under the cap (R6)' do
+      game = new_game
+      sent = entry('s' => REAL_SAVE, 'k' => 'start', 'c' => 'scanning_hub', 'at' => 1_766_300_000_000)
+      assert_equal [], merge(game, 'ms_chen' => sent)
+      assert_equal sent, stored(game)['ms_chen']
+      assert_operator encoded_weight(sent), :<, PER_ENTRY / 3
+      assert_operator encoded_weight(sent), :<=, (REAL_SAVE.bytesize * 1.25).ceil
+    end
+
+    test 'thirty-six of the largest real saves fit the total cap together (R6)' do
+      game = new_game(npcs: NPC_IDS + (1..36).map { |i| format('r%02d', i) })
+      batch = (1..36).to_h { |i| [format('r%02d', i), entry('s' => REAL_SAVE, 'at' => 1_766_300_000_000 + i)] }
+      assert_equal [], merge(game, batch)
+      assert_equal 36, stored(game).size
     end
 
     test 'a stored entry whose id is no longer an NPC in the scenario is dropped on merge' do

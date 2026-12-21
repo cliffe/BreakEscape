@@ -7731,8 +7731,8 @@ module BreakEscape
     # Per-NPC person-chat ink state (player_state['npcStoryStates']): one entry per NPC id,
     # { s, h, k?, c?, x?, d? }. s is the ink save (Story.state.ToJson()), h the hash of the compiled
     # story it came from, k / c the knots, x "closed by exit", d the shared-global click delta
-    # { name => [before, after] } the client replays on a reload. The caps count UTF-8 bytes of s
-    # plus the bytes of d, the same metric the client mirrors before it sends.
+    # { name => [before, after] } the client replays on a reload. The caps count the whole entry as
+    # ActiveSupport::JSON.encode writes it; the client mirrors that (storedJsonBytes) before it sends.
     MAX_NPC_STORY_STATES = 100
     MAX_NPC_STORY_STATE_BYTES = 24.kilobytes     # per entry: the whole entry, as encoded JSON
     MAX_NPC_STORY_STATES_BYTES = 256.kilobytes   # the sum of the encoded entries

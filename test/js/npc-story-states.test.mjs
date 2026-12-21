@@ -43,7 +43,7 @@ const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
 const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
 const { forgetNpcLine, forgetShownText } = await imp('minigames/person-chat/person-chat-reopen.js');
 const { default: InkEngine } = await imp('systems/ink/ink-engine.js');
-const { default: manager } = await imp('systems/npc-conversation-state.js');
+const { default: manager, storedJsonBytes } = await imp('systems/npc-conversation-state.js');
 
 const inkJson = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
 const fixture = inkJson(join(here, 'fixtures/npc_story_states.json'));
@@ -686,11 +686,12 @@ test('26a an entry that d would push over 24 KB is not exported, and the other N
     assert.ok(a && settledOf(ID2), 'both NPCs have a settled snapshot');
     const o = JSON.parse(a.s);
     o.pad = '';
-    const room = 24 * 1024 - JSON.stringify(o).length - 5;
-    o.pad = 'x'.repeat(room);
     a.s = JSON.stringify(o);
-    assert.equal(Buffer.byteLength(a.s), 24 * 1024 - 5);
-    assert.ok(exportStates()[ID], 'positive control: under the cap it is exported');
+    // Pad so the whole exported entry weighs exactly the cap, as the server measures it
+    o.pad = 'x'.repeat(24 * 1024 - storedJsonBytes(exportStates()[ID]));
+    a.s = JSON.stringify(o);
+    assert.equal(storedJsonBytes(exportStates()[ID]), 24 * 1024);
+    assert.ok(exportStates()[ID], 'positive control: exactly at the cap it is exported');
     a.d = Object.assign(Object.create(null), { influence: [0, 15] });
     const out = exportStates();
     assert.equal(out[ID], undefined, 'with d over the cap the entry is dropped');
@@ -987,4 +988,33 @@ test('36 a late finish does not settle a story already past the rest it was want
     assert.equal(settles.n, 0, 'no settle under the old rest id');
     assert.equal(requestSoonCalls, soon, 'and no sync request');
     settles.stop();
+}));
+
+// ---- R6: the client weighs an entry as the server stores it -------------------------------
+
+test('R6a storedJsonBytes matches ActiveSupport::JSON.encode byte for byte', () => {
+    // 166 is ActiveSupport::JSON.encode(entry).bytesize for this entry (measured in Ruby, R6):
+    // " and \ escaped, < > & and U+2028 / U+2029 as \uXXXX, controls short or \u00XX, UTF-8 raw.
+    const s = 'a"b\\c<d>e&f\u2028g\u2029h\u0001i\u0008\t\n\f\r/j\u007fké中😀\u0085';
+    const entry = { s, h: '0123456789abcd', k: 'start', at: 1766300000000, d: { v: ['<x>', 3.5] } };
+    assert.equal(storedJsonBytes(entry), 166);
+});
+
+test('R6b an entry whose raw s fits but whose stored form does not is left out, not sent to be refused', withTimers(async () => {
+    world();
+    await openAs(ID);
+    await openAs(ID2);
+    const a = settledOf(ID);
+    const o = JSON.parse(a.s);
+    o.pad = '';
+    a.s = JSON.stringify(o);
+    // Quotes, as a real save is full of: a " in a string is \" in s (2 bytes) and \\\" (4) once stored
+    const quotes = Math.floor((24 * 1024 - Buffer.byteLength(a.s) - 1) / 2);
+    o.pad = '"'.repeat(quotes);
+    a.s = JSON.stringify(o);
+    assert.ok(Buffer.byteLength(a.s) < 24 * 1024, 'raw s is under the cap');
+    assert.ok(storedJsonBytes({ s: a.s }) > 24 * 1024, 'its stored form is over it');
+    const out = exportStates();
+    assert.equal(out[ID], undefined, 'left out, so the server never refuses it');
+    assert.ok(out[ID2], 'the other NPC stays');
 }));
