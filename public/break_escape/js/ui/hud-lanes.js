@@ -1069,6 +1069,44 @@ function clearBlockPlacing(el) {
   for (const k of ['top', 'left', 'right', 'bottom', 'width', 'maxHeight']) if (el.style[k]) el.style[k] = '';
 }
 
+// A short viewport with no clear place for the block shows only the newest toast. The older ones
+// step aside through the lanes' own yield (class hud-lane-yield, el._onLaneYield: notifications.js
+// pauses the countdown and gives the time back, at least TOAST_RESUME_MIN_MS) and carry SHORT_HELD
+// so applyLanesPass does not bring them back on its own. DOCK_OVERLAP marks the container and
+// toast of a newest toast that is itself too tall: they pass taps through to the dock.
+const SHORT_HELD = 'toast-short-held';
+const DOCK_OVERLAP = 'toast-dock-overlap';
+
+function holdToast(t) {
+  if (t.classList.contains(SHORT_HELD)) return;   // only shown toasts come here, never one aside for another reason
+  t.classList.add(SHORT_HELD, 'hud-lane-yield');
+  try { t._onLaneYield?.(true); } catch (e) { /* the toast closed meanwhile */ }
+}
+
+function releaseToast(t) {
+  if (!t.classList.contains(SHORT_HELD)) return;
+  t.classList.remove(SHORT_HELD, 'hud-lane-yield');
+  try { t._onLaneYield?.(false); } catch (e) { /* the toast closed meanwhile */ }
+}
+
+function setDockOverlap(el, toast, on) {
+  if (on) {
+    el.dataset.dockOverlap = '1';
+    el.style.pointerEvents = 'none';
+    toast.classList.add(DOCK_OVERLAP);
+    toast.style.pointerEvents = 'none';
+    return;
+  }
+  if (el.dataset.dockOverlap) { delete el.dataset.dockOverlap; el.style.pointerEvents = ''; }
+  for (const t of el.querySelectorAll(`.${DOCK_OVERLAP}`)) { t.classList.remove(DOCK_OVERLAP); t.style.pointerEvents = ''; }
+}
+
+/** Every held toast shows again and the pass-through ends (the path no longer applies). */
+function clearShortHold(el) {
+  for (const t of el.querySelectorAll(`.${SHORT_HELD}`)) releaseToast(t);
+  setDockOverlap(el, null, false);
+}
+
 /**
  * The notify lane's toasts while a panel is open (toast plan 2.3 to 2.6): one block (the toast
  * container, and the phone-text container under it over the phone) placed by toastSpot, the
@@ -1185,11 +1223,18 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     }
     // No panel: a toast too tall for the room above the dock (a landscape phone, the lane starting
     // under the countdown, the clue card above the toasts) would be cut off at the dock. Move the
-    // block to a clear place beside the countdown, top bar and card; with none, it stays in the lane as before.
-    if (!placed && !panelOpen && shownEls.length && Number.isFinite(dockTop)) {
+    // block to a clear place beside the countdown, top bar and card. With none, only the newest toast
+    // shows and the older ones are held, countdowns paused, until it goes; if it alone is still too
+    // tall it overlaps the dock and passes taps through (setDockOverlap).
+    // Held toasts count with the shown ones, or the block would fit again once they are held and flap.
+    const heldEls = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing);
+    const cand = all.filter(t => shownEls.includes(t) || heldEls.includes(t));
+    let shortHeld = false;
+    if (!placed && !panelOpen && cand.length && Number.isFinite(dockTop)) {
       const bottom = Math.round(dockTop - LANE_GAP);
-      const heightAtBlock = heightFor(shownEls);
-      if (heightAtBlock(Math.round(n.width)) > bottom - (n.top + clueH)) {
+      const heightAtBlock = heightFor(cand);
+      const room = bottom - (n.top + clueH);
+      if (heightAtBlock(Math.round(n.width)) > room) {
         const hard = [];
         for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *']) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
@@ -1212,18 +1257,26 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
             setPx(phoneEl, 'width', n.width);
             phoneEl.style.maxHeight = 'none';
           }
-          setClass(new Set(shownEls));
+          clearShortHold(el);
+          setClass(new Set(cand));
           res = { away: true, spot };
           placed = true;
+        } else {
+          shortHeld = true;
+          const newest = cand.reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
+          for (const t of cand) { if (t === newest) releaseToast(t); else holdToast(t); }
+          setDockOverlap(el, null, false);
+          if (heightFor([newest])(Math.round(n.width)) > room) { setDockOverlap(el, newest, true); el.style.maxHeight = 'none'; }
         }
       }
     }
+    if (!shortHeld) clearShortHold(el);
     if (!placed) { toLane([el, phoneEl]); setClass(new Set()); }
     answerAll(answers);
     return res;
   } catch (e) {
     // Fail open: the block goes back to the lane and every waiting toast shows (2.6 item 8)
-    try { toLane([el, phoneEl]); setClass(new Set()); } catch (e2) { /* nothing more to do */ }
+    try { clearShortHold(el); toLane([el, phoneEl]); setClass(new Set()); } catch (e2) { /* nothing more to do */ }
     for (const t of el.querySelectorAll('.notification')) { try { t._onSupersede?.(false); } catch (e3) { /* gone */ } }
     answerAll(Array.from(el.querySelectorAll('.notification.toast-pending')).map(t => ({ el: t, answer: 'stack' })));
     console.debug('[hud-lanes] toast block', e);
@@ -1240,6 +1293,7 @@ export function failOpenToasts(doc, win) {
   if (win?.__hudLanes) win.__hudLanes.notifyAway = false;
   if (!el) return;
   clearBlockPlacing(el);
+  clearShortHold(el);
   for (const t of el.querySelectorAll('.notification')) {
     t.classList.remove('placed-over-panel');
     if (t.classList.contains('toast-pending')) { try { t._onReplace?.('stack'); } catch (e) { /* gone */ } }
@@ -1365,8 +1419,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // An immediate toast (feedback on something the player just did) skips the cap the same way,
   // so on the one-toast phone lane the others step aside for it too.
   const priority = el => el.classList.contains('brief') || el.classList.contains('immediate');
+  // (a toast held on a short viewport is placeNotifyBlock's to bring back, not this loop's)
   const toastEls = toastsEl ? Array.from(toastsEl.querySelectorAll('.notification'))
-    .filter(el => !el._toast?.closing && !el.classList.contains('toast-pending')) : [];
+    .filter(el => !el._toast?.closing && !el.classList.contains('toast-pending') && !el.classList.contains(SHORT_HELD)) : [];
   const yieldToast = (el, hide) => {
     if (el.classList.contains('hud-lane-yield') === hide) return;
     el.classList.toggle('hud-lane-yield', hide);
