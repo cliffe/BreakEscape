@@ -283,7 +283,7 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
     Voltage (Critical Mass): Then get out of my power room.
     -> ring_gallery
 
-// He phones the gallery as you leave. Vos or Victoria says so at the first meeting there.
+// He phones the gallery as you leave. Fonoti, the walkway guard, says so when you first talk to him.
 === ring_gallery ===
 Narrator: Voltage lifts the handset on his board and keeps his eyes on you.
 Voltage (Critical Mass): Gallery, power room. Albion's agent is down here. Shutter stays live. Watch the walkway.
