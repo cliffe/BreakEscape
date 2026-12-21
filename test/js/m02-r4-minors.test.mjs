@@ -133,7 +133,17 @@ test('B2 m11: opening the filing cabinet sets gary_cabinet_opened, last on HaX, 
     assert.ok(!m.onceOnly);
     assert.equal(SC.globalVariables.gary_cabinet_opened, false);
     assert.equal(SC.globalVariables.val_named_reeves, false);
-    assert.match(inkSrc('m02_npc_gary_whitlock.ink'), /gary_influence >= 25 and not cost_checked and gary_cabinet_opened/);
+    assert.match(inkSrc('m02_npc_gary_whitlock.ink'), /gary_influence >= 8 and not cost_checked and gary_cabinet_opened/);
+});
+
+test('R4b R1 m11: the cost question is asked from influence 8 once the cabinet is open, never before, and a wrong answer cannot raise influence', () => {
+    const q = (vars) => ink('m02_npc_gary_whitlock', { gary_influence: 10, ...vars }, 'keycard_request');
+    assert.ok(q({ gary_cabinet_opened: true }).text.includes('have you read my emails'));
+    assert.ok(!q({ gary_cabinet_opened: false }).text.includes('have you read my emails'));
+    const wrong = ink('m02_npc_gary_whitlock', { gary_influence: 10, gary_cabinet_opened: true }, 'cost_wrong');
+    assert.equal(wrong.st.variablesState.gary_influence, 10);
+    const high = ink('m02_npc_gary_whitlock', { gary_influence: 30, gary_cabinet_opened: true }, 'cost_wrong');
+    assert.equal(high.st.variablesState.gary_influence, 20);
 });
 
 test('B2 t6: both "Backups found" texts are skipped once the restore manifest is held', () => {
@@ -218,7 +228,8 @@ test('R1 M2: Doyle says the Bay B line once, on both first-choice routes, and ti
     const stakes = ink('m02_npc_ward_nurse', {}, 'stakes');
     assert.equal(stakes.text.split(FACT).length, 2, 'stakes says it once');
     for (const heard of [tour, stakes]) {
-        const tl = ink('m02_npc_ward_nurse', { spoke_about_patients: true }, 'timeline');
+        const tl = ink('m02_npc_ward_nurse', { spoke_about_patients: true, heard_bay_b: heard.st.variablesState.heard_bay_b }, 'timeline');
+        assert.equal(heard.st.variablesState.heard_bay_b, true);
         const all = heard.text + '\n' + tl.text;
         assert.equal(all.split('critical before any of this').length, 2, all);
         assert.ok(tl.text.includes('those two in Bay B'));

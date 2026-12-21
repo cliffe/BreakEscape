@@ -959,7 +959,8 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     - else:
         {ghost_keys_used:
             {exposed_hospital:
-                Agent HaX: You paid ENTROPY nothing, had the wards back inside the hour, and sent the evidence you told Ghost you would, which costs the hospital its good name. All of those are true at once.
+                Agent HaX: You paid ENTROPY nothing and had the wards back inside the hour. You sent the evidence you told Ghost you would, and that costs the hospital its good name.
+                Agent HaX: All of those are true at once.
             - else:
                 Agent HaX: You paid nothing and had the wards back inside the hour, then broke your word to Ghost. Now Ghost is in that network with a grievance.
             }
