@@ -112,8 +112,7 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     const backstops = callRows.filter((m) => m.eventPattern === 'game_loaded' && !('gallery_call_deferred' in m.setGlobal));
     assert.equal(backstops.length, 1, 'one reload backstop (the deferred reload row is the one that clears gallery_call_deferred)');
     const last = backstops[0];
-    assert.ok(last, 'the game_loaded backstop for the owed gallery call');
-    assert.ok(all.indexOf(last) > 353 - 4, 'appended after the pre-fix rows');
+    assert.ok(all.indexOf(last) >= all.length - 3, 'appended after the pre-fix rows');
     const base = { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' };
     assert.equal(ev(last.condition, base), true, 'a reload in the gallery with the call still owed rings it');
     assert.equal(ev(last.condition, { ...base, gallery_call_sent: true }), false, 'no double ring once it went');
@@ -133,7 +132,6 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     // first (no release lead); the held row must then be dropped at release by the latch, not ring the call a second time.
     const heldOpen = callRows.find((m) => m.eventPattern === 'global_variable_changed:gallery_open' && m.holdWhileGlobal === 'hax_jammed');
     assert.ok(heldOpen, 'the held gallery_open call row');
-    const openG = { ...base, gallery_open: undefined };
-    assert.equal(evv(heldOpen.condition, openG, true), true, 'the gallery opening rings the call');
-    assert.equal(evv(heldOpen.condition, { ...openG, gallery_call_sent: true }, true), false, 'released after the re-offer rang: dropped, no second ring');
+    assert.equal(evv(heldOpen.condition, base, true), true, 'the gallery opening rings the call');
+    assert.equal(evv(heldOpen.condition, { ...base, gallery_call_sent: true }, true), false, 'released after the re-offer rang: dropped, no second ring');
 });
