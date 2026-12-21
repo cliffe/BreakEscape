@@ -231,8 +231,7 @@ Agent HaX: Our forensics team is recovering the rest from their systems.
 
 === evidence_minimal ===
 {entropy_reveal_read:
-    Agent HaX: You read the ENTROPY network file from the archive. That's with us now.
-    Agent HaX: The Shatter documents themselves are still with our forensics team.
+    Agent HaX: The ENTROPY network file you read is with us now. The Shatter documents are still with forensics.
 - else:
     Agent HaX: The core Operation Shatter documentation is still being recovered by our forensics team.
 }

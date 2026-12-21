@@ -1358,12 +1358,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_launched_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. Shatter's settled. Call me for the debrief." } },
+              "sendTimedMessage": { "message": "That's the full picture. Call me for the debrief." } },
             { "_comment": "Same as the mapping above, for the abort outcome (conditions cannot use ||). Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_aborted_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. Shatter's settled. Call me for the debrief." } }
+              "sendTimedMessage": { "message": "That's the full picture. Call me for the debrief." } }
           ]
         },
         {
