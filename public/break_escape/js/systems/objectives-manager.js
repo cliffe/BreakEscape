@@ -182,6 +182,7 @@ export class ObjectivesManager {
     this._missedPickups.clear();
     this._loadCompletions.clear();
     this._gameLoadedSeen = false;
+    this._claimedToasts?.clear();
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -3170,6 +3171,7 @@ export class ObjectivesManager {
    */
   reset() {
     this._loadCompletions.clear();
+    this._claimedToasts?.clear();
     this._conclusionHandled = false;
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {

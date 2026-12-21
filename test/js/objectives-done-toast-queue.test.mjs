@@ -158,3 +158,41 @@ test('handleFlagTasksUpdated while the task is completing, then the local comple
         assert.equal(processed, 1, 'onComplete ran once');
     } finally { mock.timers.reset(); }
 });
+
+// R1 S2: the guard leaves the finish to the in-flight POST. When that POST is refused or throws,
+// the task must still complete once, run onComplete once and show one toast.
+for (const outcome of ['refused', 'rejected']) {
+    test(`flag_tasks_updated during an in-flight POST that is ${outcome}: one completion, one toast`, async () => {
+        toasts.length = 0;
+        const { m, t1 } = aimGraph();
+        m.aimIndex.a1.status = 'active';
+        let processed = 0;
+        m.processTaskCompletion = () => { processed++; };
+        m.checkAimCompletion = () => {};
+        m.eventDispatcher = { emit() {} };
+        m.safeSyncOnce = async () => {};
+        m.drainRetryQueue = async () => {};
+        m._pruneRetryQueue = () => {};
+        m.serverCompleteTask = async () => ({ success: false });
+        m.serverCompleteTaskWithRetry = async () => {
+            m.handleFlagTasksUpdated({ completedTasks: ['t1'] });   // the server answers the flag first
+            if (outcome === 'rejected') throw new Error('network down');
+            return { success: false };
+        };
+        const errs = mock.method(console, 'error', () => {});
+        try { await m.completeTask('t1'); } finally { errs.mock.restore(); }
+        await new Promise((r) => setTimeout(r, 0));
+        assert.equal(t1.status, 'completed');
+        assert.equal(processed, 1, 'onComplete ran once');
+        assert.equal(toasts.filter((t) => /First/.test(t.message + t.title)).length, 1, toasts.map((t) => t.message).join(' | '));
+    });
+}
+
+test('initialize and reset clear the claimed toasts', () => {
+    const { m } = aimGraph();
+    m._claimToast({ kind: 'task', id: 't1' });
+    m.reset();
+    assert.equal(m._claimToast({ kind: 'task', id: 't1' }), true, 'reset frees the claim');
+    m.initialize([]);
+    assert.equal(m._claimToast({ kind: 'task', id: 't1' }), true, 'initialize frees the claim');
+});
