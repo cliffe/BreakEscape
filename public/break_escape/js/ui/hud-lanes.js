@@ -1076,7 +1076,7 @@ function clearBlockPlacing(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -1183,15 +1183,15 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         placed = true;
       } else res.spot = spot;
     }
-    // No panel: a toast too tall for the room between the lane's top and the dock (a landscape phone,
-    // the lane starting under the countdown) would be cut off at the dock. Move the block to a clear
-    // place beside the countdown and top bar; with none, it stays in the lane as before.
+    // No panel: a toast too tall for the room above the dock (a landscape phone, the lane starting
+    // under the countdown, the clue card above the toasts) would be cut off at the dock. Move the
+    // block to a clear place beside the countdown, top bar and card; with none, it stays in the lane as before.
     if (!placed && !panelOpen && shownEls.length && Number.isFinite(dockTop)) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(shownEls);
-      if (heightAtBlock(Math.round(n.width)) > bottom - n.top) {
+      if (heightAtBlock(Math.round(n.width)) > bottom - (n.top + clueH)) {
         const hard = [];
-        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container']) {
+        for (const sel of [...TOP_BAR, ...DOCK, '#npc-speech-container', '#clue-popup-layer > *']) {
           for (const x of doc.querySelectorAll(sel)) { const r = shownRect(x); if (r) hard.push(boxOf(r)); }
         }
         const caption = doc.getElementById('hud-info-label');
@@ -1487,7 +1487,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.dataset.lane = 'message';
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop);
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }

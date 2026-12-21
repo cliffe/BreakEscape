@@ -136,3 +136,49 @@ test('toastSpot: bottom limits where a place may reach, and null keeps the viewp
   assert.ok(toastSpot(args), 'room to the viewport bottom (184 to 299)');
   assert.equal(toastSpot({ ...args, bottom: 274 }), null, 'nothing fits above 274');
 });
+
+// The clue card (#clue-popup-layer, first member of the notify lane) sits at the lane top with the
+// toasts under it; jsdom has no layout, so its box and offsetHeight are given by hand.
+function withCard(r, h) {
+  const layer = r.doc.createElement('div');
+  layer.id = 'clue-popup-layer';
+  const card = r.doc.createElement('div');
+  card._r = [16, 184, 828, 184 + h];
+  Object.defineProperty(card, 'offsetHeight', { value: h, configurable: true });
+  layer.appendChild(card);
+  r.doc.body.insertBefore(layer, r.container);
+  return { left: 16, top: 184, right: 828, bottom: 184 + h };
+}
+
+test('clue card at the lane top: a toast that fits the room but not the room under the card moves, off the card', () => {
+  const r = rig(844, 390, LANDSCAPE);
+  const card = withCard(r, 60);
+  r.toast(40);   // room 184 to 274 is 90: 40 fits alone, under the 60 card (30 left) it does not
+  applyLanes(r.doc, r.win);
+  const hl = r.win.__hudLanes;
+  assert.equal(hl.lanes.notify.top, 184);
+  assert.equal(hl.notifyAway, true, 'the block left the lane');
+  const w = px(r.container.style.width);
+  const box = blockBox(r.container, 40 + Math.max(0, Math.round((812 - w) * 0.1)));
+  assert.ok(box.bottom <= 282 - 8, `whole above the dock: ${JSON.stringify(box)}`);
+  assert.ok(!meets(box, card), `card ${JSON.stringify(card)} covered by ${JSON.stringify(box)}`);
+  r.win.close();
+});
+
+test('clue card at the lane top: a moved block never overlaps the card, and a toast that fits under it stays', () => {
+  const r = rig(844, 390, LANDSCAPE);
+  const card = withCard(r, 50);
+  r.toast(42);   // 40 is left under the card, so 42 does not fit there
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.notifyAway, true);
+  const w = px(r.container.style.width);
+  const box = blockBox(r.container, 42 + Math.max(0, Math.round((812 - w) * 0.1)));
+  assert.ok(!meets(box, card), `card ${JSON.stringify(card)} covered by ${JSON.stringify(box)}`);
+  r.win.close();
+  const s = rig(844, 390, LANDSCAPE);
+  withCard(s, 30);
+  s.toast(50);   // 184 + 30 + 50 = 264, under the dock's 274
+  applyLanes(s.doc, s.win);
+  assert.equal(s.win.__hudLanes.notifyAway, false, 'fits under the card: stays in the lane');
+  s.win.close();
+});
