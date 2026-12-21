@@ -516,7 +516,7 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 === quayle_ask_about ===
 { not quayle_ask_priced:
     ~ quayle_ask_priced = true
-    Prof. Harriet Quayle: I'll tell you what I've noticed. Ask me too often and I'll stop, with no more gossip, and the others will hear you've been asking about them.
+    Prof. Harriet Quayle: I'll tell you what I've noticed. Every name you ask about is a risk. I may decide I've said too much and stop for the night, and that grows likelier each time. The others will hear you've been asking.
 }
 Prof. Harriet Quayle: Which of them?
 + [Never mind.] -> hub.topics
@@ -566,7 +566,7 @@ Prof. Harriet Quayle: Ravi keeps a printed copy of a committee message in his fl
 ~ quayle_ask_shut = true
 ~ ded_l_menon_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_oduya ===
@@ -598,7 +598,7 @@ Prof. Harriet Quayle: Delphine had her phone out in the front row when I introdu
 ~ quayle_ask_shut = true
 ~ ded_l_oduya_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_wrona ===
@@ -630,7 +630,7 @@ Prof. Harriet Quayle: I passed Tomasz on my way to the bar. He was out on the te
 ~ quayle_ask_shut = true
 ~ ded_l_wrona_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_hargreaves ===
@@ -662,7 +662,7 @@ Prof. Harriet Quayle: Mei Lin has been taking pictures on her phone all evening.
 ~ quayle_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === quayle_ask_after ===

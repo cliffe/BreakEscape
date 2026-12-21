@@ -503,7 +503,7 @@ Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the So
 === oduya_ask_about ===
 { not oduya_ask_priced:
     ~ oduya_ask_priced = true
-    Delphine Oduya: I'll tell you what I've noticed. Ask me too often and I'll stop, no more gossip, and the others will hear you've been asking about them.
+    Delphine Oduya: I'll tell you what I've noticed. Every name you ask about is a risk. I may decide I've said too much and stop for the night, and that grows likelier each time. The others will hear you've been asking.
 }
 Delphine Oduya: Whom do you mean?
 + [Never mind.] -> hub.topics
@@ -541,7 +541,7 @@ Delphine Oduya: Ravi told me Harriet is enrolled on the vestry reader. It keeps 
 ~ oduya_ask_shut = true
 ~ ded_l_quayle_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_menon ===
@@ -585,7 +585,7 @@ Delphine Oduya: Ravi has a printed committee message in his flight case. I saw i
 ~ oduya_ask_shut = true
 ~ ded_l_menon_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_wrona ===
@@ -617,7 +617,7 @@ Delphine Oduya: Tomasz keeps going out to the bench on the terrace. Every time I
 ~ oduya_ask_shut = true
 ~ ded_l_wrona_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_hargreaves ===
@@ -649,7 +649,7 @@ Delphine Oduya: Mei Lin has been taking pictures on her phone all evening, of an
 ~ oduya_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Delphine Oduya: That's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cool, polite
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === oduya_ask_after ===

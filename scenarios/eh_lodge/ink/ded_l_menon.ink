@@ -483,7 +483,7 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
 === menon_ask_about ===
 { not menon_ask_priced:
     ~ menon_ask_priced = true
-    Ravi Menon: I can tell you what I've seen. Ask me too much and I'll stop, no more gossip, and the others will hear you've been asking about them.
+    Ravi Menon: I can tell you what I've seen. Every name you ask about is a risk. I might decide I've said too much and stop for the night, and that gets likelier each time. The others will hear you've been asking.
 }
 Ravi Menon: Who do you mean?
 + [Never mind.] -> hub.topics
@@ -521,7 +521,7 @@ Ravi Menon: I enrolled Harriet's print on the vestry reader myself. It keeps a l
 ~ menon_ask_shut = true
 ~ ded_l_quayle_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: cooler, flat
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_oduya ===
@@ -553,7 +553,7 @@ Ravi Menon: Delphine had her phone up all through the lecture, taking photos. I 
 ~ menon_ask_shut = true
 ~ ded_l_oduya_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: cooler, flat
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_wrona ===
@@ -585,7 +585,7 @@ Ravi Menon: Tomasz keeps going out to the bench on the terrace. I hear the door 
 ~ menon_ask_shut = true
 ~ ded_l_wrona_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cooler, flat
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_hargreaves ===
@@ -617,7 +617,7 @@ Ravi Menon: Mei Lin has been taking pictures on her phone all evening. She had m
 ~ menon_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Ravi Menon: Right, that's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cooler, flat
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === menon_ask_after ===

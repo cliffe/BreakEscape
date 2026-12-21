@@ -171,7 +171,7 @@ test('a failure shuts the asker, sets the subject heard, plays refusal and narra
         assert.ok(r.tags.some((x) => x.replace(/\s/g, '') === `set_global:ded_l_${t}_heard:true`), 'tells the engine');
         assert.ok(r.tags.includes('exit_conversation'));
         assert.ok(!r.tags.some((x) => /doom_add|grant_fact/.test(x)));
-        assert.ok(r.lines.some((l) => l.startsWith('Narrator: No more gossip from this one tonight.')));
+        assert.ok(r.lines.some((l) => l.startsWith('Narrator: They feel they have said too much, so no more gossip from this one tonight.')));
         assert.equal(leadFlags(r.story, t).length, 0);
     }
 });

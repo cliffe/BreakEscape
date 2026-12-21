@@ -503,7 +503,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 === hargreaves_ask_about ===
 { not hargreaves_ask_priced:
     ~ hargreaves_ask_priced = true
-    Mei Lin Hargreaves: I can tell you what I've noticed! But if you ask too much I'll stop, no more gossip, and everyone will hear you've been asking about them.
+    Mei Lin Hargreaves: I can tell you what I've noticed! But every name you ask about is a risk! I might decide I've said too much and stop for the night, and it gets likelier each time. Everyone will hear you've been asking.
 }
 Mei Lin Hargreaves: Who do you want to know about?
 + [Never mind.] -> hub.topics
@@ -541,7 +541,7 @@ Mei Lin Hargreaves: Ravi told me Professor Quayle is enrolled on the vestry read
 ~ hargreaves_ask_shut = true
 ~ ded_l_quayle_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_menon ===
@@ -585,7 +585,7 @@ Mei Lin Hargreaves: Ravi keeps a printed message from the committee in his fligh
 ~ hargreaves_ask_shut = true
 ~ ded_l_menon_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_oduya ===
@@ -617,7 +617,7 @@ Mei Lin Hargreaves: Delphine took photos on her phone during the lecture. I sat 
 ~ hargreaves_ask_shut = true
 ~ ded_l_oduya_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_wrona ===
@@ -649,7 +649,7 @@ Mei Lin Hargreaves: Tomasz keeps going out to the bench on the terrace. I passed
 ~ hargreaves_ask_shut = true
 ~ ded_l_wrona_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: They feel they have said too much, so no more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_after ===
