@@ -126,6 +126,7 @@ export class PersonChatMinigame extends MinigameScene {
         this._settleWanted = null; // { sync, rest } held while tags are in flight or a reply is pending
         this._restId = null; // The current choice rest's id (nextRestId), null off a rest
         this._atChoiceRest = false; // Choices are on screen and no click has been made from them
+        this._restUnsettled = false; // That rest was named with settle: false (its state tags have not run)
         this._clickRestId = null; // The rest id the last click was made from (revertToSettled)
         this._revertAfterCleanupSave = false; // Cleanup dropped a reply with an unrun #ending_check
         this._seededContext = null; // The line a server-seeded position rested on (one display only)
@@ -632,6 +633,7 @@ export class PersonChatMinigame extends MinigameScene {
                 this.showError('Failed to load conversation');
                 return;
             }
+            this._markSettlingStory();
 
             // Speakers the reply names (after the teardown check: cleanup clears the conversation)
             this.addStorySpeakerRoster(this.conversation?.storyJson?.speakerRoster);
@@ -1440,6 +1442,7 @@ export class PersonChatMinigame extends MinigameScene {
             // The rest this click leaves (revertToSettled compares the settled snapshot's rest)
             this._clickRestId = this._atChoiceRest ? this._restId : null;
             this._atChoiceRest = false;
+            this._restUnsettled = false;
 
             // A choice breaks the shown-line log: a reopen echo can never span it
             rememberPlayerChoice(this.npcId);
@@ -1511,6 +1514,7 @@ export class PersonChatMinigame extends MinigameScene {
         const next = npcConversationStateManager.nextRestId;
         this._restId = typeof next === 'function' ? next.call(npcConversationStateManager) : null;
         this._atChoiceRest = true;
+        this._restUnsettled = !settle;
         if (settle) this._settle({ sync: true });
     }
 
@@ -1549,9 +1553,10 @@ export class PersonChatMinigame extends MinigameScene {
     }
 
     /**
-     * Count a processGameActionTags batch until it finishes (resolved or rejected). A batch
-     * with give_item / remove_npc also stops counting after 15 s, leaving the settle wanted for
-     * the next rest; one with #ending_check never times out (it waits for the player). When the
+     * Count a processGameActionTags batch until it finishes (resolved or rejected). Any batch
+     * also stops counting after 15 s (a hung network tag, slow or fast, must not hold settles
+     * for the rest of the chat), leaving the settle wanted for the next rest; one with
+     * #ending_check never times out (it waits for the player). When the
      * count reaches zero a held settle runs, but only while the chat is open, no reply is
      * pending and no step is being shown: a batch can finish after a later click, and the
      * story is then past lines not yet on screen.
@@ -1573,7 +1578,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (generation !== this._tagGeneration) return;
             this._tagsInFlight = Math.max(0, this._tagsInFlight - 1);
             if (timedOut) {
-                console.warn(`⚠️ ${this.npcId}: a give_item / remove_npc tag took over 15 s; the next rest settles`);
+                console.warn(`⚠️ ${this.npcId}: a tag batch took over 15 s; the next rest settles`);
                 return;
             }
             if (this._tagsInFlight === 0 && this._settleWanted && !this._cleanedUp &&
@@ -1583,12 +1588,21 @@ export class PersonChatMinigame extends MinigameScene {
         };
         const list = Array.isArray(tags) ? tags : [];
         const asksEnding = list.some(t => tagAction(t) === 'ending_check');
-        if (!asksEnding && partitionSlowTags(list).slow.length > 0) {
+        if (!asksEnding) {
             // (_slowTagTimeoutMs: tests that chain several replies behind one held give)
             timer = setTimeout(() => release(true), this._slowTagTimeoutMs || 15000);
         }
         Promise.resolve(run).then(() => release(false), () => release(false));
         return run;
+    }
+
+    /**
+     * Mark the story this chat settles: only its global changes go into the click delta `d`
+     * (npc-conversation-state.js _recordDelta), not those of a bark or phone story with the same id.
+     */
+    _markSettlingStory() {
+        const story = this.inkEngine?.story;
+        if (story) story.__beSettles = true;
     }
 
     /**
@@ -1606,6 +1620,7 @@ export class PersonChatMinigame extends MinigameScene {
         }
         this._endSocialRun();
         const ok = await conv.loadStory(conv.storyJson);
+        this._markSettlingStory();
         this._beginSocialRun();
         return ok;
     }
@@ -2656,7 +2671,9 @@ export class PersonChatMinigame extends MinigameScene {
         this._tagGeneration = (this._tagGeneration || 0) + 1;
         this._tagsInFlight = 0;
         this._settleWanted = null;
-        if (closedAtRest && this.isConversationActive && this.inkEngine && this.inkEngine.story) {
+        // Not at a rest deliberately left unsettled (state tags that path does not run)
+        const unsettledRest = this._atChoiceRest && this._restUnsettled;
+        if (closedAtRest && !unsettledRest && this.isConversationActive && this.inkEngine && this.inkEngine.story) {
             this._settleNow({ sync: true, rest: this._atChoiceRest ? this._restId : null });
         }
         // A reply with an unrun #ending_check was dropped: put the in-memory story back to

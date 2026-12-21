@@ -773,8 +773,11 @@ class NPCConversationStateManager {
     }
 
     /**
-     * Apply a click delta: for each [before, after], if gameState still holds
-     * `after`, write `before`; a value that has moved since is left alone. No
+     * Apply a click delta: for each [before, after], take the click's change back.
+     * Numbers revert by difference (current - (after - before)), so a change another
+     * writer made between the click and this reopen is kept and the replayed click
+     * counts once. Other values are written back only while gameState still holds
+     * `after`; one that has moved since is left alone. No
      * global_variable_changed event (it would drive mappings, timers and objectives
      * with the old value); the replayed click emits normally. Written into gameState,
      * and into every cached story with its observer held off, then a sync is asked
@@ -791,9 +794,20 @@ class NPCConversationStateManager {
             const pair = d[name];
             if (!Array.isArray(pair) || pair.length !== 2 || !isDeltaScalar(pair[0]) || !isDeltaScalar(pair[1])) continue;
             const [before, after] = pair;
-            if (!Object.prototype.hasOwnProperty.call(globals, name) || globals[name] !== after) continue;
-            globals[name] = before;
-            this.broadcastGlobalVariableChange(name, before, null);
+            if (!Object.prototype.hasOwnProperty.call(globals, name)) continue;
+            const current = globals[name];
+            let value;
+            if (current === after) {
+                value = before;
+            } else if (typeof before === 'number' && typeof after === 'number' && typeof current === 'number') {
+                value = current - (after - before);
+                if (!Number.isFinite(value)) continue;
+            } else {
+                continue;
+            }
+            if (value === current) continue;
+            globals[name] = value;
+            this.broadcastGlobalVariableChange(name, value, null);
             written += 1;
         }
         if (written) {
@@ -807,8 +821,13 @@ class NPCConversationStateManager {
      * Record a shared-global change in the NPC's click delta (PLAN section 2 (a)).
      * Called by the observer before gameState is written, while a settled snapshot
      * exists: [first before, latest after]; a name back at its first value is dropped.
+     * Only the person chat's own story counts (story.__beSettles, set by the
+     * minigame): a bark, phone chat or mail story keyed on the same NPC id is not
+     * replayed by the reopen, so reverting its change would lose it.
+     * @param {Object} [story] - the story whose observer saw the change
      */
-    _recordDelta(npcId, name, oldValue, newValue) {
+    _recordDelta(npcId, name, oldValue, newValue, story) {
+        if (story?.__beSettles !== true) return;
         const settled = this.conversationStates.get(npcId)?.settled;
         if (!settled) return;
         if (!this._isDeltaGlobal(name)) return;
@@ -1081,7 +1100,7 @@ class NPCConversationStateManager {
                 console.log(`🌐 Global variable changed: ${variableName} = ${newValue} (from ${npcId})`);
 
                 // The click delta `d`: the old value is read here, before the write below
-                this._recordDelta(npcId, variableName, window.gameState.globalVariables[variableName], unwrappedValue);
+                this._recordDelta(npcId, variableName, window.gameState.globalVariables[variableName], unwrappedValue, story);
 
                 // Update window.gameState
                 window.gameState.globalVariables[variableName] = unwrappedValue;

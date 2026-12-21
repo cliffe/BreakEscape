@@ -579,17 +579,29 @@ test('20 two clicks before a settle: d spans both, a replay lands on 30 not 60, 
     assert.equal(dOf('influence'), undefined, 'a name back at its start is dropped');
 }));
 
-test('21 a global another NPC moved after the click is not reverted by the reload', withTimers(async () => {
+test('21 a number another NPC moved after the click is reverted by difference; a moved non-number is left alone', withTimers(async () => {
     world();
     const first = await openAndThank();
     click(first, 'Ethics.');
     await drain();
-    window.gameState.globalVariables.influence = 99;
+    assert.deepEqual(dOf('influence'), [0, 15], 'd holds the click');
+    // Another writer adds 5 between the click and the reload
+    window.gameState.globalVariables.influence += 5;
     await reload(first);
     const second = await open();
     assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
     assert.equal(offered(second, 'Thanks for watching.'), false, `spent choice back: ${JSON.stringify(second.shown.choices)}`);
-    assert.equal(g('influence'), 99, "the other writer's value is kept");
+    assert.equal(g('influence'), 5, "the click's 15 is taken off; the other writer's 5 is kept");
+    await clickToRest(second, 'Ethics.');
+    assert.equal(g('influence'), 30, 'the replayed click counts once: 5 + 25, not 20 + 25');
+
+    // Non-numbers: written back only while gameState still holds `after`
+    window.gameState.globalVariables.clue_heard = false;
+    assert.equal(manager._applyDelta({ clue_heard: [false, true] }), 0);
+    assert.equal(g('clue_heard'), false, 'a boolean that moved since is left alone');
+    window.gameState.globalVariables.clue_heard = true;
+    assert.equal(manager._applyDelta({ clue_heard: [false, true] }), 1);
+    assert.equal(g('clue_heard'), false, 'a boolean still at after is reverted');
 }));
 
 test('22 an in-session reopen after a mid-reply close does not revert, and its rest is exported', withTimers(async () => {
@@ -709,4 +721,102 @@ test('26b a forged d is applied only for valid names, and nothing else is writte
     assert.equal(Object.getPrototypeOf(window.gameState.globalVariables), Object.prototype);
     await openAs(ID);
     assert.equal(g('influence'), 0, 'the valid d was applied on the first restore');
+}));
+
+test('26c a format-valid forged d reaches the apply filter: unknown and read-only names are not written, a valid one is', withTimers(async () => {
+    world();
+    const seed = await openAs(ID);
+    const entry = JSON.parse(JSON.stringify(exportStates()[ID] || null));
+    assert.ok(entry, 'a settled entry to forge from');
+    await reload(seed);
+    // Every name holds its `after`, so only the name filter can stop a write
+    world({ values: { influence: 15, imported_flag: 1 } });
+    window.gameState.globalVariables.unknown_name = 1;
+    const forged = { ...entry, d: { unknown_name: [0, 1], imported_flag: [0, 1], influence: [0, 15] } };
+    manager.importNpcInkVariables({ [ID]: {} });
+    manager.importNpcStoryStates({ [ID]: forged });
+    assert.ok(settledOf(ID)?.d, 'the import kept the entry and its d (format-valid)');
+    await openAs(ID);
+    assert.equal(g('unknown_name'), 1, 'a name the scenario does not declare is not written');
+    assert.equal(g('imported_flag'), 1, 'a read-only name is not written');
+    assert.equal(g('influence'), 0, 'the valid name is reverted');
+}));
+
+// ---- R1 fixes ------------------------------------------------------------------------------
+
+/** Another story keyed on the NPC's id, as the cached bark engine and a phone chat are. */
+function otherStoryFor(id) {
+    const eng = new InkEngine(id);
+    eng.loadStory(fixture);
+    manager.syncGlobalVariablesToStory(eng.story);
+    manager.observeGlobalVariableChanges(eng.story, id);
+    return eng.story;
+}
+
+test('27 a write from another story with the same NPC id stays out of d, and a reload keeps it', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    assert.ok(settledOf(), 'a settled snapshot is held');
+    const bark = otherStoryFor(ID);
+    bark.variablesState['influence'] = 15;
+    assert.equal(g('influence'), 15, 'the other story wrote the global');
+    assert.equal(dOf('influence'), undefined, `d is only the person chat's: ${JSON.stringify(settledOf()?.d)}`);
+    await reload(first);
+    await open();
+    assert.equal(g('influence'), 15, 'the reopen does not undo progress made outside the person chat');
+}));
+
+test('28 a hung fast tag batch stops holding settles after the default 15 s; the next rest settles', withTimers(async () => {
+    world();
+    const c = await openAndThank();
+    // A network-backed fast tag (verdict, quest, email) whose promise never settles
+    c.mg._trackTags(new Promise(() => {}), ['set_global:clue_heard:true']);
+    await clickToRest(c, 'Ethics.');
+    const held = c.story().state.ToJson();
+    assert.ok(exportStates()[ID]?.s !== held, 'the rest reached under the hung batch is not settled');
+    await advance(15100);
+    assert.equal(c.mg._tagsInFlight, 0, 'the default timeout released the hung batch');
+    await clickToRest(c, 'Tell me the clue.');
+    same(exportStates()[ID]?.s, c.story().state.ToJson(), 'the next rest settles');
+}));
+
+test('29 a give_item that never answers is released by the default 15 s timeout; a late answer does not touch the count', withTimers(async () => {
+    world();
+    const c = await open();
+    const hold = holdGives();
+    await clickToRest(c, 'Hand it over.');
+    assert.equal(c.mg._slowTagTimeoutMs, undefined, 'the default timeout is in use');
+    assert.ok(c.mg._tagsInFlight > 0, 'the give holds settles');
+    await advance(15100);
+    assert.equal(c.mg._tagsInFlight, 0, 'released after 15 s');
+    await clickToRest(c, 'Ethics.');
+    same(exportStates()[ID]?.s, c.story().state.ToJson(), 'the next rest settles');
+    hold.resolve();
+    await advance(200);
+    assert.equal(c.mg._tagsInFlight, 0, 'the late answer does not take the count below zero');
+}));
+
+const STATE_OPENER_INK = `=== start ===
+Hi, quick one. #set_global:gate_open:true
+* [Bye.]
+    Bye.
+    -> END
+`;
+
+test('30 a close at an opening rest left unsettled (unrun state tags) does not settle it', withTimers(async () => {
+    world();
+    const json = inkFrom(STATE_OPENER_INK);
+    const npc = { id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: json };
+    const c = chat({ json, npc });
+    // That branch takes a one-line result with no newline; ink ends every line with one, so trim it
+    const realContinue = c.mg.inkEngine.continue.bind(c.mg.inkEngine);
+    c.mg.inkEngine.continue = () => { const r = realContinue(); if (r.text) r.text = r.text.trimEnd(); return r; };
+    await c.mg.startConversation();
+    await until(() => c.shown.choices?.length > 0, 30000, 'the first choices');
+    assert.ok(offered(c, 'Bye.'));
+    assert.equal(settledOf(), undefined, 'the opening rest is not settled');
+    // As the constructor sets it (the chat() stub has none), so cleanup sees a rest
+    if (c.mg._tagsInFlight === undefined) c.mg._tagsInFlight = 0;
+    c.mg.cleanup();
+    assert.equal(settledOf(), undefined, `the close does not settle it either: ${JSON.stringify(settledOf())}`);
 }));
