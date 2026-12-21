@@ -605,6 +605,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     async startConversation() {
         this._firstDisplayDone = false;
+        this._spentBarkSent = false; // one spentBark per chat, even if this instance runs another
         try {
             // Create conversation manager using PhoneChatConversation (reused logic)
             this.conversation = new PhoneChatConversation(this.npcId, this.npcManager, this.inkEngine);
@@ -924,6 +925,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // for the tags just flushed, so their settle reaches the server first.
                     if (this.npc?.restartOnRetalk === false && result.tags.some(isExitTag)) {
                         console.log('🚪 Spent reopen carried #exit_conversation - closing minigame');
+                        // No first-display gate needed: this branch runs only on a reopen's first call.
                         this._sayBarkAfterClose();
                         this._closeAfterTags();
                         return;
