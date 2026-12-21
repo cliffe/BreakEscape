@@ -66,15 +66,18 @@
   },
   {
    "said": [
-    "MISSION FAILED",
+    "MISSION COMPLETE",
     "OPERATION SHATTER: EXECUTED",
+    "MISSION PASSED",
+    "NEXT: Mission 2, Ransomed Trust",
     "SUBSTANTIAL: Casualty projections secured",
     "DEREK LAWSON: Surrendered, in custody",
     "MAYA CHEN: Identity compromised, under SAFETYNET protection",
     "KEVIN PARK: Arrested under Derek's frame-up, later cleared"
    ],
    "notSaid": [
-    "MISSION COMPLETE",
+    "MISSION FAILED",
+    "OPERATION SHATTER: ABORTED",
     "LIVES SAVED",
     "MAYA CHEN: Identity protected"
    ]
