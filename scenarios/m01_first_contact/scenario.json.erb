@@ -612,9 +612,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "displayName": "Sarah O'Brien",
           "npcType": "person",
           "position": { "x": 4, "y": 2.25 },
-          "spriteSheet": "female_office_worker_v2",
-          "spriteTalk": "assets/characters/female_office_worker_talk.png",
-          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
           "spriteConfig": {
             "idleFrameRate": 2,
             "walkFrameRate": 10
@@ -1522,7 +1522,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "id": "graham_whitfield",
           "displayName": "Graham Whitfield",
           "npcType": "person",
-          "position": { "x": 7.31, "y": 4.89 },
+          "position": { "x": 7.1, "y": 6.6 },
           "spriteSheet": "graham_whitfield",
           "spriteTalk": "assets/characters/graham_whitfield_talk.png",
           "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
@@ -1535,11 +1535,10 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             "hostile": { "fightStyle": "cower", "fleeSpeed": 120, "attackDamage": 5, "attackCooldown": 1200, "pauseToAttack": true, "leash": true, "chaseRange": 160 }
           },
           "globalVarOnKO": "graham_ko",
-          "needsHome": "graham_pc",
+          "needsHome": { "room": "main_office_area", "x": 7.1, "y": 6.6, "facing": "north" },
           "needsSpeed": 70,
           "needsRooms": ["main_office_area"],
           "needs": {
-            "work": { "decayPerMin": 30, "urgentAt": 70, "initial": 60 },
             "thirst": { "decayPerMin": 3, "urgentAt": 30, "initial": 60 }
           },
           "needsCompany": { "groups": ["vd_office_staff"] },
