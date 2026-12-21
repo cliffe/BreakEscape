@@ -32,7 +32,7 @@ VAR salvage_opened = false   // Synced scenario global (puzzle chains R1 P5)
     Archive codes. Ours at St. Catherine's were worse. The chart by the keypad's what you want.
 }
 + { not salvage_opened } [How does it work?]
-    Read it like a shelf mark, not a number. Vigenère. Every letter's shifted by the next letter of the bay's word.
+    Vigenère. Every letter's shifted by the next letter of the bay's word.
     #exit_conversation
     -> DONE
 + [How's the new job?]

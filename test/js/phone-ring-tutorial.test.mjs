@@ -111,7 +111,9 @@ test('item 9 (R1 n3): paused time does not build up the 20 s step hold', async (
         fire(w);
         w.win.breakEscapeSessionOverlayShowing = true;   // the session overlay / Mission Brief / hidden tab
         await w.advance(30000);
-        assert.equal(w.banner(), null, 'the hold does not accrue while paused, even past 20 s of wall time');
+        // Held-ring indicator: a paused tutorial hold shows the neutral call-waiting pill (tutorialHold mutates
+        // its counters, so heldInQueue does not read it). No banner and no Answer: the call is not ringing.
+        assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, 'the hold does not accrue while paused, even past 20 s of wall time');
         assert.notEqual(w.ringer.stateOf('caller'), 'ringing');
         w.win.breakEscapeSessionOverlayShowing = false;  // back in the game
         await w.advance(21000);

@@ -1,0 +1,13 @@
+{
+  "key": "f65463a78ee397a3077408cd60103422",
+  "npc": "nightshade_phone",
+  "text": "You're past her gate. The plan cabinet was never on her schedule. That's how you know the Architect wanted it kept. Read it.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's cryptographic-hardware analyst, now a triple agent. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, collegial; serene and a little tired.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T06:46:49Z"
+}

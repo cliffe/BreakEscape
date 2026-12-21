@@ -1,0 +1,13 @@
+{
+  "key": "90af051f08dee942324c4ff37fed2457",
+  "npc": "closing_debrief",
+  "text": "Miss Haddad is in a hotel in Great Falls, under escort. She has not been allowed to ring her father. She asked twice.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T06:47:31Z"
+}
