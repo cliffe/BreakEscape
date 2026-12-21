@@ -6922,6 +6922,11 @@
       "properties": {
         "eventPattern": { "type": "string" },
         "condition": { "type": "string" },
+        "holdWhileGlobal": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of a global. While it is truthy the mapping waits instead of firing: a sendTimedMessage text or a phone-chat call is held, then released one at a time (with a lead-in and the phone text gap) once the global clears, judged then against current globals. Use it in place of '!globalVars.<name>' in the condition and a skipIfGlobal on the same global, which drop the line. Held in memory only."
+        },
         "closeDoor": {
           "oneOf": [
             { "type": "string", "x-ref": "room" },
