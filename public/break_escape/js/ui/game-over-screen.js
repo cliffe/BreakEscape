@@ -59,7 +59,8 @@ export function keptDamageLineFor(behaviors, sys, nameOf) {
     if (authored) return authored;
     const rawName = typeof nameOf === 'function' ? nameOf(npcId) : '';
     const name = typeof rawName === 'string' ? rawName.trim() : '';
-    if (name) return `${name} is still hurt.`;
+    // npcManager fills a missing displayName with the id: a raw id is no name.
+    if (name && name !== npcId) return `${name} is still hurt.`;
   }
   return '';
 }
