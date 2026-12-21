@@ -184,6 +184,15 @@ module BreakEscape
       assert_equal %w[handler ms_chen], stored(game).keys.sort
     end
 
+    test 'an account-only NPC is dropped like an invented id: refused, and a stored entry goes' do
+      scenario = { 'globalVariables' => {},
+                   'rooms' => { 'office' => { 'npcs' => [{ 'id' => 'ms_chen', 'npcType' => 'person' },
+                                                         { 'id' => 'deskadmin', 'npcType' => 'person', 'accountOnly' => true }] } } }
+      game = Game.new(scenario_data: scenario, player_state: { 'npcStoryStates' => { 'deskadmin' => entry } })
+      assert_equal %w[deskadmin], merge(game, 'ms_chen' => entry, 'deskadmin' => entry)
+      assert_equal %w[ms_chen], stored(game).keys
+    end
+
     test 'a scenario with no NPCs refuses every id' do
       game = Game.new(scenario_data: { 'globalVariables' => {} }, player_state: {})
       assert_equal %w[a], merge(game, 'a' => entry)

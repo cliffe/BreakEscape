@@ -7822,7 +7822,12 @@ module BreakEscape
       lists.each_with_object(Set.new) do |list, ids|
         next unless list.is_a?(Array)
 
-        list.each { |npc| ids << npc['id'] if npc.is_a?(Hash) && npc['id'].is_a?(String) }
+        list.each do |npc|
+          next unless npc.is_a?(Hash) && npc['id'].is_a?(String)
+          next if AccessIdentities.account_only?(npc) # no person to talk to: dropped like an invented id
+
+          ids << npc['id']
+        end
       end
     end
 

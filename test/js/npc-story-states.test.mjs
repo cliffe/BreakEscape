@@ -855,3 +855,35 @@ test('32 an import keeps a valid at, and sets 0 for a missing, non-finite or uns
     assert.equal(await atAfter(2 ** 60), 0, 'an unsafe at is 0');
     assert.equal(await atAfter(null), 0, 'a null at is 0');
 }));
+
+test('33 a batch that resolves after its 15 s timeout settles the rest the chat is still at; after a cleanup it does not', withTimers(async () => {
+    world();
+    const c = await openAndThank();
+    let late;
+    c.mg._trackTags(new Promise(r => { late = r; }), ['set_global:clue_heard:true']);
+    await clickToRest(c, 'Ethics.');
+    const rest = c.story().state.ToJson();
+    assert.ok(exportStates()[ID]?.s !== rest, 'the rest reached under the batch is not settled');
+    await advance(15100);
+    assert.equal(c.mg._tagsInFlight, 0, 'the timeout released the batch');
+    assert.ok(exportStates()[ID]?.s !== rest, 'still the previous rest after the timeout');
+    late();
+    await advance(200);
+    same(exportStates()[ID]?.s, rest, 'the late resolve settles the rest the chat is still at');
+    assert.equal(c.mg._tagsInFlight, 0, 'the count did not go below zero');
+
+    // A late resolve after the generation changed (cleanup) settles nothing
+    world();
+    const d = await openAndThank();
+    let late2;
+    d.mg._trackTags(new Promise(r => { late2 = r; }), ['set_global:clue_heard:true']);
+    await clickToRest(d, 'Ethics.');
+    const before = JSON.stringify(exportStates()[ID]?.s);
+    await advance(15100);
+    const soon = requestSoonCalls;
+    d.mg._tagGeneration = (d.mg._tagGeneration || 0) + 1;
+    late2();
+    await advance(200);
+    assert.equal(JSON.stringify(exportStates()[ID]?.s), before, 'a late resolve after the generation changed settles nothing');
+    assert.equal(requestSoonCalls, soon, 'and asks for no sync');
+}));

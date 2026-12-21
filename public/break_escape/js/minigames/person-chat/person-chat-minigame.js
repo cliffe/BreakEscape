@@ -1555,7 +1555,7 @@ export class PersonChatMinigame extends MinigameScene {
     /**
      * Count a processGameActionTags batch until it finishes (resolved or rejected). Any batch
      * also stops counting after 15 s (a hung network tag, slow or fast, must not hold settles
-     * for the rest of the chat), leaving the settle wanted for the next rest; one with
+     * for the rest of the chat), leaving the settle wanted for a late finish of the batch or the next rest; one with
      * #ending_check never times out (it waits for the player). When the
      * count reaches zero a held settle runs, but only while the chat is open, no reply is
      * pending and no step is being shown: a batch can finish after a later click, and the
@@ -1570,29 +1570,39 @@ export class PersonChatMinigame extends MinigameScene {
         // (|| 0: a minigame built without the constructor, as the tests do, must still count)
         this._tagsInFlight = (this._tagsInFlight || 0) + 1;
         let released = false;
+        let timedOut = false;
         let timer = null;
-        const release = (timedOut) => {
-            if (released) return;
-            released = true;
-            if (timer) clearTimeout(timer);
-            if (generation !== this._tagGeneration) return;
-            this._tagsInFlight = Math.max(0, this._tagsInFlight - 1);
-            if (timedOut) {
-                console.warn(`⚠️ ${this.npcId}: a tag batch took over 15 s; the next rest settles`);
-                return;
-            }
+        const trySettle = () => {
             if (this._tagsInFlight === 0 && this._settleWanted && !this._cleanedUp &&
                 !this._displayInFlight && !this._pendingReply) {
                 this._settleNow(this._settleWanted);
             }
         };
+        const release = (why) => {
+            if (released) {
+                // A batch that already timed out finished after all: the rest it deferred is
+                // still wanted, so settle it under the same guards
+                if (why === 'done' && timedOut && generation === this._tagGeneration) trySettle();
+                return;
+            }
+            released = true;
+            if (timer) clearTimeout(timer);
+            if (generation !== this._tagGeneration) return;
+            this._tagsInFlight = Math.max(0, this._tagsInFlight - 1);
+            if (why === 'timeout') {
+                timedOut = true;
+                console.warn(`⚠️ ${this.npcId}: a tag batch took over 15 s; a late finish or the next rest settles`);
+                return;
+            }
+            trySettle();
+        };
         const list = Array.isArray(tags) ? tags : [];
         const asksEnding = list.some(t => tagAction(t) === 'ending_check');
         if (!asksEnding) {
             // (_slowTagTimeoutMs: tests that chain several replies behind one held give)
-            timer = setTimeout(() => release(true), this._slowTagTimeoutMs || 15000);
+            timer = setTimeout(() => release('timeout'), this._slowTagTimeoutMs || 15000);
         }
-        Promise.resolve(run).then(() => release(false), () => release(false));
+        Promise.resolve(run).then(() => release('done'), () => release('done'));
         return run;
     }
 
