@@ -34,6 +34,7 @@ Edits (erb text only; conditions and delays unchanged):
 - erb:1164, `global_variable_changed:val_opened_office`. Old: "That'll hold. Whoever made that call is still in the building, frightened of what's on that backup server. Go and find out why." New: "That'll hold. My guess: someone didn't want you on that backup server. Find out what's on it." (17 words)
 - erb:1276, `global_variable_changed:insider_evidence_partial` (the text mapping, condition `!read_handover_board && !insider_badge_id_found`). Old: "That's filed. Somebody on staff works for ENTROPY, with the run of the building at night. Their backup server should name the badge." New: "That's filed with the rest. Ghost's files on the backup server should name the badge." (15 words)
 - erb:1066 unchanged.
+- The erb:1276 text names Ghost. The player knows the name by then on every route: the briefing's compulsory `the_job` knot says "go in the way Ghost did" (`m02_opening_briefing.ink:93`), and every `insider_evidence_partial` setter (erb:4156, 4637, 4724) comes after the briefing.
 - STORY_FACTS.md, Agent HaX: add one line recording the two texts and their order (the file quotes neither old text; grep confirmed no hit for "frightened" or "Somebody on staff").
 
 Tests: grep shows no test or golden holds either old string. Re-run `tools/run-ink-routes.sh --only m02` and re-record `test/js/fixtures/ops_unchanged/validator_and_graph.json` if its diff shows these texts.
@@ -55,7 +56,7 @@ What the player sees, by route (badge known and not named = "open"):
 
 New nudge texts (the two existing nudges, all routes):
 - Post log unread (erb:1036): "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." (23 words)
-- Post log read (erb:1044): "You've read SC-4471's post log. Name whoever works that post, then the comms relay. That's the last thing you do here." (21 words)
+- Post log read (erb:1044): "Name whoever works SC-4471's post, then the comms relay. That's the last thing you do here." (16 words; the player has just read the log, so the text does not say so)
 
 The nudges no longer restate "is still in the building", the same premise Change 1 cuts. They carry the "last thing you do here" clause that the pointer carried. The pointer's "What goes out is your call" goes on the nudge routes: the relay's own options put that choice to the player.
 
@@ -63,9 +64,14 @@ Edits (erb). Conditions take no `||` (`safeEvaluateCondition`, `npc-manager.js:2
 1. erb:1036 and erb:1044 (`global_variable_changed:ransom_decision_made` nudges): message text as above. Condition, hold (`bed4_crisis_live`), delay 30000 and skip `insider_identified` unchanged.
 2. erb:1432 (`objective_task_completed:make_ransom_decision`, the pointer). Condition becomes `!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted && !globalVars.insider_badge_id_found`. Text, delay 70000 and skip `relay_pointer_moot` unchanged.
 3. New, the pointer's named twin: event `objective_task_completed:make_ransom_decision`, condition `!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted && globalVars.insider_badge_id_found === true && globalVars.insider_identified === true`, onceOnly, same delay, skip and text as erb:1432.
-4. New setter, no text: event `global_variable_changed:ransom_decision_made`, condition `value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified`, onceOnly, `setGlobal: { naming_nudge_due: true }`. No hold, so it runs at the decision on every route. It records that a nudge was owed at the decision, which is exactly when the nudges judge their own condition. Add `"naming_nudge_due": false` to `globalVariables`.
+4. New setter, no text: event `global_variable_changed:ransom_decision_made`, condition `value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified`, onceOnly, `setGlobal: { naming_nudge_due: true }`. No hold, so it runs at the decision on every route. It records that a nudge was owed at the decision, which is exactly when the nudges judge their own condition. Add `"naming_nudge_due": false` and `"bed4_news_settled": false` to `globalVariables`.
 5. erb:1639 and erb:1646 (the S8 setters on `bed4_manually_stabilised` / `patient_bed4_deceased`): remove `"bed4_crisis_live": false` from their setGlobal and keep `bed4_window_closed: true`.
-6. New timer `bed4_news_settled`: `startOnGlobal: "bed4_window_closed"`, `delayMs: 15000`, no condition, `setGlobal: { "bed4_crisis_live": false }`, `showCountdown: false`, appended last in `timers`. The held nudge is then released about 17 s after the outcome (15 s plus the 2 s release lead). That is 13 s after the stabilised text and 11 s after the death text. On the death branch the player gets the news and a pause before the next task. The timing is text only, so no difficulty changes.
+6. New timer `bed4_news_settled`: `startOnGlobal: "bed4_window_closed"`, `delayMs: 15000`, no condition, `setGlobal: { "bed4_crisis_live": false, "bed4_news_settled": true }`, `showCountdown: false`, appended last in `timers`. The second key is needed because of how the dispatcher starts up (`public/break_escape/js/ui/scenario-timer-dispatcher.js:91-97`): at init it marks as fired, and never starts, any timer whose `setGlobal` keys all already hold their targets. `bed4_crisis_live` is false at game start (erb:5716), so a timer setting only that key would be skipped and the offline nudges held for good. `bed4_news_settled` starts false, so the timer survives init. Reload cases, from the dispatcher code:
+   - Before the decision or before the Bed 4 outcome: neither key matches (`bed4_news_settled` is false), so the timer waits on `startOnGlobal` as normal.
+   - After the outcome, before the timer fires: `bed4_window_closed` is true and `bed4_crisis_live` is true, so the init skip does not apply. The timer resumes from its saved running time (`savedStarted`, :99-125), or starts its 15 s again on an older save. Either way the nudge is released 15-17 s later at most.
+   - After it fires: the saved `fired` set skips it (:71-75), and the init fallback also skips it, since both keys now hold.
+
+   The held nudge is then released The held nudge is then released about 17 s after the outcome (15 s plus the 2 s release lead). That is 13 s after the stabilised text and 11 s after the death text. On the death branch the player gets the news and a pause before the next task. The timing is text only, so no difficulty changes.
 7. erb:1478 (`global_variable_changed:bed4_manually_stabilised`, text): condition becomes `value === true && globalVars.flag_proftpd_submitted && !globalVars.naming_nudge_due`. Text unchanged.
 8. erb:1484 (`global_variable_changed:patient_bed4_deceased`, text): condition becomes `value === true && globalVars.flag_proftpd_submitted && !globalVars.naming_nudge_due`. Text unchanged.
 9. New, stabilised named twin: event `global_variable_changed:bed4_manually_stabilised`, condition `value === true && globalVars.flag_proftpd_submitted && globalVars.naming_nudge_due === true && globalVars.insider_identified === true`, onceOnly, delay 4000, today's text.
@@ -88,7 +94,7 @@ Tests:
   - the trigger-time `condition` on the event's globals;
   - delivery-time `skipIfGlobal`;
   - the `holdWhileGlobal` release: the condition is judged again at release, delay 0, 2 s after the clear;
-  - the `bed4_news_settled` timer;
+  - the `bed4_news_settled` timer, through the real `ScenarioTimerDispatcher` init (imported from `scenario-timer-dispatcher.js`, added to the harness copy lists) with the rendered `timers` and `globalVariables`. Asserts: the timer is not skipped at a fresh init; it is started on `bed4_window_closed` and sets both keys 15 s later; on a re-init with a saved `started` entry after the outcome it resumes, not skipped; on a re-init after it fired it is skipped. A guard assert checks that no m02 timer has every `setGlobal` key already at its target in the initial `globalVariables` (this catches the same fault in any later timer);
   - `relay_pointer_moot` as the hub (`m02_phone_agent0x99.ink:1079`) and the press terminal (`m02_object_press_terminal.ink:133`) set it.
   Cells: {paid, paid after deal, Ghost keys, combined, offline stabilised, offline deceased} × {badge unknown; open, post log unread; open, post log read; named before the decision; named inside the window}. Two extra cells: badge found after the decision (flag 4 then fires erb:1727/1734), and decision between the pump reset and erb:1955.
   Assertions:
@@ -97,15 +103,15 @@ Tests:
   - In the erb:1955 cell, the badge text comes before the nudge.
   - Ghost's texts are selected by sender (Ghost's list), never by wording. The cell table shows them alongside HaX's and does not count them.
 - Update by name:
-  - `test/js/m02-blind-fixes.test.mjs:116-123` (selects maps by "Before the comms relay" and expects 3; select by event and `delay: 30000` instead, and evaluate with `safeEvaluateCondition`);
+  - `test/js/m02-blind-fixes.test.mjs:116-123` (selects maps by "Before the comms relay" and expects 3: the two live nudges plus the retired S9 row at erb:1649-1653, which keeps the old text with `condition: "false"`). New selector: event `global_variable_changed:ransom_decision_made`, `delay: 30000` and a condition other than `"false"`, so the retired row is excluded on purpose. Expect 2, evaluated with `safeEvaluateCondition`. A separate assert checks the retired row is still in place with `condition: "false"` (index drift);
   - `test/js/m02-r4-majors.test.mjs:84` (same selector);
   - `test/js/m02-restore-weight.test.mjs:262-267` (pointer text match: expect two pointer mappings, both with delay greater than the hold and skip `relay_pointer_moot`);
-  - `test/js/m02-relay-console.test.mjs:166-174` (expects exactly three "last thing you do here" mappings: the count becomes eight, two pointers, two nudges and four Bed 4 texts; keep the 25-word check);
-  - `test/js/m02-r4-minors.test.mjs:96-102` (closers no longer clear `bed4_crisis_live`; assert the timer does);
+  - `test/js/m02-relay-console.test.mjs:166-174`. The total count of "last thing you do here" mappings goes from three to eight: two pointers, two nudges, the two original Bed 4 texts and their two named twins. The open twins drop the clause. The per-event `by(...).length === 1` asserts at :170-173 become 2 each: the pointer and its named twin on `make_ransom_decision`, the stabilised text and its named twin, and the deceased text and its named twin. A new assert checks that the two nudges carry the clause. Keep the 25-word check;
+  - `test/js/m02-r4-minors.test.mjs:96-102` (closers no longer clear `bed4_crisis_live`; assert the timer does, with both keys);
   - `test/js/m02-ghost-strike.test.mjs:379-380, 921` (goldens list `bed4_crisis_live` in the setters' writes);
   - `test/js/fixtures/ops_unchanged/validator_and_graph.json` (re-record).
 - `tools/check_mapping_index_drift.rb` (also in `tools/pre-pr.sh`) must show only appended indexes.
-- STORY_FACTS.md:108 (the "Order after the decision" sentence) and :111 (the hold, "cleared with bed4_window_closed") are rewritten to the order in the table above.
+- STORY_FACTS.md:108 (the "Order after the decision" sentence), :111 (the hold, "cleared with bed4_window_closed") and the :342 globals-table row (`bed4_crisis_live` "cleared at `bed4_window_closed`") are rewritten to the order in the table above. `bed4_crisis_live` is now cleared by the `bed4_news_settled` timer 15 s after `bed4_window_closed`. Add rows for `naming_nudge_due` and `bed4_news_settled`.
 
 Spoken lines: none.
 
@@ -146,7 +152,7 @@ Spoken lines: none planned. The build report lists each cut or regate the sweep 
 | erb:1164 HaX text | "That'll hold. Whoever made that call is still in the building, frightened of what's on that backup server. Go and find out why." | "That'll hold. My guess: someone didn't want you on that backup server. Find out what's on it." | unvoiced phone text, no cache entry |
 | erb:1276 HaX text | "That's filed. Somebody on staff works for ENTROPY, with the run of the building at night. Their backup server should name the badge." | "That's filed with the rest. Ghost's files on the backup server should name the badge." | unvoiced |
 | erb:1036 HaX nudge | "Before the comms relay: whoever carries SC-4471 is still in the building. The boardroom is west of handover. Read its post log and name them." | "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." | unvoiced |
-| erb:1044 HaX nudge | "Before the comms relay: whoever carries SC-4471 is still in the building. You've read their post's log. Name them first." | "You've read SC-4471's post log. Name whoever works that post, then the comms relay. That's the last thing you do here." | unvoiced |
+| erb:1044 HaX nudge | "Before the comms relay: whoever carries SC-4471 is still in the building. You've read their post's log. Name them first." | "Name whoever works SC-4471's post, then the comms relay. That's the last thing you do here." | unvoiced |
 | new twin of erb:1478 (open) | (today's stabilised text, with its relay clause) | "Ward says he's breathing and a nurse has the bag. That was you." | unvoiced |
 | new twin of erb:1484 (open) | (today's death text, with its relay clause) | "The ward's told me about Bed 4. I'm sorry." | unvoiced |
 
@@ -193,22 +199,22 @@ One story call goes to BE0's form (m02 is m01-m03, and this one is not clearly b
      - Naming Reeves needs `inspected_asset_post` on both paths (`m02_npc_asset.ink:108/112`; HaX `badge_reason_choices`, about `m02_phone_agent0x99.ink:597-637`). The night rota only clears Val, and the safe does not name the post. The post log is a gate, and the reader would be the second way through it.
      - The read side with `seedRows` and anomaly rows ships: `eh_lodge` has 8 readers, 5 seed rows and 6 anomaly rows.
      - The scope limit is one allowlist line, `test/models/break_escape/ops_log_test.rb:50-52`.
-     - Each seed row's `as` is an NPC id, and the reader always prints that NPC's name (`docs/ACCESS_AND_NETWORKS.md` about :981-991). A row with `as: "reeves"` would print his name and give away the post-to-person step.
-   - Option A, take it: rows tagged with a non-person holder (a post or badge id, if the engine accepts one) and the anomaly flag setting a new global that the two naming choices accept as an alternative to `inspected_asset_post`. That needs a twin choice in each ink, because there is no `or` in the mapping conditions; ink can use `or`, so it is one condition edit per choice.
+     - A door or badge seed row's `as` is an NPC id, and the reader prints that NPC's name (`docs/ACCESS_AND_NETWORKS.md` A24 key fields, about :981-991). A `signin_*` row already accepts a plain username of up to 32 characters. A door row with `as: "reeves"` would print his name and give away the post-to-person step.
+   - Option A, take it: door rows tagged with a non-person holder (a post or badge id; only door and badge rows need an NPC id today, so the probe covers those alone) and the anomaly flag setting a new global that the two naming choices accept as an alternative to `inspected_asset_post`. That needs a twin choice in each ink, because there is no `or` in the mapping conditions; ink can use `or`, so it is one condition edit per choice.
      - For: a player stuck on the boardroom post log gets a second way through that teaches reading an access log at the insider beat. Ghost's log (SC-4471) and the building's own record meet on one screen (rows 7 and C; row 2).
      - Against:
        - The building's access control is down tonight (erb:3509, Gary's card is "the only credential in the building that still opens anything"), so the reader must be framed as an export of past drills.
        - The badge-to-post fact gains a third carrier next to Ghost's log and the post log (row 1).
        - The flag is client-set, and it opens a gate step. Best effort is acceptable under the cheat-resistance policy, because naming is an ink step, but it is the gate's only server-blind route.
-       - Two engine/test items: the allowlist line, and the non-person `as`.
+       - Two engine/test items: the allowlist line, and a non-person `as` on door rows.
    - Option B, leave it: the post log stays the one record, in the room where Reeves and the relay are, so the naming step shares a room with its next step.
    - Recommend B for this cycle. Neither PX R4 nor the recorded routes show a player stuck at the post log since R4 M2 made the gate consistent, and A adds a teller and a framing seam to fix a stall nobody has recorded. If PX's regrade records a stall there, take A, with a probe slice first:
      - (a) run `test_ops_logs` PLAYTEST.md beats 8-19 on main;
-     - (b) in a `test_ops_*` copy of the security office, check whether a seed row accepts a non-NPC `as` and what IDENTITY then shows;
+     - (b) in a `test_ops_*` copy of the security office, check whether a door seed row accepts a non-NPC `as` (as `signin_*` rows already do) and what IDENTITY then shows;
      - (c) only then add the allowlist line (engine/test item, approval list) and append the anomaly flag's mapping last.
    - Decision (22 Dec): BE0: B, FYI to owner. Trigger to revisit: PX's regrade records a stall at the post log.
 
-Engine items on the approval list: none for Changes 1-3. If call 1 is taken: the `ops_log_test.rb` allowlist line, and a non-NPC `as` for seed rows if the probe shows the engine lacks it.
+Engine items on the approval list: none for Changes 1-3. If call 1 is taken: the `ops_log_test.rb` allowlist line, and a non-NPC `as` on door seed rows if the probe shows the engine lacks it.
 
 ## Rows not lifted by this plan
 

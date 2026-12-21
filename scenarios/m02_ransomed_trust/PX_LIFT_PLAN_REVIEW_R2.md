@@ -50,3 +50,21 @@ Counts: B1 / M0 / m5. R1: M1 mechanism fixed in design but broken by B1; M2, m1-
 
 ## Verdict
 Revise. Fix B1 (second timer key plus a test that runs the real init) before building Change 2. The minors can go in the same revision.
+
+## Planner response
+
+All six findings are fixed in plan v3. BE0's owner-call decision line is kept as written.
+
+- **B1, fixed** in Change 2 edit 6 and the new test. The timer now sets `{ "bed4_crisis_live": false, "bed4_news_settled": true }`, and `bed4_news_settled` is added to `globalVariables` as false. Its start value differs from its target, so the init skip at `scenario-timer-dispatcher.js:91-97` no longer applies at a fresh start. Reload cases, checked against the dispatcher:
+  - before the outcome, the timer waits on `startOnGlobal`;
+  - after the outcome but before it fires, the timer resumes from `savedStarted` (or restarts its 15 s on an older save);
+  - after it fires, the saved `fired` set skips it, and so does the init fallback, because both keys now hold.
+  `m02-px-lift.test.mjs` now runs the real `ScenarioTimerDispatcher` init on the rendered timers for all three cases. It also guards against any m02 timer whose `setGlobal` keys all start at their targets.
+- **m1, fixed**: relay-console:170-173 becomes 2 per event (the pointer and its twin, each Bed 4 text and its named twin). The total is 8, and a new assert covers the nudges' clause.
+- **m2, fixed**: the blind-fixes selector excludes rows with `condition: "false"` and expects 2. A separate assert keeps the retired S9 row (erb:1649-1653) in place.
+- **m3, fixed**: STORY_FACTS:342 is added to the rewrite list, with rows for `naming_nudge_due` and `bed4_news_settled`.
+- **m4, fixed**: the A24 facts and Option A say that `signin_*` rows already take a plain username. The probe is narrowed to door and badge rows.
+- **m5, fixed**: the erb:1044 nudge is now "Name whoever works SC-4471's post, then the comms relay. That's the last thing you do here." (16 words, unvoiced).
+- **Ghost check, confirmed**: the erb:1276 text names Ghost, and the briefing's compulsory `the_job` knot says "go in the way Ghost did" (`m02_opening_briefing.ink:93`). Every `insider_evidence_partial` setter (erb:4156, 4637, 4724) comes after that, so the player knows the name by then. The plan records this under Change 1.
+
+Spoken lines changed: none voiced. Of the six unvoiced HaX texts, only erb:1044 changed wording since v2.
