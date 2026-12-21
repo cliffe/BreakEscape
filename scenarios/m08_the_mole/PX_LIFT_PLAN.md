@@ -3,108 +3,120 @@
 ## Header
 
 - Mission: m08 The Mole. Worktree `.claude/worktrees/mi3`, branch `design/mi3-m08-px-lift`, base commit read: `71fd574e35`. erb = `scenarios/m08_the_mole/scenario.json.erb`.
-- Current rows (PX R6 plus the 21 Dec refresh): 4,4,3,4,3,4,4,4,4,4,3,4. Open counts 0/0/0/0. The rows this plan targets are design-level.
-- PX's `LIFT_LIST.md` has no m08 section yet (its line 110 lists m08 as not done). The causes below come from the PX reviews.
+- Current rows: 4,4,3,4,4,4,4,4,4,4,3,4. Row 5 was re-scored to 4 on the m11 live leg (tmp/handover/px/LIFT_LIST.md:205). Open counts 0/0/0/0.
+- **Target: row 11 (3).** Row 3 is held on the m8 leash live check (PX_REVIEW_R6.md:62-66), which PX is running. This plan claims nothing for row 3 unless that check fails (see "Rows not lifted").
 
 | Row | Score | Cause |
 |---|---|---|
-| 3 Agency | 3 | The main consequence the player can cause is the tip-off (accusing out loud, a seen locker pick, a KO, or the four-minute breach clock). The tip-off sets a latch that empties the locker while the player is in another room (erb:763-769 runs on entry to any room except the lab and the break room). The cost reaches the player as a later text (erb:1399-1403) and an emptied holdall, never at the moment it happens (PX_REVIEW_R1:17 "the tip-off's cost is never seen"; coherence_notes M5). Fate and leash items were closed or accepted (R4 m7/m8, R6 m9 "KO is the fate"). |
-| 5 Physical threat | 3 | "Read, not shown": the threat in the room is scratches on the locker and a wiped stick (PX_REVIEW_R3:15). Nightshade stands still in the lab and waits in the suite. The only fight is one the player starts (R2:21). |
-| 11 Antagonist acts | 3 | "Acts are reported or read, not seen" (R3:21): the ATHENA tell (erb:786-791), a lab bark (erb:2575-2580), HaX texts (erb:1483-1488) and the unseen tidy. |
+| 11 Antagonist acts | 3 | "Acts are reported or read, not seen" (PX_REVIEW_R3:21). Nightshade's only act, the locker tidy, latches on the player's next room entry outside the lab and the break room (erb:746-769, on ATHENA `receptionist_ai`). The player learns of it from a HaX text (erb:1399-1403) and the emptied-locker variants. The tell is spoken (ATHENA erb:786-791, lab bark erb:2575-2580), not acted. On the fast route (audit plus HaX's timeline, no breach, no locker) no tip-off fires at all, so that route has no act (PX_REVIEW_R2:27). |
 
-All three rows share one cause: the mole's only act happens off screen. This plan puts that act on screen, in the room, at the moment the player's choice causes it.
+Facts the plan rests on: Netherton refuses a name without `found_badge_audit` (ink/m08_director_netherton.ink:297-301). The audit is read in `security_archives`, whose only door leads north to the ops floor (erb:2426). The director's office opens only off the lobby (erb:1737, lobby connections erb:639-643). So every naming route reads the audit and then crosses `main_lobby` on the way to Netherton. The archives password is on a post-it in the break room only (erb:58), so every such route has also met the break room.
 
 ## Changes
 
-### C1. The clear-out: Nightshade empties his locker where the player can see it (M, no engine work expected; probe first)
+### C1. Nightshade moves on the audit: seen in the lobby on every naming route, met at his locker by a player who follows (M, no engine work expected; probe first)
 
-**Rows lifted.** 11: he acts in the world during play, and the result is seen (his empty bench, then him at the locker). 5: the antagonist is in the room with the player, destroying evidence within reach. 3: the tip-off the player caused shows its cost at once, and at the locker the player chooses whether to stop him, which changes what the locker holds and what the confrontation, board and credits say.
+**Row lifted.** 11. On every naming route the player watches Nightshade act in the room they are in. He is at ATHENA's desk checking who read the archive tonight, and he walks off west towards his locker. A player who follows meets him mid clear-out and can stop him. A player who goes on to Netherton finds the locker emptied later, and HaX does not have to tell them, because they saw him go.
 
-**Mechanism (scenario only).**
-- A new hidden NPC record, `nightshade_clearout`, goes in `break_room`, standing at locker 0x47 (erb:2963). It uses the same sprite, voice and `globalVarOnKO: "nightshade_ko"` as `agent_nightshade`, with `storyPath` set to a new `ink/m08_nightshade_clearout.ink`. This follows the existing two-record pattern (`agent_nightshade` / `nightshade_confrontation`).
-- A new global, `nightshade_clearing`, latches when the tip-off fires (`global_variable_changed:nightshade_tipped_off`) while `nightshade_interviewed`, he is not down, the mole is not named and the fate is not decided. With it:
-  - `agent_nightshade` walks to the lab's west door (`patrolOverride`, the ca15 pattern), then `setVisible: false` after a short `delayMs`. If the player is in the lab (for example straight after accusing him there), they watch him leave for the break room.
-  - `nightshade_clearout` becomes visible (`setVisible: true`). If the player is in the break room at that moment, use `walkIn` from the lab door instead.
-  - The `nightshade_desk` observation gets a variant while `nightshade_clearing`: "His chair is pushed back. His coat is gone from it."
-- The tidy moves. The existing room-entry latch (erb:763-769) gains `globalVars.nightshade_clearing !== true`, so a tip-off from an interviewed mole no longer tidies on the player's next entry into any room. New mapping: `global_variable_changed:nightshade_clearing`, `delayMs: 120000`, condition `clearout_met !== true` (plus the existing guards: nothing taken, not down, not named), sets `nightshade_tidied` and `nightshade_clearing: false`, hides `nightshade_clearout` and shows `agent_nightshade` again. 120 s comes from the map, not from playtest timings: from the server room, a player who reacts to HaX's text at once crosses four rooms (ops floor, lobby, lab, break room), which takes well under a minute of walking. The owner's 240 s breach clock (erb:1343, :1351) is not touched.
-- When the player meets him (`room_entered:break_room` while `nightshade_clearing`), `clearout_met` is set and the conversation opens on him (`conversationMode` as the suite uses, no `disableClose`). Closing the chat without choosing counts as letting him finish (`conversation_closed:nightshade_clearout` while no choice global is set leads to the B outcome).
-- Outcome A, "stop him": sets `clearout_stopped` and `accused_nightshade` (if not already set; tipped_off is already set, so no second tip-off text fires). The `unlock_object` action opens `nightshade_locker` for the player. He walks out (`walkOut`) and reappears at his lab bench. The locker keeps its full contents: no tidy, the holdall is not emptied.
-- Outcome B, "let him finish": sets `nightshade_tidied` at once. He walks out (`walkOut`) and returns to the lab. The emptied variants that already exist (erb:2974, 2997-3003, 3035-3041, 3063-3068) apply.
-- Looted variant (the player emptied the locker first). On the clean-route four-minute mapping (erb:1410-1416), also latch `nightshade_clearing_looted`. He goes to the locker the same way, finds it empty and comes back. There is no choice: if the player is in the lab or the break room they see it and get two lines. This gives the route where the player beats him to it an act of its own.
-- Fallback where the clear-out cannot run (he was never interviewed, or the tip-off came from a source he cannot walk on, such as a KO'd mole): the old room-entry latch stays as it is.
+**Phase global.** One string global, `ns_move`, holds the state so that a reload rebuilds it (no `delayMs` clock, no saved patrol). The values are: `""` (nothing yet), `lobby` (at ATHENA's desk), `locker` (in the break room clearing), `done` (back at his bench). Every record re-applies its own visibility on `room_entered` from `ns_move`, so a record whose room loads late still shows the right state (README_scenario_design.md:3196-3219).
 
-**What the player sees, by route.**
-- *Thorough (VM work in the server room, then the break room for the post-it):* the breach text at entry. Four minutes later, mid-VM, HaX: "That's the four minutes. He'll have read your route by now, and he'll be moving." If the player leaves at once, the lab bench is empty (coat gone), and in the break room Nightshade is at locker 0x47 with a holdall half-zipped while HaX watches from the corner. The player chooses A or B, and the locker, the confrontation, the board and the credits follow from it. If the player stays on the VM, at 120 s he finishes. The next lab visit shows him back at his bench, and the locker holds the existing emptied variants. HaX's existing text (erb:1399-1403) still points to the locker. So the act is seen as his empty bench, his return and the emptied locker, not only told.
-- *Brisk (accuses out loud after the audit, names fast):* accusing him in the lab (suspect_nightshade.ink:117-125, "I'll be here when you come back") fires the tip-off. The chat closes and he walks straight out of the west door, which visibly breaks the line he has just said. If the player follows, he is at the locker. If the player names him within 120 s, the naming guards end the clear-out (mole_identified hides `nightshade_clearout`; the suite record takes over as now).
-- *Brisk on a clean route (the locker looted first):* the looted variant above.
-- *Rough (fights):* punching him at the locker uses the existing pre-naming KO rules through `globalVarOnKO: nightshade_ko`, which also hides `agent_nightshade`. A KO keeps the bag full. The credits read nightshade_ko as now.
+**Triggers.**
+- **Audit (every naming route).** `global_variable_changed:found_badge_audit` sets `ns_move = "lobby"`, guarded on `!nightshade_ko && !mole_identified && !fate_decided`, and only if `ns_move` is still `""`. The mapping is appended to ATHENA's list.
+- **Tip-off (existing sources, erb:1205-1353)**, if it comes before the audit. `global_variable_changed:nightshade_tipped_off` sets `ns_move = "locker"`, with the same guards and only if `ns_move` is `""`. If the player is in the lab when this happens (for example after an accusation), the walk fires on `conversation_closed:agent_nightshade`, so he leaves after the chat and not during it. His line "I'll be here when you come back. I've nowhere else to be." (suspect_nightshade.ink:125) stays. Watching him walk out straight after saying it is the act.
 
-**Friction and why it pays.** At most one extra walk and one two-option chat, and only for a player who chooses to react. It turns HaX's "four minutes" from a timer the player hears about into a chase the player can win, lose or ignore, and the player sees which happened. The deduction is not given away. Clearing a locker after the building learns a hunt is on is suspicious, not proof; HaX's existing text (erb:1390-1394, "An emptied bag only proves someone tidied up... The door audit still decides who.") still applies, and Netherton's naming gate (audit, clock, row confirmation) is unchanged.
+**Records (each with its own mappings, appended at the end of its own list).**
+- `agent_nightshade` (lab): hidden while `ns_move` is `lobby` or `locker`. When the change happens with the player in the lab, he uses `walkOut` (west door, `timeoutMs`). Otherwise `setVisible:false` is applied on `room_entered:cryptography_lab`. He shows again when `ns_move` is `done`.
+- New `nightshade_lobby` (main_lobby, by ATHENA's desk; the lobby is the start room, so its mappings register at once). Visible while `ns_move == "lobby"`. On `room_entered:main_lobby` while `lobby`, ATHENA barks line 1 (`delayMs` about 1500). He then uses `walkOut` west into the lab door, which sets `ns_move = "locker"`. If the locker is already tidied or looted, the mapping sets `done` instead. He waits at the desk until the player enters the lobby. That costs nothing, and it means the act cannot be missed.
+- New `nightshade_clearout` (break_room, at locker 0x47). Visible while `ns_move == "locker"`. When the player enters the break room in that phase, `clearout_met` is set and the chat opens on him (`conversationMode` as the suite, closable). Closing it without choosing counts as outcome B.
+- `agent_0x99_person` (HaX in person, break room): hidden while `ns_move == "locker"` (she is out on a coffee run), shown otherwise. Her phone text "…not by you" (erb:1399-1403) stays true, and she does not watch the act happen.
+- `background_agent` (Off-Duty Agent, break room): one `whenInView` bark, line 11, `onceOnly`, while `ns_move == "locker"`. He is the witness, so HaX stays out of it.
+- All three Nightshade records carry `globalVarOnKO: "nightshade_ko"` and the same `behavior`. The KO text, hostile latch and fight opener for `nightshade_lobby` and `nightshade_clearout` are appended last, copying the `agent_nightshade` entries (erb:995-1060). The ERB loops there are not edited. The credits line "Struck in his lab" (erb:293) gets a room-neutral variant: "Struck down mid-shift."
 
-**Files and anchors.**
-- erb `agent_nightshade` eventMappings (ends about erb:2580): append the clearing walk-out, the hide, and the show again on `nightshade_clearing` false. erb `nightshade_desk` (about erb:2595): `observationVariants`.
-- erb `break_room` npcs (erb:2788+): new `nightshade_clearout` record, `hidden`/visible false at start. Append mappings for the meeting and the walk-out on each outcome. Also append one `agent_0x99_person` mapping, a bark when he arrives with the player in view (`whenInView`).
-- erb HaX list: append the `nightshade_clearing` latch, the 120 s tidy, and the looted latch (eventMappings last, then `check_mapping_index_drift`). Add the `nightshade_clearing !== true` guard to the latch at erb:766. That is a condition edit, so no index moves.
-- erb globals (about erb:3400): declare `nightshade_clearing`, `nightshade_clearing_looted`, `clearout_met`, `clearout_stopped`. The credits block (erb:267-275) gets one variant line for `clearout_stopped`.
-- New ink `ink/m08_nightshade_clearout.ink` (knots `start`, `stop_him`, `let_him`, `looted`). `ink/m08_nightshade_confrontation.ink` opening (the tidied branches): one line on `clearout_stopped`.
-- STORY_FACTS section 4 "Who learns..." and section 8: record the clear-out.
+**The tidy keeps its old clock.** The room-entry latch (erb:746-769) is unchanged except for one guard, `globalVars.clearout_met !== true`, and one extra trigger: `ns_move == "locker"` counts as tipped off. So if the player does not follow him, the tidy completes on their next entry to any room other than the lab or the break room (on the fast route that is usually the director's office). The same mapping sets `ns_move = "done"`. A reload keeps `ns_move`, so the latch still finishes the tidy. Its guards stay as they are (nothing taken from the locker, he is not down, not named, fate not decided): a looted locker is never tidied.
 
-**Spoken lines (all new; voiced unless marked).**
-1. Narration (clearout:start): "Nightshade is at locker 0x47, a holdall open on the bench. He zips it halfway when he sees you."
-2. Nightshade: "Agent. Personal things. I'll be a minute."
-3. Choice (not voiced): "[Step away from the locker, 0x47. (Out loud: HaX is listening.)]"
-4. Choice (not voiced): "[Say nothing. Let him finish.]"
-5. Nightshade (stop_him): "As you like."
-6. Narration (stop_him): "He leaves the bag where it is and walks back to the lab. The locker stays open."
-7. Narration (let_him): "He zips the holdall, shoulders it and walks past you. The locker door swings shut on an empty shelf."
-8. Narration (looted): "Nightshade is at locker 0x47, looking at the shelf you have already cleared."
-9. Nightshade (looted): "You've been thorough."
-10. HaX in-person bark on his arrival: "0x47. I didn't know you kept anything down here."
-11. Confrontation, `clearout_stopped` branch: "You stood between me and my own locker. I knew then."
-12. Credits variant (text, not voiced): "GO-BAG: He went for it. You stood in his way."
-13. Changed HaX phone text (not voiced), erb:1488: "That's the four minutes. He'll have read your route by now." becomes "That's the four minutes. He'll have read your route by now, and he'll be moving."
+**Outcomes at the locker.**
+- A, "make him put it back": sets `clearout_stopped`. The locker stays as it is (not tidied, still locked). The player opens it by the routes that exist now: his key, already handed over (`gave_locker_key`, suspect_nightshade.ink:108-114), or picks. He walks out and `ns_move` becomes `done`. No unlock action is used, because the server refuses NPC object unlocks (game.rb:6283, :6622).
+- B, "let him finish": sets `nightshade_tidied`. The existing emptied variants apply (bag on the top shelf, unzipped and empty, erb:3058-3068). He walks out and `ns_move` becomes `done`.
+- Looted (the player emptied the locker first): a short knot with no choice, lines 9-10. Then `done`.
+- Naming while `ns_move` is `lobby` or `locker`: `mole_identified` sets `ns_move = "done"` on ATHENA's list. The two extra records hide on their own `mole_identified` mappings, and the suite record takes over as it does now.
+- Tip-off before the interview (for example an early break-room pick in view of the witness): `nightshade_tipped_off` sets `locker` as above. The interview is not required.
 
-Lines 1-11 run through npc-dialog-review before voicing. Line 11 must not repeat lines 5-6 (it gives his reading, not the event).
+**What the player sees.**
+- *Fast route (password post-it, audit, HaX's timeline, Netherton):* they read the audit in the archives and walk north and west. In the lobby, ATHENA reads him the night's archive count, and Nightshade turns and walks into the lab. The player goes north to Netherton. The tidy latches on entry to the director's office. If they look in the locker later, it is emptied, and they saw him leave to do it.
+- *Thorough (VM in the server room, breach clock):* if the tip-off comes first, he walks out of the lab and is at the locker. A player who follows has the chat. Otherwise the audit gives the lobby beat as above.
+- *Follower:* the lobby beat, then the empty bench in the lab, then the break room: HaX is out, the Off-Duty Agent says line 11, and Nightshade is at 0x47 emptying the bag. The player chooses A or B.
+- *Rough:* punching any Nightshade record goes through the same KO wiring.
 
-### C2. Probe slice for the unproven paths (S, no engine work expected)
+**Friction.** None is added on the fast route: the lobby beat plays while the player is walking through. A follower takes one extra walk and has one two-option chat. The deduction is left intact. The lobby beat comes after the player holds the audit that already decides who. The naming gate is unchanged (audit, clock, row confirmation).
 
-Before C1 is built: a test scenario (`scenarios/test_clearout_walk`, or an addition to an existing `test_*` scenario) with two rooms and a locker, to prove the paths C1 relies on: `patrolOverride` to a door tile followed by `setVisible: false`; a hidden record in a second room shown on a global while that room is not loaded and while it is loaded (`walkIn`); `unlock_object` on a key-locked container, which must be accepted by the server (cheat-resistance policy); and a KO of the second record setting the shared `globalVarOnKO` and hiding the first. If `unlock_object` is refused by the server for a key container, outcome A hands over the key instead (`give_item` of `nightshade_locker_key`, a spoken line "Take it." added to line 5). That fallback is decided in the probe and needs no owner call.
+**Files and anchors.** erb `receptionist_ai` list (ATHENA, ends after erb:791): append the phase mappings, and add the guard and trigger to erb:746-769 (a condition edit, so no index moves). erb `main_lobby` npcs: new `nightshade_lobby`. erb `cryptography_lab` `agent_nightshade` (mappings end about erb:2580): append. erb `break_room` (erb:2788+): new `nightshade_clearout`, plus appended mappings on `agent_0x99_person` and `background_agent`. erb globals (about erb:3400): `ns_move`, `clearout_met`, `clearout_stopped`. erb credits (erb:267-293): the GO-BAG variant and the room-neutral KO line. erb:1488: HaX text 14. New ink `ink/m08_nightshade_clearout.ink` (knots `start`, `stop_him`, `let_him`, `looted`). `ink/m08_nightshade_confrontation.ink`: a `clearout_stopped` branch ahead of the `accused_nightshade` fallback at :161. STORY_FACTS: the order of play and the "who learns" sections.
+
+**Spoken lines (13 new, 1 changed; voiced unless marked).**
+1. ATHENA (lobby bark): "Archive terminal reads for tonight, Agent Nightshade: one."
+2. Narration (clearout start): "Nightshade has the holdall down from the top shelf of locker 0x47 and is emptying it into his coat pockets."
+3. Nightshade: "Agent. Personal things. I'll be a minute."
+4. Choice (not voiced): "[Put the bag back, 0x47. (Out loud. The off-duty agent is watching.)]"
+5. Choice (not voiced): "[Say nothing. Let him finish.]"
+6. Nightshade (stop_him): "As you like."
+7. Narration (stop_him): "He zips the holdall shut, puts it back on the shelf and walks back to the lab."
+8. Narration (let_him): "He empties the last of it, leaves the holdall unzipped on the shelf and walks past you."
+9. Narration (looted): "Nightshade is at locker 0x47, holding the holdall you already emptied."
+10. Nightshade (looted): "You've been thorough."
+11. Off-Duty Agent (bark): "He's taking stuff out of his locker. In a hurry."
+12. Nightshade (confrontation, `clearout_stopped`): "You made me put the bag back. After that I stopped pretending."
+13. Credits (text, not voiced): "GO-BAG: You made him put it back."
+14. Changed HaX phone text (not voiced), erb:1488: "That's the four minutes. He'll have read your route by now." becomes "That's the four minutes. He'll have read your route by now, and he'll be moving."
+
+Lines 1-12 go through npc-dialog-review before voicing. Line 1 is about the archive and his act, so it does not re-tell ATHENA's route bark (erb:786-791), which is about the server room.
+
+### C2. Probe slice (S, first)
+
+A test scenario `scenarios/test_ns_move` with three rooms (lobby, lab, break room), one string phase global and a key-locked locker. It proves, in this order:
+1. A phase set while a room has never been loaded, then shown correctly on first entry by `room_entered` re-application. A hidden record in an unvisited room registers its mappings only on load.
+2. `walkOut` with `timeoutMs` on a record whose own mapping sets the next phase. This includes `walkOut` fired from `conversation_closed`.
+3. A reload in each phase: the visibility rebuilds from the global, and the room-entry latch still completes the tidy.
+4. A KO on the second and third records sets the shared `globalVarOnKO` and hides the others.
+5. A `whenInView` bark on a needs NPC (the Off-Duty Agent) fires once, and needs are not broken.
+After every mapping append, run `check_mapping_index_drift`. If any of steps 1-4 needs engine work, it goes back to BE0 as an owner call before slice 2.
 
 ## Build slices
 
-1. **Probe (C2).** Test scenario plus node tests (plain node, add new engine imports to the harness copy lists if any) and a short live proof of the four paths. Output: which outcome-A route (unlock or key) the build uses.
-2. **Scenario wiring (C1, erb).** New record, mappings appended last, latch guard, globals, desk variant, credits line, HaX text 13. Checks: validator, `check_mapping_index_drift`, dungeon graph regenerated (commit m08's graph only), no room edits.
-3. **Ink (C1).** New `m08_nightshade_clearout.ink` and the confrontation line. Checks: ink compile, `tools/run-ink-routes.sh` (new routes: stop, let, looted, KO at the locker, naming during the clear-out), and a grep of tests and goldens for the edited ids and the text at erb:1488 (HaX texts are pinned in m08 tests and route JSONs).
-4. **Docs and voicing.** STORY_FACTS; npc-dialog-review on lines 1-11; TTS for those lines; the stored TTS room-order test.
+1. **Probe (C2).** The test scenario, node tests (plain node; add any new engine import to the harness copy lists), and a short live proof of the five items.
+2. **Scenario wiring (C1, erb).** New records, `ns_move` and its mappings (each appended last on its own list), the guard and trigger on the latch, the HaX hide and show, the witness bark, the KO and hostile copies, globals, the credits lines, and HaX text 14. Checks: validator (V2 "story NPC leaving room" is expected and intended), `check_mapping_index_drift`, the office-life validator (V3: no `npc_arrived` on a needs NPC), and m08's own dungeon graph only.
+3. **Ink (C1).** `m08_nightshade_clearout.ink` and the confrontation branch. Checks: compile, `tools/run-ink-routes.sh` (new routes: fast, follower A, follower B, looted, KO at the locker, KO in the lobby, naming while `ns_move` is `lobby`), and a grep of tests and goldens for edited ids and the erb:1488 text.
+4. **Docs and voicing.** STORY_FACTS; npc-dialog-review on lines 1-12; TTS; the stored TTS room-order test.
 
 ## Live-proof checklist
 
-Real tap-to-walk talks from the front, seeded VM flags where needed (proofs never edit a game row), PROOF_BRIEF_RULES pasted into the brief.
-1. Accuse Nightshade in the lab after the audit: he walks out of the west door on screen. His bench is empty and the desk variant shows.
-2. Follow him: he is at locker 0x47 in the break room, HaX's bark shows, the chat opens. Choose A: the locker opens and holds its full contents, and he is back at his bench later.
-3. New game, same route, choose B: he walks past, and the holdall, stick and brief read emptied.
-4. Breach route: stay in the server room past 4 min + 120 s. The tidy latches without a meeting, the lab shows him back, and the locker reads emptied with one HaX locker text.
-5. Looted route: loot the locker, enter the server room, and be in the break room at four minutes. Lines 8-9 play.
-6. Punch him at the locker: KO, nightshade_ko set, the lab record stays hidden, and the run reaches the credits.
-7. Both main routes (thorough with A, brisk with B) to the credits. The confrontation line 11 shows only on A, and the credits GO-BAG line matches the outcome.
-8. Rewind timers with `_timerStartTimes` rather than waiting in real time, and keep main's 60 Hz feel.
+Real tap-to-walk talks from the front. Seed VM flags where a route needs them (proofs never edit a game row). Paste PROOF_BRIEF_RULES into the brief. Rewind timers with `_timerStartTimes`, and keep main's 60 Hz feel.
+1. Fast route: post-it, audit, then the lobby. ATHENA says line 1 and Nightshade walks into the lab on screen. Go north to Netherton: the tidy latches, and the locker later reads emptied. Name him and reach the credits.
+2. Follower: after the lobby beat, the lab bench is empty and HaX is out of the break room. The Off-Duty Agent says line 11 once. The chat opens at 0x47. Choose A: the locker is still locked, holds its full contents and opens by key or pick. HaX is back on the next entry. Confrontation line 12 and credits line 13 show.
+3. Same, choose B: the bag reads unzipped and empty, and the line 12 branch does not show.
+4. Tip-off first (accuse him after the audit lead): he walks out after the chat closes, not during it.
+5. Reload while `ns_move` is `lobby`, and again while it is `locker`: no second Nightshade, the right records show, and the tidy still completes on a room entry.
+6. Looted locker, then the audit: lines 9-10 at the locker and no tidy.
+7. KO him in the lobby, and in a second run at the locker: `nightshade_ko` is set, the other records are hidden, the KO text fires, and the credits read the room-neutral line.
+8. Both main routes (fast and thorough) to the credits.
 
 ## Owner calls
 
-None. Every call here is a story or scenario call (m08 is m04 onward), and no change needs new art, engine work or money. If the probe finds a path that needs engine work, that item returns to BE0 as an owner call before the build.
+None. Every change is a scenario, ink or story call (m08 is m04 onward), with no new art, engine work or money. If the probe finds that a step needs engine work, it goes to BE0 as an owner call before the build.
 
 ## Calls taken (logged)
 
-- **The clear-out can be seen, and that hints at the mole.** Taken: the act is the point of rows 5 and 11, it happens only after the player's own action or the owner's breach clock (M8-1 a), clearing a locker is not proof, and the naming gate still needs the audit. The alternative (a tidy that stays unseen) leaves all three rows at 3.
-- **120 s at the locker.** Taken from route length, not from playtest timing. The 240 s breach clock stays.
-- **Stopping him counts as an accusation.** Taken: it is said out loud in front of HaX, it fits the existing "out loud" rule (suspect_nightshade.ink:117), and it gives option A a stated cost when chosen.
+- **Trigger on `found_badge_audit`, act shown in the lobby.** Taken because it is the one beat every naming route passes (Netherton refuses a name without it), and the lobby lies on every path from the archives to his office. The tip-off trigger stays for players who rouse him earlier.
+- **He waits at ATHENA's desk until the player arrives.** Taken so the act cannot be missed. It costs nothing in time, and the only way to see the wait is to avoid the lobby, which the fast route cannot do.
+- **The tidy keeps the existing room-entry clock.** It survives a reload, and it matches what happens today when the player does not follow.
+- **Outcome A does not unlock the locker.** The server refuses NPC object unlocks, and the player already has the key or picks.
+- **HaX steps out during the clear-out.** This keeps her "not by you" text true and leaves the witness role to the Off-Duty Agent.
+- **His "I'll be here when you come back" line stays.** He walks out once the chat closes, so the player sees the line broken.
+- **The lobby beat hints at him only after the audit.** The audit already decides who, so no deduction is taken from the player.
 - **M8-4 (Tomb Gamma) stays held.** This plan does not touch lock_in or gamma_asked.
 
 ## Rows not lifted by this plan
 
-- Row 11 on a run that names him within four minutes of the breach, with the locker untouched (mostly runs with seeded flags). He is never tipped off, so he gets no clear-out and the run keeps the tell only (ATHENA's bark and his lab bark). A real player doing the VM work almost always passes four minutes. The plan accepts this rather than shortening the owner's clock.
-- Coherence risk for the reviewer: HaX in person sits in the break room, so her existing unseen-route text (erb:1402, "...not by you") now sits beside a scene she could have watched. The text names no locker by rule. If a reviewer counts this, the cheapest fix is one phone-text rewording.
-- Rows 1, 2, 4, 6-10 and C are not targeted.
+- Row 3 is not claimed. The choice at the locker is a real player action with a visible result (the locker contents, the confrontation line and the credits line). Its two options are not balanced in cost, so row 3 rests on PX's leash check. If that check fails, row 3 needs its own plan.
+- Row 5 is already 4. Rows 1, 2, 4, 6-10 and C are not targeted.
 
 ## New features considered
 
@@ -112,6 +124,6 @@ Source: `tmp/handover/missions/NEW_FEATURES_DIGEST.md` (21 Dec). Its line refs m
 
 | Family | m08 already uses | Could use, and rows | Chosen |
 |---|---|---|---|
-| Office life | Relief watch with needs, chatter and once-only exchanges; Junior Analyst; Off-Duty Agent as locker witness; HaX in person in the break room | Witness barks on the clear-out (rows 5, 11); a coffee-run window to beat him to the locker (row 3) | HaX's one witness bark (C1 line 10). A coffee-run window would add a second timer to the same race. Left out. Nightshade is a plot-located story NPC with no needs, so `patrolOverride` on him is allowed (the skill forbids it only for needs NPCs). Validator V2 "story NPC leaving room" is expected as a warning and is intended. |
-| Physical security devices | RFID clone at the server-room reader (A3), badge printer PIN, lockpicks, PIN safe, suite keypad, key locker | Gated doors (A12); capture proof (A16) and item plants (A17: keylogger, rogue USB); network jack (N1); ops log reader (A24) | None. **Gates:** no m01-m10 mission uses one, and no m08 door has a tailgating beat. A gate would add a door rule but no antagonist act, so rows 3, 5 and 11 stay where they are. **Plants:** a grep of m01-m07 `scenario.json.erb` for keylogger, `rogueDevice`, `captureProof`, `networkJack` and `gate` finds nothing. The one `requiresItem` (m02 erb:4177) is the field kit, not a plant. Plants are proven only in `lab_physical_pentest`, so requiring them in m08 would break the cumulative kit. They are player acts, which serve row 4, not the mole's acts. **Ops log:** `logSources` is allowed only in `test_ops_*` / `demo_ops_*`, the read side is unverified, and the server writes rows only for player actions. The schema has no action that wipes a row. A mole who wipes the log is therefore engine and validator work for little gain over C1, which already shows the mole acting. |
-| Threat that acts | The tell (ATHENA bark, lab bark), the HaX clock texts, the unseen tidy | The mole walks, clears and is met in the room (rows 3, 5, 11); `revoke_card` on the player's clone (rows 4, 11); `lock_screen` on a terminal (row 11) | The clear-out (C1): one act seen in the room that lifts all three rows, using walk and visibility machinery, probed first in C2. **Card revocation**, reconsidered: the action exists (`revoke_card`, which adds to `revoked_card_ids`), and revoked cards and clones open nothing. Revoking the clone on tip-off would lock the player out of the server room, where the VM flags are relayed. The tip-off usually fires during the VM work, so this would block required flags. Revoking only after the flags are in would be seen by few players and adds nothing C1 does not already do. Rejected. **Screen lock:** his desk already reads as session-locked, so `lock_screen` would change nothing the player can see. Rejected. |
+| Office life | Relief watch with needs, chatter and once-only exchanges; Junior Analyst; Off-Duty Agent as locker witness; HaX in person in the break room | Witness barks on the clear-out (row 11); a coffee-run window to beat him to the locker (row 3) | The Off-Duty Agent's one witness bark (C1 line 11), with HaX in person out on a coffee run during the clear-out. A coffee-run window for the player would add a second timer to the same race. Left out. Nightshade is a plot-located story NPC with no needs, so `patrolOverride` on him is allowed (the skill forbids it only for needs NPCs). Validator V2 "story NPC leaving room" is expected as a warning and is intended. |
+| Physical security devices | RFID clone at the server-room reader (A3), badge printer PIN, lockpicks, PIN safe, suite keypad, key locker | Gated doors (A12); capture proof (A16) and item plants (A17: keylogger, rogue USB); network jack (N1); ops log reader (A24) | None. **Gates:** no m01-m10 mission uses one, and no m08 door has a tailgating beat. A gate would add a door rule but no antagonist act, so row 11 stays where it is. **Plants:** a grep of m01-m07 `scenario.json.erb` for keylogger, `rogueDevice`, `captureProof`, `networkJack` and `gate` finds nothing. The one `requiresItem` (m02 erb:4177) is the field kit, not a plant. Plants are proven only in `lab_physical_pentest`, so requiring them in m08 would break the cumulative kit. They are player acts, which serve row 4, not the mole's acts. **Ops log:** `logSources` is allowed only in `test_ops_*` / `demo_ops_*`, the read side is unverified, and the server writes rows only for player actions. The schema has no action that wipes a row. A mole who wipes the log is therefore engine and validator work for little gain over C1, which already shows the mole acting. |
+| Threat that acts | The tell (ATHENA bark, lab bark), the HaX clock texts, the unseen tidy | The mole walks, clears and is met in the room (row 11); `revoke_card` on the player's clone (rows 4, 11); `lock_screen` on a terminal (row 11) | C1: Nightshade moves on the audit, seen in the lobby on every naming route and met at his locker by a player who follows. It uses walk and visibility machinery, probed first in C2. **Card revocation**, reconsidered: the action exists (`revoke_card`, which adds to `revoked_card_ids`), and revoked cards and clones open nothing. Revoking the clone on tip-off would lock the player out of the server room, where the VM flags are relayed. The tip-off usually fires during the VM work, so this would block required flags. Revoking only after the flags are in would be seen by few players and adds nothing C1 does not already do. Rejected. **Screen lock:** his desk already reads as session-locked, so `lock_screen` would change nothing the player can see. Rejected. |

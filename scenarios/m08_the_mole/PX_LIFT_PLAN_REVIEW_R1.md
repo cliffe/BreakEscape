@@ -92,3 +92,25 @@ Counts: 1 blocker, 8 major, 9 minor.
 ## Verdict
 
 Revise. C1 is the right shape for row 11, and A24 is not available without engine work. As written, though, it misses the brisk route (B1), its outcome A cannot run on the server (M3), and its lines contradict the locker (M6). Fix B1, M3, M4 and M6 before R2.
+
+## Planner response
+
+- **B1: fixed.** The act now triggers on `found_badge_audit` (Netherton refuses a name without it, ink/m08_director_netherton.ink:297-301). It is shown in `main_lobby`, which every route from the archives to the director's office crosses (erb:1737, :639-643, :2426). See the plan's C1 "Triggers" and "What the player sees" (fast route).
+- **M1: fixed.** Row 3 is no longer claimed. See the Header and "Rows not lifted".
+- **M2: fixed.** The string global `ns_move` holds the phase, and each record re-applies its visibility on `room_entered`. The tidy keeps the existing room-entry latch as its clock, which survives a reload. No `delayMs` timer and no saved patrol. See C1 "Phase global" and "The tidy keeps its old clock", and probe item 3.
+- **M3: fixed.** Outcome A no longer unlocks anything. The locker stays locked and full, and the player opens it with the key he hands over now (`gave_locker_key`) or with picks. See C1 "Outcomes".
+- **M4: fixed.** Every record has its own mappings, appended last on its own list, with re-application on `room_entered`. The lobby record lives in the start room. See C1 "Records" and probe item 1.
+- **M5: fixed.** All three records carry `globalVarOnKO: nightshade_ko`. The KO, hostile and fight-opener entries for the new records are appended last, and the ERB loops are not edited. The credits get a room-neutral KO line. See C1 "Records" and proof item 7.
+- **M6: fixed.** The lines now follow the locker as it exists: he empties the bag into his pockets and leaves it on the top shelf, unzipped (lines 2, 7, 8, 9).
+- **M7: fixed.** Row 3 is dropped (M1), so balance in the choice is no longer claimed. Outcome A sets `clearout_stopped` instead of `accused_nightshade`, and the confrontation gets its own branch (line 12) ahead of the :161 fallback.
+- **M8: fixed.** HaX in person is hidden while `ns_move == "locker"` (out on a coffee run), so the text at erb:1399-1403 stays true. The Off-Duty Agent is the witness (line 11).
+- **m1: fixed.** The latch's existing guards stay, so a looted locker is never tidied. The looted knot covers the meeting.
+- **m2: fixed.** A tip-off before the interview now also moves him (the interview is not required). See C1 "Outcomes".
+- **m3: fixed.** The latch is named as ATHENA's (`receptionist_ai`) throughout.
+- **m4: fixed in part.** The walk fires on `conversation_closed`. The line "I'll be here when you come back" stays on purpose: he says it, then walks out, so the player sees it broken (logged under Calls taken).
+- **m5: fixed.** `mole_identified` sets `ns_move = "done"`, and both new records hide on it.
+- **m6: fixed.** `walkOut` with `timeoutMs` replaces `patrolOverride` plus `setVisible`.
+- **m7: fixed.** The 120 s timer is gone. The 240 s tip-off still waits while a minigame is open, and the plan no longer says "mid-VM".
+- **m8: fixed.** Line 12 now says what happened.
+- **m9: fixed.** The desk variant is cut. The empty spot where he stood is what the player sees.
+- **Probe additions: fixed.** C2 now covers room-load registration, reload, walkOut from `conversation_closed`, the KO on the extra records and the witness bark. The server-refusal item is no longer needed (M3).
