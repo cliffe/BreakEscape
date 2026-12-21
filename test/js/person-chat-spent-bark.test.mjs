@@ -258,6 +258,7 @@ test('F: the first re-talk after a reload (exit-tag spent path) also closes unse
   first.mg._holdPanelForFirstDisplay();
   first.mg.showCurrentDialogue();
   assert.equal(barks.length, 1, 'barked');
+  assert.deepEqual(first.shown.closed, [true], 'closed');
   assert.equal(first.mg.container.classList.contains(HELD), true, 'never shown before the close');
   first.mg._revealPanel(); // clear the failsafe timer
 });
