@@ -204,14 +204,16 @@ Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 // OT §4.6 step 3: walked up before flag 4.
 === finish_box ===
 // A close before the count starts: say so, and what starts it (the count begins when the box is done).
-// MI1 minor 2: the loop names the first missing step (flags 1 to 3 are submitted at HaX's drop site).
+// MI1 minor 2: the loop names the first missing station (gate terminal, release console, sealed section hatch, core host terminal).
 {
 - not flag1_submitted:
-    Dr Adrian Tesseract: Your gate terminal flag isn't in. Submit it at HaX's drop site, then come back. I'll keep.
-- not flag2_submitted or not flag3_submitted:
-    Dr Adrian Tesseract: Your server hall flags aren't both in. Submit them at HaX's drop site, then come back. I'll keep.
+    Dr Adrian Tesseract: The gate terminal isn't done. Go back to it. I'll keep.
+- not flag2_submitted:
+    Dr Adrian Tesseract: The release console isn't done. Go back to it. I'll keep.
+- not flag3_submitted:
+    Dr Adrian Tesseract: The hatch in the sealed section isn't done. Go back to it. I'll keep.
 - release_armed and not flag4_heard:
-    Dr Adrian Tesseract: Finish on my box first. Seattle's count hasn't started. It does when you're done.
+    Dr Adrian Tesseract: Finish on the core host terminal first. Seattle's count hasn't started. It does when you're done.
 - else:
     Dr Adrian Tesseract: Finish on my box first. I'll keep.
 }
@@ -362,8 +364,10 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 {
 - m04_completed and m04_disclosure_choice == "full":
     Dr Adrian Tesseract: You told them the truth, and they audited every site. You made my argument for me.
-- m04_completed and m04_disclosure_choice == "partial":
+- m04_completed and m04_disclosure_choice == "partial" and memo:
     Dr Adrian Tesseract: You told them half. So did we.
+- m04_completed and m04_disclosure_choice == "partial":
+    Dr Adrian Tesseract: You told them half.
 - m04_completed and m04_disclosure_choice == "quiet":
     Dr Adrian Tesseract: You buried it. I'd hoped for better.
 - else:
