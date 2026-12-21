@@ -301,7 +301,7 @@ test('a hint toast pulled back by a phone chat opening stays held through the li
     assert.equal(appended.length, 0, 'the line flush leaves the pulled hint held');
     closeChat();
     await wait(450);
-    assert.equal(appended.length, 1, 'replayed once the call closes');
+    assert.equal(appended.length, 1, 'shown once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'Handler');
 });
 
@@ -352,6 +352,6 @@ test('an untilClose toast pulled back by a chat opening keeps the flag through t
     assert.equal(appended.length, 0, 'the line flush leaves the pulled post toast held (nothing shown so far)');
     closeChat();
     await wait(450);
-    assert.equal(appended.length, 1, 'replayed once the call closes');
+    assert.equal(appended.length, 1, 'shown once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'New post');
 });
