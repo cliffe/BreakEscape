@@ -25,7 +25,7 @@ const dir = mkdtempSync(join(tmpdir(), 'object-unlock-failed-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 writeFileSync(join(dir, 'lock-scope-refusal.js'), src('utils/lock-scope-refusal.js'));
 writeFileSync(join(dir, 'helpers.js'),
-    "import { lockScopeRefusalLine } from './lock-scope-refusal.js';\n" +
+    "import { lockScopeRefusal } from './lock-scope-refusal.js';\n" +
     whole.slice(start, end).replace('function isWrongGuessRefusal', 'export function isWrongGuessRefusal')
         .replace('function emitObjectUnlockFailed', 'export function emitObjectUnlockFailed'));
 const { emitObjectUnlockFailed, isWrongGuessRefusal } = await import(pathToFileURL(join(dir, 'helpers.js')));
@@ -90,20 +90,21 @@ test('unlock-system: the emitter skips doors and carries no guess', () => {
     const s = src('systems/unlock-system.js');
     const body = s.slice(s.indexOf('const emitObjectFailed ='), s.indexOf('const refusedWithHint ='));
     assert.match(body, /if \(type === 'door'\) return;/);
-    assert.match(body, /objectId: unlockTargetId\(lockable, type\)/);
+    assert.match(body, /objectId: lockable\.scenarioData\?\.id \|\| lockable\.objectId/);
     assert.doesNotMatch(body, /guess|answer|keyPins|requires/i);
 });
 
 test('unlock-system: password and PIN refusals reach the object emitter', () => {
     const s = src('systems/unlock-system.js');
-    assert.match(s, /onRefused: \(reason\) => \{ emitDoorUnlockFailed\(reason\); emitObjectFailed\(reason, 'password'\); \}/);
+    assert.match(s, /onRefused: \(reason, info\) => \{ emitDoorUnlockFailed\(reason\); if \(info\?\.serverAnswered\) emitObjectFailed\(reason, 'password'\); \}/);
     assert.match(s, /\{ onRefused: \(reason\) => emitObjectFailed\(reason, 'pin'\) \}/);
 });
 
 test('PIN pad: only a server answer reports a wrong PIN, with a reason that holds no code', () => {
     const p = src('minigames/pin/pin-minigame.js');
-    assert.match(p, /this\.lastAttemptServerRefused = true;/);
-    assert.match(p, /serverRefused && !this\.lastAttemptWasNetworkError[\s\S]{0,120}onRefused\('wrong_pin'\)/);
+    assert.match(p, /this\.lastAttemptServerRefused = false;/);
+    assert.match(p, /serverRefused && typeof this\.params\.onRefused === 'function'[\s\S]{0,120}onRefused\('wrong_pin'\)/);
+    assert.match(p, /lastAttemptServerRefused = error\.status === 422;/);
     assert.match(src('systems/minigame-starters.js'), /startPinMinigame\(lockable, type, correctPin, callback, options = \{\}\)/);
     assert.match(src('systems/minigame-starters.js'), /onRefused: options\.onRefused/);
 });

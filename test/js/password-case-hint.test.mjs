@@ -105,7 +105,7 @@ test('a network error is not a failed password', async () => {
 test('the door path passes door_unlock_failed in as onRefused', () => {
     const us = readFileSync(join(here, '../../public/break_escape/js/systems/unlock-system.js'), 'utf8');
     const pw = us.slice(us.indexOf("case 'password':"), us.indexOf("case 'ransomware_display':"));
-    assert.match(pw, /onRefused: \(reason\) => \{ emitDoorUnlockFailed\(reason\);/);
+    assert.match(pw, /onRefused: \(reason, info\) => \{ emitDoorUnlockFailed\(reason\);/);
     const starters = readFileSync(join(here, '../../public/break_escape/js/systems/minigame-starters.js'), 'utf8');
     assert.match(starters, /onRefused: options\.onRefused/);
 });

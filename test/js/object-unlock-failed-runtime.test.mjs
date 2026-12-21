@@ -1,9 +1,9 @@
 // object_unlock_failed, behaviour at the call sites (the helpers are covered in object-unlock-failed.test.mjs).
-// The key branch runs the real KeyOperations.checkKeyCorrectness; the PIN and password pads are
-// added below. Run with: node test/js/object-unlock-failed-runtime.test.mjs
+// The key branch runs the real KeyOperations.checkKeyCorrectness; the PIN pad runs the real
+// _checkCurrentInput and the password pad the real submitPassword, with the unlock API stubbed. Run with: node test/js/object-unlock-failed-runtime.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -60,4 +60,125 @@ test('both key starters hand onWrongKey to the minigame; unlock-system emits doo
     assert.match(u, /const onWrongKey = \(\) => \{\s*emitDoorUnlockFailed\('wrong_key'\);\s*emitObjectFailed\('wrong_key', 'key'\);\s*\};/);
     assert.match(u, /noPick: !!wardedLine, onWrongKey \}/);
     assert.match(u, /\}, keyPins, \{ onWrongKey \}\);/);
+});
+
+// --- pads: staged beside stub framework files, as password-case-hint.test.mjs does ---------
+const stage = mkdtempSync(join(tmpdir(), 'object-unlock-failed-pads-'));
+for (const d of ['minigames/pin', 'minigames/password', 'minigames/framework', 'utils']) mkdirSync(join(stage, d), { recursive: true });
+writeFileSync(join(stage, 'package.json'), '{"type":"module"}');
+writeFileSync(join(stage, 'config.js'), 'export const ASSETS_PATH = "";\n');
+writeFileSync(join(stage, 'utils/helpers.js'), 'export function makeDraggable() {}\n');
+writeFileSync(join(stage, 'utils/display-dashes.js'), 'export function displayDashes(s) { return s; }\n');
+for (const u of ['escape-html', 'lock-scope-refusal', 'computer-keywords', 'pc-monitor', 'npc-headshot', 'remote-host-text']) {
+    writeFileSync(join(stage, `utils/${u}.js`), src(`utils/${u}.js`));
+}
+writeFileSync(join(stage, 'minigames/framework/base-minigame.js'), 'export class MinigameScene { constructor() {} }\n');
+writeFileSync(join(stage, 'minigames/password/password-minigame.js'), src('minigames/password/password-minigame.js'));
+writeFileSync(join(stage, 'minigames/pin/pin-minigame.js'), src('minigames/pin/pin-minigame.js'));
+
+const events = [];
+globalThis.window = {
+    breakEscapeConfig: { gameId: 1 },
+    eventDispatcher: { emit: (name, data) => events.push([name, data]) },
+};
+const { PinMinigame } = await import(pathToFileURL(join(stage, 'minigames/pin/pin-minigame.js')).href);
+const { PasswordMinigame } = await import(pathToFileURL(join(stage, 'minigames/password/password-minigame.js')).href);
+
+const httpError = (status, body = {}) => Object.assign(new Error(`HTTP ${status}`), { status, body });
+// What startPinMinigame/unlock-system wire in: the object emitter, recording the reason
+const objectEvents = [];
+const onRefused = (reason) => objectEvents.push(reason);
+
+async function pinAttempt({ answer, gameId = 1 }) {
+    objectEvents.length = 0;
+    events.length = 0;
+    window.breakEscapeConfig = { gameId };
+    window.ApiClient = { unlock: async () => { if (answer instanceof Error) throw answer; return answer; } };
+    const g = Object.create(PinMinigame.prototype);
+    Object.assign(g, {
+        params: { type: 'object', lockable: { scenarioData: { id: 'case' } }, onRefused },
+        currentInput: '1234', attempts: [], attemptCount: 0, lastAttemptWasNetworkError: false,
+        lastAttemptServerRefused: false, lastAttemptRefusal: null, lastServerFeedback: null,
+        outcomes: [],
+    });
+    g.updateAttemptsDisplay = () => {};
+    g.updateDisplay = () => {};
+    g.showPinMessage = () => {};
+    g.feedbackFor = () => null;
+    g.handleSuccess = () => g.outcomes.push('success');
+    g.handleFailure = () => g.outcomes.push('failure');
+    await g._checkCurrentInput();
+    return g;
+}
+
+test('PIN pad: a 422 reports one wrong_pin, with no code in the reason', async () => {
+    const g = await pinAttempt({ answer: httpError(422, { success: false }) });
+    assert.deepEqual(objectEvents, ['wrong_pin']);
+    assert.deepEqual(g.outcomes, ['failure']);
+    // and the next attempt does not carry the flag over
+    assert.equal(g.lastAttemptServerRefused, false);
+});
+
+test('PIN pad: a right PIN, a network error, a 5xx, a 403 room_not_reachable and no gameId report nothing', async () => {
+    let g = await pinAttempt({ answer: { success: true } });
+    assert.deepEqual(objectEvents, []);
+    assert.deepEqual(g.outcomes, ['success']);
+    g = await pinAttempt({ answer: new Error('Failed to fetch') });
+    assert.deepEqual(objectEvents, []);
+    assert.equal(g.lastAttemptWasNetworkError, false);
+    g = await pinAttempt({ answer: httpError(500) });
+    assert.deepEqual(objectEvents, []);
+    assert.deepEqual(g.outcomes, ['failure']);
+    g = await pinAttempt({ answer: httpError(403, { reason: 'room_not_reachable' }) });
+    assert.deepEqual(objectEvents, []);
+    g = await pinAttempt({ answer: httpError(422), gameId: null });
+    assert.deepEqual(objectEvents, []);
+});
+
+async function passwordAttempt({ type = 'object', answer, gameId = 1 }) {
+    objectEvents.length = 0;
+    events.length = 0;
+    const infos = [];
+    window.breakEscapeConfig = { gameId };
+    window.ApiClient = { unlock: async () => { if (answer instanceof Error) throw answer; return answer; } };
+    const g = Object.create(PasswordMinigame.prototype);
+    const lockable = type === 'door'
+        ? { doorProperties: { connectedRoom: 'control_room' } }
+        : { scenarioData: { id: 'safe' } };
+    // The unlock-system wrapper, as wired: door event always, object event only when the server judged
+    const wrapper = (reason, info) => { infos.push('door'); if (info?.serverAnswered) objectEvents.push(reason); };
+    Object.assign(g, {
+        params: { type, lockable, onRefused: wrapper },
+        gameState: { isActive: true },
+        gameData: { attempts: 0, maxAttempts: 3 },
+        passwordField: { value: 'x', focus() {} },
+        attemptsDisplay: { textContent: '' },
+        checkPending: false,
+    });
+    g.showScreenMessage = () => {};
+    g.showFailure = () => {};
+    g.cleanup = () => {};
+    await g.submitPassword();
+    return { g, infos };
+}
+
+test('password pad: a server refusal (422, or 200 success:false) reports one wrong_password', async () => {
+    await passwordAttempt({ answer: httpError(422, { success: false }) });
+    assert.deepEqual(objectEvents, ['wrong_password']);
+    await passwordAttempt({ answer: httpError(422, { caseMismatch: true }) });
+    assert.deepEqual(objectEvents, ['wrong_password_case']);
+    await passwordAttempt({ answer: { success: false } });
+    assert.deepEqual(objectEvents, ['wrong_password']);
+});
+
+test('password pad: offline, no gameId and a network error report no object event', async () => {
+    delete window.ApiClient;
+    let r = await passwordAttempt({ answer: httpError(422), gameId: null });
+    assert.deepEqual(objectEvents, []);
+    assert.deepEqual(r.infos, ['door'], 'the door callback itself still runs, unchanged');
+    r = await passwordAttempt({ answer: new Error('Failed to fetch') });
+    assert.deepEqual(objectEvents, []);
+    assert.deepEqual(r.infos, []);
+    r = await passwordAttempt({ answer: httpError(500) });
+    assert.deepEqual(objectEvents, []);
 });

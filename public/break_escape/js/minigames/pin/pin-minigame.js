@@ -122,6 +122,7 @@ export class PinMinigame extends MinigameScene {
         this.lastServerFeedback = null;
         this.attemptCount = 0;
         this.lastAttemptWasNetworkError = false;
+        this.lastAttemptServerRefused = false;
         this.isLocked = false;
         
         // UI elements
@@ -554,7 +555,7 @@ export class PinMinigame extends MinigameScene {
         } else {
             // Only an answer from the server is a wrong guess: offline or a network error is not.
             // The reason carries nothing about the code or how close it was.
-            if (serverRefused && !this.lastAttemptWasNetworkError && typeof this.params.onRefused === 'function') {
+            if (serverRefused && typeof this.params.onRefused === 'function') {
                 try { this.params.onRefused('wrong_pin'); } catch (e) { console.warn('onRefused failed:', e); }
             }
             this.handleFailure();
@@ -744,7 +745,8 @@ export class PinMinigame extends MinigameScene {
             }
             if (error?.status) {
                 console.log('Server rejected PIN attempt:', error.status);
-                this.lastAttemptServerRefused = true;
+                // Only a 422 is the server judging the code wrong (a 5xx or a 403 is not a guess)
+                this.lastAttemptServerRefused = error.status === 422;
                 this.lastServerFeedback = error.body?.feedback || null;
                 return false;
             }

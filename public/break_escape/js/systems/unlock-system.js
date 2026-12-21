@@ -18,7 +18,7 @@ import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHin
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
-import { unlockWithRouteRoomRetry, lockScopeRefusalLine } from '../utils/lock-scope-refusal.js';
+import { unlockWithRouteRoomRetry, lockScopeRefusalLine, lockScopeRefusal } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
@@ -162,7 +162,7 @@ function isWrongGuessRefusal(serverResponse) {
     if (!serverResponse || serverResponse.networkError || serverResponse.secondStepCancelled) return false;
     if (serverResponse.notPickable || serverResponse.refused !== true) return false;
     if (serverResponse.reason === 'room_not_reachable') return false;
-    if (lockScopeRefusalLine(serverResponse.error)) return false;
+    if (lockScopeRefusal(serverResponse.error)) return false;
     return true;
 }
 
@@ -1326,7 +1326,8 @@ export function handleUnlock(lockable, type, opts = {}) {
     const emitObjectFailed = (reason, method) => {
         if (type === 'door') return;
         emitObjectUnlockFailed(window.eventDispatcher, {
-            objectId: unlockTargetId(lockable, type),
+            // same fallback as password_failed (id, else objectId)
+            objectId: lockable.scenarioData?.id || lockable.objectId,
             roomId: lockable.roomId || lockable.scenarioData?.roomId || window.currentPlayerRoom,
             lockType: lockRequirements.lockType,
             method,
@@ -1547,7 +1548,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 showPostit: lockable.showPostit || lockable.scenarioData?.showPostit || pwDoor.showPostit || false,
                 // A wrong password at a door: door_unlock_failed (reason wrong_password,
                 // or wrong_password_case when only the letter case was wrong)
-                onRefused: (reason) => { emitDoorUnlockFailed(reason); emitObjectFailed(reason, 'password'); }
+                onRefused: (reason, info) => { emitDoorUnlockFailed(reason); if (info?.serverAnswered) emitObjectFailed(reason, 'password'); }
             };
 
             // An authored lockedHint is shown inside the pad (startPasswordMinigame reads it from
