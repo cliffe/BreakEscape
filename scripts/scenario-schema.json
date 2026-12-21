@@ -7546,7 +7546,7 @@
         },
         "fingerprintSurface": {
           "type": "string",
-          "enum": ["glossy_light", "glossy_dark", "textured"]
+          "enum": ["glossy_light", "glass", "glossy_dark", "textured"]
         },
         "fingerprintCandidates": {
           "type": "array",
