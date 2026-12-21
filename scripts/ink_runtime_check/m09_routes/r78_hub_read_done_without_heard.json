@@ -4,7 +4,7 @@
 { "note": "R78 (px B5): a seeded game had the first read-out finished but not marked as started. The hub sent the thread to the read-out and the read-out sent it straight back, so the page froze. The hub now skips a finished read-out. Same for the ledger read-out." },
 { "set": { "dock_heard": true, "flag1_submitted": true, "flag1_read_done": true, "flag1_read_heard": false, "stacks_entered": true, "flag2_submitted": true, "ledger_read_done": true, "ledger_read_heard": false, "ledger_read_here": false } },
 { "talk": "phone", "knot": "start", "picks": ["That's all for now"] },
-{ "notSaid": ["Series R is the restricted series", "The catalogue keeps something else live"] },
+{ "notSaid": ["The list is Sorensen's shred run", "The catalogue keeps something else live"] },
 { "maxRun": 9 }
 ]
 }
