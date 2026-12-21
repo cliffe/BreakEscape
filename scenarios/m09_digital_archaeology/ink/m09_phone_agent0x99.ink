@@ -114,6 +114,8 @@ VAR hour_read_here = false
 VAR catalogue_topic_given = false
 VAR series_topic_given = false
 VAR tran_topic_given = false
+VAR tran_reels_told = false // Synced scenario global: HaX has said what the reels are; Tran reads it
+VAR tran_asked_reels = false // Synced scenario global: set when Tran says what the reels are (m09_jesse_tran)
 VAR tran_topic_heard = false   // Puzzle chains R3 m1: warning and opening line said once
 VAR name_topic_given = false
 VAR legacy_topic_given = false
@@ -1057,7 +1059,15 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
         -> tran_warning ->
         He's wiping tapes from the server closet off the open stacks.
         // Scenario design R4 m5: what the reels are (FINALE_ARC row 847).
-        Those reels are old recruiting interviews. People this archive placed, in their own voices, saying yes.
+        // MI1 (PX m09 Tran reels echo): if Tran has already said what they are, only add what he didn't.
+        {tran_asked_reels:
+            On them, people this archive placed, in their own voices, saying yes.
+        - else:
+            // MI1 (PX m09 reels echo, other order): synced, so Tran doesn't explain them again.
+            ~ tran_reels_told = true
+            #set_global:tran_reels_told:true
+            Those reels are old recruiting interviews. People this archive placed, in their own voices, saying yes.
+        }
     }
     ~ tran_topic_heard = true
     // Puzzle chains R1 P4: on tidied there is no paper lever (Nightshade burned it).
