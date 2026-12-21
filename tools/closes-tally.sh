@@ -18,6 +18,9 @@
 #
 # Env (tests): PR_GH (gh binary).
 set -euo pipefail
+# Standard-library Ruby only: drop Bundler's environment, which `bundle exec`
+# (CI's node job, a bin/ wrapper) would pass to every ruby call below.
+unset RUBYOPT RUBYLIB BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION
 GH=${PR_GH:-gh}
 REPO=cliffe/BreakEscape
 since="${1:-}"; until="${2:-origin/main}"
