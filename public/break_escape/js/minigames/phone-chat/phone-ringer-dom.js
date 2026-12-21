@@ -69,8 +69,15 @@ export function installPhoneRinger(win = window) {
     const tutorialManager = () => {
         try { return win.getTutorialManager?.() || null; } catch (e) { return null; }
     };
-    /** The opening accept/skip modal is up: hold the ring fully until it is answered (sweep item 9). */
-    const tutorialPromptOpen = () => tutorialManager()?.promptOpen === true;
+    /**
+     * The opening accept/skip modal is up or about to show: hold the ring fully until it is answered
+     * (sweep item 9). Not while the prompt waits behind an opening screen (isPromptDue): that wait can
+     * be long, and a minigame already holds the ring itself.
+     */
+    const tutorialPromptOpen = () => {
+        const t = tutorialManager();
+        return t ? (typeof t.isPromptDue === 'function' ? t.isPromptDue() === true : t.promptOpen === true) : false;
+    };
     /**
      * A token for the active tutorial step panel, or null when none shows (sweep item 9). The token
      * changes when the step completes (TutorialManager.nextStep bumps currentStep), so the ring can be
@@ -167,9 +174,15 @@ export function installPhoneRinger(win = window) {
         return now || pending;
     }
 
-    /** A held Enter would fire the button again on every repeat: ignore repeats. */
+    /**
+     * A held Enter (or Space) would fire the button again on every repeat: ignore those repeats.
+     * Other keys are left alone: a held walk key's repeats must still reach the game (core/player.js
+     * keysBelongToUi reads a cancelled key as the button's own, and the walk would stop).
+     */
     function guardRepeat(btn) {
-        btn.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
+        btn.addEventListener('keydown', (e) => {
+            if (e.repeat && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) e.preventDefault();
+        });
     }
 
     /**

@@ -337,8 +337,11 @@ export class SightChallengeWatcher {
         // sighting state is kept up to date, so one not fired in the fight fires afterwards if the
         // player is still in its cone (firedThisSighting stays false), and not at all if they left it
         const inCombat = !!window.playerInCombat?.();
-        // Nor while the tutorial prompt (plain DOM, not a minigame) is up
-        if (window.getTutorialManager?.()?.isPromptOpen?.()) return [];
+        // Nor while the tutorial prompt (plain DOM, not a minigame) is up or about to show. Not while
+        // it waits behind an opening screen (isPromptDue is false then): the brief and opening
+        // chats hold the player themselves, and a stuck flag must not give guards a free pass.
+        const tutorialManager = window.getTutorialManager?.();
+        if (tutorialManager && (tutorialManager.isPromptDue ? tutorialManager.isPromptDue() : tutorialManager.isPromptOpen?.())) return [];
 
         const playerRoom = window.currentPlayerRoom;
         const player = window.player;

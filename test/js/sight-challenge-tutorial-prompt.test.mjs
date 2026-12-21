@@ -143,3 +143,25 @@ test('no tutorial manager on the page (or no prompt): the watcher behaves as bef
     const s2 = setup();   // a manager that never prompted (tutorial already done)
     assert.deepEqual(s2.watcher.update(1000, { force: true }), ['gate_guard']);
 });
+
+test('a flag-held prompt wait does not hold guards; due or showing does', async () => {
+    const { emitted, tutorial, watcher } = setup();
+    window.missionBriefPending = true;                     // a stuck opening flag, no minigame open
+    const answer = tutorial.showTutorialPrompt({
+        delayMs: 10, pollMs: 5, clearPolls: 2,
+        isBlocked: (capped) => !capped && window.missionBriefPending === true
+    });
+    assert.equal(tutorial.isPromptDue(), true, 'settle delay');
+    assert.deepEqual(watcher.update(1000, { force: true }), [], 'held in the settle delay');
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(tutorial.isPromptOpen(), true, 'still open through the wait');
+    assert.equal(tutorial.isPromptDue(), false);
+    assert.deepEqual(watcher.update(2000, { force: true }), ['gate_guard'], 'flag-held wait: the guard challenges');
+    window.missionBriefPending = false;
+    await new Promise(r => setTimeout(r, 40));
+    assert.equal(tutorial.isPromptShowing(), true);
+    assert.deepEqual(watcher.update(3000, { force: true }), [], 'modal showing: held');
+    document.getElementById('tutorial-no').click();
+    await answer;
+    delete window.missionBriefPending;
+});

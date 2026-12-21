@@ -773,7 +773,10 @@ export function updateHoverFromPointer(x, y, doc = (typeof document === 'undefin
     list.forEach((el) => {
         if (!el._toast || el._toast.closing) return;
         const r = el.getBoundingClientRect();
-        const inside = r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        // A toast lying over the dock (ui/hud-lanes.js setDockOverlap marks it with the class
+        // toast-dock-overlap, and it passes taps through) is never hovered: a pointer there is aimed at the dock.
+        const overDock = el.classList?.contains('toast-dock-overlap');
+        const inside = !overDock && r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
         setHold(el, '_hoverHeld', inside);
     });
 }
@@ -785,6 +788,9 @@ let lastPointerY = -1;
 function refreshHover() {
     try { updateHoverFromPointer(lastPointerX, lastPointerY); } catch (e) { /* a hold must never break a toast */ }
 }
+// ui/hud-lanes.js calls this (window.refreshToastHover) after a pass that moved a toast, so a
+// hold taken at the old spot is worked out again at the new one. No pointer known: nothing held.
+export function refreshToastHover() { refreshHover(); }
 function watchPointer() {
     if (pointerWatched || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
     pointerWatched = true;
@@ -1853,6 +1859,7 @@ window.shownToastCount = () => shownToasts(document.getElementById('notification
 // Export for global access
 window.showNotification = showNotification;
 window.removeNotification = removeNotification;
+window.refreshToastHover = refreshToastHover;
 window.gameAlert = gameAlert;
 window.gameDisplay = gameDisplay;
 window.gameConfirm = gameConfirm;

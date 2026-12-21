@@ -232,11 +232,15 @@ export class FingerprintReaderMinigame extends MinigameScene {
         this.scanning = false;
         // A lock with a second step is not open yet: an accepted print says only that
         const gated = this.isGated();
-        // S10: a requiresSample lock opens only when the server agrees, so no early success toast either
-        const holdToast = gated || this.requiresSample();
+        // S10: a requiresSample lock opens only when the server agrees, so no early success toast either.
+        // The same holds for any lock the server is asked about (it can still refuse: a switched-off lock).
+        const holdToast = gated || this.requiresSample() || this.serverAsked();
+        const asked = this.serverAsked();
         this.setResult(holdToast && result === 'accepted'
-            ? 'Print accepted.'
-            : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result);
+            ? (asked ? 'Print read. Checking…' : 'Print accepted.')
+            : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result,
+        // Online the server has not answered yet and can still refuse: the heading does not say "Accepted"
+        asked && result === 'accepted' ? { glyph: '[+]', title: 'Print read' } : undefined);
 
         window.eventDispatcher?.emit('biometric_scan', {
             targetType: this.lockType,
@@ -251,8 +255,9 @@ export class FingerprintReaderMinigame extends MinigameScene {
             this.acceptedSample = sampleForServer(matched || sample);
             // A close during the accept hold still unlocks (complete() below)
             this.markSuccessPending();
-            this.setLed('ok');
-            window.playUISound?.('confirm');
+            // Online the server can still refuse: amber and a plain tick until its yes
+            this.setLed(asked ? 'partial' : 'ok');
+            window.playUISound?.(asked ? 'click' : 'confirm');
             if (!holdToast) {
                 window.gameAlert?.(`You unlocked the ${this.lockType} with ${sample.ownerName || sample.owner}'s fingerprint.`,
                     'success', 'Biometric Unlock Successful', 5000,
@@ -289,6 +294,11 @@ export class FingerprintReaderMinigame extends MinigameScene {
         return !!(props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.secondStep);
     }
 
+    // The unlock POST will be made (same condition as unlock-system.js notifyServerUnlock); offline, the reader speaks itself
+    serverAsked() {
+        return !!(window.ApiClient || window.APIClient) && !!window.breakEscapeConfig?.gameId;
+    }
+
     // Server trust S10: the lock asks the server to confirm the print (room flag read as isGated does)
     requiresSample() {
         const lockable = this.lockable;
@@ -298,11 +308,11 @@ export class FingerprintReaderMinigame extends MinigameScene {
         return !!(props.requiresSample || (props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.requiresSample));
     }
 
-    setResult(message, result) {
+    setResult(message, result, heading) {
         this.resultElement.className = `fpr-result${result ? ` fpr-result-${result}` : ''}`;
         this.resultElement.textContent = '';
         if (!message) return;
-        const { glyph, title } = headingForOutcome(result);
+        const { glyph, title } = heading || headingForOutcome(result);
         const head = document.createElement('div');
         head.className = 'fpr-result-title';
         const g = document.createElement('span');

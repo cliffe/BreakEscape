@@ -739,3 +739,15 @@ export function reopenHubDisplay({ story, engine }) {
     const actionTags = steps.flatMap(st => st.tags).filter(t => COMPLETE_TASK_RE.test(String(t).trim()));
     return { text: last.text.trim(), tags, actionTags };
 }
+
+/**
+ * A one-shot NPC's (restartOnRetalk: false) answer to a re-talk once its story is spent: the
+ * scenario's `spentBark`, trimmed, or '' for none. Voiced from the scenario file like an event
+ * bark (ScenarioBarkValidator accepts it under the same condition), never engine text.
+ * @param {Object|null|undefined} npc
+ * @returns {string}
+ */
+export function spentBarkFor(npc) {
+    if (!npc || npc.restartOnRetalk !== false) return '';
+    return typeof npc.spentBark === 'string' ? npc.spentBark.trim() : '';
+}
