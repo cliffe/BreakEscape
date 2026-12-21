@@ -16,6 +16,8 @@ VAR park_resolved = "" // Synced scenario global (a Restart clears "ko": scenari
 VAR park_ko = false
 // S5: the park_cut timer fired (synced scenario global). Park has opened the transfer switch and is leaving.
 VAR backup_cut = false
+// S5: the Architect has released Park (synced scenario global, set at T-10); the cut is under way.
+VAR park_cut_started = false
 VAR after_cut_seen = false
 VAR after_cut_quiet = false
 VAR casualty_projection_found = false
@@ -58,7 +60,7 @@ VAR projection_nudge_said = false
 // vault, cutting the control run that feeds it (the jumper upstairs is his too).
 Narrator: He is kneeling at an open junction box on the control run to the transfer switch. He doesn't stop working.
 
-{not backup_cut:
+{park_cut_started and not backup_cut:
     Thomas Park: Four minutes and I'd have been out. Four.
 }
 

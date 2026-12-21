@@ -91,7 +91,9 @@ VAR teacher_discussed = false
 VAR m06_architect_identity_found = false // Imported (read-only) from m06 architect_identity_found: the player opened Satoshi's safe and read his guess at the Architect (CARRY_OVER_PLAN.md)
 // Synced scenario global (m26): the vault return-visit text also sets it.
 VAR park_hint_given = false
-VAR fight_tip_sent = false // Synced scenario global (m1): fight controls have already gone out
+// Local: the full layout walkthrough has been given once; a repeat ask gets the short version.
+VAR layout_told = false
+VAR fight_tip_sent =false // Synced scenario global (m1): fight controls have already gone out
 VAR deduce_wrong_count = 0
 VAR vm1_hint_given = false
 VAR vm2_hint_given = false
@@ -153,9 +155,14 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
     -> hub
 }
 + [Walk me through the layout.]
-    Checkpoint, ops floor, then the server hall behind a badge reader.
-    North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
-    South, the plant: keyed door, then a keypad down to the cable vault.
+    {layout_told:
+        Same as I said: checkpoint, ops floor, server hall. Control room north, plant south.
+    - else:
+        Checkpoint, ops floor, then the server hall behind a badge reader.
+        North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
+        South, the plant: keyed door, then a keypad down to the cable vault.
+    }
+    ~ layout_told = true
     {
     - hollis_ko:
         Hollis is down. Assume every reader still logs you.
@@ -438,7 +445,7 @@ You're in a fight. Close this and deal with Hollis.
     Grid's held, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
-- grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_deferred and not mercer_left:
+- grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_left:
     {breakers_lost:
         It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
         Mercer's still at the console. Face him if you want, then tell me to bring you in.
@@ -675,7 +682,7 @@ You're in a fight. Close this and deal with Hollis.
     -> field_guides
 + {fight_tip_open()} [The guard. What if he swings?]
     ~ fight_tip_sent = true
-    If anyone swings at you: F to punch, hold Q to block, face them squarely.
+    If Hollis swings at you: F to punch, hold Q to block, face him squarely.
     -> hub
 + [Never mind.]
     -> hub
