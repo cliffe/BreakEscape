@@ -71,7 +71,7 @@ const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_M
   attachPretext = async () => null, processGameActionTags = (tags) => globalThis.__tagLog.push(...tags), choiceAsksEnding = () => false,
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
-  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
+  displayPhoneLine = (t, text) => ({ type: t, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1, isHomeStubMenu = () => false,
   whenSessionOverlayClosed = () => globalThis.__overlay || Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true, threadSpeaks = () => false,
   phoneLineVoice = (line) => ({ speakerId: 'npc1', text: line.text }), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(), callUnfinished = () => false,
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),

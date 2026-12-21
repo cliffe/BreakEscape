@@ -574,6 +574,37 @@
     border-top: 1px solid rgba(0, 255, 65, 0.5);
 }
 
+/* Item L: a stub-only thread whose contact can be rung points at the header Call button.
+   UI text, not a message: it sits in the choice list, above the stub. */
+.phone-call-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 2px dashed rgba(0, 0, 0, 0.35);
+    background: transparent;
+    color: rgba(0, 0, 0, 0.65);
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.3;
+    text-align: center;
+    pointer-events: none;
+}
+
+.phone-call-hint-glyph {
+    color: #2e9e4f;
+}
+
+.phone-terminal-theme .phone-call-hint {
+    border-color: rgba(0, 255, 65, 0.5);
+    color: rgba(0, 255, 65, 0.75);
+}
+
+.phone-terminal-theme .phone-call-hint-glyph {
+    color: #00ff41;
+}
+
 /* Voice Message Styles */
 .voice-message-display {
     display: flex;
