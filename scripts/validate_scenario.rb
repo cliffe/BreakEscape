@@ -3241,6 +3241,7 @@ end
 def check_key_own_lock_fit(json_data)
   issues = []
   locks = []
+  pinless = []
   keys = []
   cut_of = ->(pins) { pins.map { |p| [[p - 20, 0].max, 110].min } }
   walk = lambda do |node|
@@ -3251,11 +3252,16 @@ def check_key_own_lock_fit(json_data)
         refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
         locks << { refs: refs, cuts: cut_of.call(node['keyPins']) } if refs.any?
       end
+      if node['lockType'] == 'key' && !(node['keyPins'].is_a?(Array) && node['keyPins'].any?)
+        refs = Array(node['requires']).select { |r| r.is_a?(String) && !r.empty? }
+        pinless << { refs: refs, name: node['name'] || node['id'] || refs.first } if refs.any?
+      end
       keys << node if node['type'] == 'key'
       node.each_value { |v| walk.call(v) }
     end
   end
   walk.call(json_data)
+  cut_sets = []
   keys.each do |key|
     name = key['name'] || key['id'] || key['opens_lock']
     cands = [key['id'], key['opens_lock'], key['key_id']].compact.map(&:to_s)
@@ -3263,11 +3269,20 @@ def check_key_own_lock_fit(json_data)
     next unless authored
 
     cuts = key['cuts'].is_a?(Array) && key['cuts'].any? ? authored : cut_of.call(authored)
+    cut_sets << [cands, cuts]
     bad = locks.count { |l| (l[:refs] & cands).any? && l[:cuts] != cuts }
     next if bad.zero?
 
     issues << "⚠️ WARNING: key '#{name}' has authored pins that differ from the keyPins of #{bad} key lock(s) it opens. " \
               "Key fit is exact, so it never turns in them. Make the pins agree, or drop the key's pins to take the lock's."
+  end
+  # A key lock with no keyPins takes its keys' authored pins only when they all agree, else seeded pins.
+  pinless.each do |lock|
+    sets = cut_sets.select { |cands, _| (cands & lock[:refs]).any? }.map(&:last).uniq
+    next unless sets.length > 1
+
+    issues << "⚠️ WARNING: key lock '#{lock[:name]}' has no keyPins and its keys carry #{sets.length} different authored pin sets, " \
+              "so it is given seeded pins and none of them turn. Author keyPins on the lock to match."
   end
   issues.uniq
 end

@@ -33,4 +33,13 @@ class ValidateKeyOwnLockFitTest < ActiveSupport::TestCase
              'd' => { 'type' => 'key', 'id' => 'k_b', 'opens_lock' => 'door_b', 'keyPins' => [30, 30, 30, 30] } }
     assert_empty Checker.check(data)
   end
+
+  test 'a pin-less lock whose keys carry different pins is flagged' do
+    data = { 'b' => { 'lockType' => 'key', 'id' => 'box', 'requires' => %w[r_one r_two] },
+             'k1' => { 'type' => 'key', 'id' => 'r_one', 'keyPins' => [40, 50, 30, 45] },
+             'k2' => { 'type' => 'key', 'id' => 'r_two', 'keyPins' => [41, 50, 30, 45] } }
+    assert_equal 1, Checker.check(data).size
+    data['k2']['keyPins'] = [40, 50, 30, 45]
+    assert_empty Checker.check(data)
+  end
 end
