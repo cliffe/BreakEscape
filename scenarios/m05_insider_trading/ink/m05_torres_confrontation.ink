@@ -357,6 +357,10 @@ David Torres: Not too far gone? You don't know how far.
 
 + [Go back to your desk and feed her what I give you. We pay for the trial and keep the family safe.]
     -> torres_deal_terms
+// MI1 (PX m05 D item 5): a real second answer, so this menu is a choice, not a click. Backing off the turn
+// is the arrest fate; arrest_path's first line answers his question.
++ [Nothing. You wait here for the police.]
+    -> arrest_path
 
 === torres_deal_terms ===
 #speaker:david_torres
