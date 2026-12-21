@@ -898,6 +898,18 @@ function subtractRect(a, b) {
   return out;
 }
 
+/** Rectangle a clipped to rectangle b, or null when they do not overlap. */
+function intersectRect(a, b) {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+  const w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y;
+  return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
+/** Same key as sharedDoorwayKey in systems/doors.js (this file takes no import from doors.js). */
+function doorwayKey(props) {
+  return `${Math.round(props.worldX)}|${Math.round(props.worldY)}`;
+}
+
 // Behind-the-wall fade (planning_notes/behind_wall_fade/DESIGN.md 8.1): while a south room's back
 // wall is faded, its strip takes a blend of the north room's light. The north room's stamps are
 // recorded as they are drawn and replayed into this texture, which is then blended back.
@@ -1812,7 +1824,7 @@ export class LightingSystem {
   /**
    * Is a visible NPC standing on this room's floor? Judged by their feet (the physics
    * body, which sits at the feet), below the room's own back wall, and inside the part
-   * of the map this room owns (fillAreas): a room's map overlaps the room to its south
+   * of the map this room owns (fillAreas with byOwner): a room's map overlaps the room to its south
    * by two tiles, and an NPC standing against that south room's back wall belongs to
    * the south room, not this one. Used by the NPC motion trigger and the offAfter wait;
    * which rooms start lit for people is decided from the scenario, not positions.
@@ -1822,7 +1834,8 @@ export class LightingSystem {
     const room = window.rooms?.[state.roomId];
     if (!npcs || !room?.map) return false;
     const y0 = room.position.y + TILE_SIZE * 2;
-    const areas = this.fillAreas(state.roomId);
+    // By owner (the east room holds a shared column), not by light: this is logic, and the light follows the art.
+    const areas = this.fillAreas(state.roomId, { byOwner: true });
     for (const npc of npcs.values()) {
       const sp = npc._sprite;
       if (!sp?.active || !sp.visible) continue;
@@ -1990,6 +2003,9 @@ export class LightingSystem {
     }
 
     const dip = this.dipFactor(time);
+    const ambientOf = (st) => lerpColor(st.darkAmbient, st.litAmbient, st.level * dip);
+    const liveIds = new Set(visible.map(st => st.roomId));
+    const doorCells = this.sharedDoorCells(visible, ambientOf);
     const figures = this.collectFigures();
     const still = this.reducedMotion;
 
@@ -2033,7 +2049,14 @@ export class LightingSystem {
         if (st !== state) st.drawAmbient = amb;
         const tgt = drawTarget;
         if (st !== state) drawTarget = this.stripNorth.has(st.roomId) ? this.teeFor(st.roomId) : rt;
-        for (const r of this.fillAreas(st.roomId)) {
+        // A shared doorway goes down with the first fill of its pair, in the brighter room's ambient, ahead of
+        // every light on it; the rooms' own fills leave it out (drawnAreas), so nothing paints over it later.
+        for (const c of doorCells) {
+          if (c.done || !c.rooms.includes(st.roomId)) continue;
+          c.done = true;
+          for (const r of c.pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, c.color);
+        }
+        for (const r of this.drawnAreas(st.roomId, liveIds, doorCells)) {
           fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
         }
         drawTarget = tgt;
@@ -2300,7 +2323,8 @@ export class LightingSystem {
         if (!holds) continue;
       }
       const fx = sp.body?.center?.x ?? sp.x, fy = sp.body?.center?.y ?? sp.y;
-      if (!this.fillAreas(state.roomId).some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) continue;
+      // By owner, not by light: a guard's torch must not blink out when he crosses a shared doorway into the room next door.
+      if (!this.fillAreas(state.roomId, { byOwner: true }).some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) continue;
       const beh = window.npcBehaviorManager?.getBehavior?.(npc.id);
       if (window.npcHostileSystem?.isNPCKO?.(npc.id)) continue;  // a guard on the floor drops his torch
       const target = FACING_ANGLES[beh?.direction] ?? 90;
@@ -2409,42 +2433,123 @@ export class LightingSystem {
    * The part of the world a room's ambient fill covers. A room's map overlaps the
    * room to its south by two tiles: that strip is the south room's back wall, so
    * it takes the south room's light, and the north room's fill leaves it out.
+   *
+   * A sheet 11, 16 or 21 tiles wide (the west room, W) shares its last wall column with the room to its
+   * east (E). The light follows the art that shows: W's frame is painted over the column wherever W's
+   * rect covers it (E's tiles there are hidden by seamHideRows), so W's fill keeps the column and E's
+   * fill gives up the part W covers. Rows only E covers stay E's. A south room's back wall still
+   * takes its two rows, as above. ownsPoint (utils/room-stacking.js) keeps its own rule, E owns the
+   * column, and that is what `byOwner` returns: the pieces as ownership has them, for logic (an NPC
+   * in a doorway counts for E, not W). Light placement uses the default.
    * Cached until a room is added.
    */
-  fillAreas(roomId) {
+  fillAreas(roomId, { byOwner = false } = {}) {
     const all = window.rooms || {};
     const count = Object.keys(all).length;
     if (this.fillCacheCount !== count) {
       this.fillCache = new Map();
+      this.ownerFillCache = new Map();
       this.fillCacheCount = count;
     }
-    if (this.fillCache.has(roomId)) return this.fillCache.get(roomId);
+    const cache = byOwner ? this.ownerFillCache : this.fillCache;
+    if (cache.has(roomId)) return cache.get(roomId);
 
     const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
+    const stackedOf = (r) => ((r.map.width ?? Math.round(r.map.widthInPixels / TILE_SIZE)) % 5) === 1;
     const me = rectOf(all[roomId]);
     let pieces = [me];
-    // A sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its east, and that room
-    // lights it (R4 plan, section 4): its fill takes the column off this room's, so no ambient stripe
-    // shows across the doorway whichever room is darker. Exception: an east room strictly north (see below).
-    const mapCols = all[roomId].map.width ?? Math.round(me.w / TILE_SIZE);
-    const stacked = mapCols % 5 === 1;
+    const stacked = stackedOf(all[roomId]);
     for (const [otherId, other] of Object.entries(all)) {
       if (otherId === roomId || !other?.map) continue;
       const o = rectOf(other);
-      // any vertical overlap with an east room level with or south of this one. ownsPoint (utils/room-stacking.js)
-      // gives the column to the east room in every case; the fill does not, for the north case below.
-      // An east room strictly north (o.y < me.y) is skipped here: the north room already gives the overlap up to the
-      // south (west) room (the rule below), so taking it off this fill too would leave those cells in no fill (drawn
-      // white). The east room's tiles there are hidden by seamHideRows, so the tint matches what the player sees.
-      if (stacked && o.x === me.x + me.w - TILE_SIZE && o.y >= me.y
-          && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0) {
-        pieces = pieces.flatMap(p => subtractRect(p, o)); // the east neighbour, not a north or south one
-        continue;
+      const overlapsY = Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0;
+      if (byOwner) {
+        // Ownership: E takes the column off W's fill, except where E is strictly north (the south room, W, keeps it).
+        if (stacked && o.x === me.x + me.w - TILE_SIZE && o.y >= me.y && overlapsY) {
+          pieces = pieces.flatMap(p => subtractRect(p, o));
+          continue;
+        }
+      } else if (overlapsY) {
+        // Light: W keeps its east column wherever its rect covers it, whether E is level, shorter, taller, north or south.
+        if (stacked && o.x === me.x + me.w - TILE_SIZE) continue;
+        // E gives up the part of the column W covers. Rows only E covers stay in E's fill (subtractRect clips to W's rect).
+        if (stackedOf(other) && me.x === o.x + o.w - TILE_SIZE) {
+          pieces = pieces.flatMap(p => subtractRect(p, o));
+          continue;
+        }
       }
       if (o.y <= me.y) continue; // only rooms further south claim the overlap
       pieces = pieces.flatMap(p => subtractRect(p, o));
     }
-    this.fillCache.set(roomId, pieces);
+    cache.set(roomId, pieces);
+    return pieces;
+  }
+
+  /**
+   * Shared doorways to light this redraw: each E/W door in a column two stacked rooms share, once (found by
+   * its doorway key, since a shut doorway sits in both rooms' doorSprites and an opened one keeps only the
+   * opener's), with the cells it covers and the visible room whose ambient lights it. Only rooms in
+   * `visible` count. The brighter of the two (luma of the ambient now) lights the door so it is never a dark
+   * slot in a lit room's wall; a tie goes to W, whose frame shows. A sloped door is 32x64, a plain one 32x32.
+   * The cells come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
+   * Returns [{ pieces, rooms, by, color, done }]: `by` is the room whose ambient (`color`) it takes.
+   */
+  sharedDoorCells(visible, ambientOf) {
+    const out = [];
+    const seen = new Set();
+    const live = new Map(visible.map(st => [st.roomId, st]));
+    for (const r of Object.values(window.rooms || {})) {
+      for (const d of r?.doorSprites || []) {
+        const p = d?.doorProperties;
+        if (!p?.shared || (p.direction !== 'west' && p.direction !== 'east')) continue;
+        const key = doorwayKey(p);
+        if (seen.has(key)) continue;
+        const westId = p.direction === 'west' ? p.connectedRoom : p.roomId;
+        const eastId = p.direction === 'west' ? p.roomId : p.connectedRoom;
+        const ids = [westId, eastId].filter(id => live.has(id));
+        if (!ids.length) continue;
+        seen.add(key);
+        const foot = p.sloped
+          ? { x: p.worldX - TILE_SIZE / 2, y: p.worldY - TILE_SIZE * 1.5, w: TILE_SIZE, h: TILE_SIZE * 2 }
+          : { x: p.worldX - TILE_SIZE / 2, y: p.worldY - TILE_SIZE / 2, w: TILE_SIZE, h: TILE_SIZE };
+        const pieces = [];
+        for (const id of [westId, eastId]) {
+          if (!window.rooms?.[id]?.map) continue;
+          for (const a of this.fillAreas(id)) { const c = intersectRect(a, foot); if (c) pieces.push(c); }
+        }
+        if (!pieces.length) continue;
+        let best = ids[0], bestLuma = luma(ambientOf(live.get(best)));
+        for (const id of ids.slice(1)) {
+          const l = luma(ambientOf(live.get(id)));
+          if (l > bestLuma) { best = id; bestLuma = l; }
+        }
+        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * What a visible room's fill pass draws: fillAreas, minus the shared-doorway cells filled by sharedDoorCells,
+   * plus, for an east room whose west neighbour is not drawn (dormant, previewed), the cells that neighbour's
+   * fill would have covered inside the shared column. Without those the column would stay unlit, white. Never
+   * the neighbour's other cells, so a visible south room's back wall in the column is left alone.
+   */
+  drawnAreas(roomId, liveIds, doorCells) {
+    const all = window.rooms || {};
+    let pieces = this.fillAreas(roomId);
+    const me = all[roomId];
+    if (me?.map) {
+      const mx = me.position.x, my = me.position.y;
+      const col = { x: mx, y: my, w: TILE_SIZE, h: me.map.heightInPixels };
+      for (const [wid, w] of Object.entries(all)) {
+        if (wid === roomId || liveIds.has(wid) || !w?.map || ((w.map.width ?? Math.round(w.map.widthInPixels / TILE_SIZE)) % 5) !== 1) continue;
+        if (w.position.x + w.map.widthInPixels - TILE_SIZE !== mx) continue;
+        const extra = this.fillAreas(wid).map(a => intersectRect(a, col)).filter(Boolean);
+        if (extra.length) pieces = pieces.concat(extra);
+      }
+    }
+    for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
     return pieces;
   }
 

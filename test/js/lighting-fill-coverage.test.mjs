@@ -3,6 +3,9 @@
 // The lodge twin's cloakroom NE corner was in none: the east-stack rule took it off the cloakroom's fill and the
 // south-claim rule took it off the terrace's. Runs the real fillAreas over the lodge twin layout, plain pairs and
 // the real room placement (core/rooms.js calculateRoomPositions) of scenario test_hstack_rooms.
+// The light follows the art that shows: a stacked west room (W) lights the shared column wherever its rect covers
+// it, the east room (E) the rows only it covers, a south room's back wall its two rows. Ownership (byOwner) keeps
+// E's column for logic. The shared doorway is filled once, in the brighter room's ambient, before any light.
 // Run with: node test/js/lighting-fill-coverage.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -78,7 +81,7 @@ test('lodge twin: the corner column goes to the cloakroom, the south room, and t
 
 test('lodge twin: ownsPoint (tile ownership) hands the corner column to the terrace, the east room; the fill gives it to the cloakroom', () => {
     // Not the same question: ownsPoint decides which room's logic and door art hold a point and says the east room
-    // always wins a shared column; the light fill follows the south-claim rule, so the south room lights it.
+    // always wins a shared column; the light follows the art, and the cloakroom's frame is the one that shows.
     const rs = spec(LODGE), ds = Object.fromEntries(Object.entries(LODGE).map(([id, [, , w, h]]) => [id, dim(w, h)]));
     assert.equal(stacking.ownsPoint('terrace', 336, 32, rs, ds), true);
     assert.equal(stacking.ownsPoint('cloakroom', 336, 32, rs, ds), false);
@@ -161,3 +164,226 @@ for (const [m, dirName] of Object.entries(SCENARIOS)) {
         assert.deepEqual(bad, [], `cells not held exactly once: ${JSON.stringify(bad.slice(0, 6))}`);
     });
 }
+
+
+// ---- the light follows the art that shows (W's frame over the column) -------------------------------------
+const column = (F, id, ys) => ys.map(y => covers(F[id], 336, y));
+const LAYOUTS = {
+    level: { a: [0, 0, 11, 10], b: [320, 0, 11, 10] },
+    'E shorter': { a: [0, 0, 11, 10], b: [320, 0, 11, 6] },
+    'E taller south': { a: [0, 0, 11, 6], b: [320, 0, 11, 14] },
+    'E offset south': { a: [0, 0, 11, 10], b: [320, 128, 11, 10] },
+    'E strictly south': { a: [0, 0, 11, 10], b: [320, 256, 11, 10] },
+    'E strictly north': { a: [0, 0, 11, 10], b: [320, -256, 11, 10] },
+    'E north by 32': { a: [0, 0, 11, 10], b: [320, -288, 11, 10] },
+    '3-chain': { a: [0, 0, 11, 10], b: [320, 0, 11, 10], c: [640, 0, 11, 10] },
+    '3-chain, middle offset': { a: [0, 0, 11, 10], b: [320, 64, 11, 10], c: [640, -64, 11, 10] },
+};
+
+// The pieces before the light followed the art: E took the column off W unless E sat strictly north, then the south claim.
+function ownerAreas(rs, id) {
+    const sub = (a, b) => {
+        if (b.x >= a.x + a.w || b.x + b.w <= a.x || b.y >= a.y + a.h || b.y + b.h <= a.y) return [a];
+        const o = [], ay2 = a.y + a.h, by2 = b.y + b.h, ax2 = a.x + a.w, bx2 = b.x + b.w;
+        if (b.y > a.y) o.push({ x: a.x, y: a.y, w: a.w, h: b.y - a.y });
+        if (by2 < ay2) o.push({ x: a.x, y: by2, w: a.w, h: ay2 - by2 });
+        const top = Math.max(a.y, b.y), bottom = Math.min(ay2, by2);
+        if (b.x > a.x) o.push({ x: a.x, y: top, w: b.x - a.x, h: bottom - top });
+        if (bx2 < ax2) o.push({ x: bx2, y: top, w: ax2 - bx2, h: bottom - top });
+        return o;
+    };
+    const rect = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
+    const me = rect(rs[id]); let pieces = [me];
+    const stacked = rs[id].map.width % 5 === 1;
+    for (const [oid, other] of Object.entries(rs)) {
+        if (oid === id) continue;
+        const o = rect(other);
+        if (stacked && o.x === me.x + me.w - T && o.y >= me.y && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0) { pieces = pieces.flatMap(p => sub(p, o)); continue; }
+        if (o.y <= me.y) continue;
+        pieces = pieces.flatMap(p => sub(p, o));
+    }
+    return pieces;
+}
+
+test('every layout of a stacked pair or chain: each cell in exactly one fill, and byOwner is the old ownership pieces', () => {
+    for (const [name, l] of Object.entries(LAYOUTS)) {
+        const rs = spec(l);
+        assert.deepEqual(badCells(rs), [], `${name}: cells not held exactly once`);
+        window.rooms = rs;
+        for (const id of Object.keys(rs)) {
+            assert.deepEqual(LightingSystem.prototype.fillAreas.call({}, id, { byOwner: true }), ownerAreas(rs, id), `${name}: byOwner pieces of ${id}`);
+        }
+        // byOwner is also exactly-once (the old rule), so logic that reads it never double-counts a room
+        const own = Object.fromEntries(Object.keys(rs).map(id => [id, LightingSystem.prototype.fillAreas.call({}, id, { byOwner: true })]));
+        for (const [id, r] of Object.entries(rs)) {
+            for (let y = r.position.y + T / 2; y < r.position.y + r.map.heightInPixels; y += T) {
+                for (let x = r.position.x + T / 2; x < r.position.x + r.map.widthInPixels; x += T) {
+                    assert.ok(Object.keys(own).filter(k => covers(own[k], x, y)).length >= 1, `${name}: ${x},${y} of ${id} held by byOwner`);
+                }
+            }
+        }
+    }
+});
+
+test('W wins the column where its rect covers it: level, E shorter, E taller south, E strictly south, E strictly north', () => {
+    const rows = (rs, from, to) => { const ys = []; for (let y = from + T / 2; y < to; y += T) ys.push(y); return ys; };
+    // level: the whole column is a's; b starts after it
+    let F = fills(spec(LAYOUTS.level));
+    assert.deepEqual(column(F, 'a', rows(0, 0, 320)), Array(10).fill(true));
+    assert.deepEqual(column(F, 'b', rows(0, 0, 320)), Array(10).fill(false));
+    // E shorter: a's column all the way; b gives it up where it overlaps and has nothing below
+    F = fills(spec(LAYOUTS['E shorter']));
+    assert.deepEqual(column(F, 'a', rows(0, 0, 320)), Array(10).fill(true));
+    assert.deepEqual(column(F, 'b', rows(0, 0, 192)), Array(6).fill(false));
+    // E taller: a's rows (0-192) are a's; b's own column rows below a (192-448) stay b's: the "E-only rows"
+    F = fills(spec(LAYOUTS['E taller south']));
+    assert.deepEqual(column(F, 'a', rows(0, 0, 192)), Array(6).fill(true));
+    assert.deepEqual(column(F, 'b', rows(0, 0, 192)), Array(6).fill(false));
+    assert.deepEqual(column(F, 'b', rows(0, 192, 448)), Array(8).fill(true), 'rows only b covers stay b\'s');
+    assert.deepEqual(column(F, 'a', rows(0, 192, 448)), Array(8).fill(false));
+    // E strictly south (256 down): a's rows 256-320 of the column are a's frame, b's rows below are b's
+    F = fills(spec(LAYOUTS['E strictly south']));
+    assert.deepEqual(column(F, 'a', rows(0, 0, 320)), Array(10).fill(true));
+    assert.deepEqual(column(F, 'b', rows(0, 256, 320)), Array(2).fill(false), 'the overlap rows are a\'s even though b is south');
+    assert.deepEqual(column(F, 'b', rows(0, 320, 576)), Array(8).fill(true));
+    // E offset south by 128: same
+    F = fills(spec(LAYOUTS['E offset south']));
+    assert.deepEqual(column(F, 'a', rows(0, 0, 320)), Array(10).fill(true));
+    assert.deepEqual(column(F, 'b', rows(0, 128, 320)), Array(6).fill(false));
+    // E strictly north: a's column is a's, b's rows above a stay b's
+    F = fills(spec(LAYOUTS['E strictly north']));
+    assert.deepEqual(column(F, 'a', rows(0, 0, 64)), Array(2).fill(true));
+    assert.deepEqual(column(F, 'b', rows(0, -256, 0)), Array(8).fill(true), 'b\'s own rows above a stay b\'s');
+    assert.deepEqual(column(F, 'b', rows(0, 0, 64)), Array(2).fill(false));
+});
+
+test('3-chain a|b|c: b\'s west column goes to a, c\'s to b, and b\'s own interior is b\'s', () => {
+    const F = fills(spec(LAYOUTS['3-chain']));
+    for (const y of [16, 144, 304]) {
+        assert.equal(covers(F.a, 336, y), true); assert.equal(covers(F.b, 336, y), false);
+        assert.equal(covers(F.b, 656, y), true); assert.equal(covers(F.c, 656, y), false);
+        assert.equal(covers(F.b, 500, y), true);
+        assert.equal(covers(F.c, 700, y), true);
+    }
+});
+
+test('a south room still takes its back wall rows in the column (W\'s frame is not drawn there)', () => {
+    // S is 11 wide too, under a|b; its back wall (the top 64 px of S, which sits over a's bottom two rows) is S's light
+    const rs = spec({ a: [0, 0, 11, 10], b: [320, 0, 11, 10], s: [0, 256, 11, 10] });
+    assert.deepEqual(badCells(rs), []);
+    const F = fills(rs);
+    assert.equal(covers(F.s, 336, 272), true, 'S takes the column cell inside its back wall');
+    assert.equal(covers(F.a, 336, 272), false);
+    assert.equal(covers(F.a, 336, 240), true, 'above the back wall the column is a\'s');
+});
+
+// ---- the shared doorway: once, brighter room's ambient, before any light --------------------------------------
+const ADD = 1;
+const RESX = 0.5, BLOCK = 16, OX = -64, OY = -64;
+const lumaOf = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
+const door = (id, from, direction, o = {}) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, ...o } });
+
+/** A redraw of two stacked rooms a|b with a door in the column. Returns the rt stamps in call order, as world rects / points. */
+function redrawPair({ aLevel, bLevel, aDark = 0x101010, bDark = 0x101010, aLit = 0xffffff, bLit = 0xffffff, order = ['a', 'b'], dormant = [], sloped = false, extra = {}, rooms = LAYOUTS.level }) {
+    const rs = spec(rooms);
+    for (const id of Object.keys(rs)) rs[id].doorSprites = [];
+    rs.b.doorSprites.push(door('b', 'a', 'west', sloped ? { sloped: true } : {}));
+    rs.a.doorSprites.push(door('a', 'b', 'east', sloped ? { sloped: true } : {}));   // the suppressed twin while shut
+    const log = [];
+    const rt = {
+        x: 0, y: 0, width: 2000, height: 1000, displayWidth: 4000, displayHeight: 4000,
+        setPosition() {}, clear() {}, beginDraw() {}, endDraw() {},
+        stamp(key, frame, x, y, o) { log.push({ key, x, y, opts: { ...o } }); return rt; },
+    };
+    const sys = Object.create(LightingSystem.prototype);
+    sys.scene = { cameras: { main: { worldView: { x: 0, y: 0, right: 700, bottom: 340 } } } };
+    sys.config = {}; sys.flashes = new Map(); sys.reducedMotion = true; sys.tmpCentre = { x: 0, y: 0 }; sys.lightMap = rt;
+    sys.stripCmds = []; sys.stripCmdCount = 0; sys.stripNorth = new Set(); sys.stripSegments = []; sys.stripDebug = { at: 0, segments: [] };
+    const mk = (id, level, dark, lit) => ({ roomId: id, level, on: level > 0, panels: [], emitters: [], panelAdd: 0, glowLitFade: 0, darkAmbient: dark, litAmbient: lit, panelColor: 0xffffff,
+        extraLights: [{ x: 336, y: 160, radius: 20, color: 0xffffff, intensity: 1 }, ...(extra[id] || [])] });
+    const st = { a: mk('a', aLevel, aDark, aLit), b: mk('b', bLevel, bDark, bLit) };
+    sys.rooms = new Map(order.map(id => [id, st[id]]));
+    for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'stampNpcTorches', 'stampNpcGlows', 'updateAtmosphere', 'stampDoorSpill']) sys[m] = () => {};
+    sys.roomLevel = (s) => s.level;
+    sys.collectFigures = () => [];
+    window.rooms = rs; window.player = null; window.currentPlayerRoom = null; window.behindWallFade = undefined; window.gameState = { globalVariables: {} };
+    window.roomDormancy = { isDormant: (id) => dormant.includes(id) };
+    sys.lastDraw = undefined;
+    sys.update(1000);
+    window.roomDormancy = undefined;
+    const stamps = log.map((e, i) => e.key === 'be_light_block'
+        ? { i, kind: 'fill', x: e.x / RESX + OX, y: e.y / RESX + OY, w: e.opts.scaleX * BLOCK / RESX, h: e.opts.scaleY * BLOCK / RESX, color: e.opts.tint }
+        : { i, kind: e.opts.blendMode === ADD ? 'add' : 'other', x: e.x / RESX + OX, y: e.y / RESX + OY });
+    return { stamps: stamps.slice(1), sys };   // the first is the white base
+}
+const fillsOver = (stamps, x, y) => stamps.filter(s => s.kind === 'fill' && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
+const addsAt = (stamps, x, y) => stamps.filter(s => s.kind === 'add' && Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1);
+
+test('doorway: a light on the door cell survives, the cell is filled once in the brighter ambient, in both draw orders and both brightness orders', () => {
+    for (const [aLevel, bLevel, brighter] of [[1, 0, 'a'], [0, 1, 'b'], [0, 0, 'tie']]) {
+        for (const order of [['a', 'b'], ['b', 'a']]) {
+            const aDark = 0x181818, bDark = 0x181818;
+            const { stamps } = redrawPair({ aLevel, bLevel, aDark, bDark, order });
+            const adds = addsAt(stamps, 336, 160);
+            const name = `${aLevel}/${bLevel} ${order}`;
+            assert.equal(adds.length, 2, `${name}: a light of each room on the door cell`);
+            for (const [x, y] of [[336, 160], [322, 146], [350, 174]]) {
+                const over = fillsOver(stamps, x, y);
+                assert.equal(over.length, 1, `${name}: (${x},${y}) is filled exactly once, not ${over.length}`);
+                assert.ok(over[0].i < Math.min(...adds.map(a => a.i)), `${name}: the cell's fill comes before every light`);
+            }
+            const amb = brighter === 'tie' ? 0x181818 : 0xffffff;
+            assert.equal(fillsOver(stamps, 336, 160)[0].color, amb, `${name}: the brighter ambient`);
+            const ambients = { a: aLevel ? 0xffffff : aDark, b: bLevel ? 0xffffff : bDark };
+            assert.ok(lumaOf(fillsOver(stamps, 336, 160)[0].color) >= Math.max(lumaOf(ambients.a), lumaOf(ambients.b)), `${name}: never darker than the brighter room`);
+        }
+    }
+});
+
+test('doorway: the brighter one is by ambient luma now (hue), a tie goes to W, and only visible rooms count', () => {
+    const rs = spec(LAYOUTS.level);
+    for (const id of Object.keys(rs)) rs[id].doorSprites = [];
+    rs.b.doorSprites.push(door('b', 'a', 'west'));
+    rs.a.doorSprites.push(door('a', 'b', 'east'));
+    window.rooms = rs;
+    const stateOf = (id) => ({ roomId: id });
+    const call = (ids, amb) => Object.create(LightingSystem.prototype).sharedDoorCells(ids.map(stateOf), (st) => amb[st.roomId]);
+    let cells = call(['a', 'b'], { a: 0x303030, b: 0x606060 });
+    assert.equal(cells.length, 1, 'counted once though both rooms list the doorway');
+    assert.equal(cells[0].by, 'b'); assert.equal(cells[0].color, 0x606060);
+    cells = call(['b', 'a'], { a: 0x606060, b: 0x303030 });
+    assert.equal(cells[0].by, 'a');
+    cells = call(['b', 'a'], { a: 0x404040, b: 0x404040 });
+    assert.equal(cells[0].by, 'a', 'a tie goes to W whatever the visible order');
+    cells = call(['b'], { a: 0xffffff, b: 0x101010 });
+    assert.equal(cells[0].by, 'b', 'a room that is not visible does not light the door, however bright it was');
+    assert.deepEqual(call([], {}), [], 'neither visible: nothing');
+});
+
+test('doorway: a plain door covers 32x32 and a sloped one 32x64, both inside W and E', () => {
+    for (const [sloped, h] of [[false, 32], [true, 64]]) {
+        const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, sloped });
+        const cell = stamps.find(s => s.kind === 'fill' && s.w === 32 && s.x === 320 && s.h === h);
+        assert.ok(cell, `${sloped ? 'sloped' : 'plain'} door cell fill 32x${h}`);
+        assert.equal(cell.y, sloped ? 112 : 144);
+    }
+});
+
+test('dormant W with E visible: E draws the column cells W would have, not a south room\'s back wall, and every cell once', () => {
+    const rooms = { a: [0, 0, 11, 10], b: [320, 0, 11, 10], s: [0, 256, 11, 10] };
+    const rs = spec(rooms);
+    const F = fills(rs);
+    const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, dormant: ['a'], rooms: { a: rooms.a, b: rooms.b } });
+    // no door cell filled by the dormant room: the cell is b's ambient (b is the only visible one)
+    assert.equal(fillsOver(stamps, 336, 160).length, 1);
+    assert.equal(fillsOver(stamps, 336, 160)[0].color, 0x101010);
+    for (const y of [16, 80, 240, 304]) assert.equal(fillsOver(stamps, 336, y).length, 1, `column row ${y} filled once`);
+    // with a south room S, a's bottom two rows of the column are S's: the fallback must not paint them
+    window.rooms = rs;
+    const pieces = Object.create(LightingSystem.prototype).drawnAreas('b', new Set(['b', 's']), []);
+    assert.equal(covers(pieces, 336, 16), true, 'b draws the column rows a would have (a is not drawn)');
+    assert.equal(covers(pieces, 336, 272), false, 'but not a\'s bottom rows, which S\'s back wall takes');
+    assert.equal(covers(F.s, 336, 272), true);
+    const withA = Object.create(LightingSystem.prototype).drawnAreas('b', new Set(['a', 'b', 's']), []);
+    assert.equal(covers(withA, 336, 16), false, 'a visible W lights its own column');
+});
