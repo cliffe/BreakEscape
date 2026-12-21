@@ -61,6 +61,14 @@ test('a key carrying another lock\'s pins fails in this lock', () => {
 test('a key carrying this lock\'s pins turns', () => {
     assert.equal(turns(entry({ name: 'k', keyPins: LOCK_PINS })), true);
 });
+test('exact fit: a key 1 or 5 off on one pin is wrong, an exact key is right', () => {
+    assert.equal(turns(entry({ name: 'k', keyPins: LOCK_PINS })), true);
+    for (const off of [1, 5]) {
+        const near = LOCK_PINS.slice();
+        near[1] += off;
+        assert.equal(turns(entry({ name: 'k', keyPins: near })), false, `${off} off one pin`);
+    }
+});
 test('a noFit key fails and has no cuts', () => {
     const e = entry({ name: 'k', noFit: true });
     assert.deepEqual(e.cuts, []);

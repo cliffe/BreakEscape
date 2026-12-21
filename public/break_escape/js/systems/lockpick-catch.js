@@ -196,7 +196,7 @@ export function lockKeyPinsOf(lockable) {
  * minigame exactly: a key's cuts are its `cuts`, else its keyPins (or key.keyPins)
  * run through KeyCutCalculator.calculateCutDepthsRounded; the lock's cuts come from
  * the same call on the lock's pins; the cut lists must be the same length and each
- * cut within 5px. A key marked `noFit` fits nothing. A key that carries no cut or pin data is
+ * cut equal (exact fit). A key marked `noFit` fits nothing. A key that carries no cut or pin data is
  * treated as "might fit" offline only (we cannot tell), so only a hand that is provably all wrong keys returns false.
  * Used to open a key-holding player straight in lockpicking mode when no held
  * key matches (m01 blind playtest, item 4).
@@ -204,7 +204,7 @@ export function lockKeyPinsOf(lockable) {
 export function anyKeyMightFitLock(playerKeys, lockKeyPins) {
     if (!Array.isArray(lockKeyPins) || lockKeyPins.length === 0) return true;
     if (!Array.isArray(playerKeys) || playerKeys.length === 0) return false;
-    const TOL = 5;
+    const TOL = 0;
     const lockCuts = KeyCutCalculator.calculateCutDepthsRounded(lockKeyPins);
     const close = (a) => Array.isArray(a) && a.length === lockCuts.length &&
         a.every((v, i) => Math.abs(v - lockCuts[i]) <= TOL);

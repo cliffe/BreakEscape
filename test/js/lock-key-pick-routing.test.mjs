@@ -277,6 +277,16 @@ test('mode rows round trip pick -> key -> pick -> key without losing a way back'
     }
 });
 
+test('anyKeyMightFitLock: exact fit only; a key one or five off on a single pin fits nothing', () => {
+    assert.equal(anyKeyMightFitLock([keyItem(lock)], lock), true);
+    for (const off of [1, 5]) {
+        const near = lock.slice();
+        near[2] += off;
+        assert.equal(anyKeyMightFitLock([keyItem(near)], lock), false, `${off} off one pin`);
+        assert.equal(anyKeyMightFitLock([{ scenarioData: { cuts: lock.map((p, i) => Math.max(0, near[i] - 20)) } }], lock), false);
+    }
+});
+
 test('anyKeyMightFitLock: noFit never fits; a key with no data fits offline only', async () => {
     assert.equal(anyKeyMightFitLock([{ scenarioData: { noFit: true } }], lock), false);
     assert.equal(anyKeyMightFitLock([{ scenarioData: { noFit: true, keyPins: lock } }], lock), false);
