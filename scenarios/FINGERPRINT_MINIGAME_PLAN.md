@@ -51,7 +51,7 @@ Three jars, each with a one-line label on the kit:
 
 | Powder | Label | Best on |
 |---|---|---|
-| Black granular | "Pale, smooth surfaces" | `glossy_light` (white mug, paper-white panel) |
+| Black granular | "Pale, smooth surfaces" | `glossy_light` (white mug, paper-white panel), `glass` (clear glass over pale paper) |
 | Silver (aluminium) | "Dark or shiny surfaces" | `glossy_dark` (screen, black bezel, phone) |
 | Magnetic black | "Textured plastics. Gentle: no bristles touch the print." | `textured` (keypad, grip, moulded case) |
 
@@ -312,7 +312,7 @@ Every existing field keeps its meaning, so m04, m05, `biometric_breach`, `ceo_ex
 | `biometricMatchThreshold` | room or object | kept, **now honoured on doors** | 0..1 minimum quality. Default 0.4. |
 | `fingerprintOwnerName` | object | new, optional | Display name if `fingerprintOwner` is an id ("receptionist"). |
 | `fingerprintPattern` | object | new, optional | Force `loop` / `whorl` / `arch` (for a story that names the pattern). |
-| `fingerprintSurface` | object | new, optional | `glossy_light` / `glossy_dark` / `textured`. Default from the object type: `pc`, screens, terminals and phones are `glossy_dark`; cups and mugs `glossy_light`; keyboards and keypads `textured`; anything else `glossy_light`. |
+| `fingerprintSurface` | object | new, optional | `glossy_light` / `glass` / `glossy_dark` / `textured`. Default from the object type: `pc`, screens, terminals and phones are `glossy_dark`; cups and mugs `glossy_light`; keyboards and keypads `textured`; anything else `glossy_light`. |
 | `fingerprintCandidates` | object | new, optional | Array of names, or `{ name, pattern }` entries, to use as compare references in place of NPC names. A `{ name, pattern }` entry fixes that card's class and is always dealt, even on easy, so a scenario can force a same-class decoy there (m05's mug). On medium and hard a forced card fills its own slot and the difficulty's same-class decoy is still dealt unless the forced card already is one. |
 | `fingerprintCandidateCount` | object | optional | Integer 2 to 4: how many reference cards the Compare step shows, instead of the difficulty's default (easy 2). Other values are ignored. Keys `1` to `n` pick a card. m05's Torres mug asks for 4. Pair it with a `{ name, pattern }` entry in `fingerprintCandidates` that matches the lift's class, so ridge comparison is needed on easy. |
 
