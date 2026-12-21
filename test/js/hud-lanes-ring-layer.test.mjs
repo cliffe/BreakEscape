@@ -183,3 +183,68 @@ test('R2 m2: a control added inside the open minigame while the banner rings mov
   handle.stop();
   r.win.close();
 });
+
+// ---- a call waiting during a person-chat conversation keeps off the line being read.
+// 1200x800 as in the m07 proof shot A2-L21-fate-arrested: dialogue text 50..950 x 625..720, Skip
+// 990..1162 x 695..755, X top right. The bottom spots used to count as clear and sat on the text.
+const CHAT_1200 = {
+  vw: 1200, vh: 800, size: { width: 360, height: 92 }, lane: { top: 84, left: 16, width: 1168 },
+  titles: [B(1150, 20, 1180, 50)],
+  controls: [B(990, 695, 1162, 755), B(1150, 20, 1180, 50)],
+  frame: B(40, 40, 1160, 760)
+};
+const CHAT_TEXT = B(50, 625, 950, 720);
+
+test('person-chat: the banner keeps off the dialogue text instead of taking the bottom spot', () => {
+  const size = CHAT_1200.size;
+  const old = ringLayerSpot(CHAT_1200);
+  assert.equal(old.name, 'bottom', 'without the text as a blocker the bottom centre looks clear');
+  assert.ok(overlaps(old, size, CHAT_TEXT), 'and that is on the text');
+  const s = ringLayerSpot({ ...CHAT_1200, reading: [CHAT_TEXT] });
+  assert.ok(!overlaps(s, size, CHAT_TEXT), JSON.stringify(s));
+  for (const c of [...CHAT_1200.titles, ...CHAT_1200.controls]) assert.ok(!overlaps(s, size, c), JSON.stringify(c));
+  assert.equal(s.name, 'lane');
+});
+
+function chatScene({ win, doc, add }, line = 'You are under arrest.') {
+  const mg = add('<div class="minigame-container"></div>', [0, 0, 1200, 800]);
+  add('<div class="minigame-game-container"></div>', [40, 40, 1160, 760], mg);
+  add('<button class="minigame-close-button">x</button>', [1150, 20, 1180, 50], mg);
+  const p = add(`<p class="person-chat-dialogue-text" id="dialogue-text">${line}</p>`, [50, 625, 950, 720], mg);
+  add('<button class="person-chat-skip">Skip</button>', [990, 695, 1162, 755], mg);
+  return p;
+}
+
+function ringRig() {
+  const r = rig(1200, 800);
+  const layer = r.add('<div id="phone-ring-layer"></div>', [420, 12, 780, 104]);
+  r.add('<div class="incoming-call incoming-call-hold incoming-call-waiting"></div>', [420, 12, 780, 104], layer);
+  const orig = r.win.Element.prototype.getBoundingClientRect;
+  r.win.Element.prototype.getBoundingClientRect = function () {
+    if (this.id === 'phone-ring-layer') return { left: 420, top: 12, right: 780, bottom: 104, width: 360, height: 92 };
+    return orig.call(this);
+  };
+  return { ...r, layer };
+}
+
+test('person-chat DOM: measureMinigame reports the dialogue text and the placed layer avoids it', () => {
+  const r = ringRig();
+  chatScene(r);
+  const m = measureMinigame(r.doc, r.win);
+  assert.deepEqual(m.reading, [CHAT_TEXT]);
+  assert.equal(m.texts.length, 0, 'phone-thread bubbles are a separate list');
+  applyLanes(r.doc, r.win);
+  const spot = r.win.__hudLanes.ringSpot;
+  assert.ok(!overlaps(spot, { width: 360, height: 92 }, CHAT_TEXT), JSON.stringify(spot));
+  assert.equal(parseInt(r.layer.style.top, 10), spot.top);
+  r.win.close();
+});
+
+test('person-chat DOM: an empty dialogue line blocks nothing', () => {
+  const r = ringRig();
+  chatScene(r, '');
+  assert.equal(measureMinigame(r.doc, r.win).reading.length, 0);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.ringSpot.name, 'bottom');
+  r.win.close();
+});

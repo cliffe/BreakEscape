@@ -231,7 +231,8 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
 /**
  * Where the incoming-call banner goes while a minigame is open (UI backlog 5d, review R1 M1).
  * `titles` and `controls` are the boxes of the minigame's headings and of everything the player
- * can press or must read (buttons, inputs, the PIN display). Toasts are not obstacles: the banner
+ * can press or must read (buttons, inputs, the PIN display). `reading` is the line a person-chat
+ * conversation is showing, a blocker like the controls. Toasts are not obstacles: the banner
  * is placed first and the toasts keep clear of it (toastSpot), so the two never chase each other.
  * Spots, tried in order, the first that touches none of them wins:
  *   1. bottom   the bottom centre (where the tutorial step panel's banner sits, phone-ring.css)
@@ -242,16 +243,16 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
  * With no minigame boxes at all it stays top centre. Boxes are grown by `margin` (default 4px).
  * @param {{vw:number, vh:number, size:{width:number,height:number},
  *          titles?:Array<{left,top,right,bottom}>, controls?:Array<{left,top,right,bottom}>,
- *          frame?:{left,top,right,bottom}|null,
+ *          reading?:Array<{left,top,right,bottom}>, frame?:{left,top,right,bottom}|null,
  *          lane?:{top:number,left:number,width:number}, top?:number, edge?:number, margin?:number}} a
  * @returns {{name:'default'|'bottom'|'below'|'lane', top:number, left:number}}
  */
-export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], frame = null, lane,
+export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], frame = null, lane,
   top = 12, edge = SIDE_GUTTER, margin = 4 } = {}) {
   const w = Math.max(0, size?.width || 0);
   const h = Math.max(0, size?.height || 0);
   const centre = Math.round((vw - w) / 2);
-  const blockers = [...titles, ...controls];
+  const blockers = [...titles, ...controls, ...reading];
   if (!blockers.length) return { name: 'default', top, left: centre };
   const hits = (l, tp) => blockers.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
   const tryAt = (name, l, tp) => (hits(l, tp) ? null : { name, top: tp, left: l });
@@ -761,7 +762,8 @@ function isListRow(el, root, frameEl, frameH, memo = null) {
 
 /**
  * The boxes in the open minigame(s) and the shown workstation popup: headings (`titles`, the close
- * X among them), `texts` (a phone thread's message bubbles), the close X on its own (`xs`), controls (the listed selectors plus anything with
+ * X among them), `texts` (a phone thread's message bubbles), `reading` (the person-chat line being
+ * shown; kept apart from `texts` so only the call banner treats it as a blocker), the close X on its own (`xs`), controls (the listed selectors plus anything with
  * a pointer cursor; each box carries `listRow`, see isListRow), play `canvases` (not the
  * conversation portrait) and the frame to place a banner under. Shown elements only; an element
  * over half the screen (a clickable backdrop) is no control.
@@ -769,6 +771,7 @@ function isListRow(el, root, frameEl, frameH, memo = null) {
 export function measureMinigame(doc, win, cursor = null) {
   const titles = [];
   const texts = [];
+  const reading = [];
   const xs = [];
   const controls = [];
   const canvases = [];
@@ -815,6 +818,12 @@ export function measureMinigame(doc, win, cursor = null) {
       // The last message the player can see is the newest (bubbles are in DOM order, oldest first)
       if (texts.length) texts[texts.length - 1].newest = true;
     }
+    // A person-chat conversation: the dialogue line is what the player is reading (an empty one is no box)
+    for (const d of mg.querySelectorAll('.person-chat-dialogue-text')) {
+      if (!d.textContent.trim()) continue;
+      const r = shownRect(d);
+      if (r) reading.push(boxOf(r));
+    }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
     // The terminal skip hint is pointer-events: none, so it is not a control; toasts and phone
     // texts must still keep off it (m07 proof G: a toast sat on "Space, Enter or click to skip").
@@ -848,7 +857,7 @@ export function measureMinigame(doc, win, cursor = null) {
       if (r) { titles.push(boxOf(r)); xs.push(boxOf(r)); }
     }
   }
-  return { titles, texts, xs, controls, canvases, frame };
+  return { titles, texts, reading, xs, controls, canvases, frame };
 }
 
 const WAIT_PILL_ID = 'phone-ring-waiting-pill';
@@ -945,7 +954,7 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   clear();                                   // measure the banner where the CSS puts it
   const box = layer.getBoundingClientRect();
   const spot = ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, frame: mg.frame, lane: lanes.notify });
+    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, frame: mg.frame, lane: lanes.notify });
   // The banner's box once placed, for the toasts to keep clear of
   spot.box = spot.name === 'default' ? boxOf(box)
     : { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height };
