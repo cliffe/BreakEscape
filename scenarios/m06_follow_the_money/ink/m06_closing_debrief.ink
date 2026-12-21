@@ -438,7 +438,7 @@ Agent HaX: The police have his name. When they take him is their call now, and h
     -> architect_other_exchanges
 
 === architect_other_exchanges ===
-Agent HaX: The Architect has other exchanges. Closing this one doesn't finish him.
+Agent HaX: The Architect has other exchanges. Tonight doesn't finish him.
 -> exchange_aftermath
 
 === exchange_aftermath ===
@@ -604,20 +604,13 @@ Agent HaX: All four flags in.
 {found_blockchain_evidence:
     -> evidence_complete
 - else:
-    -> evidence_partial_fund
+    -> lore_discussion
 }
 
 === evidence_complete ===
 Agent HaX: Priya's write-up and the fund allocation, both. Wallets, transactions and what they pay for.
 
 Agent HaX: That's evidence the police can use. People in several cells will face charges over the money.
-
--> lore_discussion
-
-=== evidence_partial_fund ===
-Agent HaX: You've got the fund allocation.
-
-Agent HaX: The allocation's the one that matters.
 
 -> lore_discussion
 
@@ -639,7 +632,7 @@ Agent HaX: His best guess is Dr Adrian Tesseract. Our chief strategist, once. Wa
 
 // Dialogue C1 (D6-36): each question gets its own fact.
 + [He trained you?]
-    Agent HaX: Ours. He wrote the training I gave you.
+    Agent HaX: He wrote the training I gave you.
     -> tesseract_revelation
 + [How much weight does his guess carry?]
     Agent HaX: Eighty-seven per cent, by Satoshi's sum. Satoshi doesn't round up.
