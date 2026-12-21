@@ -914,6 +914,14 @@ export class PersonChatMinigame extends MinigameScene {
                     this._flushPendingReply();
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                     this._settle();
+                    // A one-shot scene (restartOnRetalk:false) whose spent tags included an exit has
+                    // nothing more to say: close, rather than show the end message. The close waits
+                    // for the tags just flushed, so their settle reaches the server first.
+                    if (this.npc?.restartOnRetalk === false && result.tags.some(isExitTag)) {
+                        console.log('🚪 Spent reopen carried #exit_conversation - closing minigame');
+                        this._closeAfterTags();
+                        return;
+                    }
                 }
                 if (spentOnReopen && resumedStoryHadOnlyTheEnd({ isReopen, result, restartOnRetalk: this.npc?.restartOnRetalk }) &&
                     this.conversation.restartAfterEnd()) {
@@ -1560,6 +1568,37 @@ export class PersonChatMinigame extends MinigameScene {
         }
     }
 
+    /** Wake whoever waits for the running tag batches to finish (_closeAfterTags). */
+    _wakeTagWaiters() {
+        const waiters = this._tagWaiters;
+        this._tagWaiters = null;
+        if (waiters) waiters.forEach(fn => fn());
+    }
+
+    /**
+     * Close the chat from a path that has nothing left to show (a silent exit step, a spent
+     * one-shot reopen): let the step's own tag run finish, send the settled snapshot with
+     * sync (cleanup would skip it while tags are in flight, and the server would keep the
+     * pre-click rest), then complete. With no tag running it closes in the same tick. Waits
+     * for the session-resume overlay the way scheduleDialogueAdvance does.
+     */
+    _closeAfterTags() {
+        if (this._closingAfterTags) return;
+        this._closingAfterTags = true;
+        const finish = () => {
+            if (this._cleanedUp) return;
+            if (this.inkEngine?.story) {
+                this._settleNow({ sync: true, rest: this._atChoiceRest ? this._restId : null });
+            }
+            onSessionOverlayClosed(() => { if (!this._cleanedUp) this.complete(true); });
+        };
+        if (this._tagsInFlight > 0) {
+            (this._tagWaiters = this._tagWaiters || []).push(finish);
+        } else {
+            finish();
+        }
+    }
+
     /**
      * Count a processGameActionTags batch until it finishes (resolved or rejected). Any batch
      * also stops counting after 15 s (a hung network tag, slow or fast, must not hold settles
@@ -1601,6 +1640,7 @@ export class PersonChatMinigame extends MinigameScene {
             if (timer) clearTimeout(timer);
             if (generation !== this._tagGeneration) return;
             this._tagsInFlight = Math.max(0, this._tagsInFlight - 1);
+            if (this._tagsInFlight === 0) this._wakeTagWaiters();
             if (why === 'timeout') {
                 timedOut = true;
                 console.warn(`⚠️ ${this.npcId}: a tag batch took over 15 s; a late finish or the next rest settles`);
@@ -1934,11 +1974,10 @@ export class PersonChatMinigame extends MinigameScene {
                     console.log('🚪 Exit conversation tag with no text — closing minigame');
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
-                        this._settle({ sync: true });
                     }
-                    this.scheduleDialogueAdvance(() => {
-                        this.complete(true);
-                    }, 1000);
+                    // Nothing on screen to read, so no hold (and no click-through wait on an empty chat).
+                    // The step's tags may still be running: the settle goes out once they finish.
+                    this._closeAfterTags();
                     return;
                 }
                 // If there IS text alongside the exit tag, fall through to display it.
