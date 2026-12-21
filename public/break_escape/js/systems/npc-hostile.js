@@ -210,6 +210,7 @@ export function initNPCHostileSystem() {
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
     isNPCKOImmune: (npcId) => isNPCKOImmune(npcId),
+    isNPCNonCombatant: (npcId) => isNPCNonCombatant(npcId),
     isNPCWakeHeld: (npcId) => isNPCWakeHeld(npcId),
     getKOFacing: (npcId) => getKOFacing(npcId),
     exportHostility: () => exportHostility(),
@@ -470,6 +471,8 @@ function setNPCHostile(npcId, isHostile, config) {
     console.error('setNPCHostile: Invalid NPC ID');
     return false;
   }
+  // A non-combatant is never hostile; turning it calm is harmless and still allowed
+  if (isHostile && isNPCNonCombatant(npcId)) return refuseNonCombatantHostile(npcId);
 
   // Get or create state with config
   let state = npcHostileStates.get(npcId);
@@ -572,6 +575,26 @@ export function isNPCKOImmune(npcId) {
 }
 
 /**
+ * An NPC with "nonCombatant": true (a bed-bound patient, a child) is not a punch target at all:
+ * the swing passes through it (player-combat.js skips it when it picks targets, so it also takes no
+ * cleave share and does not block a hit on someone behind it), it can never turn hostile, and it
+ * takes no damage, so no KO, drop or npc_attacked comes from it. Stronger than koImmune, which
+ * still shrugs the punch off. Only a Boolean true counts.
+ */
+export function isNPCNonCombatant(npcId) {
+  return window.npcManager?.getNPC?.(npcId)?.nonCombatant === true;
+}
+
+const warnedNonCombatant = new Set();
+function refuseNonCombatantHostile(npcId) {
+  if (!warnedNonCombatant.has(npcId)) {
+    warnedNonCombatant.add(npcId);
+    console.warn(`🕊️ NPC ${npcId} is nonCombatant - refusing to turn it hostile`);
+  }
+  return false;
+}
+
+/**
  * A boss held by hostile.wakeHoldGlobal (behavior.isWakeHeld) is dormant: it cannot be hurt or
  * knocked out, so a punch cannot skip the wave that holds it (the deep ones before Dagon).
  */
@@ -580,6 +603,10 @@ export function isNPCWakeHeld(npcId) {
 }
 
 function damageNPC(npcId, amount) {
+  if (isNPCNonCombatant(npcId)) {
+    console.log(`🕊️ NPC ${npcId} is nonCombatant - no damage`);
+    return false;
+  }
   if (isNPCWakeHeld(npcId)) {
     console.log(`💤 NPC ${npcId} is held asleep - no damage`);
     return false;
