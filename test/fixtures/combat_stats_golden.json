@@ -1514,7 +1514,8 @@
      "guardBreakAt": 50,
      "restMs": 1800,
      "openAfterSwingMs": 900,
-     "glanceFloor": null
+     "glanceFloor": null,
+     "keptDamageLine": "Derek is still bruised from the blows you landed."
     },
     "kevin_park": {
      "chaseSpeed": 145,
