@@ -31,6 +31,15 @@ export const SURFACES = {
         bestPowder: 'black',
         smooth: true
     },
+    glass: {
+        id: 'glass',
+        label: 'Clear glass',
+        name: 'clear glass',
+        description: 'Clear glass: smooth, non-porous, with a pale backing showing through.',
+        colours: ['#e4e6e3', '#d3d8d6'],
+        bestPowder: 'black',
+        smooth: true
+    },
     glossy_dark: {
         id: 'glossy_dark',
         label: 'Dark, glossy',
@@ -165,7 +174,7 @@ const TEXTURED_TYPES = /(keyboard|keypad|keycard|grip|remote|mouse|handle)/i;
  * the object `type`: pc, screens, terminals and phones are glossy_dark; cups and mugs glossy_light;
  * keyboards and keypads textured; anything else glossy_light.
  * @param {Object} scenarioData The object's scenario data (or a sprite carrying `scenarioData`).
- * @returns {'glossy_light'|'glossy_dark'|'textured'}
+ * @returns {'glossy_light'|'glass'|'glossy_dark'|'textured'}
  */
 export function surfaceForObject(scenarioData) {
     const d = (scenarioData && scenarioData.scenarioData) || scenarioData || {};

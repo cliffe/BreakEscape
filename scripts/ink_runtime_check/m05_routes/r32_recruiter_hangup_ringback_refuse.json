@@ -93,7 +93,7 @@
     "you turned her down"
    ],
    "notSaid": [
-    "You never answered her offer"
+    "You ended her call without an answer"
    ]
   },
   { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },

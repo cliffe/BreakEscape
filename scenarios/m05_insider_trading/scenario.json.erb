@@ -271,7 +271,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "── THE RECRUITER ──",                                 "style": "section-header" },
           { "text": "OFFER REFUSED: the TalentStack list went to SAFETYNET", "style": "entry", "condition": "globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && globalVars.found_pipeline_list" },
           { "text": "OFFER REFUSED, but the TalentStack list was never recovered", "style": "entry", "condition": "globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list" },
-          { "text": "OFFER LEFT UNANSWERED: she rang off without a yes", "style": "entry", "condition": "globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided" },
+          { "text": "OFFER LEFT UNANSWERED: you ended the call without a yes", "style": "entry", "condition": "globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided" },
           { "text": "OFFER TAKEN: forty-seven names left in her pipeline", "style": "warning", "condition": "globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed" },
           { "text": "OFFER TAKEN, THEN CONFESSED: the list went to her courier; you told us after",  "style": "warning", "condition": "globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed" },
           { "text": "SHE NEVER MADE HER PITCH: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "Pass 5 A2: no longer worded as the player's miss. With the sweep the envelope can always be read before the call-in.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && !globalVars.recruiter_threat_made" },
@@ -476,7 +476,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "find_journal",
-          "title": "Find what the suspect has been writing: his reasons, in his own words",
+          "title": "Find what the suspect has been writing: their reasons, in their own words",
           "type": "collect_items",
           "targetCount": 1,
           "showProgress": true,
@@ -488,7 +488,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "taskId": "find_medical_bills",
           "_comment": "Slice B2 m7: custom, ticked when the briefcase opens (item_unlocked) or the bills are picked up or read. collect_items stayed 0/1 after the case was opened but the bills left inside.",
-          "title": "Get into the suspect's briefcase: the debts behind the motive",
+          "title": "Get into the suspect's briefcase: what's behind the motive",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -786,6 +786,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "case_ready_notified": false,
     "case_motive": false,
     "case_exfil": false,
+    "case_completed_with_patricia": false,
     "found_pipeline_list": false,
     "flags_nag_sent": false,
     "debrief_played": false,
@@ -1264,7 +1265,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "setGlobal": { "privesc_guide_offered": true },
               "completeTask": "access_bludit_vm",
-              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who's been using that spare at night. The authorisation sits where only root can read. Sudo guide's yours.", "skipIfGlobal": "named_before_portal" }
+              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Whose card is that? The badge log will say.", "skipIfGlobal": "named_before_portal" }
             },
             {
               "_comment": "M5: root flag in. HaX rings (untilAnswered: this one can't wait) to read the Architect's authorisation out loud in topic_architect. With the fate already set the debrief follows at once, so this is gated on final_choice === ''. Side effects fire at ring time (architect_approval_confirmed). Declined -> a callback row plus the text below.",
@@ -1280,6 +1281,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "_comment": "M5: root-flag ring declined. The old text named nothing; this one names the Architect's authorisation so the content isn't lost on a decline (R1 M2). The ring's own callback row lets the player ring topic_architect back.",
               "eventPattern": "phone_call_declined:agent_0x99_handler",
+              "condition": "globalVars.final_choice === ''",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Root flag's in: the Architect's authorisation, the casualty projection, all of it. Ring me back." }
             },
@@ -1431,8 +1433,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "setGlobal": { "case_ready_notified": true },
               "unlockAim": "confront_insider",
-              "_comment": "Round 3: 8 s, so it doesn't stack with the vault and print texts; worded to read right after a partial naming too. Pass 5 m1: also shows the last aim, so 'Name your suspect' is on screen once the case is ready. Fixes round 3 (2026-10-17): the front-door reason can now complete the case and the naming in one conversation with Patricia, so the 'Call her' text is skipped if he's named before it lands.",
-              "sendTimedMessage": { "delay": 8000, "message": "That's both halves: why he'd do it, and proof it's leaving the building. <%= tail %>", "skipIfGlobal": "torres_identified" }
+              "_comment": "Round 3: 8 s, so it doesn't stack with the vault and print texts; worded to read right after a partial naming too. Pass 5 m1: also shows the last aim, so 'Name your suspect' is on screen once the case is ready. Fixes round 3 (2026-10-17): the front-door reason can now complete the case and the naming in one conversation with Patricia, so the 'Call her' text is skipped if he's named before it lands. R5 M1: skipIfGlobal takes one id, so case_completed_with_patricia is set where the case completes in her chat (m05_npc_patricia_morgan) and wherever torres_identified is set (her ink, her phone, HaX's hax_log_reason_right and his proof path); the observer writes it to globalVars at the assignment, well inside the 8 s.",
+              "sendTimedMessage": { "delay": 8000, "message": "That's both halves: why he'd do it, and proof it's leaving the building. <%= tail %>", "skipIfGlobal": "case_completed_with_patricia" }
             },
 <% end %>
 <% end %>
@@ -1548,10 +1550,11 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     ends on the sweep and the call-in. %>
 <%# Pass 5 R3-2: a lethal twin per nag, with no "Good." and no sweep. %>
 <% (1..4).each do |n| %>
-<% [["!==", "The upload's dead. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["===", "The upload's dead. He's still on that floor. The research server isn't finished: all four flags in the drop-site, then call me."]].each do |op, msg| %>
+<%# R5 delta 2: the fight survivor gets his own twin (appended last, below), so the first entry here leaves out combat_nonlethal. %>
+<% [["!== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'", "The upload's dead. Good. Finish that research server before I pull you out: all four flags in the drop-site. Then sweep the vault and call me."], ["=== 'combat_lethal'", "The upload's dead. He's still on that floor. The research server isn't finished: all four flags in the drop-site, then call me."]].each do |op, msg| %>
             {
               "eventPattern": "conversation_closed:david_torres",
-              "condition": "globalVars.final_choice !== '' && globalVars.final_choice <%= op %> 'combat_lethal'<% (1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice <%= op %><%(1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
               "onceOnly": true,
               "setGlobal": { "flags_nag_sent": true },
               "sendTimedMessage": { "delay": 2000, "message": <%= msg.to_json %> }
@@ -1707,7 +1710,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "global_variable_changed:ashworth_lead_texted",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "message": "Ben Ashworth is short of money and works nights. That's a lead, not a name: test his times against the badge log before you name him.", "skipIfGlobal": "torres_identified" }
+              "sendTimedMessage": { "delay": 9000, "message": "Ben's a lead, not a name. Test his times against the badge log before you name him.", "skipIfGlobal": "torres_identified" }
             },
             {
               "_comment": "Blind run (finding 1): the upload terminal's transfer_queue.log states the 20:30 window, so reading it ticks the Find-the-upload-time task (the printed Upload Schedule does the same through found_upload_schedule). found_upload_schedule is left alone: that global also gates the 'he is the operator' evidence lines, and the log names only dtorres.",
@@ -1728,7 +1731,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "escalation_fired": true },
-              "sendTimedMessage": { "delay": 4000, "message": "He's started the upload early. Half eight and it's done." }
+              "sendTimedMessage": { "delay": 4000, "message": "The upload's started early. Half eight and it's done." }
             },
             {
               "_comment": "Story rework S1 (envelope): the envelope is a note-type item, so its pickup arrives as item_picked_up:notes with data.itemId (inventory.js, npc-game-bridge.js). Nothing else sets envelope_taken; the torres and recruiter ink read it.",
@@ -1801,7 +1804,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "_comment": "M9 reload twin: accusation skips only the visible task.", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true", "skipTask": "no_wrong_suspension" },
             { "_comment": "M9: rotation-window reload skip retired (index kept).", "eventPattern": "game_loaded", "condition": "globalVars.halloran_accused === true && globalVars.halloran_accused !== true", "skipTask": ["rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
             { "_comment": "Slice B2 m34: fate decided opens the clean-case aim.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== ''", "onceOnly": true, "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
-            { "_comment": "Slice B2 m34: clean fate ticks the nine hold-the-line tasks. toast false so the vault is not nine flashes.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== '' && globalVars.halloran_accused !== true", "onceOnly": true, "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
+            { "_comment": "Slice B2 m34: clean fate ticks the nine hold-the-line tasks (the visible one plus the eight hidden ones, all nine ids exist in hold_the_line; R5 m24 found no id missing or extra). toast false so the vault is not nine flashes.", "eventPattern": "global_variable_changed:final_choice", "condition": "value !== '' && globalVars.halloran_accused !== true", "onceOnly": true, "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
             { "_comment": "Slice B2 m34 reload twin: fate already decided.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== ''", "setGlobal": { "fate_decided": true }, "unlockAim": "hold_the_line" },
             { "_comment": "Slice B2 m34 reload twin: clean fate still needs the ticks.", "eventPattern": "game_loaded", "condition": "globalVars.final_choice !== '' && globalVars.halloran_accused !== true", "toast": false, "completeTask": ["no_wrong_suspension", "halloran_left_in_post", "accusation_held_to_evidence", "wrong_name_not_acted_on", "halloran_access_kept", "security_not_sent_on_halloran", "rotation_windows_kept", "east_region_window_kept", "upload_stopped_before_window_loss"] },
             { "_comment": "MI2 proof leg 2: naming Torres also closes 'Put a name to it', so the task never stays open after an arrest if the suspicion beat was missed.", "eventPattern": "global_variable_changed:torres_identified", "condition": "value === true", "onceOnly": true, "completeTask": "name_a_suspect" },
@@ -1813,7 +1816,18 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "_comment": "R2 m47: retired in R1 review fixes (merged into the flag 3 named twin above; index kept).", "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && value !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Sudo guide's yours." } },
             { "_comment": "R2 m30: track whether the player is in Patricia's office, so the escort waits until they leave.", "eventPattern": "room_entered:patricia_office", "condition": "globalVars.in_patricia_office !== true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": true } },
             { "_comment": "R2 m30: leaving her office for reception.", "eventPattern": "room_entered:reception_lobby", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } },
-            { "_comment": "R2 m30 (R1 review m-5): a reload can spawn the player outside her office with the flag still set, which would hold the escort.", "eventPattern": "game_loaded", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } }
+            { "_comment": "R2 m30 (R1 review m-5): a reload can spawn the player outside her office with the flag still set, which would hold the escort.", "eventPattern": "game_loaded", "condition": "globalVars.in_patricia_office === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_patricia_office": false } },
+            { "_comment": "R5 M2: twin of the root-flag decline text above. HaX rings in two places only (flag 4 and exposure); a player who went public and declined her exposure ring was told the root flag is in. Appended last (index rule).", "eventPattern": "phone_call_declined:agent_0x99_handler", "condition": "globalVars.final_choice === 'public_exposure'", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "You've gone public. Ring me back before the press does." } },
+<%# R5 delta 2: the fight survivor's flag nags, one per missing flag, naming the injured Torres. Appended last (index rule); disjoint with the nags above through flags_nag_sent and the flag conditions. %>
+<% (1..4).each do |n| %>
+            {
+              "eventPattern": "conversation_closed:david_torres",
+              "condition": "globalVars.final_choice === 'combat_nonlethal'<%(1...n).each do |k| %> && globalVars.flag<%= k %>_submitted === true<% end %> && globalVars.flag<%= n %>_submitted !== true && globalVars.flags_nag_sent !== true",
+              "onceOnly": true,
+              "setGlobal": { "flags_nag_sent": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The upload's dead and Torres is hurt but breathing. Good. Finish the research server: all four flags in the drop-site. Then sweep the vault and call me." }
+            }<%= n < 4 ? "," : "" %>
+<% end %>
           ]
         },
         {
@@ -1871,6 +1885,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "phone_call_declined:recruiter",
               "condition": "globalVars.final_choice === ''",
               "onceOnly": true,
+              "setGlobal": { "recruiter_threat_made": true },
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R." }
             },
             {
@@ -1878,6 +1893,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "phone_call_missed:recruiter",
               "condition": "!data.reload && globalVars.final_choice === ''",
               "onceOnly": true,
+              "setGlobal": { "recruiter_threat_made": true },
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. If QDC's chief executive heard about it, your evening would get shorter. - R." }
             }
 ,
@@ -1926,18 +1942,18 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text). Slice B1 m31: not on public_exposure; that twin is appended last.",
+              "_comment": "Story rework S1: post-fate copy of the declined follow-up; reworded in R5 delta 2 so it reads right once the fate is taken. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_declined:recruiter",
               "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. Whatever happened tonight, we should still talk. Ring me when you can. - R." }
             },
             {
-              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording. Slice B1 m31: not on public_exposure; that twin is appended last.",
+              "_comment": "Story rework S1: post-fate copy of the missed follow-up; reworded in R5 delta 2 so it reads right once the fate is taken. Slice B1 m31: not on public_exposure; that twin is appended last.",
               "eventPattern": "phone_call_missed:recruiter",
               "condition": "!data.reload && globalVars.final_choice !== '' && globalVars.final_choice !== 'public_exposure'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. Whatever happened tonight, we should still talk. Ring me when you can. - R." }
             },
             {
               "_comment": "Story rework S2 (16): the deal. She takes the envelope: it leaves the room and the bag (remove_world_item first). The bag copy must go because its onRead sets found_pipeline_list. There is no untakeable action. Slice B3 m20: not while the player is still in the vault; the leave twin is appended last.",
@@ -2068,6 +2084,48 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "value === 'public_exposure' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "message": "The CEO's office just took a call about you." }
+            },
+            {
+              "_comment": "R5 m22: nonlethal fight, one text from Patricia (she called it in). Appended last (index rule).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'combat_nonlethal' && globalVars.patricia_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 8000, "message": "Police and paramedics are on their way down. Stay with him." }
+            },
+            {
+              "_comment": "R5 m22: lethal fight with Patricia up: she finds him.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'combat_lethal' && globalVars.patricia_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 8000, "message": "The upload's stopped. Where's David?" }
+            },
+            {
+              "_comment": "R5 m7: the CEO-call payoff on a silent arrest (the turn and exposure twins are above). Delay lands after her arrest text (18 s).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 30000, "message": "The CEO's office just took a call about you." }
+            },
+            {
+              "_comment": "R5 m7: the CEO-call payoff after HaX called Security in (the arrest text lands at 18 s).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'arrest' && globalVars.torres_called_in === true && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 30000, "message": "The CEO's office just took a call about you." }
+            },
+            {
+              "_comment": "R5 m7: the CEO-call payoff after a nonlethal fight (Patricia's text lands at 8 s).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'combat_nonlethal' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 16000, "message": "The CEO's office just took a call about you." }
+            },
+            {
+              "_comment": "R5 m7: the CEO-call payoff after a lethal fight (Patricia's text lands at 8 s).",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'combat_lethal' && globalVars.patricia_ko !== true && globalVars.recruiter_threat_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 16000, "message": "The CEO's office just took a call about you." }
             }
           ]
         },

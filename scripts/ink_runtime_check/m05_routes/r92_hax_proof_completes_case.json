@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "R92 (delta 2 m1): the front-door reason given to HaX completes the case as it does on Patricia's phone. case_completed_with_patricia is set at the proof, so the 'Patricia's out of it, so call me and give me the name' text, which skips on that global, never lands mid-call. Without the motive the proof is only half a case and the global stays false."
+  },
+  {
+   "set": {
+    "found_door_log": true,
+    "found_manifest": true,
+    "found_vetting_file": true,
+    "case_motive": true,
+    "case_exfil": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hax_log_reason_right",
+   "picks": []
+  },
+  {
+   "said": [
+    "Now why?"
+   ]
+  },
+  {
+   "expect": {
+    "case_completed_with_patricia": true
+   }
+  }
+ ]
+}
