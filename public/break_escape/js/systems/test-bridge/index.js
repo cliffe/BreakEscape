@@ -2637,6 +2637,15 @@ const bridge = {
             const h = window._npcOpenHolds?.get?.(roomId);
             return { held: !!h, waiting: !!h?.waiting };
         },
+        /**
+         * Switch the door walk-in (a tap that opens an ordinary door walks the player on through it)
+         * off or on for the session; default on. Off, a tap opens the door and he stays where he stood,
+         * for a take of the far room seen from the doorway. Bridge only: no UI or URL reaches it.
+         */
+        walkIn(on = true) {
+            window.__doorWalkInOff = !on;
+            return { ok: true, walkIn: !!on };
+        },
         releaseNpcOpen(roomId) {
             const h = window._npcOpenHolds?.get?.(roomId);
             if (!h) return { ok: false };
