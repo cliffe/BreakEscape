@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "Voltage already rang the gallery on 'Not yet.'. Then 'People die' ends the talk with no second call."
+  },
+  {
+   "set": {
+    "casualty_sheet_read": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Voltage lifts the handset"
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "People die whatever the sums say"
+   ]
+  },
+  {
+   "said": [
+    "Don't tell me about sums.",
+    "You've had your say. Out."
+   ],
+   "notSaid": [
+    "Voltage lifts the handset"
+   ]
+  }
+ ]
+}

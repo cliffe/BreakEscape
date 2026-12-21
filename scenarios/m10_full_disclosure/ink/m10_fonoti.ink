@@ -28,6 +28,8 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
         Sione Fonoti: My card's still on my belt, and that door's open. Somebody's going to ask me how.
     - fon_card_given:
         Sione Fonoti: I'm off shift, far as I'm concerned. Go on through.
+    - global_volt_rang_gallery:
+        Sione Fonoti: Evening. The power room rang about you. I'm watching that door.
     - else:
         Sione Fonoti: Evening. Nobody comes up the stair at this hour. They told me somebody would tonight. Not why.
     }

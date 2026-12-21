@@ -307,7 +307,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             withheld: o.withheld,
             untilAnswered: o.untilAnswered,
             callLabel: o.callLabel,
-            opening: o.opening,
+            opening: o.opening,   // kept on the saved record; no runtime reader since hasOpeningOffer went
             answerSeconds: o.answerSeconds,
             once: o.once || undefined,
             // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it
@@ -1593,12 +1593,6 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return { ...DEFAULT_VARS };
     }
 
-    /** Row 30: any offer marked `opening` that is still queued, ringing or held. */
-    function hasOpeningOffer() {
-        const all = active && active.state !== 'connected' ? [active, ...queue] : queue;
-        return all.some((o) => o.opening);
-    }
-
     /** The contact's pending callback `{ knot, callLabel, callbackWhen }`, or null (A6, plan 2.6). */
     function callbackFor(npcId) {
         const cb = callbacks.get(npcId);
@@ -1657,11 +1651,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * A call that was live when the game was saved is missed on load (row 27): the adapter has
      * written the row; this runs `onMissed` for it. `rec` is the saved record
      * ({ knot, state, onMissed, voicemailKnot, withheld, callLabel }). A call that was on the line
-     * (state "connected") leaves a callback, as row 32 does. No toast.
+     * (state "connected") leaves a callback, as row 32 does. No toast unless `notify` (the load after a
+     * KO Respawn): then one "Missed call" toast, with a Call back button when a callback was set.
      */
-    function missedOffline(npcId, rec) {
+    function missedOffline(npcId, rec, { notify = false } = {}) {
         if (closed || typeof npcId !== 'string' || !npcId || !rec || typeof rec.knot !== 'string' || !rec.knot) return false;
-        leaveMissed({
+        const callbackSet = leaveMissed({
             npcId, knot: rec.knot, onMissed: rec.onMissed === 'voicemail' ? 'voicemail' : 'callback',
             voicemailKnot: typeof rec.voicemailKnot === 'string' ? rec.voicemailKnot : null,
             withheld: !!rec.withheld, callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
@@ -1669,6 +1664,17 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             once: rec.once === true,
             disableClose: false,
         }, { answered: rec.state === 'connected', quiet: true });
+        if (notify) {
+            const name = rec.withheld ? null : call('displayName', npcId);
+            const text = name ? `Missed call from ${name}.` : 'Missed call.';
+            if (callbackSet) {
+                call('toast', text,
+                    { action: { label: 'Call back', onPress: () => { call('callBack', npcId); } },
+                        staleIf: () => !callbacks.get(npcId), untilClose: true });
+            } else {
+                call('toast', text, { untilClose: true });
+            }
+        }
         return true;
     }
 
@@ -1703,7 +1709,6 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         ringBlocked,
         openBlocked,
         callVariablesFor,
-        hasOpeningOffer,
         callbackFor,
         clearStaleCallback,
         restoreCallback,

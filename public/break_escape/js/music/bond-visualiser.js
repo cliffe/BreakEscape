@@ -235,6 +235,7 @@ let _opIdx = 0;
 function _buildOverlay() {
     const el = document.createElement('div');
     el.id = 'bond-vis-overlay';
+    el.setAttribute('data-blocks-ring', '');   // display:none until .bv-open (bond-visualiser.css), so it holds a ring only while open
     el.innerHTML = `
 <canvas class="bv-matrix"></canvas>
 <div class="bv-app">

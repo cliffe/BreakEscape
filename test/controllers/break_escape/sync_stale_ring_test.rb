@@ -33,6 +33,8 @@ module BreakEscape
             'lobby' => { 'type' => 'room_office', 'locked' => false, 'connections' => {}, 'objects' => [], 'npcs' => [] },
             'office' => { 'type' => 'room_office', 'locked' => false, 'connections' => {}, 'objects' => [], 'npcs' => [] }
           },
+          # Phone NPCs the story-state tests store under: the merge keeps only scenario NPC ids
+          'npcs' => %w[ms_chen derek ok forged alice bob].map { |id| { 'id' => id, 'npcType' => 'phone' } },
           'globalVariables' => {}
         },
         player_state: {
@@ -138,6 +140,48 @@ module BreakEscape
       assert_equal %w[a], latest_w['globalVariables']
       assert_nil latest_w['npcInkVariables'], 'the over-128KB update wrote nothing, so records nothing'
       assert_nil @game.reload.player_state['npcInkVariables']
+    end
+
+    test 'a changed npcStoryStates key is recorded by NPC id' do
+      story = { 's' => '{"inkSaveVersion":10,"flows":{}}', 'h' => '0123456789abcd' }
+      sync(clientTs: 1000, npcStoryStates: { 'ms_chen' => story, 'derek' => story })
+      assert_response :success
+
+      assert_equal %w[derek ms_chen], latest_w['npcStoryStates'].sort
+    end
+
+    test 'a refused npcStoryStates entry is not recorded' do
+      story = { 's' => '{"inkSaveVersion":10,"flows":{}}', 'h' => '0123456789abcd' }
+      sync(clientTs: 1000, globalVariables: { 'a' => 1 },
+           npcStoryStates: { 'ok' => story, 'forged' => story.merge('d' => { 'nope' => [0, 1] }) })
+      assert_response :success
+
+      assert_equal %w[forged], JSON.parse(response.body)['npcStoryRefused']
+      assert_equal %w[ok], latest_w['npcStoryStates']
+      assert_nil @game.reload.player_state['npcStoryStates']['forged']
+    end
+
+    test 'a stale-but-recent request skips the NPC story keys a newer request wrote' do
+      story = ->(k) { { 's' => '{"inkSaveVersion":10,"flows":{}}', 'h' => '0123456789abcd', 'k' => k } }
+      sync(clientTs: 2999, globalVariables: { 'base' => 1 })
+      sync(clientTs: 3001, npcStoryStates: { 'alice' => story.call('newer') })
+      sync(clientTs: 3000, npcStoryStates: { 'alice' => story.call('older'), 'bob' => story.call('bob_only') })
+      assert_response :success
+
+      body = JSON.parse(response.body)
+      assert_equal true, body['stale']
+      assert_equal 'newer', ps.dig('npcStoryStates', 'alice', 'k'), 'alice is claimed by the newer write, kept'
+      assert_equal 'bob_only', ps.dig('npcStoryStates', 'bob', 'k'), 'bob is not claimed, applied'
+    end
+
+    test 'a refused npcStoryStates entry on a stale-but-recent request is listed on the stale answer' do
+      story = { 's' => '{"inkSaveVersion":10,"flows":{}}', 'h' => '0123456789abcd' }
+      sync(clientTs: 2999, globalVariables: { 'base' => 1 })
+      sync(clientTs: 3001, globalVariables: { 'later' => 1 })
+      sync(clientTs: 3000, npcStoryStates: { 'bob' => story.merge('h' => 'nope') })
+      body = JSON.parse(response.body)
+      assert_equal true, body['stale']
+      assert_equal %w[bob], body['npcStoryRefused']
     end
 
     test 'a changed mail key is recorded by its dotted claim key' do
