@@ -417,7 +417,7 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { m01_final_choice == "expose" } [People had a right to know what he did.]
     Dr Adrian Tesseract: They read it, and some of them came to me.
 + { m01_final_choice == "surrender" } [I did wonder.]
-    Dr Adrian Tesseract: Good. He was my test.
+    Dr Adrian Tesseract: Good. He was a test of you.
 + { m01_final_choice == "arrest" } [He'll talk, in the end.]
     Dr Adrian Tesseract: He won't. He believes. That's why I chose him.
 + [That was my first day.]
@@ -756,9 +756,9 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 === exch_3 ===
 {
 - exchange_2 == "rebuttal":
-    Dr Adrian Tesseract: I was too slow. Someone still has to act.
+    Dr Adrian Tesseract: I waited nine years. Someone still has to act.
 - exchange_2 == "record":
-    Dr Adrian Tesseract: Then it can be done without deaths. Someone still has to make the others fix theirs.
+    Dr Adrian Tesseract: Then disclosure can be done without deaths. Someone still has to make the other sites fix the flaw.
 }
 Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight failing kills people, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
@@ -815,7 +815,7 @@ Dr Adrian Tesseract: Last. Who does the hurting, if not me?
     ~ exchange_3 = "rebuttal"
     -> ko_sting ->
     -> first_landed ->
-    Dr Adrian Tesseract: Yes. That's why I brought you.
+    Dr Adrian Tesseract: Yes. I need you to be the one who presses it.
     -> exch_3_done
 // slot 4 (ruling 5: the notes answer needs the optional annotation read): the Tomb Alpha notes > what HaX does with the line > plain decoy
 // Puzzle chains P4: what an m09 player who opened the sheet saw.
@@ -1080,7 +1080,7 @@ Dr Adrian Tesseract: It's a key. You press it. Everything I've told you happens.
 }
 // m09 A1: the memo answer as a signpost on the Join path.
 { m09_completed and m09_memo_stance == "yes_albion":
-    Dr Adrian Tesseract: You said I was right about Albion. Then you agree with this.
+    Dr Adrian Tesseract: You said I was right about Albion. Then you already know why this has to go out.
 }
 Narrator: Pressing it publishes everything, everywhere, at once. You can still step back.
 ~ tess_menu = true

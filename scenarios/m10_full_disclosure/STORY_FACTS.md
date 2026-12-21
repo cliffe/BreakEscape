@@ -127,7 +127,7 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 | KO sting: "Once. I noticed." / "More than once" / "Most of the operations"; Citadel: "your own handler" | ko_pattern() 1 / 2-3 / 4+; m08_hax_ko | `tess:ko_sting` |
 | Stop-it reaction: "Then I was wrong about you." / "the slow way. In court." (S1I: the two-things and one-thing variants are gone) | m09_reading_finished / else | `tess:console_stop` |
 | "Seattle went anyway. You were slow."; "You found her." | partial_release not none and m07_countdown_expired; wren_held or recruiter taken | `tess:console_stop` |
-| Join pitch echoes: Satoshi, "Then you agree with this." | m06_satoshi_stance wondered; m09_completed and yes_albion | `tess:join_1` |
+| Join pitch echoes: Satoshi, "Then you already know why this has to go out." | m06_satoshi_stance wondered; m09_completed and yes_albion | `tess:join_1` |
 | WREN: "Not you, Halina."; or "You named her. Too late to keep her out." | wren_beat; sleeper_caught and not wren_held | `tess:wren_beat` |
 | Ending lines (arrest, surrender, joined; none for lethal, executed, scorched) and re-talk | ending value | `tess:ending_*`, `tess:after_end` (scorched prints nothing) |
 
