@@ -110,9 +110,9 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 
 | Gives away | Gate | Pointer |
 |---|---|---|
-| Head start: "Two cells have it." / "Zero Day has it." / "Someone's buyers have it." / "Nothing went at four." | head_start_out both / zero_day / ghost / else | `tess:arrival` |
+| Head start: "Two cells have it." / "Zero Day has it." / "Ghost's buyers have it." / "Nothing went at four." | head_start_out both / zero_day / ghost / else | `tess:arrival` |
 | "You froze my bank."; "It goes at six whatever we say." | m06_assets_seized; first arrival | `tess:arrival` |
-| Pitch: "At six, I give them back."; "Eleven hundred to twenty-six hundred, the first month." | case, first pass | `tess:case` |
+| Pitch: "At six, I publish them."; "Eleven hundred to twenty-six hundred, the first month." | case, first pass | `tess:case` |
 | "You pressed it once, on your first day." | m01_player_launched_attack | `tess:case_why` |
 | Albion: "You told them the truth" / "half" / "You buried it." | m04_completed and m04_disclosure_choice full / partial / quiet | `tess:rec_albion` |
 | Memo: "You told Magnus I was right about Albion." / "wrong about all of it" | m09_memo_stance yes_albion / other | `tess:rec_albion` |
@@ -127,7 +127,7 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 | KO sting: "Once. I noticed." / "More than once" / "Most of the operations"; Citadel: "your own handler" | ko_pattern() 1 / 2-3 / 4+; m08_hax_ko | `tess:ko_sting` |
 | Stop-it reaction: "Then I was wrong about you." / "the slow way. In court." (S1I: the two-things and one-thing variants are gone) | m09_reading_finished / else | `tess:console_stop` |
 | "Seattle went anyway. You were slow."; "You found her." | partial_release not none and m07_countdown_expired; wren_held or recruiter taken | `tess:console_stop` |
-| Join pitch echoes: Satoshi, "This is Albion, for everyone." | m06_satoshi_stance wondered; m09_completed and yes_albion | `tess:join_1` |
+| Join pitch echoes: Satoshi, "Then you already know why this has to go out." | m06_satoshi_stance wondered; m09_completed and yes_albion | `tess:join_1` |
 | WREN: "Not you, Halina."; or "You named her. Too late to keep her out." | wren_beat; sleeper_caught and not wren_held | `tess:wren_beat` |
 | Ending lines (arrest, surrender, joined; none for lethal, executed, scorched) and re-talk | ending value | `tess:ending_*`, `tess:after_end` (scorched prints nothing) |
 
@@ -509,7 +509,7 @@ Owner calls taken by MI1: m2 rewords HaX and leaves the HUD unchanged; m8 is dat
 
 - m8: "Not yet. I want to finish something." in Tesseract's database_menu is hidden once the early check was answered "Go on now" (or "Step away first"). Ink cannot read the engine's `__ending_confirmed`, so a file-local `tess_early_passed` is set on the two early-check picks.
 - m9: exch_3 no longer opens with "Then let me tell you who pays." before a blame line. The third rebuttal now reads "Call me what you like. You still haven't said who does it instead."
-- m10: hold-fire ending, after "Ninety-nine.", Tesseract says "I wanted to see if you'd let them shoot."
+- m10: hold-fire ending, after "Ninety-nine.", Tesseract says "I wanted to see if you'd shoot."
 - m11: executed close, with `hax_rest_promised` set, the van text says "I was going to tell you the rest. Not now." (the dialogue review cut "about the night he left", because the Helena pick also sets the flag).
 - m12: HaX's purge-off line is "Purge is off. He can't hurt anyone now. Take him in." reach_executed keeps one narrator line: "He lets go of the dead key. His hands are empty."
 - m13: every live-share secret pick in Vos goes through `vos_stand_aside_confirm`. If `lock_warning_spoken` is already true and the shock was not said, he says "You heard. I go, the door opens, the delivery comes now." `vos_shock_said` and r263 behaviour kept.
