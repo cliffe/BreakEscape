@@ -77,6 +77,12 @@ module BreakEscape
       fresh.earned_fact_ids
     end
 
+    # What the OSINT browser's read tracker sends once a post has been on screen: the global, through the real route.
+    def read_feed_post(fact)
+      put game_path('sync_state'), params: { globalVariables: { "se_feed_read_#{fact}" => true } }, as: :json
+      assert_response :success, response.body
+    end
+
     # ---- the scenario's shape --------------------------------------------------------------
 
     test 'the validator reports no error, and the only warning is the grant_fact stand-in notice' do
@@ -176,6 +182,13 @@ module BreakEscape
         # 4. The rest: a served feed post and the flag reward.
         served = serve_feed_post
         refute_nil served['post'], served.to_s
+        # A served post is not a read: no chip, no credit, until the player has seen it.
+        refute_includes earned, 'dana_town'
+        assert_equal %w[dana_pet], keyring['crackFacts']
+        assert_equal 'fact_not_held', crack('dana_hash', %w[dana_pet dana_town])['reason']
+        assert_equal 'needMoreFacts', crack('dana_hash', %w[dana_pet])['status']
+        read_feed_post('dana_town')
+        assert_includes earned, 'dana_town'
         post flags_game_url(@game), params: { flag: 'flag{wrong}', stationId: 'records_station' }, as: :json
         refute_includes earned, 'dana_year'
         post flags_game_url(@game), params: { flag: FLAG, stationId: 'records_station' }, as: :json

@@ -119,6 +119,90 @@ module BreakEscape
       assert again.deduction_quest_step_ticked?('kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x')
     end
 
+    test 'a shown read (se_feed_read_) ticks the feed_fact step, and the legacy list never does' do
+      game = feed_step_game
+      step = { 'kind' => 'feed_fact', 'id' => 'se_intel_pq_feed_x' }
+      game.player_state['feedReadLegacy'] = %w[pq_feed_x]
+      assert_not game.deduction_quest_step_ticked?(step), 'legacy credit is for the cracker only'
+      game.player_state['globalVariables']['se_feed_read_pq_feed_x'] = true
+      assert game.deduction_quest_step_ticked?(step)
+      game.define_singleton_method(:served_feed_fact_ids) { [] }
+      assert_not game.deduction_quest_step_ticked?(step), 'a read with no serve does not tick'
+    end
+
+    # One reader: the step path and quest_evidence_met? answer the same for every kind, over a set of states.
+    test 'deduction_quest_step_ticked? and quest_evidence_met? agree for every kind in every state' do
+      ids = { 'signed_in' => 'pq_laptop', 'helpdesk_reset' => ROSS, 'capture' => 'cap_x', 'cracked' => 'acct_x',
+              'unlocked' => 'pq_case', 'held' => 'pq_ross_key', 'log_read' => 'pq_door_log',
+              'feed_fact' => 'pq_feed_x', 'talked' => 'pq_ross_talked' }
+      assert_equal QuestEvidence::EVIDENCE_KINDS.sort, ids.keys.sort
+      assert_equal QuestEvidence::EVIDENCE_KINDS, DeductionQuests::STEP_KINDS
+      states = [
+        {},
+        { 'signedInPcs' => ['pq_laptop'], 'unlockedObjects' => ['pq_case'], 'crackedAccounts' => ['acct_x'],
+          'logsRead' => ['pq_door_log'] },
+        { 'inventory' => [ITEM.call('pq_ross_key')], 'globalVariables' => { 'pq_ross_talked' => true, 'se_feed_read_pq_feed_x' => true },
+          'accountResets' => { ROSS => { 'password' => true } }, 'seCaptures' => { 'cap_x' => { 'proven' => true } } },
+        { 'inventory' => [ITEM.call('pq_ross_key').merge('clientAdded' => true)], 'accountResets' => { ROSS => { 'typed' => true } },
+          'seCaptures' => { 'cap_x' => { 'proven' => false } }, 'droppedItems' => ['cap_x'] }
+      ]
+      states.each do |state|
+        game = feed_step_game
+        game.player_state.merge!(state.deep_dup)
+        ids.each do |kind, id|
+          assert_equal game.quest_evidence_met?(kind, id), game.deduction_quest_step_ticked?('kind' => kind, 'id' => id),
+                       "#{kind} in #{state.keys}"
+        end
+      end
+    end
+
+    test 'a client-forged item no longer ticks a held step, and a start item matches by id only' do
+      game = feed_step_game
+      game.player_state['inventory'] = [ITEM.call('pq_ross_key').merge('clientAdded' => true)]
+      assert_not game.deduction_quest_step_ticked?('kind' => 'held', 'id' => 'pq_ross_key')
+      game.player_state['inventory'] = [{ 'id' => 'k', 'type' => 'pq_ross_key', 'scenarioData' => { 'id' => 'k', 'type' => 'pq_ross_key' } }]
+      assert_not game.deduction_quest_step_ticked?('kind' => 'held', 'id' => 'pq_ross_key'), 'a step names an id, not a type'
+    end
+
+    test 'a seCaptures target, an object:item plant and a talked default are read the one way' do
+      game = feed_step_game
+      assert_not game.quest_evidence_met?('capture', 'dock_x')
+      game.player_state['seCaptures'] = { 'dock_x' => { 'proven' => true } }
+      assert game.quest_evidence_met?('capture', 'dock_x')
+      assert game.deduction_quest_step_ticked?('kind' => 'capture', 'id' => 'dock_x')
+      game.player_state['plantedItems'] = [{ 'on' => 'dock', 'item' => 'av_x' }]
+      assert game.deduction_quest_step_ticked?('kind' => 'capture', 'id' => 'dock:av_x')
+      game.scenario_data['globalVariables'] = (game.scenario_data['globalVariables'] || {}).merge('dflt_true' => true)
+      assert_not game.deduction_quest_step_ticked?('kind' => 'talked', 'id' => 'dflt_true')
+    end
+
+    test 'a helpdesk reset ticks on a password or MFA reset only' do
+      game = feed_step_game
+      game.player_state['accountResets'] = { ROSS => { 'typed' => true } }
+      assert_not game.deduction_quest_step_ticked?('kind' => 'helpdesk_reset', 'id' => ROSS)
+      game.player_state['accountResets'] = { ROSS => { 'mfa' => true } }
+      assert game.deduction_quest_step_ticked?('kind' => 'helpdesk_reset', 'id' => ROSS)
+    end
+
+    # Open check: the start phone of a game created the normal way has an id a held step can name.
+    test 'the start phone of test_pq_quests can tick its held step' do
+      sc = JSON.parse(ScenarioBinding.render(File.read(PATH)))
+      step = sc.dig('social', 'deduction', 'quests', 'ded_pq_handler', 'steps').find { |st| st['kind'] == 'held' }
+      game = Game.create!(player: @player, mission: break_escape_missions(:ceo_exfil), scenario_data: sc)
+      assert game.quest_evidence_met?('held', step['id']), 'a plain game holds the phone under the step id'
+    end
+
+    # eh_lodge's two feed_fact steps name plain facts, not deduction cells: the cell exclusion would never tick them.
+    test 'eh_lodge feed_fact step ids are not deduction cell ids' do
+      sc = JSON.parse(ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
+      ids = sc.dig('social', 'deduction', 'quests').values.flat_map { |q| q['steps'] }
+               .select { |st| st['kind'] == 'feed_fact' }.map { |st| st['id'].delete_prefix('se_intel_') }
+      assert_equal 2, ids.size
+      game = Game.new(scenario_data: sc, player_state: {})
+      assert game.deduction_case?
+      assert_empty ids & game.deduction_cell_ids
+    end
+
     # Through the real routes: the serve is server state (feedRevealed), the read arrives as the client's
     # grantFact global through PUT sync_state, and the Quests page's quest_steps follows it.
     test 'a feed_fact step ticks after the read arrives through sync_state' do

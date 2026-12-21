@@ -89,6 +89,67 @@ module BreakEscape
       assert_equal [], unserved.earned_fact_ids
     end
 
+    # ---- earned waits for the read (feed_fact read follow-ups) ----------------------------------
+
+    def feed_game(state = {}, served = true)
+      npc = { 'id' => 'lena', 'needs' => { 'social_media' => { 'decayPerMin' => 1 } },
+              'feed' => { 'site' => 'f', 'person' => 'Lena', 'posts' => [
+                { 'id' => 'p1', 'text' => 'hi', 'fact' => 'birthday' }, { 'id' => 'p2', 'text' => 'yo', 'fact' => 'pet_name' }
+              ] } }
+      shown = served ? { 'feedRevealed' => { 'lena' => { 'shown' => %w[p1 p2], 'at' => 1 } } } : {}
+      build_game({ 'rooms' => { 'office' => { 'objects' => [], 'npcs' => [npc] } } }, shown.merge(state))
+    end
+
+    test 'a served but unread feed fact is not earned once the legacy list is stamped' do
+      game = feed_game({ 'feedReadLegacy' => [] })
+      assert_equal [], game.earned_fact_ids
+      assert_equal false, game.send(:feed_fact_read?, 'birthday')
+    end
+
+    test 'a shown read (se_feed_read_) or a tap (se_intel_) earns the served fact' do
+      shown = feed_game({ 'feedReadLegacy' => [], 'globalVariables' => { 'se_feed_read_birthday' => true } })
+      assert_equal %w[birthday], shown.earned_fact_ids
+      assert_equal true, shown.send(:feed_fact_read?, 'birthday')
+      tapped = feed_game({ 'feedReadLegacy' => [], 'globalVariables' => { 'se_intel_pet_name' => true } })
+      assert_equal %w[pet_name], tapped.earned_fact_ids
+    end
+
+    test 'a read global with no serve behind it earns nothing' do
+      game = feed_game({ 'feedReadLegacy' => [], 'globalVariables' => { 'se_feed_read_birthday' => true } }, false)
+      assert_equal [], game.earned_fact_ids
+      assert_equal false, game.send(:feed_fact_read?, 'birthday')
+    end
+
+    test 'a game with no feedReadLegacy key keeps every served fact' do
+      assert_equal %w[birthday pet_name], feed_game.earned_fact_ids
+    end
+
+    test 'a stamped legacy list keeps its own facts and not a later unread one' do
+      game = feed_game({ 'feedReadLegacy' => %w[birthday] })
+      assert_equal %w[birthday], game.earned_fact_ids
+      assert_equal false, game.send(:feed_fact_read?, 'birthday'), 'the legacy list never ticks a quest step'
+    end
+
+    test 'the legacy list is bootstrap-stamped from the served facts, once, and the default is empty' do
+      game = feed_game
+      assert game.send(:feed_read_legacy_unstamped?)
+      assert game.send(:stamp_feed_read_legacy!)
+      assert_equal %w[birthday pet_name], game.player_state['feedReadLegacy']
+      assert_not game.send(:feed_read_legacy_unstamped?)
+      assert_not game.send(:stamp_feed_read_legacy!), 'a second pass writes nothing'
+      assert_equal [], Game::ACCESS_STATE_DEFAULTS['feedReadLegacy']
+    end
+
+    test 'a deduction cell fact is still earned only through the record, whatever the read' do
+      cell = { 'text' => 't', 'label' => 'L', 'subject' => 's',
+               'deduction' => { 'suspect' => 'a', 'clue' => 'c', 'routes' => [] } }
+      game = feed_game({ 'feedReadLegacy' => [], 'globalVariables' => { 'se_feed_read_birthday' => true } })
+      game.scenario_data['social']['intelFacts']['birthday'] = cell
+      game.scenario_data['social']['deduction'] = { 'suspects' => [{ 'id' => 'a' }] }
+      game.player_state['deduction'] = { 'earned' => [] }
+      assert_not_includes game.earned_fact_ids, 'birthday'
+    end
+
     test 'stamp_earned_facts! drops unknown ids, does not save, and stops at 64' do
       game = build_game
       saves = count_saves(game) { game.stamp_earned_facts!(%w[pet_name nope pet_name]) }

@@ -337,6 +337,13 @@ module BreakEscape
       game = fresh # a reload: the earned fact still ticks the step
       assert game.quest_evidence_met?('feed_fact', 'siobhan_build')
       assert game.quest_evidence_met?('feed_fact', 'se_intel_siobhan_build')
+      # the shown read (se_feed_read_, from the OSINT browser's tracker) ticks it too
+      game.player_state['globalVariables'] = game.player_state['globalVariables'].except('se_intel_siobhan_build')
+      refute game.quest_evidence_met?('feed_fact', 'siobhan_build')
+      game.player_state['globalVariables'] = game.player_state['globalVariables'].merge('se_feed_read_siobhan_build' => true)
+      game.save!
+      assert fresh.quest_evidence_met?('feed_fact', 'siobhan_build')
+      game = fresh
       game.record_log_read!('forum_signins')
       assert game.quest_evidence_met?('log_read', 'forum_signins')
       refute game.quest_evidence_met?('log_read', 'door_controller')
