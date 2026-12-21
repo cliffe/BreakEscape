@@ -1349,8 +1349,8 @@ export function handleUnlock(lockable, type, opts = {}) {
             const requiredKey = null;  // Will be validated server-side
             // A key the client itself finds wrong (the lock won't turn; no server call is made): one
             // event per attempt, from key-operations.js. A key the server refuses emits below.
+            // Doors emit nothing here (a wrong key at a door stays silent, as a wrong PIN does).
             const onWrongKey = () => {
-                emitDoorUnlockFailed('wrong_key');
                 emitObjectFailed('wrong_key', 'key');
             };
             console.log('KEY REQUIRED (server-side validation)');

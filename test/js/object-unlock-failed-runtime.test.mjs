@@ -53,14 +53,50 @@ test('a throwing onWrongKey or none at all leaves the wrong-key flow alone', () 
     keyAttempt([1, 2, 3, 4], undefined);
 });
 
-test('both key starters hand onWrongKey to the minigame; unlock-system emits door and object', () => {
+test('both key starters hand onWrongKey to the minigame; unlock-system emits the object event only', () => {
     const st = src('systems/minigame-starters.js');
     assert.equal((st.match(/onWrongKey: opts\.onWrongKey/g) || []).length, 2);
     const u = src('systems/unlock-system.js');
-    assert.match(u, /const onWrongKey = \(\) => \{\s*emitDoorUnlockFailed\('wrong_key'\);\s*emitObjectFailed\('wrong_key', 'key'\);\s*\};/);
+    assert.match(u, /const onWrongKey = \(\) => \{\s*emitObjectFailed\('wrong_key', 'key'\);\s*\};/);
     assert.match(u, /noPick: !!wardedLine, onWrongKey \}/);
     assert.match(u, /\}, keyPins, \{ onWrongKey \}\);/);
 });
+
+// A client-refused wrong key: run the real emitters and onWrongKey out of unlock-system.js.
+// At a door nothing is emitted (neither door_unlock_failed nor an object event); at an object
+// exactly one object_unlock_failed (plus its :<objectId> form) goes out.
+{
+    const u = src('systems/unlock-system.js');
+    const a = u.indexOf('const doorAttemptData');
+    const b = u.indexOf('switch(lockRequirements.lockType)');
+    const c = u.indexOf('const onWrongKey = ');
+    const d = u.indexOf('};', c) + 2;
+    assert.ok(a > 0 && b > a && c > b && d > c);
+    const h0 = u.indexOf('// BEGIN object_unlock_failed helpers');
+    const h1 = u.indexOf('// END object_unlock_failed helpers');
+    writeFileSync(join(dir, 'lock-scope-refusal.js'), src('utils/lock-scope-refusal.js'));
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(join(dir, 'wrongkey.js'),
+        "import { lockScopeRefusal } from './lock-scope-refusal.js';\n" + u.slice(h0, h1) +
+        '\nexport function build(type, lockable, lockRequirements) {\n' + u.slice(a, b) + u.slice(c, d) + '\nreturn onWrongKey;\n}\n');
+    const { build } = await import(pathToFileURL(join(dir, 'wrongkey.js')).href);
+    const run = (type, lockable) => {
+        const emitted = [];
+        globalThis.window = { eventDispatcher: { emit: (n, dta) => emitted.push([n, dta]) }, currentPlayerRoom: 'office' };
+        build(type, lockable, { lockType: 'key' })();
+        return emitted;
+    };
+    test('a client-refused wrong key at a door emits no door_unlock_failed and no object event', () => {
+        const ev = run('door', { doorProperties: { roomId: 'hall', connectedRoom: 'vault', direction: 'north' } });
+        assert.deepEqual(ev.map(e => e[0]).filter(n => /unlock_failed/.test(n)), []);
+    });
+    test('a client-refused wrong key at an object emits one object_unlock_failed', () => {
+        const ev = run('object', { scenarioData: { id: 'case', roomId: 'office' }, roomId: 'office' });
+        assert.equal(ev.filter(e => e[0] === 'object_unlock_failed').length, 1);
+        assert.equal(ev.filter(e => e[0] === 'door_unlock_failed').length, 0);
+        assert.equal(ev.find(e => e[0] === 'object_unlock_failed')[1].reason, 'wrong_key');
+    });
+}
 
 // --- pads: staged beside stub framework files, as password-case-hint.test.mjs does ---------
 const stage = mkdtempSync(join(tmpdir(), 'object-unlock-failed-pads-'));
