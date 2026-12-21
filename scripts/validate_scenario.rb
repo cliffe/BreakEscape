@@ -4712,6 +4712,12 @@ def check_spent_bark(json_data)
         end
         if !entry['condition'].is_a?(String) || entry['condition'].strip.empty?
           issues << "⚠️ WARNING: #{at} has a missing or blank condition; the entry is skipped."
+        elsif (bad = unsupported_condition_syntax(entry['condition'], allow_includes: true))
+          issues << "❌ ERROR: #{at} condition \"#{entry['condition']}\" uses #{bad}. person-chat-reopen.js " \
+                    "spentBarkFor reads conditions through npc-manager.js safeEvaluateCondition, which supports only " \
+                    "'&&'-joined simple terms (value/data.x[.y]/globalVars.x with ===, !==, >, <, >=, <= against a literal " \
+                    "or a data./globalVars. operand, '!' or .includes('…')), so this evaluates to false and the entry " \
+                    "is never picked. Split it into simpler entries, one per '||' branch."
         end
         if !entry['text'].is_a?(String) || entry['text'].strip.empty?
           issues << "⚠️ WARNING: #{at} has a missing or blank text; the entry is skipped."

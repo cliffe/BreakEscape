@@ -67,7 +67,8 @@ module BreakEscape
       assert_empty ScenarioBarkValidator.bark_texts({ "spentBarks" => entry })
       assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => true, "spentBarks" => entry })
       assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => false, "spentBarks" => "Hi." })
-      bad = [nil, 7, "Hi.", { "condition" => "c" }, { "condition" => "c", "text" => "  " }, { "condition" => "c", "text" => ["Hi."] }]
+      bad = [nil, 7, "Hi.", { "condition" => "c" }, { "condition" => "c", "text" => "  " }, { "condition" => "c", "text" => ["Hi."] },
+             { "text" => "No condition." }, { "condition" => " ", "text" => "Blank." }, { "condition" => 7, "text" => "Number." }]
       assert_empty ScenarioBarkValidator.bark_texts({ "restartOnRetalk" => false, "spentBarks" => bad })
     end
 

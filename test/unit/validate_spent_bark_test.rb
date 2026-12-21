@@ -41,6 +41,27 @@ class ValidateSpentBarkTest < ActiveSupport::TestCase
                        'spentBarks' => [{ 'condition' => "globalVars.lost === true", 'text' => 'Take it.' }])
   end
 
+  test 'spentBarks conditions the evaluator cannot read are errors naming the NPC and entry' do
+    ["globalVars.a === true || globalVars.b", "(globalVars.a)"].each do |cond|
+      out = found('restartOnRetalk' => false, 'spentBarks' => [
+        { 'condition' => 'globalVars.ok', 'text' => 'Fine.' }, { 'condition' => cond, 'text' => 'Take it.' }
+      ])
+      assert_equal 1, out.size, cond
+      assert_match(/ERROR.*n1.*spentBarks\[1\].*condition.*safeEvaluateCondition/, out.first)
+    end
+  end
+
+  test 'a misspelt operand is not flagged, as for eventMappings (the check only reads || and parentheses)' do
+    assert_empty found('restartOnRetalk' => false,
+                       'spentBarks' => [{ 'condition' => 'globalvars.x', 'text' => 'Take it.' }])
+  end
+
+  test 'a valid && condition with a negation passes clean' do
+    assert_empty found('restartOnRetalk' => false, 'spentBarks' => [
+      { 'condition' => 'globalVars.a === true && !globalVars.b', 'text' => 'Take it.' }
+    ])
+  end
+
   test 'spentBarks without restartOnRetalk false is a warning' do
     out = found('spentBarks' => [{ 'condition' => 'c', 'text' => 'Take it.' }])
     assert_equal 1, out.size

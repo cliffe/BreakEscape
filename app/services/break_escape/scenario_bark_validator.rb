@@ -79,6 +79,8 @@ module BreakEscape
       if npc["restartOnRetalk"] == false && npc["spentBarks"].is_a?(Array)
         npc["spentBarks"].each do |entry|
           next unless entry.is_a?(Hash) && entry["text"].is_a?(String) && entry["text"].strip.present?
+          # The client never picks an entry without a condition
+          next unless entry["condition"].is_a?(String) && entry["condition"].strip.present?
 
           texts << entry["text"]
         end
