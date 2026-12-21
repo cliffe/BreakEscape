@@ -102,7 +102,7 @@ way to obtain it"). No new warning.
 | Beat | Do | Expect | Server afterwards | `/feed_post` so far |
 |---|---|---|---|---|
 | F1 | In the lobby, before entering any room, open the Friendface terminal and each profile | Each profile shows its one authored post and nothing else. Clicking Jake's authored post notes `jake_office` | `feedRevealed` empty. The leak check finds no feed post or feed fact text in any response, and `GET /scenario`'s `social.intelFacts` holds `jake_office` only | 0 |
-| F2 | Close the terminal (it is now a visited site). Enter `jake_room` and wait | Jake uses his phone where he sits and never gets up (`job.kind` `self`, `atPost` kept, no `npc_left_post:jake`); `distracted` is true while it runs; a click on his PC says he is using it; `npc_used_phone:jake`, task `f2_phone`. Then a "New post" toast, "Jake Brooks posted on Friendface"; task `f2_posted`. The terminal lists his first feed post above the authored one; clicking it says "Noted" and adds an evidence note | `feedRevealed.jake.n` 1 | 1 |
+| F2 | Close the terminal (optional: the toast shows without a visit). Enter `jake_room` and wait | Jake uses his phone where he sits and never gets up (`job.kind` `self`, `atPost` kept, no `npc_left_post:jake`); `distracted` is true while it runs; a click on his PC says he is using it; `npc_used_phone:jake`, task `f2_phone`. Then a "New post" toast, "Jake Brooks posted on Friendface"; task `f2_posted`. The terminal lists his first feed post above the authored one; clicking it says "Noted" and adds an evidence note | `feedRevealed.jake.n` 1 | 1 |
 | F3 | Enter `lena_room` and wait | Lena uses her PC (`npc_used:lena_pc`, need `social_media`, `met: true`), task `f3_pc`; her post appears on her profile | `feedRevealed.lena.n` 1, done | 2 or 3 (Jake may post again) |
 | F4 | Enter `omar_room`, step away from the door, and wait about two minutes | Omar's first try fails: "Blocked. Of course." Second failure: "I'll use the spare PC.", he walks to the lobby kiosk, uses it (met), task `f4_borrowed`, his post appears, and he walks back leaving the kiosk signed in. A click on the kiosk while nobody sits there opens his desktop | `npcFrustration.omar` level at least 50, workaround done; `guestSessions.kiosk` `omar`; `feedRevealed.omar.n` 1 | Omar 1 (his failed uses ask nothing) |
 | F7 | Reload (set `location.href` to the game URL with `?skip_resume=1`) | The terminal shows every revealed post at once; a revealed fact noted before the reload still reads the same in the notebook; nothing unrevealed in any response after the reload | Unchanged | No new request from the reload itself |
@@ -184,9 +184,8 @@ a phone (Jake, Lena, Priya, Nadia, Greg) holds its own `phone_friendface` item.
 ## Replies between NPCs (C3): F15 to F17
 
 Plan: `docs/achitechture/ACCESS_MODEL_SLICE_9_2_C3_PLAN.md`, section 8. Run after F14 (the player
-holds `player_phone` from F14a). Before F15, check that `se_osint_state.visited` holds
-`friendface`, so the toasts show: F14a already leaves it there (picking up the phone opens it on
-Friendface), so this is a check, and the terminal visit is needed only when F14 was skipped. t = 0
+holds `player_phone` from F14a). Before F15, the toasts need no visit: they show whenever the poster's profile is shown on the site
+(optional check: `se_osint_state.visited` holds `friendface`, which F14a leaves there). t = 0
 is the room's load (the `/unlock` answer that carries the room). Times below were measured in the
 dry run (games 1723 and 1731): each NPC's `down` work failure reached the server 5.5 s after load,
 the first post came about 30 s after load, then each NPC posted every 80 s. The failure comes
