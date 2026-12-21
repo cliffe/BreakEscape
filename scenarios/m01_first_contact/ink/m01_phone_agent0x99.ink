@@ -434,6 +434,8 @@ Ask away.
     {
     - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
         It's done. Call me for the debrief when you're ready.
+    - (player_aborted_attack or player_launched_attack) and not entropy_reveal_read:
+        It's done. The report needs the full picture first: read the ENTROPY archive in the server room.
     - player_aborted_attack or player_launched_attack:
         It's done. Report Operation Shatter first.
     - derek_confronted:
