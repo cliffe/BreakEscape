@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rubySync } from './helpers/ruby-preload.mjs';
@@ -49,6 +49,20 @@ test('klaxon is both loaded and in the manager sound list', () => {
   const src = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
   assert.match(src, /load\.audio\('klaxon', 'sounds\/klaxon\.mp3'\)/);
   assert.ok(soundNamesFromSrc(src).includes('klaxon'));
+});
+
+test('shredder_run (m09) is loaded, in the manager sound list and on disk', () => {
+  const src = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
+  assert.match(src, /load\.audio\('shredder_run', 'sounds\/shredder_run\.mp3'\)/);
+  assert.ok(soundNamesFromSrc(src).includes('shredder_run'));
+  assert.ok(existsSync(join(root, 'public/break_escape/assets/sounds/shredder_run.mp3')), 'the clip is committed');
+});
+
+test('the validator knows shredder_run and passes it as a play_sound key', { skip }, () => {
+  assert.ok(ruby('preloaded_sound_keys', {}).includes('shredder_run'));
+  const out = check([{ type: 'play_sound', sound: 'shredder_run', volume: 0.25, inRooms: ['plant'] }]);
+  assert.deepEqual(errors(out), []);
+  assert.deepEqual(warns(out), []);
 });
 
 test('a well-formed play_sound passes', { skip }, () => {
