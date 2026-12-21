@@ -3,7 +3,7 @@
   "endGoal": "Nothing to solve.",
   "startRoom": "test_room",
 
-  "globalVariables": {},
+  "globalVariables": { "sentry_fight_lost": false },
 
   "objectives": [
     {
@@ -63,6 +63,9 @@
           "currentKnot": "start",
           "restartOnRetalk": false,
           "spentBark": "We're done here. Move along.",
+          "spentBarks": [
+            { "condition": "globalVars.sentry_fight_lost === true", "text": "You want past me, you'll have to take it." }
+          ],
           "eventMappings": []
         },
         {

@@ -4675,22 +4675,49 @@ def check_npc_pop(json_data)
   issues
 end
 
-# spentBark is a spent one-shot NPC's answer to a re-talk. The client reads it only when
-# restartOnRetalk is false, and a voiced line prints no variables.
+# spentBark is a spent one-shot NPC's answer to a re-talk; spentBarks ({ condition, text }) are its
+# conditional variants, first match wins. The client reads them only when restartOnRetalk is false,
+# and a voiced line prints no variables.
 def check_spent_bark(json_data)
   issues = []
   (json_data['rooms'] || {}).each do |room_id, room|
     next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
 
     room['npcs'].each_with_index do |npc, nidx|
-      next unless npc.is_a?(Hash) && npc.key?('spentBark')
+      next unless npc.is_a?(Hash) && (npc.key?('spentBark') || npc.key?('spentBarks'))
 
       where = "'rooms/#{room_id}/npcs[#{nidx}]' (#{npc['id']})"
-      if npc['restartOnRetalk'] != false
-        issues << "⚠️ WARNING: #{where} has spentBark but not restartOnRetalk: false; spentBark is ignored unless restartOnRetalk is false, so the line is never spoken."
+      if npc.key?('spentBark')
+        if npc['restartOnRetalk'] != false
+          issues << "⚠️ WARNING: #{where} has spentBark but not restartOnRetalk: false; spentBark is ignored unless restartOnRetalk is false, so the line is never spoken."
+        end
+        if npc['spentBark'].is_a?(String) && npc['spentBark'].include?('{')
+          issues << "⚠️ WARNING: #{where} spentBark contains '{': voiced lines print no variables, so it would be shown and spoken literally."
+        end
       end
-      if npc['spentBark'].is_a?(String) && npc['spentBark'].include?('{')
-        issues << "⚠️ WARNING: #{where} spentBark contains '{': voiced lines print no variables, so it would be shown and spoken literally."
+      next unless npc.key?('spentBarks')
+
+      if npc['restartOnRetalk'] != false
+        issues << "⚠️ WARNING: #{where} has spentBarks but not restartOnRetalk: false; spentBarks is ignored unless restartOnRetalk is false, so the lines are never spoken."
+      end
+      unless npc['spentBarks'].is_a?(Array)
+        issues << "⚠️ WARNING: #{where} spentBarks is not an array of { condition, text }; it is ignored."
+        next
+      end
+      npc['spentBarks'].each_with_index do |entry, eidx|
+        at = "#{where} spentBarks[#{eidx}]"
+        unless entry.is_a?(Hash)
+          issues << "⚠️ WARNING: #{at} is not an object { condition, text }; it is ignored."
+          next
+        end
+        if !entry['condition'].is_a?(String) || entry['condition'].strip.empty?
+          issues << "⚠️ WARNING: #{at} has a missing or blank condition; the entry is skipped."
+        end
+        if !entry['text'].is_a?(String) || entry['text'].strip.empty?
+          issues << "⚠️ WARNING: #{at} has a missing or blank text; the entry is skipped."
+        elsif entry['text'].include?('{')
+          issues << "⚠️ WARNING: #{at} text contains '{': voiced lines print no variables, so it would be shown and spoken literally."
+        end
       end
     end
   end

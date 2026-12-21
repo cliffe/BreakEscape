@@ -741,13 +741,26 @@ export function reopenHubDisplay({ story, engine }) {
 }
 
 /**
- * A one-shot NPC's (restartOnRetalk: false) answer to a re-talk once its story is spent: the
- * scenario's `spentBark`, trimmed, or '' for none. Voiced from the scenario file like an event
- * bark (ScenarioBarkValidator accepts it under the same condition), never engine text.
+ * A one-shot NPC's answer to a re-talk once its story is spent (restartOnRetalk: false): the
+ * first `spentBarks` entry ({ condition, text }) whose condition holds, else the scenario's
+ * `spentBark`, trimmed, or '' for none. `evaluate(condition)` is the engine's safe condition
+ * evaluator (safeEvaluateCondition); without one the entries are skipped. Voiced from the
+ * scenario file like an event bark (ScenarioBarkValidator accepts every text under the same
+ * condition), never engine text.
  * @param {Object|null|undefined} npc
+ * @param {((condition: string) => boolean)} [evaluate]
  * @returns {string}
  */
-export function spentBarkFor(npc) {
+export function spentBarkFor(npc, evaluate) {
     if (!npc || npc.restartOnRetalk !== false) return '';
+    if (Array.isArray(npc.spentBarks) && typeof evaluate === 'function') {
+        for (const entry of npc.spentBarks) {
+            if (!entry || typeof entry.condition !== 'string' || !entry.condition.trim()) continue;
+            if (typeof entry.text !== 'string' || !entry.text.trim()) continue;
+            let holds = false;
+            try { holds = !!evaluate(entry.condition); } catch (e) { holds = false; }
+            if (holds) return entry.text.trim();
+        }
+    }
     return typeof npc.spentBark === 'string' ? npc.spentBark.trim() : '';
 }

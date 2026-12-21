@@ -35,4 +35,40 @@ class ValidateSpentBarkTest < ActiveSupport::TestCase
     assert_equal 1, out.size
     assert_match(/WARNING.*n1.*spentBark.*\{/, out.first)
   end
+
+  test 'a valid spentBarks list on a one-shot NPC is accepted' do
+    assert_empty found('restartOnRetalk' => false, 'spentBark' => 'Not now.',
+                       'spentBarks' => [{ 'condition' => "globalVars.lost === true", 'text' => 'Take it.' }])
+  end
+
+  test 'spentBarks without restartOnRetalk false is a warning' do
+    out = found('spentBarks' => [{ 'condition' => 'c', 'text' => 'Take it.' }])
+    assert_equal 1, out.size
+    assert_match(/WARNING.*n1.*spentBarks is ignored unless restartOnRetalk is false/, out.first)
+  end
+
+  test 'spentBarks that is not an array is a warning' do
+    out = found('restartOnRetalk' => false, 'spentBarks' => 'Take it.')
+    assert_equal 1, out.size
+    assert_match(/WARNING.*n1.*spentBarks is not an array/, out.first)
+  end
+
+  test 'spentBarks entries with a missing or blank condition or text are warnings' do
+    out = found('restartOnRetalk' => false, 'spentBarks' => [
+      { 'text' => 'No condition.' }, { 'condition' => ' ', 'text' => 'Blank.' },
+      { 'condition' => 'c' }, { 'condition' => 'c', 'text' => '  ' }, 'oops'
+    ])
+    assert_equal 5, out.size
+    assert_match(/spentBarks\[0\].*condition/, out[0])
+    assert_match(/spentBarks\[1\].*condition/, out[1])
+    assert_match(/spentBarks\[2\].*text/, out[2])
+    assert_match(/spentBarks\[3\].*text/, out[3])
+    assert_match(/spentBarks\[4\].*not an object/, out[4])
+  end
+
+  test 'spentBarks text containing a variable brace is a warning' do
+    out = found('restartOnRetalk' => false, 'spentBarks' => [{ 'condition' => 'c', 'text' => 'Hi {name}.' }])
+    assert_equal 1, out.size
+    assert_match(/WARNING.*spentBarks\[0\] text.*\{/, out.first)
+  end
 end

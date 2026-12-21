@@ -75,6 +75,15 @@ module BreakEscape
       spent = npc["spentBark"]
       texts << spent if npc["restartOnRetalk"] == false && spent.is_a?(String) && spent.strip.present?
 
+      # Its conditional variants (spentBarks: [{ condition, text }]): same one-shot rule, each text a non-blank string
+      if npc["restartOnRetalk"] == false && npc["spentBarks"].is_a?(Array)
+        npc["spentBarks"].each do |entry|
+          next unless entry.is_a?(Hash) && entry["text"].is_a?(String) && entry["text"].strip.present?
+
+          texts << entry["text"]
+        end
+      end
+
       texts
     end
 

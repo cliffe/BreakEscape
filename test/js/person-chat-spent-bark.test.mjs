@@ -106,6 +106,40 @@ test('spentBarkFor: only a one-shot NPC with a non-blank string spentBark', () =
   assert.equal(spentBarkFor(undefined), '');
 });
 
+test('spentBarkFor: first spentBarks entry whose condition holds, else spentBark, else empty', () => {
+  const lost = (c) => c === 'globalVars.fight_lost === true';
+  const npc = {
+    restartOnRetalk: false, spentBark: ' Plain. ',
+    spentBarks: [
+      { condition: 'globalVars.never === true', text: 'Never.' },
+      { condition: 'globalVars.fight_lost === true', text: ' Take it. ' },
+      { condition: 'globalVars.fight_lost === true', text: 'Second match.' }
+    ]
+  };
+  assert.equal(spentBarkFor(npc, lost), 'Take it.', 'the variant whose condition holds, first match wins');
+  assert.equal(spentBarkFor(npc, () => false), 'Plain.', 'none holds: spentBark');
+  assert.equal(spentBarkFor(npc), 'Plain.', 'no evaluator: spentBark');
+  assert.equal(spentBarkFor({ ...npc, spentBark: undefined }, () => false), '', 'neither');
+  assert.equal(spentBarkFor({ restartOnRetalk: false, spentBarks: [{ condition: 'x', text: 'Hi.' }] }, () => true), 'Hi.', 'variant with no spentBark');
+  assert.equal(spentBarkFor({ ...npc, restartOnRetalk: true }, lost), '', 'restarting NPC never spends its story');
+  assert.equal(spentBarkFor({ ...npc, spentBarks: 'nope' }, lost), 'Plain.', 'not an array');
+  const odd = { restartOnRetalk: false, spentBark: 'Plain.', spentBarks: [null, 7, { text: 'No cond.' }, { condition: '  ', text: 'Blank cond.' }, { condition: 'c', text: '  ' }, { condition: 'c', text: 5 }] };
+  assert.equal(spentBarkFor(odd, () => true), 'Plain.', 'malformed, blank and non-string entries are ignored');
+  assert.equal(spentBarkFor(npc, () => { throw new Error('boom'); }), 'Plain.', 'an evaluator that throws does not hold');
+});
+
+test('the chat says the variant when its global holds, through the real condition evaluator', async () => {
+  const npc = fatima({ spentBark: 'Plain.', spentBarks: [{ condition: 'globalVars.fight_lost === true', text: 'Take it.' }] });
+  for (const [vars, want] of [[{ fight_lost: true }, 'Take it.'], [{ fight_lost: false }, 'Plain.']]) {
+    window.gameState = { globalVariables: vars };
+    barks.length = 0;
+    const { first } = await secondRetalk(npc);
+    assert.deepEqual(first.shown.closed, [true]);
+    assert.equal(barks[0].message, want);
+  }
+  delete window.gameState;
+});
+
 test('the minigame imports spentBarkFor from person-chat-reopen', () => {
   assert.match(src, /import \{[^}]*\bspentBarkFor\b[^}]*\} from '\.\/person-chat-reopen\.js'/);
 });
