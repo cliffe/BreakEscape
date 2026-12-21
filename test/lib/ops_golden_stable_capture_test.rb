@@ -85,17 +85,76 @@ module BreakEscape
       assert_equal 'Abcd1234', fresh['steps'].first['params']['key']
     end
 
-    test 'a string mixing a draw with an authored edit keeps the fresh string' do
+    test 'a string mixing a draw with an authored edit keeps the fresh text and the draw agrees everywhere' do
       stored = fixture
-      fresh = fixture(pin: '9876')
-      redraw = fixture(pin: '1111')
+      fresh = fixture(pin: '9876', password: 'Zyxw9876')
+      redraw = fixture(pin: '1111', password: 'Qwer1111')
       [fresh, redraw].each do |f|
         f.delete('expected')
         f['scenario']['rooms']['server_room']['objects'].first['text'] = "Server room keypad (new): #{f['scenario']['rooms']['server_room']['requires']}"
       end
       OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
-      assert_equal 'Server room keypad (new): 9876', fresh['scenario']['rooms']['server_room']['objects'].first['text']
-      assert_equal '1234', fresh['scenario']['rooms']['server_room']['requires']
+      room = fresh['scenario']['rooms']['server_room']
+      assert_equal 'Server room keypad (new): 1234', room['objects'].first['text']
+      assert_equal '1234', room['requires']
+      assert_equal 'Abcd1234', fresh['steps'].first['params']['key']
+    end
+
+    test 'two draws in one string never bring back the stored string' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'PIN 9876, door code WXYZ' }, { 'a' => 'PIN 1234, code ABCD' }, { 'a' => 'PIN 1111, door code QRST' }
+      )
+      assert_equal 'PIN 9876, door code WXYZ', result['a']
+    end
+
+    test 'a shared suffix does not make a longer drawn string match the stored one' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'Keypad: 98764 ok' }, { 'a' => 'Keypad: 1234 ok' }, { 'a' => 'Keypad: 11114 ok' }
+      )
+      assert_equal 'Keypad: 98764 ok', result['a']
+    end
+
+    test 'several drawn spans in one string each take the stored span' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'PIN 9876, code WXYZ' }, { 'a' => 'PIN 1234, code ABCD' }, { 'a' => 'PIN 1111, code QRST' }
+      )
+      assert_equal 'PIN 1234, code ABCD', result['a']
+    end
+
+    test 'a reordered array pairs elements by id, so one entry never gets the other\'s draw' do
+      stored = { 'o' => [{ 'id' => 'a', 'pin' => '1234' }, { 'id' => 'b', 'pin' => '2222' }] }
+      fresh = { 'o' => [{ 'id' => 'b', 'pin' => '9876' }, { 'id' => 'a', 'pin' => '5555' }] }
+      redraw = { 'o' => [{ 'id' => 'b', 'pin' => '1111' }, { 'id' => 'a', 'pin' => '6666' }] }
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
+      assert_equal [{ 'id' => 'b', 'pin' => '2222' }, { 'id' => 'a', 'pin' => '1234' }], fresh['o']
+    end
+
+    test 'a draw whose shape changed is not hidden by the stored value' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'pin' => '987654', 'roll' => 100, 'dice' => 4 },
+        { 'pin' => '1234', 'roll' => 11, 'dice' => 3 },
+        { 'pin' => '111111', 'roll' => 200, 'dice' => 2 }
+      )
+      assert_equal '987654', result['pin']
+      assert_equal 100, result['roll']
+      assert_equal 3, result['dice']
+    end
+
+    test 'a draw that collides as a string is found with a third render' do
+      stored = fixture
+      pristine = fixture(password: 'Zyxw9876', room: 'finance')
+      second = fixture(password: 'Zyxw9876', room: 'finance')
+      third = fixture(password: 'Qwer1111', room: 'finance')
+      [pristine, second, third].each { |f| f.delete('expected') }
+      fresh = Marshal.load(Marshal.dump(pristine))
+      OpsGolden.reuse_stored_render_values(fresh, stored, second)
+      assert_equal 'Zyxw9876', fresh['scenario']['networks']['office_lan']['wifi']['psk']
+      fresh = pristine
+      redraw = OpsGolden.redraw_with_any_disagreement(fresh, second, third)
+      OpsGolden.reuse_stored_render_values(fresh, stored, redraw)
+      assert_equal 'Abcd1234', fresh['scenario']['networks']['office_lan']['wifi']['psk']
+      assert_equal 'Abcd1234', fresh['steps'].first['params']['key']
+      assert_equal 'finance', fresh['scenario']['startRoom']
     end
 
     test 'a string whose only change is the draw takes the stored string' do
