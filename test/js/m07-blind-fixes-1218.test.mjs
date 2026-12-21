@@ -50,13 +50,16 @@ test('Netherton refusal: the second ask points at the real way to decide and the
 test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1 mapping is appended last', { skip }, () => {
   const aims = scenario.scenario ? scenario.scenario.objectives : scenario.objectives;
   const trace = aims.find((a) => a.aimId === 'trace_the_intrusion');
-  assert.deepEqual(trace.unlockCondition, { globalVariable: 'flag1_submitted' });
+  // m07 t7: the aim opens on trace_aim_open, set once both flag 1 and the server hall are in.
+  assert.deepEqual(trace.unlockCondition, { globalVariable: 'trace_aim_open' });
   const entry = hax().eventMappings.find((m) => m.eventPattern === 'room_entered:server_room' && m.unlockAim);
   assert.deepEqual(entry.unlockAim, ['reach_the_control_room']);
   const flag1 = hax().eventMappings.find((m) => m.eventPattern === 'global_variable_changed:flag1_submitted' && m.unlockAim);
   assert.deepEqual(flag1.unlockAim, ['trace_the_intrusion']);
   assert.equal(flag1.onceOnly, true);
-  assert.ok(evalCond(flag1.condition, {}));
+  assert.deepEqual(flag1.setGlobal, { trace_aim_open: true });
+  assert.ok(!evalCond(flag1.condition, {}), 'flag 1 before the server hall does not open the trace aim');
+  assert.ok(evalCond(flag1.condition, { server_hall_reached: true }));
   const maps = hax().eventMappings;
   const rfidRows = maps.filter((m) => m.eventPattern === 'room_entered:operations_floor' && m.sendTimedMessage && /RFID guide/.test(m.sendTimedMessage.message));
   const rfid = rfidRows[rfidRows.length - 1];
@@ -66,13 +69,13 @@ test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch.
   // m07 R3 minors appended four rows after that: the in_server_room set and clear, the m8 sheet-reader RFID text and the m3 staff-free red-screen text.
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
-  const vaultExit = maps[maps.length - 9];
+  const vaultExit = maps[maps.length - 10];
   assert.equal(vaultExit.eventPattern, 'room_entered');
   assert.equal(vaultExit.setGlobal.in_cable_vault, false);
-  const nudge = maps[maps.length - 8];
+  const nudge = maps[maps.length - 9];
   assert.equal(nudge.eventPattern, 'global_variable_changed:flag2_submitted');
   assert.equal(nudge.sendTimedMessage.message, "If you're moving them, now's the time.");
-  const last = maps[maps.length - 7];
+  const last = maps[maps.length - 8];
   assert.equal(last.eventPattern, 'conversation_closed:elena_rodriguez');
   assert.equal(last.sendTimedMessage, undefined);
   assert.deepEqual(last.setGlobal, { verdict_sent: true, verdict_from_elena: true });
@@ -134,4 +137,28 @@ test('Debrief: Hollis outcome is named (cloned, stepped back, unseen)', () => {
 test('Debrief: Mercer walked because the player let him', () => {
   const out = runKnot('m07_closing_debrief.json', 'the_people', { mercer_fate: 'escaped', mercer_ko: false, hollis_ko: false });
   assert.match(out, /because you let him walk out of that room/);
+});
+
+test('m07 t7: flag 1 before the server hall opens the trace aim only on reaching the hall (twin row last on HaX)', { skip }, () => {
+  const maps = hax().eventMappings;
+  const twin = maps[maps.length - 1];
+  assert.equal(twin.eventPattern, 'global_variable_changed:server_hall_reached');
+  assert.equal(twin.onceOnly, true);
+  assert.deepEqual(twin.setGlobal, { trace_aim_open: true });
+  assert.deepEqual(twin.unlockAim, ['trace_the_intrusion']);
+  assert.ok(!evalCond(twin.condition, {}), 'hall first: the flag-1 row opens it instead');
+  assert.ok(evalCond(twin.condition, { flag1_submitted: true }));
+  const flag1 = maps.find((m) => m.eventPattern === 'global_variable_changed:flag1_submitted' && m.unlockAim);
+  // Either order ends with exactly one of the two rows passing at its own event.
+  for (const order of [['flag1', 'hall'], ['hall', 'flag1']]) {
+    const g = {};
+    let opened = 0;
+    for (const step of order) {
+      if (step === 'flag1') { g.flag1_submitted = true; if (evalCond(flag1.condition, g)) opened++; }
+      else { g.server_hall_reached = true; if (evalCond(twin.condition, g)) opened++; }
+    }
+    assert.equal(opened, 1, order.join(' then '));
+  }
+  const decl = scenario.scenario ? scenario.scenario.globalVariables : scenario.globalVariables;
+  assert.equal(decl.trace_aim_open, false);
 });
