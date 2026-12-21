@@ -105,7 +105,8 @@ module BreakEscape
       assert_response :success, response.body
       body = response.parsed_body
       fact = body.dig('fact', 'id').to_s.delete_prefix('se_intel_')
-      if read && fact.present?
+      if read
+        assert fact.present?, "serve answer names no fact for #{npc}: #{body}"
         put game_path('sync_state'), params: { globalVariables: { "se_feed_read_#{fact}" => true } }, as: :json
         assert_response :success, response.body
       end
