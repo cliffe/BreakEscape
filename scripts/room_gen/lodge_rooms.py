@@ -315,22 +315,22 @@ def room_lodge_terrace():
     """
     2x2 GU (10x10) the terrace (lodge_terrace; no NPC; motion light): flagstones at dusk, a low sea
     wall painted along the south edge, harbour lamps, the heavy oak and iron bench (placeholder
-    lodge_gb_bench1) with the FLASK just east of it, clear of the bench's pixels so a tap opens one or the
+    lodge_gb_bench1) with the pipe-tobacco TIN (item_12) just east of it, clear of the bench's pixels so a tap opens one or the
     other (critical clue: lit, visible, 66 px from the bench's own top-left, the bench's stand point
     (128,208) and 48 px of flags in front kept bare), a
     rope coil, a bollard and two crates by the sea wall. N door (to the sea steps, corner x 32-64) and
     W door (to the bar, mouth y 64-118, x 32-92) share the NW corner: that whole block is bare. No
     objects below y 256 matter (nothing is south of the terrace).
-    Slot order: the flask's notes slot comes before the bench's, so the first scenario object (the
-    flask) claims it. The flask stands on the flags just east of the bench (off the seat, so the two are separate taps).
+    Slot order: the tin's notes slot comes before the bench's, so the first scenario object (the
+    tin) claims it. The tin stands on the flags just east of the bench (off the seat, so the two are separate taps).
     """
     r = G._Uni()
     # back wall: lamps (the motion light anchors at tile (6.5, 1.5) = the first lamp)
     _deco(r, "outdoor-lamp1", 204, 16)
     _deco(r, "outdoor-lamp2", 268, 14)
     _deco(r, "m10_caged_lamp1", 76, 24)
-    # the bench and the flask on it
-    _slot(r, "notes1", 6.06, 5.38)                               # Flask (sprite notes), just east of the bench
+    # the bench and the tobacco tin beside it
+    _slot(r, "notes1", 6.06, 5.38)                               # Tobacco tin (sprite notes), just east of the bench
     _slot(r, "notes5", 4.0, 5.0)                                 # Smokers' bench (sprite lodge_gb_bench1)
     # the sea edge
     _deco(r, "lodge_gb_rope1", 236, 240)
@@ -667,7 +667,7 @@ PORCH_PROPS = [
 
 # Terrace props (A5). Two caged wall lanterns (the first has its flame on the light point (6.5, 1.5) = (208, 48)), a
 # bollard and two crates by the sea wall (bases replace the old decor collisions of the same id). Nothing stands on the
-# smoker's seat, the flask, the seat's stand point (128, 208) with 48 px in front of it, or the W lane; no sprite at
+# smoker's seat, the tobacco tin, the seat's stand point (128, 208) with 48 px in front of it, or the W lane; no sprite at
 # the mid-floor light (5.0, 4.6), which stays a sourceless glow.
 TERRACE_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 199, "y_top": 24, "layer": "items", "base": 0},
