@@ -53,6 +53,7 @@ VAR recruiter_deal_accepted = false
 VAR recruiter_deal_decided = false
 VAR found_pipeline_list = false
 VAR debrief_played = false
+VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threatened a call to QDC's chief executive
 VAR recruiter_deal_confessed = false
 VAR recruiter_discussed = false // Synced scenario global: the player told HaX about the Recruiter's call (set by m05_phone_agent_0x99 topic_recruiter)
 VAR found_stand_down_email = false
@@ -207,7 +208,7 @@ VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the
 // upload bar, who was hurt, one lesson, the Recruiter reckoning and the hook to m06.
 // Cut: bar reaction, the portal and fix-whose-job beats, the training-file sign list,
 // per-route flavour choices, the cells list and the closing reflection choices.
-Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up on the screen.
+Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
 
 -> mission_outcome_assessment
 
@@ -448,7 +449,7 @@ Agent HaX: What he gave us is less than a double agent would. A good deal more t
 === public_exposure_path ===
 #speaker:agent_0x99
 
-Agent HaX: You went public. The Initiative is front-page news, TalentStack's offices are empty, and the police picked Torres up the next morning.
+Agent HaX: You went public. The Initiative is front-page news, TalentStack's offices are empty, and the police picked Torres up that night.
 {found_pipeline_list and not recruiter_deal_accepted and not recruiter_deal_offered:
     Agent HaX: We rang the forty-seven on that list before the story broke. Most of them had never heard of ENTROPY. They have now.
 }
@@ -472,11 +473,19 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
 === recruiter_reckoning ===
 #speaker:agent_0x99
 
+{recruiter_threat_made:
+    Agent HaX: The Recruiter made her call. QDC's chief executive rang the Home Office about you. I've smoothed it.
+}
+
 {not recruiter_deal_offered:
     -> future_implications
 }
 {not recruiter_deal_decided and not recruiter_deal_accepted:
-    Agent HaX: And the Recruiter. You never answered her offer. She'll have taken the silence for a no by now.
+    {recruiter_threat_made:
+        Agent HaX: You left her offer unanswered. She'll have taken that for a no by now.
+    - else:
+        Agent HaX: And the Recruiter. You ended her call without an answer. She'll have taken that for a no by now.
+    }
     {found_pipeline_list:
         Agent HaX: The TalentStack list went into your report. We've reached three of the forty-seven already.
     - else:

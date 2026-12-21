@@ -130,7 +130,7 @@ Narrator: You can hear him breathing. The only way out is past him.
 
 {
 - owen_knows_cover and not halloran_accused:
-    David Torres: Owen told half the floor what you are. I heard it at the coffee machine.
+    David Torres: Owen's lot know what you are. Half the floor's heard by now.
 - not owen_knows_cover:
     David Torres: "Security consultant." You're not an auditor.
 }
@@ -228,13 +228,9 @@ David Torres: Thirty to forty-five people, the first time they use it. Ambulance
 === torres_rationalization ===
 #speaker:david_torres
 
-David Torres: Because the system is rotten. Because it would all come down anyway, and better it comes down on purpose...
-
 David Torres: Because Elena was dying and nobody else was going to pay...
 
-David Torres: Because thirty to forty-five people is... is...
-
-David Torres: Is thirty to forty-five families. Like mine.
+David Torres: Thirty to forty-five people. Thirty to forty-five families. Like mine.
 
 {found_torres_journal:
     David Torres: You read it. "Collateral damage for the greater good." I wrote that about strangers so I wouldn't have to think of them as people.
@@ -285,11 +281,11 @@ David Torres: Three months ago I was trying to save my wife.
     #complete_task:confront_torres
     -> turn_double_agent_path
 
-+ {envelope_taken} [Keep the envelope. You'll face charges, and we pay for Elena.]
++ {envelope_taken} [Keep the envelope. You'll face charges.]
     #complete_task:confront_torres
     -> turn_envelope_kept
 
-+ [It's over. You're staying here until the police arrive.]
++ [It's over. You're not going anywhere until the police arrive.]
     #complete_task:confront_torres
     -> arrest_path
 
@@ -317,6 +313,14 @@ David Torres: Not too far gone? You don't know how far.
 // PASS 4 fix 8: what the player can say depends on what they found.
 // The Elena argument is always there, so the ending never closes.
 === turn_argument ===
+// R5 delta 2: with no journal and no flag 4, the Elena argument would be the only option, a forced click
+// that repeats the entry choice. Torres raises her himself and the player's first click is the offer.
+{not found_torres_journal and not flag4_submitted:
+    ~ turn_arg = "elena_only"
+    #speaker:david_torres
+    David Torres: Elena. She thinks the money's a bonus. She thinks I'm a good man having a hard year.
+    -> turn_come_back
+}
 // PASS 5 R2 m9: the journal no longer ends on "What have I become?", which
 // m06's Irina notes also use; the turn argument quotes the line that's left.
 + {found_torres_journal} [You wrote you don't recognise yourself. People who've gone all the way don't.]
@@ -338,25 +342,24 @@ David Torres: Not too far gone? You don't know how far.
 === turn_come_back ===
 #speaker:david_torres
 
+// One question per variant: "And Elena?" rides on the journal and architect lines, and is left off when
+// Elena was just argued or raised.
 {
 - turn_arg == "journal":
-    David Torres: Then what do you want me to do?
+    David Torres: Then what do you want me to do? And Elena?
 - turn_arg == "architect":
-    David Torres: Nothing. So what do you want from me?
+    David Torres: Nothing. So what do you want from me? And Elena?
+- turn_arg == "elena_only":
+    David Torres: They'll still come for me, whatever you promise. What do you want me to do?
 - else:
     David Torres: Home how? They'll still come for me.
 }
 
-Narrator: You tell him to go back to his desk, keep feeding the Recruiter what you give him, and lead you to the rest of her people.
++ [Go back to your desk and feed her what I give you. We pay for the trial and keep the family safe.]
+    -> torres_deal_terms
 
--> torres_deal_offered
-
-=== torres_deal_offered ===
+=== torres_deal_terms ===
 #speaker:david_torres
-
-David Torres: And Elena?
-
-Narrator: You make the offer: the trial paid for, and somewhere quiet for the family if it ever gets dangerous.
 
 {recruiter_contacted_player and found_pipeline_list:
     Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
@@ -366,11 +369,14 @@ Narrator: You make the offer: the trial paid for, and somewhere quiet for the fa
     Narrator: You tell him the Recruiter rang you tonight.
     David Torres: She rang you? Then she's already replacing me.
 }
+{not recruiter_contacted_player:
+    David Torres: You'd really pay for it. What do you need from me?
+}
 
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
     -> torres_accepts_turn
 + [Start with how she reaches you. The rest can wait until the drive is out.]
-    David Torres: She rings. The rest can wait. Pull the drive first.
+    David Torres: She rings me. I'll tell you the rest once the drive's out.
     -> torres_accepts_turn
 
 // The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.
@@ -405,6 +411,8 @@ David Torres: If anyone traces tonight back to me, I'm dead.
     Narrator: You slide the envelope across the floor towards the doorway.
     #speaker:david_torres
 }
+
+David Torres: I don't know if I believe you. But I've run out of other ways.
 
 David Torres: All right. All right. I'll do it.
 
@@ -451,7 +459,10 @@ David Torres: If I'm in a cell, nobody finds that money. Not for her.
 David Torres: She dies. Sofia and Miguel watch it happen.
 
 + [Tell me everything about ENTROPY before they get here, and we pay for Elena.]
-    David Torres: And the court? No. You can't promise that. #delivery: a beat's pause before the no
+    David Torres: And the court? #delivery: a beat's pause before he asks
+    #speaker:narrator
+    Narrator: You don't answer.
+    #speaker:david_torres
     David Torres: Everything, then. Whatever you need.
     ~ elena_treatment_funded = true
     -> arrest_cooperation
@@ -604,6 +615,7 @@ Narrator: You step over him. He doesn't move.
     ~ final_choice = "combat_lethal"
     #speaker:narrator
     Narrator: You leave him where he fell. #set_global:vault_held:false
+    Narrator: Nobody else knows he's down there.
     ~ after_quiet = true
     #exit_conversation
     -> after_choice
@@ -702,10 +714,24 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 
 {entropy_program_exposed:
     David Torres: When does it go public?
-    Narrator: Within the week, once the other targets have been warned. The police will come for him before then.
+    -> exposure_when
+}
+-> upload_stopped_close
+
+// R5 t3: the player answers for themselves, rather than the narrator.
+=== exposure_when ===
++ [Within the week, once her other targets are warned. The police will have you first.]
+    #speaker:david_torres
     David Torres: And then my face is everywhere.
+    -> upload_stopped_close
+
+=== upload_stopped_close ===
+{patricia_ko and final_choice == "arrest":
+    #speaker:narrator
+    Narrator: You call HaX. HaX calls the police.
 }
 
+#speaker:narrator
 Narrator: The upload is stopped. #set_global:vault_held:false
 
 ~ after_quiet = true
