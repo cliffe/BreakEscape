@@ -172,12 +172,12 @@ test('_exitRingerCall({closePhone}) marks _noReopen, and the ringer adapter repo
     const ex = src.match(/\n    _exitRingerCall\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
     assert.ok(ex);
     const calls = [];
-    const self = { saveStoryState() { calls.push('save'); }, _tellRingerStoryDone() {}, _resetAfterRingerCall() { calls.push('reset'); },
+    const self = { saveStoryState() { calls.push('save'); }, _tellRingerStoryDone() { calls.push('tell'); }, _resetAfterRingerCall() { calls.push('reset'); },
         _completeRingerCallWithBeat(v) { calls.push(['beat', v]); } };
     new Function(`return function (${ex[1]}) {\n${ex[2]}\n};`)().call(self, { closePhone: true });
     assert.equal(self._noReopen, true);
     assert.equal(self._endedByCall, true);
-    assert.deepEqual(calls, ['save', 'reset', ['beat', true]]);
+    assert.deepEqual(calls, ['save', 'tell', 'reset', ['beat', true]]);
     const other = { saveStoryState() {}, _tellRingerStoryDone() {}, _resetAfterRingerCall() {}, _completeRingerCallWithBeat() {} };
     new Function(`return function (${ex[1]}) {\n${ex[2]}\n};`)().call(other);
     assert.equal(other._noReopen, undefined, 'any other end leaves the reopen alone');
