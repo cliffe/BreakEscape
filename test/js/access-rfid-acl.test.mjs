@@ -27,7 +27,7 @@ const stubs = {
     // As the real unlockDoor, the door's own state is unlocked at once (doors.js props.locked = false)
     './doors.js': dataUrl('export function unlockDoor(door, roomData) { if (door.doorProperties) door.doorProperties.locked = false; globalThis.__unlockedDoors.push([door, roomData]); }'),
     './minigame-starters.js': dataUrl('export function startLockpickingMinigame() {} export function startKeySelectionMinigame() {} export function startPinMinigame() {} export function startPasswordMinigame() {} export function startRansomwareDisplayMinigame() {} export function startBackupRecoveryMinigame() {} export function startInfusionPumpMinigame() {}'),
-    './ui-sounds.js': dataUrl('export function playUISound() {}'),
+    './ui-sounds.js': dataUrl('globalThis.__sounds = []; export function playUISound(n) { globalThis.__sounds.push(n); }'),
     '../utils/locked-hint.js': dataUrl(readFileSync(join(js, 'utils/locked-hint.js'), 'utf8')),
     '../utils/remote-host-text.js': dataUrl(readFileSync(join(js, 'utils/remote-host-text.js'), 'utf8')),
     '../minigames/biometrics/fingerprint-reader-minigame.js': dataUrl('export function startFingerprintReader() {}'),
@@ -45,7 +45,7 @@ for (const [spec, url] of Object.entries(stubs)) {
 globalThis.window = {};
 const {
     handleUnlock, getLockRequirementsForDoor, getLockRequirementsForItem,
-    heldRfidCardIds, hasRfidAccessList, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX
+    heldRfidCardIds, hasRfidAccessList, requestRfidAccessUnlock, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX
 } = await import(dataUrl(src));
 
 // ── a stubbed browser ────────────────────────────────────────────────────────
@@ -53,6 +53,7 @@ let alerts, events, unlockCalls, rfidStarts, nextAnswer;
 function reset({ items = [], answer = { success: true, type: 'door', roomData: { id: 'r' } } } = {}) {
     alerts = []; events = []; unlockCalls = []; rfidStarts = [];
     globalThis.__unlockedDoors.length = 0;
+    globalThis.__sounds.length = 0;
     nextAnswer = answer;
     Object.assign(window, {
         inventory: { items },
@@ -698,5 +699,145 @@ test('seam: the same real params on a mixed lock (STEP 1b) leave the engine sent
     const { m, shown } = await realCopier({ ...rfidStarts[0][2], requiredCardIds: ['OTHER'] });
     m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
     assert.deepEqual(shown, [['Card not accepted', "The clone works, but this reader doesn't take Dana's badge."]]);
+    m.cleanup();
+});
+
+
+// ── refusals that are not the card (EH1): the server's reason, no wrong_card ──────────────
+const forbidden = (body) => Object.assign(new Error('Forbidden'), { status: 403, body });
+const SCOPE_ANSWERS = {
+    'a thrown 403 off': [() => forbidden({ error: 'x', reason: 'off' }), 'This PC is off.'],
+    'a thrown 403 not_responding': [() => forbidden({ error: 'x', reason: 'not_responding' }), 'This PC is not responding.'],
+    'a thrown 403 expired': [() => forbidden({ reason: 'expired', message: 'Dana sign-in has expired.' }), 'Dana sign-in has expired.'],
+    'a success:false body off': [() => ({ success: false, reason: 'off' }), 'This PC is off.'],
+    'a success:false body unreachable': [() => ({ success: false, reason: 'unreachable' }), "This PC can't be reached."]
+};
+const NOT_REACHABLE_ANSWERS = {
+    'a thrown 403': () => forbidden({ success: false, reason: 'room_not_reachable', retryable: true }),
+    'a success:false body': () => ({ success: false, reason: 'room_not_reachable' })
+};
+const noCardRefusal = () => {
+    assert.equal(globalThis.__unlockedDoors.length, 0);
+    assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')), 'no door_unlock_failed');
+    assert.equal(rfidStarts.length, 0, 'the copier is not opened');
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0][1], 'warning');
+    assert.equal(alerts[0][2], '');
+};
+
+test('requestRfidAccessUnlock tells a scope refusal and room_not_reachable from a wrong card', async () => {
+    for (const [label, [make, line]] of Object.entries(SCOPE_ANSWERS)) {
+        reset({ items: [], answer: make() });
+        const got = await requestRfidAccessUnlock(door({ access: FINANCE }), 'door', ['X']);
+        assert.equal(got.outcome, 'scope', label);
+        assert.equal(got.line, line, label);
+        assert.ok(got.response, label);
+    }
+    for (const [label, make] of Object.entries(NOT_REACHABLE_ANSWERS)) {
+        reset({ items: [], answer: make() });
+        assert.equal((await requestRfidAccessUnlock(door({ access: FINANCE }), 'door', ['X'])).outcome, 'not_reachable', label);
+    }
+    // everything else is as before
+    reset({ answer: refusal({ success: false }) });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'denied');
+    reset({ answer: { success: false } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'denied');
+    reset({ answer: { success: false, reason: 'uid_only' } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'uid_only');
+    reset({ answer: forbidden({ reason: 'second_step_cancelled' }) });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'second_step_cancelled');
+    reset({ answer: new Error('Failed to fetch') });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'error');
+    reset({ answer: { success: true } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'unlocked');
+});
+
+for (const [label, [make, line]] of Object.entries(SCOPE_ANSWERS)) {
+    test(`door: ${label} says the server's line, no buzz, no wrong_card, no copier`, async () => {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: make() });
+        handleUnlock(door({ access: FINANCE }), 'door');
+        await settle();
+        noCardRefusal();
+        assert.equal(alerts[0][0], line);
+    });
+}
+
+for (const [label, make] of Object.entries(NOT_REACHABLE_ANSWERS)) {
+    test(`door: room_not_reachable (${label}) says "Nothing happens. Try again.", no buzz, no event`, async () => {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: make() });
+        handleUnlock(door({ access: FINANCE, lockedHint: 'Ask Dana.' }), 'door');
+        await settle();
+        noCardRefusal();
+        assert.equal(alerts[0][0], 'Nothing happens. Try again. Ask Dana.');
+    });
+}
+
+test('door: a scope refusal with no copier says the line the same way', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'off' }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    noCardRefusal();
+    assert.equal(alerts[0][0], 'This PC is off.');
+});
+
+test('door: a plain card refusal still buzzes, reports wrong_card and opens the copier', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(events.filter(([n]) => n === 'door_unlock_failed')[0][1].reason, 'wrong_card');
+    assert.equal(rfidStarts.length, 1);
+    // and with no copier it is the toast, with the buzz
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(alerts[0][1], 'error');
+    assert.equal(events.filter(([n]) => n === 'door_unlock_failed').length, 1);
+});
+
+test('copier: a scope refusal or room_not_reachable shows a notice, no buzz, no failure, no event', async () => {
+    const cases = [
+        [forbidden({ reason: 'off' }), 'This PC is off.'],
+        [{ success: false, reason: 'expired', message: 'Dana sign-in has expired.' }, 'Dana sign-in has expired.'],
+        [forbidden({ reason: 'room_not_reachable', retryable: true }), 'Nothing happens. Try again.']
+    ];
+    for (const [answer, line] of cases) {
+        reset({ items: [cloner([{ card_id: 'DANA-1' }])], answer });
+        handleUnlock(door({ access: FINANCE }), 'door');
+        await settle();
+        assert.equal(rfidStarts.length, 1);
+        const { m, shown } = await realCopier(rfidStarts[0][2]);
+        const failures = [];
+        m.animations.showEmulationFailure = () => failures.push('emulate');
+        m.animations.showTapFailure = () => failures.push('tap');
+        const tones = [];
+        m.ui.showError = (title, detail, tone) => { shown.push([title, detail]); tones.push(tone); };
+        window.playUISound = (n) => globalThis.__sounds.push(n);
+        events.length = 0;
+        m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+        await settle();
+        assert.deepEqual(shown, [[line, undefined]], line);
+        assert.deepEqual(tones, ['notice']);
+        assert.deepEqual(failures, [], 'no failure animation');
+        assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+        assert.deepEqual(events, [], 'no card_emulated, no wrong_card');
+        m.cleanup();
+    }
+    // a plain refusal of the copy is unchanged: buzz, failure, card_emulated false
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    const { m } = await realCopier(rfidStarts[0][2]);
+    const failures = [];
+    m.animations.showEmulationFailure = () => failures.push('emulate');
+    window.playUISound = (n) => globalThis.__sounds.push(n);
+    events.length = 0;
+    m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+    await settle();
+    assert.deepEqual(failures, ['emulate']);
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(events.find(([n]) => n === 'card_emulated')[1].success, false);
     m.cleanup();
 });
