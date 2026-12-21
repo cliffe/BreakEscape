@@ -2,7 +2,8 @@
 // One NPC with the shapes the plan's tests need: an unguarded opener that counts
 // itself, a hub with once-only choices (a plain reply, a fast tag, a slow tag, a
 // two-step shared-global increment, an ending_check reply, a gated choice, a
-// read-only global write), a sticky three-line reply and an exit.
+// read-only global write), a sticky +5 and a once-only -5 on the same shared
+// global (two clicks before a settle), a sticky three-line reply and an exit.
 VAR influence = 0
 VAR opener_count = 0
 VAR gate_open = false
@@ -46,6 +47,14 @@ What now?
 * [Touch imported.]
     ~ imported_flag = 1
     Touched.
+    -> hub
++ [Nudge.]
+    ~ influence = influence + 5
+    Nudged.
+    -> hub
+* [Undo nudge.]
+    ~ influence = influence - 5
+    Un-nudged.
     -> hub
 + [Three lines.]
     Line one.
