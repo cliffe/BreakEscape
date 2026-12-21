@@ -70,6 +70,7 @@ for (const member of MEMBERS) {
         assert.equal(hints.length, 1);
         assert.equal(hints[0].title, 'Seen');
         assert.equal(hints[0].immediate, true);
+        assert.equal(hints[0].tone, 'warning', 'a warning is not held behind the open pick (notifications.js HOLDABLE_TYPES)');
         assert.ok(hints[0].message && hints[0].message.length > 0);
     });
 
@@ -77,7 +78,7 @@ for (const member of MEMBERS) {
         const got = await catchAt(member);
         const seen = got.filter((a) => a[2] === 'Seen');
         assert.equal(seen.length, 1, 'one Seen toast');
-        assert.equal(seen[0][1], 'info');
+        assert.equal(seen[0][1], 'warning');
         assert.deepEqual({ ...seen[0][4] }, { hint: true, immediate: true });
     });
 }
@@ -85,4 +86,10 @@ for (const member of MEMBERS) {
 test('menon: after Ravi asked for his stick the catch is silent (he sent the player to the bag)', { skip }, async () => {
     const got = await catchAt('menon', { pq_ded_l_menon_taken: true });
     assert.equal(got.filter((a) => a[2] === 'Seen').length, 0);
+});
+
+test('a warning toast is not held while a minigame is open, so Seen shows during the pick (live proof leg 3)', async () => {
+    const { shouldHoldNotification } = await import(join(root, 'public/break_escape/js/systems/notifications.js'));
+    assert.equal(shouldHoldNotification('info', true), true, 'info is held: the leg 3 failure');
+    assert.equal(shouldHoldNotification('warning', true), false);
 });
