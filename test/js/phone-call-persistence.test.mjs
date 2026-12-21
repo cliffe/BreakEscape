@@ -1,6 +1,6 @@
 // Slice A4: phone state across a reload (plan 2.3 row 27, 2.7). The saved `pendingCall` slot
 // ({ forced: [...], live }) leaves with the contact's thread, comes back with it, and on game_loaded
-// forced calls ring again and every other saved call is missed (row, no toast, event after load).
+// forced calls ring again and every other saved call is missed (row, one missed-call toast since #395, event after load).
 // Also the delivered mark of a ring timedConversation, and `callEvent` on a thread row.
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -117,7 +117,7 @@ test('callEvent survives the save and the restore, with the row unread', async (
 });
 
 for (const state of ['ringing', 'held', 'connected']) {
-    test(`row 27: a non-forced call saved while ${state} is missed after a reload: row, no toast, event after game_loaded, no ring`, async () => {
+    test(`row 27: a non-forced call saved while ${state} is missed after a reload: row, one missed-call toast, event after game_loaded, no ring`, async () => {
         const w = makeWorld({ npcs: [npc] });
         let w2;
         try {
@@ -138,7 +138,9 @@ for (const state of ['ringing', 'held', 'connected']) {
             assert.deepEqual(rows(w2).map((m) => m.text), ['Missed call']);
             assert.equal(rows(w2)[0].read, false);
             assert.deepEqual(events(w2, 'phone_call_missed'), ['phone_call_missed:caller']);
-            assert.deepEqual(toasts, []);
+            // #395: the boot pass of any load (a plain reload too) tells the player once, with a toast
+            assert.equal(toasts.length, 1, toasts.join(' | '));
+            assert.match(String(toasts[0]), /Missed call/);
             // A6: the call is gone; what is saved is its callback (onMissed defaults to "callback")
             assert.equal(w2.nm.exportPhoneState().caller.pendingCall.live.state, 'missed', 'the live call is replaced by its callback');
         } finally { w.restore(); w2?.restore(); }
