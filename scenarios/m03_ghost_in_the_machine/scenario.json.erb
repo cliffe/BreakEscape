@@ -2834,6 +2834,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "targetKnot": "reopen_menu",
               "conversationMode": "person-chat",
               "cooldown": 0
+            },
+            {
+              "_comment": "MS2 (m29): the 20 s count for terry_reaches_sterling starts when Terry actually sets off, which is when his chat closes (the walkOut mapping on terry_to_sterling is held until then). The timer used to start on terry_to_sterling, so a chat open past 20 s (voiced lines, slow reading) left it overdue at close and it cancelled the walk-out within 5 ms. The excuse knot sets terry_to_sterling in the chat, so the first close after it is the departure. Appended last (index rule).",
+              "eventPattern": "conversation_closed:terry_mott",
+              "condition": "globalVars.terry_to_sterling === true",
+              "onceOnly": true,
+              "setGlobal": { "terry_walk_started": true }
+            },
+            {
+              "_comment": "MS2 R1 (S1): reload twin of the close mapping above. A reload between the excuse and the chat close fires no conversation_closed (cleanup does not run on unload), so terry_walk_started stayed false and the 20 s count never began. On the next wing entry the count starts. No walkOut or setVisible: he never left after a reload either. Appended last (index rule).",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.terry_to_sterling === true && globalVars.terry_walk_started !== true && globalVars.guard_knocked_out !== true",
+              "onceOnly": true,
+              "setGlobal": { "terry_walk_started": true }
             }
           ]
         }
@@ -3105,7 +3119,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
   <%# Phase 2 clocks (slice 1, data only; the mappings and ink that start and read them come later).
       next_site_sale: the next hospital sells 20 minutes after the FTP flag unless Danny's list is out.
       sterling_leaves: Sterling gets away 8 minutes after she is alerted unless her fate is settled.
-      terry_reaches_sterling: hidden; Terry gets to Sterling 20 s after he leaves his post.
+      terry_reaches_sterling: hidden; Terry gets to Sterling 20 s after he leaves his post (starts on terry_walk_started, set when his chat closes).
       Conditions use only the forms the HUD evaluator supports (=== / !== / && on globalVars). %>
   "timers": [
     {
@@ -3134,7 +3148,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "id": "terry_reaches_sterling",
       "label": "Terry reaches Sterling",
       "delayMs": 20000,
-      "startOnGlobal": "terry_to_sterling",
+      "startOnGlobal": "terry_walk_started",
       "condition": "globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.victoria_fate === ''",
       "waitUntilIdle": true,
       "showCountdown": false,
@@ -3255,6 +3269,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "heard_ex_client_sites": false,
     "afternoon_goodbye": "",
     "terry_to_sterling": false,
+    "terry_walk_started": false,
     "sterling_alerted": false,
     "sterling_clock_armed": false,
     "sterling_gone": false,
