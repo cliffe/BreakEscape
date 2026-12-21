@@ -294,14 +294,14 @@ test('a hint toast (a trigger hint such as the Handler\'s bar report) stays held
 test('a hint toast pulled back by a phone chat opening stays held through the line flush', async () => {
     const appended = stubDom();
     T.showNotification('Oduya and Wrona have both left the bar.', 'info', 'Handler', 0, { hint: true });
-    assert.equal(appended.length, 1, 'shown while nothing is open');
+    assert.equal(appended.length, 0, 'not painted yet: the call opens inside the first-paint deferral');
     openChat('phone-chat');
     assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1, 'pulled back as the call opens');
     T.flushHeldNotifications();
-    assert.equal(appended.length, 1, 'the line flush leaves the pulled hint held');
+    assert.equal(appended.length, 0, 'the line flush leaves the pulled hint held');
     closeChat();
     await wait(450);
-    assert.equal(appended.length, 2, 'replayed once the call closes');
+    assert.equal(appended.length, 1, 'replayed once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'Handler');
 });
 
