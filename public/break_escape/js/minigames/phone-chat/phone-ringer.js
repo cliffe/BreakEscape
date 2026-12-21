@@ -307,7 +307,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             withheld: o.withheld,
             untilAnswered: o.untilAnswered,
             callLabel: o.callLabel,
-            opening: o.opening,
+            opening: o.opening,   // kept on the saved record; no runtime reader since hasOpeningOffer went
             answerSeconds: o.answerSeconds,
             once: o.once || undefined,
             // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it
@@ -1593,12 +1593,6 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         return { ...DEFAULT_VARS };
     }
 
-    /** Row 30: any offer marked `opening` that is still queued, ringing or held. */
-    function hasOpeningOffer() {
-        const all = active && active.state !== 'connected' ? [active, ...queue] : queue;
-        return all.some((o) => o.opening);
-    }
-
     /** The contact's pending callback `{ knot, callLabel, callbackWhen }`, or null (A6, plan 2.6). */
     function callbackFor(npcId) {
         const cb = callbacks.get(npcId);
@@ -1715,7 +1709,6 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         ringBlocked,
         openBlocked,
         callVariablesFor,
-        hasOpeningOffer,
         callbackFor,
         clearStaleCallback,
         restoreCallback,

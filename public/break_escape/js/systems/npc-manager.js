@@ -4332,6 +4332,16 @@ export default class NPCManager {
   }
 
   /**
+   * Does this timed conversation ring on the phone (a ring offer) rather than open as a scene?
+   * A ring conversation from a phone contact, with the ringer installed; a video call is a
+   * person-chat whatever the NPC's type.
+   */
+  _ringsOnPhone(conversation) {
+    return !!conversation.ring && typeof window.phoneRinger?.offer === 'function'
+      && this.getNPC(conversation.npcId)?.npcType === 'phone' && conversation.videoCall !== true;
+  }
+
+  /**
    * Is an opening cutscene still to come? True while a timed conversation that
    * starts within `withinMs` of game start (or of game_loaded) is undelivered and
    * not skipped by its guard global. introduceScenario (helpers.js) waits on this
@@ -4345,15 +4355,14 @@ export default class NPCManager {
     // A timedConversation delivered but queued behind another scene is still to come
     if (this._scriptedCallQueue.some(c => c.opening)) return true;
     // A timed ring call that is queued, ringing or held does NOT hold the brief: the brief carries
-    // data-blocks-ring, so the ring waits under it and keeps its full window after it closes.
+    // data-blocks-ring, so the ring waits under it and keeps the time it had left (its full window if
+    // it was offered under the brief).
     // An answered call is `connected` and not yet a minigame during the open delay:
     // the brief would open in that gap (A2b R1 M1)
     if (window.phoneRinger?.callActive?.()) return true;
-    const ringsOnPhone = (c) => !!c.ring && typeof window.phoneRinger?.offer === 'function'
-      && this.getNPC(c.npcId)?.npcType === 'phone' && c.videoCall !== true;
     return this.timedConversations.some(c =>
       !c.delivered &&
-      !ringsOnPhone(c) &&
+      !this._ringsOnPhone(c) &&
       (c.delay || 0) <= withinMs &&
       (!c.waitForEvent || c.waitForEvent === 'game_loaded') &&
       !(c.skipIfGlobal && globals[c.skipIfGlobal]));
@@ -4559,7 +4568,7 @@ export default class NPCManager {
     // A video call is always a person-chat, whatever the NPC's type (as for an event mapping)
     const isVideo = conversation.videoCall === true;
     const isPhone = npc.npcType === 'phone' && !isVideo;
-    if (isPhone && conversation.ring && typeof window.phoneRinger?.offer === 'function') {
+    if (this._ringsOnPhone(conversation)) {
       // An incoming call that rings. It is marked delivered by the caller, and its
       // setGlobalOnStart is applied by the ringer at the first ring (plan 2.3).
       // npc.currentKnot is not moved here: a call that is declined, missed or still
