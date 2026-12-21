@@ -292,16 +292,25 @@ export function createPlayer(gameInstance) {
 }
 
 const FOCUSABLE_CONTROL = 'button, input, textarea, select, a[href], [contenteditable]:not([contenteditable="false"])';
+// Controls that take typed keys (and a select's arrows): every key is theirs
+const TYPING_CONTROL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+// The keys a focused button or link uses itself
+const BUTTON_KEYS = new Set([' ', 'Spacebar', 'Enter']);
 
 /**
- * True when a key event belongs to the interface and not the player: a minigame is open, or the
- * focus is on a control that uses the key itself (Space presses a focused button and types in a
- * field). The game keys then neither move the player nor have their default action cancelled.
+ * True when a key event belongs to the interface and not the player: a minigame is open, the
+ * focus is in a field that types, or the focus is on a button or link and the key is one it
+ * uses (Space and Enter press it) or one its own handler already took. A clicked HUD button keeps
+ * the focus, so F, Q, E and the walk keys still reach the game from there (m04 R4: punches after
+ * the objectives toggle were dropped). The game keys otherwise neither move the player nor have
+ * their default action cancelled.
  */
 function keysBelongToUi(event) {
     if (window.MinigameFramework?.currentMinigame) return true;
     const target = event?.target;
-    return !!(target && typeof target.closest === 'function' && target.closest(FOCUSABLE_CONTROL));
+    if (!(target && typeof target.closest === 'function' && target.closest(FOCUSABLE_CONTROL))) return false;
+    if (target.closest(TYPING_CONTROL)) return true;
+    return BUTTON_KEYS.has(event.key) || !!event.defaultPrevented;
 }
 
 function setupKeyboardInput() {
