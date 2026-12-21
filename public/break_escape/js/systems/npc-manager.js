@@ -1259,6 +1259,20 @@ export default class NPCManager {
       this._deferForCombat(conv);
       return;
     }
+    // The tutorial prompt is on screen: wait in the queue (in order) and open once it is answered. An
+    // auto-challenge is stale by then, so it is dropped as when busy. Nothing is closed for it.
+    if (this._tutorialPromptHold()) {
+      if (conv.dropIfBusy) {
+        console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the tutorial prompt is showing (auto-challenge)`);
+        try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+        return;
+      }
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: the tutorial prompt is showing`);
+      this._scriptedCallTaken++;
+      this._scriptedCallQueue.push(conv);
+      this._pumpScriptedCallQueue();
+      return;
+    }
     // A task or objective toast raised a moment ago (the room-entry task whose event
     // started this) was showing when the conversation opened, got pulled back and showed
     // again on close. Pull it back now, before it is visible, and hold toasts until the
@@ -1301,6 +1315,19 @@ export default class NPCManager {
           }
           // It held the slot, so it keeps its place at the head of the line (R1 m2)
           this._deferForCombat(conv, { front: true });
+          return;
+        }
+        if (this._tutorialPromptHold()) {
+          // The modal opened during the start delay (the prompt's wait hit its cap): wait for the answer, at the head of the line
+          this._scriptedCall = null;
+          if (conv.dropIfBusy) {
+            console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the tutorial prompt opened during the start delay (auto-challenge)`);
+            try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+            if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+            return;
+          }
+          this._scriptedCallQueue.unshift(conv);
+          this._pumpScriptedCallQueue();
           return;
         }
         if (this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
@@ -1480,6 +1507,25 @@ export default class NPCManager {
    */
   _vmHold() {
     try { return !!window.isVmContextActive?.(); } catch (e) { return false; }
+  }
+
+  /**
+   * True while the "would you like a tutorial?" modal is on screen (tutorial-manager.js
+   * isPromptShowing). A scripted conversation waits it out and opens once the prompt is answered.
+   * Like _vmHold, not even a combat-exempt or interrupt conversation cuts in: the modal must be
+   * answered first.
+   * It checks isPromptShowing (a manager without it falls back to isPromptOpen), not isPromptDue: the prompt itself waits for this queue
+   * (openingScreenUp: a conversation starting, queued or open), and isPromptDue stays true through
+   * the settle second and the clear-debounce, when nothing is on screen yet. Holding on it would
+   * delay a new player's opening briefing by about a second over a bare canvas. Before the modal
+   * shows, a conversation that opens makes the prompt wait behind it, which is the order wanted.
+   */
+  _tutorialPromptHold() {
+    try {
+      const t = window.getTutorialManager?.();
+      if (!t) return false;
+      return !!(t.isPromptShowing ? t.isPromptShowing() : t.isPromptOpen?.());
+    } catch (e) { return false; }
   }
 
   /** An auto-challenge met a fight: dropped, and its sighting is re-armed so it fires after the fight. */
@@ -1720,6 +1766,10 @@ export default class NPCManager {
       // goes ahead of the held ones; the held ones keep their order
       let at = 0;
       if (this._vmHold()) {   // on the VM nothing opens, not even a combat-exempt scene
+        this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
+        return;
+      }
+      if (this._tutorialPromptHold()) {   // nor over the tutorial prompt, the modal the player must answer first
         this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
         return;
       }

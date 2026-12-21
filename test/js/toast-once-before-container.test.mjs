@@ -143,7 +143,11 @@ test('scripted conversations expect their panel before opening', () => {
     const src = read('systems/npc-manager.js');
     const at = src.indexOf('_queueScriptedConversation(conv) {');
     assert.ok(at > 0);
-    const head = src.slice(at, at + 2400);   // the duplicate check sits above the hold
+    // From the function start to the first immediate open: the holds above it (duplicate, combat, VM,
+    // tutorial prompt) may grow, but both calls must come before any open path
+    const firstOpen = src.indexOf('this._openScriptedConversation(conv)', at);
+    assert.ok(firstOpen > at);
+    const head = src.slice(at, firstOpen);
     assert.match(head, /holdRecentNotifications/);
     assert.match(head, /expectPanelWithin\?\.\(\(conv\.startDelayMs \|\| 0\) \+ 1000\)/);
 });
