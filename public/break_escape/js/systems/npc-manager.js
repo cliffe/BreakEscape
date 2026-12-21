@@ -290,6 +290,13 @@ export default class NPCManager {
     this._barkOwed = new Map();        // eventKey -> { at, run(eventData, presenceRoom) }: a bark of a mixed mapping dropped unheard, owed on its next event
     this._delayedBarkLives = new Map(); // npcId -> Map(timer key -> life): barkDelay timers whose cancel releases the once-only flag (m4)
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
+    // Mappings held by holdWhileGlobal (see _holdForGlobal). Memory only, deliberately not persisted: the held mapping was
+    // never counted, so a reload re-fires it from its own reload twin or recurring event (the hold global resets on load too).
+    this._globalHeld = [];
+    this._lastGlobalReleaseAt = 0;     // when _releaseGlobalHolds last let one through
+    this._globalClearedAt = 0;         // when the last hold global was seen clear (the lead-in starts here)
+    this._globalGatedSince = 0;        // when a release first met its gate (the 120 s fallback counts from here)
+    this._globalReleasedTexts = new Set(); // ids of texts a release scheduled: shown before the next release
     this._earshotSeq = 0;              // key counter for earshot waits kept in _delayedMappings
     this._earshotWaitBySeq = new Map(); // seq -> Map(eventKey -> { barkDelay, shownAt }): exchange members waiting for earshot
     this._earshotLiveByKey = new Map(); // eventKey -> { npcId, timerKey, life }: one live earshot wait per mapping
@@ -1720,6 +1727,7 @@ export default class NPCManager {
   _cancelDelayedMappings(npcId, { destroying = false } = {}) {
     this._delayedNow?.delete(npcId);
     this._clearReactions(npcId, 'cancelled');
+    if (destroying) this._globalHeld = this._globalHeld.filter(h => h.npcId !== npcId);
     const lives = this._delayedBarkLives.get(npcId);
     this._delayedBarkLives.delete(npcId);
     const pending = this._delayedMappings.get(npcId);
@@ -1841,6 +1849,7 @@ export default class NPCManager {
         endingCheck:   mapping.endingCheck === true,    // this mapping opens the ending/debrief: warn first (systems/ending-check.js)
         disableClose:  mapping.disableClose  || false,  // hide × and block Esc for this conversation
         resume:        mapping.resume === true,         // phone-chat: reopen the saved thread, no knot jump
+        holdWhileGlobal: typeof mapping.holdWhileGlobal === 'string' && mapping.holdWhileGlobal ? mapping.holdWhileGlobal : null,   // sendTimedMessage / phone-chat: wait (not drop) while this global is truthy (_holdForGlobal)
         skipIfGlobal:  mapping.skipIfGlobal  || null,   // video-call: no call if this global is set at the event or when the call opens
         interrupt:     mapping.interrupt === true,      // video-call: close a minigame opened during the start delay and open anyway
         voiced:        mapping.voiced === true,         // phone-chat: speak the NPC's lines through TTS (F17)
@@ -2153,6 +2162,74 @@ export default class NPCManager {
   clearDormancyHolds() {
     this._heldTimers?.clear?.();
     this._dormantHeld?.clear?.();
+    this._globalHeld = [];
+    this._globalReleasedTexts.clear();
+  }
+
+  /**
+   * holdWhileGlobal (event mapping, top level): the event came while the named global is truthy (m10's hax_jammed), so the
+   * whole mapping waits for it to clear instead of firing or being dropped. It sits before the once-only count, setGlobal and the
+   * ringer or scripted-call pump, so a held call never reaches _pumpScriptedCallQueue. Held in memory only: not persisted
+   * across a reload, which also resets the hold global; the mapping was never counted, so a reload twin or a recurring
+   * event fires it again. A second event for the same handler while it is held is ignored.
+   */
+  _holdForGlobal(npcId, eventPattern, config, eventData, eventKey) {
+    if (this._globalHeld.some(h => h.eventKey === eventKey)) return;
+    this._globalHeld.push({
+      npcId, eventPattern, config, eventData: { ...(eventData || {}) }, eventKey,
+      handlerIndex: config.handlerIndex, heldAt: Date.now(), global: config.holdWhileGlobal
+    });
+    console.log(`🔇 ${eventPattern} for ${npcId}: held while ${config.holdWhileGlobal}`);
+  }
+
+  /**
+   * Once a tick: let held mappings through, one at a time (see _holdForGlobal). Nothing goes while a call is open or ringing,
+   * a scripted scene is opening or queued, a call is next and the player is busy, or an earlier release's text is still
+   * undelivered. The first item waits a 2 s lead after the global clears; then one per phone text gap, oldest first, so a long jam never
+   * bursts. A gate stuck for 120 s lets texts through anyway (calls still wait for the ringer). A released item goes back through
+   * _handleEventMapping with its original event data, which judges once, cooldown and the condition against current globals:
+   * a stale one is dropped, unspent, and does not use up the gap.
+   */
+  _releaseGlobalHolds(now = Date.now()) {
+    if (!this._globalHeld.length) { this._globalClearedAt = 0; this._globalGatedSince = 0; return; }
+    const ready = this._globalHeld.filter(h => !this._skipGlobalSet(h.global));
+    if (!ready.length) { this._globalClearedAt = 0; this._globalGatedSince = 0; return; }
+    if (!this._globalClearedAt) this._globalClearedAt = now;
+    const lead = Number.isFinite(Number(this.jamReleaseLeadMs)) ? Number(this.jamReleaseLeadMs) : 2000;
+    if (now - this._globalClearedAt < lead) return;
+    const gapOwn = Number(this.jamReleaseGapMs);
+    const gap = Number.isFinite(gapOwn) && gapOwn >= 0 ? gapOwn : this._phoneTextGapMs();
+    ready.sort((a, b) => a.heldAt - b.heldAt);
+    for (const head of ready) {
+      const isCall = head.config.conversationMode === 'phone-chat';
+      const textPending = this.timedMessages.some(m => this._globalReleasedTexts.has(m.id) && !m.delivered);
+      const gated = !!window.phoneRinger?.callActive?.() || this._scriptedCallBusy() || this._scriptedCallQueue.length > 0
+        || (isCall && playerIsBusy()) || textPending;
+      if (gated) {
+        if (!this._globalGatedSince) this._globalGatedSince = now;
+        // A gate stuck for DEFAULT_WAIT_IDLE_MAX_MS must not hold a text for ever (mirrors waitUntilIdle's cap).
+        if (isCall || now - this._globalGatedSince < NPCManager.DEFAULT_WAIT_IDLE_MAX_MS) {
+          this._lastGlobalReleaseAt = now;   // the gap counts from when the gate lifts (a call ending), not from the last release
+          return;
+        }
+      } else {
+        this._globalGatedSince = 0;
+      }
+      if (this._lastGlobalReleaseAt && now - this._lastGlobalReleaseAt < gap) return;
+      this._globalHeld = this._globalHeld.filter(h => h !== head);
+      const releaseConfig = {
+        ...head.config, delayMs: 0,
+        sendTimedMessage: head.config.sendTimedMessage && { ...head.config.sendTimedMessage, delay: 0 }
+      };
+      const before = this.timedMessages.length;
+      const counted = this.triggeredEvents.get(head.eventKey)?.count || 0;
+      this._handleEventMapping(head.npcId, head.eventPattern, releaseConfig, { ...head.eventData, _globalHoldRelease: true });
+      const ran = (this.triggeredEvents.get(head.eventKey)?.count || 0) > counted;   // the normal path counts every mapping that fires
+      for (const m of this.timedMessages.slice(before)) this._globalReleasedTexts.add(m.id);
+      if (!ran) { console.log(`🔇 dropped at release: ${head.eventPattern} for ${head.npcId}`); continue; }
+      this._lastGlobalReleaseAt = now;
+      return;
+    }
   }
 
   // Handle when a mapped event fires
@@ -2209,6 +2286,13 @@ export default class NPCManager {
     }
     if (!check.fire && !eventData?._endingConfirmed) {
       console.log(`⏭️ Skipping ${eventPattern} for ${npcId}: ${check.reason}`, eventData);
+      return;
+    }
+    // holdWhileGlobal: the event happened while the hold global is on (the HaX jam, m10). Wait for it to clear instead of
+    // firing or being dropped. Nothing is counted or written here: it counts, persists and sets its globals only when it
+    // runs at release, through this same path (a stale one is dropped and leaves the mapping unspent).
+    if (config.holdWhileGlobal && !eventData?._globalHoldRelease && !eventData?._endingConfirmed && this._skipGlobalSet(config.holdWhileGlobal)) {
+      this._holdForGlobal(npcId, eventPattern, config, eventData, check.eventKey);
       return;
     }
     const { eventKey, triggered, now } = check;
@@ -2632,6 +2716,7 @@ export default class NPCManager {
         phoneId: npc.phoneId,
         targetKnot: msgConfig.targetKnot || null,
         skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
+        holdWhileGlobal: config.holdWhileGlobal || null,   // a text whose delay runs out while the global is on waits too
         deliverWhileTalking: msgConfig.deliverWhileTalking === true,
         waitUntilIdle: msgConfig.waitUntilIdle === true,
         maxWaitMs: NPCManager.normaliseMaxWaitMs(msgConfig.maxWaitMs)
@@ -3901,7 +3986,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, deliverWhileTalking, waitUntilIdle, maxWaitMs } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, holdWhileGlobal, deliverWhileTalking, waitUntilIdle, maxWaitMs } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -3923,6 +4008,7 @@ export default class NPCManager {
       delivered: false,
       waitForEvent: waitForEvent || null,
       skipIfGlobal: skipIfGlobal || null,
+      holdWhileGlobal: holdWhileGlobal || null,            // not due while this global is truthy (_checkTimedMessages)
       deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
       waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
       maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
@@ -4149,6 +4235,7 @@ export default class NPCManager {
     const elapsed = now - this.gameStartTime;
 
     window.mailScheduler?.tick?.(now); // mail replies and timed mail (mail-scheduler.js)
+    this._releaseGlobalHolds(now);
 
     // Texts due together are paced (E6): in trigger order, at most one per phoneTextGapMs, so
     // a burst reads as a sequence. A text dropped by skipIfGlobal takes no slot.
@@ -4165,6 +4252,7 @@ export default class NPCManager {
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .filter(m => !(holding && !m.deliverWhileTalking))
       .filter(m => !this._heldForIdle(m, elapsed, busy))
+      .filter(m => !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal)))   // stays undelivered, takes no pacing slot
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -4406,6 +4494,7 @@ export default class NPCManager {
         phoneId: m.phoneId,
         targetKnot: m.targetKnot || null,
         skipIfGlobal: m.skipIfGlobal || null,
+        ...(m.holdWhileGlobal ? { holdWhileGlobal: m.holdWhileGlobal } : {}),
         ...(m.deliverWhileTalking ? { deliverWhileTalking: true } : {}),
         ...(m.waitUntilIdle ? { waitUntilIdle: true } : {}),
         ...(m.waitUntilIdle && m.maxWaitMs ? { maxWaitMs: m.maxWaitMs } : {})
@@ -4459,6 +4548,7 @@ export default class NPCManager {
         delivered: false,
         waitForEvent: null,
         skipIfGlobal: p.skipIfGlobal || null,
+        holdWhileGlobal: p.holdWhileGlobal || null,
         deliverWhileTalking: p.deliverWhileTalking === true,
         waitUntilIdle: p.waitUntilIdle === true,
         maxWaitMs: NPCManager.normaliseMaxWaitMs(p.maxWaitMs),
@@ -5355,6 +5445,7 @@ export default class NPCManager {
     this._clearLOSVisualizations();
     this.stopTimedMessages();
     for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId, { destroying: true });
+    this._globalHeld = [];
     this._earshotWaitBySeq.clear();
     this._earshotLiveByKey.clear();
     clearTimeout(this._scriptedCallTimer);
