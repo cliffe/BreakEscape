@@ -84,7 +84,7 @@ test('a: the yellow returns when the pin leaves the band unset, or is released u
     const { pin, pm, parent } = lock();
     pm.updateBindingPins();
     // lift past the band (height 29+) but short of overpicking (35)
-    hold(pm, pin, 660, 60);
+    hold(pm, pin, 520, 60);
     assert.ok(pin.currentHeight > 29 && pin.currentHeight < 35, `height ${pin.currentHeight}`);
     assert.equal(pin.shearHighlight.visible, false, 'green gone');
     assert.equal(pin.bindingHighlight.visible, true, 'yellow back while the pin is unset');
@@ -173,20 +173,20 @@ test('c: feedback kinds set a class that changes with the next message', () => {
     assert.equal(kind(), 'info');
 });
 
-test('b: in-band time is at least 240 ms at 60, 120 and 144 Hz at default settings', () => {
-    for (const hz of [60, 120, 144]) {
-        const { pin, pm } = lock();
-        let band = 0;
-        hold(pm, pin, 1500, hz, (dt) => { if (pin.shearHighlight?.visible) band += dt; });
-        assert.ok(band >= 240, `band at ${hz} Hz: ${band} ms`);
+// Owner (21 Dec): fix the refresh rate, keep the tuning. Each tier's green window at any refresh
+// rate matches what main gives at 60 Hz (frame-bound: 7 frames, about 117 ms, for liftSpeed 1 and 1.2).
+test('b: each tier keeps main\'s 60 Hz green window, and 120/144 Hz match it', () => {
+    const MAIN_60HZ_MS = 7 * (1000 / 60);
+    for (const [tier, liftSpeed] of [['easy/medium', 1], ['hard', 1.2]]) {
+        for (const hz of [60, 120, 144]) {
+            const { pin, pm, parent } = lock();
+            parent.liftSpeed = liftSpeed;
+            let band = 0;
+            hold(pm, pin, 1500, hz, (dt) => { if (pin.shearHighlight?.visible) band += dt; });
+            const tol = hz === 60 ? 1e-6 : 1000 / 60;
+            assert.ok(Math.abs(band - MAIN_60HZ_MS) <= tol, `${tier} at ${hz} Hz: ${band} ms vs main 60 Hz ${MAIN_60HZ_MS} ms`);
+        }
     }
-});
-
-test('b: the slow-down applies whatever highlightPinAlignment is', () => {
-    const a = lock(), b = lock();
-    b.parent.highlightPinAlignment = false;
-    for (const l of [a, b]) hold(l.pm, l.pin, 400, 60);
-    assert.ok(Math.abs(a.pin.currentHeight - b.pin.currentHeight) < 1e-9, `${a.pin.currentHeight} vs ${b.pin.currentHeight}`);
 });
 
 test('c: a really overpicked pin plays the sound and shows the message once', () => {

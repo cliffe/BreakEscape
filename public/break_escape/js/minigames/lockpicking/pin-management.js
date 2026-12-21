@@ -804,11 +804,7 @@ export class PinManagement {
         const pinHeightFactor = pin.index / (this.parent.pinCount - 1); // 0 for first pin, 1 for last pin
         const pinMaxHeight = baseMaxHeight - (maxHeightReduction * pinHeightFactor);
         
-        // Slow the pin to half speed while the boundary is in or next to the band, so the green
-        // window lasts about 250 ms whatever the difficulty
-        const preDist = Math.abs((-50 + pin.driverPinLength - pin.currentHeight) - shearLineY);
-        const step = preDist < this.shearThreshold() + 1 ? liftSpeed * 0.5 : liftSpeed;
-        pin.currentHeight = Math.min(pin.currentHeight + step, pinMaxHeight);
+        pin.currentHeight = Math.min(pin.currentHeight + liftSpeed, pinMaxHeight);
         
         // Update visual - both pins move up together toward the spring
         pin.keyPin.clear();
