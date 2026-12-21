@@ -370,7 +370,7 @@ Agent HaX: She wasn't ENTROPY. She was trying to help. I'm logging it as an oper
 
 + [The mission still succeeded.]
     {player_launched_attack:
-        Agent HaX: The technical work succeeded. Derek's in custody. But the attack went through. That's a cost that sits alongside Maya's.
+        Agent HaX: The technical work succeeded. Derek's in custody. That doesn't settle what today cost, and Maya is part of that cost.
     - else:
         Agent HaX: It did. Derek's in custody. Operation Shatter is stopped.
     }
@@ -720,7 +720,7 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
 
 + [Mission complete. That's what matters.]
     {player_launched_attack:
-        Agent HaX: Derek's neutralised. But the attack went through before we stopped him. That's the part that stays with you.
+        Agent HaX: Derek's neutralised. Not in time, though. That's the part that stays with you.
     - else:
         Agent HaX: Agreed. Operation Shatter stopped, lives saved.
     }
