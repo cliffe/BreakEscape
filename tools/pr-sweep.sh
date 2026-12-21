@@ -138,7 +138,7 @@ items=$(ruby -rjson -rtime -e '
   end
   now = Time.now
   stream_of = ->(b) { b.to_s[/^Stream:\s*(\S+)/i, 1] }
-  notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/) }
+  notify_of = ->(b) { (b.to_s[/^Notify:[ \t]*(.*)$/i, 1] || "").split(/[,\s]+/).grep(/\A[A-Za-z0-9_-]+\z/).grep_v(/\A(none|-+)\z/i) }
   state_of = lambda do |s|
     Dir.glob(File.join(dir, "pr-verdicts.state.*")).find { |f| File.basename(f).sub("pr-verdicts.state.", "").casecmp?(s) }
   end
@@ -177,7 +177,7 @@ items=$(ruby -rjson -rtime -e '
     next unless (p["files"] || []).any? { |f| f["path"] =~ engine }
     n = p["number"]
     line = p["body"].to_s[/^Notify:[ \t]*(.*)$/i, 1]
-    next if line && line.strip =~ /\A(none|-)?\z/i # "Notify: none": nobody, on purpose
+    next if line && line.strip =~ /\A(none|-)\W*\z/i # "Notify: none": nobody, on purpose
     streams = notify_of.(p["body"])
     if streams.empty?
       opened = (Time.parse(p["createdAt"].to_s) rescue nil)

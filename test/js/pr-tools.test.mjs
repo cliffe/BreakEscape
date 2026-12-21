@@ -294,15 +294,21 @@ test('pr-sweep: a two-PR engine train flags the landing with no Notify line', ()
     pr(23, { state: 'MERGED', mergedAt: ago(10), body: 'Stream: EH2', files: engine('app/models/x.rb') }),       // inside the grace
     pr(24, { state: 'MERGED', mergedAt: ago(25 * 60), body: 'Stream: EH2', files: engine('lib/x.rb') }),      // over 24 h
     pr(25, { state: 'MERGED', mergedAt: train, createdAt: '2026-12-01T09:00:00Z', body: 'Stream: EH2', files: engine('config/x.yml') }), // opened before the Notify rule
-    pr(26, { state: 'MERGED', mergedAt: train, body: 'Stream: EH2\nNotify: none', files: engine('app/x.rb') }), // nobody, on purpose
+    pr(26, { state: 'MERGED', mergedAt: train, body: 'Stream: EH2\nNotify: none.', files: engine('app/x.rb') }), // nobody, on purpose
+    pr(27, { state: 'MERGED', mergedAt: train, body: 'Stream: EH2\r\nNotify: -\r\n', files: engine('app/y.rb') }),
+    pr(28, { state: 'MERGED', mergedAt: train, body: 'Stream: EH2\nNotify:\n', files: engine('app/z.rb') }), // left blank: flagged
+    pr(29, { state: 'MERGED', mergedAt: train, body: 'Stream: EH2\nNotify: none, SLEEPY', files: engine('app/w.rb') }),
   );
   const { gh, args } = stubGh(f.fx);
   const r = run('pr-sweep.sh', ['--quiet'], { gh, root: f.root });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /#20 engine landing: Notify stream SLEEPY has not seen it/);
   assert.match(r.stdout, /#21 engine landing with no Notify: line: decide who to tell/);
-  for (const n of [22, 23, 24, 25, 26]) assert.doesNotMatch(r.stdout, new RegExp(`#${n} `));
+  for (const n of [22, 23, 24, 25, 26, 27]) assert.doesNotMatch(r.stdout, new RegExp(`#${n} `));
   assert.doesNotMatch(r.stdout, /#20 engine landing with no Notify/);
+  assert.match(r.stdout, /#28 engine landing with no Notify: line/);
+  assert.match(r.stdout, /#29 engine landing: Notify stream SLEEPY has not seen it/);
+  assert.doesNotMatch(r.stdout, /stream NONE|stream -/);
   // the merged list is asked for by date, not capped at the newest 30
   assert.match(args(), /pr list .*--state merged --limit 300 --search merged:>=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ/);
   // reported once
