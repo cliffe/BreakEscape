@@ -170,6 +170,7 @@ export function openPane(ctx = {}) {
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-modal', 'true');
     layer.setAttribute('aria-label', title);
+    layer.setAttribute('data-blocks-ring', '');   // a call waits for the pane (phone-ringer-dom.js isPaused)
     const frame = mk('div', 'lock-step-frame');
     const bar = mk('div', 'lock-step-titlebar');
     const titleEl = mk('div', 'lock-step-title', title);

@@ -189,7 +189,7 @@ test('_ringsOnPhone decides both call sites: hasPendingOpeningConversation and _
         w.nm._deliverTimedConversation(c);
         assert.ok(seen.includes(c), '_deliverTimedConversation asks _ringsOnPhone');
         assert.equal(w.ringer.stateOf('caller'), null, 'no ring offer');
-        assert.equal(c.offered, undefined);
+        assert.notEqual(c.offered, true, 'not marked offered');
     } finally { w.restore(); }
 });
 

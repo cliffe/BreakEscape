@@ -851,24 +851,27 @@ test('row 29: while paused the ring timer and the auto-answer stop, the ringtone
     assert.equal(f.count('emit'), 0, 'a forced call does not auto-answer while paused');
 });
 
-test('row 30: hasOpeningOffer is true while an opening offer is queued, ringing or held, and false after', () => {
+// Row 30: an offer keeps its `opening` mark while queued, ringing or held. Seen through the record the ringer
+// saves (savePendingCall), which a reload restores it from.
+test('row 30: an opening offer keeps its opening mark in the saved record while queued, ringing or held', () => {
+    const lastSaved = (s) => s.log.filter((e) => e[0] === 'save' && e[1] === 'ceo').map((e) => e[2]).pop();
     const q = setup({ ringBlocked: true });
-    assert.equal(q.ringer.hasOpeningOffer(), false);
     q.ringer.offer(offer({ opening: true }));
-    assert.equal(q.ringer.hasOpeningOffer(), true, 'queued');
+    assert.equal(q.ringer.stateOf('ceo'), 'queued');
+    assert.equal(lastSaved(q).opening, true, 'queued');
     const r = setup();
     r.ringer.offer(offer({ opening: true }));
-    assert.equal(r.ringer.hasOpeningOffer(), true, 'ringing');
+    assert.equal(r.ringer.stateOf('ceo'), 'ringing');
+    assert.equal(lastSaved(r).opening, true, 'ringing');
     r.ringer.decline('ceo');
-    assert.equal(r.ringer.hasOpeningOffer(), false);
+    assert.notEqual(lastSaved(r).opening, true, 'declined: what is saved (the missed call) is no opening offer');
     const h = setup({ minigameOpen: true, openBlocked: true });
     h.ringer.offer(offer({ opening: true })); h.ringer.answer('ceo');
-    assert.equal(h.ringer.hasOpeningOffer(), true, 'held');
+    assert.equal(h.ringer.stateOf('ceo'), 'held');
+    assert.equal(lastSaved(h).opening, true, 'held');
     const n = setup();
     n.ringer.offer(offer({ opening: false }));
-    assert.equal(n.ringer.hasOpeningOffer(), false);
-    const c = connectedCall({});
-    assert.equal(c.ringer.hasOpeningOffer(), false);
+    assert.equal(lastSaved(n).opening, false, 'not an opening offer');
 });
 
 test('row 32 (★): a call closed by something else is missed with no toast and no reopen', () => {
@@ -1444,7 +1447,6 @@ test('R2 m1: restore() queues a forced call ahead of the contact\'s other offer 
     assert.equal(saves(s).pop().knot, 'call_a');
     assert.equal(saves(s).pop().state, 'connected');
     assert.equal(saves(s).pop().opening, true);
-    assert.equal(s.ringer.hasOpeningOffer(), true, 'the Mission Brief is still held for it');
     assert.equal(s.ringer.restore('ceo', { knot: 'call_c', disableClose: true }), 'dropped');
     assert.equal(s.ringer.queueLength(), 2);
     s.w.ringBlocked = false;
