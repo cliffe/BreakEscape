@@ -2594,8 +2594,9 @@ export default class NPCManager {
 
     // Unlock tasks directly. Unlocks run before completeTask: a locked task that one mapping both
     // unlocks and completes must be unlocked first, or completeTask (whose first call starts
-    // synchronously) leaves it not-locked and unlockTask returns early, so the player gets no
-    // reveal toast and the unlock is never saved (persistUnlock). If unlockTask itself completes the task
+    // synchronously) leaves it not-locked and unlockTask returns early, so the unlock is never
+    // saved (persistUnlock) and its aim is never revealed. (Its reveal toast is queued but dropped
+    // by staleIf once the task completes: the completion toast names it.) If unlockTask itself completes the task
     // (_reconcileUnlocked, an event missed while locked), completeTask then finds it completing: the toast
     // still shows (quiet mutes only refusals), but this mapping's "toast": false is not passed on.
     if (config.unlockTask) {

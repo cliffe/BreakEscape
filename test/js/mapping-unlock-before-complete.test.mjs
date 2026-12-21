@@ -112,7 +112,8 @@ test('(c) a _reconcile re-announce runs none of unlockTask, unlockAim or complet
     assert.equal(obj.status.T, 'locked');
 });
 
-// The real ObjectivesManager behind the real handler, fetch stubbed: the reveal toast and both saves happen.
+// The real ObjectivesManager behind the real handler, fetch stubbed: the reveal toast is raised and both
+// saves happen. (In the game that toast is then dropped by its staleIf, as the task completes at once.)
 test('(d) real manager: unlockTask T + completeTask T posts the unlock, toasts it, then posts the completion', async () => {
     const posts = [];
     globalThis.fetch = async (url, init) => {
