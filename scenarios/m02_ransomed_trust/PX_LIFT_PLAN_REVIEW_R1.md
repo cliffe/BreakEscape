@@ -83,3 +83,19 @@ Counts: B0 / M2 / m7.
 ## Verdict
 
 Revise. Fix M1 before building Change 2 and correct the owner call before it reaches BE0. The minors can go in the same revision.
+
+## Planner response
+
+All nine findings are fixed in plan v2. One sub-claim is withdrawn.
+
+- **M1, fixed** in Change 2, edits 4-12. The setters on the Bed 4 outcome no longer clear `bed4_crisis_live`. A new timer, `bed4_news_settled` (startOnGlobal `bed4_window_closed`, 15 s), clears it, so the held nudge arrives about 17 s after the outcome, after the 4 s and 6 s outcome texts, on both the recovery and death branches. A setter with no hold, `naming_nudge_due`, records at the decision whether a nudge is owed. The two outcome texts are split three ways on it (today's text; a named twin with today's text; an open twin with the relay clause cut), so the relay is mentioned once. The pointer is split on `insider_badge_id_found` and gets a named twin. All conditions are written in full and contain no `||`.
+- **M2, fixed (kept as an owner call with corrected facts)** in Owner calls, item 1. The post log is a gate (asset:108/112, HaX badge_reason_choices), and the reader would be the second way through it. eh_lodge ships the read side. The scope limit is one allowlist line (ops_log_test.rb:50-52). A seed row's `as` prints the NPC's name, so option A needs a probe of a non-person `as`. Recommendation B this cycle: no recorded player has stalled at the post log since R4 M2, and A adds a third teller, a framing seam (access control is down, erb:3509) and a client-set route through a gate. Option A is taken if PX's regrade records a stall there, with a probe slice first and the allowlist line on the approval list. It is not clearly better or worse, and m02 is m01-m03, so it goes to the owner.
+- **m1, fixed** in the Change 2 route table: Ghost's 12 s and 36 s texts are listed per route, and the Ghost-keys cell is kept as antagonist pressure.
+- **m2, fixed (rejected with reason)** in New features considered, Office life. The strike already sends one ward pointer (erb:1655-1660). A ward exchange is only heard by a player already on the ward, and replacing the text would bring back the blind-run fault.
+- **m3, fixed**: every anchor names its event or text as well as its line, and the header pins HEAD dd8676815d.
+- **m4, fixed in part and withdrawn in part.** The erb:1164 text is now HaX's guess ("My guess: ..."). Withdrawn: the claim that STORY_FACTS:108/111 quote the Change 1 texts. Grep of r4b STORY_FACTS.md finds neither "frightened" nor "Somebody on staff". Change 1 adds one STORY_FACTS line. :108 and :111 are rewritten under Change 2, because they hold the post-decision order and the hold.
+- **m5, fixed**: the twin conditions are written in full (Change 2 edits 2-12). The new mappings are appended last and retired indexes stay. The tests are named with line ranges (blind-fixes:116-123, r4-majors:84, restore-weight:262-267, relay-console:166-174, r4-minors:96-102, ghost-strike:379-380/921, ops_unchanged).
+- **m6, fixed**: the new `m02-px-lift.test.mjs` imports `safeEvaluateCondition` (harness copy lists updated) and models trigger-time conditions, the hold release (re-judged, delay 0, 2 s lead), the timer and `relay_pointer_moot`. It adds the badge-after-decision cell (erb:1727/1734) and the reset-window cell (erb:1955), and selects Ghost by sender.
+- **m7, fixed**: Change 3 maps each claim family to the existing debrief fixtures first and adds fixtures only for cells with no coverage (likely combined, offline with Bed 4 bagged, Kim's Pay/Time on offline, ambush then expose, keys kept).
+
+Spoken lines changed: none voiced. Six HaX phone texts change (erb:1164, 1276, 1036, 1044, and the two new open twins of 1478/1484). The old and new text of each is in the plan's table. None is in tts_cache.
