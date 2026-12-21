@@ -552,13 +552,16 @@ test('waiting pill: a forced recheckOnStart call behind a chat loses its pill wh
     } finally { w.restore(); }
 });
 
-test('waiting pill: a restored call inside its post-load delay shows no pill until the delay has passed', async () => {
+test('waiting pill: a restored call shows its call-waiting pill at once, inside the post-load delay and after it', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         w.fw.startMinigame('person-chat', null, { npcId: 'x' });
         w.ringer.restore('caller', { forced: [{ knot: 'ring_call', state: 'queued' }] });
         await w.advance(1000);
-        assert.equal(waitingPill(w), null, 'no pill inside notBefore');
+        // Held-ring indicator: a call that came back from a reload is owed, so the player is told at once
+        // (it used to wait for notBefore). It still cannot ring while the chat blocks.
+        assert.ok(waitingPill(w), 'pill inside notBefore');
+        assert.equal(w.ringer.stateOf('caller'), 'queued');
         await w.advance(3000);
         assert.ok(waitingPill(w), 'pill once the delay has passed and the chat still blocks');
     } finally { w.restore(); }

@@ -131,6 +131,7 @@ export function installPhoneRinger(win = window) {
 
     function clearLayer() {
         while (layer.firstChild) layer.removeChild(layer.firstChild);
+        layer.classList.remove('ring-held');   // set again by showPill for a held pill
     }
 
     /** What the ring layer's focused control was, or null when focus is not inside the layer. */
@@ -328,10 +329,14 @@ export function installPhoneRinger(win = window) {
         clearLayer();
         const npc = nm()?.getNPC?.(view.npcId);
         const name = view.withheld ? 'Caller' : (npc?.displayName || view.npcId);
-        const box = el('div', view.waiting ? 'incoming-call incoming-call-hold incoming-call-waiting' : 'incoming-call incoming-call-hold');
+        // A held pill (an overlay is up over a ringing call) says the same as the waiting one and sits above
+        // the overlay (phone-ring.css .ring-held); it takes no clicks and has no buttons.
+        layer.classList.toggle('ring-held', !!view.held);
+        const box = el('div', view.held ? 'incoming-call incoming-call-hold incoming-call-held'
+            : view.waiting ? 'incoming-call incoming-call-hold incoming-call-waiting' : 'incoming-call incoming-call-hold');
         box.dataset.npcId = view.npcId;
         box.appendChild(el('div', 'incoming-call-status',
-            view.waiting ? `${name} · call waiting`
+            (view.waiting || view.held) ? `${name} · call waiting`
                 : view.owed ? `${name} · connecting` : `${name} · on hold · close this to talk`));
         if (view.canHangUp) {
             const hang = el('button', 'incoming-call-decline', 'Hang up');
@@ -343,13 +348,13 @@ export function installPhoneRinger(win = window) {
         }
         layer.appendChild(box);
         // A call falling due behind a chat gets one short buzz, so the pill is not the only cue
-        // (the ringtone proper starts when the block lifts). showPill runs once per new pill.
-        if (view.waiting) { try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* a missing sound must never break a call */ } }
+        // (the ringtone proper starts when the block lifts). The ringer sets view.buzz only when the call changed.
+        if (view.buzz) { try { win.soundManager?.play?.('phone_vibrate'); } catch (e) { /* a missing sound must never break a call */ } }
         // The focused Answer or Hang up button was just removed: keep keyboard focus in the ring
         if (lost?.kb) {
             const hang = box.querySelector('button');
             if (hang) { try { hang.focus(); swallowHeldKeys(); } catch (e) { /* no focus in this environment */ } }
-            else focusOpenMinigame();
+            else if (!view.held) focusOpenMinigame();   // never pull focus out of the modal that holds the call
         }
     }
 
