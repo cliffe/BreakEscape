@@ -105,7 +105,7 @@ module BreakEscape
           npc = e[:npc]
           if AccessWork.offer_texts(npc, &story_file).any? { |t| AccessWork.offers_item_text?(t, type) }
             out << { type: type, id: item['id'], via: :offer }
-          elsif !attacks_off && npc['koImmune'] != true && npc['npcType'] != 'phone'
+          elsif !attacks_off && npc['koImmune'] != true && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
             out << { type: type, id: item['id'], via: :knock_out }
           end
         end

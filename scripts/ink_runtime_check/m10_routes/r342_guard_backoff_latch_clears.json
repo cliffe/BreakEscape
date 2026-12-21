@@ -1,0 +1,16 @@
+{ "steps": [
+  { "note": "MI1: the back-off latch is a grace period. It holds at first, clears after about 15 s, and a console touch in the hall or leaving the hall clears it at once; a console touch elsewhere does not." },
+  { "talk": "guard", "knot": "hall_a", "picks": ["Move.", "Back off"] },
+  { "expect": { "hall_a_warnings": 1, "hall_a_backed_off": true } },
+  { "wait": 5000 },
+  { "expect": { "hall_a_backed_off": true } },
+  { "wait": 10000 },
+  { "expect": { "hall_a_backed_off": false } },
+  { "note": "A console touch in server_hall clears the latch before the grace is up." },
+  { "talk": "guard", "knot": "hall_b", "picks": ["I'm not stopping.", "Back off"] },
+  { "expect": { "hall_b_backed_off": true } },
+  { "event": "object_interacted", "data": { "objectId": "release_console_controls", "roomId": "core" } },
+  { "expect": { "hall_b_backed_off": true } },
+  { "event": "object_interacted", "data": { "objectId": "release_console_controls", "roomId": "server_hall" } },
+  { "expect": { "hall_b_backed_off": false } }
+] }

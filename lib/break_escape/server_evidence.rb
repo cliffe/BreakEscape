@@ -682,8 +682,8 @@ module BreakEscape
       npc = entry[:npc]
       return add_error(out, "#{tag}: an account-only NPC is never in a room, so it is never KO'd; not server evidence") if npc['accountOnly'] == true
 
-      if entry[:room].nil? || npc['koImmune'] == true || npc['npcType'].to_s == 'phone'
-        return add_error(out, "#{tag}: the NPC cannot be KO'd (not a room NPC, koImmune, or a phone NPC)")
+      if entry[:room].nil? || npc['koImmune'] == true || npc['nonCombatant'] == true || npc['npcType'].to_s == 'phone'
+        return add_error(out, "#{tag}: the NPC cannot be KO'd (not a room NPC, koImmune, nonCombatant, or a phone NPC)")
       end
       return unless open_reach_rooms(scenario).include?(entry[:room])
 
