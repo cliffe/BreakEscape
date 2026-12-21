@@ -59,7 +59,7 @@ function resolveObjectImageUrl(textureKey) {
     return `/break_escape/assets/objects/${file}.png`;
 }
 
-export function startLockpickingMinigame(lockable, scene, difficulty = 'medium', callback, keyPins = null) {
+export function startLockpickingMinigame(lockable, scene, difficulty = 'medium', callback, keyPins = null, opts = {}) {
     console.log('🎮 startLockpickingMinigame called with:', {
         keyPinsParam: keyPins,
         difficulty: difficulty,
@@ -155,6 +155,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
         lockable: lockable,
         difficulty: difficulty,
         predefinedPinHeights: keyPins,  // Pass scenario keyPins as predefinedPinHeights
+        onWrongKey: opts.onWrongKey,  // a key the lock rejects in key mode (key-operations.js)
         itemName: itemName,
         itemImage: itemImage,
         itemObservations: itemObservations,
@@ -435,6 +436,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     window.MinigameFramework.startMinigame('lockpicking', null, {
         keyMode: true,
         skipStartingKey: true,
+        onWrongKey: opts.onWrongKey,  // a key the lock rejects (key-operations.js)
         lockable: lockable,
         lockId: lockId,
         pinCount: lockConfig.pinCount,
@@ -542,7 +544,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     }, 500);
 }
 
-export function startPinMinigame(lockable, type, correctPin, callback) {
+export function startPinMinigame(lockable, type, correctPin, callback, options = {}) {
     console.log('Starting PIN minigame for', type, 'with PIN:', correctPin);
     
     // Initialize the minigame framework if not already done
@@ -600,6 +602,7 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         allowBackspace: true,
         lockable: lockable,
         type: type, // Pass type for server validation
+        onRefused: options.onRefused, // object_unlock_failed for a wrong PIN the server refused
         onComplete: (success, result) => {
             if (success) {
                 console.log('PIN MINIGAME SUCCESS');

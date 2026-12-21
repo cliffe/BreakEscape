@@ -8122,7 +8122,9 @@
   "test_wrong_key_refused": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "wk_guard"
+   ]
   },
   "timed_messages_example": {
    "fightDifficulty": "story",

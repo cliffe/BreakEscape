@@ -138,7 +138,11 @@ test('key refused (422): no success text, stays locked, nothing opens, "That key
     await settle();
     assert.deepEqual(successTexts(), []);
     assert.deepEqual(expected, []);
-    assert.deepEqual(events, []);
+    // object_unlock_failed: the plain and the scoped form, exactly five fields, no guess
+    assert.deepEqual(events.map(e => e[0]), ['object_unlock_failed', `object_unlock_failed:${o.scenarioData.id}`]);
+    assert.deepEqual(Object.keys(events[0][1]).sort(), ['lockType', 'method', 'objectId', 'reason', 'roomId']);
+    assert.equal(events[0][1].reason, 'wrong_key');
+    assert.equal(events[0][1].method, 'key');
     assert.equal(o.scenarioData.locked, true);
     assert.equal(refusalTexts().length, 1);
     assert.equal(refusalTexts()[0][0], "That key doesn't fit.");
@@ -172,6 +176,9 @@ test('pick refused (422): no success text, stays locked, "The lock won\'t give."
     assert.equal(o.scenarioData.locked, true);
     assert.deepEqual(refusalTexts().map(a => a[0]), ["The lock won't give."]);
     assert.deepEqual(errorAlerts(), []);
+    assert.deepEqual(events.map(e => e[0]), ['object_unlock_failed', `object_unlock_failed:${o.scenarioData.id}`]);
+    assert.equal(events[0][1].reason, 'pick_refused');
+    assert.equal(events[0][1].method, 'lockpick');
 });
 
 test('key refused at a door: the door stays locked and no door_unlocked event fires', async () => {

@@ -18,7 +18,7 @@ import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHin
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
-import { unlockWithRouteRoomRetry, lockScopeRefusalLine } from '../utils/lock-scope-refusal.js';
+import { unlockWithRouteRoomRetry, lockScopeRefusalLine, lockScopeRefusal } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
@@ -149,6 +149,33 @@ function unlockTargetId(lockable, type) {
     }
     return lockable.scenarioData?.id || lockable.scenarioData?.name || lockable.objectId;
 }
+
+// object_unlock_failed: a wrong guess at a lockable that is not a door (door_unlock_failed covers
+// doors). A scenario's NPCs and tasks can react to it, for instance a guard who notices repeated
+// wrong keys. The event gives nothing away: no guess, no answer, no pin or cut values, and nothing
+// about how close the guess was. (Kept in this file: test harnesses stub unlock-system's imports.)
+// BEGIN object_unlock_failed helpers
+// Was this server answer to a key or pick attempt a plain wrong-guess refusal? False for a network
+// error, no answer, a cancelled second step, a switched-off or expired lock and a room not reached
+// yet: none of those is the player being wrong.
+function isWrongGuessRefusal(serverResponse) {
+    if (!serverResponse || serverResponse.networkError || serverResponse.secondStepCancelled) return false;
+    if (serverResponse.notPickable || serverResponse.refused !== true) return false;
+    if (serverResponse.reason === 'room_not_reachable') return false;
+    if (lockScopeRefusal(serverResponse.error)) return false;
+    return true;
+}
+
+// Emit object_unlock_failed and object_unlock_failed:<objectId>. The payload is exactly
+// { objectId, roomId, lockType, method, reason }. Returns it, or null when nothing was emitted.
+function emitObjectUnlockFailed(dispatcher, { objectId, roomId, lockType, method, reason }) {
+    if (!dispatcher || !objectId) return null;
+    const payload = { objectId, roomId: roomId || null, lockType: lockType || null, method: method || null, reason: reason || null };
+    dispatcher.emit('object_unlock_failed', payload);
+    dispatcher.emit(`object_unlock_failed:${objectId}`, payload);
+    return payload;
+}
+// END object_unlock_failed helpers
 
 // Helper function to check if two rectangles overlap
 function boundsOverlap(rect1, rect2) {
@@ -1294,6 +1321,20 @@ export function handleUnlock(lockable, type, opts = {}) {
         }
     };
     
+    // The same for any other lockable (object_unlock_failed): wrong key, refused pick, wrong
+    // PIN or password. Doors keep door_unlock_failed. The payload never carries a guess.
+    const emitObjectFailed = (reason, method) => {
+        if (type === 'door') return;
+        emitObjectUnlockFailed(window.eventDispatcher, {
+            // same fallback as password_failed (id, else objectId)
+            objectId: lockable.scenarioData?.id || lockable.objectId,
+            roomId: lockable.roomId || lockable.scenarioData?.roomId || window.currentPlayerRoom,
+            lockType: lockRequirements.lockType,
+            method,
+            reason
+        });
+    };
+
     // A refusal that came from inside a lock's own overlay (fingerprint reader, RFID cloner):
     // report it, then show the door's lockedHint (if it has one) as the refusal toast.
     const refusedWithHint = (reason) => {
@@ -1306,6 +1347,12 @@ export function handleUnlock(lockable, type, opts = {}) {
             // Note: requiredKey no longer available from server (security filtered)
             // Server will validate on unlock attempt
             const requiredKey = null;  // Will be validated server-side
+            // A key the client itself finds wrong (the lock won't turn; no server call is made): one
+            // event per attempt, from key-operations.js. A key the server refuses emits below.
+            // Doors emit nothing here (a wrong key at a door stays silent, as a wrong PIN does).
+            const onWrongKey = () => {
+                emitObjectFailed('wrong_key', 'key');
+            };
             console.log('KEY REQUIRED (server-side validation)');
 
             // Get all keys from player's inventory (including key ring)
@@ -1370,10 +1417,11 @@ export function handleUnlock(lockable, type, opts = {}) {
                     } else if (serverRefusedUnlock(serverResponse, method)) {
                         refusedAttemptAlert(serverResponse, method, lockable);
                         if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
+                        if (isWrongGuessRefusal(serverResponse)) emitObjectFailed(method === 'key' ? 'wrong_key' : 'pick_refused', method);
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
-                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine });
+                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine, onWrongKey });
             } else if (hasLockpick) {
                 // Only lockpick available (or no held key fits) - launch lockpicking minigame directly
                 console.log('LOCKPICK AVAILABLE - STARTING LOCKPICKING MINIGAME');
@@ -1420,6 +1468,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         } else if (serverRefusedUnlock(serverResponse, method)) {
                             refusedAttemptAlert(serverResponse, method, lockable);
                             if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
+                            if (isWrongGuessRefusal(serverResponse)) emitObjectFailed(method === 'key' ? 'wrong_key' : 'pick_refused', method);
                         }
                         setTimeout(() => {
                             // No toast here: minigame-starters.js already showed the pick or
@@ -1433,7 +1482,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                             window.gameAlert('Failed to pick the lock. Try again.', 'error', 'Pick Failed', 3000);
                         }
                     }
-                }, keyPins);  // Pass keyPins to minigame starter
+                }, keyPins, { onWrongKey });  // Pass keyPins to minigame starter
             } else {
                 console.log('NO KEYS OR LOCKPICK AVAILABLE');
                 emitDoorUnlockFailed(wardedLine ? 'not_pickable' : 'no_key');
@@ -1480,7 +1529,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 if (success) {
                     unlockTarget(lockable, type, lockable.layer, result?.serverResponse);
                 }
-            });
+            }, { onRefused: (reason) => emitObjectFailed(reason, 'pin') });
             break;
 
         case 'password':
@@ -1499,7 +1548,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 showPostit: lockable.showPostit || lockable.scenarioData?.showPostit || pwDoor.showPostit || false,
                 // A wrong password at a door: door_unlock_failed (reason wrong_password,
                 // or wrong_password_case when only the letter case was wrong)
-                onRefused: emitDoorUnlockFailed
+                onRefused: (reason, info) => { emitDoorUnlockFailed(reason); if (info?.serverAnswered) emitObjectFailed(reason, 'password'); }
             };
 
             // An authored lockedHint is shown inside the pad (startPasswordMinigame reads it from
