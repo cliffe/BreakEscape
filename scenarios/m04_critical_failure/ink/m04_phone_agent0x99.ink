@@ -617,14 +617,14 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 === extract_choices ===
 // lint: call-knot
 ~ extract_offered = true
-+ [Bring me in.]
++ [Bring me in. #ending_check]
     Van with no livery, loading dock. I'll see you at HQ.
     // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
     // are both done. Leaving without them leaves it open (the offer text above names them).
     {lore_architect_directive_found and lore_safehouse_address_found:
         #complete_task:call_in_after_sweep
     }
-    -> extract_confirm
+    -> extract_go
 + [Not yet. I'm still looking.]
     Fine. The banks will keep.
     #exit_conversation
@@ -632,8 +632,9 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 
 === extract_confirm ===
 // lint: call-knot
-// R1 m4: the ending check sits on the point of no return, so "Not yet." never leaves a committed ending.
-+ [On my way. #ending_check]
+// R1 m4 (corrected): unused. The ending check is on "Bring me in." above, before the goodbye, and that
+// choice goes straight to extract_go, so no "Not yet." can follow a committed ending. Kept only in case a route file names it.
++ [On my way.]
     -> extract_go
 + [Not yet.]
     #exit_conversation
