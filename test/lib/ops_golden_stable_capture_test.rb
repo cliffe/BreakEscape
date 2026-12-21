@@ -148,6 +148,35 @@ module BreakEscape
       assert_equal 20, result['b']
     end
 
+    test 'a draw is reused when the two renders share a character inside the token' do
+      result = OpsGolden.reuse_stored_render_values({ 'a' => 'PIN 1234' }, { 'a' => 'PIN 7784' }, { 'a' => 'PIN 1294' })
+      assert_equal 'PIN 7784', result['a']
+    end
+
+    test 'several drawn tokens survive characters the renders share by chance' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'PIN 9876, code WXYZ' }, { 'a' => 'PIN 1234, code ABCD' }, { 'a' => 'PIN 1171, code WQRZ' }
+      )
+      assert_equal 'PIN 1234, code ABCD', result['a']
+    end
+
+    test 'an authored edit beside a draw, split by a space, keeps the fresh text' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 'PIN 9876 new' }, { 'a' => 'PIN 1234 old' }, { 'a' => 'PIN 1111 new' }
+      )
+      assert_equal 'PIN 9876 new', result['a']
+    end
+
+    test 'two spans with the same fresh text take their own stored values' do
+      result = OpsGolden.reuse_stored_render_values({ 'a' => 'AB-AB x1' }, { 'a' => 'XY-ZW x1' }, { 'a' => 'CD-CD x1' })
+      assert_equal 'XY-ZW x1', result['a']
+    end
+
+    test 'a boolean that differs between renders is not a draw' do
+      result = OpsGolden.reuse_stored_render_values({ 'b' => true }, { 'b' => false }, { 'b' => false })
+      assert_equal true, result['b']
+    end
+
     test 'a draw that collides as a string is found with a third render' do
       stored = fixture
       pristine = fixture(password: 'Zyxw9876', room: 'finance')
