@@ -2900,7 +2900,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     showError(message) {
         console.error(`❌ ${message}`);
-        this._revealPanel();
+        this._revealPanel?.(); // optional: showError is also borrowed by tests with a bare this
         
         if (this.ui.elements.dialogueText) {
             // The message can name an NPC id or carry error text: plain text after the label
