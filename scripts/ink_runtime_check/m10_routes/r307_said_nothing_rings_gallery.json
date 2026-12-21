@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "The second miss ('You said nothing') rings the gallery too, so it no longer dead-ends."
+  },
+  {
+   "set": {
+    "casualty_sheet_read": true
+   }
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "You check sums",
+    "You said nothing"
+   ]
+  },
+  {
+   "said": [
+    "The lecture's over.",
+    "Voltage lifts the handset on his board",
+    "Watch the walkway."
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  }
+ ]
+}

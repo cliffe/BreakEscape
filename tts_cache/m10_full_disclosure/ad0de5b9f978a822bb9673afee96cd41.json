@@ -1,0 +1,13 @@
+{
+  "key": "ad0de5b9f978a822bb9673afee96cd41",
+  "npc": "narrator",
+  "text": "Voltage lifts the handset on his board and keeps his eyes on you.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T05:35:36Z"
+}

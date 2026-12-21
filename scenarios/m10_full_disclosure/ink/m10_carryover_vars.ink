@@ -290,6 +290,7 @@ VAR imran_outcome = ""
 VAR imran_sheet_explained = false  // R2-m6: Imran has explained his bench sheet (read by HaX's "Imran's sheet" nudge in scenario.json.erb)
 VAR gary_outcome = ""
 VAR voltage_outcome = ""
+VAR global_volt_rang_gallery = false  // Voltage rang the gallery from the power room (read by Fonoti); synced by the global_ prefix, no scenario.json.erb entry
 VAR wendell_outcome = ""
 VAR server_hall_warned = false
 VAR gallery_camera_blinded = false

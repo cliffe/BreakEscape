@@ -1,0 +1,33 @@
+{
+ "imports": {
+  "m03_victoria_fate": "recruited"
+ },
+ "steps": [
+  {
+   "note": "Voltage act, recruited Victoria: she does not mention the call at her first gallery meeting."
+  },
+  {
+   "talk": "voltage",
+   "picks": [
+    "Not yet"
+   ]
+  },
+  {
+   "expect": {
+    "global_volt_rang_gallery": true
+   }
+  },
+  {
+   "talk": "victoria",
+   "picks": []
+  },
+  {
+   "said": [
+    "I can open that lock for you."
+   ],
+   "notSaid": [
+    "Voltage rang up"
+   ]
+  }
+ ]
+}
