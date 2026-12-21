@@ -124,7 +124,7 @@
 }
 
 #bond-vis-overlay .bv-title-block h1 {
-  font-size: 8px;
+  font-size: 16px;
   color: var(--bv-gold);
   text-shadow: 2px 2px 0 var(--bv-gold-dim);
   letter-spacing: 2px;
@@ -498,6 +498,7 @@
 .bv-cr-deco { white-space: nowrap; }
 @media (max-width: 600px) {
   .bv-cr-deco { display: none; }
+  #bond-vis-overlay .bv-title-block h1 { font-size: 8px; }
 }
 
 .bv-cr-gap {

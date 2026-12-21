@@ -48,11 +48,15 @@ test('toastDuration: an error between 0 and 5000 becomes 5000; 0, longer times a
     assert.equal(T.toastDuration('warning', 3000), 3000);
 });
 
-test('a 3 s error toast is shown with a 5 s countdown; an info toast keeps its time', () => {
+test('a 3 s error toast is shown with a 5 s countdown; an info toast keeps its time', async () => {
     children.length = 0;
     const e = T.gameAlert('Access denied', 'error', 'Records Office', 3000);
     assert.equal(e._toast.duration, 5000);
-    const i = T.gameAlert('Something', 'info', '', 3000);
+    T.gameAlert('Something', 'info', '', 3000);
+    // info toasts defer their first paint by RECENT_TOAST_MS and return null
+    await new Promise((r) => setTimeout(r, T.RECENT_TOAST_MS + 30));
+    const i = children.find((n) => n._toast?.message === 'Something' || n._toast?.title === 'Something');
+    assert.ok(i, 'the info toast is painted after the deferral');
     assert.equal(i._toast.duration, 3000);
     const z = T.showNotification('Stays', 'error', '', 0);
     assert.equal(z._toast.duration, 0);

@@ -1,6 +1,6 @@
 {
  "steps": [
-  {"note": "R43 N6: launch skips Deactivate the Launch (no false tick); a skipped task settles the aim, so Close the Case still unlocks. The aim step is not modelled here: it rests on ObjectivesManager#checkAimCompletion and Game#check_aim_completion (skipped counts as settled)."},
+  {"note": "R43 N6: launch skips the Deactivate the Launch task, in the aim now titled Decide on the Launch (no false tick); a skipped task settles the aim, so Close the Case still unlocks. The aim step is not modelled here: it rests on ObjectivesManager#checkAimCompletion and Game#check_aim_completion (skipped counts as settled)."},
   {"event": "attack_launched"},
   {"tasks": {"deactivate_launch": "skipped"}}
  ]

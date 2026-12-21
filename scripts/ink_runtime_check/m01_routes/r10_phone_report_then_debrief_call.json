@@ -3,7 +3,7 @@
   {"note": "R10: the phone hub. The debrief choice is hidden until Operation Shatter has been reported and resolved; the report chain runs, then the hub offers the debrief and the call rings the closing knot; 'Go ahead' starts the debrief cutscene."},
   {"set": {"entropy_reveal_read": true}},
   {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "What about those 42 to 85 people"]},
-  {"said": ["[choice] I discovered what ENTROPY is planning", "Shatter. That's the name in Maya's tip", "I'm reading their projections now", "Forty-two to eighty-five people", "New priority: stop Operation Shatter before those messages go out", "People in the segments ENTROPY treated as statistics", "Good work discovering this"],
+  {"said": ["[choice] I discovered what ENTROPY is planning", "Shatter. That's the name in the tip that brought us here", "I'm reading their projections now", "Forty-two to eighty-five people", "New priority: stop Operation Shatter before those messages go out", "People in the segments ENTROPY treated as statistics", "Good work discovering this"],
    "notSaid": ["Casualties? What do their projections say?", "mass murderers with spreadsheets", "[choice] Operation Shatter resolved, I'm ready for debrief"]},
   {"expect": {"operation_shatter_reported": true}},
   {"tasks": {"inform_safetynet_operation_shatter": "completed"}},

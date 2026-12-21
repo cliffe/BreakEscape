@@ -1,0 +1,13 @@
+{
+  "key": "f1077ce11e5bc4c7c0bf83a4bccfde70",
+  "npc": "tunnel_guard",
+  "text": "Stay out of my sight. Next time I see you in here, it's the floor.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T09:12:28Z"
+}

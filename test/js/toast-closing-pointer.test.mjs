@@ -45,9 +45,13 @@ test('a toast taking its 300 ms fade ignores clicks, close X included', () => {
     assert.equal(x.style.pointerEvents, 'none', 'the X is pointer-events: auto in CSS, so it is set on its own');
 });
 
-test('closing by the X switches it off the same way', () => {
+test('closing by the X switches it off the same way', async () => {
     children.length = 0;
-    const t = T.gameAlert('Hello', 'info', '', 5000);
+    // An info toast paints RECENT_TOAST_MS late and returns null: wait, then take it from the container
+    T.gameAlert('Hello', 'info', '', 5000);
+    await new Promise((r) => setTimeout(r, T.RECENT_TOAST_MS + 30));
+    const t = children[0];
+    assert.ok(t, 'the toast has painted');
     const x = t.querySelector('.notification-close');
     x.click();
     assert.equal(t.style.pointerEvents, 'none');

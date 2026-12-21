@@ -1,0 +1,32 @@
+{
+ "globals": {
+  "found_casualty_projections": true,
+  "kevin_choice": "warn",
+  "security_audit_completed": true,
+  "audit_correct_answers": 5,
+  "final_choice": "surrender",
+  "derek_surrendered": true,
+  "derek_confronted": true,
+  "player_launched_attack": true
+ },
+ "steps": [
+  {
+   "note": "R68: after a launch the cover-quality audit review is skipped and the debrief goes from Kevin straight to Derek. Without a launch the same state still hears the review (r4)."
+  },
+  {
+   "talk": "debrief",
+   "picks": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+  },
+  {
+   "said": [
+    "Now, about Derek Lawson",
+    "He surrendered. Voluntarily"
+   ],
+   "notSaid": [
+    "security assessment during your cover operation",
+    "Your cover was completely convincing",
+    "That's professional-grade security consulting"
+   ]
+  }
+ ]
+}

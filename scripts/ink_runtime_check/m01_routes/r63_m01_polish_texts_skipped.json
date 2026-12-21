@@ -1,0 +1,8 @@
+{
+ "globals": {"launch_code_submitted": true},
+ "steps": [
+  {"note": "R63 PX R4-3 negative: once the device has accepted the code the pickup text about the shatter account is not sent."},
+  {"event": "item_picked_up:launch-device", "data": {"itemName": "Launch Device"}},
+  {"notSaid": ["The authorisation code to abort the launch"]}
+ ]
+}

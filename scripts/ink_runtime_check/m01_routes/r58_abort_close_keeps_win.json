@@ -1,0 +1,14 @@
+{
+ "globals": {"player_aborted_attack": true, "found_casualty_projections": true, "found_target_database": true,
+             "final_choice": "arrest", "derek_confronted": true},
+ "steps": [
+  {"note": "R58 abort twin of r56: the abort close still reads as a win (stop_entropy keeps its abort line, mission_end keeps 'Lives saved'); the cuts that apply to both routes (Now, what you recovered; fake choice; reworded true_nature) hold here too."},
+  {"talk": "debrief", "picks": ["That's what matters", "I wanted to make sure", "Will the charges stick", "How do we stop them"]},
+  {"said": ["Now, about Derek Lawson", "We're fighting true believers.", "Cell by cell. Operation by operation.",
+            "Today you stopped Operation Shatter. Tomorrow, we stop the next one.",
+            "First mission complete. Lives saved. Derek in custody.",
+            "The people you saved will never know your name"],
+   "notSaid": ["Now, what you recovered", "It means we're fighting true believers", "[choice] They're willing to kill",
+               "[choice] What does that mean for future missions", "But the attack went through", "We failed them"]}
+ ]
+}

@@ -184,10 +184,10 @@ test('already emptied container (contents []): no 4 s expectation, the toast sho
     const cab = cabinet();
     cab.scenarioData.contents = [];
     window.handleContainerInteraction = () => {};   // would only say "is empty"
-    // Toast raised after unlockTarget: a 4 s expectation (the old code) would hold it past 50 ms.
+    // Toast raised after unlockTarget: a 4 s expectation (the old code) would hold it past the 300 ms paint delay.
     unlockTarget(cab, 'item', undefined, { hasContents: true, contents: [] }, { method: 'key' });
     T.showNotification(UNLOCK, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
-    await wait(50);
+    await wait(T.RECENT_TOAST_MS + 30);   // info and success paint RECENT_TOAST_MS late; a 4 s hold would still be on
     assert.equal(count(UNLOCK), 1, 'drawn straight away, not held');
 });
 

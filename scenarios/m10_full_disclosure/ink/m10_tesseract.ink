@@ -174,7 +174,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
     ~ tess_menu = true
     -> arrival_menu_2
 + [(Go to his terminal.)]
-    Dr Adrian Tesseract: The core host terminal. The desk nearest the door you came in by. I'll be here.
+    Dr Adrian Tesseract: The core host terminal, nearest the door you came in by. Not the field console beside it. I'll be here.
     ~ tess_quiet = true
     #exit_conversation
     -> parked
@@ -187,7 +187,7 @@ Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
     -> core_router
 }
 + [(Go to his terminal.)]
-    Dr Adrian Tesseract: The core host terminal. The desk nearest the door you came in by. I'll be here.
+    Dr Adrian Tesseract: The core host terminal, nearest the door you came in by. Not the field console beside it. I'll be here.
     ~ tess_quiet = true
     #exit_conversation
     -> parked
@@ -213,7 +213,7 @@ Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 - not flag3_submitted:
     Dr Adrian Tesseract: The hatch in the sealed section isn't done. Go back to it. I'll keep.
 - release_armed and not flag4_heard:
-    Dr Adrian Tesseract: Finish on the core host terminal first. The desk nearest the door. Seattle's count hasn't started. It does when you're done.
+    Dr Adrian Tesseract: Finish on the core host terminal first, not the field console. Seattle's count hasn't started. It does when you're done.
 - else:
     Dr Adrian Tesseract: Finish on my box first. I'll keep.
 }
