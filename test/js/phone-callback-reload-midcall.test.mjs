@@ -106,8 +106,9 @@ test('R1: a connected Call back is saved as the callback, with its own id in att
 test('R2: a reload while connected brings back exactly one Call back, and the replay chains both attempts', () => {
     const s = setup();
     cutThenRedial(s);
-    const rec = clone(s.lastSlot('ceo')?.live);
-    assert.ok(rec && rec.knot, 'there is a saved in-flight record to restore');
+    const live = s.lastSlot('ceo')?.live;
+    assert.ok(live?.knot, 'there is a saved in-flight record to restore');
+    const rec = clone(live);
     const b = setup();
     assert.equal(b.ringer.restoreCallback('ceo', clone(rec)), 'kept');
     assert.deepEqual(b.ringer.callbackFor('ceo').attempts, rec.attempts);
@@ -216,4 +217,16 @@ test('R9: one record per knot in the saved slot', () => {
     const slot = s.lastSlot('ceo');
     assert.ok(slot, 'a slot exists');
     assert.equal(JSON.stringify(slot).match(/"knot":"ring_call"/g)?.length, 1);
+});
+
+test('R10: story done, then the call is closed by something else: no callback comes back', () => {
+    const s = setup();
+    const id = cutThenRedial(s);
+    assert.equal(s.ringer.callStoryDone(id), true);
+    const toastsBefore = toasts(s).length;
+    // not the player's own end, and not hung up early: the backstop route (phone-ringer.js `!o.storyDone` guard)
+    endCall(s, { endedByCall: false, callFinished: false });
+    assert.equal(s.ringer.callbackFor('ceo'), null, 'the call was heard to the end');
+    assert.equal(s.lastSlot('ceo'), null);
+    assert.equal(toasts(s).length, toastsBefore, 'no new toast');
 });
