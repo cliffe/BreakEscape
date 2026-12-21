@@ -314,6 +314,18 @@ delete_remote_branch() {
     note "SKIP  remote $b (protected)"
     return 0
   fi
+  # GitHub closes every open PR based on a deleted branch, so a stacked PR
+  # would be lost. Check first; if gh cannot answer, keep the branch.
+  local based
+  if ! based=$("$GH_BIN" pr list --repo "$REPO" --base "$b" --state open --limit 100 \
+                 --json number -q '.[].number' 2>/dev/null); then
+    note "SKIP  remote $b: could not check for open PRs based on it (gh failed)"
+    return 0
+  fi
+  if [ -n "$based" ]; then
+    note "SKIP  remote $b: base of open PR $(printf '#%s ' $based | sed 's/ $//') (retarget to main first)"
+    return 0
+  fi
   if [ "$APPLY" = 1 ]; then
     if git -C "$MAIN" push origin --delete -- "$b"; then
       note "REMOVED remote branch $b"
