@@ -4034,7 +4034,14 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:hall_guards_stood_down", "condition": "value === true", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 60 } },
             { "eventPattern": "room_entered:server_hall", "condition": "globalVars.hall_guards_stood_down === true && !globalVars.closing_done", "patrolOverride": { "targetTile": { "x": <%= x1 %>, "y": <%= y1 %> }, "speed": 200 } },
             <%# PX R6 m3: Back off latches <id>_backed_off (ink), which holds the _final sighting above; leaving the hall clears it, so the warning counts from the next sighting after a return, not from where the player stood when they backed off. %>
-            { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall'", "setGlobal": { "<%= wv %>_backed_off": false } }
+            { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall'", "setGlobal": { "<%= wv %>_backed_off": false } },
+            <%# MI1 (PX M on #427): the latch is a grace period, not immunity. It clears by itself 15 s after Back off (delayMs; the engine re-checks the condition then), and touching a console on the row in the hall clears it at once, so using the release console in plain view is a fresh sighting. The next sight after either clear reopens _final; the 30 s sight cooldown still stops loops. %>
+            { "eventPattern": "global_variable_changed:<%= wv %>_backed_off", "cooldown": 0, "delayMs": 15000, "condition": "value === true", "setGlobal": { "<%= wv %>_backed_off": false } },
+            <%# The engine's condition evaluator takes plain === terms (no ||, brackets or .includes), so one mapping per console on the row. %>
+            { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'release_console_controls'", "setGlobal": { "<%= wv %>_backed_off": false } },
+            { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'release_console'", "setGlobal": { "<%= wv %>_backed_off": false } },
+            { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'schedule_terminal'", "setGlobal": { "<%= wv %>_backed_off": false } },
+            { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'hall_console'", "setGlobal": { "<%= wv %>_backed_off": false } }
           ],
           "observations": "<%= look %>"
         },
