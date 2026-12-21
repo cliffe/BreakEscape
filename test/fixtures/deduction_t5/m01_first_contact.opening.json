@@ -43,14 +43,7 @@
           "credits": [
             {
               "text": "MISSION COMPLETE",
-              "style": "title",
-              "condition": "!globalVars.player_launched_attack"
-            },
-            {
-              "text": "MISSION FAILED",
-              "style": "title",
-              "outcome": "active",
-              "condition": "globalVars.player_launched_attack"
+              "style": "title"
             },
             {
               "text": "FIRST CONTACT",
@@ -67,6 +60,7 @@
             {
               "text": "OPERATION SHATTER: EXECUTED",
               "style": "entry",
+              "outcome": "active",
               "condition": "globalVars.player_launched_attack"
             },
             {
@@ -219,6 +213,17 @@
             {
               "text": "The Architect remains at large...",
               "style": "warning"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "MISSION PASSED",
+              "style": "subtitle"
+            },
+            {
+              "text": "NEXT: Mission 2, Ransomed Trust",
+              "style": "entry"
             }
           ],
           "trigger": "conversation_closed:closing_debrief_person",
@@ -235,14 +240,7 @@
           "credits": [
             {
               "text": "MISSION COMPLETE",
-              "style": "title",
-              "condition": "!globalVars.player_launched_attack"
-            },
-            {
-              "text": "MISSION FAILED",
-              "style": "title",
-              "outcome": "active",
-              "condition": "globalVars.player_launched_attack"
+              "style": "title"
             },
             {
               "text": "FIRST CONTACT",
@@ -259,6 +257,7 @@
             {
               "text": "OPERATION SHATTER: EXECUTED",
               "style": "entry",
+              "outcome": "active",
               "condition": "globalVars.player_launched_attack"
             },
             {
@@ -411,13 +410,24 @@
             {
               "text": "The Architect remains at large...",
               "style": "warning"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "MISSION PASSED",
+              "style": "subtitle"
+            },
+            {
+              "text": "NEXT: Mission 2, Ransomed Trust",
+              "style": "entry"
             }
           ],
           "trigger": "conversation_closed:closing_debrief_person",
           "autoStop": true,
           "playlist": "end",
           "condition": "globalVars.player_launched_attack",
-          "headerText": "MISSION FAILED // AUDIO INTEL",
+          "headerText": "MISSION COMPLETE // AUDIO INTEL",
           "statusText": "SHATTER EXECUTED",
           "disableClose": true
         }
@@ -1315,6 +1325,12 @@
     },
     "closedToastOnSkip": true,
     "show_scenario_brief": "on_resume",
+    "mutuallyExclusiveGlobals": [
+      [
+        "player_launched_attack",
+        "player_aborted_attack"
+      ]
+    ],
     "characterSprites": [
       "kevin_park",
       "derek_lawson",
