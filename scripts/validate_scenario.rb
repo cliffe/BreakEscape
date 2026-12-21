@@ -8761,7 +8761,7 @@ def check_stale_object_refs(json_data)
         issues << "⚠️ WARNING: #{where} names object id '#{lit}', which no scenario object has; it looks like an " \
                   "engine-generated '<room>_<type>_<n>' id, so check it still matches (possible stale object reference)."
       else
-        issues << "❌ ERROR: #{where} names #{noun} '#{lit}', which no object, item or NPC in this scenario has, so " \
+        issues << "❌ ERROR: #{where} refers to the #{noun} '#{lit}', which no object, item or NPC in this scenario has, so " \
                   "the mapping never fires (stale object reference).#{hint}"
       end
     end
