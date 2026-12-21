@@ -1,0 +1,10 @@
+{
+"globals": { "dock_heard": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true, "tesseract_call_closed": false, "beta_wipe_started": false, "identity_scene_done": true },
+"steps": [
+{ "note": "R85 U1: the call was knocked out before Understood (call done, not closed, no race). Opening the hub sends the player to tesseract_understood, not Bring me in; the tap starts the race." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Understood"] },
+{ "said": ["He's wiping it", "server closet, east of the open stacks"],
+  "notSaid": ["That's Helena done", "Line's open"] },
+{ "expect": { "tesseract_call_closed": true, "beta_wipe_started": true } }
+]
+}

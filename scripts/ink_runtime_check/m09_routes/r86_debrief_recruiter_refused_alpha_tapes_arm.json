@@ -1,0 +1,8 @@
+{
+"globals": { "recruiter_offer": "refused", "sleeper_named": false, "hax_confession_answer": "same_in_your_place", "deck_pulled": "alpha_tapes" },
+"steps": [
+{ "note": "R86 m9: the Recruiter topic when no name was bought and the deck call pulled the Alpha tapes. Netherton adds the tapes line to the at-large line." },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The Recruiter", "Montana"] },
+{ "said": ["She is at large, and you did not let her set the price", "The Alpha tapes are with Analysis too"] }
+]
+}

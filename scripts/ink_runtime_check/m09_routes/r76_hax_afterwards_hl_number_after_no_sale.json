@@ -3,7 +3,7 @@
 "steps": [
 { "note": "R76 OC11/m18: after a no-sale, afterwards gives the H&L file number. A sale does not." },
 { "talk": "phone", "knot": "afterwards", "picks": ["Understood"] },
-{ "said": ["File number HL2015-0477. Write that down"],
+{ "said": ["opens with this file number: HL2015-0477. Write that down"],
   "notSaid": ["You've got the number"] }
 ]
 }

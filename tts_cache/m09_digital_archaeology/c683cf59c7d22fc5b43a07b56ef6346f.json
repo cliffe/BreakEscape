@@ -1,0 +1,13 @@
+{
+  "key": "c683cf59c7d22fc5b43a07b56ef6346f",
+  "npc": "torres_phone",
+  "text": "Two names from the firm's sheet, I think. Both will have someone to lose. That is what they hire on.",
+  "voice": "Schedar",
+  "style": "Senior engineer in his late forties, born in Madrid and twenty years in England. Speak with a consistent light Castilian Spanish accent in fluent British English throughout — do not shift to any other accent. Low, soft pitch; slow, worn pace. Exhausted and grieving, past the point of lying; quietly desperate rather than angry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T06:46:58Z"
+}

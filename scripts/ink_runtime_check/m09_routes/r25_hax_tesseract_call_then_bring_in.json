@@ -2,7 +2,7 @@
 "imports": { "m08_nightshade_triple_agent": true },
 "globals": { "nightshade_file_held": true, "tran_outcome": "left" },
 "steps": [
-{ "note": "R25 (S4): Tesseract's call, then the race starts at Understood. beta_wipe_started is set in the choice body, not on a line. Once the uplink is cut the player asks to be brought in with threads still open. HaX lists at most two: Nightshade's file and the H&L boxes (the lease and Tran are capped out). Bring me in raises the debrief." },
+{ "note": "R25 (S4): Tesseract's call, then the race starts at Understood. beta_wipe_started is set in the choice body, not on a line. Once the uplink is cut the player asks to be brought in with threads still open. HaX lists at most two: Nightshade's file and the H&L boxes (the deed file is capped out and Tran is not hostile). Bring me in raises the debrief." },
 { "talk": "phone", "knot": "tesseract_call", "picks": ["Understood"] },
 { "said": ["Withheld. I'm putting him through", "Seven years, and you still answer on the second ring", "Nobody's called me that since the course", "Tomb Beta is mine again", "pull the uplink", "server closet, east of the open stacks"],
   "notSaid": ["That's Helena done", "Tell me when you're ready to come in"] },
@@ -10,7 +10,7 @@
 { "set": { "beta_uplink_cut": true } },
 { "talk": "phone", "knot": "bring_in_confirm", "picks": ["Not yet", "Bring me in", "Bring me in"] },
 { "said": ["That's Helena done. Once you're on the plane", "You haven't said what we do with Nightshade's file", "Harwick and Lowe's boxes are still shut", "The notice is with us, unsent. Netherton will ask", "Finish what's still open in the building, then bring me in", "Bringing you in. Netherton's in the hangar"],
-  "notSaid": ["Her lease file's still in her office", "Tran's still at his tapes"] },
+  "notSaid": ["Her deed and construction file's still in her office", "Tran's still loose"] },
 { "expect": { "start_debrief": true, "debrief_notice_before": false } }
 ]
 }

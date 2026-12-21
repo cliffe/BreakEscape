@@ -1,0 +1,8 @@
+{
+"globals": { "recruiter_offer": "taken" },
+"steps": [
+{ "note": "R88 m16: Tesseract's call carries the ledger line only when the player bought a name from the Recruiter." },
+{ "talk": "phone", "knot": "tesseract_call", "picks": ["Understood"] },
+{ "said": ["Your agent bought a name from the Recruiter tonight. It's in her ledger, and I've read it", "I'm taking my box back, Ninety-nine"] }
+]
+}

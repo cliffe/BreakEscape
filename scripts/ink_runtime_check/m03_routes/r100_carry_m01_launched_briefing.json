@@ -1,0 +1,26 @@
+{
+ "imports": {
+  "m01_player_launched_attack": true
+ },
+ "steps": [
+  {
+   "note": "R100: m01 let Operation Shatter launch. Netherton names the Council review once, before the hand-over."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "What are my objectives"
+   ]
+  },
+  {
+   "said": [
+    "Operation Shatter went through on our watch. The Command Council has opened a review of this service.",
+    "This operation goes in front of them. I would like it to be the one they cannot fault.",
+    "HaX runs you, Nightshade the technical side"
+   ]
+  },
+  {
+   "maxRun": 8
+  }
+ ]
+}

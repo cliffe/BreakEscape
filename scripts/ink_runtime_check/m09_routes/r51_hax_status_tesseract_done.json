@@ -1,7 +1,7 @@
 {
-"globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true },
+"globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true, "tesseract_call_closed": true },
 "steps": [
-{ "note": "R51 (S4): Where do I stand? with the Tesseract call done and no race started (old save): the old top row still answers." },
+{ "note": "R51 (S4): Where do I stand? with the Tesseract call done and the call closed and no race started (old save): the old top row still answers." },
 { "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "That's all for now"] },
 { "said": ["When you're ready, tell me to bring you in"] },
 { "expect": { "beta_wipe_started": false, "beta_uplink_cut": false, "beta_wiped": false } },
