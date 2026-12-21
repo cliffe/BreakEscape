@@ -78,6 +78,26 @@ module BreakEscape
       end
     end
 
+    # Ruby's unicode_normalize is quadratic in a run of marks: 16000 took about 8 s unbounded
+    test 'a name of 16000 combining marks is refused quickly' do
+      pref = saved_pref
+      pref.in_game_name = "a#{cp(0x308) * 16_000}"
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      valid = pref.valid?
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      assert_not valid
+      assert pref.errors[:in_game_name].any?
+      assert_operator elapsed, :<, 1.0, "valid? took #{elapsed.round(2)} s"
+    end
+
+    test 'sanitise_name of a huge run of marks is quick and valid' do
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      name = PlayerPreference.sanitise_name("a#{cp(0x308) * 16_000}")
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      assert PlayerPreference.name_characters_ok?(name)
+      assert_operator elapsed, :<, 1.0, "sanitise_name took #{elapsed.round(2)} s"
+    end
+
     test 'a legacy row the old rule allowed can still change its sprite' do
       pref = saved_pref
       pref.update_column(:in_game_name, '___')
