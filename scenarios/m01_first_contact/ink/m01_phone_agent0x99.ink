@@ -24,7 +24,6 @@ VAR player_name = "Agent 0x00"
 VAR current_task = ""
 VAR talked_to_maya = false
 VAR talked_to_kevin = false
-VAR derek_pc_unlocked = false
 VAR discussed_operation = false
 
 // Mission completion state (set by game engine)
@@ -190,7 +189,7 @@ They'll be a while, so finish up in there.
     -> request_field_guide
 + {priv_esc_guide_offered and not priv_esc_guide_hint_given and not sudo_flag_submitted} [I need the privilege escalation guide]
     -> request_priv_esc_guide
-+ {derek_office_entered and (not derek_cabinet_opened or not derek_pc_unlocked) and not cabinet_hint_given} [Derek's computer and cabinet both want a code. Any ideas?]
++ {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's computer and cabinet both want a code. Any ideas?]
     -> cabinet_help
 + {has_lockpick and not derek_office_entered and not lockpick_hint_given} [Lockpicking guidance]
     -> lockpick_help

@@ -205,7 +205,7 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 ~ maya_settled = false
 ~ asked_about_patricia = true
 
-Maya Chen: Derek got her fired. I saw his emails to HR the week before she went.
+Maya Chen: Patricia Wells, our old manager. Derek got her fired. I saw his emails to HR the week before she went.
 
 Maya Chen: They didn't even let her take her briefcase. It's still in her office.
 

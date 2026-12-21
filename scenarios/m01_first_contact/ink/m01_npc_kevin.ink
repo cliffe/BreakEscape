@@ -326,7 +326,7 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
     # influence_increased
     -> hub
 + [Maybe he's just paranoid]
-    Kevin Park: Maybe. But Patricia didn't think so. And now she's gone.
+    Kevin Park: Maybe. But Patricia, our old manager, didn't think so. And now she's gone.
     -> hub
 
 // ================================================
