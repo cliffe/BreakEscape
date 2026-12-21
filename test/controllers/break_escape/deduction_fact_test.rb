@@ -176,8 +176,12 @@ module BreakEscape
     test 'in a case a served post whose cell is not in earned does not count on read' do
       game = case_game
       game.define_singleton_method(:served_feed_fact_ids) { %w[c_a_said plain_fact] }
+      assert_not_includes game.earned_fact_ids, 'plain_fact', 'served but not read: nothing yet'
+      game.player_state['globalVariables'] = (game.player_state['globalVariables'] || {}).merge(
+        'se_feed_read_plain_fact' => true, 'se_feed_read_c_a_said' => true
+      )
       assert_includes game.earned_fact_ids, 'plain_fact'
-      assert_not_includes game.earned_fact_ids, 'c_a_said'
+      assert_not_includes game.earned_fact_ids, 'c_a_said', 'a cell is earned by its serve into deduction.earned, not by the read'
     end
 
     test 'a retried add of a held evidence item answers the same facts from the stored copy' do

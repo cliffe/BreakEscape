@@ -57,7 +57,8 @@ module BreakEscape
       assert_operator captured.size, :>, 40
       assert_operator crack_rows.size, :>=, 9
       shapes = crack_rows.map { |r| r['body'].is_a?(Hash) ? (r['body']['status'] || r['body']['reason']) : nil }.uniq.compact.sort
-      assert_equal %w[cracked infeasible needMoreFacts nomatch running], shapes
+      # The parent whole run also cracks with a served-but-unread post, so fact_not_held is an honest shape.
+      assert_equal %w[cracked fact_not_held infeasible needMoreFacts nomatch running], shapes
 
       mutations.each do |name, rule, rows|
         assert_includes scan_capture(rows).map(&:rule), rule, "mutation #{name} must be a finding of #{rule}"

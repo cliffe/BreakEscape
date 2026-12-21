@@ -1695,6 +1695,11 @@ export default class PhoneChatConversation {
             if (npc.storyState !== saved) return false;
             const home = String(npc.homeKnot || 'start').split('.')[0];
             if (!conversation.goToKnot(home)) return false;
+            // The thread already shows the home knot's lines, so leave the story resting on its choices
+            // (as `_resetAfterRingerCall` does at End); left at the top of the knot, the next open would
+            // post its greeting a second time. A line the thread has never shown still comes at the open.
+            conversation.callKnots = npcManager._ringerCallKnots(npc);
+            conversation.settleOnSeenLines(npcManager.getConversationHistory?.(npc.id));
             npc.currentKnot = home;
             npc.lastEnteredKnot = home;
             npc.storyState = conversation.saveState();

@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: feed_fact read quest step",
+  "description": "A poster NPC and a casebook quest whose step 1 is reading her Friendface post. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "secgen_scenario": null,
+  "collection": "testing"
+}

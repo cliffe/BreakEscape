@@ -98,10 +98,19 @@ module BreakEscape
       assert_response :success, body.to_s
     end
 
-    def serve_feed_post
-      post feed_post_game_url(@game), params: { npc_id: 'delphine_arvanitis' }, as: :json
+    # The NPC's post is served, then (by default) read, as the OSINT browser's tracker would report it: a served post
+    # earns a fact only once the player has seen it (earned_facts.rb). `read: false` is the serve alone.
+    def serve_feed_post(npc = 'delphine_arvanitis', read: true)
+      post feed_post_game_url(@game), params: { npc_id: npc }, as: :json
       assert_response :success, response.body
-      response.parsed_body
+      body = response.parsed_body
+      fact = body.dig('fact', 'id').to_s.delete_prefix('se_intel_')
+      if read
+        assert fact.present?, "serve answer names no fact for #{npc}: #{body}"
+        put game_path('sync_state'), params: { globalVariables: { "se_feed_read_#{fact}" => true } }, as: :json
+        assert_response :success, response.body
+      end
+      body
     end
 
     def take_note
@@ -1041,8 +1050,7 @@ module BreakEscape
         body = crack('jun_cached')
         assert_equal 'needMoreFacts', body['status']
         assert_equal 1, body['missingCount']
-        post feed_post_game_url(@game), params: { npc_id: 'jun_watanabe' }, as: :json
-        assert_response :success, response.body
+        serve_feed_post('jun_watanabe')
         assert_equal %w[jun_cat_name], earned
         assert_equal 'cracked', crack('jun_cached', %w[jun_cat_name])['status']
         refute_includes response.body, JUN[1]
@@ -1150,8 +1158,7 @@ module BreakEscape
         assert_equal %w[jun_watanabe], harvest('hot_desk')['harvested'].map { |r| r['npcId'] }
         # P12
         assert_equal 'cracked', crack('niamh_cached_hot_desk')['status']
-        post feed_post_game_url(@game), params: { npc_id: 'jun_watanabe' }, as: :json
-        assert_response :success, response.body
+        serve_feed_post('jun_watanabe')
         assert_equal 'cracked', crack('jun_cached', %w[jun_cat_name])['status']
         keyring
         # P13 and P14

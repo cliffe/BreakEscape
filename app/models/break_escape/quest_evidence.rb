@@ -12,13 +12,13 @@ module BreakEscape
   #
   #   kind            record read                                              enforcement
   #   signed_in       signedInPcs                                              hard
-  #   helpdesk_reset  accountResets (a password, MFA or typed reset)           hard
-  #   capture         plantedItems / droppedItems / the NPC's captureProof     hard
+  #   helpdesk_reset  accountResets (a password or MFA reset)                   hard
+  #   capture         seCaptures / plantedItems / droppedItems / captureProof  hard
   #   cracked         crackedAccounts                                          hard
   #   unlocked        unlockedObjects                                          hard for PIN and password, best-effort for lockpick
   #   held            the server's inventory                                   hard
   #   log_read        logsRead                                                 hard
-  #   feed_fact       feedRevealed (served) and the read's se_intel_ global     hard on the serve, best-effort on the read
+  #   feed_fact       feedRevealed (served), then tapped (se_intel_) or shown (se_feed_read_)  hard on the serve, best-effort on the read
   #   talked          an ink-set global                                        best-effort (cheat policy)
   module QuestEvidence
     extend ActiveSupport::Concern
@@ -71,13 +71,13 @@ module BreakEscape
       case kind
       when 'signed_in' then signed_in_pcs.include?(id)
       when 'helpdesk_reset' then quest_helpdesk_reset?(id)
-      when 'capture' then quest_capture?(id)
+      when 'capture' then quest_se_capture?(id) || quest_capture?(id)
       when 'cracked' then Array(player_state['crackedAccounts']).include?(id)
       when 'unlocked' then Array(player_state['unlockedObjects']).include?(id)
       when 'held' then quest_item_held?(id)
       when 'log_read' then logs_read.include?(id)
       when 'feed_fact' then quest_feed_fact?(id)
-      when 'talked' then global_variable_value(id) == true
+      when 'talked' then global_true?(id) # the stored value: a scenario default of true must not tick at the start
       else false
       end
     end
@@ -86,8 +86,14 @@ module BreakEscape
 
     # Any reset the desk has done for the account (a password, an MFA or a typed one).
     def quest_helpdesk_reset?(npc_id)
-      entry = player_state['accountResets'].is_a?(Hash) ? player_state['accountResets'][npc_id] : nil
-      entry.is_a?(Hash) && entry.values.any? { |v| v == true }
+      entry = account_resets_view[npc_id]
+      entry.is_a?(Hash) && (entry['password'] == true || entry['mfa'] == true)
+    end
+
+    # An SE capture recorded for the id (addCapture's seCaptures), unless it is marked unproven.
+    def quest_se_capture?(id)
+      entry = player_state['seCaptures'].is_a?(Hash) ? player_state['seCaptures'][id] : nil
+      entry.is_a?(Hash) && entry['proven'] != false
     end
 
     # A capture of an NPC's account (any of its authored capture proofs holds), at an object (a capture
@@ -152,8 +158,8 @@ module BreakEscape
       end
     end
 
-    # A non-cell feed fact: a post the server has served and the player has read (grantFact set the
-    # fact's se_intel_ global), whose fact is not one of the case's cells (a cell is earned through its
+    # A non-cell feed fact: a post the server has served and the player has read (tapped, or shown on
+    # screen for a moment: see EarnedFacts#feed_fact_read?), whose fact is not one of the case's cells (a cell is earned through its
     # own route, so a cell never ticks a step). A serve alone does not tick.
     def quest_feed_fact?(id)
       fact = id.delete_prefix(EarnedFacts::FEED_FACT_PREFIX)

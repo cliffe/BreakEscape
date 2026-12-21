@@ -53,6 +53,19 @@ module BreakEscape
       end
     end
 
+    # A real Game, not the stub: a served feed fact the player has not read is not held; the read makes it held.
+    test 'server_holds? needs the read of a served feed fact' do
+      npc = { 'id' => 'lena', 'needs' => { 'social_media' => { 'decayPerMin' => 1 } },
+              'feed' => { 'site' => 'f', 'person' => 'Lena', 'posts' => [{ 'id' => 'p1', 'text' => 'hi', 'fact' => 'birthday' }] } }
+      data = { 'startRoom' => 'office', 'rooms' => { 'office' => { 'objects' => [], 'npcs' => [npc] } },
+               'social' => { 'intelFacts' => { 'birthday' => { 'label' => 'Birthday' } } } }
+      state = { 'inventory' => [], 'feedReadLegacy' => [], 'feedRevealed' => { 'lena' => { 'shown' => %w[p1], 'at' => 1 } } }
+      game = Game.new(scenario_data: data, player_state: state)
+      assert_not LureJudge.server_holds?(game, 'birthday')
+      game.player_state['globalVariables'] = { 'se_feed_read_birthday' => true }
+      assert LureJudge.server_holds?(game, 'birthday')
+    end
+
     def scenario
       {
         'social' => {
