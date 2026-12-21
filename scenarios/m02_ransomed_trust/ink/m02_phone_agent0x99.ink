@@ -514,7 +514,7 @@ The ProFTPD 1.3.3c backdoor. Remote code execution via a backdoor planted in the
 
 A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and the vendor won't patch it. Your target.
 
-The exploit gets you root on the backup server. Ghost's operational log is in there.
+The exploit gets you root on the backup server. Ghost's Deployment Log is in there.
 
 + [How many flags am I after?]
     Four flags on that box. One is in its public files, no login needed. Gary's login gets the next.
@@ -975,7 +975,7 @@ That's the last decision tonight.
 - tier == 2:
     {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
 - tier == 3:
-    {doors_asks > 1:The security rota and the boardroom post log both list badge numbers. Find 4471 on them.|SC-4471. Security keeps a rota, and every post keeps a log.}
+    {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
     {doors_asks > 1:
         ~ keypad_hint_pointed = true
@@ -1035,7 +1035,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ghost_log_submitted and not flag_proftpd_submitted:
-    The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site.
+    Ghost's Deployment Log is still unfiled. Submit it at the drop-site.
     Without it the incident record stays incomplete.
     -> support_hub
 }

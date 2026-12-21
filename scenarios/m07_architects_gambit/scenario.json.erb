@@ -2239,8 +2239,10 @@ scada_password = "CascadeWindow19"
               the cone is shown by his torch in the dimmed checkpoint (2026-11-06; visualize is off). The torch texture is 141 px long and fades, so it
               is plainly lit out to about 100-120 px; range is 120 (was 150) so what he sees is
               what the beam lights, and its half-angle (25.7 degrees) matches los.angle 50. Evading is still
-              recorded on reaching the server hall. The 20 s cooldown lets a player
-              who closes the chat walk off before he calls again. %>
+              recorded on reaching the server hall. The cooldown (45 s, was 20 s:
+              PX m07 n6, his patrol re-caught a player who lingered after backing off and the
+              chat blocked the phone) lets a player who closes the chat walk off or use the
+              phone before he calls again. %>
           <%# 2026-11-06: the cone is 50 degrees (was 130). The spawn is 25-55px from his strip,
               so the wide cone spotted a player who had not moved (about 29 s in) and who
               is usually reading the brief. Over a full patrol cycle the spawn sits at least
@@ -2252,7 +2254,7 @@ scada_password = "CascadeWindow19"
             "angle": 50,
             "visualize": false,
             "challengeOnSight": {
-              "cooldown": 20000,
+              "cooldown": 45000,
               "requireGlobal": "briefing_played",
               "skipIfGlobal": ["hollis_resolved", "hollis_ko"]
             }

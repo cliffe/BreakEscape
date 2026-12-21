@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const NAMES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
+const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
 const LEADS = { quayle: ['ring', 'reader'], menon: ['keys', 'laptop', 'notice'], oduya: ['sleeve', 'phone'], wrona: ['duffel', 'bench'], hargreaves: ['copies', 'phone'] };
 const TARGETS = {
     quayle_ring: ['quayle_have_2'], quayle_reader: ['quayle_where'], menon_keys: ['menon_have_1'], menon_laptop: ['menon_where', 'menon_have_1'], menon_notice: ['menon_m'],
@@ -150,7 +151,7 @@ test('the price line plays on the first visit to the sub-menu only', () => {
     for (const s of NAMES) {
         const first = play(s, vars(s), `${s}_ask_about`);
         const again = play(s, vars(s, { [`${s}_ask_priced`]: true }), `${s}_ask_about`);
-        assert.equal(first.lines.length, again.lines.length + 1, s);
+        assert.equal(first.lines.length, again.lines.length + 2, s); // the warning is two spoken lines
         assert.equal(first.story.variablesState[`${s}_ask_priced`], true);
     }
 });
@@ -171,7 +172,7 @@ test('a failure shuts the asker, sets the subject heard, plays refusal and narra
         assert.ok(r.tags.some((x) => x.replace(/\s/g, '') === `set_global:ded_l_${t}_heard:true`), 'tells the engine');
         assert.ok(r.tags.includes('exit_conversation'));
         assert.ok(!r.tags.some((x) => /doom_add|grant_fact/.test(x)));
-        assert.ok(r.lines.some((l) => l.startsWith('Narrator: No more gossip from this one tonight.')));
+        assert.ok(r.lines.some((l) => l.startsWith(`Narrator: ${FIRST[s]} has decided`) && l.includes(`${FIRST[t]} will hear that you were asking.`)), `${s}/${t}: the narrator names who will hear`);
         assert.equal(leadFlags(r.story, t).length, 0);
     }
 });

@@ -611,6 +611,82 @@ html .game-display-dialog {
         max-width: calc(100vw / var(--hud-zoom, 1) - 24px);
     }
 }
+/* Compact screens with a panel open: the stacked clock (about 84px tall, 92px from the top) sat on
+   top of a full-screen minigame's text (the backup console's source names). While a minigame
+   container is open the clock becomes one short line docked to the very top edge, over the panel
+   frame's border, above the titlebar: label, then clock, then (a second clock is rare) a rule and
+   the second label and clock, all on the same line. The themed 18px frame art gives way to the
+   plain 2px border; the urgency border colours still apply. Sizes sit on the Press Start 2P 8px
+   grid: 8px label and held text, 16px clock. The label is the only part that gives way: it
+   shrinks to an ellipsis, the digits stay whole, so the box stays one line inside the viewport,
+   and one clock leaves 72px each side free for a minigame's close X.
+   scenario-timer.js sets display:block inline on the box and on a shown second row, so those two
+   rules need !important to become flex rows; the attribute tests keep the hidden states hidden.
+   z-index stays 1600 so person-chat and phone-chat still show it. Not while the doom bar is on:
+   its phone strip moves the clock under itself, and doom-bar-ui.js measures the clock with
+   has-doom-top off, which would match here and undercount the clock's height. Desktop (900px
+   wide and 501px tall or more) is untouched. */
+@media (max-width: 899.98px), (max-height: 500px) {
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display {
+        border-image: none;
+        border-width: 2px;
+        top: 2px;
+        max-width: calc((100vw - 144px) / var(--hud-zoom, 1));
+        padding: 0 4px;
+        gap: 6px;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: center;
+        line-height: 16px;
+        white-space: nowrap;
+        box-shadow: none;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display:not([style*="display: none"]) {
+        display: flex !important;
+    }
+    /* Two clocks on a phone-width screen need all the width: the lane layout moves the box off a
+       corner control if it meets one */
+    @media (max-width: 480px) {
+        body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display:has(.scenario-timer-row2[style*="display: block"]) {
+            max-width: calc(100vw / var(--hud-zoom, 1) - 24px);
+        }
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-label {
+        flex: 0 1 auto;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 8px;
+        line-height: 16px;
+        letter-spacing: 0;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-clock {
+        flex: none;
+        margin: 0;
+        font-size: 16px;
+        line-height: 16px;
+        letter-spacing: 1px;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-clock.scenario-timer-clock--held {
+        font-size: 8px;
+        line-height: 16px;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-row2 {
+        flex: 0 1 auto;
+        min-width: 0;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        padding: 0 0 0 6px;
+        border-top: 0;
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-row2[style*="display: block"] {
+        display: flex !important;
+    }
+}
 
 .scenario-timer-label {
     font-size: 9px;

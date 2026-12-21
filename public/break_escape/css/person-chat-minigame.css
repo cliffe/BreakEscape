@@ -783,3 +783,8 @@
         }
     }
 }
+
+/* Held until the first display decides (spentBark NPCs): a spent re-talk closes unseen (engine-sweep F) */
+.minigame-container.pc-await-first-display {
+    visibility: hidden;
+}

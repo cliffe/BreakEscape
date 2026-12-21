@@ -62,7 +62,7 @@ export function lockScopeRefusalLine(error) {
 export async function unlockWithRouteRoomRetry(type, targetId, attempt, method, extra, opts) {
     const apiClient = window.ApiClient || window.APIClient;
     // Forward extra only when given, so a caller that posts four args keeps posting four (the
-    // access-list card_ids path is the only one that passes extra).
+    // access-list card_ids and biometric sample posts are the ones that pass extra).
     // opts (S8c: { fromDoor }) is forwarded only when given, for the same reason.
     const post = () => opts !== undefined
         ? apiClient.unlock(type, targetId, attempt, method, extra === undefined ? {} : extra, opts)

@@ -582,11 +582,9 @@ I'm sending the ledger to Command tonight. Above her sign-off there's one more: 
     {
     - directive_decoded:
         And it lines up with the directive you read me. Phase 2 has a supplier, and now a ledger.
-    - night_confrontation_ready and (sterling_clock_armed or danny_fate == ""):
-        // R1 m1/t3: a running clock or an open Danny already gives the end-of-call step; no second pointer.
-        The logs point at a Phase 2.
     - else:
-        And the logs point at a Phase 2. Decode the drive and tell me.
+        // PX R5 P3: reading the drive (usb_seen) completes lore_fragment_3, which sets lore_directive_found and texts "Tell me what's on it" 5 s later. This branch only runs after that, so the call carries no second ask.
+        The logs point at a Phase 2.
     }
 }
 -> m2_revelation_impact_choices

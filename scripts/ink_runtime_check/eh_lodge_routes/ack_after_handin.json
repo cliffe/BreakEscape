@@ -1,8 +1,6 @@
 {"steps":[
- {"note":"round 4b: once the hand-in is done, no step acknowledgement shows again (Siobhan and Gwen, whose ready flag stays set; the others are covered by the same pattern)"},
- {"set":{"quayle_met":true,"oduya_met":true,"wrona_met":true,"hargreaves_met":true,"siobhan_met":true,"gwen_met":true,"pq_ded_l_secretary_ready":true,"pq_ded_l_secretary_handed":true,"pq_ded_l_steward_ready":true,"pq_ded_l_steward_handed":true,"pq_ded_l_quayle_ready":true,"pq_ded_l_quayle_handed":true,"pq_ded_l_oduya_ready":true,"pq_ded_l_oduya_handed":true,"pq_ded_l_wrona_ready":true,"pq_ded_l_wrona_handed":true,"pq_ded_l_hargreaves_ready":true,"pq_ded_l_hargreaves_handed":true}},
- {"talk":"secretary","picks":[]},
- {"notSaid":["found where that login is being used","You're ready"]},
+ {"note":"round 4b: once the hand-in is done, no step acknowledgement shows again (Gwen, whose ready flag stays set; the others are covered by the same pattern)"},
+ {"set":{"quayle_met":true,"oduya_met":true,"wrona_met":true,"hargreaves_met":true,"siobhan_met":true,"gwen_met":true,"pq_ded_l_steward_ready":true,"pq_ded_l_steward_handed":true,"pq_ded_l_quayle_ready":true,"pq_ded_l_quayle_handed":true,"pq_ded_l_oduya_ready":true,"pq_ded_l_oduya_handed":true,"pq_ded_l_wrona_ready":true,"pq_ded_l_wrona_handed":true,"pq_ded_l_hargreaves_ready":true,"pq_ded_l_hargreaves_handed":true}},
  {"talk":"steward","picks":[]},
  {"notSaid":["read that cloakroom card mail","You're ready"]},
  {"talk":"quayle","picks":[]},

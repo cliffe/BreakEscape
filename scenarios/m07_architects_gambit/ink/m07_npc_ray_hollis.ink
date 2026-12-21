@@ -256,6 +256,10 @@ Narrator: He comes off the frame at you with his fists up. He won't come quietly
 -> parked
 
 === evade_hub ===
+// MI1 (PX m07 n7): the beam beat plays on the first back-off only; a repeat goes straight to his line.
+{hollis_backed_off:
+    -> evade.away
+}
 Narrator: You step back out of his flashlight. He keeps the beam on you a long moment, then lets it drop.
 -> evade.away
 
@@ -264,7 +268,8 @@ Narrator: You give him the corner, and the corner gives you his blind side. His 
 -> away
 
 = away
-Ray Hollis: Yeah. Thought so.
+// MI1 (PX m07 n7): the exit line moves on with each back-off, then settles.
+Ray Hollis: {Yeah. Thought so.|Go on, then.|Keep walking.}
 
 // PASS 3 (playtest s1): backing off is walking away for now, not getting
 // past him. hollis_resolved becomes "evaded" only when the player reaches the
@@ -285,7 +290,8 @@ Ray Hollis: Yeah. Thought so.
     Narrator: He looks up from the desk. His hand stays off his belt this time.
     Ray Hollis: Thought you'd gone. Say it or go.
 - wary_said:
-    Ray Hollis: Still here. Say it or go.
+    // MI1 (PX m07 n7): shorter from the third sighting on.
+    Ray Hollis: {Still here. Say it or go.|Say it or go.}
 - else:
     ~ wary_said = true
     Narrator: He is jumpier now. The flashlight comes up fast, and this time it finds you.

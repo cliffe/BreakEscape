@@ -84,6 +84,17 @@ test('Dee lines show only under their conditions', () => {
     assert.ok(!/Dee Okafor/.test(play(unhurt, 'debrief_attack_stopped').all));
 });
 
+test('Dee lines drop the Relay clause once Relay is down or calmed (R5 n3)', () => {
+    for (const relay of [{ operative_relay_defeated: true }, { relay_calmed: true }]) {
+        const free = play({ ...hurt, ...relay, dee_freed: true }, 'debrief_attack_stopped').all;
+        assert.match(free, /Dee Okafor's got rope burns and a statement for the police\. She'll be all right\./);
+        assert.ok(!free.includes('Relay heard it'));
+        const tied = play({ ...hurt, ...relay }, 'debrief_attack_stopped').all;
+        assert.match(tied, /Dee Okafor sat it out tied to a rack\. She'll be all right\./);
+        assert.ok(!tied.includes("Relay's attention"));
+    }
+});
+
 test('Mercer line needs mercer_signature_found', () => {
     const line = "Mercer's initials are on the module sheet. That's a lead, not a case.";
     assert.ok(play({ mercer_signature_found: true, briefing_named_blackout: true }, 'debrief_attack_stopped').all.includes(line));

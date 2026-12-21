@@ -166,14 +166,6 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
 #speaker:satoshi_minder
 ~ minder_passed = true
 #set_variable:minder_passed=true
-// S4b: with the fund found he checks the badge against the door log and steps
-// aside, grudging. One line, then the door.
-{ found_architects_fund:
-    Kemal Aydin: The door log has your name, right enough. Go in. I was never here.
-    #unlock_door:satoshi_office
-    #exit_conversation
-    -> start.passed_choices
-}
 { sighted_open:
     Kemal Aydin: It does tonight, then.
 - else:

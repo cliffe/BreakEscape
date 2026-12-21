@@ -1,3 +1,4 @@
+# m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 21 Dec 2026, on fix/m01-px-briefcase-pick: patricia_briefcase keyPins [35, 40, 30] and difficulty easy (PX lockpick tuning). Diff checked: those two fields only.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 21 Dec 2026, on fix/m01-derek-lost-fight-bark: derek_lawson gains spentBarks (the lost-fight line, #459). Diff checked: that key only.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /T5/, m01 only), 21 Dec 2026, on fix/m01-derek-spent-lines (#437): derek_lawson gains spentBark and behavior.hostile.keptDamageLine. Diff checked: those two keys only.
 # m01 opening golden re-recorded (DEDUCTION_T5_WRITE=1), 21 Dec 2026, on fix/m01-polish-followup (PX t3): the two credits rows say "42 to 85" (was "42-85"). Diff checked: those strings only.

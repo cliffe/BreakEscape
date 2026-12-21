@@ -290,7 +290,7 @@ Mei Lin Hargreaves: That's the lot.
 === hargreaves_show_price ===
 Mei Lin Hargreaves: That's quite a lot to ask when we've only just met. #delivery: uneasy
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> hargreaves_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> hargreaves_show_push
 
 === hargreaves_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -365,7 +365,7 @@ Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his 
 === hargreaves_gossip_price ===
 Mei Lin Hargreaves: I don't really like talking about people behind their backs. #delivery: uneasy
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> hargreaves_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> hargreaves_gossip_push
 
 === hargreaves_gossip_push ===
 { lodge_push_hargreaves_gossip <= push_odds(10 - ded_l_hargreaves_influence): -> hargreaves_gossip_push_ok }
@@ -503,7 +503,8 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 === hargreaves_ask_about ===
 { not hargreaves_ask_priced:
     ~ hargreaves_ask_priced = true
-    Mei Lin Hargreaves: I can tell you what I've noticed! But if you ask too much I'll stop, no more gossip, and everyone will hear you've been asking about them.
+    Mei Lin Hargreaves: Oh, I can tell you what I've noticed! But I hate talking behind people's backs.
+    Mei Lin Hargreaves: I might stop at the very first name, and I'll get pickier with every one! And if I stop, whoever you asked about will hear about it!
 }
 Mei Lin Hargreaves: Who do you want to know about?
 + [Never mind.] -> hub.topics
@@ -541,7 +542,7 @@ Mei Lin Hargreaves: Ravi told me Professor Quayle is enrolled on the vestry read
 ~ hargreaves_ask_shut = true
 ~ ded_l_quayle_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_quayle_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Mei Lin has decided she's said enough. Harriet will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_menon ===
@@ -585,7 +586,7 @@ Mei Lin Hargreaves: Ravi keeps a printed message from the committee in his fligh
 ~ hargreaves_ask_shut = true
 ~ ded_l_menon_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Mei Lin has decided she's said enough. Ravi will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_oduya ===
@@ -617,7 +618,7 @@ Mei Lin Hargreaves: Delphine took photos on her phone during the lecture. I sat 
 ~ hargreaves_ask_shut = true
 ~ ded_l_oduya_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Mei Lin has decided she's said enough. Delphine will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_wrona ===
@@ -649,7 +650,7 @@ Mei Lin Hargreaves: Tomasz keeps going out to the bench on the terrace. I passed
 ~ hargreaves_ask_shut = true
 ~ ded_l_wrona_heard = true
 Mei Lin Hargreaves: Okay, that's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: embarrassed, quiet
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === hargreaves_ask_after ===

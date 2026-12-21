@@ -1357,9 +1357,11 @@ Thursday, nine o'clock. My office.
     // Puzzle R2 (N2): the "in your kit, read it" rung is gone; a handed-over
     // or picked-up log fires its onRead before door_log_held is set.
     // Scenario design R1 (m5): she can't answer if she's knocked out.
-    - found_door_log and halloran_ko and not found_halloran_alibi and not torres_suspected:
+    // MI1 (PX m05 C4 F1): once the vetting files are in, the Halloran rungs are a
+    // step behind the player, so they fall through to the files rungs below.
+    - found_door_log and halloran_ko and not found_halloran_alibi and not found_vetting_file and not torres_suspected:
         Halloran's in no state to answer. Her desk in the lab might.
-    - found_door_log and not halloran_questioned and not found_halloran_alibi and not torres_suspected:
+    - found_door_log and not halloran_questioned and not found_halloran_alibi and not found_vetting_file and not torres_suspected:
         That log says Halloran's spare. Ask her who signs it out.
     - found_door_log and (halloran_questioned or found_halloran_alibi) and torres_reason_guessed and not torres_suspected:
         ~ door_log_hinted = true

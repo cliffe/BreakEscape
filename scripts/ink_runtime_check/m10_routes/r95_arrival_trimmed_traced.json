@@ -2,6 +2,6 @@
  {"note": "Arrival trim (S4): both shares went and Zero Day's is traced. HaX's return, the recap and the clock instruction come in one tap. Tesseract names her once, after."},
  {"set": {"outer_lock_open": true, "head_start_out": "both", "share_zero_day": "traced", "whodunit_live": false}},
  {"talk": "tesseract", "picks": ["Go to his terminal"]},
- {"said": ["Two cells have it.", "...back. 0x00. I'm on Zero Day's share. Get on his box.", "Agent 0x99. You've done well with this one."],
-  "notSaid": ["Still HaX.", "Confirmed.", "at the lock"]}
+ {"said": ["Two cells have it.", "...back. 0x00. I'm on Zero Day's share. Get on his box."],
+  "notSaid": ["You've done well with this one.", "Still HaX.", "Confirmed.", "at the lock"]}
 ]}

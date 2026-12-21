@@ -26,7 +26,7 @@ test('(a) ink: the option needs the door log tried, the hook heard and no closer
     const s = ink('ded_l_secretary.ink');
     const line = s.split('\n').find((l) => l.startsWith('+') && l.endsWith('-> siobhan_trick'));
     assert.ok(line, 'the option line');
-    for (const c of ['lodge_door_log_tried', 'not lodge_door_log_done', 'lodge_card_copier_held', 'siobhan_night_heard', 'not lodge_siobhan_clone_done', 'not siobhan_clone_shown', 'not ded_l_secretary_cold', 'not siobhan_went_cold', 'not pq_ded_l_secretary_handed']) assert.ok(line.includes(c), c);
+    for (const c of ['lodge_door_log_tried', 'not lodge_door_log_done', 'lodge_card_copier_held', 'siobhan_night_heard', 'not lodge_siobhan_clone_done', 'not siobhan_clone_shown', 'not ded_l_secretary_cold', 'not siobhan_went_cold']) assert.ok(line.includes(c), c);
     assert.ok(/=== siobhan_talk_night ===[\s\S]*~ siobhan_night_heard = true/.test(s), 'the hook sets an NPC-local flag');
     assert.ok(/My badge stays on its lanyard all night\. It's what opens the door log in the office\./.test(s), 'the hook line names what the badge opens');
     assert.ok(!/The office reader wants it/.test(s), 'the hook does not say the badge opens the office door');

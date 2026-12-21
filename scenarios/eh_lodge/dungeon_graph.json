@@ -153,12 +153,6 @@
       "optional": false
     },
     {
-      "id": "lock_front_desk_pc",
-      "label": "Front-desk PC<br/>Sign-in",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_lodge_key_safe",
       "label": "Key safe<br/>PIN lock",
       "kind": "lock",
@@ -263,12 +257,6 @@
     {
       "id": "card_lodge_secretary_card",
       "label": "Staff card<br/>(Siobhan Doyle)",
-      "kind": "key",
-      "optional": false
-    },
-    {
-      "id": "signin_ded_l_steward",
-      "label": "Gwen Pryce sign-in<br/>(g.pryce)",
       "kind": "key",
       "optional": false
     },
@@ -627,11 +615,6 @@
     },
     {
       "from": "lodge_foyer",
-      "to": "lock_front_desk_pc",
-      "soft": false
-    },
-    {
-      "from": "lodge_foyer",
       "to": "lock_lodge_key_safe",
       "soft": false
     },
@@ -774,16 +757,6 @@
     {
       "from": "card_lodge_secretary_card",
       "to": "lock_lodge_door_log",
-      "soft": false
-    },
-    {
-      "from": "lodge_foyer",
-      "to": "signin_ded_l_steward",
-      "soft": false
-    },
-    {
-      "from": "signin_ded_l_steward",
-      "to": "lock_front_desk_pc",
       "soft": false
     },
     {
@@ -1002,7 +975,7 @@
       "undirected": true
     },
     {
-      "from": "lock_front_desk_pc",
+      "from": "lodge_foyer",
       "to": "reader_lodge_proxy_log",
       "soft": false
     },

@@ -80,7 +80,7 @@ Guard: Coffee's on. If you're my relief, you're early.
 ~ grd_kettle_ok = true
 Guard: Hey. You're not my relief. Post's closed.
 Narrator: Arakawa leans in at the blast door behind you, weapon low, and points the guard back to his chair.
-Guard: Okay. Okay. I'm drinking my coffee. I didn't see anybody.
+Guard: Okay. Okay. I'm drinking my coffee. Nobody came through.
 + [Keep it that way.]
     ~ grd_quiet = true
     #exit_conversation
@@ -149,7 +149,7 @@ Guard: Keep away from that locker.
 Guard: You're on every screen in this room. You know that?
 + [Then you've seen where I'm going.]
     ~ grd_duty_b_ok = true
-    Guard: Core. "Do not detain." Fine. I didn't see you.
+    Guard: Core. "Do not detain." Fine. Didn't see a thing.
     ~ grd_quiet = true
     #exit_conversation
     -> passed
@@ -394,7 +394,7 @@ Guard: That's more of you than they pay me for. I'm on my break.
 {grd_quiet:
     ~ grd_quiet = false
 - else:
-    Guard: {&Keep moving.|I said I didn't see you.|You still here?}
+    Guard: {&Keep moving.|Never saw you.|You still here?}
 }
 + [Going.]
     Guard: Good.

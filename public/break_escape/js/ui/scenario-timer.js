@@ -431,7 +431,8 @@ class ScenarioTimerUI {
       return;
     }
     
-    // Show display
+    // Show display. Keep 'block'/'none' as the only inline values: hud.css's compact dock
+    // matches [style*="display: none"] / [style*="display: block"].
     this.displayElement.style.display = 'block';
 
     // Time remaining runs from each timer's own start (scene start, or the moment its
@@ -472,7 +473,7 @@ class ScenarioTimerUI {
     const second = pending[1];
     if (second && this.row2Element) {
       const ms2 = remainingOf(second);
-      this.row2Element.style.display = 'block';
+      this.row2Element.style.display = 'block'; // hud.css dock matches [style*="display: block"]
       this.label2Element.textContent = displayDashes(second.label || 'Incoming Event');
       this.clock2Element.textContent = clockText(second, ms2);
       setHeldClass(this.clock2Element, isHeld(second, ms2));

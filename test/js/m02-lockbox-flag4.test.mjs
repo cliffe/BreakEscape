@@ -52,13 +52,19 @@ test('the drop-site takes flags 1 to 3 from the VM slice, has three rewards (no 
 
 test('flag-4 task: the first HaX mapping still ends its setGlobal with ghost_strike_go and carries no text; the key-drive text is an appended mapping', () => {
     const ms = npc('agent_0x99').eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag');
-    assert.equal(ms.length, 4);
+    assert.equal(ms.length, 6); // R4 M1: setter, badge-id setter, then four no-strike badge texts (paid, Ghost's keys, Doyle down, Bed 2 patient down)
     assert.equal(Object.keys(ms[0].setGlobal || {}).at(-1), 'ghost_strike_go');
     assert.ok(!ms[0].sendTimedMessage, 'round 2 F1: the text moved to appended mappings');
-    const drive = ms.filter(m => m.sendTimedMessage && /Take the key drive\./.test(m.sendTimedMessage.message));
-    assert.equal(drive.length, 1);
-    assert.equal(drive[0].condition, '!globalVars.ransom_decision_made');
-    assert.ok(words(drive[0].sendTimedMessage.message) <= 25);
+    // R4 M1/t2: "Take the key drive." is gone from every flag-4 text; the badge text for a strike route waits for bed2_pump_reset
+    const drive = ms.filter(m => m.sendTimedMessage && /key drive/.test(m.sendTimedMessage.message));
+    assert.equal(drive.length, 0);
+    const texts = ms.filter(m => m.sendTimedMessage);
+    assert.equal(texts.length, 4);
+    for (const t of texts) assert.ok(words(t.sendTimedMessage.message) <= 30);
+    const reset = npc('agent_0x99').eventMappings.filter(m => m.eventPattern === 'global_variable_changed:bed2_pump_reset' && m.sendTimedMessage && /SC-4471/.test(m.sendTimedMessage.message));
+    assert.equal(reset.length, 1);
+    assert.equal(reset[0].condition, 'value === true && globalVars.flag_ghost_log_submitted === true');
+    assert.ok(reset[0].sendTimedMessage.delay >= 30000 && reset[0].sendTimedMessage.waitUntilIdle === true, 'held off the outcome text (2 s), console pointer (4 s) and Ghost (6 s) until the player is idle');
 });
 
 test('the restore manifest names no mission machinery', () => {
