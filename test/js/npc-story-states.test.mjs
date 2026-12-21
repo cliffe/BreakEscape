@@ -561,3 +561,130 @@ test('20 two clicks before a settle: d spans both, a replay lands on 30 not 60, 
     assert.ok(settledOf(), 'a settled snapshot is held');
     assert.equal(dOf('influence'), undefined, 'a name back at its start is dropped');
 }));
+
+test('21 a global another NPC moved after the click is not reverted by the reload', withTimers(async () => {
+    world();
+    const first = await openAndThank();
+    click(first, 'Ethics.');
+    await drain();
+    window.gameState.globalVariables.influence = 99;
+    await reload(first);
+    const second = await open();
+    assert.equal(sawOpener(second), false, `opener replayed: ${JSON.stringify(second.shown.lines)}`);
+    assert.equal(offered(second, 'Thanks for watching.'), false, `spent choice back: ${JSON.stringify(second.shown.choices)}`);
+    assert.equal(g('influence'), 99, "the other writer's value is kept");
+}));
+
+test('22 an in-session reopen after a mid-reply close does not revert, and its rest is exported', withTimers(async () => {
+    world();
+    const npc = { id: ID, displayName: 'Story NPC', currentKnot: 'start', storyJSON: fixture };
+    const first = await open({ npc });
+    click(first, 'Ethics.');
+    await advance(1200);
+    first.mg.cleanup();
+    const second = await open({ npc });
+    assert.equal(g('influence'), 25, 'the reply finished at close and nothing was reverted');
+    assert.equal(offered(second, 'Ethics.'), false, `the choice is not offered again: ${JSON.stringify(second.shown.choices)}`);
+    same(exportStates()[ID]?.s, second.story().state.ToJson(), "the reopen's rest is exported");
+}));
+
+test('23 a click that changes a read-only global leaves it out of d', withTimers(async () => {
+    world();
+    const c = await open();
+    holdGives();
+    await clickToRest(c, 'Hand it over.');
+    await clickToRest(c, 'Ethics.');
+    await clickToRest(c, 'Touch imported.');
+    assert.ok(settledOf(), 'a settled snapshot is held');
+    assert.deepEqual(dOf('influence'), [0, 25], 'the shared global is recorded');
+    assert.equal(dOf('imported_flag'), undefined, 'the read-only one is not');
+    assert.equal(g('imported_flag'), 0);
+}));
+
+test('24 a reload replays the click without an event for the revert and one event for the click', withTimers(async () => {
+    world();
+    const first = await open();
+    click(first, 'Ethics.');
+    await advance(1200);
+    await reload(first);
+    const second = await open();
+    const name = 'global_variable_changed:influence';
+    assert.equal(events.filter(e => e[0] === name).length, 0, 'opening (and the revert) emits nothing');
+    click(second, 'Ethics.');
+    await drain();
+    const emitted = events.filter(e => e[0] === name);
+    assert.equal(emitted.length, 1, `one event for the click: ${JSON.stringify(emitted)}`);
+    assert.equal(emitted[0][1], 15, 'carrying the value after one click');
+}));
+
+test('25 a give_item resolving while a reply is half on screen does not settle until the next line boundary', withTimers(async () => {
+    for (const when of ['delay', 'line two']) {
+        world();
+        const c = await open();
+        const s0 = exportStates()[ID]?.s;
+        assert.ok(s0, `${when}: the first rest was exported`);
+        const hold = holdGives();
+        await clickToRest(c, 'Hand it over.');
+        click(c, 'Three lines.');
+        let s2 = null;
+        if (when === 'delay') {
+            hold.resolve();
+            await drain();
+            same(exportStates()[ID]?.s, s0, 'no settle when the count reaches zero in the reply delay');
+        }
+        await until(() => lineShown(c, 'Line two.'), 30000, 'Line two.');
+        s2 = c.story().state.ToJson();
+        if (when === 'line two') {
+            hold.resolve();
+            await drain();
+            same(exportStates()[ID]?.s, s0, 'no settle when the count reaches zero with line two on screen');
+        }
+        await until(() => lineShown(c, 'Line three.'), 30000, 'Line three.');
+        same(exportStates()[ID]?.s, s2, `${when}: settled at the line boundary, with line two read`);
+    }
+}));
+
+const ID2 = 'story_npc_b';
+const openAs = (id, opts = {}) => { window.currentConversationNPCId = id; return open({ id, ...opts }); };
+
+test('26a an entry that d would push over 24 KB is not exported, and the other NPC still is', withTimers(async () => {
+    world();
+    await openAs(ID);
+    await openAs(ID2);
+    const a = settledOf(ID);
+    assert.ok(a && settledOf(ID2), 'both NPCs have a settled snapshot');
+    const o = JSON.parse(a.s);
+    o.pad = '';
+    const room = 24 * 1024 - JSON.stringify(o).length - 5;
+    o.pad = 'x'.repeat(room);
+    a.s = JSON.stringify(o);
+    assert.equal(Buffer.byteLength(a.s), 24 * 1024 - 5);
+    assert.ok(exportStates()[ID], 'positive control: under the cap it is exported');
+    a.d = Object.assign(Object.create(null), { influence: [0, 15] });
+    const out = exportStates();
+    assert.equal(out[ID], undefined, 'with d over the cap the entry is dropped');
+    assert.ok(out[ID2], 'the other NPC stays');
+}));
+
+test('26b a forged d is applied only for valid names, and nothing else is written', withTimers(async () => {
+    world();
+    const seed = await openAs(ID);
+    const entry = JSON.parse(JSON.stringify(exportStates()[ID] || null));
+    assert.ok(entry, 'a settled entry to forge from');
+    await reload(seed);
+    world({ values: { influence: 15 } });
+    const forgedA = { ...entry, d: { influence: [0, 15] } };
+    const forgedB = {
+        ...entry,
+        d: JSON.parse('{"__proto__":[0,1],"unknown_name":[0,1],"clue_heard":{"x":1},"imported_flag":[0,1]}')
+    };
+    manager.importNpcInkVariables({ [ID]: {}, [ID2]: {} });
+    manager.importNpcStoryStates({ [ID]: forgedA, [ID2]: forgedB });
+    const before = JSON.stringify(window.gameState.globalVariables);
+    await openAs(ID2);
+    assert.equal(JSON.stringify(window.gameState.globalVariables), before, 'the forged d wrote nothing');
+    assert.equal(({}).polluted, undefined);
+    assert.equal(Object.getPrototypeOf(window.gameState.globalVariables), Object.prototype);
+    await openAs(ID);
+    assert.equal(g('influence'), 0, 'the valid d was applied on the first restore');
+}));
