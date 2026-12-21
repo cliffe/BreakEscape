@@ -386,10 +386,10 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
 #speaker:agent_0x99
 
 Agent HaX: Before you write it up: nearly everything that let them in let you in too.
+// R8: real play always lifts the print (the plant door takes only Vance's);
+// gated so a seeded or debug ending does not claim it.
 {vance_print_lifted:
     Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
-- else:
-    Agent HaX: The HV door took one finger: Vance's, and the crew got it off a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
 }
 Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 
