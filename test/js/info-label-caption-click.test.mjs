@@ -130,6 +130,7 @@ beforeEach(() => {
     timers = [];
     hoverMedia = false;
     _resetForTests();
+    W.player = null; clock += 150; updateInfoLabel(); // no player: the world line is blank
     clearHudLabel();
     tray.textContent = '';
     state = { img: 0, slot: 0, menu: 0, forced: false, lastEvent: null };
@@ -399,7 +400,8 @@ test('T9 a hover, then a pending tap armed later, shows the tap target', () => {
 
 test('T10 a pending tap, then a newer hover, shows the hover; leaving past the grace shows the tap again', () => {
     const { slot } = mkSlot('Hi-vis vest');
-    W.__pendingTapUse = () => ({ obj: tablet, at: Date.now() - 20 });
+    const armed = Date.now() - 20;
+    W.__pendingTapUse = () => ({ obj: tablet, at: armed });
     tick();
     assert.match(shown(), /tablet/i);
     clock += 10;
@@ -414,8 +416,8 @@ test('T10 a pending tap, then a newer hover, shows the hover; leaving past the g
 
 test('T10b a walk armed, a hover 50 ms later and before the tick: the hover still wins', () => {
     const { slot } = mkSlot('Hi-vis vest');
-    W.__pendingTapUse = () => ({ obj: tablet, at: armedAt });
     const armedAt = Date.now();
+    W.__pendingTapUse = () => ({ obj: tablet, at: armedAt });
     clock += 50;
     enter(slot);
     tick();
