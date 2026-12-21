@@ -122,6 +122,12 @@
             "name": "Biolab Key",
             "takeable": true,
             "opens_lock": "ceo_office_key",
+            "keyPins": [
+              45,
+              25,
+              55,
+              35
+            ],
             "observations": "A backup key for the biometrics lab, kept for emergencies"
           },
           {
@@ -190,8 +196,7 @@
           {
             "type": "workstation",
             "name": "Fingerprint Analysis Station",
-            "takeable": false,
-            "observations": "A specialized workstation for analyzing fingerprint samples"
+            "takeable": false
           },
           {
             "type": "notes",
@@ -206,6 +211,12 @@
             "name": "Server Room Key",
             "takeable": true,
             "opens_lock": "briefcase_key",
+            "keyPins": [
+              40,
+              60,
+              30,
+              50
+            ],
             "observations": "A key to the server room, carelessly left behind by someone"
           },
           {
@@ -227,6 +238,12 @@
         "locked": true,
         "lockType": "key",
         "requires": "ceo_office_key",
+        "keyPins": [
+          45,
+          25,
+          55,
+          35
+        ],
         "difficulty": "medium",
         "objects": [
           {
@@ -255,6 +272,12 @@
             "locked": true,
             "lockType": "key",
             "requires": "safe_key",
+            "keyPins": [
+              35,
+              55,
+              45,
+              25
+            ],
             "difficulty": "medium",
             "observations": "A high-security cabinet safe where the prototype would normally be stored",
             "contents": [
@@ -320,6 +343,12 @@
                 "name": "Safe Key",
                 "takeable": true,
                 "opens_lock": "safe_key",
+                "keyPins": [
+                  35,
+                  55,
+                  45,
+                  25
+                ],
                 "observations": "A small key with 'Secure Cabinet' written on it"
               }
             ]
@@ -342,6 +371,12 @@
         "locked": true,
         "lockType": "key",
         "requires": "briefcase_key",
+        "keyPins": [
+          40,
+          60,
+          30,
+          50
+        ],
         "difficulty": "medium",
         "objects": [
           {
@@ -623,7 +658,13 @@
               },
               "locked": true,
               "lockType": "key",
-              "difficulty": "medium"
+              "difficulty": "medium",
+              "keyPins": [
+                45,
+                25,
+                55,
+                35
+              ]
             },
             "closet": {
               "type": "room_closet",
@@ -671,7 +712,13 @@
               },
               "locked": true,
               "lockType": "key",
-              "difficulty": "medium"
+              "difficulty": "medium",
+              "keyPins": [
+                40,
+                60,
+                30,
+                50
+              ]
             },
             "reception": {
               "type": "room_reception",
@@ -768,6 +815,12 @@
                 "id": "office1_key_3",
                 "name": "Biolab Key",
                 "type": "key",
+                "keyPins": [
+                  45,
+                  25,
+                  55,
+                  35
+                ],
                 "takeable": true,
                 "opens_lock": "ceo_office_key",
                 "observations": "A backup key for the biometrics lab, kept for emergencies"
@@ -845,6 +898,12 @@
                 "id": "office1_key_3",
                 "name": "Biolab Key",
                 "type": "key",
+                "keyPins": [
+                  45,
+                  25,
+                  55,
+                  35
+                ],
                 "takeable": true,
                 "opens_lock": "ceo_office_key",
                 "observations": "A backup key for the biometrics lab, kept for emergencies"
@@ -1015,6 +1074,12 @@
               "id": "closet_safe_0_content_1",
               "name": "Safe Key",
               "type": "key",
+              "keyPins": [
+                35,
+                55,
+                45,
+                25
+              ],
               "takeable": true,
               "opens_lock": "safe_key",
               "observations": "A small key with 'Secure Cabinet' written on it"
@@ -1042,6 +1107,12 @@
               "id": "closet_safe_0_content_1",
               "name": "Safe Key",
               "type": "key",
+              "keyPins": [
+                35,
+                55,
+                45,
+                25
+              ],
               "takeable": true,
               "opens_lock": "safe_key",
               "observations": "A small key with 'Secure Cabinet' written on it"
@@ -1078,8 +1149,7 @@
                 "id": "office3_workstation_0",
                 "name": "Fingerprint Analysis Station",
                 "type": "workstation",
-                "takeable": false,
-                "observations": "A specialized workstation for analyzing fingerprint samples"
+                "takeable": false
               },
               {
                 "id": "office3_notes_1",
@@ -1094,6 +1164,12 @@
                 "id": "office3_key_2",
                 "name": "Server Room Key",
                 "type": "key",
+                "keyPins": [
+                  40,
+                  60,
+                  30,
+                  50
+                ],
                 "takeable": true,
                 "opens_lock": "briefcase_key",
                 "observations": "A key to the server room, carelessly left behind by someone"
@@ -1127,8 +1203,7 @@
                 "id": "office3_workstation_0",
                 "name": "Fingerprint Analysis Station",
                 "type": "workstation",
-                "takeable": false,
-                "observations": "A specialized workstation for analyzing fingerprint samples"
+                "takeable": false
               },
               {
                 "id": "office3_notes_1",
@@ -1143,6 +1218,12 @@
                 "id": "office3_key_2",
                 "name": "Server Room Key",
                 "type": "key",
+                "keyPins": [
+                  40,
+                  60,
+                  30,
+                  50
+                ],
                 "takeable": true,
                 "opens_lock": "briefcase_key",
                 "observations": "A key to the server room, carelessly left behind by someone"
@@ -1180,6 +1261,12 @@
           "roomData": {
             "type": "room_servers",
             "locked": true,
+            "keyPins": [
+              40,
+              60,
+              30,
+              50
+            ],
             "objects": [
               {
                 "id": "server1_pc_0",
@@ -1232,6 +1319,12 @@
           "room": {
             "type": "room_servers",
             "locked": true,
+            "keyPins": [
+              40,
+              60,
+              30,
+              50
+            ],
             "objects": [
               {
                 "id": "server1_pc_0",
@@ -1351,7 +1444,13 @@
               },
               "locked": true,
               "lockType": "key",
-              "difficulty": "medium"
+              "difficulty": "medium",
+              "keyPins": [
+                45,
+                25,
+                55,
+                35
+              ]
             },
             "closet": {
               "type": "room_closet",
@@ -1400,7 +1499,13 @@
               },
               "locked": false,
               "lockType": "key",
-              "difficulty": "medium"
+              "difficulty": "medium",
+              "keyPins": [
+                40,
+                60,
+                30,
+                50
+              ]
             },
             "reception": {
               "type": "room_reception",
@@ -1448,6 +1553,12 @@
               "id": "office3_key_2",
               "name": "Server Room Key",
               "type": "key",
+              "keyPins": [
+                40,
+                60,
+                30,
+                50
+              ],
               "takeable": true,
               "opens_lock": "briefcase_key",
               "observations": "A key to the server room, carelessly left behind by someone"
@@ -1487,6 +1598,12 @@
           "id": "office3_key_2",
           "name": "Server Room Key",
           "type": "key",
+          "keyPins": [
+            40,
+            60,
+            30,
+            50
+          ],
           "takeable": true,
           "opens_lock": "briefcase_key",
           "observations": "A key to the server room, carelessly left behind by someone"
@@ -1524,6 +1641,7 @@
         "office3",
         "server1"
       ],
+      "feedReadLegacy": [],
       "npcFrustration": {},
       "pending_events": [],
       "seLandingPages": {},
