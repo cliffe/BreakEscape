@@ -9,6 +9,11 @@
 
 export const STATE_KEY = 'se_osint_state';
 export const INTEL_PREFIX = 'se_intel_';
+/** Set once a feed post has been on screen long enough to read (the server counts it as read, like a tap). */
+export const FEED_READ_PREFIX = 'se_feed_read_';
+/** A post must be at least half inside the scroll area for this long, without a break, to count as read. */
+export const FEED_READ_DWELL_MS = 1500;
+export const FEED_READ_RATIO = 0.5;
 export const TOOLS_KEY = '~tools';
 export const SITE_TYPES = ['company-site', 'social', 'document'];
 
@@ -161,4 +166,47 @@ export function portraitStem({ avatar = null, character = null, npcSheet = null 
         if (s) return s.endsWith('_headshot') ? s : `${s}_headshot`;
     }
     return null;
+}
+
+/** The bare fact id of a block that came from the feed (fromFeed set where the posts are added), else null. */
+export function feedFactOf(block) {
+    if (!block || block.fromFeed !== true || !isStr(block.fact) || !block.fact) return null;
+    return block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) || null : block.fact;
+}
+
+/** Has the player already got credit for this fact (a tap, or an earlier shown read)? */
+export function feedFactRead(globals, factId) {
+    const g = globals || {};
+    return g[INTEL_PREFIX + factId] === true || g[FEED_READ_PREFIX + factId] === true;
+}
+
+/**
+ * Dwell timing for the shown read. `visible(fact, on)` says whether the post is at least half in view;
+ * `tick(active)` (every few hundred ms) fires `onRead(fact)` once for each fact that has been in view for
+ * `dwellMs` with no break. `active` false (the tab is hidden, or another minigame is on top) is a break, like
+ * scrolling away, so the clock restarts. `isRead(fact)` true drops the fact without a write. A non-string
+ * fact is never tracked. `reset()` is a break for every fact (the page re-rendered).
+ */
+export function createFeedReadTracker({ dwellMs = FEED_READ_DWELL_MS, now = () => Date.now(), onRead = () => {}, isRead = () => false } = {}) {
+    const since = new Map(); // fact -> when it came into view
+    const done = new Set();
+    return {
+        visible(fact, on) {
+            if (!isStr(fact) || !fact || done.has(fact)) return;
+            if (!on) { since.delete(fact); return; }
+            if (!since.has(fact)) since.set(fact, now());
+        },
+        tick(active = true) {
+            if (!active) { since.clear(); return; }
+            const t = now();
+            for (const [fact, from] of [...since]) {
+                if (isRead(fact)) { done.add(fact); since.delete(fact); continue; }
+                if (t - from < dwellMs) continue;
+                done.add(fact);
+                since.delete(fact);
+                onRead(fact);
+            }
+        },
+        reset() { since.clear(); }
+    };
 }

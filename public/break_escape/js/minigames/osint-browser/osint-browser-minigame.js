@@ -35,7 +35,8 @@ import { formatAddress } from './address-bar.js';
 import { createConceptCard } from './concept-card.js';
 import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
-    visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem
+    visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
+    FEED_READ_PREFIX, FEED_READ_RATIO, createFeedReadTracker, feedFactOf, feedFactRead
 } from './osint-model.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -367,6 +368,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this.main.appendChild(this._pageView(p.site, p.pageId));
         }
         this._flash = null;
+        this._watchFeedPosts();
         this._restoreFocus(keepFocus);
         // A focused chip that did not come back is no longer focused
         if (this._rxFocus && document.activeElement?.getAttribute?.('data-focus') !== this._rxFocus) this._rxFocus = null;
@@ -467,7 +469,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
                 continue;
             }
-            this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site);
+            this._addBlock(body, { kind: 'post', author: profile.person, ...post, fromFeed: true }, site);
             const row = this._reactionRow(post.id);
             if (row) body.appendChild(row);
             const replies = this._feedReplies(post.id);
@@ -640,6 +642,49 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const top = this.main.scrollTop;
         this._renderMain();
         if (typeof top === 'number') this.main.scrollTop = top;
+    }
+
+    // ── the shown read (a feed post on screen for a moment counts as read) ─────
+    /** The tracker, made on first use. A post read here is written as se_feed_read_<fact>, as a tap writes se_intel_<fact>. */
+    _feedTracker() {
+        if (!this._feedReads) {
+            this._feedReads = createFeedReadTracker({
+                isRead: (fact) => feedFactRead(this.globals, fact),
+                onRead: (fact) => {
+                    if (feedFactRead(this.globals, fact)) return;
+                    writeGlobal(`${FEED_READ_PREFIX}${fact}`, true, { openChat: false });
+                    try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
+                    // the cracker lists its chips from the keyring's cached answer: ask again so a reopened cracker shows this one
+                    try { window.keyring?.refresh?.(); } catch (e) { /* a chip appears on the next refresh */ }
+                }
+            });
+        }
+        return this._feedReads;
+    }
+
+    /** Is the browser the thing the player is looking at: top minigame, tab visible? */
+    _feedReadActive() {
+        if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return false;
+        const fw = typeof window !== 'undefined' ? window.MinigameFramework : null;
+        return !fw || fw.currentMinigame === this;
+    }
+
+    /** After each render: watch the drawn feed posts. A re-render is a break, so the clocks restart. */
+    _watchFeedPosts() {
+        this._feedObserver?.disconnect?.();
+        this._feedObserver = null;
+        const tracker = this._feedTracker();
+        tracker.reset();
+        if (typeof IntersectionObserver === 'undefined' || !this.main) return;
+        const posts = [...this.main.querySelectorAll('[data-feed-fact]')];
+        if (!posts.length) return;
+        this._feedObserver = new IntersectionObserver((entries) => {
+            for (const e of entries) {
+                tracker.visible(e.target.getAttribute('data-feed-fact'), e.isIntersecting && e.intersectionRatio >= FEED_READ_RATIO);
+            }
+        }, { root: this.main, threshold: [0, FEED_READ_RATIO, 1] });
+        for (const el of posts) this._feedObserver.observe(el);
+        if (!this._feedTimer) this._feedTimer = setInterval(() => this._feedTracker().tick(this._feedReadActive()), 250);
     }
 
     /** Access 9.2 C: a post made while this profile is open appears without closing the browser. */
@@ -925,6 +970,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (fact) this._shown.set(fact, block);
         const fb = this._feedback.get(id);
         const item = h('div', { class: `ob-item ob-${block.kind || 'p'}${this._flash === id ? ' just-noted' : ''}`, 'data-id': id });
+        const feedFact = feedFactOf(block);
+        if (feedFact) item.setAttribute('data-feed-fact', feedFact);
         // A visible "pin" affordance (opt-in: osint.pinHints) so it is clear a block can be
         // selected to add it to notes; the 1px screen-reader hint alone left keyboard and sighted
         // users with no cue (E14-M1). The block button is already the control, so the label on it
@@ -967,6 +1014,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
             // A withheld deduction cell answers { pending: true }: the runtime has claimed it and the
             // server decides, so the player still sees the same "Noted" (nothing else in the result differs).
+            if (res.granted && block.fromFeed === true) {
+                try { window.keyring?.refresh?.(); } catch (e) { /* a chip appears on the next refresh */ }
+            }
             if (res.granted || res.pending) {
                 outcome = 'noted';
                 text = `Noted: ${factText}`;
@@ -1226,6 +1276,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_reacted:*', this._reactedHandler);
             this._reactedHandler = null;
         }
+        this._feedObserver?.disconnect?.();
+        this._feedObserver = null;
+        if (this._feedTimer) { clearInterval(this._feedTimer); this._feedTimer = null; }
         this._dropReactionNames();
         this._dropProps = null;
         // A call's hold tone ends with the look-up, unless the browser only stepped aside for
