@@ -32,6 +32,13 @@ module BreakEscape
               { 'id' => 'warden', 'displayName' => 'Warden', 'npcType' => 'person', 'koImmune' => true,
                 'position' => { 'x' => 5, 'y' => 3 },
                 'itemsHeld' => [{ 'type' => 'key', 'id' => 'warden_key', 'name' => 'Warden Key', 'takeable' => true }] },
+              # A bed-bound patient is not a punch target; "true" as a string is not the Boolean flag
+              { 'id' => 'patient', 'displayName' => 'Patient', 'npcType' => 'person', 'nonCombatant' => true,
+                'position' => { 'x' => 6, 'y' => 3 },
+                'itemsHeld' => [{ 'type' => 'key', 'id' => 'patient_key', 'name' => 'Patient Key', 'takeable' => true }] },
+              { 'id' => 'stringly', 'displayName' => 'Stringly', 'npcType' => 'person', 'nonCombatant' => 'true',
+                'position' => { 'x' => 7, 'y' => 3 },
+                'itemsHeld' => [{ 'type' => 'key', 'id' => 'stringly_key', 'name' => 'Stringly Key', 'takeable' => true }] },
               # A phone NPC listed in a room, holding a keycard (m03's handler has this shape)
               { 'id' => 'handler', 'displayName' => 'Handler', 'npcType' => 'phone',
                 'itemsHeld' => [{ 'type' => 'keycard', 'id' => 'relayed_keycard', 'name' => 'Relayed keycard', 'takeable' => true }] }
@@ -165,6 +172,113 @@ module BreakEscape
       refute @game.send(:npc_defeated?, 'warden')
       assert_equal 422, drop('warden', { 'type' => 'key', 'id' => 'warden_key', 'name' => 'Warden Key' }).status
       assert_nil get_room('reception_area')['npcs'].find { |n| n['id'] == 'warden' }['koDropPending']
+    end
+
+    test 'a nonCombatant NPC is never KO, by update_npc_state, the hostility record or a drop' do
+      build
+      get_room('reception_area')
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'patient'
+
+      post update_room_game_url(@game), params: {
+        roomId: 'reception_area', actionType: 'update_npc_state',
+        data: { npcId: 'patient', stateChanges: { isKO: true, currentHP: 0 } }
+      }, as: :json
+      assert_response :unprocessable_entity
+      assert_nil @game.reload.player_state.dig('room_states', 'reception_area', 'npc_states', 'patient')
+
+      forge_ko('patient')
+      assert_equal false, @game.reload.player_state.dig('npcHostility', 'patient', 'ko')
+
+      # A client record saved in the room-state form and in the hostility form counts for nothing
+      state = @game.player_state.deep_dup
+      state['npcHostility']['patient']['ko'] = true
+      state['room_states'] ||= {}
+      state['room_states']['reception_area'] ||= {}
+      state['room_states']['reception_area']['npc_states'] = { 'patient' => { 'isKO' => true } }
+      @game.update!(player_state: state)
+      refute @game.send(:npc_defeated?, 'patient')
+      assert_equal 422, drop('patient', { 'type' => 'key', 'id' => 'patient_key', 'name' => 'Patient Key' }).status
+      assert_nil get_room('reception_area')['npcs'].find { |n| n['id'] == 'patient' }['koDropPending']
+    end
+
+    test 'a forged hostile:true for a nonCombatant NPC is saved calm; a string "true" flag does not count' do
+      build
+      get_room('reception_area')
+      put sync_state_game_url(@game), params: { npcHostility: {
+        'patient' => { hostile: true, ko: false }, 'stringly' => { hostile: true, ko: false },
+        'sarah' => { hostile: true, ko: false }
+      } }, as: :json
+      assert_response :success
+      saved = @game.reload.player_state['npcHostility']
+      assert_equal false, saved.dig('patient', 'hostile')
+      assert_equal true, saved.dig('stringly', 'hostile'), 'nonCombatant "true" is not the Boolean flag'
+      assert_equal true, saved.dig('sarah', 'hostile')
+    end
+
+    test 'the client payload carries a nonCombatant NPC calm even from an older hostile record' do
+      build
+      state = @game.player_state.deep_dup
+      state['npcHostility'] = { 'patient' => { 'hostile' => true, 'ko' => false },
+                                'stringly' => { 'hostile' => true, 'ko' => false },
+                                'sarah' => { 'hostile' => true, 'ko' => false } }
+      @game.update!(player_state: state)
+      out = @game.npc_hostility_for_client
+      assert_equal false, out.dig('patient', 'hostile')
+      assert_equal true, out.dig('stringly', 'hostile')
+      assert_equal true, out.dig('sarah', 'hostile')
+      assert_equal true, @game.player_state.dig('npcHostility', 'patient', 'hostile'), 'the stored record is not rewritten'
+    end
+
+    test 'the scenario payload serves a nonCombatant NPC calm and standing from a stale hostile, KO record (delta t2, t4)' do
+      build
+      state = @game.player_state.deep_dup
+      state['npcHostility'] = { 'patient' => { 'hostile' => true, 'ko' => true, 'koRoom' => 'reception_area',
+                                               'koX' => 300, 'koY' => 400, 'facing' => 'left' },
+                                'sarah' => { 'hostile' => true, 'ko' => false } }
+      @game.update!(player_state: state)
+      get scenario_game_url(@game)
+      assert_response :success
+      saved = response.parsed_body['savedNpcHostility']
+      assert_equal({ 'hostile' => false, 'ko' => false }, saved['patient'])
+      assert_equal true, saved.dig('sarah', 'hostile'), 'a combatant keeps its record'
+      assert_equal true, @game.reload.player_state.dig('npcHostility', 'patient', 'hostile'), 'the stored record is not rewritten'
+    end
+
+    test 'a stale KO fall spot does not move a nonCombatant NPC (delta t4)' do
+      build
+      state = @game.player_state.deep_dup
+      state['npcHostility'] = { 'patient' => { 'hostile' => false, 'ko' => true, 'koRoom' => 'reception_area', 'koX' => 300, 'koY' => 400 } }
+      @game.update!(player_state: state)
+      assert_empty @game.ko_positions
+      patient = get_room('reception_area')['npcs'].find { |n| n['id'] == 'patient' }
+      assert_equal({ 'x' => 6, 'y' => 3 }, patient['position'], 'stands at its scenario spot')
+    end
+
+    test 'a npcKo gate on a nonCombatant NPC is never met, even with a forged KO' do
+      build
+      get_room('reception_area')
+      forge_ko('patient')
+      refute BreakEscape::ServerEvidence.met?(@game.reload, { 'npcKo' => 'patient' })
+    end
+
+    test 'a non-Boolean nonCombatant is not the flag: the NPC is still KO-claimable' do
+      build
+      get_room('reception_area')
+      assert_includes @game.reload.player_state['encounteredNPCs'], 'stringly'
+      assert @game.npc_ko_claimable?('stringly')
+      refute @game.npc_ko_claimable?('patient')
+      forge_ko('stringly')
+      assert_equal true, @game.reload.player_state.dig('npcHostility', 'stringly', 'ko')
+    end
+
+    test 'the narrow room-NPC stubs carry nonCombatant, so a narrow load also refuses the KO' do
+      build
+      stubs = @game.send(:narrow_room_npc_stubs)
+      assert_equal true, stubs.find { |n| n['id'] == 'patient' }['nonCombatant']
+      narrow = BreakEscape::Game.select(:id, :player_state).find(@game.id)
+      refute narrow.has_attribute?(:scenario_data)
+      refute narrow.send(:ko_claimable_room_npc_ids).include?('patient')
+      assert narrow.send(:ko_claimable_room_npc_ids).include?('stringly')
     end
 
     test 'the honest KO: a met NPC in its own unlocked room, by update_npc_state, then its id-less item drops' do

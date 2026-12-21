@@ -2692,7 +2692,7 @@ module BreakEscape
     end
     public :npc_ko_claimable?
 
-    # Ids of the scenario's room NPCs that are not koImmune and not phone NPCs. Reads scenario_data when it is
+    # Ids of the scenario's room NPCs that are not koImmune, not nonCombatant (never a punch target) and not phone NPCs. Reads scenario_data when it is
     # loaded; sync_state's narrow load leaves it out, so there the room NPC stubs are read (narrow_room_npc_stubs),
     # as scenario_npc_ids does. Bounded by the scenario.
     def ko_claimable_room_npc_ids
@@ -2705,7 +2705,7 @@ module BreakEscape
           next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
 
           room['npcs'].each do |npc|
-            next unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true && npc['npcType'] != 'phone'
+            next unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
             next if AccessIdentities.account_only?(npc) # S5c: no person to knock out
 
             ids << npc['id']
@@ -2715,18 +2715,84 @@ module BreakEscape
       end
 
       narrow_room_npc_stubs.each_with_object(Set.new) do |npc, ids|
-        next unless npc['id'].is_a?(String) && npc['koImmune'] != true && npc['npcType'] != 'phone'
+        next unless npc['id'].is_a?(String) && npc['koImmune'] != true && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
         next if AccessIdentities.account_only?(npc) # S5c: no person to knock out
 
         ids << npc['id']
       end
     end
 
-    # The scenario's room NPCs as { 'id', 'koImmune', 'npcType' } stubs, read without loading
+    # Ids of the scenario's room NPCs with nonCombatant exactly true (a string "true" does not count).
+    # Same two read paths as ko_claimable_room_npc_ids. Such an NPC is never hostile.
+    def non_combatant_room_npc_ids
+      if has_attribute?(:scenario_data)
+        rooms = scenario_data.is_a?(Hash) ? scenario_data['rooms'] : nil
+        return Set.new unless rooms.is_a?(Hash)
+
+        ids = Set.new
+        rooms.each_value do |room|
+          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+          room['npcs'].each do |npc|
+            ids << npc['id'] if npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['nonCombatant'] == true
+          end
+        end
+        return ids
+      end
+
+      narrow_room_npc_stubs.each_with_object(Set.new) do |npc, ids|
+        ids << npc['id'] if npc['id'].is_a?(String) && npc['nonCombatant'] == true
+      end
+    end
+
+    # Ids of the scenario's room NPCs whose behavior.hostile sets keepDamageOnRespawn exactly false:
+    # a Respawn refills their HP on the client (npc-hostile.js), so a raised HP is legitimate for
+    # them. Same two read paths as non_combatant_room_npc_ids.
+    def damage_refill_room_npc_ids
+      if has_attribute?(:scenario_data)
+        rooms = scenario_data.is_a?(Hash) ? scenario_data['rooms'] : nil
+        return Set.new unless rooms.is_a?(Hash)
+
+        return rooms.each_value.with_object(Set.new) do |room, ids|
+          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+          room['npcs'].each do |npc|
+            next unless npc.is_a?(Hash) && npc['id'].is_a?(String)
+
+            hostile = npc['behavior'].is_a?(Hash) ? npc['behavior']['hostile'] : nil
+            ids << npc['id'] if hostile.is_a?(Hash) && hostile['keepDamageOnRespawn'] == false
+          end
+        end
+      end
+
+      narrow_room_npc_stubs.each_with_object(Set.new) do |npc, ids|
+        ids << npc['id'] if npc['id'].is_a?(String) && npc['keepDamageOnRespawn'] == false
+      end
+    end
+
+    # The saved hostility records for the client (savedNpcHostility): a nonCombatant NPC is
+    # always calm and never knocked out, whatever an older or forged record says (nonCombatant
+    # review m1, delta t4): hostile and ko are cleared, and the saved fall spot and pose go.
+    def npc_hostility_for_client
+      saved = player_state['npcHostility']
+      return saved unless saved.is_a?(Hash) && saved.any?
+
+      calm = non_combatant_room_npc_ids
+      return saved if calm.empty?
+
+      saved.to_h do |npc_id, rec|
+        next [npc_id, rec] unless calm.include?(npc_id) && rec.is_a?(Hash)
+
+        [npc_id, rec.except('facing', 'koRoom', 'koX', 'koY').merge('hostile' => false, 'ko' => false)]
+      end
+    end
+    public :npc_hostility_for_client
+
+    # The scenario's room NPCs as { 'id', 'koImmune', 'nonCombatant', 'accountOnly', 'npcType' } stubs, read without loading
     # scenario_data (sync_state's narrow load). jsonb_each / jsonb_array_elements /
     # jsonb_build_object only, so it runs on PostgreSQL 9.5 (jsonpath needs 12). Bounded by the scenario.
     NARROW_ROOM_NPC_STUBS_SQL = <<~SQL.squish
-      SELECT jsonb_build_object('id', n.npc -> 'id', 'koImmune', n.npc -> 'koImmune', 'accountOnly', n.npc -> 'accountOnly', 'npcType', n.npc -> 'npcType')
+      SELECT jsonb_build_object('id', n.npc -> 'id', 'koImmune', n.npc -> 'koImmune', 'nonCombatant', n.npc -> 'nonCombatant', 'accountOnly', n.npc -> 'accountOnly', 'npcType', n.npc -> 'npcType', 'keepDamageOnRespawn', n.npc #> '{behavior,hostile,keepDamageOnRespawn}')
       FROM break_escape_games g
       CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(g.scenario_data -> 'rooms') = 'object'
                                          THEN g.scenario_data -> 'rooms' ELSE '{}'::jsonb END) AS r(room_id, room)
@@ -2792,7 +2858,7 @@ module BreakEscape
     # walk of the room states; the claim check and the delivered walk run only for a KO'd NPC,
     # and the caller may pass the delivered set so one room load walks the state once.
     def npc_ko_drop_pending_ids(npc, delivered = nil)
-      return [] unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true
+      return [] unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['koImmune'] != true && npc['nonCombatant'] != true
       return [] unless npc['itemsHeld'].is_a?(Array) && !npc['itemsHeld'].empty?
       return [] unless npc_ko_record_present?(npc['id']) && npc_ko_claimable?(npc['id'])
 
@@ -3856,8 +3922,11 @@ module BreakEscape
       hostility = player_state['npcHostility']
       return {} unless hostility.is_a?(Hash)
 
+      calm = nil
       hostility.each_with_object({}) do |(npc_id, entry), out|
         next unless npc_id.is_a?(String) && entry.is_a?(Hash) && entry['ko'] == true
+        # A nonCombatant NPC is never knocked out: a stale saved fall spot must not move it
+        next if (calm ||= non_combatant_room_npc_ids).include?(npc_id)
 
         room_id = entry['koRoom']
         kx = entry['koX']
@@ -7547,6 +7616,8 @@ module BreakEscape
       known = scenario_npc_ids
       encountered = Array(player_state['encounteredNPCs'])
       claimable = ko_claimable_room_npc_ids.select { |npc_id| encountered.include?(npc_id) }.to_set
+      non_combatant = non_combatant_room_npc_ids
+      refill = nil
       merged = (player_state['npcHostility'] || {}).dup
       incoming.each do |npc_id, entry|
         next unless npc_id.is_a?(String) && known.include?(npc_id)
@@ -7556,23 +7627,44 @@ module BreakEscape
         ko = entry['ko']
         next unless [true, false].include?(hostile) && [true, false].include?(ko)
 
-        ko ||= merged.dig(npc_id, 'ko') == true
+        # A saved entry that is not a Hash (a corrupt row) counts as no saved entry, so it can't
+        # raise on dig and fail the whole sync
+        saved = merged[npc_id].is_a?(Hash) ? merged[npc_id] : {}
+        ko ||= saved['ko'] == true
         # Review R4 M1 and m2: the KO is kept only for an NPC the player can have knocked out;
         # the hostile flag stays as sent
         ko = false if ko && !claimable.include?(npc_id)
+        # A nonCombatant NPC is never hostile, so a saved hostile flag is dropped for it
+        hostile = false if hostile && non_combatant.include?(npc_id)
         record = { 'hostile' => hostile, 'ko' => ko }
         # A hurt NPC's HP (7.1g), so a reload doesn't restore it at full health
         hp = entry['hp']
         max_hp = entry['maxHP']
-        if !ko && hp.is_a?(Numeric) && max_hp.is_a?(Numeric) &&
-           hp.positive? && hp <= max_hp && max_hp <= MAX_NPC_HP
+        # R1 M1: hp below maxHP only (the client exports hp only when hurt). A full hp/maxHP pair
+        # would read as unhurt on reload and restore the scenario's full HP.
+        valid_hp = hurt_hp_pair?(hp, max_hp)
+        # Backlog: an NPC's HP only goes down. A hurt NPC's saved HP is a ceiling, so a forged
+        # record can neither raise it nor drop it (the client then restores full HP). Exempt:
+        # an NPC that refills on Respawn (keepDamageOnRespawn: false) and a nonCombatant one.
+        # A saved pair that fails the same rule (a corrupt record) is no ceiling.
+        saved_hp = saved['hp'] if saved['ko'] != true && hurt_hp_pair?(saved['hp'], saved['maxHP'])
+        if !ko && saved_hp.is_a?(Numeric) && !non_combatant.include?(npc_id) &&
+           !(refill ||= damage_refill_room_npc_ids).include?(npc_id)
+          if valid_hp
+            record['hp'] = [hp, saved_hp].min
+            record['maxHP'] = max_hp
+          else
+            record['hp'] = saved_hp
+            record['maxHP'] = saved['maxHP']
+          end
+        elsif !ko && valid_hp
           record['hp'] = hp
           record['maxHP'] = max_hp
         end
         # The way a KO'd NPC fell, so a reload lays it in the same pose (m08 R4).
         # The first fall's facing is kept.
         if ko
-          facing = merged.dig(npc_id, 'facing')
+          facing = saved['facing']
           facing = entry['facing'] unless NPC_FACINGS.include?(facing)
           record['facing'] = facing if NPC_FACINGS.include?(facing)
 
@@ -7580,13 +7672,19 @@ module BreakEscape
           # dropped, in the room it was knocked out in even when that is not its home
           # room (D5). Untrusted client input: only a real room of this scenario and
           # finite numbers in range are kept, nothing else; the first fall wins.
-          merge_ko_position!(record, merged[npc_id], entry)
+          merge_ko_position!(record, saved, entry)
         end
         merged[npc_id] = record
       end
       return if merged.size > MAX_NPC_VISIBILITY
 
       player_state['npcHostility'] = merged
+    end
+
+    # A hurt NPC's hp/maxHP pair: numbers, hp above 0 and below maxHP, maxHP within range.
+    # The client exports hp only when hurt; a full pair would read as unhurt on reload.
+    def hurt_hp_pair?(hp, max_hp)
+      hp.is_a?(Numeric) && max_hp.is_a?(Numeric) && hp.positive? && hp < max_hp && max_hp <= MAX_NPC_HP
     end
 
     # The largest KO coordinate magnitude the server will store: generous enough for
@@ -9594,7 +9692,7 @@ module BreakEscape
     # koImmune NPC or a headless record never is, so a koDrop flag on one of their entries counts for
     # nothing here: the client copy loses the flag and the entry is withheld as any gated entry is.
     def npc_can_be_knocked_out?(holder)
-      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true
+      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true && holder['nonCombatant'] != true
     end
 
     def ignore_ko_drop_unless_ko_able!(item, ko_able:)

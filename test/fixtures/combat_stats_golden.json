@@ -6621,6 +6621,14 @@
     "vera"
    ]
   },
+  "test_noncombatant": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "nurse",
+    "patient"
+   ]
+  },
   "test_note_paging": {
    "fightDifficulty": "story",
    "hostile": {},

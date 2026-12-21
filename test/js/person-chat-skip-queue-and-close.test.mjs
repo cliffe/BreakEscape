@@ -147,7 +147,7 @@ async function realFlow(fn) {
         Object.assign(self, {
             _cleanedUp: false, _lineSeq: 0, _awaitingAdvanceSeq: null, _skipQueuedFor: null, _lineShownAt: 0,
             _skipWake: null, _conversationOverAt: 0, isClickThroughMode: false, pendingContinueCallback: null,
-            autoAdvanceTimer: null, params: {}, gameState: { isActive: true }, npcId: 'n', npc: { displayName: 'N' },
+            autoAdvanceTimer: null, params: {}, gameState: { isActive: true }, npcId: 'n', npc: { id: 'n', displayName: 'N', voice: { name: 'Kore' } },
             characters: {}, isProcessingDialogue: false,
             ui: { showDialogue: (t) => shown.push(t), getChoiceButtons: () => [] },
             ttsManager: {
