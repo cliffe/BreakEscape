@@ -2719,7 +2719,7 @@
                   "condition": "value === true && globalVars.player_launched_attack === true",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
-                    "message": "That's the full picture. Shatter's settled. Call me for the debrief."
+                    "message": "That's the full picture. Call me for the debrief."
                   }
                 },
                 {
@@ -2728,7 +2728,7 @@
                   "condition": "value === true && globalVars.player_aborted_attack === true",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
-                    "message": "That's the full picture. Shatter's settled. Call me for the debrief."
+                    "message": "That's the full picture. Call me for the debrief."
                   }
                 }
               ],
