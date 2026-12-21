@@ -4,7 +4,7 @@
 
 TEST: Refusals that are not the card
 
-One room. You carry a visitor card and a card copier. Sam's PC holds a folder with a card reader on it that opens for staff badges only. Sign in at Sam's PC (his login is on a note at the keyboard), try the folder with your visitor card, then flip the breaker to switch the PC off and try again. Nothing to solve.
+One room. You carry a card copier. A visitor card lies on the desk to copy, and a spare one to pick up. Sam's PC holds a folder with a card reader on it that opens for staff badges only. Copy the visitor card, sign in at Sam's PC, set the delayed cut-out, and try the folder's reader before and after the power goes. Nothing to solve.
 
 ## Scenario Statistics
 
@@ -221,24 +221,30 @@ flowchart TD
   rc_sc_sign_1{"Sign: Refusal steps"}
   rc_sc_staff_cabinet_2[["Staff cabinet (S1)"]]
   rc_sc_cabinet_note_3{"Cabinet note"}
-  rc_sc_sam_pc_4[["Sam's PC"]]
-  rc_sc_pc_folder_5[["Card-locked folder (S2, S3)"]]
-  rc_sc_pc_file_6{"folder_note.txt"}
-  rc_sc_breaker_7{"Wall breaker"}
-  rc_npc_sam_okafor_8("Sam Okafor")
+  rc_sc_desk_card_4{"Visitor card on the desk"}
+  rc_sc_spare_card_5{"Spare visitor card"}
+  rc_sc_cutout_6{"Delayed cut-out"}
+  rc_sc_sam_pc_7[["Sam's PC"]]
+  rc_sc_pc_folder_8[["Card-locked folder (S2, S3)"]]
+  rc_sc_pc_file_9{"folder_note.txt"}
+  rc_sc_breaker_10{"Wall breaker"}
+  rc_npc_sam_okafor_11("Sam Okafor")
 
   scope_lobby --> rc_sc_sign_1
   scope_lobby --> rc_sc_staff_cabinet_2
   rc_sc_staff_cabinet_2 --> rc_sc_cabinet_note_3
-  scope_lobby --> rc_sc_sam_pc_4
-  rc_sc_sam_pc_4 --> rc_sc_pc_folder_5
-  rc_sc_pc_folder_5 --> rc_sc_pc_file_6
-  scope_lobby --> rc_sc_breaker_7
-  scope_lobby --> rc_npc_sam_okafor_8
+  scope_lobby --> rc_sc_desk_card_4
+  scope_lobby --> rc_sc_spare_card_5
+  scope_lobby --> rc_sc_cutout_6
+  scope_lobby --> rc_sc_sam_pc_7
+  rc_sc_sam_pc_7 --> rc_sc_pc_folder_8
+  rc_sc_pc_folder_8 --> rc_sc_pc_file_9
+  scope_lobby --> rc_sc_breaker_10
+  scope_lobby --> rc_npc_sam_okafor_11
 
   class scope_lobby room
-  class rc_sc_sign_1,rc_sc_cabinet_note_3,rc_sc_pc_file_6,rc_sc_breaker_7 item
-  class rc_sc_staff_cabinet_2,rc_sc_sam_pc_4,rc_sc_pc_folder_5 container
-  class rc_npc_sam_okafor_8 npc
+  class rc_sc_sign_1,rc_sc_cabinet_note_3,rc_sc_desk_card_4,rc_sc_spare_card_5,rc_sc_cutout_6,rc_sc_pc_file_9,rc_sc_breaker_10 item
+  class rc_sc_staff_cabinet_2,rc_sc_sam_pc_7,rc_sc_pc_folder_8 container
+  class rc_npc_sam_okafor_11 npc
   class node_start start
 ```
