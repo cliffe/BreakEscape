@@ -204,8 +204,16 @@ Dr Adrian Tesseract: Seattle's gone. The rest go at six, or if you press it.
 // OT §4.6 step 3: walked up before flag 4.
 === finish_box ===
 // A close before the count starts: say so, and what starts it (the count begins when the box is done).
-{ release_armed and not flag4_heard:
-    Dr Adrian Tesseract: Finish on my box first. Seattle's count hasn't started. It does when you're done.
+// MI1 minor 2: the loop names the first missing station (gate terminal, release console, sealed section hatch, core host terminal).
+{
+- not flag1_submitted:
+    Dr Adrian Tesseract: The gate terminal isn't done. Go back to it. I'll keep.
+- not flag2_submitted:
+    Dr Adrian Tesseract: The release console isn't done. Go back to it. I'll keep.
+- not flag3_submitted:
+    Dr Adrian Tesseract: The hatch in the sealed section isn't done. Go back to it. I'll keep.
+- release_armed and not flag4_heard:
+    Dr Adrian Tesseract: Finish on the core host terminal first. Seattle's count hasn't started. It does when you're done.
 - else:
     Dr Adrian Tesseract: Finish on my box first. I'll keep.
 }
@@ -356,8 +364,10 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 {
 - m04_completed and m04_disclosure_choice == "full":
     Dr Adrian Tesseract: You told them the truth, and they audited every site. You made my argument for me.
-- m04_completed and m04_disclosure_choice == "partial":
+- m04_completed and m04_disclosure_choice == "partial" and memo:
     Dr Adrian Tesseract: You told them half. So did we.
+- m04_completed and m04_disclosure_choice == "partial":
+    Dr Adrian Tesseract: You told them half.
 - m04_completed and m04_disclosure_choice == "quiet":
     Dr Adrian Tesseract: You buried it. I'd hoped for better.
 - else:
@@ -377,7 +387,7 @@ Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do
 + { not memo and m04_disclosure_choice == "full" } [They had a right to know.]
     Dr Adrian Tesseract: They did. So does everyone else, at six.
 + { not memo and m04_disclosure_choice == "partial" } [I told them what they could use.]
-    Dr Adrian Tesseract: That's what we told ourselves, for nine years.
+    Dr Adrian Tesseract: We said the same, for nine years.
 + { not memo and m04_disclosure_choice == "quiet" } [I bought time to fix it.]
     Dr Adrian Tesseract: So did we. Nine years of it.
 + { memo } [I'm not saying it for you.]
@@ -758,7 +768,7 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - exchange_2 == "rebuttal":
     Dr Adrian Tesseract: I waited nine years. Someone still has to act.
 - exchange_2 == "record":
-    Dr Adrian Tesseract: Someone still has to make everyone else fix the pump flaw.
+    Dr Adrian Tesseract: Someone still has to force the fix on those pumps.
 }
 Dr Adrian Tesseract: When I taught, I let students fail and explained afterwards. Tonight failing kills people, and I'd rather the blame was mine than yours.
 { m07_architect_echo_heard:
