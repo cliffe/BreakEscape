@@ -922,6 +922,8 @@ export class ObjectivesManager {
     (data.completedTasks || []).forEach(taskId => {
       const task = this.taskIndex[taskId];
       if (!task || task.status === 'completed') return;
+      // Its own POST is in flight: that path finishes it (as applyServerCompletedTask does)
+      if (task.status === 'completing') { task._serverCompleted = true; return; }
 
       task.status      = 'completed';
       task.completedAt = new Date().toISOString();
@@ -2739,6 +2741,7 @@ export class ObjectivesManager {
    * (callers invoke it that way). The chime belongs in `show`, so it plays when the toast does.
    */
   queueDesktopToast(show, meta = {}) {
+    if (!meta._claimed && !ObjectivesManager.prototype._claimToast.call(this, meta)) return;
     if (!this._doneToasts) this._doneToasts = { waiting: [], busy: false, timer: null, shownAt: 0, current: null, el: null, replays: [] };
     const q = this._doneToasts;
     const playerAction = meta.playerAction === true || this._pickupToastWave === true;
@@ -2760,6 +2763,25 @@ export class ObjectivesManager {
       return;
     }
     ObjectivesManager.prototype._pumpDoneToasts.call(this);
+  }
+
+  /**
+   * A toast that carries kind and id shows once per manager (m09: "New Objective" and "Task Complete"
+   * each came twice). Returns false, and logs, for a later raise of a kind:id already claimed, whether
+   * it is waiting, on screen or long gone. Replays of cut toasts go straight onto the queue, so they
+   * never pass through here. A toast with no id is never deduplicated.
+   */
+  _claimToast(meta) {
+    const id = meta?.id;
+    if (!meta?.kind || !id) return true;
+    if (!this._claimedToasts) this._claimedToasts = new Set();
+    const key = `${meta.kind}:${id}`;
+    if (this._claimedToasts.has(key)) {
+      console.debug('[objectives] dropped duplicate toast', meta.kind, id);
+      return false;
+    }
+    this._claimedToasts.add(key);
+    return true;
   }
 
   _doneToastGap() {
@@ -2890,6 +2912,8 @@ export class ObjectivesManager {
    * episodes merge and order their own toasts in flushToastQueue, so only their task toasts wait.
    */
   showDesktopToast(show, alwaysQueue = false, meta = {}) {
+    if (!ObjectivesManager.prototype._claimToast.call(this, meta)) return;
+    meta = { ...meta, _claimed: true };
     const waiting = this._doneToasts?.waiting?.length > 0;
     // A pickup wave keeps its own toasts on the queue so the task still shows
     // before its aim-complete, even when the waiting line is empty.

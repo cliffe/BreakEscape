@@ -15,7 +15,7 @@ const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString(
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 const toasts = [];
-window.gameAlert = (message, type, title) => { toasts.push({ message, type, title }); };
+window.gameAlert = (message, type, title) => { toasts.push({ message, type, title }); return { style: {} }; };
 const { ObjectivesManager } = await import(dataUrl(shimAim(src)));
 
 test('three tasks done together: one toast now, the rest one gap apart, in order', () => {
@@ -49,5 +49,112 @@ test('a bare `this` still works (callers invoke it that way)', () => {
         toasts.length = 0;
         ObjectivesManager.prototype.showTaskCompleteNotification.call({}, { title: 'Bare' });
         assert.equal(toasts.length, 1);
+    } finally { mock.timers.reset(); }
+});
+
+// One objective toast per event (MS2, engine-sweep C): a kind:id toast shows once per manager.
+const settle = (fn) => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        toasts.length = 0;
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m._doneToastGapMs = 0;
+        fn(m);
+        mock.timers.tick(60000);
+        return toasts.map((t) => t.message);
+    } finally { mock.timers.reset(); }
+};
+const newAim = () => ({ aimId: 'a1', title: 'Take the server', status: 'active', tasks: [] });
+const doneTask = () => ({ taskId: 't1', aimId: 'a1', title: 'Get into the tape room', status: 'completed' });
+
+test('the same newAim raised twice shows one toast', () => {
+    const aim = newAim();
+    const out = settle((m) => { m.showAimUnlockedNotification(aim); m.showAimUnlockedNotification(aim); });
+    assert.equal(out.length, 1, out.join(' | '));
+});
+
+test('the same task-complete raised twice shows one toast', () => {
+    const task = doneTask();
+    const out = settle((m) => { m.showTaskCompleteNotification(task); m.showTaskCompleteNotification(task); });
+    assert.equal(out.length, 1, out.join(' | '));
+});
+
+test('a repeat raised after the first toast has been and gone is dropped', () => {
+    const task = doneTask();
+    const out = settle((m) => {
+        m.showTaskCompleteNotification(task);
+        mock.timers.tick(30000);
+        m.showTaskCompleteNotification(task);
+    });
+    assert.equal(out.length, 1, out.join(' | '));
+});
+
+test('a different id of the same kind still shows', () => {
+    const out = settle((m) => {
+        m.showTaskCompleteNotification(doneTask());
+        m.showTaskCompleteNotification({ ...doneTask(), taskId: 't2', title: 'Other' });
+    });
+    assert.equal(out.length, 2, out.join(' | '));
+});
+
+test('a toast with no id is never deduplicated', () => {
+    const out = settle((m) => { m.showTaskCompleteNotification({ title: 'Same' }); m.showTaskCompleteNotification({ title: 'Same' }); });
+    assert.equal(out.length, 2, out.join(' | '));
+});
+
+test('a cut toast still replays after the pickup wave', () => {
+    const out = settle((m) => {
+        m.showTaskCompleteNotification(doneTask());
+        m._cutCurrentDoneToast();
+        assert.equal(m._doneToasts.replays.length, 1);
+        m._flushReplaysAfterWave(null);
+        m._pumpDoneToasts();
+    });
+    assert.equal(out.length, 2, out.join(' | '));
+});
+
+const aimGraph = () => {
+    const t1 = { taskId: 't1', aimId: 'a1', title: 'First', status: 'active', type: 'manual' };
+    const aim = { aimId: 'a1', title: 'Take the server', status: 'locked', tasks: [t1] };
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    m._doneToastGapMs = 0;
+    m.aimIndex = { a1: aim };
+    m.taskIndex = { t1 };
+    m.initialized = true;
+    m.isStoryGated = () => false;
+    m.persistUnlock = () => {};
+    m._reconcileUnlocked = () => {};
+    m.notifyListeners = () => {};
+    return { m, aim, t1 };
+};
+
+test('revealAimForTask then unlockAim for one aim shows one New Objective', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        toasts.length = 0;
+        const { m } = aimGraph();
+        m.revealAimForTask(m.taskIndex.t1);
+        m.unlockAim('a1');
+        mock.timers.tick(60000);
+        assert.equal(toasts.filter((t) => /New Objective/.test(t.message)).length, 1, toasts.map((t) => t.message).join(' | '));
+    } finally { mock.timers.reset(); }
+});
+
+test('handleFlagTasksUpdated while the task is completing, then the local completion: one toast, one completion', () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        toasts.length = 0;
+        const { m, t1 } = aimGraph();
+        m.aimIndex.a1.status = 'active';
+        t1.status = 'completing';
+        let processed = 0;
+        m.processTaskCompletion = () => { processed++; };
+        m.checkAimCompletion = () => {};
+        m.eventDispatcher = { emit() {} };
+        m.handleFlagTasksUpdated({ completedTasks: ['t1'] });
+        m._completeTaskLocally(t1, 't1');
+        mock.timers.tick(60000);
+        assert.equal(toasts.filter((t) => /Task Complete|First/.test(t.message + t.title)).length, 1, toasts.map((t) => t.message).join(' | '));
+        assert.equal(processed, 1, 'onComplete ran once');
     } finally { mock.timers.reset(); }
 });
