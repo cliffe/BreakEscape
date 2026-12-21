@@ -1034,6 +1034,65 @@ module BreakEscape
                    scenario_json(game)['savedNpcHostility'])
     end
 
+    # Backlog (BE0, 21 Dec): a forged sync could heal a hurt NPC. Its saved HP is a ceiling.
+    test 'NPC hostility never raises a hurt NPC HP, and a missing or bad HP keeps the saved one' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [{ 'id' => 'guard', 'npcType' => 'person' }]
+      game.player_state['encounteredNPCs'] = %w[guard]
+      game.save!
+      sync = ->(entry) { put sync_state_game_url(game), params: { npcHostility: { 'guard' => entry } }, as: :json }
+
+      sync.call({ hostile: true, ko: false, hp: 30, maxHP: 60 })
+      sync.call({ hostile: true, ko: false, hp: 60, maxHP: 60 })
+      assert_equal({ 'hostile' => true, 'ko' => false, 'hp' => 30, 'maxHP' => 60 },
+                   game.reload.player_state.dig('npcHostility', 'guard'), 'A raise is clamped to the saved HP')
+
+      sync.call({ hostile: true, ko: false, hp: 20, maxHP: 60 })
+      assert_equal 20, game.reload.player_state.dig('npcHostility', 'guard', 'hp'), 'More damage is kept'
+
+      sync.call({ hostile: false, ko: false })
+      assert_equal({ 'hostile' => false, 'ko' => false, 'hp' => 20, 'maxHP' => 60 },
+                   game.reload.player_state.dig('npcHostility', 'guard'), 'Dropping the HP does not heal it')
+
+      sync.call({ hostile: true, ko: false, hp: 90, maxHP: 60 })
+      assert_equal 20, game.reload.player_state.dig('npcHostility', 'guard', 'hp'), 'A bad HP keeps the saved one'
+
+      sync.call({ hostile: true, ko: false, hp: 15, maxHP: 40 })
+      assert_equal({ 'hostile' => true, 'ko' => false, 'hp' => 15, 'maxHP' => 40 },
+                   game.reload.player_state.dig('npcHostility', 'guard'), 'A new phase maxHP is taken')
+
+      sync.call({ hostile: true, ko: true })
+      sync.call({ hostile: true, ko: false, hp: 60, maxHP: 60 })
+      assert_equal({ 'hostile' => true, 'ko' => true }, game.reload.player_state.dig('npcHostility', 'guard'),
+                   'A KO stays a KO, with no HP')
+    end
+
+    test 'NPC hostility lets an NPC that refills on Respawn go back up' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [
+        { 'id' => 'sparrer', 'npcType' => 'person', 'behavior' => { 'hostile' => { 'keepDamageOnRespawn' => false } } },
+        { 'id' => 'keeper', 'npcType' => 'person', 'behavior' => { 'hostile' => { 'keepDamageOnRespawn' => 'false' } } }
+      ]
+      game.player_state['encounteredNPCs'] = %w[sparrer keeper]
+      game.save!
+      sync = lambda do |hp|
+        put sync_state_game_url(game), params: { npcHostility: {
+          'sparrer' => { hostile: false, ko: false, hp: hp, maxHP: 60 },
+          'keeper' => { hostile: false, ko: false, hp: hp, maxHP: 60 }
+        } }, as: :json
+      end
+
+      sync.call(30)
+      sync.call(55)
+      saved = game.reload.player_state['npcHostility']
+      assert_equal 55, saved.dig('sparrer', 'hp'), 'keepDamageOnRespawn: false refills'
+      assert_equal 30, saved.dig('keeper', 'hp'), 'Only a Boolean false opts out'
+
+      put sync_state_game_url(game), params: { npcHostility: { 'sparrer' => { hostile: false, ko: false } } }, as: :json
+      assert_equal({ 'hostile' => false, 'ko' => false }, game.reload.player_state.dig('npcHostility', 'sparrer'),
+                   'A refilled NPC at full health saves no HP')
+    end
+
     # m08 confirmation R4: a KO'd NPC came back lying facing down whichever way it fell.
     test 'NPC hostility keeps the facing a KO fell in, the first one, and only a known direction' do
       game = create_game
