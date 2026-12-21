@@ -73,3 +73,14 @@ test('the card writes the line with textContent, and the engine carries no scena
   assert.ok(!/innerHTML/.test(srcText.slice(srcText.indexOf('keptDamageLineFor'))));
   assert.ok(!/wounded/i.test(srcText), 'the words come from the scenario');
 });
+
+test('the kept-damage line sits directly under "Knocked out by …", above the buttons (BE0, 21 Dec live proof)', () => {
+  const at = (s) => srcText.indexOf(s);
+  const msg = at('this.overlay.appendChild(message);');
+  const kept = at('this.overlay.appendChild(kept);');
+  const btns = at('this.overlay.appendChild(buttonsContainer);');
+  assert.ok(msg > -1 && kept > -1 && btns > -1, 'all three are appended to the overlay');
+  assert.ok(msg < kept && kept < btns, 'order: message, kept line, buttons');
+  const between = srcText.slice(msg, kept);
+  assert.ok(!/this\.overlay\.appendChild\(/.test(between.slice('this.overlay.appendChild(message);'.length)), 'nothing else between the message and the kept line');
+});
