@@ -196,3 +196,85 @@ test('initialize and reset clear the claimed toasts', () => {
     m.initialize([]);
     assert.equal(m._claimToast({ kind: 'task', id: 't1' }), true, 'initialize frees the claim');
 });
+
+// A running scenario clock holds task and unlock toasts (MS2, m02 R4 m13).
+const withClock = (fn, { running = true } = {}) => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+    const state = { running };
+    window.scenarioTimerUI = { hasRunningClock: () => state.running };
+    try {
+        toasts.length = 0;
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        fn(m, state);
+    } finally { mock.timers.reset(); delete window.scenarioTimerUI; delete window.gameState.globalVariables.mission_failed; }
+};
+const task = (id, title) => ({ taskId: id, title });
+
+test('a running clock holds task toasts; on release one shows as normal', () => withClock((m, clock) => {
+    m.showTaskCompleteNotification(task('t1', 'One'));
+    mock.timers.tick(30000);
+    assert.equal(toasts.length, 0, 'held while the clock runs');
+    clock.running = false;
+    mock.timers.tick(1000);
+    assert.equal(toasts.length, 1);
+    assert.match(toasts[0].message, /One/);
+    assert.equal(toasts[0].title, 'Task Complete');
+}));
+
+test('several held toasts show as one "N updates" toast with the last text', () => withClock((m, clock) => {
+    m.showTaskCompleteNotification(task('t1', 'One'));
+    m.showTaskCompleteNotification(task('t2', 'Two'));
+    m.showTaskCompleteNotification(task('t3', 'Three'));
+    mock.timers.tick(20000);
+    assert.equal(toasts.length, 0);
+    clock.running = false;
+    mock.timers.tick(1000);
+    mock.timers.tick(20000);
+    assert.equal(toasts.length, 1, toasts.map((t) => t.message).join(' | '));
+    assert.equal(toasts[0].title, '3 updates');
+    assert.match(toasts[0].message, /Three/);
+}));
+
+test('an aim toast passes through while a clock runs', () => withClock((m) => {
+    m.showAimUnlockedNotification({ aimId: 'a1', title: 'Take the server', status: 'active', tasks: [] });
+    assert.equal(toasts.length, 1);
+}));
+
+test('an urgent task toast passes through while a clock runs', () => withClock((m) => {
+    m.showDesktopToast(() => { toasts.push({ message: 'urgent', title: 'x' }); return {}; }, true,
+        { kind: 'task', id: 'u1', text: 'urgent', urgent: true });
+    assert.equal(toasts.length, 1);
+}));
+
+test('a failed mission drops held entries the panel keeps', () => withClock((m, clock) => {
+    m.taskIndex = { t1: { status: 'completed' } };
+    m.showTaskCompleteNotification(task('t1', 'One'));
+    mock.timers.tick(5000);
+    window.gameState.globalVariables.mission_failed = 'time_up';
+    clock.running = false;
+    mock.timers.tick(30000);
+    assert.equal(toasts.length, 0);
+}));
+
+test('a failed mission still shows a held entry the panel does not keep', () => withClock((m, clock) => {
+    m.showTaskCompleteNotification(task('t1', 'One'));
+    window.gameState.globalVariables.mission_failed = 'time_up';
+    clock.running = false;
+    mock.timers.tick(1000);
+    assert.equal(toasts.length, 1);
+}));
+
+test('the hold ends after 60 s even if the clock never stops', () => withClock((m) => {
+    m.showTaskCompleteNotification(task('t1', 'One'));
+    m.showTaskCompleteNotification(task('t2', 'Two'));
+    mock.timers.tick(59000);
+    assert.equal(toasts.length, 0);
+    mock.timers.tick(2000);
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].title, '2 updates');
+}));
+
+test('with no clock running a task toast shows at once, as before', () => withClock((m) => {
+    m.showTaskCompleteNotification(task('t1', 'One'));
+    assert.equal(toasts.length, 1);
+}, { running: false }));

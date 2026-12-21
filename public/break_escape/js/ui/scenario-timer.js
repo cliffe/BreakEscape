@@ -289,6 +289,18 @@ class ScenarioTimerUI {
   }
 
   /**
+   * True while a visible clock is counting down (the same test the HUD uses to show one).
+   * @returns {boolean}
+   */
+  hasRunningClock() {
+    try {
+      return this._getPendingTimers(1).length > 0;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
    * The running visible clocks as text ("STERLING LEAVING 03:21"), soonest first, for a screen that
    * covers the HUD (the knocked-out screen: the clocks keep running while it is up).
    * @returns {string[]}

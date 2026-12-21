@@ -74,3 +74,18 @@ test('the HUD widget uses the hours display for a countdownHours timer only', ()
     assert.match(plain.clockElement.textContent, /^0[12]:\d\d$/, 'an ordinary timer still reads mm:ss');
     delete globalThis.document;
 });
+
+test('hasRunningClock is true only while a visible timer is pending', () => {
+    const ui = Object.create(ScenarioTimerUI.prototype);
+    ui.firedTimers = new Set();
+    ui.startTime = Date.now();
+    ui._nowMs = () => Date.now();
+    ui.timers = [];
+    assert.equal(ui.hasRunningClock(), false, 'no timers');
+    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: false }];
+    assert.equal(ui.hasRunningClock(), false, 'a hidden timer is not a clock');
+    ui.timers = [{ id: 'a', delayMs: 60000, showCountdown: true }];
+    assert.equal(ui.hasRunningClock(), true);
+    ui.firedTimers.add('a');
+    assert.equal(ui.hasRunningClock(), false, 'fired');
+});

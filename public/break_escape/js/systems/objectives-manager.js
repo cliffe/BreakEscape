@@ -47,6 +47,10 @@ const TASK_DONE_TOAST_GAP_MS = 5400;
 // A toast the player has just caused (a pickup) may cut the current one short, but only
 // after this long on screen, so the earlier line can still be read. Never two at once.
 const TASK_DONE_TOAST_MIN_MS = 1500;
+// While a scenario clock runs, task and unlock toasts wait (the player's eyes belong on the clock).
+// Re-check each second; a clock that never stops cannot hold them longer than the cap.
+const CLOCK_HOLD_POLL_MS = 1000;
+const CLOCK_HOLD_MAX_MS = 60000;
 
 export class ObjectivesManager {
   constructor(eventDispatcher) {
@@ -2755,6 +2759,7 @@ export class ObjectivesManager {
       id: meta.id ?? null,
       text: meta.text || '',
       title: meta.title || '',
+      urgent: meta.urgent === true,
     });
     // A pickup wave jumps non-pickup backlog only. Earlier pickup waves keep their place,
     // and raise order within every wave stays.
@@ -2793,6 +2798,7 @@ export class ObjectivesManager {
     const q = this._doneToasts;
     if (!q) return;
     if (q.timer) { clearTimeout(q.timer); q.timer = null; }
+    if (ObjectivesManager.prototype._holdForClock.call(this, q)) return;
     const entry = q.waiting.shift();
     if (!entry) {
       q.busy = false; q.current = null; q.el = null;
@@ -2812,6 +2818,56 @@ export class ObjectivesManager {
     if (q.waiting.some((e) => e.playerAction && e.wave !== q.current?.wave)) {
       ObjectivesManager.prototype._expediteDoneToast.call(this);
     }
+  }
+
+  /** Task and unlock toasts are the ones a running clock holds; aim toasts and urgent ones pass. */
+  _clockHeldKind(meta) {
+    return (meta?.kind === 'task' || meta?.kind === 'unlock') && meta.urgent !== true;
+  }
+
+  /**
+   * Called at the top of each pump. While a scenario clock runs and the head entry is a held kind,
+   * leave the queue alone and look again in a second (true: the pump is done). When the hold ends
+   * (the clock stopped, or 60 s passed) the run of held entries at the head shows as one toast: a
+   * lone one as normal, two or more as "N updates" with the last one's text. After a failed
+   * mission the entries the objectives panel already keeps are dropped first.
+   */
+  _holdForClock(q) {
+    const clock = window.scenarioTimerUI?.hasRunningClock?.() === true;
+    if (!clock) q.holdCapped = false;
+    const isHeld = (e) => ObjectivesManager.prototype._clockHeldKind.call(this, e);
+    if (!q.waiting.length || !isHeld(q.waiting[0])) return false;
+    if (clock && !q.holdCapped) {
+      if (q.holdSince == null) q.holdSince = Date.now();
+      if (Date.now() - q.holdSince < CLOCK_HOLD_MAX_MS) {
+        q.busy = true; q.current = null; q.el = null;
+        q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), CLOCK_HOLD_POLL_MS);
+        q.timer?.unref?.();
+        return true;
+      }
+      q.holdCapped = true;   // no more holding until the clock has stopped once
+    }
+    if (q.holdSince == null) return false;   // never held: shows as normal
+    q.holdSince = null;
+    let n = 0;
+    while (n < q.waiting.length && isHeld(q.waiting[n])) n++;
+    let run = q.waiting.splice(0, n);
+    if (window.gameState?.globalVariables?.mission_failed) {
+      run = run.filter((e) => !ObjectivesManager.prototype._doneToastKept.call(this, e));
+    }
+    if (run.length > 1) {
+      const count = run.length;
+      const last = run[count - 1];
+      run = [{
+        show: () => {
+          if (window.playUISound) window.playUISound('objective_complete');
+          return window.gameAlert?.(last.text, 'success', `${count} updates`, 5000, { overEpisode: true });
+        },
+        playerAction: false, wave: 0, kind: last.kind, id: last.id, text: last.text, title: `${count} updates`, urgent: false,
+      }];
+    }
+    q.waiting.unshift(...run);
+    return false;
   }
 
   /** Place this pickup wave after still-waiting earlier pickup waves, ahead of other backlog. */
@@ -2886,6 +2942,7 @@ export class ObjectivesManager {
         id: cur.id ?? null,
         text: cur.text,
         title: cur.title,
+        urgent: cur.urgent === true,
       });
     }
   }
@@ -2922,7 +2979,9 @@ export class ObjectivesManager {
       ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
       return;
     }
-    if (!alwaysQueue && (!waiting || ObjectivesManager.prototype.isEpisodeToastQueue.call(this))) { show(); return; }
+    const clockHold = ObjectivesManager.prototype._clockHeldKind.call(this, meta)
+      && window.scenarioTimerUI?.hasRunningClock?.() === true;
+    if (!alwaysQueue && !clockHold && (!waiting || ObjectivesManager.prototype.isEpisodeToastQueue.call(this))) { show(); return; }
     ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
   }
 
