@@ -991,6 +991,7 @@ export function handleObjectInteraction(sprite) {
     try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
 
     // Emit object interaction event (for NPCs to react)
+    const callsTakenBefore = window.npcManager?._scriptedCallTaken || 0;
     if (window.eventDispatcher && sprite.scenarioData) {
         window.eventDispatcher.emit('object_interacted', {
             objectType: sprite.scenarioData.type,
@@ -999,8 +1000,12 @@ export function handleObjectInteraction(sprite) {
             roomId: window.currentPlayerRoom
         });
     }
-    const callStartedByClick = !callWasStarting && window.npcManager?.scriptedConversationActive?.() === true;
-    if (callStartedByClick) callOpenedBy = { sprite, call: window.npcManager._scriptedCall };
+    const startedNow = !callWasStarting && window.npcManager?.scriptedConversationActive?.() === true;
+    if (startedNow) callOpenedBy = { sprite, call: window.npcManager._scriptedCall };
+    // The emit handed a call to npc-manager even if it did not start now: it waits behind another
+    // (a timed call or the ringer has the slot) or matched one already waiting (a double tap). The
+    // call still has the screen to come, so no examine view goes in front of it either.
+    const callStartedByClick = startedNow || (window.npcManager?._scriptedCallTaken || 0) > callsTakenBefore;
 
     // A chair: sit on it, or stand on it when the avatar has no seated frames (seating.js)
     if (window.seating?.trySit(sprite)) return;

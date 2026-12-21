@@ -91,6 +91,9 @@ globalThis.window = {
             this.emits.push([name, data.objectId]);
             // the console mapping: opens a phone-chat call (cooldown 0, so every emit does)
             if (name === 'object_interacted' && data.objectId === 'console') window.npcManager._scriptedCall = { npcId: 'c', minigame: null };
+            // a console whose call waits behind another (the ringer has the slot): npc-manager queues it,
+            // or drops a repeat as a duplicate, and counts either in _scriptedCallTaken
+            if (name === 'object_interacted' && data.objectId === 'queued_console') window.npcManager._scriptedCallTaken = (window.npcManager._scriptedCallTaken || 0) + 1;
         }
     }
 };
@@ -138,4 +141,23 @@ test('a tap on another object while a call is starting still runs as before', ()
     handleObjectInteraction(roomSprite(consoleData));
     handleObjectInteraction(roomSprite({ type: 'workstation', id: 'other', name: 'Other', takeable: false, observations: 'Dusty.' }));
     assert.equal(emitCount(), 2);
+});
+
+// #441 R1 m2: the call waits behind another, so it is not "starting": both taps used to open examine
+test('a tap whose call is queued behind another (or dropped as a repeat) opens no examine view', () => {
+    reset();
+    window.eventDispatcher.emits.length = 0;
+    window.npcManager._scriptedCall = null;
+    const sprite = roomSprite({ ...consoleData, id: 'queued_console' });
+    handleObjectInteraction(sprite);
+    handleObjectInteraction(sprite);
+    assert.equal(emitCount(), 2, 'each tap still emits; npc-manager drops the repeat');
+    assert.equal(examines(), 0, 'no examine view in front of the call to come');
+});
+
+test('a tap on an object with no call mapping still opens its examine view', () => {
+    reset();
+    window.npcManager._scriptedCall = null;
+    handleObjectInteraction(roomSprite({ type: 'desk', id: 'plain_desk', name: 'Desk', takeable: false, observations: 'Dusty.' }));
+    assert.equal(examines(), 1);
 });
