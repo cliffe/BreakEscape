@@ -25,7 +25,12 @@ since="${1:-}"; until="${2:-origin/main}"
 git rev-parse -q --verify "$since^{commit}" >/dev/null || { echo "unknown ref: $since" >&2; exit 2; }
 git rev-parse -q --verify "$until^{commit}" >/dev/null || { echo "unknown ref: $until" >&2; exit 2; }
 
-nums=$(git log --first-parent --format=%s "$since..$until" | grep -oE '(merge #|\(#)[0-9]+' | grep -oE '[0-9]+' | sort -un || true)
+# Bot merges ("merge #N") count wherever they sit, octopus trains included;
+# squash subjects ("(#N)") only on main's own line, so a PR branch's commit
+# that mentions another PR does not count as a landing.
+nums=$( { git log --merges --format=%s "$since..$until" | grep -oE 'merge #[0-9]+'
+          git log --first-parent --no-merges --format=%s "$since..$until" | grep -oE '\(#[0-9]+\)'
+        } | grep -oE '[0-9]+' | sort -un || true)
 [ -n "$nums" ] || { echo "no landed PRs in $since..$until"; exit 0; }
 
 # PR JSON goes through files: one argv string is capped at 128 KB.
