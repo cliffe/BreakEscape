@@ -505,7 +505,8 @@ export class TutorialManager {
     /**
      * True when something other than the game owns the keyboard: a minigame, a
      * conversation, a modal (confirm, game menu, the tutorial prompt) or a focused control.
-     * Mirrors keysBelongToUi in core/player.js, plus the conversation and aria-modal checks.
+     * Mirrors keysBelongToUi in core/player.js for Enter (the only key here: a focused button or field
+     * keeps it in both), plus the conversation and aria-modal checks.
      */
     inputBelongsToOther(event) {
         if (window.MinigameFramework?.currentMinigame) return true;

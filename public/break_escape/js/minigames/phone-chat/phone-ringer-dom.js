@@ -174,9 +174,15 @@ export function installPhoneRinger(win = window) {
         return now || pending;
     }
 
-    /** A held Enter would fire the button again on every repeat: ignore repeats. */
+    /**
+     * A held Enter (or Space) would fire the button again on every repeat: ignore those repeats.
+     * Other keys are left alone: a held walk key's repeats must still reach the game (core/player.js
+     * keysBelongToUi reads a cancelled key as the button's own, and the walk would stop).
+     */
     function guardRepeat(btn) {
-        btn.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
+        btn.addEventListener('keydown', (e) => {
+            if (e.repeat && (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar')) e.preventDefault();
+        });
     }
 
     /**
