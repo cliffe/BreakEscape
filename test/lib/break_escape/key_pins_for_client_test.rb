@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'minitest/mock'
 
 # BreakEscape::KeyPinsForClient: a cutless key takes the pins of the lock it opens, a key that
 # opens nothing gets pins that fit no lock, and a pin-less key lock and its key share seeded pins.
@@ -161,6 +162,51 @@ module BreakEscape
     test 'locks that share a reference with different pins give the key the first set' do
       data = scenario([{ 'id' => 'case_c', 'lockType' => 'key', 'requires' => 'lock_a', 'keyPins' => PINS_B.dup }])
       assert_equal [PINS_A, PINS_B], index_for(data)['lock_a']
+    end
+
+    test 'a pin-less lock whose keys have differing authored pins is seeded, not given the first' do
+      data = scenario([{ 'id' => 'box', 'lockType' => 'key', 'requires' => %w[r_one r_two] },
+                       { 'id' => 'k1', 'type' => 'key', 'opens_lock' => 'r_one', 'keyPins' => [44, 33, 55, 29] },
+                       { 'id' => 'k2', 'type' => 'key', 'opens_lock' => 'r_two', 'keyPins' => [31, 52, 27, 61] }])
+      lock = data['rooms']['hall']['objects'].find { |o| o['id'] == 'box' }.deep_dup
+      K.apply!(lock, index_for(data), 1)
+      assert_equal K.seeded_pins(1, 'r_one|r_two'), lock['keyPins']
+    end
+
+    test 'a pin-less lock whose keys agree takes their pins' do
+      data = scenario([{ 'id' => 'box', 'lockType' => 'key', 'requires' => %w[r_one r_two] },
+                       { 'id' => 'k1', 'type' => 'key', 'opens_lock' => 'r_one', 'keyPins' => [44, 33, 55, 29] },
+                       { 'id' => 'k2', 'type' => 'key', 'opens_lock' => 'r_two', 'keyPins' => [44, 33, 55, 29] }])
+      lock = data['rooms']['hall']['objects'].find { |o| o['id'] == 'box' }.deep_dup
+      K.apply!(lock, index_for(data), 1)
+      assert_equal [44, 33, 55, 29], lock['keyPins']
+    end
+
+    test 'a pin-less lock mixing an authored ref and an open ref agrees with the key for the open ref' do
+      data = scenario([{ 'id' => 'box', 'lockType' => 'key', 'requires' => %w[lock_a open_ref] }])
+      lock = data['rooms']['hall']['objects'].find { |o| o['id'] == 'box' }.deep_dup
+      key = { 'type' => 'key', 'opens_lock' => 'open_ref' }
+      K.apply!([lock, key], index_for(data), 1)
+      assert_equal lock['keyPins'], key['keyPins']
+    end
+
+    test 'a missing secret_key_base falls back instead of raising' do
+      expected = nil
+      Rails.application.stub(:secret_key_base, -> { raise 'no secret' }) do
+        expected = K.seeded_pins(1, 'ref')
+      end
+      assert_equal 4, expected.length
+      Rails.application.stub(:secret_key_base, nil) do
+        assert_equal expected, K.seeded_pins(1, 'ref')
+      end
+    end
+
+    test 'outer-only cuts or pins are copied down to a bare inner scenarioData' do
+      item = { 'type' => 'key', 'cuts' => [10, 20, 30, 15], 'scenarioData' => { 'type' => 'key', 'name' => 'Spare' } }
+      K.apply!(item, index_for(scenario), 1)
+      assert_equal [10, 20, 30, 15], item['scenarioData']['cuts']
+      assert_not item.key?('keyPins')
+      assert_not item['scenarioData'].key?('keyPins')
     end
   end
 end

@@ -21,11 +21,22 @@ module BreakEscape
     PIN_MAX = 65
     CUT_FIELDS = %w[cuts keyPins key_pins].freeze
     CUT_GAP = 20
+    # Used only when the app has no secret_key_base, so a room load never 500s on it.
+    FALLBACK_SECRET = 'break_escape:key_pins:fallback'
+
+    # The HMAC key for seeded pins. Rotating secret_key_base mid-game re-seeds every seeded lock and
+    # key at once, so a seeded lock reloaded after a rotation no longer fits keys the client already
+    # holds. The fallback is fixed per install, so it never rotates by itself.
+    def secret
+      Rails.application.secret_key_base.to_s.presence || FALLBACK_SECRET
+    rescue StandardError
+      FALLBACK_SECRET
+    end
 
     # Deterministic per (game id, target): PIN_COUNT integers in PIN_MIN..PIN_MAX. Keyed with the
     # app secret so the pins of a guessed reference cannot be worked out from the public game id.
     def seeded_pins(game_id, target_id)
-      bytes = OpenSSL::HMAC.digest('SHA256', Rails.application.secret_key_base.to_s, "#{game_id}:#{target_id}").bytes
+      bytes = OpenSSL::HMAC.digest('SHA256', secret, "#{game_id}:#{target_id}").bytes
       span = PIN_MAX - PIN_MIN + 1
       bytes.first(PIN_COUNT).map { |b| PIN_MIN + (b % span) }
     end
@@ -33,10 +44,14 @@ module BreakEscape
     # { lock reference => [pin sets] } for every key lock in the scenario. Authored lock pins
     # come first. A lock with none takes the authored pins of a key that opens it, else one
     # seeded set per lock (its sorted references joined), registered under each reference that
-    # has no authored set. Built once per payload and passed to apply!.
+    # has no authored set, but the key's pins only when every authored set agrees (differing ones
+    # would fit only the first). Each key lock's result is also stored under [:lock, sorted refs],
+    # which apply_to_lock! reads, so a lock and its keys always agree. Built once per payload and
+    # passed to apply!.
     def lock_pins_index(scenario_data, game_id)
       authored = Hash.new { |h, k| h[k] = [] }
       pinless = []
+      lock_results = {}
       key_pins = Hash.new { |h, k| h[k] = [] }
       walk(scenario_data) do |hash|
         if key_lock?(hash)
@@ -53,11 +68,18 @@ module BreakEscape
       end
       pinless.uniq.each do |refs|
         open_refs = refs.reject { |ref| authored.key?(ref) }
-        next if open_refs.empty?
+        if open_refs.empty?
+          pins = refs.filter_map { |ref| authored[ref].first }.first
+          lock_results[[:lock, refs.sort]] = [pins] if pins
+          next
+        end
 
-        pins = refs.filter_map { |ref| key_pins[ref].first }.first || seeded_pins(game_id, refs.sort.join('|'))
+        sets = refs.flat_map { |ref| key_pins[ref] }.uniq
+        pins = sets.one? ? sets.first : seeded_pins(game_id, refs.sort.join('|'))
+        lock_results[[:lock, refs.sort]] = [pins]
         open_refs.each { |ref| authored[ref] << pins }
       end
+      authored.merge!(lock_results)
       authored.default_proc = nil
       authored
     end
@@ -82,12 +104,16 @@ module BreakEscape
       return if usable_pins?(lock['keyPins'])
 
       refs = lock_refs(lock)
-      pins = refs.filter_map { |ref| index[ref]&.first }.first || seeded_pins(game_id, refs.sort.join('|'))
+      pins = index[[:lock, refs.sort]]&.first || seeded_pins(game_id, refs.sort.join('|'))
       lock['keyPins'] = pins.dup
     end
 
     def apply_to_key!(key, index, game_id)
       inner = key['scenarioData'].is_a?(Hash) ? key['scenarioData'] : nil
+      # The client reads scenarioData first, so outer authored pins or cuts go down to a bare inner.
+      if inner && CUT_FIELDS.none? { |f| inner[f].present? } && (field = CUT_FIELDS.find { |f| key[f].present? })
+        inner[field] = key[field].dup
+      end
       return if [key, inner].compact.any? { |h| CUT_FIELDS.any? { |f| h[f].present? } }
 
       candidates = candidates_of(key)
