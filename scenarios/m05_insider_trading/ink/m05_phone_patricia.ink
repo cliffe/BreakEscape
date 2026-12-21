@@ -153,7 +153,7 @@ VAR recruiter_threat_made = false // Synced scenario global: the Recruiter threa
     I'll message Owen now. On my authority. If it's nothing, it was a routine audit.
     -> hub
 // Puzzle R1 (P6): only once Owen has actually refused.
-+ {(server_door_seen or it_notice_read) and owen_refused_password and not server_password_obtained and not patricia_authorised_server} [Owen won't give me the server-room password.]
++ {owen_refused_password and not server_password_obtained and not patricia_authorised_server} [Owen won't give me the server-room password.]
     ~ patricia_authorised_server = true
     ~ topic_taken = true
     I sign the access log. IT holds the password. I'll tell Owen it's on my authority.

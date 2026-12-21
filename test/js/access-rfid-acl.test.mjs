@@ -27,7 +27,7 @@ const stubs = {
     // As the real unlockDoor, the door's own state is unlocked at once (doors.js props.locked = false)
     './doors.js': dataUrl('export function unlockDoor(door, roomData) { if (door.doorProperties) door.doorProperties.locked = false; globalThis.__unlockedDoors.push([door, roomData]); }'),
     './minigame-starters.js': dataUrl('export function startLockpickingMinigame() {} export function startKeySelectionMinigame() {} export function startPinMinigame() {} export function startPasswordMinigame() {} export function startRansomwareDisplayMinigame() {} export function startBackupRecoveryMinigame() {} export function startInfusionPumpMinigame() {}'),
-    './ui-sounds.js': dataUrl('export function playUISound() {}'),
+    './ui-sounds.js': dataUrl('globalThis.__sounds = []; export function playUISound(n) { globalThis.__sounds.push(n); }'),
     '../utils/locked-hint.js': dataUrl(readFileSync(join(js, 'utils/locked-hint.js'), 'utf8')),
     '../utils/remote-host-text.js': dataUrl(readFileSync(join(js, 'utils/remote-host-text.js'), 'utf8')),
     '../minigames/biometrics/fingerprint-reader-minigame.js': dataUrl('export function startFingerprintReader() {}'),
@@ -45,7 +45,7 @@ for (const [spec, url] of Object.entries(stubs)) {
 globalThis.window = {};
 const {
     handleUnlock, getLockRequirementsForDoor, getLockRequirementsForItem,
-    heldRfidCardIds, hasRfidAccessList, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX
+    heldRfidCardIds, hasRfidAccessList, requestRfidAccessUnlock, rfidOpenedLine, rfidCardForId, rfidAccessUnlockResult, rfidAccessDeniedLine, rfidCustomDeniedLine, ACCESS_DENIED_LINE_MAX, RFID_SYNC_WAIT_MS
 } = await import(dataUrl(src));
 
 // ── a stubbed browser ────────────────────────────────────────────────────────
@@ -53,6 +53,7 @@ let alerts, events, unlockCalls, rfidStarts, nextAnswer;
 function reset({ items = [], answer = { success: true, type: 'door', roomData: { id: 'r' } } } = {}) {
     alerts = []; events = []; unlockCalls = []; rfidStarts = [];
     globalThis.__unlockedDoors.length = 0;
+    globalThis.__sounds.length = 0;
     nextAnswer = answer;
     Object.assign(window, {
         inventory: { items },
@@ -490,6 +491,88 @@ test('a failed card copy record does not block the access-list request', async (
     window.pendingCardCloneRecord = null;
 });
 
+// A scenario global set a moment ago must reach the server before the request does
+test('requestRfidAccessUnlock awaits a confirmed state flush before it posts', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    let finishFlush;
+    let flushes = 0;
+    window.stateSync = { syncConfirmed: () => { flushes++; return new Promise(r => { finishFlush = r; }); } };
+    rfidStarts[0][2].requestAccess(['DANA-1']);
+    await settle();
+    await settle();
+    assert.equal(flushes, 1);
+    assert.equal(unlockCalls.length, 0, 'no request before the flush lands');
+    finishFlush(true);
+    await settle();
+    await settle();
+    assert.equal(unlockCalls.length, 1);
+    delete window.stateSync;
+});
+
+test('the flush starts only after a pending card copy record resolves, then the post follows', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    const order = [];
+    let finishRecord;
+    window.pendingCardCloneRecord = new Promise(r => { finishRecord = () => { order.push('record'); r({ success: true }); }; });
+    window.stateSync = { syncConfirmed: () => { order.push('flush'); return Promise.resolve(true); } };
+    const post = unlockCalls.push.bind(unlockCalls);
+    unlockCalls.push = (...a) => { order.push('post'); return post(...a); };
+    rfidStarts[0][2].requestAccess(['DANA-1']);
+    await settle();
+    await settle();
+    assert.deepEqual(order, [], 'neither flush nor post before the record lands');
+    finishRecord();
+    await settle();
+    await settle();
+    assert.deepEqual(order, ['record', 'flush', 'post']);
+    unlockCalls.push = post;
+    window.pendingCardCloneRecord = null;
+    delete window.stateSync;
+});
+
+test('a state flush that never settles still posts once the cap passes', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    window.stateSync = { syncConfirmed: () => new Promise(() => {}) };
+    const realSetTimeout = globalThis.setTimeout;
+    const capped = [];
+    globalThis.setTimeout = (f, ms, ...rest) => {
+        if (ms === RFID_SYNC_WAIT_MS) { capped.push(f); return 0; }
+        return realSetTimeout(f, ms, ...rest);
+    };
+    try {
+        rfidStarts[0][2].requestAccess(['DANA-1']);
+        await settle();
+        await settle();
+        assert.equal(capped.length, 1, 'the wait is capped at RFID_SYNC_WAIT_MS');
+        assert.equal(unlockCalls.length, 0, 'still waiting before the cap');
+        capped[0]();
+        await settle();
+        await settle();
+        assert.equal(unlockCalls.length, 1, 'posts once the cap passes');
+    } finally {
+        globalThis.setTimeout = realSetTimeout;
+        delete window.stateSync;
+    }
+});
+
+test('a rejecting state flush does not block the access-list request', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])] });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    window.stateSync = { syncConfirmed: () => Promise.reject(new Error('offline')) };
+    rfidStarts[0][2].requestAccess(['DANA-1']);
+    await settle();
+    await settle();
+    assert.equal(unlockCalls.length, 1, 'asks anyway');
+    delete window.stateSync;
+});
+
 // ── naming the card at the reader (UX devices R1) ────────────────────────────
 test('rfidOpenedLine names the card, and says when the copier played back a copy', () => {
     assert.equal(rfidOpenedLine({ cardName: 'Visitor card 07', emulated: true }), 'Opened with your copy of Visitor card 07.');
@@ -699,4 +782,260 @@ test('seam: the same real params on a mixed lock (STEP 1b) leave the engine sent
     m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
     assert.deepEqual(shown, [['Card not accepted', "The clone works, but this reader doesn't take Dana's badge."]]);
     m.cleanup();
+});
+
+
+// ── refusals that are not the card (EH1): the server's reason, no wrong_card ──────────────
+const forbidden = (body) => Object.assign(new Error('Forbidden'), { status: 403, body });
+const SCOPE_ANSWERS = {
+    'a thrown 403 off': [() => forbidden({ error: 'x', reason: 'off' }), 'This PC is off.'],
+    'a thrown 403 not_responding': [() => forbidden({ error: 'x', reason: 'not_responding' }), 'This PC is not responding.'],
+    'a thrown 403 expired': [() => forbidden({ reason: 'expired', message: 'Dana sign-in has expired.' }), 'Dana sign-in has expired.'],
+    'a thrown 403 unreachable': [() => forbidden({ reason: 'unreachable' }), "This PC can't be reached."]
+};
+// The server answers scope reasons and room_not_reachable as a 403, which ApiClient.post throws
+const NOT_REACHABLE_ANSWERS = {
+    'a thrown 403': () => forbidden({ success: false, reason: 'room_not_reachable', retryable: true })
+};
+const noCardRefusal = () => {
+    assert.equal(globalThis.__unlockedDoors.length, 0);
+    assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')), 'no door_unlock_failed');
+    assert.equal(rfidStarts.length, 0, 'the copier is not opened');
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0][1], 'warning');
+    assert.equal(alerts[0][2], '');
+};
+
+test('requestRfidAccessUnlock tells a scope refusal and room_not_reachable from a wrong card', async () => {
+    for (const [label, [make, line]] of Object.entries(SCOPE_ANSWERS)) {
+        reset({ items: [], answer: make() });
+        const got = await requestRfidAccessUnlock(door({ access: FINANCE }), 'door', ['X']);
+        assert.equal(got.outcome, 'scope', label);
+        assert.equal(got.line, line, label);
+        assert.ok(got.response, label);
+    }
+    for (const [label, make] of Object.entries(NOT_REACHABLE_ANSWERS)) {
+        reset({ items: [], answer: make() });
+        assert.equal((await requestRfidAccessUnlock(door({ access: FINANCE }), 'door', ['X'])).outcome, 'not_reachable', label);
+    }
+    // everything else is as before
+    reset({ answer: refusal({ success: false }) });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'denied');
+    reset({ answer: { success: false } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'denied');
+    reset({ answer: { success: false, reason: 'uid_only' } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'uid_only');
+    reset({ answer: forbidden({ reason: 'second_step_cancelled' }) });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'second_step_cancelled');
+    reset({ answer: new Error('Failed to fetch') });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'error');
+    reset({ answer: { success: true } });
+    assert.equal((await requestRfidAccessUnlock(door({}), 'door', ['X'])).outcome, 'unlocked');
+});
+
+for (const [label, [make, line]] of Object.entries(SCOPE_ANSWERS)) {
+    test(`door: ${label} says the server's line, no buzz, no wrong_card, no copier`, async () => {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: make() });
+        handleUnlock(door({ access: FINANCE }), 'door');
+        await settle();
+        noCardRefusal();
+        assert.equal(alerts[0][0], line);
+    });
+}
+
+for (const [label, make] of Object.entries(NOT_REACHABLE_ANSWERS)) {
+    test(`door: room_not_reachable (${label}) says "Nothing happens. Try again.", no buzz, no event`, async () => {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: make() });
+        handleUnlock(door({ access: FINANCE, lockedHint: 'Ask Dana.' }), 'door');
+        await settle();
+        noCardRefusal();
+        assert.equal(alerts[0][0], 'Nothing happens. Try again. Ask Dana.');
+    });
+}
+
+test('door: a scope refusal with no copier says the line the same way', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'off' }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    noCardRefusal();
+    assert.equal(alerts[0][0], 'This PC is off.');
+});
+
+test('door: a plain card refusal still buzzes, reports wrong_card and opens the copier', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(events.filter(([n]) => n === 'door_unlock_failed')[0][1].reason, 'wrong_card');
+    assert.equal(rfidStarts.length, 1);
+    // and with no copier it is the toast, with the buzz
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(alerts[0][1], 'error');
+    assert.equal(events.filter(([n]) => n === 'door_unlock_failed').length, 1);
+});
+
+test('copier: a scope refusal or room_not_reachable shows a notice, no buzz, no failure, no event', async () => {
+    const cases = [
+        [forbidden({ reason: 'off' }), 'This PC is off.'],
+        [forbidden({ reason: 'expired', message: 'Dana sign-in has expired.' }), 'Dana sign-in has expired.'],
+        [forbidden({ reason: 'room_not_reachable', retryable: true }), 'Nothing happens. Try again.']
+    ];
+    for (const [answer, line] of cases) {
+        reset({ items: [cloner([{ card_id: 'DANA-1' }])], answer });
+        handleUnlock(door({ access: FINANCE }), 'door');
+        await settle();
+        assert.equal(rfidStarts.length, 1);
+        const { m, shown } = await realCopier(rfidStarts[0][2]);
+        const failures = [];
+        m.animations.showEmulationFailure = () => failures.push('emulate');
+        m.animations.showTapFailure = () => failures.push('tap');
+        const tones = [];
+        m.ui.showError = (title, detail, tone) => { shown.push([title, detail]); tones.push(tone); };
+        window.playUISound = (n) => globalThis.__sounds.push(n);
+        events.length = 0;
+        m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+        await settle();
+        assert.deepEqual(shown, [[line, undefined]], line);
+        assert.deepEqual(tones, ['notice']);
+        assert.deepEqual(failures, [], 'no failure animation');
+        assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+        assert.deepEqual(events, [], 'no card_emulated, no wrong_card');
+        m.cleanup();
+    }
+    // a plain refusal of the copy is unchanged: buzz, failure, card_emulated false
+    reset({ items: [cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    const { m } = await realCopier(rfidStarts[0][2]);
+    const failures = [];
+    m.animations.showEmulationFailure = () => failures.push('emulate');
+    window.playUISound = (n) => globalThis.__sounds.push(n);
+    events.length = 0;
+    m.handleEmulate({ card_id: 'DANA-1', rfid_protocol: 'EM4100', name: "Dana's badge" });
+    await settle();
+    assert.deepEqual(failures, ['emulate']);
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(events.find(([n]) => n === 'card_emulated')[1].success, false);
+    m.cleanup();
+});
+
+test('door: a lone keycard (no copier) and room_not_reachable says "Nothing happens. Try again."', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'room_not_reachable', retryable: true }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    noCardRefusal();
+    assert.equal(alerts[0][0], 'Nothing happens. Try again.');
+    assert.equal(unlockCalls.length, 1, 'no re-post for a door');
+});
+
+// The server answers these reasons only for an object (type 'object'), so this is the live route
+const objectCases = {
+    'a scope refusal': [forbidden({ reason: 'off' }), 'This PC is off.'],
+    'room_not_reachable': [forbidden({ reason: 'room_not_reachable', retryable: true }), 'Nothing happens. Try again.']
+};
+for (const [label, [answer, line]] of Object.entries(objectCases)) {
+    test(`object: ${label} through handleUnlock(obj, 'object') says its line, no buzz, no copier`, async () => {
+        reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer });
+        const cabinet = object({ access: FINANCE, requires: '' });
+        handleUnlock(cabinet, 'object');
+        await settle();
+        noCardRefusal();
+        assert.equal(alerts[0][0], line);
+        assert.equal(cabinet.scenarioData.locked, true, 'stays locked');
+        assert.deepEqual(unlockCalls[0].slice(0, 2), ['object', 'finance_cabinet']);
+        assert.deepEqual(unlockCalls[0][4], { card_ids: ['VISITOR-07'] });
+        // only a retryable room_not_reachable gets the one silent re-post
+        assert.equal(unlockCalls.length, label === 'room_not_reachable' ? 2 : 1);
+    });
+}
+
+test('object: an honest player one sync behind gets the silent re-post and the door opens on it', async () => {
+    let n = 0;
+    reset({ items: [keycard({ card_id: 'DANA-1' })], answer: () => {
+        if (++n === 1) return forbidden({ reason: 'room_not_reachable', retryable: true });
+        return { success: true, type: 'object' };
+    } });
+    const cabinet = object({ access: FINANCE, requires: '' });
+    handleUnlock(cabinet, 'object');
+    await settle();
+    assert.equal(unlockCalls.length, 2, 'one re-post');
+    assert.deepEqual(unlockCalls[1][4], { card_ids: ['DANA-1'] }, 'with the same card_ids');
+    assert.equal(cabinet.scenarioData.locked, false);
+    assert.ok(!alerts.some(a => a[1] === 'warning'), 'no refusal line');
+});
+
+test('copier: a held keycard tapped at the reader, then a scope refusal: a notice, back to the tap screen', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' }), cloner([{ card_id: 'DANA-1' }])], answer: refusal({ success: false }) });
+    handleUnlock(door({ access: FINANCE }), 'door');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    nextAnswer = forbidden({ reason: 'off' });
+    const { m } = await realCopier(rfidStarts[0][2]);
+    const shown = [], tones = [], failures = [], backs = [];
+    m.ui.showError = (title, detail, tone) => { shown.push([title, detail]); tones.push(tone); };
+    m.ui.showTapInterface = () => backs.push('tap');
+    m.animations.showTapFailure = () => failures.push('tap');
+    m._showDenial = (message, back, reason, detail, tone) => { m.ui.showError(message, detail, tone); assert.equal(reason, null); back(); };
+    window.playUISound = (n) => globalThis.__sounds.push(n);
+    globalThis.__sounds.length = 0;
+    events.length = 0;
+    m.handleCardTap(keycard({ card_id: 'VISITOR-07', name: 'Visitor card' }));
+    await settle();
+    assert.deepEqual(shown, [['This PC is off.', undefined]]);
+    assert.deepEqual(tones, ['notice']);
+    assert.deepEqual(backs, ['tap'], 'back to the tap screen');
+    assert.deepEqual(failures, []);
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.deepEqual(events, [], 'no card_emulated, no wrong_card');
+    assert.equal(m.gameResult, null, 'a scope refusal leaves gameResult at its initial null (no success, no failure result)');
+    m.cleanup();
+});
+
+// ── direct keycard and post-copier refusals (rfidRefused) ──────────────────────────────
+test('direct keycard: a scope refusal gives its line with no buzz and no door_unlock_failed', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'not_responding' }) });
+    handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
+    await settle();
+    assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')));
+    assert.equal(alerts.at(-1)[0], 'This PC is not responding.');
+    assert.equal(alerts.at(-1)[1], 'warning');
+});
+
+test('direct keycard: room_not_reachable says "Nothing happens. Try again." with no buzz and no event', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: forbidden({ reason: 'room_not_reachable' }) });
+    handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
+    await settle();
+    assert.ok(!globalThis.__sounds.includes('reject'));
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')));
+    assert.equal(alerts.at(-1)[0], 'Nothing happens. Try again.');
+    assert.equal(alerts.at(-1)[1], 'warning');
+    assert.equal(alerts.at(-1)[2], '');
+});
+
+test('post-copier: a scope refusal after the copier hands back a copy gives its line, no buzz, no event', async () => {
+    reset({ items: [cloner([{ card_id: 'DANA-1', name: "Dana's badge" }])], answer: forbidden({ reason: 'off' }) });
+    handleUnlock(door({ requires: ['DANA-1'] }), 'door');
+    await settle();
+    assert.equal(rfidStarts.length, 1);
+    await rfidStarts[0][2].onComplete(true, { success: true, cardName: "Dana's badge", emulated: true });
+    await settle();
+    assert.equal(unlockCalls.length, 1);
+    assert.ok(!globalThis.__sounds.includes('reject'), 'no reject buzz');
+    assert.ok(!events.some(([n]) => n.startsWith('door_unlock_failed')));
+    assert.equal(alerts.at(-1)[0], 'This PC is off.');
+    assert.equal(alerts.at(-1)[1], 'warning');
+});
+
+test('direct keycard: a plain wrong card still buzzes and reports wrong_card', async () => {
+    reset({ items: [keycard({ card_id: 'VISITOR-07' })], answer: refusal({ success: false }) });
+    handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
+    await settle();
+    assert.ok(globalThis.__sounds.includes('reject'));
+    assert.equal(alerts.at(-1)[0], 'Access denied');
+    assert.equal(events.filter(([n]) => n === 'door_unlock_failed')[0][1].reason, 'wrong_card');
 });

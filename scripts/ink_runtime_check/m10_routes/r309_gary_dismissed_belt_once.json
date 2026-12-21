@@ -1,0 +1,31 @@
+{
+ "imports": {
+  "m02_completed": true
+ },
+ "steps": [
+  {
+   "note": "Delta D1: on the dismissive path Gary already said 'Card's on my belt.', so the clone line drops the repeat."
+  },
+  {
+   "talk": "gary",
+   "picks": [
+    "Spare me the speech",
+    "Stay where you are"
+   ]
+  },
+  {
+   "said": [
+    "Card's on my belt.",
+    "Go on, then."
+   ],
+   "notSaid": [
+    "It's on my belt."
+   ]
+  },
+  {
+   "expect": {
+    "gary_outcome": "left_in_place"
+   }
+  }
+ ]
+}

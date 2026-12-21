@@ -1377,22 +1377,22 @@ test('S7d port 17 text: HaX says what is happening after a cut during the crisis
     assert.ok(c.cut17()); assert.ok(!c.said(HAX, I), 'cut after a bedside save');
 });
 
-test('Blind-run fix: HaX points at Ward 3 five seconds after the strike and stays silent after a port-17 cut', () => {
+test('Blind-run fix / R4 M1: HaX points at Ward 3 two seconds after the strike and stays silent once port 17 is cut', () => {
     assert.ok(HAXI >= 0, 'the pointer mapping exists');
     const m = NORM[HAX][HAXI];
     assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
     assert.equal(m.onceOnly, true);
-    assert.deepEqual(m.sendTimedMessage, { delay: 5000, deliverWhileTalking: true, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
+    assert.deepEqual(m.sendTimedMessage, { delay: 2000, skipIfGlobal: 'ghost_clinical_cut', deliverWhileTalking: true, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
     assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
-    // Ghost's 1 s text lands first, this 5 s one after, 4 s apart (the validator's clustering floor)
+    // Ghost's 1 s text lands first, this 2 s one right behind it (R4 M1: one pointer, not three in 17 s)
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
     assert.ok(ghostStrike.sendTimedMessage.delay < m.sendTimedMessage.delay);
     const w = makeWorld(); w.strike();
-    w.advance(5000);
+    w.advance(2000);
     assert.ok(w.said(HAX, HAXI), 'fires after the strike');
     assert.ok(w.said(GHOST, NORM[GHOST].indexOf(ghostStrike)));
     const a = makeWorld(); assert.equal(a.cut17(), false, 'port 17 cannot be pulled before flag 4');
-    a.strike(); a.advance(5000);
+    a.strike(); a.advance(2000);
     assert.ok(a.said(HAX, HAXI), 'the "Ward 3, now." pointer is said after the strike');
 });
 
@@ -1595,7 +1595,7 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
     // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair, then the R3 n2 filing-cabinet close.
-    const s2tail = owner => (owner === HAX ? 14 : 0);
+    const s2tail = owner => (owner === HAX ? 18 : 0); // R4: four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close)
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 

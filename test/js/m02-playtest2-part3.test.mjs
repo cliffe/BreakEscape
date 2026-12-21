@@ -123,7 +123,7 @@ const HAS = [
     ["S58 flags", "H", "Four flags on that box. One is in its public files, no login needed. Gary's login gets the next."],
     ["S58 flags 2", "H", "The last two are Ghost's own logs, and only root can read them."],
     ["S58 first three", "H", "The first three flags go in at the drop-site."],
-    ["S58 log", "H", "The exploit gets you root on the backup server. Ghost's operational log is in there."],
+    ["S58 log", "H", "The exploit gets you root on the backup server. Ghost's Deployment Log is in there."],
     ["S59 tier 1, cut", "H", "Their line into the ward is cut, but the pump keeps the rate they set. Get to Bed 2."],
     ["S59 tier 1, not cut", "H", "Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump is still on the network."],
     ["S29 tier 2", "H", "The ward keeps a device register at the nurses' station. It says which pump is on which bed."],

@@ -152,7 +152,7 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 { m04_voltage_captured:
     agent_0x99: Voltage told you nobody above Blackout was a person you could arrest. He's sitting right there.
 }
-Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
+// PX R6 t5: his "You've done well with this one" is cut; the arrival ran eight auto lines before the first menu.
 // R38: the reason first. I3/PX-m11: the clock is said once, in his own arrival line.
 ~ core_greeted = true
 ~ tess_menu = true

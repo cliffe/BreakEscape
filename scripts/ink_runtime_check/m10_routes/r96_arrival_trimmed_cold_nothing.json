@@ -22,10 +22,10 @@
   {
    "said": [
     "Nothing went out at four.",
-    "0x00. The line's clear again. Get on his box.",
-    "Agent 0x99. You've done well with this one."
+    "0x00. The line's clear again. Get on his box."
    ],
    "notSaid": [
+    "You've done well with this one.",
     "Still HaX.",
     "Nothing left the lock",
     "...back."
