@@ -215,7 +215,7 @@ Agent, report.
         Agent HaX: {crew_hurt:Eight|Nine} people in Hall 2 are what it bought. Hall 2 was empty when it went.
     - else:
         Agent HaX: Hall 2 was empty when it went. Vance's alarm had the night crew out through the fire doors.
-        Agent HaX: Deaths on the feed in the six minutes before the grid caught up. It could have been forty.
+        Agent HaX: People on the feed died in the six minutes before the grid caught up. It could have been forty.
     }
 - else:
     // Thirteen on site: the nine night crew, Vance, the gate guard and the two office staff off the rota.
