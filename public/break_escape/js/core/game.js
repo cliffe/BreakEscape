@@ -2664,6 +2664,7 @@ export async function create() {
     if (!window.__panelPressWatch && typeof document !== 'undefined') {
         window.__panelPressWatch = true;
         document.addEventListener('pointerdown', notePanelPress, true);
+        document.addEventListener('click', notePanelPress, true);
     }
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate

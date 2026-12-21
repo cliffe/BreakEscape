@@ -42,6 +42,12 @@ test('a close no press caused (a chat that ends on its own, Escape) does not swa
     assert.equal(swallowWorldPressAfterClose(2000 + 100, 2000, 2050), false, 'a press after the close is not its cause');
 });
 
+// R1 M1: a phone hang-up closes on click plus a 900 ms beat; the click stamp is the latest
+test('a phone hang-up (click, then a 900 ms beat) still arms the guard', () => {
+    assert.equal(swallowWorldPressAfterClose(3000 + 100, 3000, 3000 - 900), true);
+    assert.equal(swallowWorldPressAfterClose(3000 + 100, 3000, 3000 - 1900), false, 'the m10J auto-close still does not');
+});
+
 test('notePanelPress stamps a press on a panel, never one on the game canvas', () => {
     delete globalThis.__panelPressAt;
     notePanelPress({ target: { tagName: 'CANVAS' } }, 500);
@@ -50,6 +56,13 @@ test('notePanelPress stamps a press on a panel, never one on the game canvas', (
     assert.equal(globalThis.__panelPressAt, 600);
     notePanelPress({ target: { tagName: 'canvas' } }, 700);
     assert.equal(globalThis.__panelPressAt, 600);
+    // R1 M2: a canvas inside a minigame (lockpicking, a portrait) is part of the panel
+    const inside = { tagName: 'CANVAS', closest: (sel) => (sel === '.minigame-container' ? {} : null) };
+    const game = { tagName: 'CANVAS', closest: () => null };
+    notePanelPress({ target: game }, 800);
+    assert.equal(globalThis.__panelPressAt, 600);
+    notePanelPress({ target: inside }, 900);
+    assert.equal(globalThis.__panelPressAt, 900);
     delete globalThis.__panelPressAt;
 });
 
@@ -60,6 +73,7 @@ test('the manager stamps every close and the scene checks it after the minigame 
     const game = read('core/game.js');
     assert.match(game, /import \{ swallowWorldPressAfterClose, notePanelPress \} from '\.\/world-click-guard\.js'/);
     assert.match(game, /document\.addEventListener\('pointerdown', notePanelPress, true\)/);
+    assert.match(game, /document\.addEventListener\('click', notePanelPress, true\)/);
     const down = game.indexOf("this.input.on('pointerdown'");
     const mg = game.indexOf('Minigame is running, ignoring main game click', down);
     const guard = game.indexOf('swallowWorldPressAfterClose()', down);
