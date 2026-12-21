@@ -5245,6 +5245,22 @@ def check_common_issues(json_data, valid_item_types = nil)
               npc['eventMappings'].each_with_index do |mapping, idx|
                 mapping_path = "#{path}/eventMappings[#{idx}]"
 
+                # holdWhileGlobal: the mapping waits while the global is truthy (npc-manager.js _holdForGlobal)
+                if mapping['holdWhileGlobal'].is_a?(String) && !mapping['holdWhileGlobal'].empty?
+                  hold = mapping['holdWhileGlobal']
+                  if mapping['condition'].to_s.match?(/!\s*globalVars\.#{Regexp.escape(hold)}(?!\w)/)
+                    issues << "❌ ERROR: '#{mapping_path}' has holdWhileGlobal '#{hold}' and also '!globalVars.#{hold}' in its condition. The condition term stops the mapping firing while the hold would keep it, so the hold never runs. Remove the term."
+                  end
+                  held_agency = %w[bark conversationMode walkIn walkOut openMinigame] & mapping.keys
+                  held_agency -= ['conversationMode'] if mapping['conversationMode'] == 'phone-chat'
+                  unless held_agency.empty?
+                    issues << "⚠️ WARNING: '#{mapping_path}' has holdWhileGlobal '#{hold}' with #{held_agency.join(', ')}. Only sendTimedMessage and phone-chat calls are held; the rest of the mapping is held with them, but is not built or tested for it."
+                  end
+                  if mapping.dig('sendTimedMessage', 'skipIfGlobal') == hold
+                    issues << "⚠️ WARNING: '#{mapping_path}' has holdWhileGlobal '#{hold}' and sendTimedMessage.skipIfGlobal '#{hold}'. The skip drops the text the hold keeps. Remove the skipIfGlobal."
+                  end
+                end
+
                 # Check for incorrect property name (knot vs targetKnot)
                 if mapping['knot'] && !mapping['targetKnot']
                   issues << "❌ ERROR: '#{mapping_path}' uses 'knot' property - should use 'targetKnot' instead. Change 'knot' to 'targetKnot'"
