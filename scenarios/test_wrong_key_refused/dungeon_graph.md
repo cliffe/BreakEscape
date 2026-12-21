@@ -4,7 +4,7 @@
 
 TEST: a refused key must not show success
 
-One room. You hold a key with no cuts that belongs to another lock (the locker), and a lockpick. Use the key on the case: it is refused with "That key doesn't fit." and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken.
+One room. You hold a locker key with no cuts, a copied key, and a lockpick. The locker key does not turn in the case ("Wrong key") and no success shows. The copied key turns in the case, but the server refuses it: "That key doesn't fit." and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken.
 
 ## Scenario Statistics
 

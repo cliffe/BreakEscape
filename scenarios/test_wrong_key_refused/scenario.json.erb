@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: a refused key must not show success\n\nOne room. You hold a key with no cuts that belongs to another lock (the locker), and a lockpick. Use the key on the case: it is refused with \"That key doesn't fit.\" and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken.",
+  "scenario_brief": "TEST: a refused key must not show success\n\nOne room. You hold a locker key with no cuts, a copied key, and a lockpick. The locker key does not turn in the case (\"Wrong key\") and no success shows. The copied key turns in the case, but the server refuses it: \"That key doesn't fit.\" and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken.",
   "endGoal": "Test only: a refused key leaves the case locked; the pick opens it.",
   "startRoom": "wk_room",
   "startPosition": {
@@ -14,6 +14,15 @@
       "opens_lock": "wk_lock_a",
       "takeable": true,
       "observations": "A key with no cuts that opens the locker, not the case."
+    },
+    {
+      "type": "key",
+      "id": "wk_copied_key",
+      "name": "Copied key",
+      "opens_lock": "wk_lock_a",
+      "keyPins": [40, 60, 30, 50],
+      "takeable": true,
+      "observations": "A copy cut to the case's shape, but made for the locker."
     },
     {
       "type": "lockpick",
@@ -41,7 +50,7 @@
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "A. Open the case with your key: the toast says \"That key doesn't fit.\", never \"Unlock Successful\", and the case stays locked.\nB. Tap the case again and pick it: it opens.\nC. Take the receipt from the case and read it.",
+          "text": "A. Try your locker key on the case: it does not turn (\"Wrong key\"), and no \"Unlock Successful\".\nB. Try the Copied key on the case: it turns, the server refuses, the toast says \"That key doesn't fit.\" and the case stays locked.\nC. Tap the case again, choose Switch to Lockpicking, and pick it: it opens.\nD. Take the receipt from the case and read it.",
           "observations": "A beat sign on a stand."
         },
         {
