@@ -121,8 +121,13 @@ export function pickSample(s) {
 
 // The timed-texts and clock comparison keys, as buildChanges builds them, so the
 // seed and the diff agree (SYNC_DELTAS_PLAN 3.2).
+// Held holdWhileGlobal mappings count by which handlers are held (their saved fields do not
+// change while held); the key is unchanged when none are held.
 function timedMessagesKeyOf(timed) {
-  return stableJson({ pending: (timed?.pending || []).map(m => m.id), delivered: timed?.delivered || [] });
+  const key = { pending: (timed?.pending || []).map(m => m.id), delivered: timed?.delivered || [] };
+  const held = (timed?.held || []).map(h => `${h.npcId}:${h.eventPattern}:${h.handlerIndex}`);
+  if (held.length) key.held = held;
+  return stableJson(key);
 }
 function clockKeyOf(clock) {
   const t = clock?.timers || {};
@@ -754,10 +759,7 @@ export class StateSync {
     // current times ride along with anything else that is sent.
     let timedKey = null;
     if (full.timedMessages) {
-      timedKey = stableJson({
-        pending: (full.timedMessages.pending || []).map(m => m.id),
-        delivered: full.timedMessages.delivered || []
-      });
+      timedKey = timedMessagesKeyOf(full.timedMessages);
       if (timedKey !== base.timedMessagesKey) ack.timedMessagesKey = timedKey;
     }
 
