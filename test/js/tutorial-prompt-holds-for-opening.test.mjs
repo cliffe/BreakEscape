@@ -204,7 +204,7 @@ test('isPromptDue: false behind a flag hold, true in the settle delay, the debou
     window.missionBriefPending = true;
     const tm = new TutorialManager();
     window.getTutorialManager = () => tm;
-    const answer = tm.showTutorialPrompt({ delayMs: 20, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 10, clearPolls: 3 });
+    const answer = tm.showTutorialPrompt({ delayMs: 20, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 20, clearPolls: 4 });
     assert.equal(tm.isPromptDue(), true, 'settle delay');
     assert.equal(dialogLayerOpen(null, window), true, 'barks held in the settle delay');
     await sleep(50);
@@ -212,11 +212,11 @@ test('isPromptDue: false behind a flag hold, true in the settle delay, the debou
     assert.equal(tm.isPromptDue(), false, 'held by a flag: not due');
     assert.equal(dialogLayerOpen(null, window), false, 'a flag hold does not hold barks');
     window.missionBriefPending = false;                     // blockers clear: debounce starts
-    await sleep(12);
+    await sleep(35);                                        // one clear poll in, debounce needs ~80 ms
     assert.equal(modalUp(), false);
     assert.equal(tm.isPromptDue(), true, 'debounce: the prompt is about to show');
     assert.equal(dialogLayerOpen(null, window), true);
-    await sleep(60);
+    await sleep(120);
     assert.equal(modalUp(), true);
     assert.equal(tm.isPromptDue(), true, 'while showing');
     document.getElementById('tutorial-no').click();
