@@ -793,7 +793,7 @@ Patricia Morgan: Right. Your call from here. The data centre door just logged hi
 - torres_print_collected:
     Patricia Morgan: You've got his print, then. Good.
 - not vault_reader_seen:
-    Patricia Morgan: The data centre door reads his fingerprint.
+    Patricia Morgan: It opens on a fingerprint.
 - else:
     Patricia Morgan: You'll need his print for that door. His office first.
 }

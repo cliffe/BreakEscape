@@ -538,7 +538,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     That settles it. You've already got his print for the vault door, so go.
 - not vault_reader_seen:
-    The data centre door reads his fingerprint.
+    It opens on a fingerprint.
 - else:
     You'll need his print for that door. His office first.
 }

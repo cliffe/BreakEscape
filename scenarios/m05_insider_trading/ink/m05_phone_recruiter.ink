@@ -138,7 +138,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 
     Shall we talk about what's left on his desk?
 - final_choice == "combat_lethal":
-    David's dead, I hear. A waste.
+    David's stopped answering, I hear. A waste.
 
     Shall we talk about what's left on his desk?
 - else:
@@ -301,10 +301,8 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
 // m5: the found_pipeline_list alternative is a whole-line branch now (3.6, no inline alternatives in
 // voiced lines); the old "In return, nothing points at you" line is folded in.
 {
-- found_pipeline_list and envelope_taken:
-    You've opened it. Pity. Put it back, and the print goes no further.
 - found_pipeline_list:
-    You've opened it. Pity. Leave it where it is, and the print goes no further.
+    You've opened it. Pity. Do that, and the print goes no further.
 - else:
     Leave it out of your report, let my courier have it, and nothing in this operation points at you.
 }

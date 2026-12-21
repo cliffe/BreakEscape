@@ -2079,14 +2079,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'combat_nonlethal' && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 8000, "message": "Ambulance and police are here. He's awake. Don't come down." }
+              "sendTimedMessage": { "delay": 8000, "message": "Police and paramedics are on their way down. Stay with him." }
             },
             {
               "_comment": "R5 m22: lethal fight with Patricia up: she finds him.",
               "eventPattern": "global_variable_changed:final_choice",
               "condition": "value === 'combat_lethal' && globalVars.patricia_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 8000, "message": "I found him. Why didn't you call anyone?" }
+              "sendTimedMessage": { "delay": 8000, "message": "The upload's stopped. Where's David?" }
             },
             {
               "_comment": "R5 m7: the CEO-call payoff on a silent arrest (the turn and exposure twins are above). Delay lands after her arrest text (18 s).",

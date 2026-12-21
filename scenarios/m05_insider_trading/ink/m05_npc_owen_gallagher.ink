@@ -185,8 +185,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 + {(server_door_seen or it_notice_read) and not server_password_obtained and not password_handed} [The server room wants a password.]
     -> request_password
 
-// Blind run A (2026-10-16, M2): once he has said he holds the spares, the
-// server room can be asked about before the player has seen its door.
+// R5 m8: the server room can be asked about from the first visit.
 + {not (server_door_seen or it_notice_read) and not server_password_obtained and not password_handed} [What about the server room?]
     -> request_password
 
@@ -366,8 +365,7 @@ Owen Gallagher: After-hours server access gets logged with IT. That's me.
     Owen Gallagher: ...Nobody logged that with me. Right.
     -> password_given
 // R5 m8: the player already holds his own printout of that swipe.
-+ {found_incident_log and found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
-    Owen Gallagher: That 23:47 swipe you just printed. Nobody logged it with you either.
++ {found_incident_log and found_door_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [That 23:47 swipe on the log you printed me. Nobody logged it with you.]
     Owen Gallagher: ...No. Nobody did. Right.
     -> password_given
 * {not found_incident_log} [What counts as a reason?]
@@ -410,7 +408,11 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: Same as my badge number. I'm not reading a code out in an open-plan office.
-Owen Gallagher: My swipes are on that log I printed you.
+{door_log_handed:
+    Owen Gallagher: My swipes are on that log I printed you.
+- else:
+    Owen Gallagher: My swipes are on the badge log.
+}
 -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag

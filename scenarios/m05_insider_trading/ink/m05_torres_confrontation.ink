@@ -130,7 +130,7 @@ Narrator: You can hear him breathing. The only way out is past him.
 
 {
 - owen_knows_cover and not halloran_accused:
-    David Torres: Owen's lot know what you are. Half the floor heard it by four.
+    David Torres: Owen's lot know what you are. Half the floor's heard by now.
 - not owen_knows_cover:
     David Torres: "Security consultant." You're not an auditor.
 }
@@ -343,16 +343,19 @@ David Torres: Not too far gone? You don't know how far.
     David Torres: Home how? They'll still come for me.
 }
 
-Narrator: "Go back to your desk. Keep feeding her what I give you, and lead me to the rest of her people."
-
--> torres_deal_offered
++ [Go back to your desk. Keep feeding her what I give you, and lead me to the rest of her people.]
+    -> torres_deal_offered
 
 === torres_deal_offered ===
 #speaker:david_torres
 
 David Torres: And Elena?
 
-Narrator: "We pay for the trial. If it ever gets dangerous, somewhere quiet for the family."
++ [We pay for the trial. If it ever gets dangerous, somewhere quiet for the family.]
+    -> torres_deal_terms
+
+=== torres_deal_terms ===
+#speaker:david_torres
 
 {recruiter_contacted_player and found_pipeline_list:
     Narrator: You tell him the Recruiter rang you tonight, and that she is recruiting other people as well.
@@ -449,7 +452,7 @@ David Torres: She dies. Sofia and Miguel watch it happen.
 + [Tell me everything about ENTROPY before they get here, and we pay for Elena.]
     David Torres: And the court? #delivery: a beat's pause before he asks
     #speaker:narrator
-    Narrator: You can't promise that.
+    Narrator: You don't answer.
     #speaker:david_torres
     David Torres: Everything, then. Whatever you need.
     ~ elena_treatment_funded = true
@@ -603,7 +606,7 @@ Narrator: You step over him. He doesn't move.
     ~ final_choice = "combat_lethal"
     #speaker:narrator
     Narrator: You leave him where he fell. #set_global:vault_held:false
-    Narrator: Behind you, nothing moves. Nobody has called anyone.
+    Narrator: Nobody else knows he's down there.
     ~ after_quiet = true
     #exit_conversation
     -> after_choice
@@ -708,7 +711,7 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 
 // R5 t3: the player answers for themselves, rather than the narrator.
 === exposure_when ===
-+ [Within the week, once the other targets have been warned. The police will have you before then.]
++ [Within the week, once her other targets are warned. The police will have you first.]
     #speaker:david_torres
     David Torres: And then my face is everywhere.
     -> upload_stopped_close

@@ -729,8 +729,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     You've got his print. The window's close. Go.
 - not vault_reader_seen:
-    The data centre door reads his fingerprint.
-    Get it, then get down there. The window's close.
+    It opens on a fingerprint. Get his, then get down there. The window's close.
 - else:
     You'll need his print first. His office. Then move.
 }
@@ -783,7 +782,7 @@ The data centre door just logged his print. He's at the upload terminal.
 + {why_retry} [That's all I have for now.]
     -> support_hub
 
-+ [His badge is on the server hallway those nights.]
++ {found_door_log} [His badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation

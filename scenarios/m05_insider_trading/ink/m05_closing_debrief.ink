@@ -474,14 +474,18 @@ Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office
 #speaker:agent_0x99
 
 {recruiter_threat_made:
-    Agent HaX: The Recruiter kept her word on one thing. QDC's chief executive rang the Home Office about you. I've smoothed it.
+    Agent HaX: The Recruiter made her call. QDC's chief executive rang the Home Office about you. I've smoothed it.
 }
 
 {not recruiter_deal_offered:
     -> future_implications
 }
 {not recruiter_deal_decided and not recruiter_deal_accepted:
-    Agent HaX: And the Recruiter. You ended her call without an answer. She'll have taken that for a no by now.
+    {recruiter_threat_made:
+        Agent HaX: You ended her call without an answer. She'll have taken that for a no by now.
+    - else:
+        Agent HaX: And the Recruiter. You ended her call without an answer. She'll have taken that for a no by now.
+    }
     {found_pipeline_list:
         Agent HaX: The TalentStack list went into your report. We've reached three of the forty-seven already.
     - else:

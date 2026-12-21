@@ -212,7 +212,7 @@ test('post-fate ring: once on final_choice, a twin for a reload, one Patricia te
     const talking = pat.filter(m => fires(m, { value: 'arrest', globalVars: { torres_called_in: false, patricia_ko: false, elena_treatment_funded: true } }));
     assert.equal(talking.length, 1, 'arrest with talks fires the still-talking twin');
     assert.equal(talking[0].sendTimedMessage.message, "Security have him. He's still talking. Thank you.");
-    const fight = { combat_nonlethal: "Ambulance and police are here. He's awake. Don't come down.", combat_lethal: "I found him. Why didn't you call anyone?" };
+    const fight = { combat_nonlethal: "Police and paramedics are on their way down. Stay with him.", combat_lethal: "The upload's stopped. Where's David?" };
     for (const [fc, text] of Object.entries(fight)) {
         const hits = pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: false, patricia_ko: false, recruiter_threat_made: false } }));
         assert.equal(hits.length, 1, fc + ' sends one Patricia text');
