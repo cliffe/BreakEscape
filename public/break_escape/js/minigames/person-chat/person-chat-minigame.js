@@ -1046,8 +1046,7 @@ export class PersonChatMinigame extends MinigameScene {
                         // Single line - display immediately with choices
                         console.log(`🗣️ Single line dialogue - showing with choices immediately`);
                         this.ui.showChoices(result.choices);
-                        this.ui.showDialogue(result.text, speaker, true); // preserveChoices=true
-                        rememberNpcLine(this.npcId, { text: result.text, speaker });
+                        this._showParsedLine(result.text, speaker);
                         rememberShownText(this.npcId, result.text, result.tags);
                         // This path never runs the step's tags (an old gap, also on main), so a
                         // step with state tags is not settled: its tags have not run
@@ -1072,7 +1071,7 @@ export class PersonChatMinigame extends MinigameScene {
                             seededContextLine({ seeded: seededContext, choices: result.choices })
                     });
                     if (context) {
-                        this.ui.showDialogue(context.text, context.speaker, true); // preserveChoices=true
+                        this._showParsedLine(context.text, context.speaker);
                         console.log(`📋 Reopened at a choice point - re-showing last line from ${context.speaker}`);
                     } else {
                         console.log(`📋 No text, just showing choices`);
@@ -1107,8 +1106,7 @@ export class PersonChatMinigame extends MinigameScene {
         this.currentSpeaker = speaker;
         this.ui.showChoices(choices || []);
         if (display.text && display.text.trim()) {
-            this.ui.showDialogue(display.text, speaker, true); // preserveChoices=true
-            rememberNpcLine(this.npcId, { text: display.text, speaker });
+            this._showParsedLine(display.text, speaker);
         }
         if (display.actionTags && display.actionTags.length > 0) {
             try {
@@ -1117,6 +1115,25 @@ export class PersonChatMinigame extends MinigameScene {
             } catch (e) { console.warn('⚠️ reopen hub tag failed:', e.message); }
         }
         this._choiceRestReached();
+    }
+
+    /**
+     * Show one NPC line the way a fresh line is shown: a "Name:", id, You: or Narrator:
+     * prefix is parsed off and picks the speaker (parseDialogueLine), so the label never
+     * doubles into the text. Used for every single-line display that does not go through
+     * the block display: the opening line with choices, a reopen's recap, a seeded
+     * restore's context line, a display-only hub line. Remembers the parsed line.
+     */
+    _showParsedLine(text, speaker, preserveChoices = true) {
+        const parsed = typeof text === 'string' && !text.includes('\n') ? this.parseDialogueLine(text) : null;
+        const shownText = parsed ? parsed.text : text;
+        const shownSpeaker = parsed ? parsed.speaker : speaker;
+        if (parsed && parsed.isNarrator) {
+            this.ui.showDialogue(shownText, shownSpeaker, preserveChoices, true, parsed.narratorCharacter || null);
+            return;
+        }
+        this.ui.showDialogue(shownText, shownSpeaker, preserveChoices);
+        rememberNpcLine(this.npcId, { text: shownText, speaker: shownSpeaker });
     }
 
     /**
@@ -2573,8 +2590,7 @@ export class PersonChatMinigame extends MinigameScene {
             // Display dialogue text with speaker (only if there's actual text)
             if (result.text && result.text.trim()) {
                 console.log(`🗣️ Calling showDialogue with speaker: ${speaker}`);
-                this.ui.showDialogue(result.text, speaker);
-                rememberNpcLine(this.npcId, { text: result.text, speaker });
+                this._showParsedLine(result.text, speaker, false);
                 rememberShownText(this.npcId, result.text, result.tags);
             } else {
                 console.log(`⚠️ Skipping showDialogue - no text or text is empty`);
