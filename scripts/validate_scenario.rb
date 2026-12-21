@@ -8509,6 +8509,7 @@ def check_engine_limits(json_data)
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_lighting_atmosphere(json_data))
   issues.concat(check_action_conditions(json_data))
+  issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
   issues
@@ -8690,6 +8691,91 @@ def check_action_conditions(json_data)
     end
   end
   walk.call(json_data, '')
+  issues
+end
+
+# A mapping condition term that names an object: data.objectName / data.objectId compared to a quoted
+# literal (=== == !== !=) or tested with .includes('...'). Groups: kind, includes literal, quote,
+# operator, compared literal.
+STALE_REF_TERM = /\bdata\.(objectName|objectId)(?:\.includes\((['"])(.*?)\2\)|\s*(===|==|!==|!=)\s*(['"])(.*?)\5)/
+
+# Names and ids a mapping condition can meet: every id, and every name on something with a type (an
+# object, item, or NPC, at any depth, including items a give_item action creates), plus NPC display names.
+def stale_ref_index(json_data)
+  names = Set.new
+  ids = Set.new
+  walk = lambda do |node|
+    case node
+    when Hash
+      ids << node['id'] if node['id'].is_a?(String)
+      typed = node['type'].is_a?(String) || node['npcType'].is_a?(String) || node['id'].is_a?(String)
+      names << node['name'] if typed && node['name'].is_a?(String)
+      names << node['displayName'] if node['npcType'].is_a?(String) && node['displayName'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  [names, ids]
+end
+
+# A mapping condition that names an object (data.objectName / data.objectId) the scenario does not have
+# never holds, so a rename silently kills the mapping (#407 renamed an m10 object and the kill/trace menu
+# stopped opening). Engine payloads, from the emit sites: object_interacted carries { objectType,
+# objectName (the sprite's scenarioData.name), objectId (scenarioData.id, else the sprite's objectId), roomId };
+# the npc_* / workstation_* / usb_refused / item_dropped / seating events carry objectId (a scenario object
+# or NPC id). Only object_interacted carries objectName.
+# Skipped: conditions that compare to something other than a quoted literal (built at runtime), literals
+# with ERB left in them, and the engine's own 'open_room:<room>' visit target. music.events conditions are
+# not read (their triggers carry no object), nor are action/timer conditions (globalVars only).
+# Unsure cases are WARNINGs: an id shaped like the engine's generated '<room>_<type>_<n>', a field the
+# event does not carry, and !== / != (always true rather than never).
+def check_stale_object_refs(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  names, ids = stale_ref_index(json_data)
+  room_ids = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].keys : []
+  (all_npc_event_mappings(json_data) + non_npc_event_mappings(json_data)).each do |m, path|
+    cond = m['condition']
+    pattern = m['eventPattern']
+    next unless cond.is_a?(String) && pattern.is_a?(String)
+
+    base = pattern.split(':').first.to_s
+    cond.scan(STALE_REF_TERM) do |kind, _q, inc_lit, op, _q2, cmp_lit|
+      lit = inc_lit || cmp_lit
+      next if lit.include?('<%') || lit.start_with?('open_room:')
+
+      where = "'#{path}' condition #{cond.inspect}"
+      if kind == 'objectName' && base != 'object_interacted' && !pattern.include?('*')
+        issues << "⚠️ WARNING: #{where} reads data.objectName on '#{pattern}', which carries no objectName " \
+                  '(only object_interacted does), so it never holds (stale object reference).'
+        next
+      end
+      pool = kind == 'objectName' ? names : ids
+      found = inc_lit ? pool.any? { |v| v.include?(lit) } : pool.include?(lit)
+      next if found
+
+      noun = kind == 'objectName' ? 'name' : 'id'
+      generated = kind == 'objectId' && room_ids.any? { |r| lit.start_with?("#{r}_") }
+      hint = if kind == 'objectName'
+        " Match on data.objectId instead (stable across renames), or update the literal to the object's current name."
+      else
+        ' Check the object or NPC was not renamed or removed.'
+      end
+      if %w[!== !=].include?(op)
+        issues << "⚠️ WARNING: #{where} compares data.#{kind} to '#{lit}', but nothing in this scenario has that " \
+                  "#{noun}, so the test is always true (stale object reference).#{hint}"
+      elsif generated
+        issues << "⚠️ WARNING: #{where} names object id '#{lit}', which no scenario object has; it looks like an " \
+                  "engine-generated '<room>_<type>_<n>' id, so check it still matches (possible stale object reference)."
+      else
+        issues << "❌ ERROR: #{where} refers to the #{noun} '#{lit}', which no object, item or NPC in this scenario has, so " \
+                  "the mapping never fires (stale object reference).#{hint}"
+      end
+    end
+  end
   issues
 end
 

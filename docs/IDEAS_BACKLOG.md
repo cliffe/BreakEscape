@@ -663,3 +663,6 @@ Live proof of the hint hold (tmp/handover/eh/toasthold/proof1/REPORT.md, minor 1
 
 ## Crack toast busy answer is held behind the screen it describes (EH1, 21 Dec)
 `keyring.js:611-618 openCracker` answers a press over an open minigame, menu or chat with an `'info'` toast (`CRACKER_BUSY_TEXT`), which is held while that screen is open and shows only after it closes. It also misses the workstation popups (`laptop-popup`, `lab-popup`) and the confirm overlay, so a press over CyberChef opens the cracker over it. Fix as the post toast's `postOpenBlocked` (friendface-phone.js) does: the same busy set, a `'warning'`, and silence under the confirm and ending overlays. Size S.
+
+## Stale object reference check: forms it doesn't read (MI1, 21 Dec, #428 review m3, t1, t2; S, not scheduled)
+`scripts/validate_scenario.rb` `STALE_REF_TERM` reads only `data.objectName|objectId` on the left of `===`/`==`/`!==`/`!=` or `.includes(...)`. It misses `'X' === data.objectName`, `data['objectName']`, `data?.objectName` and `.startsWith(...)`; no scenario uses them today. Tests to add: a non-string condition (true, nil, array), a mapping with no `eventPattern`, an unknown event type carrying objectId, and a `*` pattern with objectName.
