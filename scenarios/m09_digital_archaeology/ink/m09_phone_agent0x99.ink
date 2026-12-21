@@ -893,7 +893,9 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
         - m04_disclosure_choice != "":
             Albion's report was about what happened. This is about the hole itself, and who else has it.
         }
-        His notice to the vendor, on the Albion controller. Four hundred sites. Send it and the vendor starts a fix, and the Critical Mass watch comes down. Hold it and the sites stay open while we watch.
+        His notice to the vendor, on the Albion controller. Four hundred sites.
+        Send it and the vendor starts a fix, and the Critical Mass watch comes down.
+        Hold it and the sites stay open while we watch.
         Say the word and it goes.
     }
     ~ notice_topic_opened = true
