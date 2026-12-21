@@ -48,7 +48,7 @@ export function keptDamageLineFor(behaviors, sys) {
   if (!behaviors || !sys?.getState) return '';
   for (const [npcId, beh] of behaviors) {
     const base = beh?.config?.hostileBase || beh?.config?.hostile;
-    if (base?.keepDamageOnRespawn === false) continue;
+    if (!base || base.keepDamageOnRespawn === false) continue;
     const line = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
     if (!line) continue;
     const st = sys.getState(npcId);

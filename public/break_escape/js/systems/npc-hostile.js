@@ -286,8 +286,11 @@ export function resetHostilesForRespawn() {
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.resetGlancing?.(npcId);
     window.npcCombat?.clearBeat?.(npcId);
-    // A hurt NPC stays hurt (and in its phase) unless it authors keepDamageOnRespawn: false; the reload that follows restores its HP
-    if (behavior?.config?.hostileBase?.keepDamageOnRespawn === false) {
+    // A hurt NPC stays hurt (and in its phase) unless it authors keepDamageOnRespawn: false; the reload that follows restores its HP.
+    // Read as the KO card reads it (hostileBase, else hostile). With no behaviour (room not loaded) the opt-out is unknown and the
+    // saved HP is kept; no scenario sets false today (R1 audit, 21 Dec), so a per-tab list like the keep-hostile one waits for one.
+    const damageBase = behavior?.config?.hostileBase || behavior?.config?.hostile;
+    if (damageBase?.keepDamageOnRespawn === false) {
       state.currentHP = startingHP(state.maxHP, state.startHP);
       // refreshHostileStats ran before this reset, so the numbers are still the old phase's: install again at the new HP
       installWorkingHostile(npcId, { behavior });
