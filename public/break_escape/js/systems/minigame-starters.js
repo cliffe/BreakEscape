@@ -59,7 +59,7 @@ function resolveObjectImageUrl(textureKey) {
     return `/break_escape/assets/objects/${file}.png`;
 }
 
-export function startLockpickingMinigame(lockable, scene, difficulty = 'medium', callback, keyPins = null) {
+export function startLockpickingMinigame(lockable, scene, difficulty = 'medium', callback, keyPins = null, opts = {}) {
     console.log('🎮 startLockpickingMinigame called with:', {
         keyPinsParam: keyPins,
         difficulty: difficulty,
@@ -155,6 +155,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
         lockable: lockable,
         difficulty: difficulty,
         predefinedPinHeights: keyPins,  // Pass scenario keyPins as predefinedPinHeights
+        onWrongKey: opts.onWrongKey,  // a key the lock rejects in key mode (key-operations.js)
         itemName: itemName,
         itemImage: itemImage,
         itemObservations: itemObservations,
@@ -435,6 +436,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     window.MinigameFramework.startMinigame('lockpicking', null, {
         keyMode: true,
         skipStartingKey: true,
+        onWrongKey: opts.onWrongKey,  // a key the lock rejects (key-operations.js)
         lockable: lockable,
         lockId: lockId,
         pinCount: lockConfig.pinCount,

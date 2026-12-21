@@ -1346,6 +1346,12 @@ export function handleUnlock(lockable, type, opts = {}) {
             // Note: requiredKey no longer available from server (security filtered)
             // Server will validate on unlock attempt
             const requiredKey = null;  // Will be validated server-side
+            // A key the client itself finds wrong (the lock won't turn; no server call is made): one
+            // event per attempt, from key-operations.js. A key the server refuses emits below.
+            const onWrongKey = () => {
+                emitDoorUnlockFailed('wrong_key');
+                emitObjectFailed('wrong_key', 'key');
+            };
             console.log('KEY REQUIRED (server-side validation)');
 
             // Get all keys from player's inventory (including key ring)
@@ -1414,7 +1420,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
-                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine });
+                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine, onWrongKey });
             } else if (hasLockpick) {
                 // Only lockpick available (or no held key fits) - launch lockpicking minigame directly
                 console.log('LOCKPICK AVAILABLE - STARTING LOCKPICKING MINIGAME');
@@ -1475,7 +1481,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                             window.gameAlert('Failed to pick the lock. Try again.', 'error', 'Pick Failed', 3000);
                         }
                     }
-                }, keyPins);  // Pass keyPins to minigame starter
+                }, keyPins, { onWrongKey });  // Pass keyPins to minigame starter
             } else {
                 console.log('NO KEYS OR LOCKPICK AVAILABLE');
                 emitDoorUnlockFailed(wardedLine ? 'not_pickable' : 'no_key');
