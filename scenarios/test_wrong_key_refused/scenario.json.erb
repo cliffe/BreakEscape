@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: a refused key must not show success\n\nOne room. You hold a locker key with no cuts, a copied key, and a lockpick. The locker key does not turn in the case (\"Wrong key\") and no success shows. The copied key turns in the case, but the server refuses it: \"That key doesn't fit.\" and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken.",
+  "scenario_brief": "TEST: a refused key must not show success\n\nOne room. You hold a locker key with no cuts, a copied key, and a lockpick. The locker key does not turn in the case (\"Wrong key\") and no success shows. The copied key turns in the case, but the server refuses it: \"That key doesn't fit.\" and the case stays locked. Pick the case instead: it opens and the receipt inside can be read and taken. Dana reacts once to the first wrong key (object_unlock_failed).",
   "endGoal": "Test only: a refused key leaves the case locked; the pick opens it.",
   "startRoom": "wk_room",
   "startPosition": {
@@ -50,7 +50,7 @@
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "A. Try your locker key on the case: it does not turn (\"Wrong key\"), and no \"Unlock Successful\".\nB. Try the Copied key on the case: it turns, the server refuses, the toast says \"That key doesn't fit.\" and the case stays locked.\nC. Tap the case again, choose Switch to Lockpicking, and pick it: it opens.\nD. Take the receipt from the case and read it.",
+          "text": "A. Try your locker key on the case: it does not turn (\"Wrong key\"), and no \"Unlock Successful\".\nB. Try the Copied key on the case: it turns, the server refuses, the toast says \"That key doesn't fit.\" and the case stays locked.\nC. Tap the case again, choose Switch to Lockpicking, and pick it: it opens.\nD. Take the receipt from the case and read it.\nE. The first wrong key at the case (A or B) makes Dana, by the east wall, say a short line once. The pick and the right key do not.",
           "observations": "A beat sign on a stand."
         },
         {
@@ -105,6 +105,22 @@
               "text": "Test contents: a receipt.",
               "observations": "A receipt."
             }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "wk_guard",
+          "displayName": "Dana Reyes",
+          "npcType": "person",
+          "position": { "x": 8, "y": 6 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "role": "staff",
+          "eventMappings": [
+            { "eventPattern": "object_unlock_failed:wk_case", "condition": "data.reason === 'wrong_key'", "onceOnly": true, "bark": "That case isn't yours. Try another key on it and I'll have to ask what you're doing." }
           ]
         }
       ]
