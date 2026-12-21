@@ -1259,6 +1259,20 @@ export default class NPCManager {
       this._deferForCombat(conv);
       return;
     }
+    // The tutorial prompt is due: wait in the queue (in order) and open once it is answered. An
+    // auto-challenge is stale by then, so it is dropped as when busy. Nothing is closed for it.
+    if (this._tutorialPromptHold()) {
+      if (conv.dropIfBusy) {
+        console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the tutorial prompt is due (auto-challenge)`);
+        try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+        return;
+      }
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: the tutorial prompt is due`);
+      this._scriptedCallTaken++;
+      this._scriptedCallQueue.push(conv);
+      this._pumpScriptedCallQueue();
+      return;
+    }
     // A task or objective toast raised a moment ago (the room-entry task whose event
     // started this) was showing when the conversation opened, got pulled back and showed
     // again on close. Pull it back now, before it is visible, and hold toasts until the
@@ -1301,6 +1315,14 @@ export default class NPCManager {
           }
           // It held the slot, so it keeps its place at the head of the line (R1 m2)
           this._deferForCombat(conv, { front: true });
+          return;
+        }
+        if (this._tutorialPromptHold()) {
+          // The prompt became due during the start delay: wait for the answer, at the head of the line
+          this._scriptedCall = null;
+          if (conv.dropIfBusy) { try { conv.onDrop?.(); } catch (e) { /* cosmetic */ } if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue(); return; }
+          this._scriptedCallQueue.unshift(conv);
+          this._pumpScriptedCallQueue();
           return;
         }
         if (this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
@@ -1480,6 +1502,23 @@ export default class NPCManager {
    */
   _vmHold() {
     try { return !!window.isVmContextActive?.(); } catch (e) { return false; }
+  }
+
+  /**
+   * True while the "would you like a tutorial?" prompt is due (tutorial-manager.js isPromptDue: the
+   * settle second before it, the debounce just before it opens, and while it shows; false while it
+   * waits behind an opening screen, so a conversation the prompt itself waits for is never held by
+   * it). A scripted conversation waits it out and opens once the prompt is answered. Like _vmHold,
+   * not even a combat-exempt or interrupt conversation cuts in: the prompt is a modal the player
+   * must answer first. The held conversation in the queue is itself what makes the prompt wait
+   * (openingScreenUp), so a held one never deadlocks it.
+   */
+  _tutorialPromptHold() {
+    try {
+      const t = window.getTutorialManager?.();
+      if (!t) return false;
+      return !!(t.isPromptDue ? t.isPromptDue() : t.isPromptOpen?.());
+    } catch (e) { return false; }
   }
 
   /** An auto-challenge met a fight: dropped, and its sighting is re-armed so it fires after the fight. */
@@ -1720,6 +1759,10 @@ export default class NPCManager {
       // goes ahead of the held ones; the held ones keep their order
       let at = 0;
       if (this._vmHold()) {   // on the VM nothing opens, not even a combat-exempt scene
+        this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
+        return;
+      }
+      if (this._tutorialPromptHold()) {   // nor over the tutorial prompt, the modal the player must answer first
         this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
         return;
       }
