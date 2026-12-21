@@ -1356,7 +1356,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "sendTimedMessage": { "message": "That's your Kali terminal. You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide." } },
             { "_comment": "Launch/abort device already used when the archive is read: the old 'use the launch device' text would be stale. Text thread, not voiced. Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:entropy_reveal_read",
-              "condition": "value === true && (globalVars.player_launched_attack === true || globalVars.player_aborted_attack === true)",
+              "condition": "value === true && globalVars.player_launched_attack === true",
+              "onceOnly": true, "delayMs": 2500,
+              "sendTimedMessage": { "message": "That's the full picture. Shatter's settled. Call me for the debrief." } },
+            { "_comment": "Same as the mapping above, for the abort outcome (conditions cannot use ||). Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:entropy_reveal_read",
+              "condition": "value === true && globalVars.player_aborted_attack === true",
               "onceOnly": true, "delayMs": 2500,
               "sendTimedMessage": { "message": "That's the full picture. Shatter's settled. Call me for the debrief." } }
           ]
