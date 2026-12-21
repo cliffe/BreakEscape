@@ -99,6 +99,7 @@ for (const e of scenario.importGlobals || []) {
   const name = isCompleted ? e.completed : (e.as || `${prefix}_${e.var}`);
   IMPORTED.add(name); G[name] = isCompleted ? false : e.default;
 }
+for (const k of Object.keys(route.globals || {})) if (IMPORTED.has(k)) { out(`   [FAIL: ${k} is imported; set it under "imports", not "globals"]`); fail(); }
 for (const [k, v] of Object.entries(route.imports || {})) {
   if (!IMPORTED.has(k)) { out(`   [FAIL: route imports ${k}, which the scenario does not import]`); fail(); }
   G[k] = v;

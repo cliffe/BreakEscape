@@ -265,7 +265,12 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
 + {not volt_missed and volt_talk == 1} [You said nothing. You're as bad as he is.]
     ~ volt_missed = true
     Voltage (Critical Mass): You came to lecture me. The lecture's over.
-    -> escaped_menu
+    {global_volt_rang_gallery:
+        ~ volt_quiet = true
+        #exit_conversation
+        -> escaped
+    }
+    -> ring_gallery
 + [Step away from the board. Now. (Fight him.)]
     -> fight
 + [Not yet.]

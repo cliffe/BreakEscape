@@ -1,5 +1,5 @@
 {
- "globals": {
+ "imports": {
   "m03_victoria_fate": "escaped"
  },
  "steps": [

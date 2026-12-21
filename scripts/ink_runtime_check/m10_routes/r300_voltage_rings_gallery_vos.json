@@ -1,5 +1,5 @@
 {
- "globals": {
+ "imports": {
   "m03_victoria_fate": "ko"
  },
  "steps": [
@@ -47,7 +47,8 @@
   },
   {
    "said": [
-    "Voltage rang up from the power room. He said you'd be along."
+    "Voltage rang up from the power room. He said you'd be along.",
+    "You put Sterling in hospital."
    ]
   }
  ]
