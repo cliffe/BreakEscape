@@ -115,7 +115,7 @@ function setup({ social = true, npcId = null } = {}) {
         eventDispatcher: dispatcher,
         npcConversationStateManager: manager,
         npcManager: { inkEngineCache: new Map(), getNPC: (id) => NPCS[id] || null },
-        npcHostileSystem: { setNPCHostile: (id, on) => calls.hostile.push([id, on]) },
+        npcHostileSystem: { setNPCHostile: (id, on) => { calls.hostile.push([id, on]); return true; } },
         NPCGameBridge: {},
         currentConversationNPCId: npcId
     };

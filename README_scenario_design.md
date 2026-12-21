@@ -1743,6 +1743,8 @@ Security tools enable specific mini-games and unlock mechanics. Can be placed as
 }
 ```
 
+When the player opens the VM console, the launcher emits `vm_launched` and `vm_launched:<id>` (the launcher's `id`, its station id) with `{ vmTitle, stationId, roomId, via }`, where `via` is `"panel"` (they clicked into the panel iframe) or `"console_link"` (they clicked the Open VM Console link). The panel path fires on any click into the panel, not only once a VM has started; the console link path is a fallback: with a panel URL the launcher always shows the panel. It fires in Hacktivity mode only, never for a released VM set or a refused panel URL, and at most once per launcher open, so give the mapping `onceOnly`. A mapping that completes a task on it runs client-side and a tampered client can fire it, so use it for "you got in" beats, not for gates.
+
 #### flag-station example
 
 ```json
@@ -1919,7 +1921,8 @@ The win condition itself (usually a `mission_complete` global set from a termina
 When the player is knocked out and presses Respawn, the page reloads with their progress kept and the mission clock still running. They wake in the **start room** (`startRoom`, `startPosition`). If the mission defines a `combat.respawnCheckpoint`, they wake there instead. A KO should cost a short walk back, so on a long mission add a checkpoint at a natural one-way point (a door that locks behind the player, a drop). There is no per-mission setting for "wake near the fight".
 
 - **Earlier rooms keep their place on the map.** The respawn load puts the rooms the save has already visited back into the discovered-rooms set (the start room, plus every room the bootstrap marks `locked: false`), so their door sprites and map reveal return. Rooms still build lazily as the player walks, and their state comes back from the save.
-- **Hostile NPCs** go calm and return to their posts. To keep one hostile, set `behavior.hostile.keepHostileOnRespawn: true` (a guard still waiting, a boss in a lair). Pair it with `leash: true`, or it follows the player through doors (the validator warns). Do not use it on a `koImmune` NPC, which can never be beaten (the validator warns). HP still follows `keepDamageOnRespawn`. Make sure the player can beat it or route round it, so a kept-hostile NPC never soft-locks the mission.
+- **Hostile NPCs** go calm and return to their posts. To keep one hostile, set `behavior.hostile.keepHostileOnRespawn: true` (a guard still waiting, a boss in a lair). Pair it with `leash: true`, or it follows the player through doors (the validator warns). Do not use it on a `koImmune` NPC, which can never be beaten (the validator warns). HP is kept as for any NPC (see below). Make sure the player can beat it or route round it, so a kept-hostile NPC never soft-locks the mission.
+- **A hurt NPC keeps its HP.** A hostile NPC that is not knocked out stays at the HP it had (and in its boss phase), so the first loss is a stake and the second try is not a restart. Set `behavior.hostile.keepDamageOnRespawn: false` to refill it instead. NPCs do not regain HP on their own.
 - **Wake grace.** After every Respawn, hostile NPCs do not attack for 3 seconds (the clock starts once the title card or any chat has closed). No damage, timing or stat value changes.
 - **Plain reloads** (F5, reopening the tab, the resume screen) start at `startRoom` as before, and do not restore the discovered rooms. Only the load after the Respawn button does.
 - **Rooms authored `locked: false`** count as visited on a respawn load even if the player never went in. They only lose a first-visit trigger, so put `onceOnly` on any `room_entered` or `room_discovered` mapping that must fire once.

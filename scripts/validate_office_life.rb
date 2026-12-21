@@ -259,7 +259,7 @@ module ValidateOfficeLife
   # Scenario-level disableAttacks is the only switch the engine reads (player-combat.js), and
   # koImmune makes the punch pass over. Phone NPCs have no sprite to punch.
   def self.attackable?(json, npc)
-    json['disableAttacks'] != true && npc['koImmune'] != true && npc['npcType'] != 'phone'
+    json['disableAttacks'] != true && npc['koImmune'] != true && npc['nonCombatant'] != true && npc['npcType'] != 'phone'
   end
 
   # behavior.hostile is the combat tuning block (npc-hostile.js); only startHostile makes the NPC
@@ -804,7 +804,7 @@ module ValidateOfficeLife
         issues << "ℹ office life V4: needs NPC '#{n['id']}' can be attacked; #{drops}.#{ignored}"
       else
         issues << "⚠️ WARNING: office life V4: needs NPC '#{n['id']}' can be attacked mid-walk (no disableAttacks, " \
-                  "not koImmune) and the E1 attack probe has not passed. #{drops}.#{ignored}"
+                  "not koImmune or nonCombatant) and the E1 attack probe has not passed. #{drops}.#{ignored}"
       end
     end
   end

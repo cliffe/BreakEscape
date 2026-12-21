@@ -1,5 +1,6 @@
 // 7.1d (m05 D5, m07 U11): Respawn after a knockout resets hostile NPCs that
-// aren't knocked out (calm, full health; back at their posts after the reload).
+// aren't knocked out (calm; back at their posts after the reload). HP is kept unless the NPC sets
+// keepDamageOnRespawn: false (respawn-keeps-npc-hp.test.mjs).
 // A KO'd NPC stays down, so its dropped items stay dropped; an NPC that wasn't
 // KO'd keeps its itemsHeld. game-over-screen.js saves the reset before reloading.
 // Run with: node --test test/js/npc-respawn-reset.test.mjs
@@ -49,7 +50,7 @@ window.breakEscapeConfig = { gameId: 7 };
 const KEEP_KEY = 'break_escape_keep_hostile_on_respawn';
 const sys = quiet(() => initNPCHostileSystem());
 
-test('a hurt hostile that is not KO is calm and at full health after the reset', () => {
+test('a hurt hostile that is not KO is calm, with its HP kept, after the reset', () => {
     const hollis = { config: { hostile: {} }, hostile: true };
     behaviors.set('hollis', hollis);
     npcs.set('hollis', { id: 'hollis', itemsHeld: [{ id: 'ops_keycard', type: 'keycard' }] });
@@ -67,8 +68,8 @@ test('a hurt hostile that is not KO is calm and at full health after the reset',
     assert.deepEqual(reset, ['hollis']);
     assert.equal(sys.isNPCHostile('hollis'), false);
     assert.equal(hollis.hostile, false, 'the behavior agrees');
-    assert.equal(sys.getState('hollis').currentHP, sys.getState('hollis').maxHP);
-    assert.deepEqual(sys.exportHostility().hollis, { hostile: false, ko: false }, 'saved calm, no stale HP');
+    assert.equal(sys.getState('hollis').currentHP, 60);
+    assert.deepEqual(sys.exportHostility().hollis, { hostile: false, ko: false, hp: 60, maxHP: 100 }, 'saved calm, with its HP');
     assert.deepEqual(npcs.get('hollis').itemsHeld, [{ id: 'ops_keycard', type: 'keycard' }], 'still holds its items');
 
     assert.equal(sys.isNPCKO('park'), true, 'a KO stays down');
@@ -78,20 +79,20 @@ test('a hurt hostile that is not KO is calm and at full health after the reset',
     ], 'one calm event for the NPC that was reset; none for the KO or the calm clerk');
 });
 
-test('an NPC the scenario starts hostile goes back to hostile, at full health', () => {
+test('an NPC the scenario starts hostile goes back to hostile, with its HP kept', () => {
     behaviors.set('sentry', { config: { hostile: { startHostile: true } }, hostile: true });
     quiet(() => { sys.setNPCHostile('sentry', true); sys.damageNPC('sentry', 30); });
     emitted.length = 0;
     quiet(() => sys.resetHostilesForRespawn());
     assert.equal(emitted.some((e) => e.data.npcId === 'sentry'), false, 'still hostile: no event');
     assert.equal(sys.isNPCHostile('sentry'), true);
-    assert.deepEqual(sys.exportHostility().sentry, { hostile: true, ko: false });
+    assert.deepEqual(sys.exportHostility().sentry, { hostile: true, ko: false, hp: 70, maxHP: 100 });
 });
 
 test('hostility restored from a save but never loaded is reset too', () => {
     quiet(() => sys.restoreHostility({ vault_guard: { hostile: true, ko: false, hp: 20, maxHP: 100 } }));
     quiet(() => sys.resetHostilesForRespawn());
-    assert.deepEqual(sys.exportHostility().vault_guard, { hostile: false, ko: false });
+    assert.deepEqual(sys.exportHostility().vault_guard, { hostile: false, ko: false, hp: 20, maxHP: 100 }, 'calm, HP kept');
 });
 
 test('game-over Respawn resets and saves before it reloads', () => {
@@ -108,9 +109,9 @@ const phased = (extra = {}) => ({ authored: true, maxHP: 100, attackDamage: 10,
     phases: [{ atHPFraction: 0.66, set: { attackDamage: 12 } }, { atHPFraction: 0.33, set: { attackDamage: 14 } }], ...extra });
 const bossBehavior = (base) => ({ config: { hostile: base, hostileBase: base }, hostile: true });
 
-test('keepDamageOnRespawn: the hurt boss keeps its HP and its phase; a non-flagged one goes back to phase 1 at full HP, in process', () => {
+test('keepDamageOnRespawn: the hurt boss keeps its HP and its phase; one that opts out goes back to phase 1 at full HP, in process', () => {
     const kept = phased({ keepDamageOnRespawn: true });
-    const plain = phased();
+    const plain = phased({ keepDamageOnRespawn: false });
     behaviors.set('kept_boss', bossBehavior(kept));
     behaviors.set('plain_boss', bossBehavior(plain));
     quiet(() => {
@@ -130,7 +131,7 @@ test('keepDamageOnRespawn: the hurt boss keeps its HP and its phase; a non-flagg
     assert.equal(sys.getState('kept_boss').attackDamage, phase3Damage, 'the kept boss still hits at phase 3');
 });
 
-test('a startHostile add stays hostile at full HP after a respawn, and a KO\'d one stays down', () => {
+test('a startHostile add stays hostile, HP kept, after a respawn, and a KO\'d one stays down', () => {
     const add = phased({ startHostile: true, phases: undefined });
     behaviors.set('lodge_add', bossBehavior(add));
     behaviors.set('lodge_add_ko', bossBehavior(add));
@@ -141,7 +142,7 @@ test('a startHostile add stays hostile at full HP after a respawn, and a KO\'d o
     emitted.length = 0;
     quiet(() => sys.resetHostilesForRespawn());
     assert.equal(sys.isNPCHostile('lodge_add'), true);
-    assert.equal(sys.getState('lodge_add').currentHP, 100);
+    assert.equal(sys.getState('lodge_add').currentHP, 60);
     assert.equal(sys.isNPCKO('lodge_add_ko'), true);
     assert.equal(emitted.some((e) => e.data?.npcId === 'lodge_add'), false, 'no event: still hostile');
 });
@@ -167,7 +168,7 @@ test('keepHostileOnRespawn: the NPC stays hostile with no event, attack cleared,
     assert.equal(behaviors.get('keeper').hostile, true, 'the behavior agrees');
     assert.ok(cancelled.includes('keeper'));
     assert.equal(emitted.some((e) => e.data?.npcId === 'keeper'), false, 'nothing changed, so no event');
-    assert.equal(sys.getState('keeper').currentHP, 100, 'HP resets without keepDamageOnRespawn');
+    assert.equal(sys.getState('keeper').currentHP, 60, 'HP kept by default');
     assert.equal(JSON.parse(memory.get(KEEP_KEY)).gameId, '7');
     assert.ok(JSON.parse(memory.get(KEEP_KEY)).ids.includes('keeper'));
 });

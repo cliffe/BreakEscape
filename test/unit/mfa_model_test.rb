@@ -43,6 +43,8 @@ class MfaModelTest < ActiveSupport::TestCase
     held = ->(npc) { MM.held_item_sources(scen(npcs: [npc.merge('itemsHeld' => [dev])])) }
     assert_equal [], held.call({ 'id' => 'a', 'koImmune' => true })
     assert_equal [], held.call({ 'id' => 'a', 'npcType' => 'phone' })
+    assert_equal [], held.call({ 'id' => 'a', 'nonCombatant' => true })
+    assert_equal [{ type: 'code_device', id: 'dev1', via: :knock_out }], held.call({ 'id' => 'a', 'nonCombatant' => 'true' })
     assert_equal [{ type: 'code_device', id: 'dev1', via: :knock_out }], held.call({ 'id' => 'a' })
     assert_equal [], MM.held_item_sources(scen(npcs: [{ 'id' => 'a', 'itemsHeld' => [dev] }], extra: { 'disableAttacks' => true }))
     offer = { 'id' => 'a', 'koImmune' => true, 'note' => '# give_item:code_device' }

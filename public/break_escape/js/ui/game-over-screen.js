@@ -36,25 +36,32 @@ export function knockoutMessage(cause) {
 }
 
 /**
- * The scenario's kept-damage line (hostile.keptDamageLine): shown when a hostile NPC with
- * keepDamageOnRespawn is below its starting HP, so the player knows the respawn keeps that damage.
- * The first such NPC in scenario (registration) order gives the one line; no flag, no line. The words
- * come from the scenario, never from here.
+ * The KO card's kept-damage line: shown when a hostile NPC keeps its damage on Respawn (the default;
+ * keepDamageOnRespawn: false opts out) and is below its starting HP, so the player knows the respawn keeps
+ * that damage. The scenario's hostile.keptDamageLine (unvoiced) is used when it has one; otherwise a plain UI
+ * fallback names the NPC ("<displayName> is still hurt.", BE0 21 Dec), and with no name there is no line.
+ * The first such NPC in scenario (registration) order gives the one line.
  * @param {Iterable<[string, object]>} behaviors npcId -> behaviour (config.hostileBase / config.hostile)
  * @param {{getState:Function}} sys the hostile system
+ * @param {(npcId:string) => (string|undefined)} [nameOf] the NPC's display name, for the fallback
  * @returns {string} '' when none qualifies
  */
-export function keptDamageLineFor(behaviors, sys) {
+export function keptDamageLineFor(behaviors, sys, nameOf) {
   if (!behaviors || !sys?.getState) return '';
   for (const [npcId, beh] of behaviors) {
     const base = beh?.config?.hostileBase || beh?.config?.hostile;
-    if (base?.keepDamageOnRespawn !== true) continue;
-    const line = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
-    if (!line) continue;
+    if (!base || base.keepDamageOnRespawn === false) continue;
     const st = sys.getState(npcId);
     if (!st || !st.isHostile || st.isKO) continue;
     const start = st.startHP > 0 ? st.startHP : st.maxHP;
-    if (st.currentHP < start) return line;
+    if (!(st.currentHP < start)) continue;
+    const authored = typeof base.keptDamageLine === 'string' ? base.keptDamageLine.trim() : '';
+    if (authored) return authored;
+    const rawName = typeof nameOf === 'function' ? nameOf(npcId) : '';
+    const name = typeof rawName === 'string' ? rawName.trim() : '';
+    // npcManager fills a missing displayName with the id: a raw id is no name. An NPC whose
+    // displayName is its id on purpose gets no fallback either; it can author keptDamageLine.
+    if (name && name !== npcId) return `${name} is still hurt.`;
   }
   return '';
 }
@@ -159,8 +166,21 @@ export class GameOverScreen {
     buttonsContainer.appendChild(restartBtn);
     buttonsContainer.appendChild(menuBtn);
 
+    // The kept-damage line (textContent only; filled in show()), directly under "Knocked out by …"
+    const kept = document.createElement('p');
+    kept.id = 'game-over-kept-damage';
+    kept.style.cssText = `
+      color: #c9a0e8;
+      font-size: 20px;
+      font-family: 'VT323', monospace;
+      margin: 0;
+      display: none;
+    `;
+    this.keptLine = kept;
+
     this.overlay.appendChild(title);
     this.overlay.appendChild(message);
+    this.overlay.appendChild(kept);
     this.overlay.appendChild(buttonsContainer);
 
     // What Respawn does, so it is not mistaken for a wipe (the resume screen's Start over is)
@@ -174,19 +194,6 @@ export class GameOverScreen {
       margin: 0;
     `;
     this.overlay.appendChild(note);
-
-    // The scenario's kept-damage line (textContent only; filled in show())
-    const kept = document.createElement('p');
-    kept.id = 'game-over-kept-damage';
-    kept.style.cssText = `
-      color: #c9a0e8;
-      font-size: 20px;
-      font-family: 'VT323', monospace;
-      margin: 0;
-      display: none;
-    `;
-    this.keptLine = kept;
-    this.overlay.appendChild(kept);
 
     // Any scenario clock on the HUD keeps running under this screen: say so, with the time left now
     const clockNote = document.createElement('p');
@@ -284,7 +291,7 @@ export class GameOverScreen {
       const note = this.overlay.querySelector('#game-over-respawn-note');
       if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
       if (this.keptLine) {
-        const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem);
+        const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem, (id) => window.npcManager?.getNPC?.(id)?.displayName);
         this.keptLine.textContent = line;
         this.keptLine.style.display = line ? '' : 'none';
       }

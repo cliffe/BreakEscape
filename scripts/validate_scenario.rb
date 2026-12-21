@@ -1385,11 +1385,21 @@ def check_unknown_fields(json_data)
     end
   end
 
+  declared_gate_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'].keys.map(&:to_s).to_set : Set.new
   check_minigame_data = lambda do |obj, path|
     md = obj['minigameData']
     return unless md.is_a?(Hash)
 
     check_alarm_lamps.call(md, path)
+
+    # interactions.js keeps the object shut until globalVariables[requiresGlobal] === true. A name
+    # that is not declared is most likely a typo, and the object never opens. Some globals are set
+    # only from ink, so this is a warning rather than an error.
+    gate = md['requiresGlobal']
+    if gate.is_a?(String) && !gate.empty? && !declared_gate_globals.include?(gate)
+      warnings << "⚠️ WARNING: '#{path}/minigameData/requiresGlobal' names '#{gate}', which is not declared in " \
+                  'globalVariables, so the object may never open. Declare it (usually false) or fix the name.'
+    end
 
     # Every layer that reads minigameData has its own schema, and an object can hit
     # several: a locked 'pc' (type: the requiresGlobal gate) with lockType
@@ -2017,6 +2027,7 @@ end
 
 def check_ink_files(json_data, base_dir, scenario_dir = nil)
   issues = []
+  issues.concat(noncombatant_hostile_tag_issues(json_data, base_dir))
   ink_files_to_check = Set.new
   narrator_used_files = []  # ink files that use a #speaker:narrator / Narrator: line
 
@@ -2482,7 +2493,7 @@ def check_objectives_wiring(json_data, base_dir)
       room['npcs']&.each do |npc|
         scan_event_mappings.call(npc['eventMappings'])
         taskonko_tasks << npc['taskOnKO'] if npc['taskOnKO']
-        ko_immune_ids << npc['id'] if npc['koImmune'] == true
+        ko_immune_ids << npc['id'] if npc['koImmune'] == true || npc['nonCombatant'] == true
       end
       room['objects']&.each { |obj| scan_event_mappings.call(obj['eventMappings']) }
     end
@@ -4532,8 +4543,90 @@ def check_npc_pop(json_data)
   issues
 end
 
+# nonCombatant NPCs (npc-hostile.js isNPCNonCombatant) are never in a fight, so nothing that waits on a
+# fight with one can fire. ERROR for an eventMapping on npc_ko:<id>, npc_attacked:<id>,
+# npc_shrugged_off:<id>, npc_phase:<id>[:<n>] or npc_calmed:<id> naming one; WARNING for a social combatHostile effect on a channel person that
+# is one. Only a Boolean true counts, as the engine reads it.
+NONCOMBATANT_COMBAT_EVENT = /\A(npc_ko|npc_attacked|npc_shrugged_off|npc_phase|npc_calmed):([^:]+)(?::\d+)?\z/
+
+def noncombatant_combat_ref_issues(json_data)
+  issues = []
+  ids = Set.new
+  json_data['rooms']&.each_value do |room|
+    next unless room.is_a?(Hash)
+    Array(room['npcs']).each { |n| ids << n['id'] if n.is_a?(Hash) && n['nonCombatant'] == true && n['id'].is_a?(String) }
+  end
+  return issues if ids.empty?
+
+  check = lambda do |m, where|
+    next unless m.is_a?(Hash) && m['eventPattern'].is_a?(String)
+    match = NONCOMBATANT_COMBAT_EVENT.match(m['eventPattern'])
+    next unless match && ids.include?(match[2])
+    what = case match[1] when 'npc_ko' then 'knocked out' when 'npc_phase', 'npc_calmed' then 'in a fight' else 'attacked' end
+    issues << "❌ ERROR: #{where} listens for '#{m['eventPattern']}', but '#{match[2]}' is nonCombatant, so it is never #{what} and this can never fire. Drop the mapping, or drop nonCombatant."
+  end
+  # NPC holders (Array or Hash eventMappings, rooms, top-level npcs, phoneNPCs) as the engine reads them.
+  all_npc_event_mappings(json_data).each { |m, where| check.call(m, where) }
+  # Objects and start items never fire eventMappings at all; still an error if they name a nonCombatant.
+  json_data['rooms']&.each do |room_id, room|
+    next unless room.is_a?(Hash)
+    Array(room['objects']).each_with_index do |o, i|
+      Array(o['eventMappings']).each_with_index { |m, j| check.call(m, "rooms/#{room_id}/objects[#{i}]/eventMappings[#{j}]") } if o.is_a?(Hash)
+    end
+  end
+  Array(json_data['startItemsInInventory']).each_with_index do |it, i|
+    Array(it['eventMappings']).each_with_index { |m, j| check.call(m, "startItemsInInventory[#{i}]/eventMappings[#{j}]") } if it.is_a?(Hash)
+  end
+  # The singular eventMapping key some holders carry.
+  json_data['rooms']&.each do |room_id, room|
+    next unless room.is_a?(Hash)
+    Array(room['npcs']).each_with_index { |n, i| check.call(n['eventMapping'], "rooms/#{room_id}/npcs[#{i}]/eventMapping") if n.is_a?(Hash) }
+  end
+  %w[npcs phoneNPCs].each do |key|
+    Array(json_data[key]).each_with_index { |n, i| check.call(n['eventMapping'], "#{key}[#{i}]/eventMapping") if n.is_a?(Hash) }
+  end
+
+  characters = json_data.dig('social', 'characters')
+  if characters.is_a?(Hash)
+    characters.each do |cid, ch|
+      next unless ch.is_a?(Hash) && ch['channels'].is_a?(Hash)
+      person = ch['channels']['person']
+      next unless ids.include?(person)
+      hit = Array(ch['thresholds']).any? { |t| t.is_a?(Hash) && Array(t['effects']).any? { |e| e.is_a?(Hash) && e['type'] == 'combatHostile' } }
+      issues << "⚠️ WARNING: social character '#{cid}' has a combatHostile effect, but its person channel '#{person}' is nonCombatant, so it never turns hostile. Drop the effect, or drop nonCombatant." if hit
+    end
+  end
+  issues
+end
+
+# WARNING for an ink '#hostile' tag that would target a nonCombatant NPC, read from the compiled JSON
+# of every NPC's storyPath: a bare tag targets the NPC whose chat it is in, '#hostile:<id>' names one.
+def noncombatant_hostile_tag_issues(json_data, base_dir)
+  issues = []
+  ids = Set.new
+  scenario_npc_records(json_data).each { |n, _| ids << n['id'] if n['nonCombatant'] == true && n['id'].is_a?(String) }
+  return issues if ids.empty?
+
+  seen = Set.new
+  scenario_npc_records(json_data).each do |npc, path|
+    story = npc['storyPath']
+    next unless story.is_a?(String)
+    full = File.join(base_dir, story.sub(/\.ink$/, '.json'))
+    next unless File.file?(full)
+    text = File.read(full)
+    text.scan(/"(?:#":"|\^)\s*#?\s*hostile(?::\s*([^"\s]+))?\s*"/).flatten.each do |target|
+      who = target || npc['id']
+      next unless ids.include?(who)
+      next unless seen.add?([path, who])
+      issues << "⚠️ WARNING: '#{story}' (#{path}) has a #hostile tag#{target ? ":#{target}" : ''} that targets '#{who}', which is nonCombatant, so it never turns hostile (the engine refuses and shows nothing). Drop the tag, or drop nonCombatant."
+    end
+  end
+  issues
+end
+
 def check_common_issues(json_data, valid_item_types = nil)
   issues = []
+  issues.concat(noncombatant_combat_ref_issues(json_data))
 
   # Validate a voice.fx config (Web Audio distortion/filtering applied to a speaker's TTS).
   # Appends to `issues`. Keep the preset list in sync with TTSManager.VOICE_FX_PRESETS in
@@ -5178,6 +5271,22 @@ def check_common_issues(json_data, valid_item_types = nil)
               end
               if npc['behavior'].is_a?(Hash) && npc['behavior']['hostile']
                 issues << "⚠️ WARNING: '#{path}' has koImmune: true and behavior.hostile: it would attack the player and can't be hit back. Drop one of them."
+              end
+            end
+          end
+
+          # nonCombatant: not a punch target at all (npc-hostile.js isNPCNonCombatant)
+          if npc.key?('nonCombatant')
+            if npc['nonCombatant'] != true && npc['nonCombatant'] != false
+              issues << "❌ ERROR: '#{path}' nonCombatant must be true or false (got #{npc['nonCombatant'].inspect})."
+            elsif npc['nonCombatant'] == true
+              if npc['behavior'].is_a?(Hash) && npc['behavior']['hostile']
+                issues << "❌ ERROR: '#{path}' has nonCombatant: true and behavior.hostile: it can never turn hostile or be fought. Drop one of them."
+              end
+              issues << "⚠️ WARNING: '#{path}' sets koImmune as well as nonCombatant; koImmune is redundant (nonCombatant already makes it untouchable). Drop koImmune." if npc['koImmune'] == true
+              dead = %w[taskOnKO globalVarOnKO].select { |k| npc[k] }
+              if dead.any?
+                issues << "❌ ERROR: '#{path}' has nonCombatant: true, so it can never be knocked out and its #{dead.join(' and ')} can never fire, which strands the route that waits on it. Drop #{dead.length == 1 ? 'it' : 'them'}, or drop nonCombatant."
               end
             end
           end
@@ -8499,6 +8608,7 @@ def check_engine_limits(json_data)
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_lighting_atmosphere(json_data))
   issues.concat(check_action_conditions(json_data))
+  issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
   issues
@@ -8680,6 +8790,91 @@ def check_action_conditions(json_data)
     end
   end
   walk.call(json_data, '')
+  issues
+end
+
+# A mapping condition term that names an object: data.objectName / data.objectId compared to a quoted
+# literal (=== == !== !=) or tested with .includes('...'). Groups: kind, includes literal, quote,
+# operator, compared literal.
+STALE_REF_TERM = /\bdata\.(objectName|objectId)(?:\.includes\((['"])(.*?)\2\)|\s*(===|==|!==|!=)\s*(['"])(.*?)\5)/
+
+# Names and ids a mapping condition can meet: every id, and every name on something with a type (an
+# object, item, or NPC, at any depth, including items a give_item action creates), plus NPC display names.
+def stale_ref_index(json_data)
+  names = Set.new
+  ids = Set.new
+  walk = lambda do |node|
+    case node
+    when Hash
+      ids << node['id'] if node['id'].is_a?(String)
+      typed = node['type'].is_a?(String) || node['npcType'].is_a?(String) || node['id'].is_a?(String)
+      names << node['name'] if typed && node['name'].is_a?(String)
+      names << node['displayName'] if node['npcType'].is_a?(String) && node['displayName'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    when Array
+      node.each { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  [names, ids]
+end
+
+# A mapping condition that names an object (data.objectName / data.objectId) the scenario does not have
+# never holds, so a rename silently kills the mapping (#407 renamed an m10 object and the kill/trace menu
+# stopped opening). Engine payloads, from the emit sites: object_interacted carries { objectType,
+# objectName (the sprite's scenarioData.name), objectId (scenarioData.id, else the sprite's objectId), roomId };
+# the npc_* / workstation_* / usb_refused / item_dropped / seating events carry objectId (a scenario object
+# or NPC id). Only object_interacted carries objectName.
+# Skipped: conditions that compare to something other than a quoted literal (built at runtime), literals
+# with ERB left in them, and the engine's own 'open_room:<room>' visit target. music.events conditions are
+# not read (their triggers carry no object), nor are action/timer conditions (globalVars only).
+# Unsure cases are WARNINGs: an id shaped like the engine's generated '<room>_<type>_<n>', a field the
+# event does not carry, and !== / != (always true rather than never).
+def check_stale_object_refs(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  names, ids = stale_ref_index(json_data)
+  room_ids = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].keys : []
+  (all_npc_event_mappings(json_data) + non_npc_event_mappings(json_data)).each do |m, path|
+    cond = m['condition']
+    pattern = m['eventPattern']
+    next unless cond.is_a?(String) && pattern.is_a?(String)
+
+    base = pattern.split(':').first.to_s
+    cond.scan(STALE_REF_TERM) do |kind, _q, inc_lit, op, _q2, cmp_lit|
+      lit = inc_lit || cmp_lit
+      next if lit.include?('<%') || lit.start_with?('open_room:')
+
+      where = "'#{path}' condition #{cond.inspect}"
+      if kind == 'objectName' && base != 'object_interacted' && !pattern.include?('*')
+        issues << "⚠️ WARNING: #{where} reads data.objectName on '#{pattern}', which carries no objectName " \
+                  '(only object_interacted does), so it never holds (stale object reference).'
+        next
+      end
+      pool = kind == 'objectName' ? names : ids
+      found = inc_lit ? pool.any? { |v| v.include?(lit) } : pool.include?(lit)
+      next if found
+
+      noun = kind == 'objectName' ? 'name' : 'id'
+      generated = kind == 'objectId' && room_ids.any? { |r| lit.start_with?("#{r}_") }
+      hint = if kind == 'objectName'
+        " Match on data.objectId instead (stable across renames), or update the literal to the object's current name."
+      else
+        ' Check the object or NPC was not renamed or removed.'
+      end
+      if %w[!== !=].include?(op)
+        issues << "⚠️ WARNING: #{where} compares data.#{kind} to '#{lit}', but nothing in this scenario has that " \
+                  "#{noun}, so the test is always true (stale object reference).#{hint}"
+      elsif generated
+        issues << "⚠️ WARNING: #{where} names object id '#{lit}', which no scenario object has; it looks like an " \
+                  "engine-generated '<room>_<type>_<n>' id, so check it still matches (possible stale object reference)."
+      else
+        issues << "❌ ERROR: #{where} refers to the #{noun} '#{lit}', which no object, item or NPC in this scenario has, so " \
+                  "the mapping never fires (stale object reference).#{hint}"
+      end
+    end
+  end
   issues
 end
 
@@ -9423,8 +9618,8 @@ def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir_
       next
     end
 
-    if item['koDrop'] == true && (npc['koImmune'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
-      issues << "❌ ERROR: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop never releases the entry. " \
+    if item['koDrop'] == true && (npc['koImmune'] == true || npc['nonCombatant'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
+      issues << "❌ ERROR: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, nonCombatant, a phone NPC or a headless record), so koDrop never releases the entry. " \
                 'The server ignores the flag on such a holder and withholds the entry as any gated entry; remove koDrop.'
     end
     # Review R3 n1: only text a reader shows as the item's content is worth the author's attention. A
@@ -10942,7 +11137,7 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
                     'print errand or failure route, no patrol, scripted move, patrol_mode ink tag or unreadable story, ' \
                     'social media need, station hook, interest, phone answering, print habit or movable source, and a ' \
                     'knock-out is either ' \
-                    'impossible (disableAttacks or koImmune) or always locks this screen. No unlocked session is ' \
+                    'impossible (disableAttacks, koImmune or nonCombatant) or always locks this screen. No unlocked session is ' \
                     'possible there and the server refuses a claim. If the screen is meant to be found open, give ' \
                     'the owner a need met somewhere else, or allow attacks and give the PC a lockChance below 1.')
         end
