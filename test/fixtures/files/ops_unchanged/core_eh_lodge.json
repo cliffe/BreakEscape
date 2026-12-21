@@ -23929,7 +23929,13 @@
                     "type": "key",
                     "takeable": true,
                     "opens_lock": "lodge_cloak_lock",
-                    "observations": "Gwen's keys on a ribbon. The brass one opens the cloak hatch."
+                    "observations": "Gwen's keys on a ribbon. The brass one opens the cloak hatch.",
+                    "keyPins": [
+                      40,
+                      30,
+                      50,
+                      35
+                    ]
                   },
                   {
                     "id": "lodge_lv_quayle_2",
@@ -36940,6 +36946,7 @@
         "lodge_culvert",
         "lodge_undercroft"
       ],
+      "feedReadLegacy": [],
       "npcFrustration": {},
       "pending_events": [],
       "seLandingPages": {},
