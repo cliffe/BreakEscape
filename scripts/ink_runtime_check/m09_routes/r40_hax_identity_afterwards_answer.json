@@ -6,6 +6,6 @@
 { "said": ["You heard him say it in Portland. My line. His line", "[choice] You said we count it after", "That's mine. You don't get to use it on me", "There's more on his box"],
   "notSaid": ["Don't be kind about it", "Yes. I should have"] },
 { "expect": { "hax_confession_answer": "afterwards", "identity_scene_done": true } },
-{ "tasks": { "hear_the_name": "completed", "send_the_notice": "unlocked" } }
+{ "tasks": { "hear_the_name": "completed", "send_the_notice": "locked" } }
 ]
 }

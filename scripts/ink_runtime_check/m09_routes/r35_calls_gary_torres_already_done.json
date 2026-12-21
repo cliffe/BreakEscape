@@ -10,7 +10,7 @@
   "notSaid": ["Their boxes take the ledger's file number", "Two names from the firm's sheet"] },
 { "set": { "sleeper_shortlist": true } },
 { "talk": "torres", "knot": "call", "picks": ["Are you safe"] },
-{ "said": ["Two names from the firm's sheet, I think. Read the next of kin on each"],
+{ "said": ["Two names from the firm's sheet, I think. Both will have someone to lose"],
   "notSaid": ["Read the placing sheet in the firm's box", "sick parent"] }
 ]
 }

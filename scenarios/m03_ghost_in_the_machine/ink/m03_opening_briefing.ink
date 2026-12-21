@@ -30,6 +30,7 @@ VAR m02_bed4_manually_stabilised = false // Imported (read-only) from m02 bed4_m
 VAR m02_lore_zds_invoice_found = false // Imported (read-only) from m02 lore_zds_invoice_found
 VAR m02_whitehat_survey_found = false // Imported (read-only) from m02 whitehat_survey_found: the player read the WhiteHat letter in Kim's safe
 VAR m02_completed = false                // Imported (read-only): a finished m02 run exists (here: the slow offline restore)
+VAR m01_player_launched_attack = false   // Imported (read-only) from m01 player_launched_attack: the player let Operation Shatter launch
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -43,6 +44,10 @@ Narrator: A SAFETYNET briefing room. Netherton by the screen, HaX with the file 
 Director Magnus Netherton: Agent 0x00. This is Operation Cyber Arsenal.
 Director Magnus Netherton: Zero Day Syndicate used to sell exploits to whoever paid. Now they choose the targets first.
 Director Magnus Netherton: That is a line I do not let anyone cross. You are going in.
+{ m01_player_launched_attack:
+    Director Magnus Netherton: Operation Shatter went through on our watch. The Command Council has opened a review of this service.
+    Director Magnus Netherton: This operation goes in front of them. I would like it to be the one they cannot fault.
+}
 Director Magnus Netherton: HaX runs you, Nightshade the technical side. Listen to both.
 
 Agent 0x47 'Nightshade': Afternoon. Whatever they've built, I'll take it apart from here. You just get me close to it.

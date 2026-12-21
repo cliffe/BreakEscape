@@ -1,0 +1,13 @@
+{
+  "key": "c041f0dc0141d9739beb1c4e48a87189",
+  "npc": "closing_debrief",
+  "text": "His notice is with us, unsent. Send it, and the vendor starts a fix for four hundred sites, and we lose our view of Critical Mass.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T06:54:15Z"
+}
