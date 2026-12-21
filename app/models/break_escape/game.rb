@@ -2730,6 +2730,31 @@ module BreakEscape
       end
     end
 
+    # Ids of the scenario's room NPCs whose behavior.hostile sets keepDamageOnRespawn exactly false:
+    # a Respawn refills their HP on the client (npc-hostile.js), so a raised HP is legitimate for
+    # them. Same two read paths as non_combatant_room_npc_ids.
+    def damage_refill_room_npc_ids
+      if has_attribute?(:scenario_data)
+        rooms = scenario_data.is_a?(Hash) ? scenario_data['rooms'] : nil
+        return Set.new unless rooms.is_a?(Hash)
+
+        return rooms.each_value.with_object(Set.new) do |room, ids|
+          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+          room['npcs'].each do |npc|
+            next unless npc.is_a?(Hash) && npc['id'].is_a?(String)
+
+            hostile = npc['behavior'].is_a?(Hash) ? npc['behavior']['hostile'] : nil
+            ids << npc['id'] if hostile.is_a?(Hash) && hostile['keepDamageOnRespawn'] == false
+          end
+        end
+      end
+
+      narrow_room_npc_stubs.each_with_object(Set.new) do |npc, ids|
+        ids << npc['id'] if npc['id'].is_a?(String) && npc['keepDamageOnRespawn'] == false
+      end
+    end
+
     # The saved hostility records for the client (savedNpcHostility): a nonCombatant NPC is
     # always calm and never knocked out, whatever an older or forged record says (nonCombatant
     # review m1, delta t4): hostile and ko are cleared, and the saved fall spot and pose go.
@@ -2752,7 +2777,7 @@ module BreakEscape
     # scenario_data (sync_state's narrow load). jsonb_each / jsonb_array_elements /
     # jsonb_build_object only, so it runs on PostgreSQL 9.5 (jsonpath needs 12). Bounded by the scenario.
     NARROW_ROOM_NPC_STUBS_SQL = <<~SQL.squish
-      SELECT jsonb_build_object('id', n.npc -> 'id', 'koImmune', n.npc -> 'koImmune', 'nonCombatant', n.npc -> 'nonCombatant', 'accountOnly', n.npc -> 'accountOnly', 'npcType', n.npc -> 'npcType')
+      SELECT jsonb_build_object('id', n.npc -> 'id', 'koImmune', n.npc -> 'koImmune', 'nonCombatant', n.npc -> 'nonCombatant', 'accountOnly', n.npc -> 'accountOnly', 'npcType', n.npc -> 'npcType', 'keepDamageOnRespawn', n.npc #> '{behavior,hostile,keepDamageOnRespawn}')
       FROM break_escape_games g
       CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(g.scenario_data -> 'rooms') = 'object'
                                          THEN g.scenario_data -> 'rooms' ELSE '{}'::jsonb END) AS r(room_id, room)
@@ -7568,6 +7593,7 @@ module BreakEscape
       encountered = Array(player_state['encounteredNPCs'])
       claimable = ko_claimable_room_npc_ids.select { |npc_id| encountered.include?(npc_id) }.to_set
       non_combatant = non_combatant_room_npc_ids
+      refill = nil
       merged = (player_state['npcHostility'] || {}).dup
       incoming.each do |npc_id, entry|
         next unless npc_id.is_a?(String) && known.include?(npc_id)
@@ -7587,8 +7613,24 @@ module BreakEscape
         # A hurt NPC's HP (7.1g), so a reload doesn't restore it at full health
         hp = entry['hp']
         max_hp = entry['maxHP']
-        if !ko && hp.is_a?(Numeric) && max_hp.is_a?(Numeric) &&
-           hp.positive? && hp <= max_hp && max_hp <= MAX_NPC_HP
+        # R1 M1: hp below maxHP only (the client exports hp only when hurt). A full hp/maxHP pair
+        # would read as unhurt on reload and restore the scenario's full HP.
+        valid_hp = hp.is_a?(Numeric) && max_hp.is_a?(Numeric) && hp.positive? && hp < max_hp && max_hp <= MAX_NPC_HP
+        # Backlog: an NPC's HP only goes down. A hurt NPC's saved HP is a ceiling, so a forged
+        # record can neither raise it nor drop it (the client then restores full HP). Exempt:
+        # an NPC that refills on Respawn (keepDamageOnRespawn: false) and a nonCombatant one.
+        saved_hp = merged.dig(npc_id, 'hp') unless merged.dig(npc_id, 'ko') == true
+        saved_hp = nil unless merged.dig(npc_id, 'maxHP').is_a?(Numeric) # R1 m1: a corrupt record is no ceiling
+        if !ko && saved_hp.is_a?(Numeric) && !non_combatant.include?(npc_id) &&
+           !(refill ||= damage_refill_room_npc_ids).include?(npc_id)
+          if valid_hp
+            record['hp'] = [hp, saved_hp].min
+            record['maxHP'] = max_hp
+          else
+            record['hp'] = saved_hp
+            record['maxHP'] = merged.dig(npc_id, 'maxHP')
+          end
+        elsif !ko && valid_hp
           record['hp'] = hp
           record['maxHP'] = max_hp
         end
