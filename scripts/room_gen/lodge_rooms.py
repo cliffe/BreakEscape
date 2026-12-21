@@ -209,7 +209,7 @@ def room_lodge_hall():
     _slot(r, "sideboard1", 7.6, 5.2)                             # Side table by the lectern (as-type:sideboard)
     _slot(r, "lw_credenza1", 6.92, 6.94)                         # Signing table (as-type:lw_credenza)
     _slot(r, "display_case3", 2.72, 6.6)                         # Society display case (as-type:display_case)
-    _slot(r, "lodge_gb_longcase1", 3.2, 5.2)                     # Pilots' tide clock (as-type:lodge_gb_longcase)
+    _slot(r, "lodge_gb_longcase1", 1.6, 5.2)                     # Pilots' tide clock (as-type:lodge_gb_longcase), west of the display case
     return _build(r, "room_lodge_hall")
 
 
@@ -314,8 +314,9 @@ def room_lodge_terrace():
     """
     2x2 GU (10x10) the terrace (lodge_terrace; no NPC; motion light): flagstones at dusk, a low sea
     wall painted along the south edge, harbour lamps, the heavy oak and iron bench (placeholder
-    lodge_gb_bench1) with the FLASK on it at its east end (critical clue: lit, visible, 35 px from the
-    bench's own top-left, the bench's stand point (128,208) and 48 px of flags in front kept bare), a
+    lodge_gb_bench1) with the FLASK just east of it, clear of the bench's pixels so a tap opens one or the
+    other (critical clue: lit, visible, 66 px from the bench's own top-left, the bench's stand point
+    (128,208) and 48 px of flags in front kept bare), a
     rope coil, a bollard and two crates by the sea wall. N door (to the sea steps, corner x 32-64) and
     W door (to the bar, mouth y 64-118, x 32-92) share the NW corner: that whole block is bare. No
     objects below y 256 matter (nothing is south of the terrace).
@@ -328,7 +329,7 @@ def room_lodge_terrace():
     _deco(r, "outdoor-lamp2", 268, 14)
     _deco(r, "m10_caged_lamp1", 76, 24)
     # the bench and the flask on it
-    _slot(r, "notes1", 4.95, 5.56)                               # Flask (sprite notes)
+    _slot(r, "notes1", 6.06, 5.38)                               # Flask (sprite notes), just east of the bench
     _slot(r, "notes5", 4.0, 5.0)                                 # Smokers' bench (sprite lodge_gb_bench1)
     # the sea edge
     _deco(r, "lodge_gb_rope1", 236, 240)
