@@ -401,10 +401,11 @@ Compile its ink with `scripts/compile-ink.sh test_timed_text_hold`. Unit cover: 
 
 ## test_hangup_callback: a hung-up story call leaves a Call back (MI2)
 
-One room, the HUD phone (contacts `owed`, `final`, `twin`, `held`, `diff`) and seven levers on the north wall (x 1 to 7, y 3). Compile its ink with `scripts/compile-ink.sh test_hangup_callback`.
+One room, the HUD phone (contacts `owed`, `final`, `twin`, `held`, `diff`) and nine levers on the north wall (x 1 to 9, y 3). Compile its ink with `scripts/compile-ink.sh test_hangup_callback`.
 
 - **Owed** (a): ring it, answer, End call or Esc at the choice. A toast and a "Call back" appear. Dial it: the call replays from `owed_call`; either choice sets `owed_done` and the button clears (`callbackWhen`).
 - **Final** (b): `ring.onHangUp: "none"`. Hang up early: no Call back.
 - **Twin** (c): the ring knot `twin_call` is also its one authored `call` entry. Hang up `twin_call` early: no engine Call back and no toast; the authored "Call" for `twin_call` is the way back (the callback yields to the same-knot entry while its `when` holds).
 - **Held** (d): "Held text thread", pick "Wind him up.", then "Ring held call" during the fight. The voiced call is held, rings when the fight is quiet, and has a mapping-level `onHangUp: "none"`: no Call back.
 - **Diff** (e): the ring knot `diff_ring` differs from its one authored `call` entry (`diff_other`, shown while `diff_open` is true). Pull "Open Diff's line" (x 6), then "Ring Diff" (x 7), answer, End call at the choice. A toast and a "Call back" appear for `diff_ring`; Diff's own "Call" is not shown beside it. Dial the Call back and pick either answer: the header shows Diff's own "Call" (`diff_other`) again. With `diff_open` still false, the Call back is the only button; once it has been dialled, the header shows Diff's "Call", which rings out with no answer (a gated entry's default `unavailable: "no_answer"`).
+- **Final, jammed** (f): `holdWhileGlobal` across a reload. Final's mappings 1 (`hit_final_jammed`, the (b) ring) and 2 (`hit_final_jammed_text`, a text) are held while `test_jam` is true. Pull "Jam, then ring and text Final" (x 8): it sets `test_jam`, then fires both, and both wait (saved as `timedMessages.held`). Reload, then pull "Clear the jam" (x 9): after the 2 s lead the text and the ring each arrive once.
