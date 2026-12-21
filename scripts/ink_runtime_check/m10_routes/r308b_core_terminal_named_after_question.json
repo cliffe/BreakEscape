@@ -1,0 +1,9 @@
+{
+ "steps": [
+  { "note": "MI2: the 'Go to his terminal' reply after the head-start question (arrival_menu_2) also says where the core host terminal is." },
+  { "set": { "outer_lock_open": true, "casualty_sheet_read": true, "whodunit_live": false } },
+  { "talk": "tesseract", "picks": ["paying them", "Go to his terminal"] },
+  { "said": ["The core host terminal. The desk by the door you came in. I'll be here."] },
+  { "maxRun": 9 }
+ ]
+}
