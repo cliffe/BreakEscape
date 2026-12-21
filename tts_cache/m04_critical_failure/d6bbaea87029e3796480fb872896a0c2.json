@@ -1,0 +1,13 @@
+{
+  "key": "d6bbaea87029e3796480fb872896a0c2",
+  "npc": "operative_static",
+  "text": "You had your talk. Not past me.",
+  "voice": "Umbriel",
+  "style": "ENTROPY operative and Voltage's last line of defence, early thirties. Speak with a consistent Polish-accented English throughout, ten years in Britain -- do not shift to any other accent. Deep, low pitch; slow pace, very few words. Terse, loyal and immovable.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T16:17:52Z"
+}

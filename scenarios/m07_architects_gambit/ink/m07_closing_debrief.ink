@@ -27,6 +27,8 @@ VAR countdown_expired = false
 // PASS 5 alignment r1 (M1): set by HaX's mapping when flag 3 lands before the
 // control room door was ever opened.
 VAR logged_in_before_door = false
+// Set on first entry to the control room; gates the "when you left that room" Mercer line.
+VAR scada_door_reached = false
 
 // The delegation
 VAR team_assignment = ""
@@ -398,8 +400,10 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
 // Phase 4 dialogue C1 (D7-39): hostile and left standing.
 - mercer_fate == "ko":
     Director Magnus Netherton: Dr. James Mercer came at you in that control room. By the time the police reached it, he was gone.
-- else:
+- scada_door_reached:
     Director Magnus Netherton: Dr. James Mercer was still at the master console when you left that room. By the time the police reached it, he was not.
+- else:
+    Director Magnus Netherton: Dr. James Mercer was at the master console the whole time you were in the building. By the time the police reached it, he was not.
 }
 
 // PASS 4 (design review fix 4): the statement and transcript exist only for

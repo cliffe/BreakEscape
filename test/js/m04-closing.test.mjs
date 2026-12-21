@@ -38,9 +38,9 @@ test('crew_hurt turns every count word to Eight, otherwise Nine', () => {
     for (const opener of ['debrief_attack_stopped', 'debrief_voltage_status']) {
         const h = play(hurt, opener).all, u = play(unhurt, opener).all;
         assert.match(h, /Eight of them\./);
-        assert.match(h, /Eight in Hall 2, and deaths on the feed in the six minutes/);
+        assert.match(h, /And people on the feed died in the six minutes/);
         assert.match(u, /Nine of them\./);
-        assert.match(u, /Nine in Hall 2, and deaths on the feed in the six minutes/);
+        assert.match(u, /And people on the feed died in the six minutes/);
         assert.ok(!/\bnine\b/i.test(h), `${opener}: a Nine survives with crew_hurt`);
         assert.ok(!/\beight\b/i.test(u), `${opener}: an Eight shows without crew_hurt`);
     }
@@ -64,7 +64,7 @@ test('the crew and thirteen text plays once under either opener', () => {
 test('Bank B is news before the crew text on the Voltage-first opener', () => {
     const lines = play(unhurt, 'debrief_voltage_status').lines;
     const bank = lines.findIndex(l => l.includes('Bank B went before you got to the button'));
-    const crew = lines.findIndex(l => l.includes('Nine in Hall 2'));
+    const crew = lines.findIndex(l => l.includes('And people on the feed died in the six minutes'));
     assert.ok(bank >= 0 && crew > bank);
 });
 
@@ -76,18 +76,22 @@ test('alarm-clock vent says Eight when Dee was taken', () => {
 
 test('Dee lines show only under their conditions', () => {
     const free = play({ ...hurt, dee_freed: true }, 'debrief_attack_stopped').all;
-    assert.match(free, /Dee Okafor's got rope burns and a statement for the police\. She'll be all right\./);
-    assert.ok(!free.includes('still tied up'));
+    assert.match(free, /Dee Okafor shouted for Gareth when you cut her loose, and Relay heard it\. She's got rope burns and a statement for the police\. She'll be all right\./);
+    assert.ok(!free.includes('tied to a rack'));
     const tied = play(hurt, 'debrief_attack_stopped').all;
-    assert.match(tied, /Dee Okafor was still tied up when the team came in\. She'll be all right\./);
+    assert.match(tied, /Dee Okafor sat it out tied to a rack, which kept Relay's attention on you\. She'll be all right\./);
     assert.ok(!tied.includes('rope burns'));
     assert.ok(!/Dee Okafor/.test(play(unhurt, 'debrief_attack_stopped').all));
 });
 
 test('Mercer line needs mercer_signature_found', () => {
     const line = "Mercer's initials are on the module sheet. That's a lead, not a case.";
-    assert.ok(play({ mercer_signature_found: true }, 'debrief_attack_stopped').all.includes(line));
+    assert.ok(play({ mercer_signature_found: true, briefing_named_blackout: true }, 'debrief_attack_stopped').all.includes(line));
     assert.ok(!play({}, 'debrief_attack_stopped').all.includes(line));
+    // R4 M3: a player who skipped the briefing branch hears who Mercer is.
+    const intro = 'James Mercer, the man they call Blackout. His initials are on the module sheet.';
+    assert.ok(play({ mercer_signature_found: true }, 'debrief_attack_stopped').all.includes(intro));
+    assert.ok(!play({ mercer_signature_found: true, briefing_named_blackout: true }, 'debrief_attack_stopped').all.includes(intro));
 });
 
 test('Relay line needs her not to be defeated', () => {

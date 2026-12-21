@@ -312,7 +312,7 @@
   aim_commit_the_team -.-> aim_reach_the_control_network
   aim_reach_the_control_room -.-> aim_take_the_attack_host
   aim_take_the_attack_host -.-> aim_end_the_sequence
-  aim_reach_the_control_network -.->|flag1_submitted| aim_trace_the_intrusion
+  aim_reach_the_control_network -.->|trace_aim_open| aim_trace_the_intrusion
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_reach_the_control_room
   story_enter_scada_control_authorised_personnel -.->|mercer_sabotage_started| aim_reclose_the_feeders
 
@@ -449,7 +449,7 @@
   aim_commit_the_team -.-> aim_reach_the_control_network
   aim_reach_the_control_room -.-> aim_take_the_attack_host
   aim_take_the_attack_host -.-> aim_end_the_sequence
-  aim_reach_the_control_network -.->|flag1_submitted| aim_trace_the_intrusion
+  aim_reach_the_control_network -.->|trace_aim_open| aim_trace_the_intrusion
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_reach_the_control_room
   story_enter_scada_control_authorised_personnel -.->|mercer_sabotage_started| aim_reclose_the_feeders
   operations_floor -.-> aim_commit_the_team

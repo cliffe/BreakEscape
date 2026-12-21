@@ -82,7 +82,7 @@ test('S7-20 Static opens with Relay\'s call only when alerted, and the talk-past
 test('S7-21 Gareth: permit line, then the lights line, then the Dee line, only when each is true', () => {
     assert.ok(open('gareth_price').lines.join(' ').includes("Bay's closed unless you've a permit."));
     assert.ok(open('gareth_price', { blackout_on: true }).lines.join(' ').includes('Who killed the lights?'));
-    const d = open('gareth_price', { blackout_on: true, dee_window_over: true }).lines.join(' ');
+    const d = open('gareth_price', { blackout_on: true, dee_window_over: true, crew_hurt: true }).lines.join(' ');
     assert.ok(d.includes("Dee went for the breaker. She's not back."));
     assert.ok(!d.includes('Who killed the lights'));
 });
@@ -134,8 +134,11 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(story.length, 6);
     assert.ok(story.every(m => /^m04 story /.test(m._comment || '')));
     // PX R2 then appended the early-hydrogen text and the plant-reader-tried setter.
-    const r2 = after.slice(20);
+    const r2 = after.slice(20, 22);
     assert.equal(r2.length, 2);
+    // R4 (21 Dec) appended 20 more after the plant-reader setter.
+    assert.equal(after.slice(22).length, 20);
+    assert.ok(after.slice(22).every(m => /^m04 R4 /.test(m._comment || '')));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
     assert.equal(r2[1].setGlobal.plant_reader_tried, true);
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);

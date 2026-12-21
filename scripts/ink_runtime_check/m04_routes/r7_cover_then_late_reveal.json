@@ -1,7 +1,7 @@
 {
 "steps": [
 {
-"note": "R7 (round 2): the cover held, then a late reveal on the hub's evidence choice. No crew offer while he isn't an ally; after the reveal he offers it, states the 'half an hour' cost (attack not mapped yet), and sounds it. Then whichever clock fires first: the attack is mapped 20 minutes after the alarm, the alarm clock vents bank B at 30 (the normal clock would have at 34)."
+"note": "R7 (round 2): the cover held, then a late reveal on the hub's evidence choice. No crew offer while he isn't an ally; after the reveal he offers it, states the 'half an hour' cost (attack not mapped yet), and sounds it. Then whichever clock fires first: the attack is mapped 20 minutes after the alarm, the mapped clock vents bank B at 34 (mapping + 14); the alarm clock stands down once the attack is mapped (R1 m1)."
 },
 {
 "set": {
@@ -91,12 +91,12 @@
 }
 },
 {
-"advance": 11
+"advance": 14
 },
 {
 "expect": {
 "racks_vented": true,
-"vented_by_alarm_clock": true,
+"vented_by_clock": true,
 "crew_lost": false
 }
 }

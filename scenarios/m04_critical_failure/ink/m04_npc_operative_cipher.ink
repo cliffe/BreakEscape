@@ -55,10 +55,16 @@ ENTROPY Operative 'Cipher': Hey. Hey! This bay's locked off for maintenance. Who
     ENTROPY Operative 'Cipher': You're fast.
     -> cipher_standoff
 
-* {hydrogen_alarm or racks_vented} [Bank B's alarm is going. You want to be on a radio right now?]
+* {hydrogen_alarm and not racks_vented} [Bank B's alarm is going. You want to be on a radio right now?]
     ~ radio_interrupted = true
     Narrator: It lands. His eyes go to the hydrogen panel over your shoulder, and the handset stops moving.
     ENTROPY Operative 'Cipher': Verdomme. That panel's amber. That panel is not supposed to be amber.
+    -> cipher_standoff
+
+* {racks_vented} [Bank B's gone. You want to be on a radio right now?]
+    ~ radio_interrupted = true
+    Narrator: It lands. His eyes go to the hydrogen panel over your shoulder, and the handset stops moving.
+    ENTROPY Operative 'Cipher': Verdomme. That's B gone. That was never the plan.
     -> cipher_standoff
 
 // ===========================================
