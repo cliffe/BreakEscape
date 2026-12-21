@@ -542,7 +542,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     }, 500);
 }
 
-export function startPinMinigame(lockable, type, correctPin, callback) {
+export function startPinMinigame(lockable, type, correctPin, callback, options = {}) {
     console.log('Starting PIN minigame for', type, 'with PIN:', correctPin);
     
     // Initialize the minigame framework if not already done
@@ -600,6 +600,7 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         allowBackspace: true,
         lockable: lockable,
         type: type, // Pass type for server validation
+        onRefused: options.onRefused, // object_unlock_failed for a wrong PIN the server refused
         onComplete: (success, result) => {
             if (success) {
                 console.log('PIN MINIGAME SUCCESS');

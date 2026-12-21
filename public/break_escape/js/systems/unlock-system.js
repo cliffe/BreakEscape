@@ -19,6 +19,7 @@ import { startFingerprintReader } from '../minigames/biometrics/fingerprint-read
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
 import { unlockWithRouteRoomRetry, lockScopeRefusalLine } from '../utils/lock-scope-refusal.js';
+import { emitObjectUnlockFailed, isWrongGuessRefusal } from '../utils/object-unlock-failed.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
@@ -1294,6 +1295,19 @@ export function handleUnlock(lockable, type, opts = {}) {
         }
     };
     
+    // The same for any other lockable (object_unlock_failed): wrong key, refused pick, wrong
+    // PIN or password. Doors keep door_unlock_failed. The payload never carries a guess.
+    const emitObjectFailed = (reason, method) => {
+        if (type === 'door') return;
+        emitObjectUnlockFailed(window.eventDispatcher, {
+            objectId: unlockTargetId(lockable, type),
+            roomId: lockable.roomId || lockable.scenarioData?.roomId || window.currentPlayerRoom,
+            lockType: lockRequirements.lockType,
+            method,
+            reason
+        });
+    };
+
     // A refusal that came from inside a lock's own overlay (fingerprint reader, RFID cloner):
     // report it, then show the door's lockedHint (if it has one) as the refusal toast.
     const refusedWithHint = (reason) => {
@@ -1370,6 +1384,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     } else if (serverRefusedUnlock(serverResponse, method)) {
                         refusedAttemptAlert(serverResponse, method, lockable);
                         if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
+                        if (isWrongGuessRefusal(serverResponse)) emitObjectFailed(method === 'key' ? 'wrong_key' : 'pick_refused', method);
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
@@ -1420,6 +1435,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         } else if (serverRefusedUnlock(serverResponse, method)) {
                             refusedAttemptAlert(serverResponse, method, lockable);
                             if (method === 'key' && serverResponse?.refused) emitDoorUnlockFailed('wrong_key');
+                            if (isWrongGuessRefusal(serverResponse)) emitObjectFailed(method === 'key' ? 'wrong_key' : 'pick_refused', method);
                         }
                         setTimeout(() => {
                             // No toast here: minigame-starters.js already showed the pick or
@@ -1480,7 +1496,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 if (success) {
                     unlockTarget(lockable, type, lockable.layer, result?.serverResponse);
                 }
-            });
+            }, { onRefused: (reason) => emitObjectFailed(reason, 'pin') });
             break;
 
         case 'password':
@@ -1499,7 +1515,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 showPostit: lockable.showPostit || lockable.scenarioData?.showPostit || pwDoor.showPostit || false,
                 // A wrong password at a door: door_unlock_failed (reason wrong_password,
                 // or wrong_password_case when only the letter case was wrong)
-                onRefused: emitDoorUnlockFailed
+                onRefused: (reason) => { emitDoorUnlockFailed(reason); emitObjectFailed(reason, 'password'); }
             };
 
             // An authored lockedHint is shown inside the pad (startPasswordMinigame reads it from

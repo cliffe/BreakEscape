@@ -547,9 +547,16 @@ export class PinMinigame extends MinigameScene {
         }
         this.updateAttemptsDisplay({ announce: announceAttempt });
 
+        const serverRefused = this.lastAttemptServerRefused;
+        this.lastAttemptServerRefused = false;
         if (isCorrect) {
             this.handleSuccess();
         } else {
+            // Only an answer from the server is a wrong guess: offline or a network error is not.
+            // The reason carries nothing about the code or how close it was.
+            if (serverRefused && !this.lastAttemptWasNetworkError && typeof this.params.onRefused === 'function') {
+                try { this.params.onRefused('wrong_pin'); } catch (e) { console.warn('onRefused failed:', e); }
+            }
             this.handleFailure();
         }
     }
@@ -737,6 +744,7 @@ export class PinMinigame extends MinigameScene {
             }
             if (error?.status) {
                 console.log('Server rejected PIN attempt:', error.status);
+                this.lastAttemptServerRefused = true;
                 this.lastServerFeedback = error.body?.feedback || null;
                 return false;
             }
