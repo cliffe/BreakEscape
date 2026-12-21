@@ -183,10 +183,11 @@ def room_lodge_hall():
     (x 136-184), the lectern (as-type) beside the window. The AV table (placeholder baize table)
     sits in front of Menon (y >= 121, so the laptop, dock and cup are outside his frame) with a short
     pew row (lodge_gb_pew_row1, G5: feet y 140-160) to its west and his laptop bag to its east.
-    West/east walls: the display case and pilots' tide clock (stand points on the aisle at x 150),
+    West/east walls: the display case and pilots' tide clock (the clock against the west wall, its
+    stand point east of it, clear of the case),
     the side table and signing table (stand points x 195 and 173). G6: every accepts object within
     half a tile of its scenario tile (side table (7.6,5.2), signing table (7.4,7.4), display case
-    (3.2,6.9), tide clock (3.2,5.2)); the `table` objects claim their slot with position as-type:X.
+    (3.2,6.9)); the tide clock sits at (1.15,5.2), clear of the display case by design; the `table` objects claim their slot with position as-type:X.
     Hidden rows: y >= 256 lies under the foyer's wall, so nothing stands lower than that. Door
     lanes (W x 32-92, E x 228-288, y 64-118, N and S corner x 32-64) are bare.
     """
@@ -209,7 +210,7 @@ def room_lodge_hall():
     _slot(r, "sideboard1", 7.6, 5.2)                             # Side table by the lectern (as-type:sideboard)
     _slot(r, "lw_credenza1", 6.92, 6.94)                         # Signing table (as-type:lw_credenza)
     _slot(r, "display_case3", 2.72, 6.6)                         # Society display case (as-type:display_case)
-    _slot(r, "lodge_gb_longcase1", 1.6, 5.2)                     # Pilots' tide clock (as-type:lodge_gb_longcase), west of the display case
+    _slot(r, "lodge_gb_longcase1", 1.15, 5.2)                    # Pilots' tide clock (as-type:lodge_gb_longcase), against the west wall
     return _build(r, "room_lodge_hall")
 
 
@@ -321,7 +322,7 @@ def room_lodge_terrace():
     W door (to the bar, mouth y 64-118, x 32-92) share the NW corner: that whole block is bare. No
     objects below y 256 matter (nothing is south of the terrace).
     Slot order: the flask's notes slot comes before the bench's, so the first scenario object (the
-    flask) claims it. The flask's feet are lower than the bench's so it draws over the seat.
+    flask) claims it. The flask stands on the flags just east of the bench (off the seat, so the two are separate taps).
     """
     r = G._Uni()
     # back wall: lamps (the motion light anchors at tile (6.5, 1.5) = the first lamp)
