@@ -231,3 +231,20 @@ test('dialogLayerOpen falls back to isPromptOpen for a manager without isPromptD
     assert.equal(dialogLayerOpen(null, window), true);
     delete window.getTutorialManager;
 });
+
+test('stuck flag: barks still flow after the settle delay (ring side: tutorial-prompt-stuck-flag-rings.test.mjs)', async () => {
+    reset();
+    window.npcManager.hasPendingOpeningConversation = () => true;   // never delivered: stays true
+    const tm = new TutorialManager();
+    window.getTutorialManager = () => tm;
+    const answer = tm.showTutorialPrompt({ delayMs: 10, isBlocked: (capped) => openingScreenUp(window, { ignoreFlags: capped }), pollMs: 5 });
+    await sleep(40);
+    assert.equal(tm.isPromptOpen(), true, 'the wait is on');
+    assert.equal(tm.isPromptDue(), false);
+    assert.equal(dialogLayerOpen(null, window), false, 'barks flow');
+    window.npcManager.hasPendingOpeningConversation = () => false;
+    await sleep(40);
+    document.getElementById('tutorial-no').click();
+    await answer;
+    delete window.getTutorialManager;
+});
