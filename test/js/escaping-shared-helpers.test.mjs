@@ -252,15 +252,22 @@ test('a held toast and a new one with the same words but another render mode are
     assert.equal(T.isQueuedDuplicate([['a', 'info', '', 5000, false, undefined]], 'a', 'info', ''), true);
 });
 
-test('an on-screen toast is only reused for the same render mode', () => {
+test('an on-screen toast is only reused for the same render mode', async () => {
     fresh();
-    const a = T.showNotification('pass -- word', 'info', 'Overheard', 0, { verbatim: true });
-    const b = T.showNotification('pass -- word', 'info', 'Overheard', 0);
-    assert.notEqual(a, b, 'the dashed copy is its own toast');
+    // info toasts paint RECENT_TOAST_MS late and showNotification returns a handle until then
+    const paint = () => new Promise((r) => setTimeout(r, T.RECENT_TOAST_MS + 30));
+    const ha = T.showNotification('pass -- word', 'info', 'Overheard', 0, { verbatim: true });
+    const hb = T.showNotification('pass -- word', 'info', 'Overheard', 0);
+    assert.notEqual(ha, hb, 'the dashed copy is its own toast');
+    await paint();
+    const a = ha.element;
+    const b = hb.element;
+    assert.notEqual(a, b, 'two elements on screen');
     assert.equal(a.querySelector('.notification-message').textContent, 'pass -- word', 'verbatim keeps the hyphens');
     assert.equal(b.querySelector('.notification-message').textContent, 'pass – word');
-    const c = T.showNotification('pass -- word', 'info', 'Overheard', 0, { verbatim: true });
-    assert.equal(c, a, 'the same verbatim toast again reuses the first');
+    const hc = T.showNotification('pass -- word', 'info', 'Overheard', 0, { verbatim: true });
+    await paint();
+    assert.equal(hc.element, a, 'the same verbatim toast again reuses the first');
     const container = document.getElementById('notification-container');
     assert.equal(T.findShownDuplicate(container, 'pass -- word', 'info', 'Overheard', { verbatim: true }), a);
     assert.equal(T.findShownDuplicate(container, 'pass -- word', 'info', 'Overheard', { html: true }), null);

@@ -125,6 +125,7 @@ test('the same toast raised again later, after the first has gone, shows again',
     T.showNotification('Dropped Spare USB stick', 'info', '', 50);
     await wait(500);   // timed out and removed
     T.showNotification('Dropped Spare USB stick', 'info', '', 50);
+    await wait(T.RECENT_TOAST_MS + 30);   // info paints RECENT_TOAST_MS late
     assert.equal(count('Dropped Spare USB stick'), 2);
 });
 

@@ -937,14 +937,16 @@ test('find toasts: nothing is written to globals or player state', async () => {
 
 test('find toasts reach the DOM as text: a label with markup is not parsed', async () => {
     setup();
-    const { gameAlert } = await imp('systems/notifications.js');
-    window.gameAlert = gameAlert;
+    const gameAlertModule = await imp('systems/notifications.js');
+    window.gameAlert = gameAlertModule.gameAlert;
     document.body.innerHTML = '<div id="notification-container"></div>';
     const kr = window.keyring;
     const evil = { ...RDP, id: 'k_evil', label: '<img src=x onerror="window.pwned=1">.rdp', account: { username: 'x', displayName: '<b>Bob</b>' } };
     answers({ entries: [], rev: 'r0' }, { entries: [evil], rev: 'r1' });
     await kr.prime();
     await kr.refresh(); await settle();
+    await new Promise(r => setTimeout(r, gameAlertModule.RECENT_TOAST_MS + 30));   // the toast paints after its first-paint deferral
+    assert.ok(document.querySelector('.notification') !== null, 'the toast is on screen');
     assert.ok(document.querySelector('.notification img, .notification b') === null, 'no element from author text');
     assert.match(document.body.textContent, /Saved connection found: <img src=x onerror="window.pwned=1">.rdp for <b>Bob<\/b> on HB-FIN-02\./);
 });
@@ -1015,9 +1017,11 @@ test('m2: the find toast and the teaching toast lift the clamp only, no brief', 
     assert.equal(alerts[0][4].whole, true);
     assert.equal(alerts[0][4].brief, undefined);
     // notifications.js: `whole` adds the class and nothing of brief's priority
-    const { showNotification } = await imp('systems/notifications.js');
+    const { showNotification, RECENT_TOAST_MS } = await imp('systems/notifications.js');
     document.body.innerHTML = '<div id="notification-container"></div>';
-    const el = showNotification(RDP_FOUND, 'info', '', 0, { plainText: true, whole: true });
+    const handle = showNotification(RDP_FOUND, 'info', '', 0, { plainText: true, whole: true });
+    await new Promise(r => setTimeout(r, RECENT_TOAST_MS + 30));   // painted after the first-paint deferral
+    const el = handle.element;
     assert.ok(el.classList.contains('whole'));
     assert.ok(!el.classList.contains('brief'));
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/css/notifications.css'), 'utf8');

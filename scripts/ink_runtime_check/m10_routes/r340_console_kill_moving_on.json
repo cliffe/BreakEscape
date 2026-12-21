@@ -1,0 +1,9 @@
+{
+ "steps": [
+  { "note": "PX m10H t1: after a kill the console's last option reads as the player's acknowledgement, not 'Leave it for now'." },
+  { "set": { "share_zero_day": "live", "head_start_killed": "", "head_start_out": "" } },
+  { "talk": "phone", "knot": "console", "picks": ["Kill Zero Day's", "Good. Moving on."] },
+  { "said": ["Zero Day's share is dead."], "notSaid": ["Their head start won't wait for it."] },
+  { "expect": { "head_start_killed": "zero_day" } }
+ ]
+}

@@ -24,6 +24,8 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
 const N = await import(dataUrl(notifSrc));
+// info/success toasts defer their first paint by RECENT_TOAST_MS
+const paint = () => new Promise((r) => setTimeout(r, N.RECENT_TOAST_MS + 30));
 
 test('a toast the player has already read is dismissed when a panel opens, not replayed', () => {
     const now = 100_000;
@@ -49,11 +51,20 @@ test('holdRecentNotifications replays a glimpsed toast once, and a replayed one 
     window.MinigameFramework = { currentMinigame: null };
     const shownMessages = () => container.els.map((e) => e._toast.message);
 
-    N.showNotification('New Task: Talk to Sorensen', 'info', 'Objective Updated', 0);
+    // Painted from the waiting line (two fillers hold the places), not from the first-paint deferral:
+    // only a toast painted that way is still pulled back by a panel opening soon after.
+    // It has a duration (a until-closed toast never waits for a place).
+    N.showNotification('filler one', 'info', 'Filler', 60000);
+    N.showNotification('filler two', 'info', 'Filler', 60000);
+    N.showNotification('New Task: Talk to Sorensen', 'info', 'Objective Updated', 60000);
+    await paint();
+    container.els.slice().forEach((e) => N.removeNotification(e));
+    for (let i = 0; i < 40 && !shownMessages().includes('New Task: Talk to Sorensen'); i++) await new Promise((r) => setTimeout(r, 50));
+    await new Promise((r) => setTimeout(r, 400));   // the fillers finish fading
     assert.deepEqual(shownMessages(), ['New Task: Talk to Sorensen']);
-    // panel opens 100 ms later: pulled into the hold
+    // panel opens 100 ms after its paint (timed from shownAt, not from a sleep): pulled into the hold
     window.MinigameFramework.currentMinigame = {};
-    assert.equal(N.holdRecentNotifications(Date.now() + 100), 1);
+    assert.equal(N.holdRecentNotifications(container.els[0]._toast.shownAt + 100), 1);
     assert.deepEqual(shownMessages(), []);
     // panel closes: it shows again, marked as already seen
     window.MinigameFramework.currentMinigame = null;
@@ -79,6 +90,7 @@ test('a task toast up for half a second when the phone opens is dismissed, not r
     globalThis.document = { getElementById: (id) => (id === 'notification-container' ? container : null), createElement: el, createTextNode: (text) => ({ text }) };
     window.MinigameFramework = { currentMinigame: null };
     N.showNotification("Mount the attack host's NFS export", 'success', 'Task Complete', 0);
+    await paint();
     assert.equal(container.els.length, 1);
     container.els[0]._toast.shownAt = Date.now() - 500;
     window.MinigameFramework.currentMinigame = {};

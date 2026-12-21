@@ -346,6 +346,7 @@ test('R1 M2: a finished task on a phone is a short line with its full text; the 
     document.body.innerHTML = '<div id="notification-container"></div>';
     document.body.className = 'hud-compact';
     N.showNotification('✓ Look', 'success', '', 5000, { brief: true });
+    await tick(N.RECENT_TOAST_MS + 30);
     const t = document.querySelector('.notification');
     assert.ok(t.classList.contains('brief'));
     assert.ok(t.querySelector('.notification-title') === null, 'no title line');
@@ -783,8 +784,9 @@ test('R2 M4: on a phone a finished-task line does not queue behind another toast
     document.body.className = 'hud-compact';
     N.showNotification('Something else', 'info', 'Note', 5000);
     N.showNotification('✓ Look', 'success', '', 5000, { brief: true });
+    await tick(N.RECENT_TOAST_MS + 30);   // info and success paint after the first-paint deferral
     const shown = document.querySelectorAll('#notification-container .notification');
-    assert.equal(shown.length, 2, 'the brief line shows at once');
+    assert.equal(shown.length, 2, 'the brief line shows at once, not queued behind the other toast');
     assert.equal(N.waitingToastCount(), 0);
     const t = shown[0];
     t._onLaneYield(true);

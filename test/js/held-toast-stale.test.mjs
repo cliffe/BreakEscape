@@ -57,6 +57,8 @@ const notifSrc = read('systems/notifications.js')
 const T = await import(dataUrl(notifSrc));
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// info/success toasts defer their first paint by RECENT_TOAST_MS
+const paint = () => wait(T.RECENT_TOAST_MS + 30);
 
 // Toasts painted since `from`, as their message text
 const shownSince = (from) => appended.slice(from).map((n) => n._toast?.message || '');
@@ -108,12 +110,32 @@ test('R4 order: toast held behind the chat, the held conversation opens, the cha
     const m = setup();
     fighting = true;
     m._queueScriptedConversation(talk('suspect'));
+    await paint();
     assert.equal(incoming(shownSince(0), 'Suspect').length, 1, 'the player is told once');
     // The fight ends inside the glimpse window: the pump opens the held chat, which pulls the toast back
     fighting = false;
     await wait(80);
     assert.deepEqual(opened.map((o) => o.npcId), ['suspect'], 'the held conversation opened');
     assert.equal(m._scriptedCallQueue.length, 0);
+    const mark = appended.length;
+    closeChat();
+    await wait(450);
+    assert.equal(incoming(shownSince(mark), 'Suspect').length, 0, 'no "wants to talk" after the talk happened');
+});
+
+// The same, but the fight ends before the deferred first paint (RECENT_TOAST_MS): the invite is
+// still unpainted when the chat opens, so it waits behind the chat and the staleIf drops it.
+test('R4 order, before the first paint: the chat opens while the invite is unpainted, nothing shows after the talk', async () => {
+    const m = setup();
+    fighting = true;
+    m._queueScriptedConversation(talk('suspect'));
+    assert.equal(incoming(shownSince(0), 'Suspect').length, 0, 'deferred: not painted yet');
+    fighting = false;
+    await wait(80);
+    assert.deepEqual(opened.map((o) => o.npcId), ['suspect'], 'the held conversation opened');
+    assert.equal(m._scriptedCallQueue.length, 0);
+    await paint();
+    assert.equal(incoming(shownSince(0), 'Suspect').length, 0, 'not painted over the open chat');
     const mark = appended.length;
     closeChat();
     await wait(450);
