@@ -316,7 +316,8 @@ export default class NPCManager {
     this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
     this._reactionTokens = new Map();  // npcId -> Set(token): reactions fired and not yet seen and heard (B1)
     this._reactionSeq = 0;
-    this._scriptedCall = null;        // the scripted conversation starting or open: { npcId, minigame }
+    this._scriptedCall = null;        // the scripted conversation starting or open: { npcId, minigame, sceneType, label, knot }
+    this._scriptedCallTaken = 0;      // counts conversations handed to the queue (opened, queued or deduped): interactions.js reads it
     this._scriptedCallQueue = [];     // scripted conversations that arrived while one was starting or open
     this._heldRecordsPending = this._readHeldRecords().length > 0;   // saved fight holds not yet read back (resumeHeldConversations)
     this._scriptedCallTimer = null;   // retry timer for the queue
@@ -1233,6 +1234,15 @@ export default class NPCManager {
    */
   _queueScriptedConversation(conv) {
     const framework = window.MinigameFramework;
+    // The same conversation again (same NPC, scene, trigger and knot) while the first is still in its
+    // start delay or waiting in the queue: a double tap on an object whose cooldown-0 mapping calls
+    // (the m10 release console) queued a second copy, which reopened by itself when the first closed.
+    // One already open is not matched: calling again after it may be what a cooldown-0 mapping means.
+    if (this._duplicateScriptedConversation(conv)) {
+      this._scriptedCallTaken++;
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the same one is already starting or waiting`);
+      return;
+    }
     // Mid-fight a conversation does not take over the screen: it waits in the queue until the
     // fight is over (_combatHold). An auto-challenge is stale by then, so it is dropped (it
     // re-fires on the next sighting). The player's own phone never comes through here.
@@ -1253,7 +1263,8 @@ export default class NPCManager {
     window.holdRecentNotifications?.();
     window.expectPanelWithin?.((conv.startDelayMs || 0) + 1000);
     if (!this._scriptedCallBusy() && this._scriptedCallQueue.length === 0) {
-      this._scriptedCall = { npcId: conv.npcId, minigame: null };
+      this._scriptedCallTaken++;
+      this._scriptedCall = this._startingScriptedCall(conv);
       if (!conv.startDelayMs) {
         this._openScriptedConversation(conv);
         return;
@@ -1332,8 +1343,27 @@ export default class NPCManager {
       return;
     }
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: ${this._scriptedCall?.npcId || 'another'}'s conversation is starting or open`);
+    this._scriptedCallTaken++;
     this._scriptedCallQueue.push(conv);
     this._pumpScriptedCallQueue();
+  }
+
+  /** The _scriptedCall record for a conversation in its start delay: what a duplicate is matched on. */
+  _startingScriptedCall(conv) {
+    return { npcId: conv.npcId, minigame: null, sceneType: conv.sceneType, label: conv.label, knot: conv.knot };
+  }
+
+  /**
+   * True when conv repeats one still in its start delay or waiting in the queue. Only event mappings
+   * carry a knot (conv.knot); a conversation without one is never matched.
+   */
+  _duplicateScriptedConversation(conv) {
+    if (conv.knot === undefined || conv.knot === null) return false;
+    const same = (other) => !!other && other.npcId === conv.npcId && other.sceneType === conv.sceneType &&
+      other.label === conv.label && other.knot === conv.knot;
+    const current = this._scriptedCall;
+    if (current && !current.minigame && same(current)) return true;
+    return this._scriptedCallQueue.some(same);
   }
 
   /**
@@ -1421,7 +1451,7 @@ export default class NPCManager {
       return;
     }
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) interrupts: closing ${what}`);
-    this._scriptedCall = { npcId: conv.npcId, minigame: null };
+    this._scriptedCall = this._startingScriptedCall(conv);
     window.MinigameFramework.endMinigame(false, null);
     this._openScriptedConversation({ ...conv, beforeOpen: null });
   }
@@ -3680,6 +3710,7 @@ export default class NPCManager {
         this._queueScriptedConversation({
           npcId: npc.id,
           label: eventPattern,
+          knot: knotToUse,   // matched with npcId, scene and label to drop a duplicate (_duplicateScriptedConversation)
           sceneType: 'person-chat',
           dropIfBusy,
           dropInFight,
@@ -3782,6 +3813,7 @@ export default class NPCManager {
         this._queueScriptedConversation({
           npcId: npc.id,
           label: eventPattern,
+          knot: knotToUse,   // matched with npcId, scene and label to drop a duplicate (_duplicateScriptedConversation)
           sceneType: 'person-chat',
           startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
           ...heldCtx,
@@ -3862,6 +3894,7 @@ export default class NPCManager {
         this._queueScriptedPhoneCall({
           npcId: npc.id,
           eventPattern,
+          knot: knotToUse,
           ...heldCtx,
           params: () => ({
             npcId: npc.id,
