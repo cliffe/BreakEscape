@@ -302,11 +302,12 @@ One lobby, one vault. The vault door (north) and the wall safe both take a PIN. 
   rc_case_reader_custom_4{"Case (custom refusal)"}
   rc_case_reader_default_5{"Case (default refusal)"}
   rc_owner_print_note_6{"Owner's Memo"}
-  rc_wall_safe_7[["Wall safe"]]
-  rc_wall_safe_note_8{"Wall safe note"}
-  rc_clean_safe_9[["Clean safe"]]
-  rc_clean_safe_note_10{"Clean safe note"}
-  rc_vault_note_11{"Vault note"}
+  rc_framed_clipping_7{"Framed Clipping"}
+  rc_wall_safe_8[["Wall safe"]]
+  rc_wall_safe_note_9{"Wall safe note"}
+  rc_clean_safe_10[["Clean safe"]]
+  rc_clean_safe_note_11{"Clean safe note"}
+  rc_vault_note_12{"Vault note"}
 
   lobby --> vault
   lobby --> rc_sign_pin_dust_1
@@ -315,16 +316,17 @@ One lobby, one vault. The vault door (north) and the wall safe both take a PIN. 
   lobby --> rc_case_reader_custom_4
   lobby --> rc_case_reader_default_5
   lobby --> rc_owner_print_note_6
-  lobby --> rc_wall_safe_7
-  rc_wall_safe_7 --> rc_wall_safe_note_8
-  lobby --> rc_clean_safe_9
-  rc_clean_safe_9 --> rc_clean_safe_note_10
-  vault --> rc_vault_note_11
+  lobby --> rc_framed_clipping_7
+  lobby --> rc_wall_safe_8
+  rc_wall_safe_8 --> rc_wall_safe_note_9
+  lobby --> rc_clean_safe_10
+  rc_clean_safe_10 --> rc_clean_safe_note_11
+  vault --> rc_vault_note_12
 
   class lobby room
   class vault lock
-  class rc_sign_pin_dust_1,rc_dust_kit_2,rc_dust_pin_cracker_3,rc_case_reader_custom_4,rc_case_reader_default_5,rc_owner_print_note_6,rc_wall_safe_note_8,rc_clean_safe_note_10,rc_vault_note_11 item
-  class rc_wall_safe_7,rc_clean_safe_9 container
+  class rc_sign_pin_dust_1,rc_dust_kit_2,rc_dust_pin_cracker_3,rc_case_reader_custom_4,rc_case_reader_default_5,rc_owner_print_note_6,rc_framed_clipping_7,rc_wall_safe_note_9,rc_clean_safe_note_11,rc_vault_note_12 item
+  class rc_wall_safe_8,rc_clean_safe_10 container
   class node_start start`
     };
     const rendered = {};

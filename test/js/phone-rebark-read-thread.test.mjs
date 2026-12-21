@@ -132,7 +132,7 @@ test('different contact read: the held bark still fires; the same contact read: 
 test('a bark released mid-drain after the thread was read is dropped', async () => {
     const w = world();
     w.hold(true);
-    w.arrive('hax', 'First.');
+    w.arrive('bob', 'First.');   // another contact: one NPC's older held text is dropped for its newest
     const second = w.arrive('hax', 'Second.');
     w.hold(false);
     const first = w.bark.deferredBarkQueue[0]._threadRow;

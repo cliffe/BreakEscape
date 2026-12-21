@@ -251,7 +251,7 @@ test('a held phone text over the cap with a copy in its thread settles capped', 
     window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
     const first = payload({ npcId: 'pal', message: 'Old text.' });
     sys.showBark(first);
-    for (let i = 0; i < 4; i++) sys.showBark({ npcId: 'other', message: `Line ${i}.` });
+    for (let i = 0; i < 4; i++) sys.showBark({ npcId: `other${i}`, message: `Line ${i}.` });
     window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
     sys.drainDeferredBarks();
     assert.equal(first.dueReaction.reason, 'capped');

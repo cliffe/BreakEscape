@@ -1,0 +1,13 @@
+{
+  "key": "dd8dad3c670430c4dad6dafddd153811",
+  "npc": "narrator",
+  "text": "You call HaX. HaX calls the police.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T12:15:48Z"
+}
