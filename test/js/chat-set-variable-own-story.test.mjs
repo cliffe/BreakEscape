@@ -99,6 +99,8 @@ function sequentialHarness(story) {
         ui: { showDialogue: (text) => shown.push(text), showChoices: (c) => choicesShown.push(c), showNotification() {} },
         conversation: { continue: () => next.shift() },
         _tagOptions() { return {}; },
+        // MI2 npcstate settle helpers the lifted methods call (no-ops here)
+        _trackTags(run) { return run; }, _settle() {}, _showChoices(c) { this.ui.showChoices?.(c); },
         createDialogueBlocks: (lines) => lines.map(text => ({ speaker: 'guard', text })),
         showConversationOverMessage() {},
         determineSpeaker: () => 'npc',
