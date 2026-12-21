@@ -381,7 +381,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "description": "Work the BMS jump server from the workshop terminal and prove how they took control",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "reach_the_workshop" },
-      "order": 3,
+      "order": 4,
       "tasks": [
         {
           "taskId": "scan_scada_network",
@@ -463,7 +463,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "description": "Once you have the crew's kit from the workshop, the man holding the trigger is in the plant room, off Battery Hall 2",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "confirm_the_lie" },
-      "order": 4,
+      "order": 3,
       "tasks": [
         {
           "taskId": "neutralize_operative_cipher",
@@ -1068,13 +1068,13 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "item_picked_up:fingerprint_kit",
               "condition": "globalVars.attack_mechanism_known !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" }
+              "sendTimedMessage": { "delay": 10000, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" }
             },
             {
               "eventPattern": "item_picked_up:fingerprint_kit",
               "condition": "globalVars.attack_mechanism_known === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" }
+              "sendTimedMessage": { "delay": 10000, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" }
             },
             <%# PASS 4 fix 6 (quiet route): Relay's Level 2 card is old prox too, so
                 the m03 cloner can copy it while she talks. Clone rule: the task and
