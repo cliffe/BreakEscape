@@ -197,6 +197,71 @@ test('(d) the hold clears when the held toast itself closes: nothing is left hel
   r.win.close();
 });
 
+// The stylesheet gives .notification-action and .notification-close pointer-events: auto, so only an
+// inline none on a button over a dock button lets the tap through. jsdom has no stylesheet: the
+// buttons start with no inline value and their boxes are given by hand.
+function withButtons(t) {
+  const mk = (cls, r) => {
+    const b = t.ownerDocument.createElement('button');
+    b.className = cls;
+    b._r = r;
+    t.appendChild(b);
+    return b;
+  };
+  return {
+    action: mk('notification-action', [300, 290, 380, 310]),   // over the inventory (290,282 to 420,370)
+    close: mk('notification-close', [800, 190, 820, 210])      // above the dock
+  };
+}
+
+test('(e) overlap: an action button over the dock passes taps, a close button above it stays tappable, both restored after', () => {
+  const r = rig(844, 390, [...LANDSCAPE, CAPTION]);
+  const t = r.toast(115);
+  const { action, close } = withButtons(t);
+  applyLanes(r.doc, r.win);
+  assert.equal(t.style.pointerEvents, 'none');
+  assert.equal(action.style.pointerEvents, 'none', 'the button over the dock lets the tap through');
+  assert.equal(close.style.pointerEvents, '', 'the close button above the dock keeps its value');
+  applyLanes(r.doc, r.win);
+  assert.equal(action.style.pointerEvents, 'none', 'and keeps it on later passes');
+  t.dataset.h = '50';   // the block fits again
+  t._hudLaneH = null;
+  applyLanes(r.doc, r.win);
+  assert.equal(action.style.pointerEvents, '', 'restored once the overlap ends');
+  assert.equal(action.dataset.dockPassthrough, undefined);
+  assert.equal(close.style.pointerEvents, '');
+  r.win.close();
+});
+
+test('(e) leaving the overlap does not undo the none a toast being removed was given', () => {
+  const r = rig(844, 390, [...LANDSCAPE, CAPTION]);
+  const t = r.toast(115);
+  const { action } = withButtons(t);
+  applyLanes(r.doc, r.win);
+  assert.equal(action.style.pointerEvents, 'none');
+  t._toast.closing = true;   // removeNotification: closing, and none on the toast and its buttons
+  t.style.pointerEvents = 'none';
+  r.toast(50);
+  applyLanes(r.doc, r.win);
+  assert.equal(t.style.pointerEvents, 'none');
+  assert.equal(action.style.pointerEvents, 'none');
+  r.win.close();
+});
+
+test('(f) a finished-task toast is shown instead of a newer ordinary one, which is held', () => {
+  const r = rig(844, 390, [...LANDSCAPE, CAPTION]);
+  const brief = r.toast(50);
+  brief.classList.add('brief');
+  const ordinary = r.toast(50);
+  applyLanes(r.doc, r.win);
+  assert.deepEqual([brief, ordinary].map(shown), [true, false]);
+  assert.deepEqual(ordinary.yields, [true]);
+  r.close(brief);
+  applyLanes(r.doc, r.win);
+  assert.equal(shown(ordinary), true, 'the ordinary one shows once the task line has gone');
+  r.win.close();
+});
+
 test('(d) a toast that stops overlapping the dock gets its taps back while the block still needs the hold', () => {
   const r = rig(844, 390, [...LANDSCAPE, CAPTION]);
   const a = r.toast(50);

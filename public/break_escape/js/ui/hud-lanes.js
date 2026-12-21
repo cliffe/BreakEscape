@@ -1089,16 +1089,34 @@ function releaseToast(t) {
   try { t._onLaneYield?.(false); } catch (e) { /* the toast closed meanwhile */ }
 }
 
-function setDockOverlap(el, toast, on) {
+// The stylesheet gives a toast's action and close buttons pointer-events: auto, so a button lying over
+// a dock button would take the tap meant for it. Those buttons (and only those: one above the dock
+// stays tappable, or a toast with no timeout could never be closed) get an inline none while it overlaps.
+const TOAST_BUTTONS = '.notification-action, .notification-close';
+const overlapsAny = (r, boxes) => boxes.some(b => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom);
+
+function setDockOverlap(el, toast, on, dockBoxes = []) {
   if (on) {
     el.dataset.dockOverlap = '1';
     el.style.pointerEvents = 'none';
     toast.classList.add(DOCK_OVERLAP);
     toast.style.pointerEvents = 'none';
+    for (const b of toast.querySelectorAll(TOAST_BUTTONS)) {
+      const r = b.getBoundingClientRect();
+      if (r && r.width > 0 && r.height > 0 && overlapsAny(r, dockBoxes)) { b.dataset.dockPassthrough = '1'; b.style.pointerEvents = 'none'; }
+    }
     return;
   }
   if (el.dataset.dockOverlap) { delete el.dataset.dockOverlap; el.style.pointerEvents = ''; }
-  for (const t of el.querySelectorAll(`.${DOCK_OVERLAP}`)) { t.classList.remove(DOCK_OVERLAP); t.style.pointerEvents = ''; }
+  // A toast being removed keeps the none removeNotification gave it
+  for (const t of el.querySelectorAll(`.${DOCK_OVERLAP}`)) {
+    t.classList.remove(DOCK_OVERLAP);
+    if (!t._toast?.closing) t.style.pointerEvents = '';
+  }
+  for (const b of el.querySelectorAll('[data-dock-passthrough]')) {
+    delete b.dataset.dockPassthrough;
+    if (!b.closest('.notification')?._toast?.closing) b.style.pointerEvents = '';
+  }
 }
 
 /** Every held toast shows again and the pass-through ends (the path no longer applies). */
@@ -1263,10 +1281,15 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
           placed = true;
         } else {
           shortHeld = true;
-          const newest = cand.reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
+          // A finished task or aim (brief) or feedback (immediate), the lanes' priority toasts, is not held behind an ordinary one
+          const pri = cand.filter(t => t.classList.contains('brief') || t.classList.contains('immediate'));
+          const newest = (pri.length ? pri : cand).reduce((a, b) => ((b._toast?.shownAt || 0) >= (a._toast?.shownAt || 0) ? b : a));
           for (const t of cand) { if (t === newest) releaseToast(t); else holdToast(t); }
           setDockOverlap(el, null, false);
-          if (heightFor([newest])(Math.round(n.width)) > room) { setDockOverlap(el, newest, true); el.style.maxHeight = 'none'; }
+          if (heightFor([newest])(Math.round(n.width)) > room) {
+            setDockOverlap(el, newest, true, DOCK.flatMap(sel => Array.from(doc.querySelectorAll(sel))).map(shownRect).filter(Boolean).map(boxOf));
+            el.style.maxHeight = 'none';
+          }
         }
       }
     }
