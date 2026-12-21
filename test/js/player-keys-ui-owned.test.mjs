@@ -135,3 +135,22 @@ test('a text field, select or contenteditable still keeps F and the walk keys', 
     }
     assert.deepEqual(calls, []);
 });
+
+// BE0 (m04 R4 M5 review ask): Tab and Escape are never game keys, so keyboard navigation and
+// closing still work from a focused HUD button, and with a minigame open.
+test('Tab and Escape are left alone from a focused button and with a minigame open', () => {
+    const b = document.getElementById('b');
+    for (const mg of [undefined, { currentMinigame: {} }]) {
+        window.MinigameFramework = mg;
+        for (const key of ['Tab', 'Escape']) {
+            for (const target of [b, document.body]) {
+                const down = press('keydown', key, target);
+                const up = press('keyup', key, target);
+                assert.equal(down.defaultPrevented, false, `${key} keydown free (minigame: ${!!mg})`);
+                assert.equal(up.defaultPrevented, false, `${key} keyup free (minigame: ${!!mg})`);
+            }
+        }
+    }
+    window.MinigameFramework = undefined;
+    assert.deepEqual(keys.state(), { up: false, down: false, left: false, right: false, space: false, shift: false });
+});
