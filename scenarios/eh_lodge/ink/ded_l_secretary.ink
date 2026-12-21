@@ -57,11 +57,7 @@ VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
 VAR lodge_reset_burned = false // Synced scenario global: set on the desk line when a password-reset call gets an answer wrong
-VAR pq_ded_l_secretary_handed = false // server-written (hand-in landed)
-VAR siobhan_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
-VAR pq_ded_l_secretary_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
-VAR pq_ded_l_secretary_taken = false // ink-set at the quest ask (the casebook Quests row)
-VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in landed, else the refusal code
+
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -74,28 +70,11 @@ VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in lande
     Siobhan Doyle: Saltgate's engineer, are you? I hope the loop test went well.
 }
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
-Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd like to know where it's actually being signed in from. Find that out for me?
-// A first meeting that follows a cascade goes straight to the greeting; the favour stays on offer in the topics.
+// A first meeting that follows a cascade goes straight to the greeting; otherwise straight to the topics.
+~ siobhan_met = true
 { ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned:
-    ~ siobhan_met = true
     -> hub
 }
--> siobhan_offer
-
-=== siobhan_offer ===
-// Her own problem: a plain yes starts the quest and costs no goodwill. The members'-accounts refusal lives only on the
-// topics about other people's logins (siobhan_menon_price, siobhan_oduya_price).
-+ [I'll look into it.]
-    ~ siobhan_met = true
-    -> siobhan_accept
-+ [Not just now.]
-    ~ siobhan_met = true
-    Siobhan Doyle: Whenever you've a minute.
-    -> hub.topics
-
-=== siobhan_accept ===
-~ pq_ded_l_secretary_taken = true
-Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's being used from. Flag the sign-in that doesn't belong. #set_global:pq_ded_l_secretary_taken:true
 -> hub.topics
 
 === hub ===
@@ -107,10 +86,6 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
         // A reload before the copy was saved: no copy, no charge, and no stale debt for a later clone.
         ~ lodge_siobhan_push_owed = false
     }
-}
-{ pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed and not siobhan_ready_noted:
-    ~ siobhan_ready_noted = true
-    Siobhan Doyle: You've found where that login is being used. Tell me when you're ready.
 }
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
@@ -190,11 +165,9 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 + {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
-+ {not pq_ded_l_secretary_taken} [About that forum login you mentioned.] -> siobhan_accept
-+ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold and not pq_ded_l_secretary_handed} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
++ {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
 + [Can you reset someone's password?] -> siobhan_reset
 + [Where is the door controller?] -> siobhan_doorctl
-+ {pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed} [I found where the forum login is being used.] -> siobhan_hand_over
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
@@ -385,29 +358,6 @@ Siobhan Doyle: Changed your mind? Ask again if you like. #delivery: dry
 
 === siobhan_doorctl ===
 Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader. Nobody's enrolled for the sea steps.
--> hub.topics
-
-=== siobhan_hand_over ===
-{ pq_ded_l_secretary_handed:
-    Siobhan Doyle: You told me. Thank you for that.
-    -> hub.topics
-}
-Siobhan Doyle: You have it? Go on.
-Narrator: You tell Siobhan where the shared login is being signed in. #quest:ded_l_secretary
-{ pq_ded_l_secretary_refused != "":
-    -> siobhan_quest_refused
-}
-Siobhan Doyle: The members' portal PC. I knew it. That login has no business on a members' machine. Thank you.
-Siobhan Doyle: I've set you up on the door controller. The door log in my office will open for you now.
--> hub.topics
-
-=== siobhan_quest_refused ===
-{
-- pq_ded_l_secretary_refused == "steps":
-    Siobhan Doyle: You've not got to the bottom of it yet. The sign-in log, when you can.
-- else:
-    Narrator: That didn't go through. Try again in a moment.
-}
 -> hub.topics
 
 === siobhan_leave ===

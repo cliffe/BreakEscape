@@ -297,7 +297,7 @@ Prof. Harriet Quayle: There. Nothing more to see.
 === quayle_show_price ===
 Prof. Harriet Quayle: That's a lot to ask of someone I met an hour ago. #delivery: dry
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> quayle_show_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> quayle_show_push
 
 === quayle_show_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -370,7 +370,7 @@ Prof. Harriet Quayle: The committee has opinions about the rest of the forum, no
 === quayle_gossip_price ===
 Prof. Harriet Quayle: I don't gossip about members to people I've just met. #delivery: dry
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> quayle_gossip_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> quayle_gossip_push
 
 === quayle_gossip_push ===
 { lodge_push_quayle_gossip <= push_odds(10 - ded_l_quayle_influence): -> quayle_gossip_push_ok }
@@ -516,7 +516,8 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 === quayle_ask_about ===
 { not quayle_ask_priced:
     ~ quayle_ask_priced = true
-    Prof. Harriet Quayle: I'll tell you what I've noticed. Ask me too often and I'll stop, with no more gossip, and the others will hear you've been asking about them.
+    Prof. Harriet Quayle: I'll tell you what I've noticed, within reason. I dislike talking behind people's backs.
+    Prof. Harriet Quayle: So I may stop at the first name, and I'll be less willing with each one after. If I do stop, the person you asked about will hear of it.
 }
 Prof. Harriet Quayle: Which of them?
 + [Never mind.] -> hub.topics
@@ -566,7 +567,7 @@ Prof. Harriet Quayle: Ravi keeps a printed copy of a committee message in his fl
 ~ quayle_ask_shut = true
 ~ ded_l_menon_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_menon_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Harriet has decided she's said enough. Ravi will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === quayle_ask_oduya ===
@@ -598,7 +599,7 @@ Prof. Harriet Quayle: Delphine had her phone out in the front row when I introdu
 ~ quayle_ask_shut = true
 ~ ded_l_oduya_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_oduya_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Harriet has decided she's said enough. Delphine will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === quayle_ask_wrona ===
@@ -630,7 +631,7 @@ Prof. Harriet Quayle: I passed Tomasz on my way to the bar. He was out on the te
 ~ quayle_ask_shut = true
 ~ ded_l_wrona_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_wrona_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Harriet has decided she's said enough. Tomasz will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === quayle_ask_hargreaves ===
@@ -662,7 +663,7 @@ Prof. Harriet Quayle: Mei Lin has been taking pictures on her phone all evening.
 ~ quayle_ask_shut = true
 ~ ded_l_hargreaves_heard = true
 Prof. Harriet Quayle: That's enough about the others. No more gossip tonight. #set_global:ded_l_hargreaves_heard:true #delivery: cool, final
-Narrator: No more gossip from this one tonight. Word that you were asking will get round. #exit_conversation
+Narrator: Harriet has decided she's said enough. Mei Lin will hear that you were asking. #exit_conversation
 -> hub.topics
 
 === quayle_ask_after ===

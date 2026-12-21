@@ -170,6 +170,8 @@ export const passwordInFileFoundMessage = ({ label, displayName } = {}) =>
 export const assistInviteFoundMessage = ({ label, displayName } = {}) =>
     `${label || 'An invite'}: Connect it from your inventory to join ${displayName || 'an account'}'s session.`;
 export const hashFoundMessage = () => 'Hash collected';
+// With a capture log in hand, the first hash toast of a page adds where the cracker opens from.
+export const hashLogPointerMessage = (name) => `Your ${name || 'capture log'} opens the cracker.`;
 export const findMoreLine = (n) => `and ${n} more`;
 // K5 (8.5): a token recorded by a foothold
 export const tokenFoundMessage = ({ label, displayName, host } = {}) =>

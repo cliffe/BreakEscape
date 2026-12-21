@@ -582,8 +582,14 @@ export class Keyring {
         let t;
         try { t = await import('../utils/remote-host-text.js'); } catch (e) { return null; }
         // K3d: a held capture log that lists captures is where the toast points (D4 (d))
-        const message = t.findToastText(entries, { captureLog: heldCaptureLog() });
+        const log = heldCaptureLog();
+        let message = t.findToastText(entries, { captureLog: log });
         if (!message) return null;
+        // The first hash find with a capture log in hand says where the cracker opens from (once per page)
+        if (log && !this._hashPointerShown && (Array.isArray(entries) ? entries : []).some(e => e?.kind === 'hash' && t.findLine(e, { captureLog: true }))) {
+            this._hashPointerShown = true;
+            message += `\n${t.hashLogPointerMessage(log.scenarioData?.name || log.name)}`;
+        }
         // No title and `whole` (clamp lift only), so a grouped toast is never cut on a phone
         const opts = { plainText: true, whole: true };
         // S7-2: exactly one find with a line and it is a hash: the toast gets a Crack button

@@ -54,11 +54,11 @@ test('an immediate pickup toast is not queued behind a full stack and a backlog'
     reset();
 });
 
-test('the engine raises pickups and clicked-object hints as immediate; event hints still queue', () => {
+test('the engine raises pickups, clicked-object hints and `immediate: true` hints as immediate; other event hints still queue', () => {
     assert.match(src('systems/inventory.js'),
         /window\.gameAlert\(toast\.message, toast\.type, toast\.title, toast\.duration, \{ immediate: true \}\)/);
     const apply = src('systems/apply-actions.js');
-    assert.match(apply, /source === 'object_interact'\) window\.gameAlert\?\.\(action\.message, hintTone, action\.title \|\| 'Intelligence Received',\s+Number\.isFinite\(hintMs\) \? hintMs : 5000, \{ immediate: true, hint: true \}\)/);
+    assert.match(apply, /source === 'object_interact' \|\| action\.immediate === true\) window\.gameAlert\?\.\(action\.message, hintTone, action\.title \|\| 'Intelligence Received',\s+Number\.isFinite\(hintMs\) \? hintMs : 5000, \{ immediate: true, hint: true \}\)/);
     assert.match(apply, /else if \(Number\.isFinite\(hintMs\)\) window\.gameAlert\?\.\(action\.message, hintTone, action\.title \|\| 'Intelligence Received', hintMs, \{ hint: true \}\)/);
 });
 

@@ -1,6 +1,6 @@
 {"steps":[
  {"note":"round 4a: each errand-giver says one line when both steps are ticked and the hand-in is still open (met before, so the chat opens on the hub)"},
- {"set":{"quayle_met":true,"oduya_met":true,"wrona_met":true,"hargreaves_met":true,"siobhan_met":true,"gwen_met":true,"pq_ded_l_oduya_taken":true,"pq_ded_l_wrona_taken":true,"pq_ded_l_quayle_ready":true,"pq_ded_l_oduya_ready":true,"pq_ded_l_wrona_ready":true,"pq_ded_l_hargreaves_ready":true,"pq_ded_l_secretary_ready":true,"pq_ded_l_steward_ready":true}},
+ {"set":{"quayle_met":true,"oduya_met":true,"wrona_met":true,"hargreaves_met":true,"siobhan_met":true,"gwen_met":true,"pq_ded_l_oduya_taken":true,"pq_ded_l_wrona_taken":true,"pq_ded_l_quayle_ready":true,"pq_ded_l_oduya_ready":true,"pq_ded_l_wrona_ready":true,"pq_ded_l_hargreaves_ready":true,"pq_ded_l_steward_ready":true}},
  {"talk":"quayle","picks":[]},
  {"said":["That's all I asked"]},
  {"talk":"oduya","picks":[]},
@@ -9,8 +9,6 @@
  {"said":["you got into my tablet"]},
  {"talk":"hargreaves","picks":[]},
  {"said":["you've got my phone"]},
- {"talk":"secretary","picks":[]},
- {"said":["found where that login is being used"]},
  {"talk":"steward","picks":[]},
  {"said":["read that cloakroom card mail"]}
 ]}

@@ -70,7 +70,20 @@ for (const captureLog of [true, false]) {
   test(`a collect toasts "Hash collected (2)" once, one line for the two hashes (capture log ${captureLog ? 'held' : 'not held'})`, async () => {
     const alerts = await pressCollect({ captureLog });
     assert.equal(alerts.length, 1, JSON.stringify(alerts));
-    assert.equal(alerts[0][0], 'Hash collected (2)');
+    // With a capture log in hand the first hash toast of the page also says where the cracker opens from
+    assert.equal(alerts[0][0], captureLog ? 'Hash collected (2)\nYour capture log opens the cracker.' : 'Hash collected (2)');
     assert.equal(alerts[0][1], 'info');
   });
 }
+
+test('the capture-log pointer is added to the first hash toast of a page only, named for the held item', async () => {
+  const alerts = [];
+  window.gameAlert = (...a) => alerts.push(a);
+  window.inventory = { items: [{ scenarioData: { ...CAPTURE_LOG.scenarioData, name: 'Hash log' } }] };
+  window.keyring = new Keyring();
+  const hash = { kind: 'hash', id: 'h1', status: 'ready', label: 'a till hash' };
+  await window.keyring.showFinds([hash]);
+  await window.keyring.showFinds([{ ...hash, id: 'h2' }]);
+  assert.equal(alerts[0][0], 'Hash collected\nYour Hash log opens the cracker.');
+  assert.equal(alerts[1][0], 'Hash collected');
+});
