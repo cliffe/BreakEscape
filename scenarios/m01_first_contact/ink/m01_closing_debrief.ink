@@ -231,7 +231,7 @@ Agent HaX: Our forensics team is recovering the rest from their systems.
 
 === evidence_minimal ===
 {entropy_reveal_read:
-    Agent HaX: The ENTROPY network file you read is with us now. The Shatter documents are still with forensics.
+    Agent HaX: The ENTROPY network file you read is with us now. You didn't get to the Shatter documents themselves.
 - else:
     Agent HaX: The core Operation Shatter documentation is still being recovered by our forensics team.
 }
@@ -983,7 +983,7 @@ Agent HaX: Cell by cell. Operation by operation.
 Agent HaX: Get some rest. Next briefing is in 48 hours.
 
 {player_launched_attack:
-    Agent HaX: We learn from this. That's what SAFETYNET is for.
+    Agent HaX: You did your job, Agent. Shatter went through, and we carry that into the next one.
 - else:
     Agent HaX: The people you saved will never know your name. That's what SAFETYNET is for.
 }

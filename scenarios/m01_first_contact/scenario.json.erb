@@ -118,7 +118,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
 <%# One credits list, two endings: the STATUS row reads per ending (gate m01 item 1). The first
     entry whose condition holds also drives the credits on reload of a concluded game. %>
 <% [["!globalVars.player_launched_attack", "SHATTER ABORTED", "victory", "Ghost in the Wire", "MISSION COMPLETE // AUDIO INTEL"],
-    ["globalVars.player_launched_attack", "SHATTER EXECUTED", "end", "Steel Shadows in E Minor (Remastered)", "MISSION FAILED // AUDIO INTEL"]].each_with_index do |(ending_cond, ending_status, ending_playlist, ending_track, ending_header), ending_i| %>
+    ["globalVars.player_launched_attack", "SHATTER EXECUTED", "end", "Steel Shadows in E Minor (Remastered)", "MISSION COMPLETE // AUDIO INTEL"]].each_with_index do |(ending_cond, ending_status, ending_playlist, ending_track, ending_header), ending_i| %>
       {
         "trigger": "conversation_closed:closing_debrief_person",
         "condition": "<%= ending_cond %>",
@@ -131,12 +131,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         "statusText": "<%= ending_status %>",
         "_comment": "Debrief ends: one fixed track per ending (victory, or the end playlist when the attack went through) with the credits scroll",
         "credits": [
-          { "text": "MISSION COMPLETE",                          "style": "title",    "condition": "!globalVars.player_launched_attack" },
-          { "text": "MISSION FAILED",                            "style": "title",    "condition": "globalVars.player_launched_attack", "outcome": "active" },
+          { "text": "MISSION COMPLETE",                          "style": "title" },
           { "text": "FIRST CONTACT",                             "style": "subtitle" },
           { "text": "" },
           { "text": "OPERATION SHATTER: ABORTED",                "style": "entry",    "condition": "!globalVars.player_launched_attack" },
-          { "text": "OPERATION SHATTER: EXECUTED",               "style": "entry",    "condition": "globalVars.player_launched_attack" },
+          { "text": "OPERATION SHATTER: EXECUTED",               "style": "entry",    "condition": "globalVars.player_launched_attack", "outcome": "active" },
           { "text": "LIVES SAVED: 42-85 (estimated)",            "style": "entry",    "condition": "!globalVars.player_launched_attack" },
           { "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time", "style": "entry", "condition": "globalVars.player_launched_attack" },
           { "text": "" },
@@ -168,7 +167,10 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           { "text": "FATIMA BEGUM: Bystander knocked out, no ENTROPY connection",   "style": "entry",   "condition": "globalVars.fatima_ko" },
           { "text": "GRAHAM WHITFIELD: Bystander knocked out, no ENTROPY connection", "style": "entry",   "condition": "globalVars.graham_ko" },
           { "text": "" },
-          { "text": "The Architect remains at large...",         "style": "warning" }
+          { "text": "The Architect remains at large...",         "style": "warning" },
+          { "text": "" },
+          { "text": "MISSION PASSED",                            "style": "subtitle" },
+          { "text": "NEXT: Mission 2, Ransomed Trust",           "style": "entry" }
         ]
       }<%= ending_i.zero? ? "," : "" %>
 <% end %>
@@ -1358,12 +1360,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_launched_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. Call me for the debrief." } },
+              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief." } },
             { "_comment": "Same as the mapping above, for the abort outcome (conditions cannot use ||). Appended so saved-game indices hold.",
               "eventPattern": "global_variable_changed:entropy_reveal_read",
               "condition": "value === true && globalVars.player_aborted_attack === true",
               "onceOnly": true, "delayMs": 2500,
-              "sendTimedMessage": { "message": "That's the full picture. Call me for the debrief." } }
+              "sendTimedMessage": { "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief." } }
           ]
         },
         {

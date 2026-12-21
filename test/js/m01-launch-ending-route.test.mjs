@@ -1,10 +1,12 @@
 // m01's launch ending on the player's own route (PX leg 10b-6, game 28391): EXECUTE at the
 // device before the ENTROPY archive is read, then the archive, the report, the ending
 // warning, and the closing debrief closing. The credits must be the launch entry's: the
-// end playlist's "Steel Shadows" track, MISSION FAILED in the header, the scenario's own
+// end playlist's "Steel Shadows" track, SHATTER EXECUTED, the scenario's own
 // ticker, and ending_track_heard recording that track. Also the held route ("Keep going",
 // then a reload, then the ending): the rebuilt ending must be the launch entry, not the
-// first entry on the same trigger (the abort one, victory music and MISSION COMPLETE).
+// first entry on the same trigger (the abort one, victory music and SHATTER ABORTED).
+// Both endings head MISSION COMPLETE (owner, 21 Dec): the launch is an in-world failure,
+// carried by the EXECUTED row's outcome (THREAT ACTIVE), not a game-level fail.
 // Real modules: the rendered m01 scenario, scenario-music-events.js, closing-sequence.js,
 // credits-theme.js. Stubbed: the music controller, ending audio, the conclude request.
 // Run with: node test/js/m01-launch-ending-route.test.mjs
@@ -25,7 +27,7 @@ const { scenario, error } = renderScenario('m01_first_contact');
 assert.ok(scenario, `m01 renders: ${error}`);
 const TRIGGER = 'conversation_closed:closing_debrief_person';
 const LAUNCH_TRACK = 'Steel Shadows in E Minor (Remastered)';
-const FAILED = 'MISSION FAILED // AUDIO INTEL';
+const HEADER = 'MISSION COMPLETE // AUDIO INTEL';
 
 const T = await import(pathToFileURL(join(jsRoot, 'music/credits-theme.js')).href);
 
@@ -101,13 +103,17 @@ function assertLaunchCredits(p, globals, how) {
     assert.deepEqual(globalThis.__music, [['track', LAUNCH_TRACK, 'end']], `${how}: only the launch track plays, from the end playlist`);
     assert.equal(p.opened.length, 1, `${how}: one credits open`);
     const o = p.opened[0];
-    assert.equal(o.headerText, FAILED, `${how}: the header reads MISSION FAILED`);
+    assert.equal(o.headerText, HEADER, `${how}: the header reads MISSION COMPLETE`);
     assert.equal(o.statusText, 'SHATTER EXECUTED');
     const texts = o.credits.map((c) => c.text);
-    assert.ok(texts.includes('MISSION FAILED') && !texts.includes('MISSION COMPLETE'), `${how}: the launch title row`);
+    assert.ok(texts.includes('OPERATION SHATTER: EXECUTED') && !texts.includes('OPERATION SHATTER: ABORTED'), `${how}: the launch row`);
+    assert.ok(texts.includes('MISSION COMPLETE') && texts.includes('MISSION PASSED') && texts.includes('NEXT: Mission 2, Ransomed Trust'), `${how}: pass and next rows`);
+    assert.ok(!texts.some((t) => /FAIL/i.test(t)) && !/FAIL/i.test(o.headerText + o.statusText), `${how}: no fail text`);
+    assert.equal(o.credits.find((c) => c.text === 'OPERATION SHATTER: EXECUTED').outcome, 'active');
+    assert.equal(T.creditsThreat({ over: true, headerText: o.headerText, statusText: o.statusText, credits: o.credits }).text, 'ACTIVE', `${how}: THREAT reads ACTIVE`);
     assert.equal(globals.ending_track_heard, LAUNCH_TRACK, `${how}: the reload replays the same track`);
     // The visualiser takes these on open: the header over the default, and the scenario's ticker.
-    assert.equal(T.creditsHeader(T.nextCreditsHeader(null, o), undefined), FAILED);
+    assert.equal(T.creditsHeader(T.nextCreditsHeader(null, o), undefined), HEADER);
     const { ticker } = T.scenarioCreditsOverlay(scenario, 'First Contact');
     assert.ok(ticker && ticker.includes('INCIDENT REVIEW: OPEN'), `${how}: the scenario ticker replaces the default`);
     assert.ok(!/ENTROPY CONTAINED|WELL PLAYED|MISSION COMPLETE/.test(ticker));
@@ -120,7 +126,7 @@ test('the rendered m01 launch entry carries its own music, header and the shared
     assert.ok(launch, 'a launch entry');
     assert.equal(launch.playlist, 'end');
     assert.equal(launch.track, LAUNCH_TRACK);
-    assert.equal(launch.headerText, FAILED);
+    assert.equal(launch.headerText, HEADER);
     assert.ok(Array.isArray(scenario.creditsOverlay?.ticker) && scenario.creditsOverlay.ticker.length > 0);
 });
 
