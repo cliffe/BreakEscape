@@ -111,8 +111,8 @@ function emittedPayload(obj, roomId) {
 }
 
 const GLOBALS = { flag2_submitted: true, hax_jammed: false, ending: '' };
-const holds = (data) => {
-    globalThis.window = { gameState: { globalVariables: { ...GLOBALS } } };
+const holds = (data, globals = {}) => {
+    globalThis.window = { gameState: { globalVariables: { ...GLOBALS, ...globals } } };
     console.error = () => {};
     try { return safeEvaluateCondition(mappings[0].condition, data); } finally { console.error = quiet.error; }
 };
@@ -133,4 +133,7 @@ test('another object in server_hall does not open the console knot', () => {
 test('the console knot waits for the gate globals and the right room', () => {
     const data = emittedPayload(consoleObj, 'server_hall');
     assert.equal(holds({ ...data, roomId: 'lobby' }), false);
+    assert.equal(holds(data, { flag2_submitted: false }), false, 'needs flag 2 submitted');
+    assert.equal(holds(data, { hax_jammed: true }), false, 'not while HaX is jammed');
+    assert.equal(holds(data, { ending: 'kill' }), false, 'not once an ending is set');
 });

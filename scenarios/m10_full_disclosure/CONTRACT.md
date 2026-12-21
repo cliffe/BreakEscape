@@ -521,7 +521,7 @@ The four story doors (the blast door, the inner door, the stair, the gallery sta
 | `director_netherton` | the second of `door_scene_done` and `gate_console_used`, with `!split_started` (`delayMs: 1500`); catch-ups on `game_loaded` and `door_unlock_failed:blast_tunnel` | knot `split_line` |
 | `arakawa_gate` | `conversation_closed:director_netherton` with `split_started && !arakawa_call_done && !arakawa_ko`; catch-ups as OT §6 | reveal, then knot `gate` |
 | `agent_0x99` | the seven calls (§4) | their call knots |
-| `agent_0x99` | `object_interacted`, `data.objectName === 'Release Console Controls' && data.roomId === 'server_hall'`, with `flag2_submitted === true && !hax_jammed`, `cooldown: 0` | `phone-chat`, knot `console`, not voiced |
+| `agent_0x99` | `object_interacted`, `data.objectId === 'release_console_controls' && data.roomId === 'server_hall'`, with `flag2_submitted === true && !hax_jammed`, `cooldown: 0` | `phone-chat`, knot `console`, not voiced |
 | `ghost_phone`, `victoria_line`, `vance_phone`, `elena_phone` | §4 | `ghost_call`, `victoria_call`, `cut_call` |
 | `tesseract` | `room_entered:core` with `!core_greeted` (`delayMs: 800`); `global_variable_changed:flag4_submitted` (`delayMs: 1500`) | `core_router` |
 | `kowalczyk_core_waiting`, `kowalczyk_core`, `quintero_core` | reveal and hide on `wren_entering`, `wren_stopped`, `wren_at_core`, `quintero_enters_core` (RL §2.8) | staging |
