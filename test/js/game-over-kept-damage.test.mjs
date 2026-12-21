@@ -32,6 +32,8 @@ test('no line without the key, without text, at full HP, at its start HP, when K
   assert.equal(keptDamageLineFor(new Map([['d', beh({ keptDamageLine: 'x' })]]), sys({ d: hurt })), 'x', 'no key: damage is kept by default');
   assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: false, keptDamageLine: 'x' })]]), sys({ d: hurt })), '', 'opted out');
   assert.equal(keptDamageLineFor(new Map([['d', beh({ keepDamageOnRespawn: true })]]), sys({ d: hurt })), '', 'no text and no name: no line');
+  assert.equal(keptDamageLineFor(new Map([['guard_x', beh({})]]), sys({ guard_x: hurt }), () => 'guard_x'), '', 'name is only the id (no displayName): no line');
+  assert.equal(keptDamageLineFor(new Map([['guard_x', beh({})]]), sys({ guard_x: hurt }), () => '  guard_x '), '', 'padded id: no line');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, currentHP: 300 } })), '', 'full HP');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, currentHP: 55, maxHP: 85, startHP: 55 } })), '', 'at start HP');
   assert.equal(keptDamageLineFor(flagged(), sys({ d: { ...hurt, isKO: true } })), '', 'KO');
