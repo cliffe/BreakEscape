@@ -7603,7 +7603,10 @@ module BreakEscape
         ko = entry['ko']
         next unless [true, false].include?(hostile) && [true, false].include?(ko)
 
-        ko ||= merged.dig(npc_id, 'ko') == true
+        # A saved entry that is not a Hash (a corrupt row) counts as no saved entry, so it can't
+        # raise on dig and fail the whole sync
+        saved = merged[npc_id].is_a?(Hash) ? merged[npc_id] : {}
+        ko ||= saved['ko'] == true
         # Review R4 M1 and m2: the KO is kept only for an NPC the player can have knocked out;
         # the hostile flag stays as sent
         ko = false if ko && !claimable.include?(npc_id)
@@ -7615,12 +7618,12 @@ module BreakEscape
         max_hp = entry['maxHP']
         # R1 M1: hp below maxHP only (the client exports hp only when hurt). A full hp/maxHP pair
         # would read as unhurt on reload and restore the scenario's full HP.
-        valid_hp = hp.is_a?(Numeric) && max_hp.is_a?(Numeric) && hp.positive? && hp < max_hp && max_hp <= MAX_NPC_HP
+        valid_hp = hurt_hp_pair?(hp, max_hp)
         # Backlog: an NPC's HP only goes down. A hurt NPC's saved HP is a ceiling, so a forged
         # record can neither raise it nor drop it (the client then restores full HP). Exempt:
         # an NPC that refills on Respawn (keepDamageOnRespawn: false) and a nonCombatant one.
-        saved_hp = merged.dig(npc_id, 'hp') unless merged.dig(npc_id, 'ko') == true
-        saved_hp = nil unless merged.dig(npc_id, 'maxHP').is_a?(Numeric) # R1 m1: a corrupt record is no ceiling
+        # A saved pair that fails the same rule (a corrupt record) is no ceiling.
+        saved_hp = saved['hp'] if saved['ko'] != true && hurt_hp_pair?(saved['hp'], saved['maxHP'])
         if !ko && saved_hp.is_a?(Numeric) && !non_combatant.include?(npc_id) &&
            !(refill ||= damage_refill_room_npc_ids).include?(npc_id)
           if valid_hp
@@ -7628,7 +7631,7 @@ module BreakEscape
             record['maxHP'] = max_hp
           else
             record['hp'] = saved_hp
-            record['maxHP'] = merged.dig(npc_id, 'maxHP')
+            record['maxHP'] = saved['maxHP']
           end
         elsif !ko && valid_hp
           record['hp'] = hp
@@ -7637,7 +7640,7 @@ module BreakEscape
         # The way a KO'd NPC fell, so a reload lays it in the same pose (m08 R4).
         # The first fall's facing is kept.
         if ko
-          facing = merged.dig(npc_id, 'facing')
+          facing = saved['facing']
           facing = entry['facing'] unless NPC_FACINGS.include?(facing)
           record['facing'] = facing if NPC_FACINGS.include?(facing)
 
@@ -7645,13 +7648,19 @@ module BreakEscape
           # dropped, in the room it was knocked out in even when that is not its home
           # room (D5). Untrusted client input: only a real room of this scenario and
           # finite numbers in range are kept, nothing else; the first fall wins.
-          merge_ko_position!(record, merged[npc_id], entry)
+          merge_ko_position!(record, saved, entry)
         end
         merged[npc_id] = record
       end
       return if merged.size > MAX_NPC_VISIBILITY
 
       player_state['npcHostility'] = merged
+    end
+
+    # A hurt NPC's hp/maxHP pair: numbers, hp above 0 and below maxHP, maxHP within range.
+    # The client exports hp only when hurt; a full pair would read as unhurt on reload.
+    def hurt_hp_pair?(hp, max_hp)
+      hp.is_a?(Numeric) && max_hp.is_a?(Numeric) && hp.positive? && hp < max_hp && max_hp <= MAX_NPC_HP
     end
 
     # The largest KO coordinate magnitude the server will store: generous enough for
