@@ -49,7 +49,7 @@ function flushKeyOf(changes, partNames) {
 
 // Keyed sections: only changed keys are sent, and a key that has gone is sent
 // as null (the server deletes it for globalVariables and ignores it elsewhere).
-const KEYED_SECTIONS = ['globalVariables', 'npcVisibility', 'npcHostility', 'triggeredEvents', 'npcInkVariables', 'mailState'];
+const KEYED_SECTIONS = ['globalVariables', 'npcVisibility', 'npcHostility', 'triggeredEvents', 'npcInkVariables', 'mailState', 'npcStoryStates'];
 
 // Keys of a keyed section compared by something other than their whole value.
 // mailState.jobs: remainingMs counts down every tick, so only which jobs exist
@@ -58,6 +58,31 @@ const KEYED_SECTIONS = ['globalVariables', 'npcVisibility', 'npcHostility', 'tri
 const mailJobsChangeKey = jobs => stableJson((jobs || []).map(j =>
   [j.jobId, j.kind, j.accountId ?? null, j.msgId ?? null, j.messageId ?? null]));
 const CHANGE_KEYS = { mailState: { jobs: mailJobsChangeKey } };
+
+// npcStoryStates (MI2 npcstate): an entry is compared without `at`, the client-only
+// settle time the pagehide budget orders by (the server keeps it only to drop the oldest
+// entries over its caps), so the seed built from the bootstrap matches an unchanged entry
+// and a new `at` alone is not resent.
+const npcStoryChangeKey = (entry) => {
+  if (!entry || typeof entry !== 'object') return stableJson(entry);
+  const { at, ...rest } = entry;
+  return stableJson(rest);
+};
+const SECTION_CHANGE_KEYS = { npcStoryStates: npcStoryChangeKey };
+
+// The most recently settled entry of a delta's npcStoryStates (highest `at`), for the
+// smallest pagehide body. Null when the delta has no live entry.
+function latestNpcStoryState(changes) {
+  const entries = changes?.body?.npcStoryStates;
+  if (!entries || typeof entries !== 'object') return null;
+  let best = null;
+  for (const [id, entry] of Object.entries(entries)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const at = Number.isFinite(entry.at) ? entry.at : -Infinity;
+    if (!best || at > best.at) best = { id, entry, at };
+  }
+  return best ? { [best.id]: best.entry } : null;
+}
 
 // Lists replaced whole when they change
 const WHOLE_SECTIONS = ['commandBoardLog', 'biometricSamples', 'playerHealth'];
@@ -199,14 +224,17 @@ export function seedFromSaved(saved, mailKeys = {}) {
     ['npcVisibility', 'savedNpcVisibility'],
     ['npcHostility', 'savedNpcHostility'],
     ['triggeredEvents', 'savedTriggeredEvents'],
-    ['npcInkVariables', 'savedNpcInkVariables']
+    ['npcInkVariables', 'savedNpcInkVariables'],
+    ['npcStoryStates', 'savedNpcStoryStates']
   ];
   for (const [section, field] of keyed) {
     const obj = saved?.[field];
     if (!obj || typeof obj !== 'object') continue;
     for (const [k, v] of Object.entries(obj)) {
       if (section === 'globalVariables' && SERVER_OWNED_GLOBALS.has(k)) continue;
-      put(section, k, v);
+      // A story state compares by npcStoryChangeKey, as buildChanges does
+      if (section === 'npcStoryStates') (confirmed[section] ||= {})[k] = npcStoryChangeKey(v);
+      else put(section, k, v);
     }
   }
 
@@ -367,6 +395,10 @@ export class StateSync {
     // held here, so a key the server holds that the client never showed this page is
     // left alone, as the first sync leaves it today (SYNC_DELTAS_PLAN 3.2, 3.3).
     this._held = {};
+    // npcStoryStates the server refused (answer.npcStoryRefused): id -> the change key of
+    // the refused value. That exact value is not sent again; the NPC's next settle is.
+    this._npcStoryRefused = new Map();
+    this._npcStoryRefusedLogged = new Set();
     // Named extra parts of the sync body (SYNC_DELTAS_PLAN 2.2). A capture (R2)
     // rides inside the sync body as a part; a part with a value counts as a change
     // and keeps syncConfirmed() false until the server has acknowledged it. Empty
@@ -665,6 +697,10 @@ export class StateSync {
     const npcInkVariables = window.npcConversationStateManager?.exportNpcInkVariables?.();
     if (npcInkVariables && Object.keys(npcInkVariables).length > 0) out.npcInkVariables = npcInkVariables;
 
+    // Person-chat story positions, one settled snapshot per NPC (MI2 npcstate)
+    const npcStoryStates = window.npcConversationStateManager?.exportNpcStoryStates?.();
+    if (npcStoryStates && Object.keys(npcStoryStates).length > 0) out.npcStoryStates = npcStoryStates;
+
     // show_scenario_brief "once": the brief popup has been shown in this game
     if (window.gameState?.scenarioBriefShown) out.scenarioBriefShown = true;
 
@@ -718,11 +754,17 @@ export class StateSync {
       const changes = {};
       const acked = {};
       const changeKeys = CHANGE_KEYS[section] || {};
+      const sectionKey = SECTION_CHANGE_KEYS[section];
       const held = this._held[section] ||= new Set();
       for (const [key, value] of Object.entries(current)) {
         if (value === undefined) continue;
         held.add(key);
-        const s = changeKeys[key] ? changeKeys[key](value) : stableJson(value);
+        const s = changeKeys[key] ? changeKeys[key](value) : (sectionKey ? sectionKey(value) : stableJson(value));
+        // A story state the server refused is not sent again until it changes
+        if (section === 'npcStoryStates' && this._npcStoryRefused.has(key)) {
+          if (this._npcStoryRefused.get(key) === s) continue;
+          this._npcStoryRefused.delete(key);
+        }
         if (confirmed[key] !== s) { changes[key] = value; acked[key] = s; }
       }
       for (const key of Object.keys(confirmed)) {
@@ -831,6 +873,29 @@ export class StateSync {
   }
 
   /**
+   * Story states the server refused (answer.npcStoryRefused, MI2 npcstate): remember the
+   * change key of the value sent for each id, so buildChanges does not resend that exact
+   * value (a refusal can only come from a client/server disagreement, a bug, so this
+   * stops a resend loop without hiding it: logged once per id). The NPC's next settle
+   * changes the value and is sent. Confirms nothing.
+   */
+  _readNpcStoryRefused(changes, answer) {
+    const ids = answer?.npcStoryRefused;
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    const sent = changes?.body?.npcStoryStates || {};
+    for (const id of ids) {
+      if (typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(sent, id)) continue;
+      const value = sent[id];
+      if (!value || typeof value !== 'object') continue;
+      this._npcStoryRefused.set(id, npcStoryChangeKey(value));
+      if (!this._npcStoryRefusedLogged.has(id)) {
+        this._npcStoryRefusedLogged.add(id);
+        console.warn(`State sync: the server refused the story state of ${id}; not resending that value`);
+      }
+    }
+  }
+
+  /**
    * Record what the server now holds, after a 2xx answer that wasn't stale.
    * Sections in notSaved (the server refused them over a cap and kept its
    * previous copy) are not confirmed, so they are sent again (00 §13).
@@ -845,10 +910,13 @@ export class StateSync {
    */
   confirm({ body, ack }, now = Date.now(), notSaved = [], answer = null) {
     const refused = new Set(Array.isArray(notSaved) ? notSaved : []);
+    // npcStoryStates the server refused per entry are not confirmed (MI2 npcstate)
+    const storyRefused = new Set(Array.isArray(answer?.npcStoryRefused) ? answer.npcStoryRefused : []);
     for (const section of [...KEYED_SECTIONS, 'notes']) {
       if (!ack[section] || refused.has(section)) continue;
       const kept = { ...(this.confirmed[section] || {}) };
       for (const [key, s] of Object.entries(ack[section])) {
+        if (section === 'npcStoryStates' && storyRefused.has(key)) continue;
         if (s === null) delete kept[key]; else kept[key] = s;
       }
       this.confirmed[section] = kept;
@@ -1120,15 +1188,18 @@ export class StateSync {
     let sent = payload;
     let body = JSON.stringify(payload);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: false };
-    const { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth } = payload;
+    const { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates } = payload;
+    // Story states (MI2 npcstate): whole in the first reduced list, only the newest
+    // settle in the second; an older one left out goes with the next load's first sync.
+    const latestStory = latestNpcStoryState(changes) || undefined;
     // Parts (a capture, R2) ride in each reduced list after clientTs; a part
     // also names extra keyed changes to keep through flushKeep (2.2).
     const parts = this._partBodies();
     const keep = this._flushKeep(changes);
-    sent = { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, ...keep, ...parts, clientTs };
+    sent = { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates, ...keep, ...parts, clientTs };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
-    sent = { globalVariables, triggeredEvents, timedMessages, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, ...keep, ...parts, clientTs };
+    sent = { globalVariables, triggeredEvents, timedMessages, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
     return null;
@@ -1219,6 +1290,8 @@ export class StateSync {
     for (const part of this._parts.values()) part.onAnswer?.(answer);
     // A refused phone delta is flagged even on a stale answer, so the whole form follows at once
     this._readPhoneResync(answer);
+    // Refused story states are listed on stale answers too: remember each refused value
+    this._readNpcStoryRefused(changes, answer);
     // What the server wrote is its state after this request, so it applies on a stale answer too
     this.applyServerWrites(answer, clientTs);
     // A stale answer confirms nothing, so this request's sections are all resent on the

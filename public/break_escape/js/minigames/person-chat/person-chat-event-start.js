@@ -27,6 +27,8 @@ export function startEventConversation({ npcId, story, conversation, startKnot, 
         console.warn(`⚠️ Could not restore ${npcId}'s story state before the event knot:`, e);
         restored = false;
     }
+    // A seeded position that failed its real load: the minigame rebuilds the story, then jumps
+    if (restored === 'load-failed') return restored;
     conversation.goToKnot(startKnot);
     // A restored full state may have been at END; the jump gives it a position again
     conversation.storyEnded = false;

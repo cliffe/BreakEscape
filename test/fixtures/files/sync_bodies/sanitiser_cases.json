@@ -665,5 +665,430 @@
         }
       }
     }
+  ],
+  "storyStates": [
+    {
+      "name": "a full entry is kept as sent",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "ms_chen"
+      ],
+      "input": {
+        "ms_chen": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "k": "start",
+          "c": "hub.part_2",
+          "x": true,
+          "d": {
+            "victoria_influence": [
+              0,
+              25
+            ]
+          }
+        }
+      },
+      "stored": {
+        "ms_chen": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "k": "start",
+          "c": "hub.part_2",
+          "x": true,
+          "d": {
+            "victoria_influence": [
+              0,
+              25
+            ]
+          }
+        }
+      },
+      "refused": []
+    },
+    {
+      "name": "extra keys dropped, x only when true, bad knot dropped",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "x": "true",
+          "evil": 1,
+          "k": "a b",
+          "c": "ok.knot"
+        }
+      },
+      "stored": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "c": "ok.knot"
+        }
+      },
+      "refused": []
+    },
+    {
+      "name": "an empty d is stored as no d",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {}
+        }
+      },
+      "stored": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "refused": []
+    },
+    {
+      "name": "a d name that is not a scenario global refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a",
+        "b"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "nope": [
+              0,
+              1
+            ]
+          }
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "stored": {
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "__proto__ in d refuses the entry",
+      "globals": {
+        "__proto__": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "__proto__": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "stored": null,
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "a three-item pair refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      },
+      "stored": null,
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "an object value refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              {
+                "x": 1
+              },
+              2
+            ]
+          }
+        }
+      },
+      "stored": null,
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "an uppercase hash refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789ABCD"
+        }
+      },
+      "stored": null,
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "s that is not JSON refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "nope",
+          "h": "0123456789abcd"
+        }
+      },
+      "stored": null,
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "s without inkSaveVersion refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"flows\":{}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "stored": null,
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "a bad id is skipped and not reported",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "ok"
+      ],
+      "input": {
+        "../": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        },
+        "ok": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "stored": {
+        "ok": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "refused": []
+    },
+    {
+      "name": "a nil for an id that is not stored changes nothing",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "gone"
+      ],
+      "input": {
+        "gone": null
+      },
+      "stored": null,
+      "refused": []
+    },
+    {
+      "name": "an id that is not a scenario NPC is refused",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "ms_chen"
+      ],
+      "input": {
+        "ms_chen": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        },
+        "stranger": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "stored": {
+        "ms_chen": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "refused": [
+        "stranger"
+      ]
+    },
+    {
+      "name": "a d integer past the safe-integer range refuses the entry",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a",
+        "b"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              9007199254740992
+            ]
+          }
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              9007199254740991
+            ]
+          }
+        }
+      },
+      "stored": {
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "d": {
+            "victoria_influence": [
+              0,
+              9007199254740991
+            ]
+          }
+        }
+      },
+      "refused": [
+        "a"
+      ]
+    },
+    {
+      "name": "at is kept when a safe number, dropped otherwise",
+      "globals": {
+        "victoria_influence": 0,
+        "handler_trust": 0
+      },
+      "npcs": [
+        "a",
+        "b"
+      ],
+      "input": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "at": 1766300000000
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "at": "1"
+        }
+      },
+      "stored": {
+        "a": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd",
+          "at": 1766300000000
+        },
+        "b": {
+          "s": "{\"inkSaveVersion\":10,\"flows\":{\"DEFAULT_FLOW\":{}}}",
+          "h": "0123456789abcd"
+        }
+      },
+      "refused": []
+    }
   ]
 }

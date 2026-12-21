@@ -22,7 +22,7 @@ import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pend
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine } from './person-chat-reopen.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
@@ -119,6 +119,17 @@ export class PersonChatMinigame extends MinigameScene {
         this._reopenSavedJson = null; // A reopen resting on saved choices: the story as restored (refreshReopenedChoices)
         this._reopenResult = null; // What the refresh made of it: new lines to show, or a display-only line
         this._reopenRefreshed = false; // The refresh ran: showCurrentDialogue must not re-enter the knot
+        // Settled snapshots (MI2 npcstate, PLAN section 2): only a state whose tags have all run
+        // and whose lines are all on screen goes to the server
+        this._tagsInFlight = 0; // processGameActionTags batches not yet finished (_trackTags)
+        this._tagGeneration = 0; // Bumped by cleanup: a batch from before it no longer counts
+        this._settleWanted = null; // { sync, rest } held while tags are in flight or a reply is pending
+        this._restId = null; // The current choice rest's id (nextRestId), null off a rest
+        this._atChoiceRest = false; // Choices are on screen and no click has been made from them
+        this._restUnsettled = false; // That rest was named with settle: false (its state tags have not run)
+        this._clickRestId = null; // The rest id the last click was made from (revertToSettled)
+        this._revertAfterCleanupSave = false; // Cleanup dropped a reply with an unrun #ending_check
+        this._seededContext = null; // The line a server-seeded position rested on (one display only)
 
         // TTS Manager for voice synthesis
         this.ttsManager = new TTSManager();
@@ -430,6 +441,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // Save state before exiting
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                    this._settle({ sync: true });
                 }
 
                 // End the minigame and return to game
@@ -627,6 +639,7 @@ export class PersonChatMinigame extends MinigameScene {
                 this.showError('Failed to load conversation');
                 return;
             }
+            this._markSettlingStory();
 
             // Speakers the reply names (after the teardown check: cleanup clears the conversation)
             this.addStorySpeakerRoster(this.conversation?.storyJson?.speakerRoster);
@@ -641,21 +654,42 @@ export class PersonChatMinigame extends MinigameScene {
             // history), then go to the event's knot. Jumping in a fresh story reset them (D2).
             if (this.startKnot) {
                 console.log(`⚡ Event-triggered conversation: restoring saved state, then knot: ${this.startKnot}`);
-                startEventConversation({
+                const eventStart = () => startEventConversation({
                     npcId: this.npcId,
                     story: this.inkEngine.story,
                     conversation: this.conversation,
                     startKnot: this.startKnot,
                     stateManager: npcConversationStateManager
                 });
+                // A seeded position that failed its real load: rebuild the story, then restore
+                // (variables only now) and jump, as startEventConversation does for any other result
+                if (eventStart() === 'load-failed') {
+                    await this._rebuildStory();
+                    if (this._cleanedUp || !this.gameState.isActive) return;
+                    eventStart();
+                }
+                // The event's knot replaces the seeded position's knots and line; only its exit flag counts
+                const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
+                if (seeded?.x === true) markClosedByExit(this.npcId);
             } else {
                 // Otherwise, restore previous conversation state if it exists.
                 // Read first: a state seeded from the server on load has no position.
                 const seededFromSave = npcConversationStateManager.getNPCState(this.npcId)?.seededFromSave === true;
-                const stateRestored = npcConversationStateManager.restoreNPCState(
+                let stateRestored = npcConversationStateManager.restoreNPCState(
                     this.npcId, 
                     this.inkEngine.story
                 );
+                // A seeded position whose real load threw after the probe passed: the story may be
+                // half loaded. Rebuild it and restore again (the position has been dropped, so this
+                // is variables only or nothing). Checked before the truthy test: it is a string.
+                if (stateRestored === 'load-failed') {
+                    await this._rebuildStory();
+                    if (this._cleanedUp || !this.gameState.isActive) return;
+                    stateRestored = npcConversationStateManager.restoreNPCState(this.npcId, this.inkEngine.story);
+                }
+                // The first restore of a position seeded from the server: its exit flag, knots
+                // and the line it rested on (PLAN section 6). Before the closedByExit check below.
+                if (stateRestored === true) this._applySeededRestore();
                 
                 if (stateRestored) {
                     // A reopen: if the resumed story prints nothing before its choices,
@@ -835,6 +869,9 @@ export class PersonChatMinigame extends MinigameScene {
             // Only the first display after a reopen may need the context line
             const isReopen = this.isResumedConversation;
             this.isResumedConversation = false;
+            // A server-seeded position's resting line: the context for this first display only
+            const seededContext = this._seededContext;
+            this._seededContext = null;
             const resumedMidKnot = isReopen && this._resumedMidKnot === true;
             this._resumedMidKnot = false;
 
@@ -876,6 +913,7 @@ export class PersonChatMinigame extends MinigameScene {
                     this._pendingReply = { tags: result.tags };
                     this._flushPendingReply();
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                    this._settle();
                 }
                 if (spentOnReopen && resumedStoryHadOnlyTheEnd({ isReopen, result, restartOnRetalk: this.npc?.restartOnRetalk }) &&
                     this.conversation.restartAfterEnd()) {
@@ -919,6 +957,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // Player should press ESC to exit and return to hub
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                    this._settle({ sync: true });
                 }
                 // Via the helper so a disableClose scene (no Esc, no x) still closes itself.
                 // Reached on re-talk to a restartOnRetalk:false NPC whose story had ended in
@@ -961,16 +1000,27 @@ export class PersonChatMinigame extends MinigameScene {
                         this.ui.showDialogue(result.text, speaker, true); // preserveChoices=true
                         rememberNpcLine(this.npcId, { text: result.text, speaker });
                         rememberShownText(this.npcId, result.text, result.tags);
+                        // This path never runs the step's tags (an old gap, also on main), so a
+                        // step with state tags is not settled: its tags have not run
+                        if (splitReplyTags(result.tags).state.length === 0) {
+                            this._choiceRestReached({ settle: true });
+                        } else {
+                            this._choiceRestReached({ settle: false });
+                            console.warn(`⚠️ ${this.npcId}: opening line with choices carries state tags that this path does not run; not settled`);
+                        }
                     }
                 } else {
                     // No text, just choices - show them immediately
                     this.ui.showChoices(result.choices);
                     // Reopened at a hub: continuing printed nothing, so show the NPC's last
                     // line again rather than a blank box. Display only: no tags, no TTS.
+                    // After a reload nothing is remembered: the line the seeded position
+                    // rested on stands in, unless it echoes a choice (seededContextLine).
                     const context = reopenContextLine({
                         isReopen,
                         result,
-                        remembered: getRememberedNpcLine(this.npcId)
+                        remembered: getRememberedNpcLine(this.npcId) ||
+                            seededContextLine({ seeded: seededContext, choices: result.choices })
                     });
                     if (context) {
                         this.ui.showDialogue(context.text, context.speaker, true); // preserveChoices=true
@@ -978,6 +1028,7 @@ export class PersonChatMinigame extends MinigameScene {
                     } else {
                         console.log(`📋 No text, just showing choices`);
                     }
+                    this._choiceRestReached();
                 }
             } else if (result.text && result.text.trim()) {
                 // Have text but no choices - use displayAccumulatedDialogue for proper speaker parsing
@@ -1014,6 +1065,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (run && typeof run.catch === 'function') run.catch(e => console.warn('⚠️ reopen hub tag failed:', e.message));
             } catch (e) { console.warn('⚠️ reopen hub tag failed:', e.message); }
         }
+        this._choiceRestReached();
     }
 
     /**
@@ -1393,6 +1445,13 @@ export class PersonChatMinigame extends MinigameScene {
             // Clear choice buttons immediately
             this.ui.hideChoices();
 
+            // The rest this click leaves (revertToSettled compares the settled snapshot's rest)
+            this._clickRestId = this._atChoiceRest ? this._restId : null;
+            this._atChoiceRest = false;
+            this._restUnsettled = false;
+            // A want held for that rest (a timed-out tag batch) is moot once the story moves on
+            this._settleWanted = null;
+
             // A choice breaks the shown-line log: a reopen echo can never span it
             rememberPlayerChoice(this.npcId);
 
@@ -1446,6 +1505,185 @@ export class PersonChatMinigame extends MinigameScene {
         }
     }
     
+    /**
+     * Show choices: a choice rest. Every site that rests on choices goes through here.
+     * @param {Array} choices
+     */
+    _showChoices(choices) {
+        this.ui.showChoices(choices);
+        this._choiceRestReached();
+    }
+
+    /**
+     * Choices are on screen with their lines: a new rest id, and a settle that asks for a sync.
+     * @param {{settle?: boolean}} [opts] - settle: false names the rest without settling it
+     */
+    _choiceRestReached({ settle = true } = {}) {
+        const next = npcConversationStateManager.nextRestId;
+        this._restId = typeof next === 'function' ? next.call(npcConversationStateManager) : null;
+        this._atChoiceRest = true;
+        this._restUnsettled = !settle;
+        if (settle) this._settle({ sync: true });
+    }
+
+    /**
+     * Ask for a settled snapshot of this NPC's story (PLAN section 2). Called only where every
+     * line read is on screen. Held while a tag batch is running or a reply is waiting to show:
+     * the last batch to finish runs it (_trackTags), or the next settle site does.
+     * @param {{sync?: boolean}} [opts] - ask state-sync to send it soon
+     */
+    _settle({ sync = false } = {}) {
+        if (!this.inkEngine?.story) return;
+        const rest = this._atChoiceRest ? this._restId : null;
+        if (this._tagsInFlight > 0 || this._pendingReply) {
+            this._settleWanted = { sync: !!(this._settleWanted?.sync || sync), rest };
+            return;
+        }
+        this._settleNow({ sync: !!(this._settleWanted?.sync || sync), rest });
+    }
+
+    /** Store the snapshot now (the checks are the caller's). */
+    _settleNow({ sync = false, rest = null } = {}) {
+        this._settleWanted = null;
+        const mgr = npcConversationStateManager;
+        if (typeof mgr.settleNPCState !== 'function' || !this.inkEngine?.story) return;
+        try {
+            mgr.settleNPCState(this.npcId, this.inkEngine.story, {
+                k: this.npc?.lastEnteredKnot,
+                c: this.npc?.currentKnot,
+                x: closedByExit(this.npcId),
+                rest: Number.isInteger(rest) ? rest : undefined,
+                sync
+            });
+        } catch (e) {
+            console.warn(`⚠️ Could not settle ${this.npcId}'s story:`, e.message);
+        }
+    }
+
+    /**
+     * Count a processGameActionTags batch until it finishes (resolved or rejected). Any batch
+     * also stops counting after 15 s (a hung network tag, slow or fast, must not hold settles
+     * for the rest of the chat), leaving the settle wanted for a late finish of the batch or
+     * the next rest; one with #ending_check never times out (it waits for the player). When
+     * the count reaches zero a held settle runs, but only while the chat is open, no reply is
+     * pending, no step is being shown and the chat is still at the rest it was wanted for: a
+     * batch can finish after a later click, and the story is then past lines not yet on screen.
+     * @param {*} run - what processGameActionTags returned
+     * @param {Array<string>} tags - the batch
+     * @returns {*} run, unchanged
+     */
+    _trackTags(run, tags) {
+        if (!run || typeof run.then !== 'function') return run;
+        const generation = this._tagGeneration;
+        // (|| 0: a minigame built without the constructor, as the tests do, must still count)
+        this._tagsInFlight = (this._tagsInFlight || 0) + 1;
+        let released = false;
+        let timedOut = false;
+        let timer = null;
+        const trySettle = () => {
+            const w = this._settleWanted;
+            // (the wanted rest must still be the current one: a late finish after a click
+            // would otherwise store a later story under the old rest id)
+            if (this._tagsInFlight === 0 && w && !this._cleanedUp &&
+                !this._displayInFlight && !this._pendingReply &&
+                w.rest === (this._atChoiceRest ? this._restId : null)) {
+                this._settleNow(w);
+            }
+        };
+        const release = (why) => {
+            if (released) {
+                // A batch that already timed out finished after all: the rest it deferred is
+                // still wanted, so settle it under the same guards
+                if (why === 'done' && timedOut && generation === this._tagGeneration) trySettle();
+                return;
+            }
+            released = true;
+            if (timer) clearTimeout(timer);
+            if (generation !== this._tagGeneration) return;
+            this._tagsInFlight = Math.max(0, this._tagsInFlight - 1);
+            if (why === 'timeout') {
+                timedOut = true;
+                console.warn(`⚠️ ${this.npcId}: a tag batch took over 15 s; a late finish or the next rest settles`);
+                return;
+            }
+            trySettle();
+        };
+        const list = Array.isArray(tags) ? tags : [];
+        const asksEnding = list.some(t => tagAction(t) === 'ending_check');
+        if (!asksEnding) {
+            // (_slowTagTimeoutMs: tests that chain several replies behind one held give)
+            timer = setTimeout(() => release('timeout'), this._slowTagTimeoutMs || 15000);
+        }
+        Promise.resolve(run).then(() => release('done'), () => release('done'));
+        return run;
+    }
+
+    /**
+     * Mark the story this chat settles: only its global changes go into the click delta `d`
+     * (npc-conversation-state.js _recordDelta), not those of a bark or phone story with the same id.
+     */
+    _markSettlingStory() {
+        const story = this.inkEngine?.story;
+        if (story) story.__beSettles = true;
+    }
+
+    /**
+     * Rebuild the story after a seeded position failed its real load (restoreNPCState
+     * returned 'load-failed'): the one shared rebind. The same inline story JSON (no fetch),
+     * so the externals, items listener and global observer are bound afresh.
+     * @returns {Promise<boolean>} whether the story loaded
+     */
+    async _rebuildStory() {
+        const conv = this.conversation;
+        if (!conv) return false;
+        if (window.eventDispatcher && conv._itemsChangedListener) {
+            window.eventDispatcher.off('npc_items_changed', conv._itemsChangedListener);
+            conv._itemsChangedListener = null;
+        }
+        this._endSocialRun();
+        const ok = await conv.loadStory(conv.storyJson);
+        this._markSettlingStory();
+        this._beginSocialRun();
+        return ok;
+    }
+
+    /**
+     * The first restore of a position seeded from the server (PLAN section 6): its exit flag
+     * (before the closedByExit check), its knots for a pending-knot check, and the line it
+     * rested on, the context for the first display.
+     */
+    _applySeededRestore() {
+        const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
+        if (!seeded) return;
+        if (seeded.x === true) markClosedByExit(this.npcId);
+        const npc = this.npc;
+        if (npc && npc.lastEnteredKnot === undefined && typeof seeded.k === 'string') {
+            npc.lastEnteredKnot = seeded.k;
+            // A knot a mapping set before the reload, unless something has moved it since
+            const scenarioKnot = this._scenarioKnot();
+            if (typeof seeded.c === 'string' && scenarioKnot !== undefined && npc.currentKnot === scenarioKnot) {
+                npc.currentKnot = seeded.c;
+            }
+        }
+        const state = this.inkEngine?.story?.state;
+        this._seededContext = state ? { text: state.currentText, tags: state.currentTags || [],
+            parseLine: line => this.parseDialogueLine(line),
+            speakerFromTags: tags => this.determineSpeaker({ text: '', tags }) } : null;
+    }
+
+    /** This NPC's currentKnot as the scenario gives it, or undefined when it cannot be found. */
+    _scenarioKnot() {
+        const scenario = window.gameScenario;
+        if (!scenario) return undefined;
+        const lists = [scenario.npcs, ...Object.values(scenario.rooms || {}).map(room => room?.npcs)];
+        for (const list of lists) {
+            if (!Array.isArray(list)) continue;
+            const found = list.find(n => n && n.id === this.npcId);
+            if (found) return typeof found.currentKnot === 'string' ? found.currentKnot : undefined;
+        }
+        return undefined;
+    }
+
     /**
      * Show a choice's reply after the usual 1.5 s (or on the next click), keeping its
      * state tags safe meanwhile.
@@ -1575,7 +1813,13 @@ export class PersonChatMinigame extends MinigameScene {
         // A debrief gate (#ending_check) asks the player to confirm and, on "Keep going",
         // drops the tags after it. It cannot be asked while closing, so none of them run
         // here (and the display path keeps them, should the chat go on).
-        if (state.some(t => tagAction(t) === 'ending_check')) return;
+        if (state.some(t => tagAction(t) === 'ending_check')) {
+            // Closed with that reply unshown: the in-memory story is past the click and the
+            // ending is lost. Cleanup puts it back to the rest the click was made from, after
+            // its own save (revertToSettled, PLAN section 2)
+            if (!keepPending && this._cleanedUp) this._revertAfterCleanupSave = true;
+            return;
+        }
         reply._stateTagsApplied = true;
         if (state.length === 0) return;
         console.log('🏷️ Flushing pending reply state tags:', state);
@@ -1592,7 +1836,7 @@ export class PersonChatMinigame extends MinigameScene {
             // give_item / remove_npc read the NPC from this global, and cleanup() nulls
             // it while an earlier tag is still awaiting; set it again for every call
             window.currentConversationNPCId = this.npcId;
-            const done = processGameActionTags(batch, this.ui, this._tagOptions());
+            const done = this._trackTags(processGameActionTags(batch, this.ui, this._tagOptions()), batch);
             pushSetGlobalsToStory(batch, this.inkEngine?.story);
             return done;
         };
@@ -1674,14 +1918,14 @@ export class PersonChatMinigame extends MinigameScene {
                 const { fast, slow } = partitionSlowTags(
                     result._stateTagsApplied ? splitReplyTags(result.tags).presentation : result.tags);
                 if (fast.length > 0) {
-                    const run = processGameActionTags(fast, this.ui, this._tagOptions());
+                    const run = this._trackTags(processGameActionTags(fast, this.ui, this._tagOptions()), fast);
                     // Person-chat holds toasts until close; this flush is a no-op while the chat is open
                     Promise.resolve(run).then(() => { if (!this._cleanedUp) window.flushHeldNotifications?.(); }, () => {});
                     // A #verdict's answer must be in the story before the next line is read (the call beat)
                     if (fast.some(isVerdictTag)) this._verdictWait = Promise.resolve(run).catch(() => {}).then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
                 }
                 pushSetGlobalsToStory(fast, this.inkEngine?.story);
-                if (slow.length > 0) processGameActionTags(slow, this.ui, this._tagOptions());
+                if (slow.length > 0) this._trackTags(processGameActionTags(slow, this.ui, this._tagOptions()), slow);
                 
                 // Check for exit_conversation tag
                 const shouldExit = result.tags.some(tag => tag.includes('exit_conversation'));
@@ -1690,6 +1934,7 @@ export class PersonChatMinigame extends MinigameScene {
                     console.log('🚪 Exit conversation tag with no text — closing minigame');
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.scheduleDialogueAdvance(() => {
                         this.complete(true);
@@ -1705,6 +1950,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (!shouldExit && this._inkLaunchWaiting(result.tags) && (!result.text || !result.text.trim())) {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.scheduleDialogueAdvance(() => { window.inkMinigameLaunch?.flush(); }, 300);
                     return;
@@ -1717,6 +1963,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // Story ended - save state and show message
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
@@ -1732,7 +1979,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // Choices available with no preceding text (e.g. a conditional that
                     // produced an empty string on first visit, like {hub > 1: ...})
                     console.log(`📋 No text, showing ${result.choices.length} choices`);
-                    this.ui.showChoices(result.choices);
+                    this._showChoices(result.choices);
                     this.lastResult = result;
                 }
                 return;
@@ -1749,6 +1996,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // Story ended - save state and show message
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
@@ -1763,7 +2011,7 @@ export class PersonChatMinigame extends MinigameScene {
                 } else if (result.choices && result.choices.length > 0) {
                     // Choices available
                     console.log(`📋 No visible lines, showing ${result.choices.length} choices`);
-                    this.ui.showChoices(result.choices);
+                    this._showChoices(result.choices);
                 }
                 return;
             }
@@ -1910,6 +2158,8 @@ export class PersonChatMinigame extends MinigameScene {
         // can read it once the portrait is gone. This flush is a no-op while the chat is open.
         if (blockIndex < blocks.length) window.flushHeldNotifications?.();
         if (blockIndex >= blocks.length) {
+            // Every line of this step is on screen: settle here (deferred while its tags run)
+            this._settle();
             // If a jumpToKnot was deferred while dialogue was in progress, execute it now.
             if (this.pendingKnotJump) {
                 const knotName = this.pendingKnotJump;
@@ -1926,6 +2176,7 @@ export class PersonChatMinigame extends MinigameScene {
                 console.log('🎮 trigger_minigame / clone_keycard: all blocks shown, opening the minigame');
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                    this._settle({ sync: true });
                 }
                 this.scheduleDialogueAdvance(() => { window.inkMinigameLaunch?.flush(); }, 1000);
                 return;
@@ -1937,6 +2188,7 @@ export class PersonChatMinigame extends MinigameScene {
                 console.log('🚪 exit_conversation: all blocks shown, closing minigame');
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                    this._settle({ sync: true });
                 }
                 this.scheduleDialogueAdvance(() => {
                     this.complete(true);
@@ -1950,6 +2202,7 @@ export class PersonChatMinigame extends MinigameScene {
                 this.scheduleDialogueAdvance(() => {
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
@@ -1966,7 +2219,7 @@ export class PersonChatMinigame extends MinigameScene {
                 this.pendingContinueCallback = null;
                 // Update lastResult so choice handler has the correct choices
                 this.lastResult = originalResult;
-                this.ui.showChoices(originalResult.choices);
+                this._showChoices(originalResult.choices);
             } else {
                 // More dialogue available - get next line immediately (no extra click needed)
                 // The user already clicked to see the last line of current block
@@ -1988,12 +2241,13 @@ export class PersonChatMinigame extends MinigameScene {
                     if (nextLine.tags.length > 0) {
                         const prevNpcId = window.currentConversationNPCId;
                         window.currentConversationNPCId = this.npcId;
-                        await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        await this._trackTags(processGameActionTags(nextLine.tags, this.ui, this._tagOptions()), nextLine.tags);
                         pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                         window.currentConversationNPCId = prevNpcId;
                     }
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.scheduleDialogueAdvance(() => {
                         this.complete(true);
@@ -2005,7 +2259,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // line (give_item, complete_task...) arrive here with no text, and
                     // displayAccumulatedDialogue never sees them, so run them first.
                     if (nextLine.tags && nextLine.tags.length > 0) {
-                        await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        await this._trackTags(processGameActionTags(nextLine.tags, this.ui, this._tagOptions()), nextLine.tags);
                         pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                     }
                     // A #clone_keycard / #trigger_minigame written after the knot's last line:
@@ -2013,19 +2267,21 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this._inkLaunchWaiting(nextLine.tags)) {
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                            this._settle({ sync: true });
                         }
                         if (window.inkMinigameLaunch.flush()) return;
                     }
                     console.log(`📋 Back to choices: ${nextLine.choices.length} options available`);
-                    this.ui.showChoices(nextLine.choices);
+                    this._showChoices(nextLine.choices);
                 } else if (nextLine.hasEnded) {
                     if (nextLine.tags && nextLine.tags.length > 0) {
-                        await processGameActionTags(nextLine.tags, this.ui, this._tagOptions());
+                        await this._trackTags(processGameActionTags(nextLine.tags, this.ui, this._tagOptions()), nextLine.tags);
                         pushSetGlobalsToStory(nextLine.tags, this.inkEngine?.story);
                     }
                     // Story ended - save state and show message
                     if (this.inkEngine && this.inkEngine.story) {
                         npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                        this._settle({ sync: true });
                     }
                     this.showConversationOverMessage(END_PROMPT);
                     console.log('🏁 Story has reached an end point');
@@ -2180,6 +2436,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // Story ended - save state and show message
                 if (this.inkEngine && this.inkEngine.story) {
                     npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                    this._settle({ sync: true });
                 }
                 this.showConversationOverMessage(END_PROMPT);
                 console.log('🏁 Story has reached an end point');
@@ -2189,7 +2446,7 @@ export class PersonChatMinigame extends MinigameScene {
             // Process any game action tags (give_item, unlock_door, etc.)
             if (result.tags && result.tags.length > 0) {
                 console.log('🏷️ Processing tags from story:', result.tags);
-                processGameActionTags(result.tags, this.ui, this._tagOptions());
+                this._trackTags(processGameActionTags(result.tags, this.ui, this._tagOptions()), result.tags);
                 pushSetGlobalsToStory(result.tags, this.inkEngine?.story);
             }
             
@@ -2213,7 +2470,7 @@ export class PersonChatMinigame extends MinigameScene {
             
             // Display choices if available
             if (result.choices && result.choices.length > 0) {
-                this.ui.showChoices(result.choices);
+                this._showChoices(result.choices);
                 console.log(`📋 ${result.choices.length} choices available`);
             } else if (result.canContinue) {
                 // No choices but can continue - auto-advance after delay
@@ -2233,6 +2490,7 @@ export class PersonChatMinigame extends MinigameScene {
                         // Story reached an end - save state and show message
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                            this._settle({ sync: true });
                         }
                         this.showConversationOverMessage(END_PROMPT);
                         console.log('🏁 Story has reached an end point');
@@ -2241,6 +2499,7 @@ export class PersonChatMinigame extends MinigameScene {
                         console.log('✓ No more dialogue - conversation paused');
                         if (this.inkEngine && this.inkEngine.story) {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+                            this._settle({ sync: true });
                         }
                         this.showConversationOverMessage(END_PROMPT);
                     }
@@ -2293,6 +2552,7 @@ export class PersonChatMinigame extends MinigameScene {
         // - Variables only if story has ended (so next conversation restarts fresh)
         if (this.inkEngine && this.inkEngine.story) {
             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+            this._settle({ sync: true });
         }
         
         // Show completion message
@@ -2400,6 +2660,10 @@ export class PersonChatMinigame extends MinigameScene {
         }
         window.inkMinigameLaunch?.dropPending(); // a #trigger_minigame still waiting on this chat's line
 
+        // At rest (choices up, or an exit or end reached, with no reply pending or being
+        // shown and no tags still running): read before the flushes below clear the markers
+        const closedAtRest = !this._pendingReply && !this._displayInFlight && this._tagsInFlight === 0;
+
         // A reply still waiting to be shown: apply its state tags now (the story is
         // already saved past it), then stop its timer so nothing fires after the close.
         this._flushPendingReply();
@@ -2424,6 +2688,21 @@ export class PersonChatMinigame extends MinigameScene {
         if (this.isConversationActive && this.inkEngine && this.inkEngine.story) {
             console.log(`💾 Saving NPC state on cleanup for ${this.npcId}`);
             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
+        }
+        // Tag batches still running no longer hold a settle: nothing settles after the close
+        this._tagGeneration = (this._tagGeneration || 0) + 1;
+        this._tagsInFlight = 0;
+        this._settleWanted = null;
+        // Not at a rest deliberately left unsettled (state tags that path does not run)
+        const unsettledRest = this._atChoiceRest && this._restUnsettled;
+        if (closedAtRest && !unsettledRest && this.isConversationActive && this.inkEngine && this.inkEngine.story) {
+            this._settleNow({ sync: true, rest: this._atChoiceRest ? this._restId : null });
+        }
+        // A reply with an unrun #ending_check was dropped: put the in-memory story back to
+        // the rest its click was made from. After the save above, which would overwrite it.
+        if (this._revertAfterCleanupSave) {
+            this._revertAfterCleanupSave = false;
+            npcConversationStateManager.revertToSettled?.(this.npcId, this._clickRestId);
         }
 
         // Emit event when conversation closes (for triggering timed messages or other events)
