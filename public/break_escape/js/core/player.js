@@ -230,7 +230,6 @@ export function createPlayer(gameInstance) {
     
     // Get player sprite - prioritize saved preference over scenario default
     const playerSprite = window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.spriteSheet || 'male_hacker_hood_v2';
-    const hasExplicitSprite = !!(window.breakEscapeConfig?.playerSprite || window.gameScenario?.player?.spriteSheet);
     console.log(`🎮 Loading player sprite: ${playerSprite}`);
 
     // Update scenario to match saved preference (also initialises player object for scenarios that omit it).
@@ -286,15 +285,8 @@ export function createPlayer(gameInstance) {
     // Setup keyboard input listeners
     setupKeyboardInput();
 
-    // If no sprite was configured, open character selection so the player can choose
-    if (!hasExplicitSprite) {
-        gameInstance.time.delayedCall(500, () => {
-            const hud = window.gameHUD;
-            if (hud && typeof hud.openPlayerPreferences === 'function') {
-                hud.openPlayerPreferences();
-            }
-        });
-    }
+    // No first-run character picker here: games_controller#create and #show send a player with no
+    // sprite (or one this mission does not allow) to the configuration page before the game loads.
 
     return player;
 }
