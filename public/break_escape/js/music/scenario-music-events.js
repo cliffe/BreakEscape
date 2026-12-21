@@ -588,11 +588,18 @@ export function initScenarioMusicEvents(scenario) {
 
     // Teach the ending warning how to rebuild a held credits ending after a reload
     // (systems/ending-check.js): find the ending music entry by its trigger and replay it.
+    // Several endings can share one trigger (m01's abort and launch both end on the debrief
+    // closing), so the entry is the first whose condition holds with the saved globals, as the
+    // live trigger chose it; the first on the trigger alone played the abort ending after a launch.
     if (typeof window !== 'undefined') {
         window.endingCheck?.registerRebuilder?.('credits', (record) => {
+            // A global trigger's condition reads its value ("value === true"), as replayEndingEntry gives it
+            const g = /^global_variable_changed:(.+)$/.exec(record?.trigger || '');
+            const data = g ? { name: g[1], value: window.gameState?.globalVariables?.[g[1]] } : {};
             const e = musicConfig.events.find(ev =>
-                ev.trigger === record?.trigger && (ev.credits?.length || ev.closingCard));
-            return e ? (() => playEntry(e, {})) : null;
+                ev.trigger === record?.trigger && (ev.credits?.length || ev.closingCard)
+                && evaluateCondition(ev.condition, data));
+            return e ? (() => playEntry(e, data)) : null;
         });
     }
 

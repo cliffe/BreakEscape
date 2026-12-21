@@ -233,12 +233,13 @@ test('m01 win reads CONTAINED although a credit line says "Identity compromised"
     assert.ok(r.text === 'CONTAINED' && r.tone === 'good', 'm01 win ' + r.text);
 });
 
-test('m01 launch ending reads ACTIVE through the outcome on its MISSION FAILED title', { skip: skipRuby }, () => {
+test('m01 launch ending reads ACTIVE through the outcome on its OPERATION SHATTER: EXECUTED row', { skip: skipRuby }, () => {
     const r = threatFor('m01_first_contact', { player_launched_attack: true });
     assert.ok(r.text === 'ACTIVE' && r.tone === 'bad', 'm01 failure ' + r.text);
-    const entry = endingEntries('m01_first_contact').find(e => (e.credits || []).some(l => l.text === 'MISSION FAILED'));
-    const failedLine = entry.credits.find(l => l.text === 'MISSION FAILED');
-    assert.ok(failedLine.outcome === 'active', 'the scenario marks the failed title with outcome active');
+    const entry = endingEntries('m01_first_contact').find(e => (e.credits || []).some(l => l.text === 'OPERATION SHATTER: EXECUTED'));
+    const executed = entry.credits.find(l => l.text === 'OPERATION SHATTER: EXECUTED');
+    assert.ok(executed.outcome === 'active', 'the scenario marks the EXECUTED row with outcome active');
+    assert.ok(!entry.credits.some(l => /FAIL/i.test(l.text || '')), 'no fail text in the m01 credits');
 });
 
 test('m03 recruited win reads CONTAINED although a credit line says COMPROMISED', { skip: skipRuby }, () => {
