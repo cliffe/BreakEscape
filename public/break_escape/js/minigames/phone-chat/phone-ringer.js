@@ -364,6 +364,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // The in-flight callback first, then the callbacks held in memory, one record per knot
         const cbList = [];
         for (const r of [inFlightCallback(npcId), callbacks.get(npcId), ...(onceMore.get(npcId) || [])]) {
+            // (the knot de-dup guards a same-knot setCallback made during the call)
             if (r && !cbList.some((x) => x.knot === r.knot)) cbList.push(r);
         }
         const cb = cbList[0];
@@ -386,6 +387,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 if (best || vms.length) slot.callback = rec; else slot.live = rec;
                 // R3 m1: the later once callbacks, rebuilt each save and capped; an old save has none
                 const more = cbList.slice(1, CALLBACK_ONCE_MAX);
+                // always once: a repeatable callback behind a once in-flight call has no route (a repeatable for a contact on the line is not stored), so every later one came from onceMore
                 if (more.length) slot.callbackMore = more.map((m) => ({ knot: m.knot, callLabel: m.callLabel || undefined, once: true, attempts: m.attempts || undefined }));
             }
         }
@@ -1451,6 +1453,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * quiet Call back that replays the call, never a stall (the attempts remove its rows).
      */
     function callStoryDone(id) {
+        advance();
         const o = active;
         if (!o || o.direction !== 'outgoing' || !o.callbackDial || !o.connectedAt || o.storyDone
             || !connecting || !id || connecting.id !== id) return false;
