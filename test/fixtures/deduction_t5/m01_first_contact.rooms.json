@@ -2249,7 +2249,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.derek_confronted",
+                  "condition": "value === true && !globalVars.derek_confronted && !globalVars.player_launched_attack && !globalVars.player_aborted_attack",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "delay": 2500,
@@ -2258,7 +2258,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && globalVars.derek_confronted === true",
+                  "condition": "value === true && globalVars.derek_confronted === true && !globalVars.player_launched_attack && !globalVars.player_aborted_attack",
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "delay": 2500,
@@ -2711,6 +2711,24 @@
                   "eventPattern": "object_interacted",
                   "sendTimedMessage": {
                     "message": "That's your Kali terminal. You need to get in remotely. Check what you've found on Derek for the target details and credentials. Message me for the field guide."
+                  }
+                },
+                {
+                  "delayMs": 2500,
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.player_launched_attack === true",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "message": "That's the full picture. Shatter's settled. Call me for the debrief."
+                  }
+                },
+                {
+                  "delayMs": 2500,
+                  "onceOnly": true,
+                  "condition": "value === true && globalVars.player_aborted_attack === true",
+                  "eventPattern": "global_variable_changed:entropy_reveal_read",
+                  "sendTimedMessage": {
+                    "message": "That's the full picture. Shatter's settled. Call me for the debrief."
                   }
                 }
               ],

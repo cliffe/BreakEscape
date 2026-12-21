@@ -1315,6 +1315,12 @@
     },
     "closedToastOnSkip": true,
     "show_scenario_brief": "on_resume",
+    "mutuallyExclusiveGlobals": [
+      [
+        "player_launched_attack",
+        "player_aborted_attack"
+      ]
+    ],
     "characterSprites": [
       "kevin_park",
       "derek_lawson",
