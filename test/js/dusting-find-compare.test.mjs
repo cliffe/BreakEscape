@@ -204,5 +204,5 @@ test('wrong pick: card is rejected, feedback shown above the cards, other cards 
 test('find step: a plain "what to do" line says to sweep the torch and check, without naming the print (m09)', () => {
     assert.match(game, /<p class="dusting-goal">What to do: sweep the torch over the surface until it sits on a print, then click or press Space to check the spot\.<\/p>/);
     assert.match(css, /\.dusting-goal \{ color: var\(--d-accent\); \}/);
-    assert.match(game, /Click or Space: check the spot under the light\./);
+    assert.match(game, /Click or Space: check the spot under the torch\./);
 });

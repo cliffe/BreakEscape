@@ -177,11 +177,27 @@ for (const [w, h] of [[844, 390], [667, 375]]) {
 
     test(`short landscape ${w}x${h}: a resize back to a tall screen returns the prompt under the step tabs`, () => {
         const g = liveShort(w, h, 'find');
-        window.innerWidth = 390; window.innerHeight = 844; g._layout(); g._updatePrompt();
+        window.innerWidth = 390; window.innerHeight = 844; g._layout();
         assert.equal(g.promptEl.parentNode, g.root);
         assert.equal(g.promptEl.nextElementSibling, g.root.querySelector('.dusting-body'));
     });
 }
+
+test('compare, pattern named: a rotation short -> tall -> short keeps the prompt in the DOM with the right text, with no manual _updatePrompt', () => {
+    const g = liveShort(844, 390, 'named');
+    const want = `Click the matching card, or press 1 to ${g.candidates.length} (V shows a card large).`;
+    assert.equal(g.promptEl.parentNode, g.panel);
+    window.innerWidth = 390; window.innerHeight = 720; g._layout();
+    assert.ok(!g.root.classList.contains('dusting-short'), 'tall');
+    assert.equal(g.promptEl.parentNode, g.root, 'tall: the prompt is back under the step tabs');
+    assert.equal(g.promptEl.nextElementSibling, g.root.querySelector('.dusting-body'));
+    assert.equal(text(g), want);
+    window.innerWidth = 844; window.innerHeight = 390; g._layout();
+    assert.ok(g.root.classList.contains('dusting-short'), 'short again');
+    assert.equal(g.promptEl.parentNode, g.panel, 'short: first in the panel');
+    assert.equal(g.panel.firstElementChild, g.promptEl);
+    assert.equal(text(g), want);
+});
 
 test('short landscape CSS: no extra grid row, the prompt stands in for the panel instruction, and compare keeps the foot row last', () => {
     const rows = css.match(/\.dusting-short \{[^}]*grid-template-rows: ([^;]*);/)[1];

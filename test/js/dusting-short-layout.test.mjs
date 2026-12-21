@@ -270,6 +270,21 @@ test('844x390: tools end above the strip for a two-line instruction (20 + 16n + 
         const t = stagePrompt('dust', { touch, short: true });
         assert.ok(t.length * 8 <= 2 * 473, `dust prompt (${touch ? 'touch' : 'desktop'}) ${t.length} chars wraps to two lines at 473 px`);
     }
+    // The same at 667x375, where the panel is the 303 px button row wide: minus the prompt's 2 px border and 6 + 6 px padding,
+    // greedy word wrap at 8 px a character, 16 px a line, 4 px margin below.
+    const wrap = (text, px) => {
+        const cap = Math.floor(px / 8); let lines = 1, used = 0;
+        for (const word of text.split(' ')) {
+            if (used && used + 1 + word.length > cap) { lines++; used = word.length; } else used += (used ? 1 : 0) + word.length;
+        }
+        return lines;
+    };
+    for (const touch of [false, true]) {
+        const t = stagePrompt('dust', { touch, short: true });
+        const lines = wrap(t, 303 - 2 - 12);
+        assert.ok(lines <= 2, `dust prompt (${touch ? 'touch' : 'desktop'}) wraps to ${lines} lines at 667x375`);
+        assert.ok(lines * 16 + 4 <= 36, `dust prompt height ${lines * 16 + 4} px fits the two-line budget`);
+    }
     const pr = rule('.dusting-short .dusting-panel > .dusting-prompt');
     assert.match(pr, /line-height: 16px/);
     assert.match(pr, /margin: 0 0 4px/);

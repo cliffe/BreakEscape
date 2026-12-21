@@ -88,7 +88,7 @@ function stroker(step = 'dust') {
             hasPointerCapture: id => captured.has(id), focus() {}
         },
         _canvasPos: e => ({ x: e.x, y: e.y }), _countStroke() {}, _updateNear() {}, _saveProgress() { saved.push(1); },
-        _act() {}, _attemptFind() { g.found = (g.found || 0) + 1; }
+        _act() {}, _notePointer() {}, _attemptFind() { g.found = (g.found || 0) + 1; }
     };
     return { g, saved, captured };
 }

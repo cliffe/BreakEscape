@@ -106,8 +106,8 @@ export function shouldSuggestFeather({ tool, strokes, coverage, minCoverage, too
 export const FEATHER_SUGGESTION = 'The fine brush lays a narrow line, so gaps stay between your strokes. Try the feather brush (B) to cover the print, then the fine brush for any gaps.';
 
 const FORENSIC = {
-    examine: 'Latent prints are left by sweat and skin oils. A light held low across the surface makes the residue catch the light.',
-    find: 'Latent prints are left by sweat and skin oils. A light held low across the surface makes the residue catch the light.',
+    examine: 'Latent prints are left by sweat and skin oils. A torch held low across the surface makes the residue catch the light.',
+    find: 'Latent prints are left by sweat and skin oils. A torch held low across the surface makes the residue catch the light.',
     powder: 'Powder sticks to that residue. Examiners pick a powder that contrasts with the surface: dark on pale, light on dark, magnetic on textured plastic.',
     dust: 'Over-brushing fills the furrows between ridges and destroys the detail. Less is more.',
     lift: 'Lifting tape moves the powdered print onto a backing card, so it can be kept as evidence.',
@@ -124,7 +124,7 @@ export function stagePrompt(step, { touch = false, patternOk = false, identified
             return 'Choose Dust for prints to start.';
         case 'find': return touch ? 'Drag the torch over the surface and let go where you see ridges to check.' : 'Move the torch with the mouse or arrows, click or press Space to check the spot.';
         case 'powder': return touch ? 'Tap a powder jar.' : `Click a powder jar, or press 1 to ${Object.keys(POWDERS).length}.`;
-        case 'dust': return touch ? 'Drag over the print to dust it, then tap Lift.' : 'Drag over the print to dust it (or hold Space and use the arrows), then press L to lift.';
+        case 'dust': return touch ? 'Drag over the print to dust it, then tap Lift.' : short ? 'Drag over the print to dust it, then press L to lift.' : 'Drag over the print to dust it (or hold Space and use the arrows), then press L to lift.';
         case 'lift': return touch ? 'Rub the tape with your finger to press the bubbles out, then tap Peel and mount.' : 'Drag over the tape to press the bubbles out, then press P to peel and mount.';
         case 'compare':
             if (!patternOk) return touch ? 'Tap the pattern your lift shows.' : 'Click the pattern your lift shows.';
@@ -468,6 +468,7 @@ export class DustingMinigame extends MinigameScene {
         if (was !== short) {
             this._applyLabels();
             if (this.metrics) this._refreshDynamic();
+            this._updatePrompt();   // steps that do not re-render the panel still need the prompt moved
         }
         const maxPx = short
             ? Math.min(window.innerHeight - SHORT_LANDSCAPE_CHROME, window.innerWidth * 0.45, 512)
@@ -558,7 +559,7 @@ export class DustingMinigame extends MinigameScene {
         if (['find', 'dust', 'lift'].includes(step)) this.canvas.focus({ preventScroll: true });
         this.announce({
             examine: 'Examine the surface.',
-            find: 'Step 1, find the print. Sweep the light across the surface and mark the patch of curved ridges.',
+            find: 'Step 1, find the print. Sweep the torch across the surface and mark the patch of curved ridges.',
             powder: 'Step 2, choose a powder.',
             dust: 'Step 3, dust. Brush over the print to bring up the ridges.',
             lift: 'Step 4, lift. Press the tape down, then peel and mount.',
@@ -666,9 +667,10 @@ export class DustingMinigame extends MinigameScene {
             resume: examine && !!this.resume, lift: !!best, short
         });
         if (this.promptEl.textContent !== text) this.promptEl.textContent = text;
-        const inPanel = !!this.panel && this.promptEl.parentNode === this.panel;
-        if (short && this.panel && !inPanel) this.panel.insertBefore(this.promptEl, this.panel.firstChild);
-        else if (!short && inPanel) {
+        // _renderPanel clears the panel, which detaches the prompt, so place it by where it should be, not by where it was
+        if (short) {
+            if (this.panel && this.promptEl.parentNode !== this.panel) this.panel.insertBefore(this.promptEl, this.panel.firstChild);
+        } else if (this.root && this.promptEl.parentNode !== this.root) {
             const body = this.root.querySelector('.dusting-body');
             if (body) this.root.insertBefore(this.promptEl, body);
         }
@@ -726,14 +728,14 @@ export class DustingMinigame extends MinigameScene {
     /** The one-line key for the Find step: controls, what to look for (by difficulty), and when the hint arrives. */
     _findKeyLine() {
         const look = this.diff.findFloor === 0 ? 'Look for a small patch of curved ridges in the beam.' : 'Look for a dotted patch.';
-        return `Move the torch with the mouse or arrow keys. ${look} Click or Space: check the spot under the light. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`;
+        return `Move the torch with the mouse or arrow keys. ${look} Click or Space: check the spot under the torch. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`;
     }
 
     _htmlFind() {
         return `
             <h3>Find the print</h3>
             <p class="dusting-goal">What to do: sweep the torch over the surface until it sits on a print, then click or press Space to check the spot.</p>
-            <p>Hold the light low across the surface. Where residue catches the light you will see a small patch
+            <p>Hold the torch low across the surface. Where residue catches the light you will see a small patch
             of fine curved ridges. Long straight streaks are only reflections.</p>
             <p class="dusting-keys">${this._findKeyLine()}</p>
             <p class="dusting-feedback" data-dyn="feedback"></p>
@@ -1458,7 +1460,7 @@ export class DustingMinigame extends MinigameScene {
         }
         if (tag === 'INPUT' && t.type === 'text') return;
         const lower = k.length === 1 ? k.toLowerCase() : k;
-        if (this.step === 'powder' && ['1', '2', '3'].includes(lower)) { this._choosePowder(Object.keys(POWDERS)[Number(lower) - 1]); return; }
+        if (this.step === 'powder' && /^[1-9]$/.test(lower) && Number(lower) <= Object.keys(POWDERS).length) { this._choosePowder(Object.keys(POWDERS)[Number(lower) - 1]); return; }
         if (this.step === 'compare' && this.patternOk && !this.identified && /^[1-9]$/.test(lower) && Number(lower) <= this.candidates.length) {
             e.preventDefault();
             const a = document.activeElement;   // the footer row sits in the body on phone portrait, so it counts as the panel
@@ -1516,7 +1518,7 @@ export class DustingMinigame extends MinigameScene {
             this.misses = (this.misses || 0) + 1;
             this._armNudge();
             if (hintNudgeDue({ misses: this.misses })) this._showNudge();
-            this.message = 'Nothing there. Keep the light low and look for a small patch of curved ridges, not a straight reflection.';
+            this.message = 'Nothing there. Keep the torch low and look for a small patch of curved ridges, not a straight reflection.';
             this._refreshDynamic();
             this.announce(this.message);
             return;
