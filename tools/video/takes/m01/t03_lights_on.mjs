@@ -6,6 +6,7 @@
 import { sleep, clearScreen, walk, watchLights } from '../lib/lib.mjs';
 export async function setup(page, bridge) { await clearScreen(page, bridge, () => {}); }   // off camera: Mission Brief notes + tutorial prompt
 export default async (page, bridge, mark) => {
+  await page.evaluate(() => window.__test.doors.walkIn(false));   // keep the pre-#376 door tap (stop at the door, no walk-through); the page is fresh per take
   const lights = await watchLights(page, mark, 'main_office_area');
   await sleep(1200);                                   // establishing: lit reception
   await walk(bridge, mark, [[96, 120], [52, 92]], 'to-door');

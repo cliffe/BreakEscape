@@ -88,7 +88,8 @@ console.log('saved', JSON.stringify(await mgClick('Comms cupboard card')), await
 await shot('7-riser-card');
 console.log('emulate', JSON.stringify(await mgClick('Emulate')), await snap(2500));
 await page.waitForTimeout(3000); await shot('8-riser-result'); await closeMinigames();
-const inRiser = await page.evaluate(() => window.__test.enterRoom('P5').catch(e => ({ err: String(e) })));
+// door walk-in, backlog 589: the door tap above already walks him into P5; only enter it if that did not
+const inRiser = (await page.evaluate(() => window.currentPlayerRoom)) === 'P5' ? { ok: true, already: true } : await page.evaluate(() => window.__test.enterRoom('P5').catch(e => ({ err: String(e) })));
 console.log('enter P5', JSON.stringify(inRiser).slice(0, 200)); await page.waitForTimeout(2500); await closeMinigames(); await shot('9-in-riser');
 const fin = await page.evaluate(() => ({ room: window.currentPlayerRoom, g: { kp_riser_cloned: window.gameState.globalVariables.kp_riser_cloned }, tasks: ['opt_clone_in_place', 'opt_riser'].map(id => window.objectivesManager?.getTask?.(id)?.status) }));
 console.log('final', JSON.stringify(fin));
