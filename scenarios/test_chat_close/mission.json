@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Chat close cluster",
+  "description": "Engine trial: a call that falls into the contact's home knot hangs up; a spent one-shot reopen with an exit tag closes the chat; an exit step with no line closes at once.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "chat_close",
+  "test_objective": "Dispatch's divert call ends with the Call ended beat; the Sentry's re-talk closes; the Usher's silent exit closes with no empty chat"
+}
