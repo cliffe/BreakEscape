@@ -104,8 +104,11 @@ if (variant === 'opened') {
         const p = window.player; p.body.reset(p.x + cell.x - p.body.center.x, p.y + cell.y - p.body.center.y);
     });
     await t(800);
+    // door walk-in, backlog 589: a tap now walks him through; keep him in open_plan as this run was written for
+    await ev(() => window.__test.doors.walkIn(false));
     await ev(() => { const d = window.rooms.open_plan.doorSprites.find(d => d.doorProperties.connectedRoom === 'P2'); window.handleDoorInteraction(d); });
     await t(3500); await closeMinigames();
+    await ev(() => window.__test.doors.walkIn(true));
     const st = await ev(() => ({ loaded: !!window.rooms.P2, stillThere: window.rooms.open_plan.doorSprites.filter(d => d.active && d.doorProperties.connectedRoom === 'P2').map(d => d.doorProperties.open), p2: (window.rooms.P2?.doorSprites || []).map(d => d.doorProperties.open) }));
     console.log('door opened by the player', JSON.stringify(st));
 }
