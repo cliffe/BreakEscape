@@ -310,6 +310,49 @@ module BreakEscape
       assert_equal Game::MAX_PHONE_CALL_GLOBALS, many['ringSetGlobalRestore'].length
     end
 
+    test 'ringCondition hostile values: only a 1 to 400 character string of the allowed characters survives' do
+      cond_of = ->(v) { saved_live('ringCondition' => v)['ringCondition'] }
+      [ '', [], ['a'], 5, true, false, nil, { 'a' => 1 }, "a\u0000b", "\u0000", "\u007F", "a\nb", 'a\\b', '\\', '<b>x</b>',
+        'a;b', 'a`b`', 'a{b}', 'a[0]', 'x' * 401 ].each do |bad|
+        assert_nil cond_of.call(bad), "dropped: #{bad.inspect[0, 30]}"
+      end
+      assert_equal 'x' * 400, cond_of.call('x' * 400)
+      assert_equal 'a', cond_of.call('a')
+      assert_equal 'globalVars.n <= 3 && globalVars.m >= 1', cond_of.call('globalVars.n <= 3 && globalVars.m >= 1')
+      assert_equal 'globalVars.a !== "x_y" && !globalVars.b || globalVars.c < 2', cond_of.call('globalVars.a !== "x_y" && !globalVars.b || globalVars.c < 2')
+    end
+
+    test 'ringSetGlobalRestore hostile values: exactly the well-formed entries survive' do
+      restore_of = ->(map) { saved_live('ringSetGlobalRestore' => map)['ringSetGlobalRestore'] }
+      assert_equal({ 'ok' => { 'wrote' => true, 'prev' => false } }, restore_of.call({
+        'ok' => { 'wrote' => true, 'prev' => false },
+        'g' => 5,                                                        # entry is not a Hash
+        'arr' => [1, 2],
+        'long_wrote' => { 'wrote' => 'x' * 201, 'prev' => 0 },
+        'long_prev' => { 'wrote' => 1, 'prev' => 'x' * 201 },
+        'angle_wrote' => { 'wrote' => 'a<b', 'prev' => 0 },
+        'angle_prev' => { 'wrote' => 1, 'prev' => 'a>b' },
+        'ctrl_wrote' => { 'wrote' => "a\u0000b", 'prev' => 0 },
+        'ctrl_prev' => { 'wrote' => 1, 'prev' => "a\u007Fb" },
+        'nested_prev' => { 'wrote' => 1, 'prev' => { 'a' => 1 } },
+        'array_prev' => { 'wrote' => 1, 'prev' => [1] },
+        'nested_wrote' => { 'wrote' => { 'a' => 1 }, 'prev' => 0 },
+        'null_wrote' => { 'wrote' => nil, 'prev' => 0 },
+        'missing_wrote' => { 'prev' => 0 },
+        ('k' * 101) => { 'wrote' => 1, 'prev' => 0 },
+        'bad key' => { 'wrote' => 1, 'prev' => 0 }
+      }))
+      # Edges that are kept: a 200 character string, a missing or null prev (read back as null)
+      kept = restore_of.call({ 'edge' => { 'wrote' => 'x' * 200, 'prev' => 'y' * 200 }, 'noprev' => { 'wrote' => 7 }, ('k' * 100) => { 'wrote' => 1, 'prev' => 0 } })
+      assert_equal({ 'wrote' => 'x' * 200, 'prev' => 'y' * 200 }, kept['edge'])
+      assert_equal({ 'wrote' => 7, 'prev' => nil }, kept['noprev'])
+      assert_equal({ 'wrote' => 1, 'prev' => 0 }, kept['k' * 100])
+      %w[x].each { |s| assert_nil restore_of.call(s) }
+      assert_nil restore_of.call([])
+      assert_nil restore_of.call({})
+      assert_nil restore_of.call(5)
+    end
+
     # ---- R4 M1: once, fresh, queuedOnce and callbackMore reach the server and come back ----
 
     test 'R4 M1: once, fresh, queuedOnce and callbackMore round trip' do

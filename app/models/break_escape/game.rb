@@ -8182,8 +8182,12 @@ module BreakEscape
     MAX_PHONE_FORCED_CALLS = 10
     MAX_PHONE_VOICEMAILS = 10
     MAX_PHONE_CALL_GLOBALS = 10
-    # ringCondition: the ring's `ringWhile` string, kept as text for the client's safe condition evaluator
+    # ringCondition: the ring's `ringWhile` string, kept as text for the client's safe condition evaluator.
+    # It is never rendered, so the display-string rule against angle brackets does not apply and the comparison
+    # grammar (< > <= >=) is allowed. No backslash or control character. Keep in step with RING_CONDITION_FORMAT
+    # and RING_CONDITION_MAX in phone-ringer.js, which refuses to save a longer or odder condition as queued.
     PHONE_CALL_CONDITION_MAX = 400
+    PHONE_CALL_CONDITION_FORMAT = /\A[A-Za-z0-9_$.!&|=<>'" ()-]+\z/
     MAX_PHONE_ANSWER_SECONDS = 3600
     # Per-field caps inside sanitize_phone_state_entry, in code points.
     MAX_PHONE_TYPE_CHARS = 20
@@ -8561,8 +8565,7 @@ module BreakEscape
         out['setGlobalOnStart'] = kept if kept.any?
       end
       cond = rec['ringCondition']
-      if cond.is_a?(String) && !cond.empty? && cond.length <= PHONE_CALL_CONDITION_MAX &&
-         !cond.match?(PHONE_CALL_CONTROL) && !cond.match?(/[<>]/)
+      if cond.is_a?(String) && cond.length.between?(1, PHONE_CALL_CONDITION_MAX) && cond.match?(PHONE_CALL_CONDITION_FORMAT)
         out['ringCondition'] = cond
       end
       restore = clean_phone_ring_restore(rec['ringSetGlobalRestore'])

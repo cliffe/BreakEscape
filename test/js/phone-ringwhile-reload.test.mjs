@@ -7,7 +7,7 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld } from './phone-ring-harness.mjs';
+import { makeWorld, endCall } from './phone-ring-harness.mjs';
 
 const npc = { id: 'recruiter', displayName: 'The Recruiter' };
 const other = { id: 'other', displayName: 'Other Caller' };
@@ -203,5 +203,83 @@ test('10: the condition already false at the load also restores the latch', asyn
         await w.advance(5000);
         assert.equal(w.ringer.stateOf('recruiter'), null);
         assert.equal(w.win.gameState.globalVariables.ring_latch, false);
+    } finally { w.restore(); }
+});
+
+// ---- records that are not the ring-again case keep main's shape --------------------------------------------
+test('11: a ringWhile call answered, cut by a hit and reloaded is not dropped by its condition, and its latch stays', async () => {
+    let slot;
+    {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            const g = w.win.gameState.globalVariables;
+            g.mission_complete = false; g.ring_latch = false;
+            let hitAt = null;
+            w.win.lastPlayerHitAt = () => hitAt;
+            w.nm._handleEventMapping('recruiter', 'global_variable_changed:final_choice', latched(), {});
+            await w.advance(1000);
+            w.click('.incoming-call-answer');
+            await w.advance(700);
+            assert.equal(w.ringer.stateOf('recruiter'), 'connected');
+            hitAt = w.win.performance.now();
+            w.ringer.noteHitCut();
+            endCall(w, {});
+            await w.advance(200);
+            slot = JSON.parse(JSON.stringify(w.nm.getNPC('recruiter').pendingCall));
+        } finally { w.restore(); }
+    }
+    assert.equal(slot.forced.length, 1, 'saved with the held calls');
+    assert.equal(slot.forced[0].ringCondition, undefined, 'no condition on a held record');
+    assert.equal(slot.forced[0].ringSetGlobalRestore, undefined);
+    const w = loadWith(slot);
+    try {
+        w.win.gameState.globalVariables.ring_latch = true;
+        w.nm.resumePendingCalls();
+        await w.advance(100);
+        w.win.gameState.globalVariables.mission_complete = true;
+        await w.advance(8000);
+        assert.notEqual(w.ringer.stateOf('recruiter'), null, 'not dropped quietly by ringWhile, as on main');
+        assert.equal(w.win.gameState.globalVariables.ring_latch, true, 'the latch is not put back');
+    } finally { w.restore(); }
+});
+
+// ---- the condition whitelist and the fallback --------------------------------------------------------------
+test('12: a condition the server would strip (backslash, over 400 characters) is not saved as queued: main\'s missed path', async () => {
+    for (const cond of ['globalVars.mission_complete !== "a\\b"', `!globalVars.mission_complete${' && !globalVars.unset_flag'.repeat(15)}`]) {
+        const slot = await saveSlot(cfg({ ring: { onMissed: 'callback', untilAnswered: true, ringWhile: cond } }));
+        assert.equal(slot.live.state, 'ringing', 'saved as main saves it');
+        assert.equal(slot.live.ringCondition, undefined);
+        const w = loadWith(slot);
+        try {
+            w.nm.resumePendingCalls();
+            assert.equal(rows(w).length, 1, 'a Missed call row, as on main');
+            assert.match(rows(w)[0].text, /Missed call/);
+            await w.advance(5000);
+            assert.equal(w.ringer.stateOf('recruiter'), null, 'and no endless re-ring');
+        } finally { w.restore(); }
+    }
+    // The comparison grammar is inside the whitelist
+    const ok = await saveSlot(cfg({ ring: { onMissed: 'callback', untilAnswered: true, ringWhile: 'globalVars.n <= 3 && globalVars.m >= 1' } }),
+        { during: (w) => { Object.assign(w.win.gameState.globalVariables, { n: 1, m: 2 }); } });
+    assert.equal(ok.live.ringCondition, 'globalVars.n <= 3 && globalVars.m >= 1');
+});
+
+// ---- the quote-stripping regex is linear -------------------------------------------------------------------
+test('13: ringConditionHolds on 5000 backslashes after an open quote finishes quickly, and normal conditions are unchanged', () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const g = w.win.gameState.globalVariables;
+        const hostile = `globalVars.a "${'\\'.repeat(5000)}`;
+        const t0 = process.hrtime.bigint();
+        w.nm.ringConditionHolds(hostile);
+        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+        assert.ok(ms < 50, `took ${ms} ms`);
+        g.team_assignment = 'fracture';
+        assert.equal(w.nm.ringConditionHolds('globalVars.team_assignment === "trojan_horse"'), false);
+        assert.equal(w.nm.ringConditionHolds('globalVars.team_assignment === "fracture"'), true);
+        assert.equal(w.nm.ringConditionHolds("globalVars.team_assignment !== 'fracture'"), false);
+        g.mission_complete = true;
+        assert.equal(w.nm.ringConditionHolds('!globalVars.mission_complete'), false);
+        assert.equal(w.nm.ringConditionHolds('globalVars.a === "x\\"y" && !globalVars.mission_complete'), false);
     } finally { w.restore(); }
 });
