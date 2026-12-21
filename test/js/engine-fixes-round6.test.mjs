@@ -169,7 +169,7 @@ function phoneUnderTest({ closeDuringChoice }) {
         engine: {}
     };
     const button = { dataset: { text: 'On my way.' } };
-    const self = {
+    const self = { _supersedeForReplay() {}, _callRowTags() { return {}; },
         conversation, currentNPCId: 'hax', isConversationActive: true, phoneId: 'player_phone',
         npcManager: { getNPC: () => npc, addMessage: (id, type, text) => history.push({ id, type, text }) },
         history: { addMessage() {} },

@@ -207,7 +207,13 @@ export default class NPCManager {
   static MAX_PHONE_SCALAR_KEY_CHARS = 100;
   // gameTime: elapsed game ms when the message arrived (window.gameClock), so its
   // shown time stays put across reopen and reload (messageClockText in game-clock.js)
-  static PHONE_MESSAGE_FIELDS = ['type', 'text', 'timestamp', 'gameTime', 'read', 'isBark', 'timed', 'preloaded', 'deliveryTags', 'callEvent'];
+  // callKnot: the call knot a call-recorded row came from, so a replay can find the earlier copy.
+  // Knot-name characters only, as game.rb keeps it (PHONE_CALL_KNOT_FORMAT)
+  static PHONE_CALL_KNOT_FORMAT = /^[A-Za-z0-9_.]{1,64}$/;
+  // callAttempt: the ringer's id of the call that wrote the row (call-12), so a replay of an early hang-up
+  // replaces only that attempt's rows. As game.rb keeps it (PHONE_CALL_ATTEMPT_FORMAT)
+  static PHONE_CALL_ATTEMPT_FORMAT = /^[A-Za-z0-9_-]{1,32}$/;
+  static PHONE_MESSAGE_FIELDS = ['type', 'text', 'timestamp', 'gameTime', 'read', 'isBark', 'timed', 'preloaded', 'deliveryTags', 'callEvent', 'callKnot', 'callAttempt'];
 
   // Code-point helpers (SYNC_DELTAS_PLAN 2.1). Ruby's String#length and [0, n]
   // count code points; JavaScript's length and slice count UTF-16 units, so a
@@ -4165,6 +4171,7 @@ export default class NPCManager {
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .filter(m => !(holding && !m.deliverWhileTalking))
       .filter(m => !this._heldForIdle(m, elapsed, busy))
+      .filter(m => !this._heldForCall(m, elapsed))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
@@ -4207,6 +4214,21 @@ export default class NPCManager {
     const cap = NPCManager.normaliseMaxWaitMs(m.maxWaitMs) ?? NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
     if (elapsed - m.triggerTime >= cap) return false;
     return busy();
+  }
+
+  /**
+   * Is a due text held because its contact's call is connected? The text would land between two lines of
+   * the call in the same thread, so it waits and goes out on the first tick after the call, in trigger
+   * order. A text with `deliverWhileTalking` is exempt. Bounded like `waitUntilIdle`: past
+   * DEFAULT_WAIT_IDLE_MAX_MS from its due time it is delivered anyway.
+   * @param {Object} m
+   * @param {number} elapsed ms since game start
+   * @returns {boolean}
+   */
+  _heldForCall(m, elapsed) {
+    if (m.deliverWhileTalking) return false;
+    if (elapsed - m.triggerTime >= NPCManager.DEFAULT_WAIT_IDLE_MAX_MS) return false;
+    return window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
   }
 
   // Deliver a timed message (add to history and show bark)
@@ -4720,6 +4742,12 @@ export default class NPCManager {
             case 'callEvent':
               if (typeof value === 'string' && C.PHONE_CALL_EVENTS.includes(value)) copy.callEvent = value;
               break;
+            case 'callKnot':
+              if (typeof value === 'string' && C.PHONE_CALL_KNOT_FORMAT.test(value)) copy.callKnot = value;
+              break;
+            case 'callAttempt':
+              if (typeof value === 'string' && C.PHONE_CALL_ATTEMPT_FORMAT.test(value)) copy.callAttempt = value;
+              break;
             case 'deliveryTags': {
               // clean_phone_delivery_tags: strings within the cap, no control characters but tab and newlines
               if (!Array.isArray(value)) break;
@@ -4847,6 +4875,8 @@ export default class NPCManager {
             if (msg[field] !== undefined) copy[field] = msg[field];
           }
           copy.read = !!msg.read;
+          if (copy.callKnot !== undefined && !(typeof copy.callKnot === 'string' && NPCManager.PHONE_CALL_KNOT_FORMAT.test(copy.callKnot))) delete copy.callKnot;
+          if (copy.callAttempt !== undefined && !(typeof copy.callAttempt === 'string' && NPCManager.PHONE_CALL_ATTEMPT_FORMAT.test(copy.callAttempt))) delete copy.callAttempt;
           // A preloaded call opening's note tags: plain strings only, as the server keeps them
           if (copy.deliveryTags !== undefined) {
             const tags = Array.isArray(copy.deliveryTags)

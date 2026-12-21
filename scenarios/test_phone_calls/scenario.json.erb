@@ -9,7 +9,7 @@
     "timed_ringing": false,
     "declined_seen": false,
     "missed_seen": false,
-    "guard_off": false,
+    "guard_off": true,
     "legacy_on": false,
     "end_go": false,
     "ending_ok": false,
@@ -586,7 +586,7 @@
               "enabled": true,
               "pauseForPlayer": false,
               "speed": 60,
-              "waypoints": [ { "x": 4, "y": 8 }, { "x": 7, "y": 8 } ]
+              "startWhen": "!globalVars.guard_off", "waypoints": [ { "x": 4, "y": 8 }, { "x": 7, "y": 8 } ]
             }
           },
           "los": {
@@ -599,7 +599,7 @@
             {
               "eventPattern": "player_in_view:guard",
               "conversationMode": "person-chat",
-              "targetKnot": "challenge",
+              "condition": "!globalVars.guard_off", "targetKnot": "challenge",
               "cooldown": 8000
             }
           ]

@@ -12,6 +12,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '../../public/break_escape/js/minigames/phone-chat/phone-ringer.js'), 'utf8');
 const { createPhoneRinger, RING_TIMEOUT_MS, HOLD_MAX_MS } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 
+// Call ids are "call-<nonce>-<n>" (unique per page load, R2 m1): the tests compare the sequence part.
+const seqIds = (cb) => cb && { ...cb, attempts: cb.attempts?.map(a => a.replace(/^call-[a-z0-9]{4}-/, 'call-')) };
+
 function setup(over = {}) {
     let t = 1000;
     let seq = 0;
@@ -162,7 +165,7 @@ test('row 32: a non-forced call closed by something else leaves a callback on it
         const s = setup();
         answered(s, extra);
         endCall(s, { endedByCall: false });
-        assert.deepEqual(s.ringer.callbackFor('ceo'), { knot: 'ring_call', callLabel: 'Boss' }, JSON.stringify(extra));
+        assert.deepEqual(seqIds(s.ringer.callbackFor('ceo')), { knot: 'ring_call', callLabel: 'Boss', attempts: ['call-1'] }, JSON.stringify(extra));
         assert.equal(s.all('voicemail').length, 0, 'never a voicemail once answered');
     }
 });
