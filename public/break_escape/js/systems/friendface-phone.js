@@ -21,6 +21,12 @@
  * drawn as the tray badge; phone_vibrate plays once. While a person-chat or a full-screen minigame
  * is open (the bark hold), the sound waits and plays once when the hold ends. Opening a phone
  * clears its count. Counts are not saved.
+ *
+ * Open from the post toast: a Friendface post toast (social-feed.js) carries an "Open" button
+ * when a held phone can show the post (FriendfacePhones.targetFor). A press runs
+ * window.openFriendfacePost(ctx): the same server ask as the bag, then the browser at the poster's
+ * profile (postTarget). It refuses while another screen is up (postOpenBlocked). Window lookups
+ * only; this file imports nothing.
  */
 
 export const PHONE_TYPE = 'phone_friendface';
@@ -28,6 +34,42 @@ const OWN = '@own';
 export const HOLD_POLL_MS = 300;
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
+const POPUP_IDS = ['laptop-popup', 'lab-popup'];
+// Bounds memory; a held toast older than 50 opens is not reachable in play
+const OPEN_LOG_CAP = 50;
+export const POST_BUSY_TEXT = 'Close this screen first. The phone also opens from your bag.';
+
+/** The NPC ids a post concerns: its poster, and for a reply its thread poster (replyToNpc). */
+function concernedOwners(data) {
+    const owners = new Set([data?.npcId]);
+    if (isStr(data?.replyTo) && isStr(data?.replyToNpc)) owners.add(data.replyToNpc);
+    return owners;
+}
+
+/**
+ * The osint location a post toast opens: '<site>.<person>'. A reply opens the thread poster's
+ * profile when `shown(site, person)` says it is on view (the thread is drawn there), else the
+ * replier's own. Null when the site or person id is missing.
+ */
+export function postTarget(ctx, shown = () => true) {
+    if (!isStr(ctx?.site) || !isStr(ctx?.person)) return null;
+    if (isStr(ctx.replyTo) && isStr(ctx.replyToPerson) && shown(ctx.site, ctx.replyToPerson)) {
+        return `${ctx.site}.${ctx.replyToPerson}`;
+    }
+    return `${ctx.site}.${ctx.person}`;
+}
+
+/** Client copy of the server's default site (social_feed.rb): the first 'social' site with an id. */
+export function defaultSocialSite(osint) {
+    const sites = Array.isArray(osint?.sites) ? osint.sites : [];
+    const site = sites.find((s) => s?.type === 'social' && isStr(s.id));
+    return site ? site.id : null;
+}
+
+/** The site the player's own phone opens: its item `site`, else the default social site. */
+export function phoneSite(phone, osint) {
+    return isStr(phone?.site) ? phone.site : defaultSocialSite(osint);
+}
 
 /** The owner key of a phone item: its owner NPC id, or OWN for the player's own phone. */
 export function phoneKey(data) {
@@ -49,6 +91,8 @@ export class FriendfacePhones {
         this.pendingSound = false;
         this.timer = null;
         this.plays = 0;
+        this._opens = [];            // { n, key, start } per open, newest last (capped)
+        this._openSeq = 0;
     }
 
     _held() {
@@ -68,8 +112,7 @@ export class FriendfacePhones {
     onPosted(data) {
         const npcId = data?.npcId;
         if (!isStr(npcId)) return false;
-        const owners = new Set([npcId]);
-        if (isStr(data?.replyTo) && isStr(data?.replyToNpc)) owners.add(data.replyToNpc);
+        const owners = concernedOwners(data);
         const counted = new Set();
         let hit = false;
         for (const phone of this._held()) {
@@ -111,10 +154,45 @@ export class FriendfacePhones {
         try { this.deps.play?.(); } catch (e) { /* no sound is not an error */ }
     }
 
-    /** Opening a phone clears its count. */
-    clear(data) {
-        this.unread.delete(phoneKey(data));
+    /** Opening a phone clears its count and records the open (and where it landed, `start`). */
+    clear(data, start = null) {
+        const key = phoneKey(data);
+        this.unread.delete(key);
+        this._opens.push({ n: ++this._openSeq, key, start: isStr(start) ? start : null });
+        if (this._opens.length > OPEN_LOG_CAP) this._opens.shift();
         this.deps.refresh?.();
+    }
+
+    /** A marker for openedSince: taken when a post toast is raised. */
+    openMark() { return this._openSeq; }
+
+    /**
+     * Whether, since `mark`, a phone was opened at this post's profile (its own start key, or the
+     * poster's) or the poster's own NPC phone was opened. A bag open of the player's own phone
+     * lands on the site home and counts for nothing (review R2 m4).
+     */
+    openedSince(mark, ctx) {
+        const starts = new Set([postTarget(ctx, this.deps.shown), postTarget({ site: ctx?.site, person: ctx?.person })]);
+        return this._opens.some((o) => o.n > mark && ((isStr(ctx?.npcId) && o.key === ctx.npcId) || (o.start !== null && starts.has(o.start))));
+    }
+
+    /**
+     * The held phone a post's "Open" button would open, with the osint start key: { phone, start },
+     * or null. Pick order, first match wins: the poster's NPC phone; the player's own phone, unless
+     * its site is not the post's; for a reply, the thread poster's phone.
+     */
+    targetFor(ctx) {
+        if (!isStr(ctx?.npcId)) return null;
+        const start = postTarget(ctx, this.deps.shown);
+        if (!start) return null;
+        const held = this._held();
+        const owned = (id) => held.find((p) => p.owner === id);
+        const osint = this.deps.osint?.();
+        const own = held.find((p) => !isStr(p.owner) && phoneSite(p, osint) === ctx.site);
+        const replyOwner = concernedOwners(ctx);
+        replyOwner.delete(ctx.npcId);
+        const phone = owned(ctx.npcId) || own || [...replyOwner].map(owned).find(Boolean);
+        return phone ? { phone, start } : null;
     }
 
     /** Every held NPC phone makes its NPC phone-less on the client (plan section 3). */
@@ -133,7 +211,8 @@ export function startKey(body) {
 
 /**
  * Open a phone: ask the server, clear the count, open the browser at the server's site and profile.
- * deps: { request(npcId|null) -> Promise<body>, clear(data), launch(params), refused(message) }
+ * deps: { request(npcId|null) -> Promise<body>, clear(data, start), launch(params), refused(message),
+ *         start?, site? (open at `start` when the server's site is `site`) }
  * Returns the server's body, or null when refused.
  */
 export async function openFriendfacePhone(data, deps) {
@@ -147,15 +226,54 @@ export async function openFriendfacePhone(data, deps) {
         return null;
     }
     if (!body || !isStr(body.site)) { deps.refused?.('The phone will not open.'); return null; }
-    deps.clear?.(data);
-    deps.launch?.({ siteIds: [body.site], start: startKey(body) });
+    // A caller may open at a given place (the post toast's profile) when the site is the one it meant
+    const start = isStr(deps.start) && body.site === deps.site ? deps.start : startKey(body);
+    deps.clear?.(data, start);
+    deps.launch?.({ siteIds: [body.site], start });
     return body;
+}
+
+/** Same test as osint-model.js showIfHolds (inlined to keep this file import-free). */
+function profileShown(w, siteId, personId) {
+    const osint = w.gameScenario?.social?.osint || {};
+    const site = (Array.isArray(osint.sites) ? osint.sites : []).find((s) => s?.id === siteId);
+    const prof = (Array.isArray(site?.profiles) ? site.profiles : []).find((p) => p?.person === personId);
+    if (!prof) return false;
+    return !isStr(prof.showIf) || !!w.gameState?.globalVariables?.[prof.showIf];
 }
 
 /** The bark hold: a person-chat or a full-screen minigame is open (npc-barks.js _shouldDefer). */
 function barkHold(w) {
     if (w.currentConversationMinigameType === 'person-chat') return true;
     return !!w.MinigameFramework?.holdsBarks?.();
+}
+
+/**
+ * Why a post toast's Open cannot open the browser now: null (it can), 'quiet' (the player is
+ * knocked out, or a confirm, ending or credits screen sits over the toast, so a warning would be
+ * hidden and the press says nothing), or 'busy' (another screen is up; the press warns).
+ * Same busy set as the phone ringer (phone-ringer-dom.js) and the scripted-call gate.
+ */
+export function postOpenBlocked(w) {
+    const doc = w.document;
+    if (w.playerIsKnockedOut?.()) return 'quiet';
+    if (doc?.querySelector?.('.game-confirm-overlay') || doc?.getElementById?.('ending-check-overlay')) return 'quiet';
+    if (w.endingCheck?.isCa?.() && w.endingCheck.caEnded?.()) return 'quiet';
+    const m = w.MinigameFramework?.currentMinigame;
+    // The phone on its contact list is not busy: startMinigame ends it before opening the browser
+    // (same test as notifications.js phoneListShowing, copied here to keep this file import-free)
+    const listShowing = !!m && m._sceneType === 'phone-chat' && !m.currentNPCId
+        && (m.ui ? m.ui.getCurrentView?.() === 'contact-list' : m.gameState?.isActive === false);
+    if (m && !m._ending && !listShowing) return 'busy';
+    if (barkHold(w)) return 'busy';
+    const popup = POPUP_IDS.some((id) => {
+        const el = doc?.getElementById?.(id);
+        return !!el && !!el.style && el.style.display !== '' && el.style.display !== 'none';
+    });
+    if (popup) return 'busy';
+    if (w.npcManager?.scriptedConversationActive?.()) return 'busy';
+    if (w.phoneRinger?.callActive?.() || w.phoneRinger?.current?.()) return 'busy';
+    return null;
 }
 
 /**
@@ -173,6 +291,8 @@ export function installFriendfacePhones(api, { registerTrayRule, refreshTray, so
         refresh: () => refreshTray?.(),
         every: (fn, ms) => setInterval(fn, ms),
         stop: (h) => clearInterval(h),
+        shown: (siteId, personId) => profileShown(w, siteId, personId),
+        osint: () => w.gameScenario?.social?.osint || {},
         setNoPhone(npcId) {
             const rec = w.npcManager?.getNPC?.(npcId) || w.npcManager?.npcs?.get?.(npcId);
             if (rec && rec.phone !== false) rec.phone = false;
@@ -184,18 +304,42 @@ export function installFriendfacePhones(api, { registerTrayRule, refreshTray, so
     if (typeof registerTrayRule === 'function') {
         registerTrayRule((item) => (isFriendfacePhone(item?.scenarioData) ? { badge: phones.badgeFor(item.scenarioData) } : null));
     }
-    w.startFriendfacePhone = (obj) => openFriendfacePhone(obj?.scenarioData || obj, {
+    const openDeps = {
         request: (npcId) => api.post('/friendface_phone', { npc_id: npcId }),
-        clear: (data) => phones.clear(data),
+        clear: (data, start) => phones.clear(data, start),
         launch(params) {
             const mf = w.MinigameFramework;
-            if (!mf) return;
+            if (!mf) return null;
             if (!mf.mainGameScene && w.game) mf.init(w.game);
             const p = { ...params };
-            mf.startMinigame('osint-browser', null, typeof socialOverlayParams === 'function' ? socialOverlayParams(p) : p);
+            return mf.startMinigame('osint-browser', null, typeof socialOverlayParams === 'function' ? socialOverlayParams(p) : p);
         },
         refused: (message) => w.gameAlert?.(message, 'warning', 'Phone', 3000)
-    });
+    };
+    w.startFriendfacePhone = (obj) => openFriendfacePhone(obj?.scenarioData || obj, openDeps);
+    const busyAlert = () => w.gameAlert?.(POST_BUSY_TEXT, 'warning', 'Phone', 3000);
+    // The post toast's Open button. The phone is looked up again now (the toast may be old); the
+    // badge clears only once the browser opened.
+    const openPost = async (ctx) => {
+        if (postOpenBlocked(w) === 'quiet') return null;
+        const t = phones.targetFor(ctx);
+        if (!t) { openDeps.refused('You do not have that phone.'); return null; }
+        if (postOpenBlocked(w)) { busyAlert(); return null; }
+        return openFriendfacePhone(t.phone, {
+            ...openDeps,
+            clear: () => {},
+            start: t.start,
+            site: ctx.site,
+            launch(p) {
+                const gate = postOpenBlocked(w);
+                if (gate) { if (gate === 'busy') busyAlert(); return null; }
+                const opened = openDeps.launch(p);
+                if (opened) phones.clear(t.phone, p.start);
+                return opened;
+            }
+        });
+    };
+    w.openFriendfacePost = (ctx) => openPost(ctx).catch(console.error);
     phones.syncOwners();
     return phones;
 }

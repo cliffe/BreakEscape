@@ -425,3 +425,16 @@ test('an untilClose toast pulled back by a chat opening keeps the flag through t
     assert.equal(appended.length, 2, 'replayed once the call closes');
     assert.equal(appended.at(-1)._toast.title, 'New post');
 });
+
+test('a post toast\'s Open button survives the phone-chat hold and shows after the call closes', async () => {
+    const appended = stubDom();
+    openChat('phone-chat');
+    const action = { label: 'Open', onPress() {} };
+    assert.equal(T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true, action }), null);
+    T.flushHeldNotifications();
+    assert.equal(appended.length, 0, 'held through the line flush');
+    closeChat();
+    await wait(450);
+    assert.deepEqual(titles(appended), ['New post']);
+    assert.equal(appended[0]._toast.action, action, 'the button comes through the hold');
+});
