@@ -8,6 +8,6 @@
  "steps": [
   { "note": "r96 (R4 m15): told Kim to buy time, then paid from the console: the debrief does not credit her with a word the player never gave." },
   { "talk": "debrief", "knot": "ransom_paid_outcomes" },
-  { "said": ["Dr Kim bought you the time, and you paid from the console"], "notSaid": ["on your word"] }
+  { "said": ["Dr Kim bought you time, and you paid before she could use it"], "notSaid": ["on your word"] }
  ]
 }
