@@ -43,6 +43,30 @@ class ValidateCutlessKeyFitTest < ActiveSupport::TestCase
     assert_empty warnings(data)
   end
 
+  test 'a snake-case-only key is found in a key ring, an NPC hand and a container' do
+    snake = { 'type' => 'key', 'id' => 'door_a', 'key_pins' => [40, 50, 30, 45] }
+    untyped_ring_entry = { 'id' => 'door_a', 'key_pins' => [40, 50, 30, 45] }
+    [
+      { 'ring' => { 'type' => 'key_ring', 'allKeys' => [untyped_ring_entry] } },
+      { 'npcs' => [{ 'id' => 'n1', 'itemsHeld' => [snake] }] },
+      { 'objects' => [{ 'type' => 'safe', 'contents' => [snake] }] }
+    ].each do |data|
+      assert_equal 1, warnings(data.merge('a' => lock('door_a', [40, 50, 30, 45]))).size, data.keys.first
+    end
+  end
+
+  test 'different pins are caught through opens_lock too' do
+    data = { 'a' => lock('door_a', [40, 50, 30, 45]), 'b' => lock('door_a', [41, 50, 30, 45]),
+             'k' => { 'type' => 'key', 'id' => 'brass', 'opens_lock' => 'door_a' } }
+    assert_equal 1, warnings(data).size
+  end
+
+  test 'the snake-case warning names the field to rename and the key id' do
+    data = { 'k' => { 'type' => 'key', 'id' => 'door_a', 'name' => 'Old key', 'key_pins' => [1, 2] } }
+    assert_includes warnings(data).first, "'Old key / door_a'"
+    assert_includes warnings(data).first, 'Rename the field to keyPins'
+  end
+
   test 'a decoy that opens nothing stays info only' do
     data = { 'a' => lock('door_a', [40, 50, 30, 45]), 'k' => { 'type' => 'key', 'id' => 'spare' } }
     assert_empty warnings(data)

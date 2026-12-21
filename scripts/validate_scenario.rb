@@ -3175,24 +3175,28 @@ end
 # first, and a key whose pins are only in snake-case key_pins carries nothing the client reads
 # (it reads cuts and keyPins). Either way the lockpicking screen would tell the player
 # "None of your keys fit this lock." about a key that opens it.
+# Key-ring allKeys entries count as keys whatever their type, as the server treats them. Authored
+# keys are assumed flat: a runtime-style scenarioData wrapper is checked one layer at a time.
 def check_cutless_key_fit(json_data)
   issues = []
   locks = Hash.new { |h, k| h[k] = [] }
   keys = []
-  walk = lambda do |node|
+  walk = lambda do |node, ring_entry = false|
     case node
-    when Array then node.each { |n| walk.call(n) }
+    when Array then node.each { |n| walk.call(n, ring_entry) }
     when Hash
       if node['lockType'] == 'key'
         Array(node['requires']).each { |r| locks[r.to_s] << node['keyPins'] if r.is_a?(String) }
       end
-      if node['type'] == 'key' && node['key_pins'].is_a?(Array) && node['key_pins'].any? &&
+      is_key = node['type'] == 'key' || ring_entry
+      if is_key && node['key_pins'].is_a?(Array) && node['key_pins'].any? &&
          %w[cuts keyPins].none? { |f| node[f].is_a?(Array) && node[f].any? }
-        issues << "⚠️ WARNING: key '#{node['name'] || node['id']}' gives its pins only as key_pins, which the " \
-                  "client does not read, so it never fits a lock in the browser. Rename it to keyPins."
+        label = [node['name'], node['id'] || node['opens_lock']].compact.uniq.join(' / ')
+        issues << "⚠️ WARNING: key '#{label}' gives its pins only as key_pins, which the client does not " \
+                  'read, so it never fits a lock in the browser. Rename the field to keyPins.'
       end
-      keys << node if node['type'] == 'key' && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
-      node.each_value { |v| walk.call(v) }
+      keys << node if is_key && %w[cuts keyPins key_pins].none? { |f| node[f].is_a?(Array) && node[f].any? }
+      node.each { |k, v| walk.call(v, k == 'allKeys') }
     end
   end
   walk.call(json_data)
