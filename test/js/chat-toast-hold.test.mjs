@@ -67,6 +67,72 @@ test.afterEach(async () => {
     await wait(450);
 });
 
+// The phone open on its contact list (no thread showing) is not a conversation: toasts show there
+// (EH proof m1, 21 Dec: held toasts waited until the whole phone closed after a call ended).
+const phoneList = () => ({ currentNPCId: null, ui: { getCurrentView: () => 'contact-list' } });
+const phoneThread = (id = 'handler') => ({ currentNPCId: id, ui: { getCurrentView: () => 'conversation' } });
+
+test('phone list: a toast raised while the phone shows its contact list shows at once', () => {
+    const appended = stubDom();
+    openChat('phone-chat', phoneList());
+    assert.notEqual(T.showNotification('Picked up keycard', 'info', 'Item', 0), null);
+    assert.deepEqual(titles(appended), ['Item']);
+});
+
+test('phone list: toasts held during a phone thread show once the player goes back to the contact list, phone still open', async () => {
+    const appended = stubDom();
+    openChat('phone-chat', phoneThread());
+    assert.equal(T.showNotification('Oduya and Wrona have both left the bar.', 'info', 'Handler', 0, { hint: true }), null);
+    assert.equal(T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true }), null);
+    await wait(450);
+    assert.equal(appended.length, 0, 'still held while the thread is open');
+    const m = window.MinigameFramework.currentMinigame;
+    Object.assign(m, phoneList());
+    await wait(450);
+    assert.deepEqual(titles(appended).sort(), ['Handler', 'New post'], 'released on the contact list');
+});
+
+test('phone list: opening the phone on its contact list does not pull back a toast already showing', async () => {
+    const appended = stubDom();
+    T.showNotification('Picked up keycard', 'info', 'Item', 0);
+    assert.equal(appended.length, 1);
+    openChat('phone-chat', phoneList());
+    assert.equal(T.holdRecentNotifications(), 0, 'nothing pulled back: the list is not a conversation');
+    await wait(450);
+    assert.equal(appended.length, 1, 'shown once, no replay');
+});
+
+test('phone list: a CyberChef popup open over the list still holds toasts until it closes', async () => {
+    const appended = stubDom();
+    const popup = { style: { display: 'block' } };
+    const base = document.getElementById;
+    document.getElementById = (id) => (id === 'laptop-popup' ? popup : base(id));
+    openChat('phone-chat', { currentNPCId: null, ui: { getCurrentView: () => 'contact-list' } });
+    T.showNotification('Note added', 'info', 'Notes', 0);
+    assert.equal(appended.length, 0, 'held while the popup covers the screen');
+    popup.style.display = 'none';
+    await wait(450);
+    assert.equal(appended.length, 1, 'shown once the popup closes, phone still on its list');
+});
+
+test('phone list: the open-time hold, before init() builds the UI, does not pull back for a phone that will open on its list', async () => {
+    const appended = stubDom();
+    T.showNotification('Picked up keycard', 'info', 'Item', 0);
+    openChat('phone-chat', { currentNPCId: null, ui: null, gameState: { isActive: false } });
+    assert.equal(T.holdRecentNotifications(), 0);
+    await wait(450);
+    assert.equal(appended.length, 1, 'shown once, no replay');
+});
+
+test('phone list: a phone opened straight on a thread still pulls back a recent toast before start() runs', () => {
+    const appended = stubDom();
+    T.showNotification('Picked up keycard', 'info', 'Item', 0);
+    // before start(): the UI still reports its default view, but the minigame already names the contact
+    openChat('phone-chat', { currentNPCId: 'handler', ui: { getCurrentView: () => 'contact-list' } });
+    assert.equal(T.holdRecentNotifications(Date.now(), { dismissStale: false }), 1);
+    assert.equal(T.showNotification('Picked up badge', 'info', 'Item', 0), null, 'and holds new ones');
+});
+
 test('queued while talking: note, item, task and objective toasts stay off the open person-chat', () => {
     const appended = stubDom();
     openChat('person-chat');
