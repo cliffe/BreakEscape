@@ -850,7 +850,7 @@ export function installPhoneRinger(win = window) {
             const withheld = offer.withheld === true;
             if (kind === 'declined' || kind === 'missed' || kind === 'rang_off'
                 || (kind === 'dropped' && extra && extra.missed)) {
-                mgr.addCallRow(offer.npcId, 'missed', { withheld });
+                mgr.addCallRow(offer.npcId, 'missed', { withheld, attempt: extra && extra.attempt });
             } else if (kind === 'no_answer') {
                 mgr.addCallRow(offer.npcId, 'no_answer');
             } else if (kind === 'ended') {

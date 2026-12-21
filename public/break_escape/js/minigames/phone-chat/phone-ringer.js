@@ -993,6 +993,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // This call's id (read before `connecting` is cleared), added to the attempts a replay of its knot
         // would replace: the ones this call was itself a replay of, then this call's own rows
         const callId = connecting ? connecting.id : null;
+        // Only the last ATTEMPTS_KEPT ids are kept: the rows of older cut attempts are not folded
         const attempts = (callId ? [...(o.attempts || []), callId] : [...(o.attempts || [])]).slice(-ATTEMPTS_KEPT);
         connecting = null;
         o.goneSince = 0;
@@ -1075,7 +1076,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             o.displaced = null;
             finishOffer(o);
             call('emit', `phone_call_missed:${o.npcId}`, eventData(o));
-            call('onOutcome', 'dropped', o, { missed: true });
+            // The row carries the call id: it was answered, so it is one attempt of this story call and a
+            // finished replay folds it (a ring never answered keeps its plain Missed row)
+            call('onOutcome', 'dropped', o, { missed: true, attempt: callId || undefined });
             leaveMissed(o, { answered: true, attempts });
         }
         render();

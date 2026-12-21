@@ -6,12 +6,26 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
 import { makeWorld } from './phone-ring-harness.mjs';
+
+// The real PhoneChatHistory, which the minigame calls at a replay's start to supersede the cut attempt's lines
+const chatJs = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/minigames/phone-chat');
+const histDir = join(dirname(fileURLToPath(import.meta.url)), '../../tmp/callview-r1/phone-call-log-fold');
+mkdirSync(histDir, { recursive: true });
+for (const f of ['phone-chat-history', 'phone-chat-speaker']) writeFileSync(join(histDir, `${f}.js`), readFileSync(join(chatJs, `${f}.js`), 'utf8'));
+writeFileSync(join(histDir, 'package.json'), '{"type":"module"}');
+const PhoneChatHistory = (await import(pathToFileURL(join(histDir, 'phone-chat-history.js')).href)).default;
 
 const npc = { id: 'caller', displayName: 'Caller One' };
 const cfg = (extra = {}) => ({ handlerIndex: 0, knot: 'ring_call', conversationMode: 'phone-chat', ring: true, cooldown: 0, callLabel: 'Caller', ...extra });
 const HUNG = { _endedByCall: true, _hungUpEarly: true };
 const DONE = { _endedByCall: true };
+// Cut by something else (no end report: the M2 backstop), after the story had run to its end / before it did
+const CUT_AFTER_STORY = { _storyDone: true };
+const CUT = {};
 const callRows = (w) => w.nm.getConversationHistory('caller').filter((m) => m.type === 'call').map((m) => m.text);
 
 function openPhone(w) {
@@ -42,7 +56,7 @@ async function callBack(w, flags, seconds = 60000) {
     const p = w.calls.started.at(-1).params;
     w.ringer.outgoingConnected('caller', p.ringerCall.id);
     await w.advance(seconds);
-    if (flags === DONE) w.ringer.callStoryDone(p.ringerCall.id);
+    if (flags === DONE || flags === CUT_AFTER_STORY) w.ringer.callStoryDone(p.ringerCall.id);
     Object.assign(w.fw.currentMinigame, flags);
     w.fw.endMinigame(true);
     await w.advance(100);
@@ -96,9 +110,10 @@ test('a call row of an attempt the replay does not name stays (another call on t
     const w = makeWorld({ npcs: [npc] });
     try {
         await ringAnswerHangUp(w);
-        w.nm.getConversationHistory('caller').unshift({ type: 'call', callEvent: 'missed', text: 'Missed call', callAttempt: 'call-other-9', read: true });
+        // the row a hang-up of another story call writes (tagged with that call's id)
+        w.nm.addCallRow('caller', 'incoming', { seconds: 7, attempt: 'call-other-9' });
         await callBack(w, DONE);
-        assert.deepEqual(callRows(w), ['Missed call', 'Outgoing call, 1:00']);
+        assert.deepEqual(callRows(w), ['Incoming call, 0:07', 'Outgoing call, 1:00']);
     } finally { w.restore(); }
 });
 
@@ -109,5 +124,86 @@ test('the fold flags the thread to go to the server whole (rows were removed, a 
         w.nm._phoneNeedsWhole.delete('caller');
         await callBack(w, DONE);
         assert.ok(w.nm._phoneNeedsWhole.has('caller'));
+    } finally { w.restore(); }
+});
+
+/** What the server would hold: the phone state, through JSON. */
+const saveOf = (w) => JSON.parse(JSON.stringify(w.nm.exportPhoneState()));
+
+test('reload round trip: the saved row keeps its call id, the callback keeps its attempts, a finished replay folds', async () => {
+    const w1 = makeWorld({ npcs: [npc] });
+    let saved;
+    try {
+        await ringAnswerHangUp(w1);
+        saved = saveOf(w1);
+    } finally { w1.restore(); }
+    assert.match(saved.caller.history.find((m) => m.type === 'call').callAttempt, /^call-/, 'the saved row carries its id');
+    const w2 = makeWorld({ npcs: [npc] });
+    try {
+        w2.nm.restorePhoneState(saved);
+        w2.dispatcher.emit('game_loaded', {});
+        await w2.advance(50);
+        assert.deepEqual(callRows(w2), ['Incoming call, 0:15']);
+        assert.ok(w2.ringer.callbackFor('caller'), 'the callback came back');
+        await callBack(w2, DONE);
+        assert.deepEqual(callRows(w2), ['Outgoing call, 1:00']);
+    } finally { w2.restore(); }
+});
+
+test('an outgoing replay cut by something else after its story finished folds the cut attempt\'s row', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await ringAnswerHangUp(w);
+        await callBack(w, CUT_AFTER_STORY);
+        assert.deepEqual(callRows(w), ['Outgoing call, 1:00']);
+    } finally { w.restore(); }
+});
+
+test('an outgoing replay cut by something else before its story finished folds nothing', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await ringAnswerHangUp(w);
+        await callBack(w, CUT);
+        assert.deepEqual(callRows(w), ['Incoming call, 0:15', 'Outgoing call, 1:00']);
+    } finally { w.restore(); }
+});
+
+test('a replay that finishes replaces the cut attempt\'s lines and its row', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await ringAnswerHangUp(w);
+        const attempt = w.nm.getConversationHistory('caller').find((m) => m.type === 'call').callAttempt;
+        w.nm.getConversationHistory('caller').push({ type: 'npc', text: 'Hello.', callKnot: 'ring_call', callAttempt: attempt });
+        // Call back: the replay's start supersedes the lines of the attempts it names, then it runs to its end
+        openPhone(w);
+        assert.equal(w.ringer.placeCall('caller', {}), true);
+        const p = w.calls.started.at(-1).params;
+        new PhoneChatHistory('caller', w.nm).supersedeAttempts('ring_call', p.ringerCall.attempts);
+        w.ringer.outgoingConnected('caller', p.ringerCall.id);
+        await w.advance(60000);
+        w.ringer.callStoryDone(p.ringerCall.id);
+        Object.assign(w.fw.currentMinigame, DONE);
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.ok(!w.nm.getConversationHistory('caller').some((m) => m.text === 'Hello.'), 'the cut attempt\'s line is gone');
+        assert.deepEqual(callRows(w), ['Outgoing call, 1:00']);
+    } finally { w.restore(); }
+});
+
+test('an answered call closed by something else tags its Missed row, and a finished replay folds it', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.nm._handleEventMapping('caller', 'room_entered', cfg(), {});
+        await w.advance(300);
+        w.click('.incoming-call-answer');
+        await w.advance(800);
+        await w.advance(10000);
+        w.fw.endMinigame(true);   // an ending panel takes the screen: no end report from the call
+        await w.advance(100);
+        const row = w.nm.getConversationHistory('caller').find((m) => m.type === 'call');
+        assert.equal(row.text, 'Missed call');
+        assert.match(row.callAttempt || '', /^call-/, 'the row carries the call id');
+        await callBack(w, DONE);
+        assert.deepEqual(callRows(w), ['Outgoing call, 1:00']);
     } finally { w.restore(); }
 });
