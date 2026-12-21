@@ -386,3 +386,20 @@ test('P20. `held` is sent once when a hold starts and once when it clears, never
   assert.ok(bodies.filter((b) => b.timedMessages && !('held' in b.timedMessages)).length >= 4, 'other saves still carry the timed texts');
   delete window.npcManager;
 });
+
+test('P21. a since-in-flight flush that carries timedMessages also carries a `held` change the flush in flight carried', () => {
+  const { mgr, run } = world();
+  const sync = syncFor(mgr);
+  const first = sync.buildChanges();
+  if (first) sync.confirm(first);
+  fire(mgr, 0);                                      // the hold starts
+  const a = sync.buildChanges();                     // flush A carries `held`, and is still in flight
+  assert.equal(a.body.timedMessages.held.length, 1, 'A carries the held row');
+  sync._flushesInFlight.add({ clientTs: sync.nextClientTs(), sentAck: { ...a.ack }, sentAt: Date.now() });
+  fire(mgr, 2);                                      // a timed-text change after A
+  run(100);
+  const b = sync._changesSinceInFlight();
+  assert.ok(b?.changes?.body?.timedMessages, 'B carries the timed texts');
+  assert.equal(b.changes.body.timedMessages.held?.length, 1, 'B carries the held row too, so A going stale cannot lose it');
+  delete window.npcManager;
+});

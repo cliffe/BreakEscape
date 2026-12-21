@@ -707,7 +707,7 @@ export class StateSync {
    * @param {number} [opts.clockConfirmedAt] - when base's clock was sent (5-minute rule)
    * @returns {{ body: Object, ack: Object }|null}
    */
-  buildChanges({ forceClock = false, now = Date.now(), base = this.confirmed, clockConfirmedAt = this.clockConfirmedAt } = {}) {
+  buildChanges({ forceClock = false, now = Date.now(), base = this.confirmed, clockConfirmedAt = this.clockConfirmedAt, heldBase = base } = {}) {
     const full = this.buildPayload({ onlyChanged: true });
     const body = {};
     const ack = {};
@@ -766,11 +766,13 @@ export class StateSync {
     // change in which texts are pending or delivered counts as a change; the
     // current times ride along with anything else that is sent.
     let timedKey = null;
+    let heldUnconfirmed = false;   // a held change only a flush in flight carries: it rides with any timedMessages sent
     if (full.timedMessages) {
       timedKey = timedMessagesKeyOf(full.timedMessages);
       if (timedKey !== base.timedMessagesKey) ack.timedMessagesKey = timedKey;
       const heldKey = timedHeldKeyOf(full.timedMessages);
       if (heldKey !== (base.timedHeldKey ?? NO_HELD_KEY)) ack.timedHeldKey = heldKey;
+      else if (heldKey !== (heldBase.timedHeldKey ?? NO_HELD_KEY)) heldUnconfirmed = true;
     }
 
     // Clock: elapsed time alone is not a change. Timer state is.
@@ -802,6 +804,7 @@ export class StateSync {
     if (full.timedMessages) {
       // `held` goes only when its key changed (an empty list clears the server copy); otherwise the server keeps it
       const { held, ...timed } = full.timedMessages;
+      if (heldUnconfirmed) ack.timedHeldKey = timedHeldKeyOf(full.timedMessages);
       body.timedMessages = ack.timedHeldKey !== undefined ? { ...timed, held: held || [] } : timed;
       ack.timedMessagesKey = timedKey;
     }
@@ -1154,7 +1157,9 @@ export class StateSync {
       base = layerAck(base, f.sentAck);
       if (f.sentAck.clockKey !== undefined) clockConfirmedAt = Math.max(clockConfirmedAt, f.sentAt);
     }
-    const changes = this.buildChanges({ base, clockConfirmedAt });
+    // `held` is judged against what the server confirmed, not what a flush in flight carries: if that flush
+    // lands stale the ring skips its timedMessages, so this body's copy is the one that must hold the row.
+    const changes = this.buildChanges({ base, clockConfirmedAt, heldBase: this.confirmed });
     if (!changes) return null;
     const clientTs = this.nextClientTs();
     return { changes, clientTs };
