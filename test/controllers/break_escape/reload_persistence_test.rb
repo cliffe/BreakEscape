@@ -1059,12 +1059,32 @@ module BreakEscape
 
       sync.call({ hostile: true, ko: false, hp: 15, maxHP: 40 })
       assert_equal({ 'hostile' => true, 'ko' => false, 'hp' => 15, 'maxHP' => 40 },
-                   game.reload.player_state.dig('npcHostility', 'guard'), 'A new phase maxHP is taken')
+                   game.reload.player_state.dig('npcHostility', 'guard'), 'A new maxHP (statsWhen) is taken')
+
+      # R1 M1 and m3: forged shapes keep the saved HP
+      [{ hp: 15, maxHP: 15 }, { hp: 10, maxHP: 1_000_000 }, { hp: '40', maxHP: 40 }, { hp: 15.5, maxHP: 40 }].each do |bad|
+        sync.call({ hostile: true, ko: false }.merge(bad))
+        assert_equal({ 'hostile' => true, 'ko' => false, 'hp' => 15, 'maxHP' => 40 },
+                     game.reload.player_state.dig('npcHostility', 'guard'), "Forged #{bad} keeps 15/40")
+      end
+      sync.call({ hostile: true, ko: false, hp: 14.5, maxHP: 40 })
+      assert_in_delta 14.5, game.reload.player_state.dig('npcHostility', 'guard', 'hp'), 0.001, 'A lower float is kept'
 
       sync.call({ hostile: true, ko: true })
       sync.call({ hostile: true, ko: false, hp: 60, maxHP: 60 })
       assert_equal({ 'hostile' => true, 'ko' => true }, game.reload.player_state.dig('npcHostility', 'guard'),
                    'A KO stays a KO, with no HP')
+    end
+
+    test 'NPC hostility does not hold a nonCombatant NPC HP' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [{ 'id' => 'patient', 'npcType' => 'person', 'nonCombatant' => true }]
+      game.player_state['encounteredNPCs'] = %w[patient]
+      game.player_state['npcHostility'] = { 'patient' => { 'hostile' => false, 'ko' => false, 'hp' => 10, 'maxHP' => 60 } }
+      game.save!
+
+      put sync_state_game_url(game), params: { npcHostility: { 'patient' => { hostile: false, ko: false } } }, as: :json
+      assert_equal({ 'hostile' => false, 'ko' => false }, game.reload.player_state.dig('npcHostility', 'patient'))
     end
 
     test 'NPC hostility lets an NPC that refills on Respawn go back up' do
@@ -1091,6 +1111,24 @@ module BreakEscape
       put sync_state_game_url(game), params: { npcHostility: { 'sparrer' => { hostile: false, ko: false } } }, as: :json
       assert_equal({ 'hostile' => false, 'ko' => false }, game.reload.player_state.dig('npcHostility', 'sparrer'),
                    'A refilled NPC at full health saves no HP')
+    end
+
+    # R1 m2: the loaded and the narrow read of the opt-out agree
+    test 'damage_refill_room_npc_ids reads the opt-out the same with and without scenario_data' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['npcs'] = [
+        { 'id' => 'sparrer', 'behavior' => { 'hostile' => { 'keepDamageOnRespawn' => false } } },
+        { 'id' => 'keeper', 'behavior' => { 'hostile' => { 'keepDamageOnRespawn' => true } } },
+        { 'id' => 'odd', 'behavior' => 'patrol' },
+        { 'id' => 'plain' }
+      ]
+      game.save!
+
+      full = Game.find(game.id)
+      narrow = Game.select(:id, :player_state).find(game.id)
+      refute narrow.has_attribute?(:scenario_data)
+      assert_equal Set['sparrer'], full.send(:damage_refill_room_npc_ids)
+      assert_equal Set['sparrer'], narrow.send(:damage_refill_room_npc_ids)
     end
 
     # m08 confirmation R4: a KO'd NPC came back lying facing down whichever way it fell.

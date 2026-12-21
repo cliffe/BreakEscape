@@ -7613,11 +7613,14 @@ module BreakEscape
         # A hurt NPC's HP (7.1g), so a reload doesn't restore it at full health
         hp = entry['hp']
         max_hp = entry['maxHP']
-        valid_hp = hp.is_a?(Numeric) && max_hp.is_a?(Numeric) && hp.positive? && hp <= max_hp && max_hp <= MAX_NPC_HP
+        # R1 M1: hp below maxHP only (the client exports hp only when hurt). A full hp/maxHP pair
+        # would read as unhurt on reload and restore the scenario's full HP.
+        valid_hp = hp.is_a?(Numeric) && max_hp.is_a?(Numeric) && hp.positive? && hp < max_hp && max_hp <= MAX_NPC_HP
         # Backlog: an NPC's HP only goes down. A hurt NPC's saved HP is a ceiling, so a forged
         # record can neither raise it nor drop it (the client then restores full HP). Exempt:
         # an NPC that refills on Respawn (keepDamageOnRespawn: false) and a nonCombatant one.
         saved_hp = merged.dig(npc_id, 'hp') unless merged.dig(npc_id, 'ko') == true
+        saved_hp = nil unless merged.dig(npc_id, 'maxHP').is_a?(Numeric) # R1 m1: a corrupt record is no ceiling
         if !ko && saved_hp.is_a?(Numeric) && !non_combatant.include?(npc_id) &&
            !(refill ||= damage_refill_room_npc_ids).include?(npc_id)
           if valid_hp
