@@ -31,7 +31,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 From the PIN cracker fix (2026-10-10), found but not fixed:
 
-- **A "VM launched" event** (m05 fixer; S). Tasks like "Get into the research portal" could complete on real use instead of on flag 1.
+- ~~**A "VM launched" event**~~ DONE on `fix/vm-launched-event` (m05 fixer; S): the launcher emits `vm_launched` and `vm_launched:<id>` (the launcher's station id; Hacktivity mode, once per open; `via` is `panel` or `console_link`); see README_scenario_design.md under vm-launcher. Tasks like "Get into the research portal" could complete on real use instead of on flag 1.
 - **`object_unlock_failed` event** (m06 re-review; S). The engine emits nothing when a PIN or password is wrong, so a handler can't react to repeated wrong guesses.
 - **Ink visit counts don't survive a reload** (m02 pre-commit check; S–M). After a reload, knot visit counts, `TURNS()` and the story position are lost. Ink-local VARs ARE restored: the engine saves `npcInkVariables` after each choice (since 18237332, confirmed in the browser in m06 game 2304, 2026-10-13). Openers keyed on visit counts replay; key them on a VAR or a synced global instead. **Audit 21 Dec (partly done):** MI2's npcstate work saves `story.state.ToJson()` (ebc0aa37c5, `npc-conversation-state.js`). Left: "Knot visit counts reset on reload" (18 Dec, below) still says the server saves VARs only; its owner decision (A or B) covers this entry, "Save visit counts" and "Person-chat resume".
 - **Non-combatant NPCs** (m02 fixer; S). A `nonCombatant` flag so bed-bound patients and similar can't be punched.
