@@ -32,7 +32,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 From the PIN cracker fix (2026-10-10), found but not fixed:
 
 - **A "VM launched" event** (m05 fixer; S). Tasks like "Get into the research portal" could complete on real use instead of on flag 1.
-- **`object_unlock_failed` event** (m06 re-review; S). The engine emits nothing when a PIN or password is wrong, so a handler can't react to repeated wrong guesses.
+- **`object_unlock_failed` event** (m06 re-review; S). The engine emits nothing when a PIN or password is wrong, so a handler can't react to repeated wrong guesses. (in progress: EH1, branch eh1/object-unlock-failed, stacked on #420)
 - **Ink visit counts don't survive a reload** (m02 pre-commit check; S–M). After a reload, knot visit counts, `TURNS()` and the story position are lost. Ink-local VARs ARE restored: the engine saves `npcInkVariables` after each choice (since 18237332, confirmed in the browser in m06 game 2304, 2026-10-13). Openers keyed on visit counts replay; key them on a VAR or a synced global instead.
 - **Non-combatant NPCs** (m02 fixer; S). A `nonCombatant` flag so bed-bound patients and similar can't be punched.
 - **Console source tiles hidden until available** (m02 fixer; S). The Ghost tile shows greyed before the offer.
@@ -658,3 +658,23 @@ Live proof of the hint hold (tmp/handover/eh/toasthold/proof1/REPORT.md, minor 1
 
 ## Crack toast busy answer is held behind the screen it describes (EH1, 21 Dec)
 `keyring.js:611-618 openCracker` answers a press over an open minigame, menu or chat with an `'info'` toast (`CRACKER_BUSY_TEXT`), which is held while that screen is open and shows only after it closes. It also misses the workstation popups (`laptop-popup`, `lab-popup`) and the confirm overlay, so a press over CyberChef opens the cracker over it. Fix as the post toast's `postOpenBlocked` (friendface-phone.js) does: the same busy set, a `'warning'`, and silence under the confirm and ending overlays. Size S.
+
+## Key lock opens in pick mode first when the player holds a lockpick (EH1, PR #420 proof 2; predates #420)
+On a key lock, a player who carries a lockpick gets the lock pad in pick mode, not the key choice, so the key has to be picked from the pad afterwards. Seen in proof 2 of PR #420; the behaviour is older than that PR. Consider opening on the key when the inventory holds a key that fits, and leaving pick mode as the first view only when none does. Size S.
+
+Friction for a key holder: yes, a little. A player with the right key and a lockpick sees the pick view first and needs one extra tap to switch to the key. A player with a key and no lockpick is not affected.
+
+## Lodge bags open straight in pick mode when the player holds only keys that fit nothing (EH1, PR #420 Opus server review N6)
+With only keys that fit nothing (for example eh_lodge with only Gwen's keys), the lodge bags open straight in pick mode, as if the player had no key at all. The player gets no sign that a key was tried and refused. Consider a short "none of your keys fit" line before pick mode, shown only once the player has tried a key. It must not say which key would fit. Size S.
+
+Friction for a key holder: none for a player who holds the right key, because that key is offered as normal. It costs the player with only wrong keys: no sign that their keys were tried.
+
+## Post toast Open: a buttonless repeat post toast stays buttonless (EH1, post-toast delta review R2 m2; accepted limit)
+A post toast raised twice for the same poster and text inside one chat can be held with no button. The second, buttoned copy is swallowed as a duplicate of the first, and the held copy is never upgraded. The build took review option (b): no upgrade map, and one test (`toast-action.test.mjs`, "accepted limit") pins the swallowed copy. The review's note: it needs two posts from the same poster inside one chat, before the player has any phone, so it is rare. Size S.
+
+Friction for a key holder: none. Posts and keys are separate; the player loses only the Open shortcut on that one toast and can still open the phone by hand.
+
+## Post toast Open: the busy warning shows late over a popup or minigame (EH1, post-toast delta review R2 m3)
+Pressing Open while a workstation popup or minigame is up gives a `'warning'` that takes the `toast-pending` path. It shows when hud-lanes answers, within 500 ms by watchdog, or at worst after 5.5 s, so the refusal can look like nothing happened. Over the confirm and ending overlays the warning sits under the dim (z-index 3000 and 10001 against 2001), so those two are refused silently. The live proof (beat E, which waits about 6 s for the warning) was not run in the build. Consider showing the busy answer at once over a popup. Size S.
+
+Friction for a key holder: none. A key holder at a lock is not pressing a post toast's Open button. A player reading posts during a popup waits up to 5.5 s for the refusal.
