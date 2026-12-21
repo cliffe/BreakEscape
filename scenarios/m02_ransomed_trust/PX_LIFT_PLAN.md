@@ -100,23 +100,74 @@ Paste PROOF_BRIEF_RULES verbatim into the proof brief. Use real tap-to-walk talk
 
 None needed for Changes 1-3: they are text trims and checks, each clearly better than leaving it, with no voiced change.
 
-For the BE0 form, design calls I am **not** taking in this cycle (from "New features considered"):
+For the BE0 form, one design call this plan does **not** take (from "New features considered"):
 
-1. **Ops-log reader for the badge step.** Val's office could have an ops log whose seed rows show SC-4471's overrides during both drills, and the player would flag the odd row. Pro: a readable, deducible next step and one screen the NPCs agree with (rows 7 and C). Con: logSources are allowed only in test and demo scenarios today, so this is engine work and needs a probe. It is also a mechanic m02 would have to teach, and it adds a third document to a gate #482 has just made consistent (row 1 risk). Recommend: no, unless PX's next regrade still finds players stuck at the naming step.
-2. **Reeves's call shown as an access change.** The booking pull could appear as the player's contractor access being dropped at a card reader. This lifts rows 5 and 11, which are not targeted here, and it changes a beat the owner has already approved (Val's challenge). Recommend: defer to a later cycle aimed at rows 5 and 11.
+1. **Ops-log reader for the badge step (A24).** Val's security office would get an `ops_log_terminal` reading one log source. Its seed rows would be the drill nights' door holds by the night-security post's badge, among ordinary swipes. The player flags the row that does not belong, and the right flag counts as one more way to name the post, alongside the boardroom post log, the night rota already in that office (`read_night_rota`, `m02_npc_asset.ink:34`) and Reeves's safe (the gate at `m02_npc_asset.ink:108`).
+   - For: a deduction the player does, not one they are told. It teaches reading an access log, at the insider-threat beat. It puts Ghost's log (SC-4471) and the building's own record on one screen (rows 7 and C; row 2).
+   - Against: the building's access control is down tonight, so the reader has to be framed as Val's own export of past drills. Today only `test_ops_*` and `demo_ops_*` scenarios may declare `logSources` (`docs/ACCESS_AND_NETWORKS.md:965`), so allowing it in a campaign mission is engine and validator work. The digest's section 7 lists the read side as unverified. A seed row's `as` must be an NPC id, and with `showCardHolder` it could print Reeves's name and spoil the post-to-person step. The security office already holds the night rota, a second source for the post. A player who reads the reader next to Ghost's log, the rota and the post log gets the badge-to-post fact up to four times (row 1), at a gate #482 has just made consistent.
+   - If taken: a probe slice comes first. (a) Run `test_ops_logs` `PLAYTEST.md` beats 8-19 on main, to prove the read side and the seed-row anomaly flag live. (b) Put a throwaway reader with two seed rows in a `test_ops_*` copy of the security office, and check what IDENTITY shows for a post badge with `showCardHolder` true and false. (c) Only then change the scope rule and append the flag's mapping last. The flag is client-only (best effort, per the cheat-resistance policy), which is acceptable because it is one of four routes, not a gate.
+   - Recommend: no in this cycle. Revisit if PX's next regrade still finds players stuck at the naming step.
 
 ## Rows not lifted by this plan
 
 None of the three targeted rows is expected to stay at 3. Rows 1, 7 and C reach 4 with #482, #491 and slice B on the recorded routes. This plan holds them at 4 on the weakest routes: the offline HaX thread, the post-decision minute, and the unplayed debrief cells.
 
-Not targeted, and noted for the next cycle: row 2 (Kim's office, about 3 min 20 s mostly one-way, and the 3-minute debrief), and row 11 (the field-kit drop has no later effect, and a refused deal costs nothing visible on the offline route).
+Not targeted, and noted for the next cycle: row 2 (Kim's office, about 3 min 20 s mostly one-way, and the 3-minute debrief), and row 11 (the field-kit drop has no later effect, and a refused deal costs nothing visible on the offline route). The row-11 fix for the drop is a story beat, not a device outage (see "New features considered").
 
 ## New features considered
 
-**Draft, digest pending:** `tmp/handover/missions/NEW_FEATURES_DIGEST.md` did not exist when this was written. Written from the brief's list, the m02 erb, and the A24 entry of `docs/ACCESS_AND_NETWORKS.md`. Redo against the digest before plan review.
+Checked against `tmp/handover/missions/NEW_FEATURES_DIGEST.md` (21 Dec) and the m02 scenario at dd8676815d. Feature ids (A1-A25, N1-N16) are the digest's.
 
-- **Office life.** Uses: m02 is the office-life standard (needs, routines, chatter, once-only exchanges, levers, motion-lit rooms). Could use: nothing more for rows 1, 7 and C. A next step read from people is already carried by Val, Doyle and Bernie. Chosen: none. More chatter would add voices on the same news (row 1).
-- **Physical security devices.** Uses: watched lock-picking (lockpick-catch), the server-room card reader, lanyard covers as items (not A13 wearables), the field kit into a network port (a bespoke N1-style beat), and the PIN oracle. Could use: A24 ops log for the badge step (rows 7, C), A2/A12 for Reeves's door overrides (rows 5, 11), A13 wearables for the lanyard (no row gain). Chosen: none this cycle. A24 is restricted to test and demo scenarios and would need a probe; see Owner call 1. The others serve rows this plan does not target, and kit stays cumulative.
-- **Threat that acts.** Uses: Ghost cuts a pump and the lights, drops the field kit, hijacks the relay and re-encrypts pharmacy; Reeves pulls the booking by phone. Could use: Reeves's override shown in an access log, or the booking pull shown as revoked access (rows 5, 11). Chosen: none for rows 1, 7 and C; see Owner call 2.
+One story fact decides most of the device family. The ransomware took the building's access control with everything else. The server room reader survives only because Gary won it an isolated controller in 2019 (STORY_FACTS timeline), and his card is "the only credential in the building that still opens anything" (erb:3509). Every other door tonight is a key, a PIN or a lock to pick. A feature built on live readers, card lists or sign-in screens contradicts the premise the player is told in the first minute.
 
-VM flags stay required on every route. None of the above would bypass them.
+Result: no new feature is adopted in this cycle, so the changes above add no eventMapping, no probe slice and no engine work. One design call (the ops log) goes to the owner. The other candidates are rejected below with their reasons.
+
+### Office life
+
+- **Uses.** `officePresets` (erb:713). Gary is pinned at his post: a caffeine need served from his own mug (erb:3470-3473), one copier run after the conversation in which the keycard changes hands (erb:3482-3488), and the watched-picking catch on his cabinet (erb:3476; the corridor has its own at erb:4883, and `catchHint: false` at erb:666). The Night Handover pair have needs and breaks (erb:5078-5134), coffee and cooler chatter pools (erb:5213, 5218), three once-only exchanges keyed to the cover state (erb:5123-5126), and machines that go off once the night staff are attacked (erb:5211-5221). Motion-lit rooms: server room (erb:3756), emergency storage with a flicker (erb:4250), security office (erb:4681) and the ward approach (erb:5286). Levers: none, by design (`office_life/PLAN.md` section 4: a magnet draws the pair from nothing they guard, and Gary is a fixed NPC).
+- **Could use.**
+  - A lever (magnet or desk-phone ring) to draw Gary off his cabinet: rows 2 and 3.
+  - A security window on Gary's copier page (`habits.print`): row 2.
+  - A chatter line or exchange that tells the player where to go after the decision: row 7.
+- **Chosen: none.**
+  - Gary's lever would remove the lesson the briefing sets up ("Don't let staff see you picking locks", `m02_opening_briefing.ink:108`). It would also move a fixed NPC. His four routes to the card (rapport, leverage, theft, force) already carry row 3 at 4.
+  - The copier page would give the player a fact Gary's own talk already gives (row 1).
+  - A staff voice pointing at the boardroom would be one more teller in the minute where Change 2 cuts HaX to one text (rows 1 and 7).
+
+### Physical security devices
+
+- **Uses.**
+  - Watched lock-picking with the m01 lockpick and field guide (kit is cumulative).
+  - One live card reader: the server room, `lockType: rfid`, `requires: server_room_keycard` (erb:3769-3772). The card is in Gary's `itemsHeld` (erb:3503-3512).
+  - Social-engineering passes as readable items (agency lanyard erb:2537, Gary's spare erb:3517, staff-room spare erb:5197). HaX's pickup texts are at erb:1084-1103, and the second-pass take-back at erb:2339-2354. The pass is shown to Val in ink. It is not an A13 wearable.
+  - The field kit plugged into the backup segment's patch panel: a bespoke `requiresItem` object (erb:4221-4243) that reveals the VM launcher and the flag station (`revealOnGlobal`, erb:3786, 3801). It does N1's job without the network view.
+  - ENTROPY's PIN oracle case behind the rack (Ghost's `on_cracker_taken`, `m02_phone_ghost.ink:332`, mapped at erb:2060).
+- **Could use, and rows lifted.**
+  - **A24 ops log with seed rows and an anomaly** (rows 7 and C; row 2). A reader in Val's security office would show past drill nights, and the player would flag the night-security post's door holds. That ties Ghost's log (SC-4471) to the building's own record and teaches reading an access log. See Owner call 1.
+  - **A2 access lists, A12 gates and tailgating** on the ward or corridor doors (rows 2 and 5).
+  - **A3 card copying** of Gary's keycard, so he never misses it (row 3).
+  - **A13 the pass as a wearable** that NPCs react to on sight (no targeted row).
+  - **N1 jack, with N5 unplugging or N7 outage, for the field kit**, so Ghost's "Your field kit dropped for a second just now" (erb:2063-2065) becomes a real outage (row 11).
+  - **A4, A6 and A8 sign-in PCs and open screens; A16 and A17 plants and capture proof; A22 and A23 MFA and helpdesk resets; A25 a second step on a lock.**
+- **Chosen: none.**
+  - A2, A12 and A3 need live readers on doors that the story has dead. Copying Gary's card would also drop the four routes to it, which are the beat's agency. It would bring in a tool m01 never issued, and with it the server's gate split (digest section 6).
+  - A13: Val's lanyard challenge is one of the moments R4 names under row 2. A pass she reacts to on sight would end that challenge before she speaks.
+  - N1/N5/N7: the gap R4 records under row 11 is that nothing follows from the drop. An outage would send the player back to re-seat the kit at a cost of one walk, with nothing learned. The row-11 fix is a story beat in which Ghost acts on what the drop showed him. It is left to the row-11 cycle (see "Rows not lifted").
+  - A4/A6/A8: every PC in the building shows a ransom note (the `ransomware_display` locks). An open sign-in screen contradicts that. A16/A17 have no story need: the player plants one device, the field kit, and it already teaches the idea. A22, A23 and A25 are taught nowhere before m02, they make no sense at 4 a.m. with the systems down, and they would add steps with no payoff.
+  - A24: not adopted in this cycle; see Owner call 1. Only `scenarios/test_ops_*` and `demo_ops_*` may declare `logSources` today (`docs/ACCESS_AND_NETWORKS.md:965`), and the digest's section 7 lists the A24 read side as unverified.
+
+### Threat that acts
+
+- **Uses.** Ghost hijacks the Bed 2 pump (the strike), cuts the lights, drops the field kit for a second after the database flag (erb:2063-2065), video-calls with the free-keys offer, hijacks the relay, and re-encrypts pharmacy if the deal is broken. Reeves rings control from an internal phone and burns the player's cover (STORY_FACTS beat 3). ENTROPY's handling notes tell the player he chose that method himself ("Remove their standing", erb:4210).
+- **Could use, and rows lifted.**
+  - `revoke_card` for Reeves's burn, so the player's pass goes red at a reader (rows 5 and 11).
+  - `lock_screen`, so Ghost or Reeves locks a screen in the player's face (row 11).
+  - Ghost's drop as a real outage (row 11).
+  - Reeves's drill-night door holds shown as rows in an ops log (rows 5 and C).
+- **Chosen: none.**
+  - `revoke_card` needs a live card system. The player's passes are paper lanyards. The one live card is Gary's, on a controller only IT runs, and revoking it would shut the server room and with it the VM steps. The burn already lands as a person acting through a phone, and its cost is Val's challenge.
+  - `lock_screen` has no unlocked screen to act on.
+  - The drop is rejected for the reason given under devices.
+  - The ops-log rows are Owner call 1.
+
+VM flags stay required on every route, and nothing above would bypass them. Nothing is adopted, so no new eventMapping, probe slice or kit item enters this plan. If the owner takes call 1, that call carries its own probe slice.
