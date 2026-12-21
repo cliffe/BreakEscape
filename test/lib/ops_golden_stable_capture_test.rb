@@ -129,15 +129,23 @@ module BreakEscape
       assert_equal [{ 'id' => 'b', 'pin' => '2222' }, { 'id' => 'a', 'pin' => '1234' }], fresh['o']
     end
 
-    test 'a draw whose shape changed is not hidden by the stored value' do
+    test 'a string draw whose shape changed is not hidden by the stored value' do
       result = OpsGolden.reuse_stored_render_values(
         { 'pin' => '987654', 'roll' => 100, 'dice' => 4 },
         { 'pin' => '1234', 'roll' => 11, 'dice' => 3 },
         { 'pin' => '111111', 'roll' => 200, 'dice' => 2 }
       )
       assert_equal '987654', result['pin']
-      assert_equal 100, result['roll']
+      assert_equal 11, result['roll']
       assert_equal 3, result['dice']
+    end
+
+    test 'two fields that drew the same value each take their own stored value' do
+      result = OpsGolden.reuse_stored_render_values(
+        { 'a' => 84, 'b' => 84 }, { 'a' => 10, 'b' => 20 }, { 'a' => 5, 'b' => 6 }
+      )
+      assert_equal 10, result['a']
+      assert_equal 20, result['b']
     end
 
     test 'a draw that collides as a string is found with a third render' do
@@ -163,12 +171,12 @@ module BreakEscape
       )['a']
     end
 
-    test 'a draw whose stored value has another class keeps the fresh value' do
+    test 'a draw whose stored value has another class keeps the fresh value, and booleans are not draws' do
       result = OpsGolden.reuse_stored_render_values(
         { 'n' => 5, 'b' => true, 'z' => 3 }, { 'n' => '5', 'b' => false, 'z' => 8 }, { 'n' => 6, 'b' => false, 'z' => 4 }
       )
       assert_equal 5, result['n']
-      assert_equal false, result['b']
+      assert_equal true, result['b']
       assert_equal 8, result['z']
     end
 

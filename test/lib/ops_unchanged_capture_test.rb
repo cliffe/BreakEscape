@@ -5,11 +5,11 @@ require_relative '../support/ops_unchanged_cases'
 # (lib/tasks/ops_unchanged.rake). It plays each case from OpsUnchangedCases on the code as it
 # stands and writes test/fixtures/files/ops_unchanged/<name>.json. It does nothing unless
 # OPS_UNCHANGED_CAPTURE is set, so a normal test run never rewrites a fixture.
-# An unchanged scenario keeps the existing file: each case is rendered twice, and each field
-# that differs between those renders takes the stored value (a string only when it matches
-# outside the drawn span, a scalar only when the class is the same), so an authored edit
-# changes its own lines and leaves the draws alone. The file is left alone when replay would
-# still match. A third render is used only when two draws collide.
+# An unchanged scenario keeps the existing file: each case is rendered twice, and the draws
+# (fields that differ between those renders) take their stored values through one map, so an
+# authored edit changes its own lines and leaves the draws alone (OpsGolden has the rule).
+# The file is left alone when replay would still match. When the script still differs from
+# the stored one, a third render is taken so that two draws that collided are found.
 module BreakEscape
   class OpsUnchangedCaptureTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -27,10 +27,13 @@ module BreakEscape
         stored = File.file?(path) ? OpsGolden.load_fixture(path) : nil
         if stored
           redraw = redraws[name]
+          pristine = OpsGolden.deep_copy(fixture)
           OpsGolden.reuse_stored_render_values(fixture, stored, redraw)
           # Two independent draws can land on the same value. A third render separates
-          # that collision from an authored field that stays put.
+          # that collision from an authored field that stays put. The retry starts from
+          # the render as it was, not from the first pass's result.
           unless OpsGolden.script_equal?(fixture, stored)
+            fixture.replace(pristine)
             third = OpsUnchangedCases.all[name]
             redraw = OpsGolden.redraw_with_any_disagreement(fixture, redraw, third)
             OpsGolden.reuse_stored_render_values(fixture, stored, redraw)
