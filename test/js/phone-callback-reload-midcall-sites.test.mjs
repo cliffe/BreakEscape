@@ -189,6 +189,26 @@ test('t2a: a player End with _hungUpEarly leaves the callback: the slot is not c
     } finally { w.restore(); tick.restore(); }
 });
 
+test('m2: End after the connect but before the story loads is an early hang-up: the callback stays', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const id = await callbackDial(w);
+        const { i, state } = minigameFor(w, id);
+        i.conversation.engine.story = null;   // opened, the ink is still loading
+        i._outgoingConnected = true;          // what _connectOutgoing sets
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, true);
+        assert.notEqual(state.slotAtBeat, null, 'still saved at the beat');
+        Object.assign(w.fw.currentMinigame, { _endedByCall: true, _hungUpEarly: true });
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        const cb = w.ringer.callbackFor('caller');
+        assert.equal(cb.knot, 'ring_call');
+        assert.ok(cb.attempts.includes(id), 'the dial id is chained');
+    } finally { w.restore(); tick.restore(); }
+});
+
 test('t2b: End while still dialling leaves the original callback untouched', async () => {
     const tick = fakeClock();
     const w = makeWorld({ npcs: [npc] });

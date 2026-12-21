@@ -2499,6 +2499,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._ringback?.stop?.();
         this._ringback = null;
         window.phoneRinger?.outgoingConnected?.(npcId, this.params.ringerCall?.id);
+        this._outgoingConnected = true;
         this._endingVisit = null;   // a connected call is a new visit (openConversation resets too)
         this.openConversation(npcId);
     }
@@ -3688,7 +3689,10 @@ export class PhoneChatMinigame extends MinigameScene {
         const ringer = !!this.params?.ringerCall;
         // The hang-up left the call's knot unfinished (the ringer leaves a "Call back"). Worked out
         // while the story is loaded and still on the call, before the reset moves it home.
-        this._hungUpEarly = ringer && !this._endedByNpc && this._callUnfinishedNow();
+        // A connected outgoing call whose ink has not loaded yet is unfinished too (End before the story
+        // loads keeps the Call back); _outgoingConnected stays false while dialling
+        this._hungUpEarly = ringer && !this._endedByNpc
+            && (this._callUnfinishedNow() || (!!this._outgoingConnected && !this.conversation?.engine?.story));
         if (ringer) this._resetAfterRingerCall();   // while the story is loaded, before it is cleared
         this._endSocialRun();      // one run per open conversation (00 §8)
         this._emitConversationClosed(this.currentNPCId);
