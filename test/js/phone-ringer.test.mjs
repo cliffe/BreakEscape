@@ -2090,3 +2090,80 @@ test('forced vs row 4: a forced offer replaces a repeatable offer; a onceOnly on
     assert.equal(t.ringer.current().knot, 'finale', 'the forced call rings once it has rung out');
     assert.equal(t.ringer.callbackFor('ceo')?.knot, 'gallery', 'and the once call can be called back');
 });
+
+// ---- missedOffline notify (the load after a KO Respawn) -----------------------------------
+
+/** A setup whose toast records its options too. */
+const toastSetup = () => setup({}, (ad, ctx) => {
+    ad.toast = (text, opts) => ctx.log.push(['toast', text, opts]);
+    ad.callBack = (id) => ctx.log.push(['callBack', id]);
+});
+const toasts = (s) => s.log.filter((e) => e[0] === 'toast');
+
+test('missedOffline notify (a): a callback miss toasts once, with a Call back action that lasts until close', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, { notify: true });
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'ring_call');
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call from The CEO.');
+    assert.equal(t[0][2].action.label, 'Call back');
+    assert.equal(t[0][2].untilClose, true);
+    assert.equal(typeof t[0][2].staleIf, 'function');
+    assert.equal(t[0][2].staleIf(), false, 'the callback is still there');
+    t[0][2].action.onPress();
+    assert.deepEqual(s.log.filter((e) => e[0] === 'callBack'), [['callBack', 'ceo']], 'Call back rings the contact');
+    s.ringer.clearStaleCallback('ceo');
+    assert.equal(t[0][2].staleIf(), true, 'once the callback is gone the toast is stale');
+});
+
+test('missedOffline notify (a3): a connected call (answered) with onMissed voicemail still leaves the Call back action', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'connected', onMissed: 'voicemail', voicemailKnot: 'ring_vm' }, { notify: true });
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call from The CEO.');
+    assert.equal(t[0][2].action?.label, 'Call back');
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'ring_call');
+});
+
+test('missedOffline notify (a2): a callback miss for a contact with no name reads "Missed call." and keeps the action', () => {
+    const s = setup({ names: {} }, (ad, ctx) => { ad.toast = (text, opts) => ctx.log.push(['toast', text, opts]); });
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, { notify: true });
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call.');
+    assert.equal(t[0][2].action.label, 'Call back');
+    assert.equal(t[0][2].untilClose, true);
+});
+
+test('missedOffline notify (b): without notify there is no toast', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' });
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, { notify: false });
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback' }, {});
+    assert.equal(toasts(s).length, 0);
+    assert.equal(s.ringer.callbackFor('ceo')?.knot, 'ring_call', 'the callback is still left');
+});
+
+test('missedOffline notify (c): a withheld call toasts "Missed call." with no action', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'callback', withheld: true }, { notify: true });
+    assert.equal(s.ringer.callbackFor('ceo'), null);
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call.');
+    assert.equal(t[0][2].action, undefined);
+    assert.equal(t[0][2].untilClose, true);
+});
+
+test('missedOffline notify (d): a voicemail miss toasts "Missed call from <name>." with no action', () => {
+    const s = toastSetup();
+    s.ringer.missedOffline('ceo', { knot: 'ring_call', state: 'ringing', onMissed: 'voicemail', voicemailKnot: 'ring_vm' }, { notify: true });
+    assert.equal(s.ringer.callbackFor('ceo'), null);
+    const t = toasts(s);
+    assert.equal(t.length, 1);
+    assert.equal(t[0][1], 'Missed call from The CEO.');
+    assert.equal(t[0][2].action, undefined);
+    assert.equal(t[0][2].untilClose, true);
+});

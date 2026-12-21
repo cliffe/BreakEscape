@@ -1657,11 +1657,12 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * A call that was live when the game was saved is missed on load (row 27): the adapter has
      * written the row; this runs `onMissed` for it. `rec` is the saved record
      * ({ knot, state, onMissed, voicemailKnot, withheld, callLabel }). A call that was on the line
-     * (state "connected") leaves a callback, as row 32 does. No toast.
+     * (state "connected") leaves a callback, as row 32 does. No toast unless `notify` (the load after a
+     * KO Respawn): then one "Missed call" toast, with a Call back button when a callback was set.
      */
-    function missedOffline(npcId, rec) {
+    function missedOffline(npcId, rec, { notify = false } = {}) {
         if (closed || typeof npcId !== 'string' || !npcId || !rec || typeof rec.knot !== 'string' || !rec.knot) return false;
-        leaveMissed({
+        const callbackSet = leaveMissed({
             npcId, knot: rec.knot, onMissed: rec.onMissed === 'voicemail' ? 'voicemail' : 'callback',
             voicemailKnot: typeof rec.voicemailKnot === 'string' ? rec.voicemailKnot : null,
             withheld: !!rec.withheld, callLabel: typeof rec.callLabel === 'string' ? rec.callLabel : null,
@@ -1669,6 +1670,17 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             once: rec.once === true,
             disableClose: false,
         }, { answered: rec.state === 'connected', quiet: true });
+        if (notify) {
+            const name = rec.withheld ? null : call('displayName', npcId);
+            const text = name ? `Missed call from ${name}.` : 'Missed call.';
+            if (callbackSet) {
+                call('toast', text,
+                    { action: { label: 'Call back', onPress: () => { call('callBack', npcId); } },
+                        staleIf: () => !callbacks.get(npcId), untilClose: true });
+            } else {
+                call('toast', text, { untilClose: true });
+            }
+        }
         return true;
     }
 

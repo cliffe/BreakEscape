@@ -5189,14 +5189,21 @@ export default class NPCManager {
    * A reload (plan 2.3 row 27), run on game_loaded by the ringer's adapter and for any contact
    * that registers later. A saved pendingCall is the slot `{ forced: [...], live }` (A2a notes).
    * Forced calls ring again through phoneRinger.restore(). A non-forced call that was queued,
-   * ringing, held or connected is missed: a row, no toast, phone_call_missed after game_loaded.
+   * ringing, held or connected is missed: a row, phone_call_missed after game_loaded, and one
+   * "Missed call" toast on a load after a KO Respawn (a plain reload stays quiet, A6).
    * A callback already saved (state "missed") is handed back to the ringer; a missed live call runs its
-   * `onMissed` (callback or voicemail) with no toast (A6).
+   * `onMissed` (callback or voicemail).
    */
   resumePendingCalls() {
     this._pendingCallsResumed = true;
-    for (const npc of this.npcs.values()) this._resumeCallState(npc);
-    this.resumeHeldConversations();
+    // Only this boot pass toasts after a Respawn; a contact registered later resolves quietly.
+    this._respawnNotify = typeof window !== 'undefined' && window.loadIsRespawn === true;
+    try {
+      for (const npc of this.npcs.values()) this._resumeCallState(npc);
+      this.resumeHeldConversations();
+    } finally {
+      this._respawnNotify = false;
+    }
   }
 
   /** What a reload does for one contact: its saved call slot (row 27), then a thread left inside a call (A5 R1 M1). */
@@ -5334,11 +5341,12 @@ export default class NPCManager {
       setTimeout(() => {
         this.eventDispatcher?.emit?.(`phone_call_missed:${npc.id}`, { npcId: npc.id, knot: live.knot, reload: true });
       }, 0);
-      // onMissed (callback or voicemail) as for any missed call, without a toast (A6). The ringing or
-      // connected call's callbackWhen is recovered from the ring config too, or the callback it leaves
+      // onMissed (callback or voicemail) as for any missed call. Only the boot pass after a KO Respawn shows one
+      // "Missed call" toast (contacts registered later resolve quietly); a plain reload stays quiet (A6). The ringing or connected call's
+      // callbackWhen is recovered from the ring config too, or the callback it leaves
       // would be offered everywhere instead of only where its ring says.
       live.callbackWhen = live.callbackWhen || this._ringCallbackWhenFor(npc, live.knot) || undefined;
-      ringer.missedOffline?.(npc.id, live);
+      ringer.missedOffline?.(npc.id, live, { notify: this._respawnNotify === true });
     }
     // Other onceOnly calls that were waiting behind the live one (their trigger is already saved):
     // ring them again in order. After the callback above, which restoreCallback needs first.
