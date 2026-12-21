@@ -196,8 +196,8 @@ export function lockKeyPinsOf(lockable) {
  * minigame exactly: a key's cuts are its `cuts`, else its keyPins (or key.keyPins)
  * run through KeyCutCalculator.calculateCutDepthsRounded; the lock's cuts come from
  * the same call on the lock's pins; the cut lists must be the same length and each
- * cut within 5px. A key that carries no cut or pin data is treated as "might fit"
- * (we cannot tell), so only a hand that is provably all wrong keys returns false.
+ * cut within 5px. A key marked `noFit` fits nothing. A key that carries no cut or pin data is
+ * treated as "might fit" offline only (we cannot tell), so only a hand that is provably all wrong keys returns false.
  * Used to open a key-holding player straight in lockpicking mode when no held
  * key matches (m01 blind playtest, item 4).
  */
@@ -210,9 +210,11 @@ export function anyKeyMightFitLock(playerKeys, lockKeyPins) {
         a.every((v, i) => Math.abs(v - lockCuts[i]) <= TOL);
     return playerKeys.some(key => {
         const d = key?.scenarioData || {};
+        if (d.noFit) return false;
         if (Array.isArray(d.cuts)) return close(d.cuts);
         const pins = d.keyPins || key?.keyPins;
         if (Array.isArray(pins)) return close(KeyCutCalculator.calculateCutDepthsRounded(pins));
-        return true;
+        // No data at all: the server resolves every key online, so only offline can it still fit
+        return !window.breakEscapeConfig?.gameId;
     });
 }

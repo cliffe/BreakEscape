@@ -24,6 +24,21 @@ import { writeGlobal } from './global-writer.js';
 // Side effects: window.inkMinigameLaunch (ink #trigger_minigame) and window.openMinigameFromMapping
 import './ink-minigame-launch.js';
 import './mapping-minigame.js';
+// The cuts a held key carries into the key minigame. A key the server marked `noFit` (it opens
+// no lock) gets none, so it can never match. A key with neither cuts nor keyPins, in an online
+// game, comes from a server that did not resolve it: treat it as noFit rather than deriving
+// cuts from whatever lock is open, which would turn a key in a lock it does not open.
+// Offline (no gameId) the old derive-from-the-lock behaviour stays.
+function keyCutsForMinigame(key, lockable) {
+    const d = key.scenarioData || {};
+    if (d.noFit) return [];
+    if (d.cuts) return d.cuts;
+    const pins = d.keyPins || key.keyPins;
+    if (pins) return KeyCutCalculator.calculateCutDepthsRounded(pins);
+    if (window.breakEscapeConfig?.gameId) return [];
+    return generateKeyCutsForLock(key, lockable);
+}
+
 export { startInboxTriageMinigame, startEpisodeRunner };
 
 // Maps Phaser texture keys to their actual filenames (where key !== filename stem)
@@ -174,7 +189,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
                 item.scenarioData.type === 'key'
             );
             individualKeys.forEach(key => {
-                let cuts = key.scenarioData.cuts;
+                let cuts = key.scenarioData.noFit ? [] : key.scenarioData.cuts;
                 
                 // KEYPIN TO CUT CONVERSION (for available keys):
                 // If no cuts but keyPins exists, generate cuts from the lock configuration.
@@ -203,7 +218,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
             );
             if (keyRingItem && keyRingItem.scenarioData.allKeys) {
                 keyRingItem.scenarioData.allKeys.forEach(keyData => {
-                    let cuts = keyData.cuts;
+                    let cuts = keyData.noFit ? [] : keyData.cuts;
                     
                     // KEYPIN TO CUT CONVERSION (for key ring keys):
                     // Convert keyPins to cuts using KeyCutCalculator utility
@@ -319,41 +334,14 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
     
     // Convert inventory keys to the format expected by the minigame
     const inventoryKeys = keysToShow.map(key => {
-        // Generate cuts data if not present
-        let cuts = key.scenarioData.cuts;
-        
-        // KEYPIN TO CUT CONVERSION:
-        // ==========================
-        // If no cuts but keyPins exists, we need to generate cuts from the lock configuration.
-        // 
-        // Remember: keyPins on a KEY represent the LOCK configuration this key is designed to open.
-        // The keyPins values are in pixel units (25-65 range).
-        // 
-        // We convert keyPins (lock pin lengths) to cuts (key blade notch depths) using the formula:
-        // cutDepth = keyPinLength + 8px (for the curved bottom of the pin)
-        // 
-        // This ensures when the key is inserted, each pin rests on its corresponding cut.
-        if (!cuts && (key.scenarioData.keyPins || key.keyPins)) {
-            const lockKeyPins = key.scenarioData.keyPins || key.keyPins;
-            console.log(`Generating cuts from lock keyPins for key "${key.scenarioData.name}":`, lockKeyPins);
-            
-            // Generate cuts that match this lock configuration using utility
-            cuts = KeyCutCalculator.calculateCutDepthsRounded(lockKeyPins);
-            
-            console.log(`Generated cuts for key "${key.scenarioData.name}":`, cuts);
-        }
-        
-        // If still no cuts, generate from lock configuration
-        if (!cuts) {
-            // Generate cuts that match the lock's pin configuration
-            cuts = generateKeyCutsForLock(key, lockable);
-        }
+        const cuts = keyCutsForMinigame(key, lockable);
+        const noFit = !!key.scenarioData.noFit;
         
         return {
             id: window.lockRef(key.scenarioData),
             name: key.scenarioData.name,
             cuts: cuts,
-            pinCount: cuts.length || key.scenarioData.pinCount || 4, // Use cuts length or default to 4 pins
+            pinCount: noFit ? 0 : (cuts.length || key.scenarioData.pinCount || 4), // Use cuts length or default to 4 pins
             matchesLock: doesKeyMatchLock(window.lockRef(key.scenarioData), lockId) // Add flag for matching
         };
     });
@@ -536,29 +524,14 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
             // DEFERRED KEY PREPARATION:
             // Regenerate keys after minigame initialization to ensure lock config is saved
             const updatedInventoryKeys = playerKeys.map(key => {
-                let cuts = key.scenarioData.cuts;
-                
-                // KEYPIN TO CUT CONVERSION (deferred update):
-                // Convert keyPins to cuts for visualization using utility
-                // This ensures each key displays its actual unique cut pattern
-                if (!cuts && (key.scenarioData.keyPins || key.keyPins)) {
-                    const lockKeyPins = key.scenarioData.keyPins || key.keyPins;
-                    console.log(`Generating cuts from lock keyPins for key "${key.scenarioData.name}":`, lockKeyPins);
-                    cuts = KeyCutCalculator.calculateCutDepthsRounded(lockKeyPins);
-                    
-                    console.log(`Generated cuts for key "${key.scenarioData.name}":`, cuts);
-                }
-                
-                // If still no cuts, generate from lock configuration
-                if (!cuts) {
-                    cuts = generateKeyCutsForLock(key, lockable);
-                }
+                const cuts = keyCutsForMinigame(key, lockable);
+                const noFit = !!key.scenarioData.noFit;
                 
                 return {
                     id: window.lockRef(key.scenarioData),
                     name: key.scenarioData.name,
                     cuts: cuts,
-                    pinCount: cuts.length || key.scenarioData.pinCount || 4
+                    pinCount: noFit ? 0 : (cuts.length || key.scenarioData.pinCount || 4)
                 };
             });
             
