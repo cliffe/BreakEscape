@@ -138,7 +138,11 @@ test('key refused (422): no success text, stays locked, nothing opens, "That key
     await settle();
     assert.deepEqual(successTexts(), []);
     assert.deepEqual(expected, []);
-    assert.deepEqual(events, []);
+    // object_unlock_failed: the plain and the scoped form, exactly five fields, no guess
+    assert.deepEqual(events.map(e => e[0]), ['object_unlock_failed', `object_unlock_failed:${o.scenarioData.id}`]);
+    assert.deepEqual(Object.keys(events[0][1]).sort(), ['lockType', 'method', 'objectId', 'reason', 'roomId']);
+    assert.equal(events[0][1].reason, 'wrong_key');
+    assert.equal(events[0][1].method, 'key');
     assert.equal(o.scenarioData.locked, true);
     assert.equal(refusalTexts().length, 1);
     assert.equal(refusalTexts()[0][0], "That key doesn't fit.");
@@ -172,6 +176,9 @@ test('pick refused (422): no success text, stays locked, "The lock won\'t give."
     assert.equal(o.scenarioData.locked, true);
     assert.deepEqual(refusalTexts().map(a => a[0]), ["The lock won't give."]);
     assert.deepEqual(errorAlerts(), []);
+    assert.deepEqual(events.map(e => e[0]), ['object_unlock_failed', `object_unlock_failed:${o.scenarioData.id}`]);
+    assert.equal(events[0][1].reason, 'pick_refused');
+    assert.equal(events[0][1].method, 'lockpick');
 });
 
 test('key refused at a door: the door stays locked and no door_unlocked event fires', async () => {
@@ -253,11 +260,13 @@ test('biometric: the unlocked toast only on a gated success; none on a cancel; u
     assert.ok(!opened(o));
 
     reset({ answer: success() });
+    // Ungated: the reader (stubbed here) holds its toast while the server is asked, so the unlock
+    // system says it on the yes (rfid-bt-bio-server-first.test.mjs)
     o = object({ lockType: 'biometric', requires: 'priya' });
     handleUnlock(o, 'object');
     globalThis.__cb.biometric();
     await settle();
-    assert.deepEqual(alerts, []);
+    assert.deepEqual(successTexts(), ['You unlocked the object.']);
     assert.ok(opened(o));
 });
 
@@ -287,13 +296,13 @@ test('bluetooth (gated): the alert waits for success; a cancel shows none', asyn
     assert.ok(!opened(o));
 });
 
-test('bluetooth (ungated): the alert is raised at once, as before', async () => {
+test('bluetooth (ungated): the alert waits for the server like the gated one (rfid-bt-bio-server-first.test.mjs)', async () => {
     reset({ answer: success(), ...btWorld() });
     window.gameState = { bluetoothDevices: [{ mac: 'AA:BB', name: 'Tag', signalStrength: -40 }] };
     const o = bluetoothObject();
     handleUnlock(o, 'object');
-    assert.equal(successTexts().length, 1, 'before the answer');
     await settle();
+    assert.equal(successTexts().length, 1);
     assert.ok(opened(o));
 });
 

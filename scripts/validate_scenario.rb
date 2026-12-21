@@ -4675,6 +4675,28 @@ def check_npc_pop(json_data)
   issues
 end
 
+# spentBark is a spent one-shot NPC's answer to a re-talk. The client reads it only when
+# restartOnRetalk is false, and a voiced line prints no variables.
+def check_spent_bark(json_data)
+  issues = []
+  (json_data['rooms'] || {}).each do |room_id, room|
+    next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+    room['npcs'].each_with_index do |npc, nidx|
+      next unless npc.is_a?(Hash) && npc.key?('spentBark')
+
+      where = "'rooms/#{room_id}/npcs[#{nidx}]' (#{npc['id']})"
+      if npc['restartOnRetalk'] != false
+        issues << "⚠️ WARNING: #{where} has spentBark but not restartOnRetalk: false; spentBark is ignored unless restartOnRetalk is false, so the line is never spoken."
+      end
+      if npc['spentBark'].is_a?(String) && npc['spentBark'].include?('{')
+        issues << "⚠️ WARNING: #{where} spentBark contains '{': voiced lines print no variables, so it would be shown and spoken literally."
+      end
+    end
+  end
+  issues
+end
+
 # nonCombatant NPCs (npc-hostile.js isNPCNonCombatant) are never in a fight, so nothing that waits on a
 # fight with one can fire. ERROR for an eventMapping on npc_ko:<id>, npc_attacked:<id>,
 # npc_shrugged_off:<id>, npc_phase:<id>[:<n>] or npc_calmed:<id> naming one; WARNING for a social combatHostile effect on a channel person that
@@ -12034,6 +12056,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_walk_target_rooms_reachable') { check_walk_target_rooms_reachable(json_data) }
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
   run.call('check_npc_pop') { check_npc_pop(json_data) }
+  run.call('check_spent_bark') { check_spent_bark(json_data) }
   run.call('check_references') { check_references(json_data, repo_root) }
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }

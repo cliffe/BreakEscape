@@ -946,6 +946,9 @@ export function openOpsLogTerminal(sprite) {
 }
 if (typeof window !== 'undefined') window.openOpsLogTerminal = openOpsLogTerminal;
 
+// The sprite whose click started the scripted call now starting or open, and that call's record
+let callOpenedBy = null;
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -969,17 +972,26 @@ export function handleObjectInteraction(sprite) {
     // this interaction (warning shown, or dropped because the player is busy).
     if (maybeInteractionWarning(sprite)) return;
 
+    // A mapping on object_interacted (below) may start a scripted call (the duty handset's call from Ghost).
+    // The call opens after a short start delay and waits behind any minigame open by then, so
+    // an examine view or observation toast raised below would hold it back. callStartedByClick
+    // lets the final observation step stand aside for it.
+    const callWasStarting = window.npcManager?.scriptedConversationActive?.() === true;
+    // A second tap on the object whose click started that very call (a double tap in the 500 ms start
+    // delay) is the same tap again. Emitting again queued a second copy of the call, which reopened
+    // by itself when the first closed, and its examine view (callStartedByClick is false then) opened
+    // in front of the call, which then waited behind it. m10 server_hall release console.
+    // Checked before the use pose, so the swallowed tap doesn't replace the phone-lead pose either.
+    if (callWasStarting && callOpenedBy && callOpenedBy.sprite === sprite && callOpenedBy.call === window.npcManager._scriptedCall) return;
+    callOpenedBy = null;
+
     // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
     // cosmetic, the interaction goes on at once
     // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
     try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
 
     // Emit object interaction event (for NPCs to react)
-    // A mapping on this event may start a scripted call (the duty handset's call from Ghost).
-    // The call opens after a short start delay and waits behind any minigame open by then, so
-    // an examine view or observation toast raised below would hold it back. callStartedByClick
-    // lets the final observation step stand aside for it.
-    const callWasStarting = window.npcManager?.scriptedConversationActive?.() === true;
+    const callsTakenBefore = window.npcManager?._scriptedCallTaken || 0;
     if (window.eventDispatcher && sprite.scenarioData) {
         window.eventDispatcher.emit('object_interacted', {
             objectType: sprite.scenarioData.type,
@@ -988,8 +1000,13 @@ export function handleObjectInteraction(sprite) {
             roomId: window.currentPlayerRoom
         });
     }
-    const callStartedByClick = !callWasStarting && window.npcManager?.scriptedConversationActive?.() === true;
-    
+    const startedNow = !callWasStarting && window.npcManager?.scriptedConversationActive?.() === true;
+    if (startedNow) callOpenedBy = { sprite, call: window.npcManager._scriptedCall };
+    // The emit handed a call to npc-manager even if it did not start now: it waits behind another
+    // (a timed call or the ringer has the slot) or matched one already waiting (a double tap). The
+    // call still has the screen to come, so no examine view goes in front of it either.
+    const callStartedByClick = startedNow || (window.npcManager?._scriptedCallTaken || 0) > callsTakenBefore;
+
     // A chair: sit on it, or stand on it when the avatar has no seated frames (seating.js)
     if (window.seating?.trySit(sprite)) return;
 

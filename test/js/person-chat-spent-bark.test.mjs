@@ -1,0 +1,160 @@
+// A spent one-shot NPC (restartOnRetalk: false) used to answer a re-talk with silence (the
+// chat closed at once) or the "Tap Close or press Space." end screen. A scenario may now give
+// the NPC a `spentBark`: on such a re-talk the chat closes and the NPC says that line as a
+// bark (voiced from the scenario file like any event bark). No spentBark: as before.
+// Backlog line from #409 (BE0, 21 Dec).
+// The paths run the real PersonChatMinigame.showCurrentDialogue over the compiled ink of m01 Fatima.
+// Run with: node test/js/person-chat-spent-bark.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+if (!process.env.RT_DEBUG) for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const js = join(root, 'public/break_escape/js');
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const anything = () => new Proxy(function () {}, {
+    get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : anything()),
+    apply: () => anything(),
+    construct: () => anything()
+});
+const FakeAudio = function () { return anything(); };
+globalThis.AudioContext = window.AudioContext = FakeAudio;
+globalThis.Audio = window.Audio = FakeAudio;
+globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const imp = (rel) => import(pathToFileURL(join(js, rel)).href);
+
+const { PersonChatMinigame, END_PROMPT } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { spentBarkFor } = await imp('minigames/person-chat/person-chat-reopen.js');
+const { default: PhoneChatConversation } = await imp('minigames/phone-chat/phone-chat-conversation.js');
+const { default: InkEngine } = await imp('systems/ink/ink-engine.js');
+const src = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
+
+const fatimaJson = JSON.parse(readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_npc_fatima_begum.json'), 'utf8').replace(/^﻿/, ''));
+
+async function conversation(id, npc) {
+    const mgr = { getNPC: () => npc, getConversationHistory: () => [] };
+    const conv = new PhoneChatConversation(id, mgr, new InkEngine(id));
+    assert.equal(await conv.loadStory(fatimaJson), true);
+    return conv;
+}
+
+/** Talk, read the first line, pick choice 0, and save before the reply's tag line is read. */
+async function savedBeforeTheTagIsRead(npc) {
+    const conv = await conversation(npc.id, npc);
+    conv.goToKnot('start');
+    let r;
+    do { r = conv.continue(); } while (!r.choices?.length && !r.hasEnded);
+    const reply = conv.makeChoice(0);
+    assert.ok(reply.text.trim(), 'the reply line was read');
+    return conv.saveState();
+}
+
+/** A PersonChatMinigame at the point a reopen first calls showCurrentDialogue. */
+function reopenedChat({ conv, npc }) {
+    const shown = { over: [], accumulated: [], closed: [] };
+    const mg = Object.create(PersonChatMinigame.prototype);
+    Object.assign(mg, {
+        conversation: conv, inkEngine: conv.engine, npcId: npc.id,
+        npc: { ...npc, restartOnRetalk: false }, isResumedConversation: true, _resumedMidKnot: true,
+        characters: {}, isConversationActive: true,
+        ui: { showChoices: () => {}, showDialogue: () => {} },
+        displayAccumulatedDialogue: (r) => shown.accumulated.push(r.text),
+        showConversationOverMessage: (m) => shown.over.push(m),
+        endConversation: () => {},
+        complete: (v) => shown.closed.push(v),
+        _flushPendingReply() { this._pendingReply = null; },
+        _settle: () => {}, _settleNow: () => {}
+    });
+    return { mg, shown };
+}
+
+const barks = [];
+window.barkSystem = { showBark: (p) => barks.push(p) };
+
+const fatima = (extra = {}) => ({
+    id: 'fatima_begum', currentKnot: 'start', lastEnteredKnot: 'start', npcType: 'person',
+    voice: { name: 'x' }, displayName: 'Fatima', ...extra
+});
+
+/** First re-talk (exit-tag path, tags unread), then restore into a new chat for the second re-talk (END path). */
+async function secondRetalk(npc) {
+    const conv = await conversation(npc.id, npc);
+    conv.restoreState(await savedBeforeTheTagIsRead(npc));
+    const first = reopenedChat({ conv, npc });
+    first.mg.showCurrentDialogue();
+    const conv2 = await conversation(npc.id, npc);
+    conv2.restoreState(conv.saveState());
+    return { first, second: reopenedChat({ conv: conv2, npc }) };
+}
+
+test('spentBarkFor: only a one-shot NPC with a non-blank string spentBark', () => {
+  assert.equal(spentBarkFor({ restartOnRetalk: false, spentBark: ' Not now. ' }), 'Not now.');
+  assert.equal(spentBarkFor({ restartOnRetalk: false }), '', 'no field');
+  assert.equal(spentBarkFor({ restartOnRetalk: false, spentBark: '   ' }), '', 'blank');
+  assert.equal(spentBarkFor({ restartOnRetalk: false, spentBark: 42 }), '', 'not a string');
+  assert.equal(spentBarkFor({ spentBark: 'Not now.' }), '', 'restarting NPC never spends its story');
+  assert.equal(spentBarkFor({ restartOnRetalk: true, spentBark: 'Not now.' }), '');
+  assert.equal(spentBarkFor(null), '');
+  assert.equal(spentBarkFor(undefined), '');
+});
+
+test('the minigame imports spentBarkFor from person-chat-reopen', () => {
+  assert.match(src, /import \{[^}]*\bspentBarkFor\b[^}]*\} from '\.\/person-chat-reopen\.js'/);
+});
+
+test('first re-talk (exit-tag path) then a later one (END path): one bark each, closed, no end screen', async () => {
+  barks.length = 0;
+  const npc = fatima({ spentBark: 'Not now.' });
+  const { first, second } = await secondRetalk(npc);
+  assert.deepEqual(first.shown.closed, [true]);
+  assert.deepEqual(first.shown.over, []);
+  assert.equal(barks.length, 1);
+  assert.equal(barks[0].message, 'Not now.');
+  assert.equal(barks[0].useTTS, true, 'a voiced person is voiced');
+
+  second.mg.showCurrentDialogue();
+  assert.deepEqual(second.shown.closed, [true]);
+  assert.deepEqual(second.shown.over, [], 'no end screen to tap');
+  assert.deepEqual(second.shown.accumulated, []);
+  assert.equal(barks.length, 2, 'one bark for the second re-talk');
+  second.mg.showCurrentDialogue();
+  assert.equal(barks.length, 2, 'once per chat');
+});
+
+test('without spentBark the END path still shows the end screen and says nothing', async () => {
+  barks.length = 0;
+  const { second } = await secondRetalk(fatima());
+  second.mg.showCurrentDialogue();
+  assert.deepEqual(second.shown.over, [END_PROMPT]);
+  assert.equal(barks.length, 0);
+});
+
+test('an END reached after the chat opened does not bark', async () => {
+  const { second } = await secondRetalk(fatima({ spentBark: 'Not now.' }));
+  barks.length = 0; // the first re-talk barked; only the second chat is under test
+  second.mg._firstDisplayDone = true; // a knot jump or auto-advance landed here mid-chat
+  second.mg.showCurrentDialogue();
+  assert.equal(barks.length, 0);
+  assert.deepEqual(second.shown.over, [END_PROMPT]);
+});
+
+test('the bark is dropped if the NPC has been knocked out by the time it is due', async () => {
+  barks.length = 0;
+  const { first } = await secondRetalk(fatima({ spentBark: 'Not now.' }));
+  assert.equal(first.shown.closed.length, 1);
+  const bark = barks[0];
+  assert.equal(typeof bark.stillValid, 'function');
+  delete window.npcHostileSystem;
+  assert.equal(bark.stillValid(), true);
+  window.npcHostileSystem = { isNPCKO: (id) => id === 'fatima_begum' };
+  assert.equal(bark.stillValid(), false);
+  delete window.npcHostileSystem;
+});

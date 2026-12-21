@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "R91 (live proof part 2, PX1 order B): naming Torres and giving the front-door reason on Patricia's phone, with the motive and the exfil half already in hand, completes the case with her on the line. case_completed_with_patricia is set at the proof (before she asks for the why), so HaX's 'Call her' text, which skips on that global, never fires at someone already on the call. Without the motive the proof is only half a case and the global stays false."
+  },
+  {
+   "set": {
+    "found_door_log": true,
+    "found_manifest": true,
+    "found_vetting_file": true,
+    "case_motive": true,
+    "case_exfil": true,
+    "torres_suspected": true,
+    "patricia_phone_available": true
+   }
+  },
+  {
+   "talk": "patricia_phone",
+   "knot": "phone_log_reason_right",
+   "picks": []
+  },
+  {
+   "said": [
+    "Now tell me why he'd do it."
+   ]
+  },
+  {
+   "expect": {
+    "case_completed_with_patricia": true,
+    "torres_identified": false
+   }
+  },
+  {
+   "talk": "patricia_phone",
+   "knot": "phone_case_why",
+   "picks": [
+    "Money. His wife's treatment"
+   ]
+  },
+  {
+   "said": [
+    "That's both."
+   ]
+  },
+  {
+   "expect": {
+    "case_completed_with_patricia": true,
+    "torres_identified": true
+   }
+  }
+ ]
+}

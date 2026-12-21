@@ -1,0 +1,13 @@
+{
+  "key": "f50643f9f3f95e4370456160136c2495",
+  "npc": "owen_gallagher",
+  "text": "Same as my badge number. I'm not reading a code out in an open-plan office.",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T12:14:40Z"
+}

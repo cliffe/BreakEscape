@@ -227,6 +227,9 @@ export class KeyOperations {
             // Key is wrong - show red flash and then pop up key selection again
             this.parent.keyInsertion.updateFeedback("Wrong key! The lock won't turn.");
             
+            // Tell the scenario (object_unlock_failed / door_unlock_failed); no cuts go with it
+            try { this.parent.params?.onWrongKey?.(); } catch (e) { console.warn('onWrongKey failed', e); }
+
             // Play wrong sound
             if (this.parent.sounds.wrong) {
                 this.parent.sounds.wrong.play();

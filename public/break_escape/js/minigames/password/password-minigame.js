@@ -1454,7 +1454,7 @@ export class PasswordMinigame extends MinigameScene {
                 this.serverResponse = response;
                 this.passwordCorrect();
             } else {
-                this.passwordIncorrect({ caseMismatch: response?.caseMismatch === true });
+                this.passwordIncorrect({ caseMismatch: response?.caseMismatch === true, serverAnswered: true });
             }
         } catch (error) {
             console.error('Server validation error:', error);
@@ -1471,7 +1471,7 @@ export class PasswordMinigame extends MinigameScene {
                 this.gameResult = { success: false, reason: 'cancelled', cancelled: true, refused: refusal,
                                     attempts: this.gameData.attempts };
             } else if (error?.status === 422 || error?.message?.includes('422')) {
-                this.passwordIncorrect({ caseMismatch: error?.body?.caseMismatch === true });
+                this.passwordIncorrect({ caseMismatch: error?.body?.caseMismatch === true, serverAnswered: true });
             } else {
                 this.showScreenMessage('Network error. Please try again.');
                 // Decrease attempts counter since this wasn't a real attempt
@@ -1501,9 +1501,10 @@ export class PasswordMinigame extends MinigameScene {
         };
     }
     
-    passwordIncorrect({ caseMismatch = false } = {}) {
+    // serverAnswered: the server judged this password (not offline, not a missing target id)
+    passwordIncorrect({ caseMismatch = false, serverAnswered = false } = {}) {
         const remaining = this.gameData.maxAttempts - this.gameData.attempts;
-        this.emitPasswordFailed(caseMismatch, Math.max(remaining, 0));
+        this.emitPasswordFailed(caseMismatch, Math.max(remaining, 0), serverAnswered);
         if (this.gameData.attempts >= this.gameData.maxAttempts) {
             this.passwordFailed({ caseMismatch });
         } else {
@@ -1520,10 +1521,11 @@ export class PasswordMinigame extends MinigameScene {
     /**
      * Tell missions about a wrong password: password_failed (and
      * password_failed:<targetId>) for any target, and door_unlock_failed through the
-     * unlock system's onRefused for a door. caseMismatch is true when the entry was
+     * unlock system's onRefused for a door (its 2nd argument says whether the server judged the
+     * password; object_unlock_failed needs that). caseMismatch is true when the entry was
      * right apart from letter case.
      */
-    emitPasswordFailed(caseMismatch, attemptsRemaining) {
+    emitPasswordFailed(caseMismatch, attemptsRemaining, serverAnswered = false) {
         const lockable = this.params.lockable || this.params.sprite;
         const targetType = this.params.type || 'object';
         const targetId = targetType === 'door'
@@ -1541,7 +1543,7 @@ export class PasswordMinigame extends MinigameScene {
             window.eventDispatcher?.emit('password_failed', payload);
             if (targetId) window.eventDispatcher?.emit(`password_failed:${targetId}`, payload);
             if (typeof this.params.onRefused === 'function') {
-                this.params.onRefused(caseMismatch ? 'wrong_password_case' : 'wrong_password');
+                this.params.onRefused(caseMismatch ? 'wrong_password_case' : 'wrong_password', { serverAnswered });
             }
         } catch (e) {
             console.warn('password_failed listeners threw', e);

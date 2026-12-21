@@ -40,7 +40,7 @@
 "talk": "debrief",
 "picks": []
 },
-{ "said": ["Patricia Morgan spent the night in hospital", "Owen Gallagher has a concussion", "Every locked door in that building", "David Torres is dead", "pathologist thinks twenty minutes", "You never answered her offer"], "notSaid": ["For the training file", "You had him before the server did", "One more thing.", "Cold, maybe", "I trust your judgement", "slow way", "And the research portal"] },
+{ "said": ["Patricia Morgan spent the night in hospital", "Owen Gallagher has a concussion", "Every locked door in that building", "David Torres is dead", "pathologist thinks twenty minutes", "You ended her call without an answer"], "notSaid": ["For the training file", "You had him before the server did", "One more thing.", "Cold, maybe", "I trust your judgement", "slow way", "And the research portal"] },
 { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
 "maxRun": 20

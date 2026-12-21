@@ -1,7 +1,7 @@
 { "steps": [
-  { "note": "R6 t1: Arakawa's exit line varies: first Right behind you, then With you." },
+  { "note": "R6 t1: Arakawa's exit line varies: a shuffle, so the second pick differs from the first (route.js pins storySeed 0: Go on, then With you)." },
   { "talk": "arakawa", "knot": "menu", "picks": ["Keep moving."] },
-  { "said": ["Right behind you."] },
+  { "said": ["Go on. I'll watch the back."] },
   { "talk": "arakawa", "knot": "menu", "picks": ["Keep moving."] },
-  { "said": ["With you."], "notSaid": ["Right behind you."] }
+  { "said": ["With you."], "notSaid": ["Go on. I'll watch the back."] }
 ] }

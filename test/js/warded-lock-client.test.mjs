@@ -36,7 +36,7 @@ const unlockSrc = stubAll(read('systems/unlock-system.js'), {
     '../utils/remote-host-text.js': dataUrl(read('utils/remote-host-text.js')),
     '../minigames/biometrics/fingerprint-reader-minigame.js': dataUrl('export function startFingerprintReader() {}'),
     '../minigames/ble-scanner/ble-scanner-minigame.js': dataUrl('export function applyBlePairEffects() {}'),
-    '../utils/lock-scope-refusal.js': dataUrl('export async function unlockWithRouteRoomRetry() { if (globalThis.__throw) throw globalThis.__throw; return { ok: true }; } export function lockScopeRefusalLine() { return null; }'),
+    '../utils/lock-scope-refusal.js': dataUrl('export async function unlockWithRouteRoomRetry() { if (globalThis.__throw) throw globalThis.__throw; return { ok: true }; } export function lockScopeRefusalLine() { return null; } export function lockScopeRefusal() { return null; }'),
     '../utils/dispense-on-unlock.js': dataUrl('export const wantsDispense = () => false; export const dispenseContents = async () => ({ ok: false }); export const afterContainerUnlock = async () => {};'),
     './lockpick-catch.js': dataUrl('export function catchLockpickInView() { return false; } export function anyKeyMightFitLock() { return true; } export function lockKeyPinsOf() { return undefined; }')
 });
@@ -81,7 +81,8 @@ test('a warded container shows its own wardedMessage', () => {
 test('a warded lock with a key goes to the key screen, which is told to offer no pick', () => {
     const r = run(door({ pickable: false }), 'door', [keyItem, pickItem]);
     assert.deepEqual(r.calls, ['keys']);
-    assert.deepEqual(r.call[6], { noPick: true });
+    assert.equal(typeof r.call[6].onWrongKey, 'function');
+    assert.equal(r.call[6].noPick, true);
 });
 
 test('an ordinary key lock is unchanged: pick minigame, or key screen with the pick switch allowed', () => {
@@ -89,7 +90,8 @@ test('an ordinary key lock is unchanged: pick minigame, or key screen with the p
     assert.deepEqual(run(door({ pickable: true }), 'door', [pickItem]).calls, ['pick']);
     const r = run(door(), 'door', [keyItem, pickItem]);
     assert.deepEqual(r.calls, ['keys']);
-    assert.deepEqual(r.call[6], { noPick: false });
+    assert.equal(typeof r.call[6].onWrongKey, 'function');
+    assert.equal(r.call[6].noPick, false);
 });
 
 test('no key and no pick on a warded lock still gets a refusal line', () => {
