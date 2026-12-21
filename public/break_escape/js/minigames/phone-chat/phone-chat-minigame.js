@@ -16,7 +16,7 @@ import { attachPretext } from '../person-chat/person-chat-pretext.js';
 import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice, holdChoicesWhileAsking } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
-import { choiceIndexFromKey, menuShouldLapse, isKeepOpenTag } from './phone-chat-choices.js';
+import { choiceIndexFromKey, menuShouldLapse, isKeepOpenTag, isHomeStubMenu } from './phone-chat-choices.js';
 import { whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
@@ -986,6 +986,7 @@ export class PhoneChatMinigame extends MinigameScene {
         
         if (result.choices && result.choices.length > 0) {
             this.ui.addChoices(result.choices);
+            this._syncHomeStubHint();
         } else if (result.canContinue) {
             // No choices but can continue - need to read more content
             console.log('📖 No choices but canContinue=true, continuing story...');
@@ -1257,6 +1258,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // Display choices if available
         if (lastResult.choices && lastResult.choices.length > 0) {
             this.ui.addChoices(lastResult.choices);
+            this._syncHomeStubHint();
         } else if (lastResult.hasEnded || !lastResult.canContinue) {
             // No more content and no choices - end conversation
             console.log('🏁 No more choices available');
@@ -1776,6 +1778,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const hidden = new Set(Array.from(box.querySelectorAll('.choice-button'))
             .filter(b => b.hidden).map(b => b.dataset?.text));
         this.ui.addChoices(res.choices);
+        this._syncHomeStubHint();
         if (hadFocus) this.ui._refocusChoices = true;
         if (hidden.size > 0) {
             Array.from(box.querySelectorAll('.choice-button')).forEach(b => { if (hidden.has(b.dataset?.text)) b.hidden = true; });
@@ -2418,6 +2421,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // Display choices if available
         if (lastResult.choices && lastResult.choices.length > 0) {
             this.ui.addChoices(lastResult.choices);
+            this._syncHomeStubHint();
         } else if (!lastResult.canContinue) {
             // No more content and no choices - end conversation
             console.log('🏁 No more choices available');
@@ -2434,6 +2438,18 @@ export class PhoneChatMinigame extends MinigameScene {
      * later, and the toast draws unstyled outside the call screen, so it is skipped there.
      */
     // ---- outgoing calls (A5, plan 2.5) ---------------------------------------------
+
+    /** Tell the UI whether the menu now showing is the contact's home stub (item L hint). */
+    _syncHomeStubHint() {
+        if (typeof this.ui?.setHomeStubMenu !== 'function') return;   // mock UIs in node harnesses
+        let on = false;
+        if (!this.params?.ringerCall && !this.ui.isCallMode) {
+            const npc = this.npcManager?.getNPC?.(this.currentNPCId);
+            const raw = this.conversation?.engine?.story?.currentChoices;
+            on = isHomeStubMenu(raw, callHomeKnot(npc));
+        }
+        this.ui.setHomeStubMenu(on);
+    }
 
     /** The header call button for the open thread: shown only where the ringer says the contact can be rung from this phone. */
     _refreshCallButton(npcId) {

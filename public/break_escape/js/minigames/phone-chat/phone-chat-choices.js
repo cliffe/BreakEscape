@@ -29,6 +29,26 @@ export function numberedChoiceText(text, index) {
     return index < MAX_QUICK_CHOICE ? `${index + 1}. ${text}` : text;
 }
 
+/** A choice whose whole text is one pair of parentheses: a cosmetic stub ("(Close.)"). */
+export const SILENT_STUB_RE = /^\s*\([^()]*\)\s*$/;
+
+/**
+ * True when the open menu is the contact's home stub: at least one choice, every choice a
+ * silent stub, every choice from `homeKnot`. `choices` are raw ink Choice objects
+ * ({ text, sourcePath } or { text, _sourcePath }).
+ * @param {Array} choices
+ * @param {string} homeKnot
+ */
+export function isHomeStubMenu(choices, homeKnot) {
+    const home = String(homeKnot || '').split('.')[0];
+    if (!home || !Array.isArray(choices) || choices.length === 0) return false;
+    return choices.every((c) => {
+        if (!c || !SILENT_STUB_RE.test(String(c.text ?? '').trim())) return false;
+        const path = String(c.sourcePath || (c._sourcePath && c._sourcePath.toString()) || '');
+        return path.split('.')[0] === home;
+    });
+}
+
 /**
  * True when part of the choice list is hidden below the visible area.
  * @param {{scrollTop:number, clientHeight:number, scrollHeight:number}} el
