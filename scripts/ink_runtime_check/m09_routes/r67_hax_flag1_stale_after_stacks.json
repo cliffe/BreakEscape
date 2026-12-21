@@ -4,7 +4,7 @@
 { "note": "R67 M1: flag 1 read-out after the cage is already open. Series R, Sorensen and the card line must not play; the ledger line opens the read-out." },
 { "talk": "phone", "knot": "flag1_read", "picks": ["Go on"] },
 { "said": ["The catalogue keeps something else live. Their ledger"],
-  "notSaid": ["Series R is the restricted series", "Sorensen's in there with them", "Her card's on a reel at her hip"] },
+  "notSaid": ["The list is Sorensen's shred run", "She's in there with them", "Her card's on a reel at her hip"] },
 { "expect": { "flag1_read_heard": true } }
 ]
 }
