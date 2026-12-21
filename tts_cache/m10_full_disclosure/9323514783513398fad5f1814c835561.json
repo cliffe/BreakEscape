@@ -1,7 +1,7 @@
 {
-  "key": "6586b9f12927df0594ea726b65152b25",
+  "key": "9323514783513398fad5f1814c835561",
   "npc": "tesseract",
-  "text": "Your gate terminal flag isn't in. Submit it at HaX's drop site, then come back. I'll keep.",
+  "text": "The gate terminal isn't done. Go back to it. I'll keep.",
   "voice": "Sadaltager",
   "style": "ENTROPY's planner, a man in his sixties, in person at his own console. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused and courteous to the end. Nothing that happens tonight surprises him, including losing.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T05:07:31Z"
+  "recorded_at": "2026-12-21T05:14:55Z"
 }
