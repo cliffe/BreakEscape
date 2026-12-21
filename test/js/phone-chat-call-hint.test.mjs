@@ -244,3 +244,47 @@ test('wiring: a UI without setHomeStubMenu is left alone', () => {
     inst.ui = {};
     assert.doesNotThrow(() => inst._syncHomeStubHint());
 });
+
+test('wiring: showCurrentChoices draws the choices, then syncs the hint from the raw story', () => {
+    const order = [];
+    const choices = [{ text: '(Close.)', sourcePath: 'start.0' }];
+    const { inst, calls } = wired({ choices, ui: { addChoices: () => order.push('addChoices') } });
+    inst.isConversationActive = true;
+    inst.conversation.getCurrentState = () => ({ choices, canContinue: false, hasEnded: false });
+    const set = inst.ui.setHomeStubMenu;
+    inst.ui.setHomeStubMenu = (on) => { order.push('setHomeStubMenu'); set(on); };
+    inst.showCurrentChoices();
+    assert.deepEqual(order, ['addChoices', 'setHomeStubMenu']);
+    assert.deepEqual(calls, [true]);
+});
+
+test('source: every this.ui.addChoices( in the minigame is followed by this._syncHomeStubHint();', () => {
+    const lines = mgSrc.split('\n');
+    const sites = lines.map((l, i) => (l.includes('this.ui.addChoices(') ? i : -1)).filter((i) => i >= 0);
+    assert.ok(sites.length >= 4, `found ${sites.length} addChoices sites`);
+    for (const i of sites) {
+        assert.equal(lines[i + 1].trim(), 'this._syncHomeStubHint();', `line after addChoices at source line ${i + 1}`);
+    }
+});
+
+test('UI: showConversation drops the stub flag, so a later call button adds no hint to the new thread', () => {
+    const ui = makeUi();
+    ui.setCallButton({ label: 'Call', ariaLabel: 'Call Patricia' }, () => {});
+    ui.addChoices(stub);
+    ui.setHomeStubMenu(true);
+    assert.equal(hints(ui).length, 1);
+    const view = document.getElementById('conversation-view');
+    ui.elements.contactListView = document.createElement('div');
+    ui.elements.conversationView = view;
+    ui.elements.messagesContainer = document.getElementById('messages');
+    ui.npcManager = { getNPC: (id) => ({ id, displayName: id }) };
+    Object.assign(ui, {
+        _placeHeldCallStrip() {}, updateHeader() {}, refreshBackUnread() {}, _addPrunedNotice() {},
+        focusIntoPhone() {},
+    });
+    ui.showConversation('other_npc');
+    assert.equal(hints(ui).length, 0);
+    ui.setCallButton({ label: 'Call', ariaLabel: 'Call Other' }, () => {});
+    assert.equal(hints(ui).length, 0);
+    assert.equal(ui.elements.choicesContainer.children.length, 0);
+});
