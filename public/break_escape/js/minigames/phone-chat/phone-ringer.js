@@ -352,8 +352,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
     function syncSave(npcId) {
         const mine = [];
-        // A plain outgoing call is the player's own and never saved: a reload mid-call is no missed call (A5).
-        // A connected Call back is saved as the callback it came from (inFlightCallback) until it finishes.
+        // An outgoing call is the player's own and never saved: a reload mid-call is no missed call (A5)
+        // (a connected Call back is saved as the callback it came from, see inFlightCallback, until it finishes)
         if (active && active.npcId === npcId && active.direction !== 'outgoing') mine.push(active);
         for (const q of queue) if (q.npcId === npcId) mine.push(q);
         const forced = mine.filter((o) => o.keep);
