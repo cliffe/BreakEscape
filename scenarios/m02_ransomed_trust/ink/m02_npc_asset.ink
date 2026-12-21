@@ -99,7 +99,15 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 // this post. Without it the player can only probe, and he deflects.
 // Playtest loop round 1 (A10): the number comes only from Ghost's log (flag 4), and the
 // post log must be read too; cover_burned keeps him from being taken before his call.
-+ {cover_burned and insider_badge_id_found and (inspected_asset_post or read_night_rota or reeves_safe_opened) and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
+// R4 M2: the post log is the only document that opens this (the rota lists one badge, not
+// this post's). A player with the number and no post log gets one plain answer instead of
+// "Nothing for now". Shown where the deflection below is not (its mirror condition), so
+// the hub never carries two versions of the same question. Sets nothing.
++ {cover_burned and insider_badge_id_found and not inspected_asset_post and (asked_badge or read_night_rota or reeves_safe_opened) and not insider_identified} [Ghost's log gives me a number. Whose post is it?]
+    Graham Reeves: Bring me the duty sheet.
+    -> cover_hub
+
++ {cover_burned and insider_badge_id_found and inspected_asset_post and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
     -> name_him
 
 // Round 1 (A10): feeds the red herring. He points at Val, and he lies.

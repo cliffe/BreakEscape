@@ -646,7 +646,7 @@
     },
     {
       "id": "vmch_submit_ghost_log_flag",
-      "label": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
+      "label": "Recover Ghost's Deployment Log and use its code on the ENTROPY lockbox",
       "kind": "vm",
       "optional": false
     },

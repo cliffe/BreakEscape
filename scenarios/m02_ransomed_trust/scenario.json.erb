@@ -493,7 +493,7 @@ ops_escrow_bed4 = [
             The server ignores 'locked', so an early flag 4 counts. %>
         {
           "taskId": "submit_ghost_log_flag",
-          "title": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
+          "title": "Recover Ghost's Deployment Log and use its code on the ENTROPY lockbox",
           "type": "submit_flags",
           "targetFlags": ["hospital_backup_server:flag_4"],
           "targetCount": 1,
@@ -543,7 +543,7 @@ ops_escrow_bed4 = [
       "tasks": [
         {
           "taskId": "unmask_ghost_badge",
-          "title": "Recover the badge number from Ghost's operational log",
+          "title": "Recover the badge number from Ghost's Deployment Log",
           "type": "manual",
           "status": "active"
         },
@@ -1026,9 +1026,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 1500, "message": "Val's done talking to you. Her office door is still the way in: pick it while she's walking away from it." }
             },
             {
-              "_comment": "Playtest loop round 2 (BS-y): a last on-screen nudge before the press terminal, so Reeves's own confession stays the fallback.",
+              "_comment": "Playtest loop round 2 (BS-y): a last on-screen nudge before the press terminal, so Reeves's own confession stays the fallback. R4 M2: also fires for a player who read only the night rota (the rota no longer opens Reeves's naming option, so the post log is still the step).",
               "eventPattern": "global_variable_changed:ransom_decision_made",
-              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post && !globalVars.read_night_rota",
+              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The boardroom is west of handover. Read its post log and name them." }
             },
@@ -1297,7 +1297,7 @@ ops_escrow_bed4 = [
               "completeTask": ["unmask_db_window", "unmask_gather_evidence"],
               "unlockTask": "submit_ghost_log_flag",
               "setGlobal": { "lore_zds_invoice_found": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Ghost's log: the inside contact is unpaid, with a grievance. Their override badge ran the drill, and held the doors again Friday. No number yet." }
+              "sendTimedMessage": { "delay": 2000, "message": "Ghost's Deployment Log: their inside contact is unpaid and angry. Someone's override badge held the doors during a fire drill six weeks ago, and again on Friday. No badge number." }
             },
             {
               <%# Was chained through global_variable_changed:backdoor_fully_exploited purely to
@@ -1641,18 +1641,18 @@ ops_escrow_bed4 = [
               "setGlobal": { "bed4_window_closed": true }
             },
             {
-              "_comment": "S9 twin of the two nudges above, appended last: the player read the night rota and not the post log. Their conditions both fail for this player, so exactly one of the three fires.",
+              "_comment": "S9 twin: RETIRED in place (R4 M2, index kept). Was the night-rota-only nudge. The first nudge no longer excludes read_night_rota, so it covers that player and this one would double it.",
               "eventPattern": "global_variable_changed:ransom_decision_made",
-              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.read_night_rota === true && !globalVars.inspected_asset_post",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The rota names who stands the boardroom post. Name them." }
             },
             {
-              "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after.",
+              "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 2 s after (R4 M1: it used to trail by 4 s and land after a lead already pulled), skipped once the port 17 lead is pulled (ghost_clinical_cut).",
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "deliverWhileTalking": true, "message": "Ward 3, now. Find which pump they're on and pull it off the network." }
+              "sendTimedMessage": { "delay": 2000, "skipIfGlobal": "ghost_clinical_cut", "deliverWhileTalking": true, "message": "Ward 3, now. Find which pump they're on and pull it off the network." }
             },
             {
               "_comment": "Run 5: the ransom's cost shown in play, not only in the debrief. HaX names what the money now funds. Appended last (indexed).",
@@ -1715,25 +1715,25 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 9000, "deliverWhileTalking": true, "message": "The grey lead you saw on port 17 is Ghost's way onto the ward. Pulling it cuts them off. The pump they changed stays changed." }
             },
             {
-              "_comment": "F1: flag 4's text, before the restore decision. Moved out of the flag-4 mapping so a player who decided first is not sent after a drive they no longer need. No setGlobal, so no twin. Appended last (indexed).",
+              "_comment": "F1 / R4 M1: flag 4's badge text, for a player the strike will not reach: this one has paid. (Conditions take no '||', so the other no-strike cases are the next mapping and two appended ones: Ghost's keys used, Doyle down, Bed 2's patient down.) For a player the strike does reach, the badge text waits for the pump reset (mapping on bed2_pump_reset, appended last). 'Take the key drive.' is gone (R4 t2): the post-strike console pointer and the key-drive pairing text carry it. Appended last (indexed).",
               "eventPattern": "objective_task_completed:submit_ghost_log_flag",
-              "condition": "!globalVars.ransom_decision_made",
+              "condition": "globalVars.paid_ransom === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose it is first. Take the key drive." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
-              "_comment": "F1: flag 4's text once the restore decision is made: the badge only. Appended last (indexed).",
+              "_comment": "F1 / R4 M1 (index kept; was the badge text for a player who had decided the restore before flag 4): the badge text for a player who took Ghost's keys, so no strike comes.",
               "eventPattern": "objective_task_completed:submit_ghost_log_flag",
-              "condition": "globalVars.ransom_decision_made === true",
+              "condition": "globalVars.ghost_keys_used === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose it is." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "F1: the key-drive pairing text, before the restore decision only (the pickup mapping at index 52 sets ghost_key_material_obtained). After it the drive is no longer needed. Appended last (indexed).",
               "eventPattern": "global_variable_changed:ghost_key_material_obtained",
               "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
+              "sendTimedMessage": { "delay": 1500, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
             },
             {
               "_comment": "PX part B M11: setter, no text. An offline-only decision made after Bed 2 arrested, with the console warning read, seals Mrs Hargreaves's fate (the same test as the bed2_late_decline timer). Keyed on slow_path_window_open, which the offline route sets in the same batch as ransom_decision_made, after it. Appended last (indexed).",
@@ -1941,6 +1941,34 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'it_filing_cabinet'",
               "onceOnly": true,
               "completeTask": "investigate_gary_office"
+            },
+            {
+              "_comment": "R4 M1: flag 4's badge text for a player the strike reached. It is held until the pump is reset (every end of the strike sets bed2_pump_reset: bedside save, Doyle by hand, the ward finding it, the arrest revive). HaX's outcome text lands 2 s after the reset and the console pointer 4 s, so this one follows at 8 s, one pointer at a time. A player the strike does not reach gets the task-completed mapping instead. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_reset",
+              "condition": "value === true && globalVars.flag_ghost_log_submitted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 8000, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+            },
+            {
+              "_comment": "R4 M1: flag 4's badge text where the strike will not arm because Doyle is down (the bed2_hijack_arm condition). Split from the paid mapping because conditions take no '||'. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.ward_nurse_ko === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+            },
+            {
+              "_comment": "R4 M1: flag 4's badge text where the strike will not arm because Bed 2's patient is down (the bed2_hijack_arm condition). Split from the paid mapping because conditions take no '||'. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.patient_bed2_ko === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's Deployment Log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+            },
+            {
+              "_comment": "R4 M3: the HUD tracker pinned 'Get the admin login for the backup server' and 'Read an encrypted terminal screen...' on a route that never meets them. A player holding the SSH foothold flag has the login and is past the note, so both close here. completeTask on a completed task is a no-op (objectives-manager _completeTask returns early), so the Gary-down completion and the note decode are unaffected. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:flag_ssh_submitted",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": ["obtain_password_hints", "decode_ransomware_note"]
             }
           ]
         },

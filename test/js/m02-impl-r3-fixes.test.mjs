@@ -91,11 +91,12 @@ test('Gary: every copy of the beat gate carries "not cover_restored"', () => {
 });
 
 // ---- 2: flag-4 text
-test('flag 4 text names the key drive, at most 25 words', () => {
+test('flag 4 text names the badge and no longer the key drive (R4 M1), at most 30 words', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
     assert.ok(!/key cache/.test(m.sendTimedMessage.message));
-    assert.match(m.sendTimedMessage.message, /Take the key drive\./);
-    assert.ok(words(m.sendTimedMessage.message) <= 25);
+    assert.doesNotMatch(m.sendTimedMessage.message, /key drive/);
+    assert.match(m.sendTimedMessage.message, /Ghost's Deployment Log names the badge/);
+    assert.ok(words(m.sendTimedMessage.message) <= 30);
 });
 
 // ---- 3: Ghost is they/them in this branch's texts

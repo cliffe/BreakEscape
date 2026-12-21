@@ -40,6 +40,9 @@ VAR night_security_supervisor_ko = false
 VAR insider_ambushed = false
 VAR insider_hostile = false
 
+// R4 M4: set when the player makes the Derek comparison themselves, so HaX does not make it again.
+VAR derek_link_made = false
+
 // The cover-burn thread
 VAR cover_burned = false
 VAR cover_restored = false
@@ -187,8 +190,9 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 }
 
 // The stance choice: sets player_cold / player_shaken, paid off in the final reflection.
-* [That's Derek's arithmetic. Social Fabric did the same sums.]
+* [Ghost did the casualty sums before starting. So did Derek.]
     ~ player_cold = true
+    ~ derek_link_made = true
     Agent HaX: Same fingerprints, different hands. ENTROPY doesn't improvise. Somebody's teaching them.
 * [Somebody taught Ghost to think like that. Who?]
     ~ player_shaken = true
@@ -436,7 +440,11 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
 }
 
 // Round 1 (B4): only claim Ghost said it if the player heard it.
-{ghost_affiliate_heard:
+// R4 m1: an ambushed player heard it from Reeves himself, so it is not news.
+{
+- insider_ambushed:
+    Agent HaX: Reeves told you himself, then walked. We have his badge history and nothing after that boardroom.
+- ghost_affiliate_heard:
     Agent HaX: There's one more thing you should know. Ghost told you the truth. There was an affiliate inside the building. Graham Reeves, the night security supervisor.
 - else:
     Agent HaX: There's one more thing you should know. There was an affiliate inside the building. Graham Reeves, the night security supervisor.
@@ -503,9 +511,9 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
     -> kim_gary_by_path
 * {staff_helped()} [What about the staff who stood up for me?]
     -> staff_thanks
-* {q_entropy_link < 1} [This was ENTROPY again -- like Derek's cell at Viral Dynamics.]
+* {q_entropy_link < 1 and not derek_link_made} [This was ENTROPY again -- like Derek's cell at Viral Dynamics.]
     -> q_entropy_link
-* {(q_entropy_link > 0 or player_shaken) and q_architect < 1} [Then who's running the cells? The Architect?]
+* {(q_entropy_link > 0 or player_shaken or derek_link_made) and q_architect < 1} [Then who's running the cells? The Architect?]
     -> q_architect
 * [Who was Ghost, really?]
     -> q_ghost_identity
@@ -576,7 +584,7 @@ Agent HaX: Fourteen months of preparation, and comms discipline so clean we've g
 
 Agent HaX: Ransomware Incorporated's field operative. To Ghost, the patients were a way to make the board pay, and St. Catherine's was the warning to the rest.
 
-{q_entropy_link > 0:
+{q_entropy_link > 0 and not derek_link_made:
     Agent HaX: And that discipline? It's trained. Nobody's that careful by accident. Same school as Derek.
 }
 
@@ -605,7 +613,9 @@ Agent HaX: Yes. ENTROPY. The same network that ran Social Fabric out of Viral Dy
     Agent HaX: Ghost will have done the same sums. Different cell, different weapon, identical arithmetic.
 }
 
-Agent HaX: Somebody taught both of them.
+{not derek_link_made:
+    Agent HaX: Somebody taught both of them.
+}
 
 * [So the cells don't even know each other?]
     Agent HaX: Compartmentalised. Social Fabric never heard of Ransomware Incorporated. That's by design. You can't burn a network you can't see.
@@ -891,7 +901,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 #speaker:agent_0x99
 
 {player_cold:
-    Agent HaX: You named Derek before I did. Cold, focused, and useful in this work.
+    Agent HaX: You named Derek before I did. That's the instinct I want.
 }
 {player_shaken:
     Agent HaX: You asked who was behind it before you asked what it cost. Good. The day this stops costing you something is the day I start worrying about you.

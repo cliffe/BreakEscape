@@ -29,13 +29,14 @@ const NAMING = 'Ghost\'s log names badge SC-4471';
 const hasNaming = (r) => r.labels().some((t) => t.includes(NAMING));
 const base = { cover_burned: true, insider_badge_id_found: true };
 
-test('Reeves naming gate: needs the badge number, the burn, and the post log or the night rota', () => {
+test('Reeves naming gate: needs the badge number, the burn, and the post log (R4 M2: the night rota and the safe form no longer open it)', () => {
     assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', base)), 'badge number alone must not name him');
     assert.ok(hasNaming(open(reevesSrc, 'cover_hub', { ...base, inspected_asset_post: true })), 'post log');
-    assert.ok(hasNaming(open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true })), 'night rota');
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true })), 'night rota alone does not open it');
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { ...base, reeves_safe_opened: true })), 'safe form alone does not open it');
     assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { insider_badge_id_found: true, read_night_rota: true })), 'cover must be burned');
     assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { cover_burned: true, read_night_rota: true, inspected_asset_post: true })), 'badge number required');
-    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true, insider_identified: true })), 'not twice');
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { ...base, inspected_asset_post: true, insider_identified: true })), 'not twice');
     // no hand-over: nothing on the hub names him without the evidence
     const bare = open(reevesSrc, 'cover_hub', { ...base });
     // PX fix M1: the badge-only slot is now "SC-4471. Whose badge is that?" (a deflection); the naming choice is the only accusation.
@@ -44,7 +45,7 @@ test('Reeves naming gate: needs the badge number, the burn, and the post log or 
 });
 
 test('Reeves: the naming choice leads into the confrontation and completes the unmask task', () => {
-    const r = open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true });
+    const r = open(reevesSrc, 'cover_hub', { ...base, inspected_asset_post: true });
     const i = r.labels().findIndex((t) => t.includes(NAMING));
     r.s.ChooseChoiceIndex(i); r.pump();
     assert.ok(r.out.tags.includes('complete_task:unmask_identify'));
@@ -129,4 +130,27 @@ test('Reeves is not hidden by insider_asset_arrested: the retired mapping can ne
         }
     }
     assert.match(m.condition, /^[\w\s.!=&]+$/, 'only && ! === !== allowed');
+});
+
+// R4 M2: a player with the number and no post log is told what is missing, and nothing is set.
+test('Reeves hub: the probe answers "Bring me the duty sheet." and sets nothing; it never shares the hub with the deflection', () => {
+    const PROBE = "Ghost's log gives me a number. Whose post is it?";
+    const ASK = 'SC-4471. Whose badge is that?';
+    const labels = (v) => open(reevesSrc, 'cover_hub', { ...base, ...v }).labels();
+    const probe = (v) => labels(v).some((t) => t.includes(PROBE));
+    assert.ok(!probe({}), 'the first-time deflection covers a fresh player');
+    assert.ok(labels({}).some((t) => t.includes(ASK)));
+    assert.ok(probe({ asked_badge: true }), 'after the deflection');
+    assert.ok(probe({ read_night_rota: true }), 'rota-only player');
+    assert.ok(probe({ reeves_safe_opened: true }), 'safe-form-only player');
+    assert.ok(!probe({ read_night_rota: true, inspected_asset_post: true }), 'gone once the post log is read');
+    assert.ok(!probe({ read_night_rota: true, insider_identified: true }), 'gone once he is named');
+    assert.ok(!open(reevesSrc, 'cover_hub', { cover_burned: false, insider_badge_id_found: true, read_night_rota: true }).labels().some((t) => t.includes(PROBE)), 'needs the burn');
+    for (const v of [{ asked_badge: true }, { read_night_rota: true }]) {
+        const r = open(reevesSrc, 'cover_hub', { ...base, ...v });
+        r.s.ChooseChoiceIndex(r.labels().findIndex((t) => t.includes(PROBE))); r.pump();
+        assert.match(r.out.text, /Bring me the duty sheet\./);
+        assert.ok(!r.out.tags.some((t) => /^(complete_task|set_global)/.test(t)), 'sets nothing');
+        assert.ok(r.labels().some((t) => t.includes(PROBE)), 'returns to the hub');
+    }
 });
