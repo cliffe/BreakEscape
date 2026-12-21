@@ -1134,8 +1134,13 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace =
     };
     const mg = panelOpen ? measure() : null;
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
+    // The countdown stays readable over an open panel wherever it sits: moved (timerPlace) or at its
+    // CSS home, which timerSpot keeps when home already clears the panel (a chat on a phone held
+    // sideways, backlog 56). Either way a toast that leaves the lane must not land on it.
+    const timerHome = mg && !timerPlace ? shownRect(doc.querySelector(TIMER)) : null;
+    const timerBox = timerPlace?.box || (timerHome && !doc.querySelector(TIMER).classList.contains('hidden') ? boxOf(timerHome) : null);
     const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
-      controls: mg.controls, canvases: mg.canvases, banner, timer: timerPlace?.box || null } : null;
+      controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
     const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen,
       spotFor: (list) => !!toastSpot({ ...spotArgs, heightAt: heightFor(list.map(x => x.el)), clearOnly: true }) });
