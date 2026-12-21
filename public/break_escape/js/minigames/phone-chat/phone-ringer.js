@@ -1714,8 +1714,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * A call that was live when the game was saved is missed on load (row 27): the adapter has
      * written the row; this runs `onMissed` for it. `rec` is the saved record
      * ({ knot, state, onMissed, voicemailKnot, withheld, callLabel }). A call that was on the line
-     * (state "connected") leaves a callback, as row 32 does. No toast unless `notify` (the load after a
-     * KO Respawn): then one "Missed call" toast, with a Call back button when a callback was set.
+     * (state "connected") leaves a callback, as row 32 does. No toast unless `notify` (the boot pass of
+     * any load, plain reload or KO Respawn): then one "Missed call" toast, with a Call back button when a callback was set.
      */
     function missedOffline(npcId, rec, { notify = false } = {}) {
         if (closed || typeof npcId !== 'string' || !npcId || !rec || typeof rec.knot !== 'string' || !rec.knot) return false;
