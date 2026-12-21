@@ -1,0 +1,13 @@
+{
+  "key": "2fb043d048391b61207be364f81be4d5",
+  "npc": "narrator",
+  "text": "Nobody else knows he's down there.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-21",
+  "recorded_at": "2026-12-21T12:15:45Z"
+}

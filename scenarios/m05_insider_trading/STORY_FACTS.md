@@ -47,7 +47,7 @@ The phone clock starts "Wed 16:30" and runs at 2.5x real time (`sc` gameClock). 
 | 20:14 | Scene time otherwise: bar 94% ("Sixteen minutes"), or 99% if Halloran was accused | `torres:confrontation_scene` "Eight-fourteen" |
 | 20:30 | The upload window | `hax:first_call` "before half past eight tonight"; `sc` upload schedule and transfer log "20:30" |
 | Monday | Elena's first trial dose; Halloran told to treat David "as normal on Monday" on routes where he goes home | `sc` journal; `hal` hub; `closing:torres_turned_path` |
-| Thu 09:00 | Debrief at SAFETYNET HQ. Netherton "wants you in his office at two"† | `closing` "Thursday, nine o'clock" |
+| Thu 09:00 | Debrief at SAFETYNET HQ. Netherton "wants you in his office at two"† | `hax` extract call "Thursday, nine o'clock. My office." (the debrief narrator no longer repeats it) |
 
 ### Order of play and triggers
 
@@ -59,7 +59,7 @@ The phone clock starts "Wed 16:30" and runs at 2.5x real time (`sc` gameClock). 
 6. Torres's office (Owen's spare on Patricia's say-so): journal and medical bills in the briefcase; the mug carries his print for the vault.
 7. Server room: research portal VM, four flags; the IT lockbox holds the portal login (code: see scenario). Flag 4 is the Architect's sign-off; HaX rings (`architect_approval_confirmed`).
 8. After the print lift, the Recruiter rings the early threat. The deal call rings on `final_choice`, not after the naming.
-9. Data centre (the key vault, Torres's print): transfer log, upload schedule, manifest, TalentStack envelope. Torres: turn, arrest, fight, or public exposure. On the turn, his "what do you want me to do" is followed by narration of the offer (go back to his desk, feed them the data, lead you to the rest), then his "And Elena?" and a two-option choice. On the arrest, the Elena fact is said once ("If I'm in a cell, nobody finds that money. Not for her."); his first reaction is only "Police, a cell, a record." HaX's extract call tells a player holding the envelope to read it before leaving, matching the optional read task and the ending warning. Each stops the upload. On a turn, Torres posts the envelope as David's cover (`envelope_posted`).
+9. Data centre (the key vault, Torres's print): transfer log, upload schedule, manifest, TalentStack envelope. Torres: turn, arrest, fight, or public exposure. On the turn, Torres asks one question ("what do you want me to do?", with "And Elena?" added after the journal and architect arguments and left off after the Elena argument). The player's only forced click is the offer (go back to his desk and feed her what you give him; we pay for the trial and keep the family safe), then a two-option choice on what the player needs from him. With neither the journal nor flag 4 there is no argument click: Torres raises Elena himself. On the arrest, the Elena fact is said once ("If I'm in a cell, nobody finds that money. Not for her."); his first reaction is only "Police, a cell, a record." HaX's extract call tells a player holding the envelope to read it before leaving, matching the optional read task and the ending warning. Each stops the upload. On a turn, Torres posts the envelope as David's cover (`envelope_posted`).
 10. Sweep, then HaX's extract call (all four flags and a fate) completes the call-in task on opening. The hub choice "I'm done here. Call me." places the call; one "Bring me in" choice in it carries the single ending warning (`#ending_check`) and sets `mission_complete`; debrief; credits. There is no confirm step.
 
 ## 3. Cast
@@ -126,7 +126,7 @@ Cover = what the character believes the player is.
 - Knows the Recruiter told him he was "the only one"; learns otherwise if she rang the player.
 
 ### The Recruiter
-- Knows the target, the name Operation Schrödinger, the failover window ("forty-to-seventy-minute ... across twelve regions"), forty-seven names in her pipeline. Early threat rings on the print lift; the deal call rings on `final_choice`. Offers the envelope's list for silence. Never caught in any ending. On a turn, Torres posts the envelope as cover.
+- Knows the target, the name Operation Schrödinger, the failover window ("forty-to-seventy-minute ... across twelve regions"), forty-seven names in her pipeline. Early threat rings on the print lift; the deal call rings on `final_choice`. Offers the envelope's list for silence. Never caught in any ending. On a turn, Torres posts the envelope as cover. Her early threat is a call to QDC's chief executive (`recruiter_threat_made`, set on the answer, the missed call and the declined call alike); it pays off as a CEO-call text to the player and, in the debrief, HaX: "QDC's chief executive rang the Home Office about you. I've smoothed it." If the player holds the envelope she tells them to put it back, not leave it. After a death she says David is dead.
 
 ### Ambient staff (Thandiwe, Niamh, Bernadette)
 - Know nothing of the operation. Exchanges hint at the tin and odd hours.
@@ -174,6 +174,8 @@ Projects: Project Heisenberg (QDC's key material); Operation Schrödinger (ENTRO
 | Fight, then help | `torres:post_ko_choice` or `hax:post_ko_safety_net_choices` | torres_arrested | credits "DETAINED AFTER A FIGHT" / "AT THE TERMINAL"; `closing` "He woke up in hospital under police guard" |
 | Fight, walk away | same | none | credits "DEAD: left injured on the data-centre floor"; title "AT A COST"; `closing` "David Torres is dead." (then the head-on-rack and widow lines) |
 | Public exposure | `torres:public_exposure_consequence` | entropy_program_exposed, torres_arrested | credits "EXPOSED"; `closing` "The Initiative is finished in this country, for now." (section 9, item 8) |
+
+Police timing: on every arrest route the police take Torres the night of the upload (`closing` "picked Torres up that night"). If Patricia was knocked out, the player calls HaX and HaX calls the police (`torres` narrator line).
 
 Every route stops the upload (credits "OPERATION SCHRÖDINGER: STOPPED"; "CIVILIAN LIVES SAVED: 30-45").
 
