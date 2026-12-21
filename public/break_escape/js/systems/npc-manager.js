@@ -5360,7 +5360,9 @@ export default class NPCManager {
     if (heldVoicemail || keepCallback) {
       // handled above
     } else if (live && !liveQueuedOnce) {
-      this.addCallRow(npc.id, 'missed', { withheld: live.withheld === true });
+      // A call that was on the line saved its id last in `attempts`: the row carries it, so the callback's replay folds it
+      const liveIds = live.state === 'connected' && Array.isArray(live.attempts) ? live.attempts : [];
+      this.addCallRow(npc.id, 'missed', { withheld: live.withheld === true, attempt: liveIds[liveIds.length - 1] });
       // After game_loaded: mappings on phone_call_missed are all registered by then
       setTimeout(() => {
         this.eventDispatcher?.emit?.(`phone_call_missed:${npc.id}`, { npcId: npc.id, knot: live.knot, reload: true });

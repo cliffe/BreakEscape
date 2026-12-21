@@ -207,3 +207,49 @@ test('an answered call closed by something else tags its Missed row, and a finis
         assert.deepEqual(callRows(w), ['Outgoing call, 1:00']);
     } finally { w.restore(); }
 });
+
+/** Save mid-call (the call on the line), reload into a fresh world, let the boot pass run. */
+async function reloadMidCall(answer) {
+    const w1 = makeWorld({ npcs: [npc] });
+    let saved;
+    try {
+        w1.nm._handleEventMapping('caller', 'room_entered', cfg(), {});
+        await w1.advance(300);
+        if (answer) {
+            w1.click('.incoming-call-answer');
+            await w1.advance(800);
+            await w1.advance(10000);
+        }
+        saved = saveOf(w1);
+    } finally { w1.restore(); }
+    const w2 = makeWorld({ npcs: [npc] });
+    w2.nm.restorePhoneState(saved);
+    w2.dispatcher.emit('game_loaded', {});
+    await w2.advance(50);
+    return w2;
+}
+
+test('a reload with an answered call on the line tags its Missed row, and a finished replay folds it (proof F4)', async () => {
+    const w = await reloadMidCall(true);
+    try {
+        const row = w.nm.getConversationHistory('caller').find((m) => m.type === 'call');
+        assert.equal(row.text, 'Missed call');
+        assert.match(row.callAttempt || '', /^call-/, 'the reload\'s row carries the call id');
+        assert.ok(w.ringer.callbackFor('caller'), 'the reload leaves a callback');
+        await callBack(w, DONE);
+        assert.deepEqual(callRows(w), ['Outgoing call, 1:00']);
+    } finally { w.restore(); }
+});
+
+test('a reload while a call only rang leaves an untagged Missed row that a finished call does not fold', async () => {
+    const w = await reloadMidCall(false);
+    try {
+        const row = w.nm.getConversationHistory('caller').find((m) => m.type === 'call');
+        assert.equal(row.text, 'Missed call');
+        assert.equal(row.callAttempt, undefined, 'a missed ring is a missed call, kept');
+        if (w.ringer.callbackFor('caller')) {
+            await callBack(w, DONE);
+            assert.deepEqual(callRows(w), ['Missed call', 'Outgoing call, 1:00']);
+        }
+    } finally { w.restore(); }
+});

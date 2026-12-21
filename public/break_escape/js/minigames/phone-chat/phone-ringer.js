@@ -316,7 +316,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             fresh: !o.once && !o.started && o.state === 'queued' ? true : undefined,
             // A call that never rang has not applied this yet; a restored one must (R5 M2).
             setGlobalOnStart: o.started ? undefined : o.setGlobalOnStart || undefined,
+            // A call on the line (row 27 after a reload): its id, after any cut attempts it replays, so the
+            // reload's Missed row is tagged and the callback it leaves folds it (call-log proof F4)
+            attempts: connectedAttempts(o),
         };
+    }
+    function connectedAttempts(o) {
+        if (o !== active || o.state !== 'connected' || !connecting || connecting.npcId !== o.npcId) return undefined;
+        return [...(o.attempts || []), connecting.id].slice(-ATTEMPTS_KEPT);
     }
     /** Higher is more live. A connected call (or a forced one waiting to re-ring) outranks the rest. */
     // A forced call that has been connected (o.keep, R3 M1) outranks everything, a connected
@@ -1006,6 +1013,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (o.displaced && o.displaced.kind === 'phone') o.displaced.callOpened = true;
         o.refusals = 0;
         o.firstRefusalAt = 0;
+        // Saved again now the call has its id (record's attempts): a reload mid-call tags its Missed row (proof F4)
+        save(o);
         run();
     }
 
@@ -1717,7 +1726,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             callbackWhen: typeof rec.callbackWhen === 'string' && rec.callbackWhen ? rec.callbackWhen : undefined,
             once: rec.once === true,
             disableClose: false,
-        }, { answered: rec.state === 'connected', quiet: true });
+        }, { answered: rec.state === 'connected', quiet: true,
+            // An answered call's ids (record), so the replay folds the reload's Missed row; a missed ring keeps its row
+            attempts: rec.state === 'connected' ? cleanAttempts(rec.attempts) : undefined });
         if (notify) {
             const name = rec.withheld ? null : call('displayName', npcId);
             const text = name ? `Missed call from ${name}.` : 'Missed call.';
