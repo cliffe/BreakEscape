@@ -9,6 +9,7 @@ const SPEED = 105;
 const NIGHT = process.env.M03_NIGHT === '1';
 export async function setup(page, bridge) { await clearScreen(page, bridge, () => {}); await sleep(500); }
 export default async (page, bridge, mark) => {
+  await page.evaluate(() => window.__test.doors.walkIn(false));   // keep the pre-#376 door tap (stop at the door, no walk-through); the page is fresh per take
   const lights = await watchLights(page, mark, 'main_hallway');
   await sleep(1200);
   mark('walk-start', (await bridge.getState()).player);
