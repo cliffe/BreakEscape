@@ -1,7 +1,7 @@
 {
-  "key": "3a5f1cbd7c27c8fe51334b9f3525f5d5",
-  "npc": "closing_debrief",
-  "text": "The Alpha tapes are with Analysis too. If they show where the bunker is, we'll know before we land.",
+  "key": "41e96dc76c613bb6a03f1c0423ae3fd7",
+  "npc": "director_netherton",
+  "text": "Kowalczyk's on this plane. The Recruiter's call will reach her before I can. I can't hold her at thirty thousand feet.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m09_digital_archaeology",
   "source": "generate",
   "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T06:47:12Z"
+  "recorded_at": "2026-12-21T06:54:10Z"
 }
