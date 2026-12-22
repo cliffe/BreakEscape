@@ -609,7 +609,7 @@ Eleanor Vance: Then Albion's solicitors take us to arbitration. It turns on whet
 
 Eleanor Vance: Counsel thinks invoking is unlikely to succeed.
 
-Eleanor Vance: And think about the precedent. If operators lose cover against state attacks, why would they spend on cyber security?
+Eleanor Vance: And think about the precedent. If operators lose cover against state attacks, why would they spend on Cyber Security?
 
 Eleanor Vance: Where do you land?
 
