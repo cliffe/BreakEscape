@@ -61,7 +61,7 @@ const needs = () => {
     const m = r.stdout.match(/tests needs (\d+) GB \(full JS suite (\d+), full Rails suite (\d+), other commands (\d+)\), browser needs (\d+) GB/);
     assert.ok(m, r.stdout + r.stderr);
     const [small, js, rails, unknown, browser] = m.slice(1).map(Number);
-    NEEDS = { small, js, rails, unknown, browser };
+    NEEDS = { small, js, rails, unknown, browser, full: Math.max(js, rails) };
     return NEEDS;
 };
 // Needs given explicitly, for tests of behaviour.
@@ -906,7 +906,11 @@ test('SKIP and nested calls ignore memory; --hold gives up on stdin close while 
 
 test('a tests run\'s need: HEAVY_SLOT_MEM_NEED, then --mem-need, then a figure by command', opts, async () => {
     const N = needs();
-    assert.equal(N.unknown, Math.max(N.js, N.rails), 'an unknown command asks for the larger full suite');
+    assert.ok(N.small < N.unknown && N.unknown < N.full, JSON.stringify(N));
+    const suiteGlob = Array.from({ length: 20 }, (_, i) => `t${i}.test.mjs`);
+    const files = freshDir();
+    mkdirSync(join(files, 'test'));
+    const script = (name, text) => { writeFileSync(join(files, name), text); return join(files, name); };
     const cases = [
         [['bin/test-js'], N.js],
         [['bin/test-js', '-j', '4'], N.js],
@@ -919,14 +923,32 @@ test('a tests run\'s need: HEAVY_SLOT_MEM_NEED, then --mem-need, then a figure b
         [['bin/test-js', '-j', '2', 'x.test.mjs'], N.small],
         [['bash', 'tools/run-ink-routes.sh', 'm02'], N.small],
         [['tools/pre-pr.sh', '--quick'], N.small],
-        [['tools/pre-pr.sh'], N.unknown],
+        [['tools/pre-pr.sh'], N.full],
+        // A folder, a pattern, VAR=path or a whole glob filled in by the shell is the full suite.
+        [['bin/rails', 'test', join(files, 'test')], N.rails],
+        [['bin/rails', 'test', 'TEST=test/x'], N.rails],
+        [['bin/test-js', 'test/js/*.test.mjs'], N.js],
+        [['bin/test-js', ...suiteGlob], N.js],
+        [['bin/test-js', ...suiteGlob.slice(1)], N.small],
+        // Shell text and scripts are read for the known commands; the largest counts.
+        [['timeout', '-k', '5', '600', 'bin/test-js'], N.js],
+        [['timeout', '600', 'bash', 'tools/pre-pr.sh', '--quick'], N.small],
+        [['bash', '-c', 'cd /x && X=1 bash tools/pre-pr.sh --quick > /tmp/out 2>&1; echo $?'], N.small],
+        [['bash', '-c', 'cd /x && bin/test-js > /tmp/out 2>&1'], N.js],
+        [['bash', '-lc', "bin/test-js 'test/js/x.test.mjs' | tail -5"], N.small],
+        [['bash', '-c', 'tools/run-ink-routes.sh m02 && bin/rails test'], N.rails],
+        [['bash', '-c', 'node x.mjs'], N.unknown],
+        [['bash', script('full.sh', '#!/bin/bash\n# quick\nfor n in 1 2; do bin/rails test; done\n')], N.rails],
+        [['bash', script('quick.sh', '# bin/test-js is not run\ntools/pre-pr.sh --quick\n')], N.small],
+        [['bash', script('other.sh', 'node x.mjs\n')], N.unknown],
         [['bin/rails', 'runner', 'x'], N.unknown],
         [['make', 'all'], N.unknown],
-        [['--hold'], N.unknown],
+        [['--hold'], N.full],
         [['--mem-need', '97', 'bin/test-js'], 97],
         [['--mem-need', 'js-suite', 'true'], N.js],
         [['--mem-need', 'rails-suite', 'true'], N.rails],
         [['--mem-need', '97', 'true'], 98, { HEAVY_SLOT_MEM_NEED: '98' }],
+        ...['1.5', '010', '-3', '99999'].map((v) => [['--mem-need', '97', 'true'], 97, { HEAVY_SLOT_MEM_NEED: v }]),
     ];
     // Each in its own folder with 1 GB free, so its first line names its need; the command never runs.
     const ps = cases.map(([args, , extra = {}]) => {
@@ -938,6 +960,10 @@ test('a tests run\'s need: HEAVY_SLOT_MEM_NEED, then --mem-need, then a figure b
         for (const [i, p] of ps.entries()) {
             await until(`${cases[i][0].join(' ')} waits`, () => /GB needed/.test(p.err));
             assert.match(p.err, new RegExp(`1\\.0 GB free, ${cases[i][1]} GB needed`), `${cases[i][0].join(' ')}\n${p.err}`);
+            // A value that is not used says so.
+            const v = cases[i][2]?.HEAVY_SLOT_MEM_NEED;
+            const bad = `heavy-slot: HEAVY_SLOT_MEM_NEED=${v} is not a whole number of GB (1 to 9999) or off; using 97\n`;
+            assert.equal(p.err.includes(bad), v !== undefined && v !== '98', p.err);
         }
     } finally {
         for (const p of ps) p.kill('SIGKILL');
@@ -971,11 +997,26 @@ test('a small run started just after a large one leaves the large one its room, 
     for (const p of [a, b, c]) assert.equal(await p.done, 0, p.err);
 });
 
-test('a slot file from an older copy counts as the unknown need, and only for the gap', opts, async () => {
+test('a tests run and a browser that look at memory together do not both start on room for one', opts, async () => {
+    const trials = Array.from({ length: 8 }, () => {
+        const dir = freshDir();
+        const extra = { ...memoryFixture(dir, { gb: 6 }).env, HEAVY_SLOT_MEM_GAP: '600', HEAVY_SLOT_BROWSER_MEM_NEED: '3' };
+        const t = start(dir, ['--mem-need', '5', ...job(dir, 't')], extra);
+        const b = start(dir, ['--pool', 'browser', ...job(dir, 'b')], extra);
+        return { dir, extra, t, b };
+    });
+    for (const { dir } of trials) await until('one runs', () => on(dir, 't') || on(dir, 'b'));
+    await pause(1500);
+    const both = trials.filter(({ dir }) => on(dir, 't') && on(dir, 'b')).length;
+    for (const { dir, t, b } of trials) { t.kill('SIGKILL'); b.kill('SIGKILL'); go(dir, 't'); go(dir, 'b'); }
+    assert.equal(both, 0, `both started in ${both} of ${trials.length}`);
+});
+
+test('a slot file from an older copy counts as a full suite, and only for the gap', opts, async () => {
     const dir = freshDir();
     const N = needs();
     // Room for the new run's 2 GB, not for that and the older copy's guessed need.
-    const mem = memoryFixture(dir, { gb: N.unknown + 1 });
+    const mem = memoryFixture(dir, { gb: N.full + 1 });
     const extra = { ...mem.env, HEAVY_SLOT_MEM_GAP: '3' };
     const old = spawn('bash', [OLD_SCRIPT, ...job(dir, 'old')], { env: env(dir, extra), cwd: dir });
     started.push(old);
@@ -984,7 +1025,7 @@ test('a slot file from an older copy counts as the unknown need, and only for th
     const t0 = Date.now();
     const w = start(dir, ['--mem-need', '2', ...job(dir, 'w')], extra);
     await until('w waits', () => /w waits/.test(w.err));
-    assert.match(w.err, new RegExp(`another tests run started under 3 s ago; ${N.unknown + 1}\\.0 GB free, ${N.unknown + 2} GB needed`));
+    assert.match(w.err, new RegExp(`another tests run started under 3 s ago; ${N.full + 1}\\.0 GB free, ${N.full + 2} GB needed`));
     // Memory stays as it is: the older copy's run stops nobody once its start is GAP seconds old.
     await until('w runs', () => on(dir, 'w'), 8000);
     assert.ok(Date.now() - t0 < 6000, `${Date.now() - t0} ms`);
@@ -1033,6 +1074,32 @@ test('a tests head short of memory past the hold time holds new browsers back un
     assert.equal(await b.done, 0, b.err);
     t.stdin.end();
     assert.equal(await t.done, 0);
+});
+
+test('the hold stays while memory is back but the head still waits for the gap or a slot', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 4 });
+    const e = HOLD_ENV(mem, { HEAVY_SLOT_COUNT: '1' });
+    // The only slot is held, and its run started within the gap: the head needs 8 + 1, a browser 2 + 1.
+    const a = start(dir, ['--mem-need', '1', ...job(dir, 'a')], { ...e, HEAVY_SLOT_MEM_GAP: '0' });
+    await until('a runs', () => on(dir, 'a'));
+    const t = start(dir, ['--mem-need', '8', '--label', 't', '--hold'], { ...e, HEAVY_SLOT_MEM_GAP: '600' });
+    await until('the hold shows', () => HELD_LINE.test(status(dir, e)), 10000);
+    const b = start(dir, ['--pool', 'browser', ...job(dir, 'b')], { ...e, HEAVY_SLOT_MEM_GAP: '600' });
+    await until('b is held', () => /held back for t/.test(b.err));
+    mem.set({ gb: 8 });   // enough for t alone, not with the gap
+    await pause(2000);
+    assert.equal(on(dir, 'b'), false, 'a browser passed the head at the gap');
+    mem.set({ gb: 40 });  // enough for all: only the slot is missing
+    await pause(2000);
+    assert.equal(on(dir, 'b'), false, 'a browser passed the head at the slot');
+    assert.match(status(dir, e), HELD_LINE);
+    go(dir, 'a');
+    await until('t takes the slot', () => t.out !== '');
+    await until('b runs', () => on(dir, 'b'));
+    go(dir, 'b');
+    t.stdin.end();
+    assert.deepEqual([await a.done, await b.done, await t.done], [0, 0, 0]);
 });
 
 test('time waiting for a slot does not count towards the hold', opts, async () => {

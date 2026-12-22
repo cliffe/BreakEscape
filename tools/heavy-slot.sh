@@ -39,7 +39,7 @@
 # at least the run's need plus the needs of every run, in either pool, that started (and is still going) within
 # the last GAP seconds, so a run just started has time to use its memory. A browser run needs NEED_BROWSER. A
 # tests run needs HEAVY_SLOT_MEM_NEED if set, else --mem-need, else a figure by its command (see guess_need
-# below: a full JS or Rails suite, a small run with files named, the larger suite figure for anything else);
+# below: a full JS or Rails suite, a small run with files named, or in between for a command it does not know);
 # the figures sit together near the top of this script. Slot files and tickets record the need on their third
 # line. A file that is missing or unreadable (macOS) passes; inside a container the host's figures are used. A
 # need above the machine's memory is cut to three quarters of it. After the max wait a waiter stops looking at
@@ -49,7 +49,8 @@
 #
 # A starved tests run holds back new browsers: once the tests head has been short of memory (below its need or
 # under pressure; not waiting for a slot or the gap) for HEAVY_SLOT_BROWSER_HOLD_AFTER seconds in all, its ticket
-# gets a fourth line, and browser waiters do not start until it starts, gives up, dies or stops responding. Running
+# gets a fourth line, and browser waiters do not start until it starts, gives up, dies or stops responding (not
+# merely until memory is back: a browser needs less, so it would pass the head at the gap). Running
 # browsers are not touched, a browser still goes at its own max wait, and one asked for from inside a tests run
 # (HEAVY_SLOT_HELD set) ignores the hold. --status names the run holding browsers back.
 #
@@ -142,6 +143,7 @@ POOL="${POOL:-tests}"
 CMD=("$@")
 LABEL="${LABEL:-$(basename -- "${1:-$POOL}")}"
 
+say() { echo "heavy-slot: $*" >&2; }
 number() { if [[ "$1" =~ ^[1-9][0-9]{0,6}$ ]]; then echo "$1"; else echo "$2"; fi; }
 POLL="$(number "${HEAVY_SLOT_POLL:-}" 3)"
 HEAD_POLL="${HEAVY_SLOT_HEAD_POLL:-0.5}"
@@ -163,48 +165,85 @@ HOLD_AFTER="${HEAVY_SLOT_BROWSER_HOLD_AFTER:-600}"
 TESTS_COUNT="$(number "${HEAVY_SLOT_COUNT:-}" 2)"
 BROWSER_COUNT="$(number "${HEAVY_SLOT_BROWSER_COUNT:-}" 6)"
 
-# Whole GB a tests run needs, from measurements (tmp/handover/pi1/memneed/MEASURED.md, 22 Dec 2026): the peak of
-# its scope plus the rise in Postgres outside it, with half as much again on top, rounded up, never under 2.
+# Whole GB a tests run needs. Recorded peaks of each run's scope on 22 Dec 2026: all ink routes 1.9 GB, pre-pr.sh
+# --quick at most 0.6 GB, and nothing else over 1.9 GB. The small figure is the largest peak with half as much
+# again on top. No full suite was recorded, so both suites ask for the scope's own cap, the most they can use.
 NEED_SMALL=3        # ink routes, pre-pr.sh --quick, bin/test-js or bin/rails test with files named
-NEED_JS_SUITE=4     # bin/test-js with no file named, and pre-pr.sh's js-tests step (--mem-need js-suite)
-NEED_RAILS_SUITE=5  # bin/rails test with no file named, and pre-pr.sh's rails-tests step (--mem-need rails-suite)
+NEED_UNKNOWN=4      # a command or script with none of the known runs in it: twice the largest recorded peak
+NEED_JS_SUITE=8     # bin/test-js with no file named, and pre-pr.sh's js-tests step (--mem-need js-suite)
+NEED_RAILS_SUITE=8  # bin/rails test with no file named, and pre-pr.sh's rails-tests step (--mem-need rails-suite)
 NEED_BROWSER=3      # every browser run
-# Any other command, a tests --hold, pre-pr.sh without --quick, and a tests slot file from an older copy (no
-# need line): not measured, so the larger full suite. A flat 8 here kept every tests run waiting behind it.
-NEED_UNKNOWN=$((NEED_JS_SUITE > NEED_RAILS_SUITE ? NEED_JS_SUITE : NEED_RAILS_SUITE))
+# The larger full suite: a tests --hold, pre-pr.sh without --quick, and a tests ticket or slot file from an older
+# copy (no need line).
+NEED_FULL=$((NEED_JS_SUITE > NEED_RAILS_SUITE ? NEED_JS_SUITE : NEED_RAILS_SUITE))
+MANY_FILES=20       # this many files named, or more, counts as the full suite (a glob the shell has filled in)
 
-# Sets GUESS (GB) and GUESS_WHY from the command, for the tests pool. Leading env, VAR=value and bash words are
-# looked past, so "env X=1 bin/rails test" and "bash tools/run-ink-routes.sh" are known. Only a word that looks
-# like a path (a slash, or a .rb, .js or .mjs name, with or without :line) names a file: an option's value such as
-# "--seed 1" or "-n test_x" does not, so the run counts as the full suite.
-is_path() { [[ "$1" != -* ]] && [[ "$1" == */* || "$1" =~ \.(rb|js|mjs)(:[0-9]+)?$ ]]; }
+# 0 when a word names a file: it has a slash or ends .rb, .js or .mjs (with or without :line). An option's value
+# such as "--seed 1" or "-n test_x" does not, nor does a folder, a pattern or VAR=value, so those runs count as
+# the full suite.
+is_file() {
+  [[ "$1" != -* && "$1" != *[*?=]* ]] && [[ "$1" == */* || "$1" =~ \.(rb|js|mjs)(:[0-9]+)?$ ]] && [ ! -d "$1" ]
+}
+# Sets GUESS to the need of one command, given as words; empty for a command not known here. Words that only
+# lead into the command (env, VAR=value, bash, timeout 60, then) are looked past.
+guess_words() {
+  local base files=0 w
+  GUESS=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      env|bash|sh|time|nice|nohup|exec|command|if|then|else|do|while|until|!|\(|\{) shift ;;
+      timeout)
+        shift
+        while [[ "${1:-}" == -* ]]; do if [[ "$1" =~ ^-[ks]$ ]] && [ $# -gt 1 ]; then shift; fi; shift; done
+        [ $# -eq 0 ] || shift ;;
+      *) [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || break; shift ;;
+    esac
+  done
+  [ $# -gt 0 ] || return 0
+  base="${1##*/}"
+  shift
+  if [ "$base" = rails ]; then [ "${1:-}" = test ] || return 0; shift; fi
+  for w in "$@"; do ! is_file "$w" || files=$((files + 1)); done
+  [ "$files" -lt "$MANY_FILES" ] || files=0
+  case "$base" in
+    run-ink-routes.sh) GUESS="$NEED_SMALL" ;;
+    pre-pr.sh) GUESS="$NEED_FULL"; for w in "$@"; do [ "$w" != --quick ] || GUESS="$NEED_SMALL"; done ;;
+    test-js) GUESS="$NEED_JS_SUITE"; [ "$files" = 0 ] || GUESS="$NEED_SMALL" ;;
+    rails) GUESS="$NEED_RAILS_SUITE"; [ "$files" = 0 ] || GUESS="$NEED_SMALL" ;;
+  esac
+}
+# Sets GUESS from shell text (bash -c "..." or a script): the largest need of the known commands in it, a rough
+# read that splits at line ends and ; & |. Comments, quotes and redirections are dropped first, so that
+# "bin/test-js > /tmp/out" names no file.
+guess_text() {
+  local line best="" words
+  while IFS= read -r line; do
+    read -ra words <<< "$line"
+    [ "${#words[@]}" -gt 0 ] || continue
+    guess_words "${words[@]}"
+    [ -z "$GUESS" ] || [ "${best:-0}" -ge "$GUESS" ] || best="$GUESS"
+  done < <(printf '%s\n' "$1" | sed -E "s/(^|[[:space:]])#.*//; s/[\"'()]//g; s/[0-9&]*>+&?[[:space:]]*[^[:space:];&|]*//g" | tr ';&|' '\n\n\n')
+  GUESS="$best"
+}
+# Sets GUESS, the need of the command to run. A script that is not known by name is read for known commands.
 guess_need() {
-  local i=0 w base files=0 quick=0
-  GUESS="$NEED_UNKNOWN" GUESS_WHY="unknown command"
+  local i=0 w
+  if [ "${#CMD[@]}" -eq 0 ]; then GUESS="$NEED_FULL"; return 0; fi
+  guess_words "${CMD[@]}"
+  [ -z "$GUESS" ] || return 0
   while [ "$i" -lt "${#CMD[@]}" ]; do
     w="${CMD[$i]}"
-    if [ "$w" = env ] || [ "$w" = bash ] || [ "$w" = sh ] || [[ "$w" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then i=$((i + 1)); continue; fi
-    break
+    i=$((i + 1))
+    if [[ "${CMD[0]##*/}" =~ ^(bash|sh|env|timeout)$ || "${CMD[0]}" == *=* ]] && [[ "$w" =~ ^-[a-z]*c$ ]]; then
+      guess_text "${CMD[$i]:-}"
+      break
+    fi
+    if [[ "$w" == *.sh ]] && [ -f "$w" ] && [ -r "$w" ]; then
+      guess_text "$(head -c 65536 -- "$w" | tr -d '\0')"
+      break
+    fi
   done
-  [ "$i" -lt "${#CMD[@]}" ] || return 0
-  base="${CMD[$i]##*/}"
-  i=$((i + 1))
-  case "$base" in
-    run-ink-routes.sh) GUESS="$NEED_SMALL" GUESS_WHY="ink routes" ;;
-    pre-pr.sh)
-      for w in "${CMD[@]:$i}"; do [ "$w" != --quick ] || quick=1; done
-      if [ "$quick" = 1 ]; then GUESS="$NEED_SMALL" GUESS_WHY="pre-pr --quick"
-      else GUESS="$NEED_UNKNOWN" GUESS_WHY="pre-pr"; fi ;;
-    test-js)
-      for w in "${CMD[@]:$i}"; do ! is_path "$w" || files=1; done
-      if [ "$files" = 1 ]; then GUESS="$NEED_SMALL" GUESS_WHY="JS tests named"
-      else GUESS="$NEED_JS_SUITE" GUESS_WHY="full JS suite"; fi ;;
-    rails)
-      [ "${CMD[$i]:-}" = test ] || return 0
-      for w in "${CMD[@]:$((i + 1))}"; do ! is_path "$w" || files=1; done
-      if [ "$files" = 1 ]; then GUESS="$NEED_SMALL" GUESS_WHY="Rails tests named"
-      else GUESS="$NEED_RAILS_SUITE" GUESS_WHY="full Rails suite"; fi ;;
-  esac
+  GUESS="${GUESS:-$NEED_UNKNOWN}"
 }
 
 # Sets PREFIX (lock file names), COUNT, MAX_WAIT, NEED and HELD_VAR for pool $1. The tests pool keeps the names it
@@ -216,13 +255,15 @@ use_pool() {
     MAX_WAIT="$(number "${HEAVY_SLOT_MAX_WAIT:-}" 2700)"
     NEED="${HEAVY_SLOT_MEM_NEED:-}"
     [ "$NEED" = 0 ] && NEED=off
-    if [ "$NEED" != off ] && [[ ! "$NEED" =~ ^[1-9][0-9]{0,6}$ ]]; then
+    if [ "$NEED" != off ] && [[ ! "$NEED" =~ ^[1-9][0-9]{0,3}$ ]]; then
       case "$MEM_NEED_ARG" in
         js-suite) NEED="$NEED_JS_SUITE" ;;
         rails-suite) NEED="$NEED_RAILS_SUITE" ;;
         "") guess_need; NEED="$GUESS" ;;
         *) NEED="$MEM_NEED_ARG" ;;
       esac
+      [ -z "${HEAVY_SLOT_MEM_NEED:-}" ] || [ "$STATUS" = 1 ] || \
+        say "HEAVY_SLOT_MEM_NEED=$HEAVY_SLOT_MEM_NEED is not a whole number of GB (1 to 9999) or off; using $NEED"
     fi
   else
     PREFIX=browser.slot HELD_VAR=HEAVY_SLOT_HELD_BROWSER
@@ -235,7 +276,6 @@ use_pool() {
 }
 use_pool "$POOL"
 
-say() { echo "heavy-slot: $*" >&2; }
 
 # Sets SCOPE (the systemd-run command line that goes before CMD) and UNIT, empty to run CMD directly. The trial
 # runs "true", so a scope that cannot be made never loses or repeats the command.
@@ -362,7 +402,7 @@ free_slot() {
 }
 # Sets RECENT_TESTS and RECENT_BROWSER, the slots of each pool taken under GAP seconds ago and still held, and
 # RECENT_GB, what those runs need between them (both pools: a browser and a tests run share the same memory). A
-# slot file's third line is its run's need. A file from an older copy has none: NEED_UNKNOWN is assumed for tests
+# slot file's third line is its run's need. A file from an older copy has none: NEED_FULL is assumed for tests
 # (older copies run anything) and NEED_BROWSER for browsers. That guess can hold others back only for GAP seconds
 # after the older copy took its slot, since a slot counts here only while its start is under GAP s old.
 count_started() {
@@ -370,7 +410,7 @@ count_started() {
   RECENT_TESTS=0 RECENT_BROWSER=0 RECENT_GB=0
   printf -v now '%(%s)T' -1
   for pre in slot browser.slot; do
-    if [ "$pre" = slot ]; then cnt="$TESTS_COUNT" def="$NEED_UNKNOWN"; else cnt="$BROWSER_COUNT" def="$NEED_BROWSER"; fi
+    if [ "$pre" = slot ]; then cnt="$TESTS_COUNT" def="$NEED_FULL"; else cnt="$BROWSER_COUNT" def="$NEED_BROWSER"; fi
     for ((i = 1; i <= cnt; i++)); do
       t="" g=""
       { IFS= read -r line; IFS= read -r t; IFS= read -r g; } 2>/dev/null < "$DIR/$pre.$i"
@@ -557,7 +597,7 @@ memory_status() {
       while IFS= read -r f; do
         [ -n "$f" ] && alive "$DIR/$f" && ! stale "$DIR/$f" || continue
         g=""; { IFS= read -r _; IFS= read -r _; IFS= read -r g; } 2>/dev/null < "$DIR/$f"
-        if [ "$g" = off ] || [[ "$g" =~ ^[1-9][0-9]{0,6}$ ]]; then NEED="$g"; else NEED="$NEED_UNKNOWN"; fi
+        if [ "$g" = off ] || [[ "$g" =~ ^[1-9][0-9]{0,6}$ ]]; then NEED="$g"; else NEED="$NEED_FULL"; fi
         head=1
         break
       done < <(tickets)
@@ -640,11 +680,13 @@ while :; do
     fi
   fi
   # A tests head counts the time it is short of memory (not the time it waits for a slot or for the gap). Past
-  # HOLD_AFTER, and while it is still short, its ticket says so and new browsers wait for it.
+  # HOLD_AFTER its ticket says so, and new browsers wait for as long as it is the head: the line goes with the
+  # ticket, once the slot file is written.
   if [ "$POOL" = tests ] && [ -n "$TICKET" ] && [ "$HOLD_AFTER" -gt 0 ]; then
     hold_now=0
-    if [ -z "$AHEAD" ] && [ "$SHORT_NOW" = 1 ]; then
-      SHORT_S=$((SHORT_S + SECONDS - last_look))
+    if [ -z "$AHEAD" ]; then
+      hold_now="$HOLDING"
+      [ "$SHORT_NOW" = 0 ] || SHORT_S=$((SHORT_S + SECONDS - last_look))
       [ "$SHORT_S" -lt "$HOLD_AFTER" ] || hold_now=1
     fi
     if [ "$hold_now" != "$HOLDING" ]; then HOLDING="$hold_now"; write_ticket; fi
@@ -656,9 +698,18 @@ while :; do
   [ "$SHORT" = 0 ] || limit=$((MAX_WAIT * 2))
   # The head tries the slots when memory allows. Past the limit, any waiter does, before it goes without one.
   if { [ -z "$AHEAD" ] && [ "$allowed" = 1 ]; } || [ "$waited" -ge "$limit" ]; then
+    # One start at a time across both pools, with memory looked at again under the lock: the two heads would
+    # otherwise both see room for one run and both start, as neither has written its slot file yet. The lock is
+    # held for a few ms. If its holder is stopped, go on without it after 2 s rather than wait for ever.
+    { exec 5>>"$DIR/start.lock"; } 2>/dev/null && flock -w 2 5
+    if [ "$waited" -lt "$MAX_WAIT" ] && ! memory_allows; then
+      exec 5>&-
+      continue
+    fi
     for ((i = 1; i <= COUNT; i++)); do
       if try_slot "$i"; then
         printf '%s\n%s\n%s\n' "$LABEL, pid $$, $PWD, since $(date +%H:%M)" "$(date +%s)" "$NEED" > "$DIR/$PREFIX.$i"
+        exec 5>&-
         leave_queue
         [ "$told" = 0 ] || say "$LABEL starts after $((SECONDS - started)) s"
         export "$HELD_VAR=$i"
@@ -666,6 +717,7 @@ while :; do
       fi
       exec 9>&-
     done
+    exec 5>&-
   fi
   if [ "$waited" -ge "$limit" ]; then
     # Another waiter's look at a free slot locks it for a moment, so try once more before going without one.
