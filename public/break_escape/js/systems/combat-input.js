@@ -121,3 +121,52 @@ export function showPastTalkingToast(npcId, deps = {}) {
   }
   return true;
 }
+
+/**
+ * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: all emit
+ * 'npc_became_hostile'), show a player who is owed the combat hint how to fight, once, as a normal
+ * toast. A chat's own toast goes with the chat, so while a minigame is open the hint waits for
+ * 'minigame_ended' and is shown only when the player has control again. The hint is marked shown
+ * only after the toast was handed over, and re-checked then, so showPastTalkingToast and this
+ * never both say it.
+ * @returns {Function} remove the listeners
+ */
+export function installCombatHintOnHostile(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const bus = deps.eventDispatcher ?? w.eventDispatcher;
+  if (!bus?.on) return () => {};
+  const minigameOpen = deps.minigameOpen
+    ?? (() => { const m = w.MinigameFramework?.currentMinigame; return !!m && !m._ending; });
+  let waiting = false;
+
+  const show = () => {
+    const hint = peekCombatHint(deps);
+    if (!hint) return;
+    const notify = deps.notify ?? w.showNotification;
+    if (typeof notify !== 'function') return;
+    try {
+      notify(hint, 'warning', '', 5000);
+      markHintShown(w);
+    } catch (err) {
+      console.warn('Combat hint toast failed:', err);
+    }
+  };
+  const onEnded = () => {
+    if (minigameOpen()) return; // a chat handing over to another panel: keep waiting
+    bus.off?.('minigame_ended', onEnded);
+    waiting = false;
+    show();
+  };
+  const onHostile = () => {
+    if (!peekCombatHint(deps)) return;
+    if (!minigameOpen()) { show(); return; }
+    if (waiting) return;
+    waiting = true;
+    bus.on('minigame_ended', onEnded);
+  };
+  bus.on('npc_became_hostile', onHostile);
+  return () => {
+    bus.off?.('npc_became_hostile', onHostile);
+    bus.off?.('minigame_ended', onEnded);
+  };
+}
