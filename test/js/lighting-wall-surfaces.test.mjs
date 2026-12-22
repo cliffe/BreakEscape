@@ -473,3 +473,27 @@ test('no wall top is painted under an object hung on it; the rest of the cap sta
     const p = surfaces(rs2, 'a');
     assert.equal(area(p.cap), area(surfaces(spec(LAYOUTS['stacked pair']), 'a').cap));
 });
+
+test('the hole under a hung object follows its silhouette: no bright box round a narrow hook', () => {
+    // a 16 x 36 robe whose top 4 rows are a hook at x 6..10, the rest full width; it hangs at x 336 over a's
+    // column cap (342..352). Under the hook only x 342..346 loses the cap; the clear pixels beside it keep it.
+    const w = 16, h = 36, data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (y >= 4 || (x >= 6 && x < 10)) data[(y * w + x) * 4 + 3] = 255;
+    const doc = globalThis.document;
+    globalThis.document = { ...doc, createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data }) }) }) };
+    try {
+        const rs = spec(LAYOUTS['stacked pair']);
+        const frame = { texture: { key: 'test_robe_silhouette' }, name: '__BASE', source: { image: {} }, cutX: 0, cutY: 0, cutWidth: w, cutHeight: h };
+        rs.b.objects = { robe: { active: true, x: 336, y: 150, displayWidth: w, displayHeight: h, originX: 0, originY: 0, frame } };
+        const a = surfaces(rs, 'a');
+        assert.equal(inside(a.cap, 344, 151).length, 0, 'no cap under the hook');
+        assert.equal(inside(a.cap, 349, 151).length, 1, 'cap beside the hook, where the sprite is clear');
+        assert.equal(inside(a.cap, 349, 170).length, 0, 'no cap under the robe body');
+        // mirrored: the hook's columns flip with the sprite
+        const rs2 = spec(LAYOUTS['stacked pair']);
+        rs2.b.objects = { robe: { active: true, x: 336, y: 150, displayWidth: w, displayHeight: h, originX: 0, originY: 0, flipX: true, frame } };
+        const m = surfaces(rs2, 'a');
+        assert.equal(inside(m.cap, 343, 151).length, 0, 'flipped hook at x 342..346 still');
+        assert.equal(inside(m.cap, 349, 151).length, 1);
+    } finally { globalThis.document = doc; }
+});

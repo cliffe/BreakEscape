@@ -985,6 +985,57 @@ export function objectRect(o) {
   return { x: Math.round(x), y: Math.round(y), w: Math.round(o.displayWidth), h: Math.round(o.displayHeight) };
 }
 
+const OPAQUE_ROWS = 2;   // texture rows per band of an object's silhouette
+const opaqueCache = new Map();
+/**
+ * The opaque rows of a texture frame as bands { y0, y1, x0, x1 }, fractions of the frame's size, rows with the
+ * same extent merged; read once per frame and cached. null when the pixels can't be read (trimmed atlas frame,
+ * no canvas): callers then use the whole rect.
+ */
+export function opaqueBands(frame) {
+  const key = frame?.texture?.key != null ? `${frame.texture.key}|${frame.name}` : null;
+  if (key == null) return null;
+  if (opaqueCache.has(key)) return opaqueCache.get(key);
+  let out = null;
+  try {
+    const img = frame.source?.image, w = frame.cutWidth, h = frame.cutHeight;
+    if (img && w > 0 && h > 0 && !frame.trimmed) {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      out = [];
+      for (let y0 = 0; y0 < h; y0 += OPAQUE_ROWS) {
+        const y1 = Math.min(h, y0 + OPAQUE_ROWS);
+        let x0 = w, x1 = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x + 1 > x1) x1 = x + 1; }
+        }
+        if (x1 <= x0) continue;
+        const last = out[out.length - 1];
+        if (last && last.y1 === y0 / h && last.x0 === x0 / w && last.x1 === x1 / w) last.y1 = y1 / h;
+        else out.push({ y0: y0 / h, y1: y1 / h, x0: x0 / w, x1: x1 / w });
+      }
+    }
+  } catch (e) { out = null; }
+  opaqueCache.set(key, out);
+  return out;
+}
+
+/** The world rects an object's opaque pixels cover: its silhouette bands, else its whole rect. */
+export function objectHoles(o, b) {
+  const bands = opaqueBands(o.frame);
+  if (!bands) return [b];
+  const out = [];
+  for (const q of bands) {
+    const fx0 = o.flipX ? 1 - q.x1 : q.x0, fx1 = o.flipX ? 1 - q.x0 : q.x1;
+    const fy0 = o.flipY ? 1 - q.y1 : q.y0, fy1 = o.flipY ? 1 - q.y0 : q.y1;
+    const x = Math.floor(b.x + fx0 * b.w), y = Math.floor(b.y + fy0 * b.h);
+    out.push({ x, y, w: Math.ceil(b.x + fx1 * b.w) - x, h: Math.ceil(b.y + fy1 * b.h) - y });
+  }
+  return out;
+}
+
 /** A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's. */
 export function capColor(own, neighbour = null) {
   const c = neighbour == null ? own : maxColor(own, lerpColor(own, neighbour, CAP_BLEND));
@@ -2925,7 +2976,7 @@ export class LightingSystem {
       caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, room: c.room })));
     }
     // An object hung on a wall top (a robe on a pillar between two rooms) keeps the light under it, as before
-    // caps: no cap under its rect.
+    // caps: no cap under its opaque pixels (row bands of its silhouette, so no bright box round it).
     for (const id of near) {
       const objs = all[id].objects;
       for (const k in objs) {
@@ -2936,7 +2987,8 @@ export class LightingSystem {
           const c = caps[i];
           on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y;
         }
-        if (on) caps = caps.flatMap(c => subtractRect(c, b).map(q => Object.assign(q, { side: c.side, room: c.room })));
+        if (!on) continue;
+        for (const h of objectHoles(objs[k], b)) caps = caps.flatMap(c => subtractRect(c, h).map(q => Object.assign(q, { side: c.side, room: c.room })));
       }
     }
     // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
