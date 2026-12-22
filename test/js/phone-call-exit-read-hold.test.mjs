@@ -363,10 +363,86 @@ test('real exit branch (M1): a voiced non-ringer call whose exit batch shows no 
     assert.deepEqual(state.completed, [true], 'no timer wait: the old instant close');
 });
 
-test('real exit branch: a text thread closes at once, whatever the line', async () => {
+const TEXT = { voiced: false, look: 'text' };
+
+test('text thread: a line then #exit_conversation holds for its read time, with no call hint', async () => {
     const c = clock();
-    const { state } = await takeExitChoice(c, { voiced: false });
+    const { i, state } = setupExitChoice(c, TEXT);
+    const hints = [];
+    i.ui.setHangUpHint = (on) => hints.push(on);
+    await i.handleChoice(0);
+    c.tick(VERDICT.length * 50 - 50);
+    assert.deepEqual(state.completed, [], 'still open inside the read time');
+    c.tick(100);
     assert.deepEqual(state.completed, [true]);
+    assert.ok(!hints.includes(true), 'no hang-up hint on a text');
+});
+
+test('text thread: the hold is capped at 6 s however long the line is', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, { ...TEXT, line: 'x'.repeat(900) });
+    c.tick(EXIT_READ_MAX_MS - 50);
+    assert.deepEqual(state.completed, []);
+    c.tick(100);
+    assert.deepEqual(state.completed, [true]);
+});
+
+test('text thread: a tap (on a control too) or Enter/Space/Escape/back closes once', async () => {
+    const press = { tap: (i, st) => st.tap(),
+        control: (i, st) => { for (const fn of [...st.clicks]) fn({ target: { closest: (s) => s.startsWith('button') ? {} : null }, stopPropagation() {} }); },
+        Enter: () => pressKey('Enter'), Space: () => pressKey(' '), Escape: () => pressKey('Escape'),
+        back: (i) => PhoneChatMinigame.prototype.closeConversation.call(i) };
+    for (const [name, fn] of Object.entries(press)) {
+        const c = clock();
+        const { i, state } = await takeExitChoice(c, TEXT);
+        i._flushPendingMessages = () => {}; i._callVoice = null;
+        c.tick(200);
+        fn(i, state);
+        assert.deepEqual(state.completed, [true], name);
+        c.tick(20000);
+        assert.deepEqual(state.completed, [true], `${name}: once only`);
+        assert.equal(state.clicks.length, 0, `${name}: listeners removed`);
+    }
+});
+
+test('text thread: a tap on an incoming call card is left to the card', async () => {
+    const c = clock();
+    const { state } = await takeExitChoice(c, TEXT);
+    for (const fn of [...state.clicks]) fn({ target: { closest: (s) => s === '.phone-incoming-call' ? {} : null }, stopPropagation() {} });
+    assert.deepEqual(state.completed, []);
+    c.tick(10000);   // let the hold end, so no listener is left for later tests
+});
+
+test('text thread: a silent exit closes at once, and so does any exit in a fight', async () => {
+    const c = clock();
+    const silent = await takeExitChoice(c, { ...TEXT, line: null, choice: '[(Put the phone away.)]' });
+    assert.deepEqual(silent.state.completed, [true]);
+    window.playerInCombat = () => true;
+    try {
+        const fight = await takeExitChoice(clock(), TEXT);
+        assert.deepEqual(fight.state.completed, [true]);
+    } finally { delete window.playerInCombat; }
+});
+
+test('text thread: during the hold no second pick, and waiting texts and calls wait for the close', async () => {
+    const c = clock();
+    const { i, state } = await takeExitChoice(c, TEXT);
+    let picks = 0, ran = 0;
+    i.conversation.makeChoice = () => { picks++; return {}; };
+    await i._chooseOnce(0);
+    assert.equal(picks, 0, 'no second pick');
+    assert.equal(i.isReplyInFlight(), true);
+    assert.equal(i.incomingCallReplyBusy(), true);
+    i.afterReply(() => ran++);
+    assert.equal(ran, 0);
+    i._flushPendingMessages = () => {}; i._resetRingerCallOnTeardown = () => {};
+    i._callVoice.destroy = () => {}; i.ui.cleanup = () => {};
+    i.cleanup();   // closed or replaced by something else
+    assert.equal(ran, 1, 'run once the phone has gone');
+    c.tick(20000);
+    assert.deepEqual(state.completed, [], 'no timer fires after teardown');
+    assert.equal(state.clicks.length, 0);
+    assert.equal(docListeners.filter((l) => l.type === 'keydown').length, 0);
 });
 
 test('real exit branch: a pretext call does not take the voiced hold', async () => {

@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R38: abort, call, report, then 'Debrief now' on the after-abort call goes straight into the voiced closing call; the debrief flags are set and no text-thread nudge is needed. Before the report the choice is absent."
+   "note": "R38: abort, call, report, then 'Debrief now' on the after-abort call starts the debrief directly; the debrief flag is set and no text-thread nudge is needed. Before the report the choice is absent."
   },
   {
    "set": {
@@ -46,25 +46,22 @@
    "talk": "phone",
    "knot": "after_abort",
    "picks": [
-    "Debrief now",
-    "Go ahead"
+    "Debrief now"
    ]
   },
   {
    "said": [
-    "[choice] Debrief now",
-    "Good work in there",
-    "Let's go through it.",
-    "Right. From the top"
+    "[choice] Debrief now"
    ],
    "notSaid": [
+    "Good work in there",
     "[choice] Report Operation Shatter to me first"
    ]
   },
   {
    "expect": {
     "start_debrief_cutscene": true,
-    "m01_debrief_offered": true
+    "m01_debrief_offered": false
    }
   }
  ]

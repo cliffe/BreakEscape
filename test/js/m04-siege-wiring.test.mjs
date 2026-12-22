@@ -136,3 +136,14 @@ test("the card task ticks when the card is held, not at either Relay's knock-out
     assert.equal(ticks[0].condition, 'value === true');
     assert.equal(ticks[0].onceOnly, true);
 });
+
+test('Bank B venting is felt in the room: each of the three vent timers dips the light, sounds the klaxon and shakes the view', () => {
+    const vents = SC.timers.filter(t => t.setGlobal && t.setGlobal.racks_vented === true);
+    assert.deepEqual(vents.map(t => t.id), ['trigger_race', 'racks_vent', 'racks_vent_alarm']);
+    for (const t of vents) {
+        const kinds = t.actions.map(a => a.type);
+        for (const k of ['lighting_dip', 'play_sound', 'screen_shake']) assert.equal(kinds.filter(x => x === k).length, 1, `${t.id} ${k}`);
+        const s = t.actions.find(a => a.type === 'screen_shake');
+        assert.deepEqual([s.strength, s.durationMs, s.inRooms], [8, 900, undefined], t.id);
+    }
+});

@@ -24,9 +24,11 @@ const docListeners = {};
 const voiceDir = mkdtempSync(join(tmpdir(), 'hangup-dom-test-'));
 writeFileSync(join(voiceDir, 'phone-chat-speaker.mjs'), readFileSync(join(chat, 'phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(voiceDir, 'dialogue-pacing.mjs'), readFileSync(join(js, 'minigames/person-chat/dialogue-pacing.js'), 'utf8'));
+writeFileSync(join(voiceDir, 'tts-delivery.mjs'), readFileSync(join(js, 'systems/tts-delivery.js'), 'utf8'));
 writeFileSync(join(voiceDir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-call-voice.js'), 'utf8')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'")
+    .replace("'../../systems/tts-delivery.js'", "'./tts-delivery.mjs'"));
 const voice = await import(pathToFileURL(join(voiceDir, 'phone-call-voice.mjs')).href);
 const lock = await import(dataUrl(readFileSync(join(chat, 'phone-call-lock.js'), 'utf8')));
 globalThis.__stubs = { lock, voice };

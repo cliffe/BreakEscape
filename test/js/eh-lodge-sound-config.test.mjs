@@ -56,7 +56,8 @@ test('every track of every playlist exists on disk', () => {
 test('every lodge loop in the sound manager registry exists, and is OGG', () => {
     const block = smSrc.match(/export const LAZY_LOOPS = \{([\s\S]*?)\};/)[1];
     const files = [...block.matchAll(/(\w+):\s*'([^']+)'/g)];
-    assert.equal(files.length, 5);
+    assert.equal(files.length, 7);
+    for (const sea of ['eh_sea_shore', 'eh_sea_waves']) assert.ok(files.some(f => f[1] === `${sea}_rain`), `${sea} has a rain mix`);
     for (const [, key, file] of files) {
         assert.match(file, /^sounds\/.*\.ogg$/, key);
         assert.ok(existsSync(join(root, 'public/break_escape/assets', file)), file);

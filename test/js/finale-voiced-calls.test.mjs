@@ -4,7 +4,7 @@
 // See docs/agents/FINALE_ENGINE_VOICED_CALLS.md.
 // Run with: node --test test/js/finale-voiced-calls.test.mjs
 //
-// phone-call-voice.js imports only phone-chat-speaker.js (no imports), so both are copied
+// phone-call-voice.js and its imports are copied
 // to a temp dir. The minigame's _showStoryLine/_speakCallLine are lifted out of the source
 // and run against a fake minigame, as the full class pulls in the whole game.
 
@@ -24,9 +24,11 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 const dir = mkdtempSync(join(tmpdir(), 'voiced-call-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('minigames/phone-chat/phone-chat-speaker.js'));
 writeFileSync(join(dir, 'dialogue-pacing.mjs'), read('minigames/person-chat/dialogue-pacing.js'));
+writeFileSync(join(dir, 'tts-delivery.mjs'), read('systems/tts-delivery.js'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), read('minigames/phone-chat/phone-call-voice.js')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'")
+    .replace("'../../systems/tts-delivery.js'", "'./tts-delivery.mjs'"));
 const speaker = await import(pathToFileURL(join(dir, 'phone-chat-speaker.mjs')).href);
 const voice = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 const { isVoicedCall, phoneLineVoice, PhoneCallVoice, voicedCallKnots, callStartKnots, callHomeKnot } = voice;

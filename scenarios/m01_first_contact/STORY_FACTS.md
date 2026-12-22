@@ -20,17 +20,17 @@ Before the mission
 | About 18 months ago | Derek joins | briefing:questions "Eighteen months in post."; kevin:ask_about_derek "about 18 months" |
 | About a year ago | Maya joins as content analyst | sarah:ask_about_staff "She's been here about a year." |
 | Six months ago | Kevin asks for modern locks | kevin:audit_question_1 "six months ago" |
-| Months, ongoing | Derek's server room visits at night | kevin:derek_suspicion "at 2 AM"; sarah:ask_about_staff "after midnight" |
+| Months, ongoing | Derek's server room visits at night | kevin:derek_suspicion "at 2 AM"; Visitor Sign-In Log (reception) |
 | About a month ago | Patricia Wells (department manager) fired; Derek's name on the file request | sarah:ask_about_manager "about a month ago"; fatima:hub "Derek's name was on the request." |
 | Weeks ago | Maya's anonymous tip naming Operation Shatter (HaX does not know the name until the player reports it) | briefing:questions "An anonymous tip from someone inside."; maya:reveal_check "About Operation Shatter." |
 
 During the mission: a weekday morning (briefing:arrival "A weekday morning in the city centre."). Launch is Sunday 6 AM, three days away (maya:operation_details "Sunday. 6 AM."; "You have three days to stop it."). The debrief says "72 hours" (debrief:close_call).
 
 Order of play and triggers (sc pointers are line hints)
-1. Briefing (HaX), arrival. Sarah at reception hands over badge and office key (sarah:receive_items).
+1. Briefing (HaX), arrival. HaX's thread is empty until the first ring (no opening text). Sarah at reception hands over badge and office key (sarah:receive_items).
 2. Main office: HaX's first ring on room entry (sc room_entered:main_office_area). Fatima and Graham at work.
 3. Kevin in the IT room (keypad door, code: see scenario): gear, Derek suspicion, optional audit.
-4. Maya in her office (east corridor): reveal by player choice, operation details, Derek intel.
+4. Maya in her office (east corridor): reveal by player choice (this ticks "Find whoever tipped off SAFETYNET" once Kevin is met), operation details, Derek intel. She skips the briefcase if the player has Patricia's notes, and says the launch date and the anonymous tip once each.
 5. Patricia's office: briefcase (lockpick) holds Derek's office key and her notes.
 6. Derek's office: PC (framing evidence, contingency file), safes, filing cabinet (casualty projections, campaign materials), personal safe (the Architect's letter).
 7. Server room (keycard): Kali station, drop-site terminal; VM flags unlock the ENTROPY Encrypted Archive (ENTROPY Network Architecture sets entropy_reveal_read).
@@ -57,13 +57,13 @@ Side beats: Derek's walk-on twin in the IT room after the server room, where he 
 
 HaX. Treats Derek as the lead suspect, not a proven operative (briefing:start "Our lead suspect is Derek Lawson"); wants proof before anyone confronts him (phone:what_now). Knows an inside tipster exists and does not name them: "If you work out who, protect them" (briefing:questions). HaX never names Maya first; "What about Maya?" appears only after talked_to_maya (phone:general_advice; route r45). The briefing no longer clears Kevin. Does not know what Shatter is until the player reports it (phone:report_operation_shatter "We didn't know what it meant."). Never names Patricia or "Social Fabric". Does not know who the Architect is (debrief:architect_mystery "We don't know.").
 
-Sarah. Knows Kevin is worried about server access, Derek's after-midnight access logs (influence 3 gate), Patricia's firing and the briefcase still in her office. Sees the player as the IT contractor throughout. Never mentions ENTROPY, Shatter or the frame-up.
+Sarah. Knows Kevin is worried about server access, that Derek works very late (influence 3 gate), Patricia's firing and the briefcase still in her office. Sees the player as the IT contractor throughout. Never mentions ENTROPY, Shatter or the frame-up.
 
 Kevin. Knows night access to the server room, 2 AM logins on Derek's credentials, his three reports to management, Patricia fired after raising concerns, Derek's "partners". Learns of the frame-up only if the player tells him (kevin:warn_kevin_details) or shows framing evidence (kevin:evidence_confrontation "Someone used my credentials remotely."). Suspects the player is more than an auditor; never told. Never says Shatter, Sunday or the casualty range.
 
 Maya. Knows Operation Shatter, the casualty range, Sunday 6 AM, Derek is ENTROPY in Social Fabric, Kevin and Sarah are innocent, Patricia was fired for finding out. Learns the player is SAFETYNET only by the player's choice (maya:reveal_check). Never learns the player's name or the frame-up.
 
-Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor.", or "You again. Found anything in my server room, or just wandering?" once the player has heard him in the server room walk-in, m01_derek_walk_heard). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya, Kevin or Patricia.
+Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor.", or "You again. Found anything in my server room, or just wandering?" once the player has heard him in the server room walk-in, m01_derek_walk_heard). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya or Patricia; names Kevin only after the player does, on the paper-log wipe choice.
 
 Fatima. Knows Patricia's file was pulled the morning she left, Derek's name on the request (gate: talked_to_kevin or talked_to_maya). Nothing about ENTROPY.
 
@@ -87,14 +87,16 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 47 hospitals, 11,000 bogus calls in the first hour | launch-route harm | debrief:launch_assumed_derek (only source) |
 | Eleven thousand a month | partner-services budget | graham:hub |
 | 18 months | Derek's tenure | briefing:questions, kevin |
-| 2 AM / after midnight | Derek's night access | kevin, sarah |
+| 2 AM / after midnight | Derek's night access | kevin, Visitor Sign-In Log |
 | Three times | Kevin's reports to management | kevin:security_situation |
 | Two kids | Kevin's children | kevin:warn_kevin_details |
-| Six hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
+| Hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
 | 48 hours | next briefing | debrief:mission_end |
 | Eight floors | office building | briefing:arrival † |
 
 Not real (said in game, not true in the story): Derek's "IT contractor? Security audit" brush-off and "education" framing; Sarah's "time zones" excuse for Derek's night access; Patricia's "performance issues"; the "IT contractor hired for their security audit" cover (briefing:start).
+
+Said once (lift 2 E): the Base64/ROT13 identification is in Patricia's note and the two captions, the CyberChef step in HaX's opt-in decode topic and the guide (no automatic decode text); the month-first date order is only on the Anniversary Card in the break-room bin. The debrief starts straight from HaX's "ready" choices (hub, post-device report, after-abort call), with the one ending check; phone:closing_debrief remains only for saved games parked on it.
 
 ## 6. Outcomes
 
@@ -116,7 +118,7 @@ Derek axis (final_choice)
 | surrender | derek:choice_surrender "I won't resist." | "Surrendered, in custody" |
 | KO unprovoked | sc npc_ko mapping sets final_choice fight and derek_ko_unprovoked; debrief "That was luck." | "Knocked out, in custody" |
 
-Kevin axis (kevin_choice): warn (protected; debrief "his timeline is already with a solicitor" †), evidence (cleared by investigators), ignore (inferred by debrief:start; "arrested this morning", "His kids watched."), wrongly_accused (reported, being cleared), KO (removed). Credits sc 161-166.
+Kevin axis (kevin_choice): warn (protected; debrief "his timeline is already with a solicitor" †), evidence (cleared by investigators), ignore (inferred by debrief:start; "They're arresting Kevin Park now", "His kids will hear about it tonight."), wrongly_accused (reported, being cleared), KO (removed). Credits sc 161-166.
 
 Maya axis: protected (default), compromised (expose route only), removed (KO), not contacted. Credits sc 157-160.
 
@@ -145,10 +147,18 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | server_room_entered | entered the server room | sc room_entered:server_room | phone hub; walk-on twin |
 | contingency_file_read / framing_evidence_seen | saw the frame-up | sc derek_computer items | kevin; phone; debrief |
 | talked_to_kevin / talked_to_maya | met them | kevin:start / maya:start | fatima, graham, phone, debrief, credits |
+| revealed_informant | Maya has said she sent the tip | maya:reveal_check | maya hub; sc meet_kevin catch-up for talk_to_maya |
 | m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
+| m01_kevin_wipe_said | Kevin's wipe bark was shown | sc kevin_park wipe rows (applyOnShow) | kevin:hub (drops the paper-log pointer) |
+| m01_kevin_wipe_greeted | Kevin has opened a chat on the wipe | kevin:hub | kevin:start, hub; sc wipe rows |
+| m01_kevin_chat_closed | a first chat with Kevin has ended | sc kevin_park conversation_closed row | kevin:hub (the audit quiz opens) |
+| m01_kevin_warned_after_derek | warned once Derek was dealt with | kevin:warn_kevin_details, evidence_exonerated | debrief:kevin_warned |
+| security_audit_completed | the audit quiz was finished (not just opened) | kevin:audit_complete | kevin:hub; debrief:security_audit_review |
 
-m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants and the debrief). When the walk ends (`m01_derek_walk_done`) exactly one of three speaks: Kevin's bark (player in the IT room, Kevin up), or a HaX text (Kevin KO'd, or the player has left the IT room). There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe.
+m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants and the debrief). When the walk ends (`m01_derek_walk_done`) exactly one of three speaks: Kevin's bark (player in the IT room, Kevin up), or a HaX text (Kevin KO'd, or the player has left the IT room). There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe. At the confrontation (derek:start) a wipe can be thrown at Derek: with the paper log, "Kevin kept a paper copy" goes straight to the decision as evidence_based (Derek: "Kevin. Of course he kept paper."); without it, the accusation fails once ("there's nothing to say I was ever in there") and the player opens with something else.
+
+A reload during Derek's walk clears `m01_derek_walk_heard` (HaX's `game_loaded` row). `m01_floor_cleared` is set when Fatima's line shows, and her walk-out follows it.
 
 ## 9. Open inconsistencies
 
@@ -159,5 +169,5 @@ m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arr
 5. debrief:start comment "Only the phone knots that set it" for kevin_choice "ignore": no phone knot sets it. Stale comment only.
 6. debrief:kevin_wrongly_accused "You had the contingency files. You knew it was fabricated." † is reachable without contingency_file_read (kevin accuse option is not gated on it). Real if the gate is missing; open.
 7. walkon ink says only "Not now."; the bark "You've been in my server room. I'll want to know why." lives in sc (walk-on mapping), and derek:start calls back to it. Not an inconsistency; noted because a digest flagged it.
-8. Debrief recaps the Patricia firing nowhere, but six NPC lines re-tell it (sarah, kevin x3, maya x2, fatima). Cross-NPC re-tell; batch 2 rewrote Maya's and Kevin's lines; re-check after it lands.
+8. Closed (lift 2 E1, E2). The firing is told by Sarah, Kevin (kevin_stress, the audit's personnel question, the frame-up conversations, ask_about_derek), Maya and Fatima; the debrief does not recap it. Kevin's briefcase line and his second "nobody will tell me why" are cut.
 9. Phone's player_name "Agent 0x00" against briefing and debrief "Agent". Display depends on the injected name; check on screen.
