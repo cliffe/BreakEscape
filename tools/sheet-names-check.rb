@@ -15,7 +15,12 @@
 #   Collects room door signs and ids, object names, item names, NPC displayName
 #   values, and ink displayName comments. Pulls candidate names from the sheet
 #   (**bold**, "quoted", and Title Case phrases of 2-5 words), skipping headings,
-#   code spans, tool names and common words. Prints sheet:line, candidate, best
+#   code spans, image alt text, tool names and common words. A candidate is also
+#   accepted when it is an instruction around a name ("Ask X", "Confronting X"),
+#   an owner's possessive before a name, a person's short form ("Dr Surname"),
+#   the sheet's own heading, or an organisation name or file_name that the
+#   scenario's text uses. --mission takes a full id or a unique prefix (m02).
+#   Prints sheet:line, candidate, best
 #   suggestion for each candidate with no close match. Warnings only (exit 0)
 #   unless --strict (exit 1). Usage errors exit 2. Prints names only, never
 #   codes, PINs, passwords or flag values. Read-only: it writes nothing.
@@ -78,6 +83,26 @@ module SheetNamesCheck
     'concepts', 'nudge', 'steps', 'recipe', 'show'
   ].freeze
   SECRETISH = /\A(?:\d{3,}|flag\{.*\}|.+(?:password|passwd|pin|secret|token))\z/i
+  # Imperatives that open an instruction in a lab sheet. Gerunds are matched by
+  # their -ing ending, and only ever in front of a name that exists.
+  VERBS = %w[
+    accept answer ask call carry check choose clone collect confront copy crack
+    decode drop enter examine find finish follow get give go grab leave look
+    meet name open pick plug press pull push read refuse return run scan search
+    send show sign speak start stop submit take talk tell try type unlock use
+    visit wait watch
+  ].freeze
+  HONORIFICS = %w[dr mr mrs ms prof professor sir].freeze
+  # Last words of an organisation's name: cover-story firms and cells live in
+  # the scenario's prose, not in any name field.
+  ORG_NOUNS = %w[
+    agency bank company corporation foundation group inc incorporated labs ltd
+    media services syndicate trust
+  ].freeze
+  # names: everything quotable. rooms/people: for "Room Person" runs in prose.
+  # text: the scenario's own wording, comments excluded.
+  # tails: end-of-name aliases, good for matching but not a name's opening words.
+  Catalog = Struct.new(:names, :rooms, :people, :text, :tails)
 
   module_function
 
@@ -107,6 +132,9 @@ module SheetNamesCheck
     if opts[:mission]
       hls = resolve_hls(opts[:hls], err)
       return 2 unless hls
+
+      opts[:mission] = full_mission_id(root, opts[:mission], err)
+      return 2 unless opts[:mission]
 
       found = sheets_for_mission(hls, opts[:mission], root)
       if found.empty?
@@ -158,6 +186,18 @@ module SheetNamesCheck
   rescue OptionParser::ParseError => e
     err.puts e.message
     2
+  end
+
+  def full_mission_id(root, given, err)
+    ids = Dir.children(File.join(root, 'scenarios')).select { |d| File.directory?(File.join(root, 'scenarios', d)) }
+    return given if ids.include?(given)
+
+    matches = ids.select { |id| id.start_with?("#{given}_") }.sort
+    return matches.first if matches.size == 1
+
+    problem = matches.empty? ? 'no scenario matches' : "ambiguous (#{matches.join(', ')}):"
+    err.puts "sheet-names-check: #{problem} --mission #{given}; use the full scenario id"
+    nil
   end
 
   def scenario_root(explicit)
@@ -305,6 +345,7 @@ module SheetNamesCheck
     return nil unless data.is_a?(Hash)
 
     names = Set.new
+    catalog = Catalog.new(names, Set.new, Set.new, +'', Set.new)
     rooms = data['rooms']
     if rooms.is_a?(Hash)
       rooms.each do |rid, room|
@@ -313,14 +354,18 @@ module SheetNamesCheck
         add_name(names, rid.to_s.tr('_', ' ')) unless stale_room_id?(rid.to_s, room['door_sign'].to_s)
         add_name(names, rid.to_s)
         sign = room['door_sign'].to_s
+        catalog.rooms << normalize(sign.split(/\s+--\s+/).first)
         add_name(names, sign)
         add_name(names, sign.split(/\s+--\s+/).first)
         add_name(names, room['name'])
       end
     end
 
-    walk_names(data, names)
+    walk_names(data, names, catalog.tails)
+    collect_people(data, catalog.people)
+    collect_text(data, catalog.text)
     collect_ink_names(dir, names)
+    collect_ink_text(dir, catalog.text)
 
     mission_json = File.join(dir, 'mission.json')
     if File.file?(mission_json)
@@ -329,7 +374,10 @@ module SheetNamesCheck
       add_name(names, meta['title'])
     end
 
-    names
+    catalog.tails.subtract(names)
+    names.merge(catalog.tails)
+
+    catalog
   rescue JSON::ParserError, StandardError
     nil
   end
@@ -348,20 +396,57 @@ module SheetNamesCheck
     (id_nouns & sign_nouns).empty?
   end
 
-  def walk_names(node, names, parent_key = nil)
+  def walk_names(node, names, tails, parent_key = nil)
     case node
     when Hash
         if node['displayName'].is_a?(String)
           add_name(names, node['displayName'])
-          add_aliases(names, node['displayName'])
+          add_aliases(names, tails, node['displayName'])
         end
       if node['name'].is_a?(String) && !voice_hash?(node, parent_key)
         add_name(names, node['name'])
-        add_aliases(names, node['name'])
+        add_aliases(names, tails, node['name'])
       end
-      node.each { |k, v| walk_names(v, names, k) }
+      # Clock and panel labels are on screen, so sheets quote them.
+      add_name(names, node['label']) if node['label'].is_a?(String)
+      node.each { |k, v| walk_names(v, names, tails, k) }
     when Array
-      node.each { |v| walk_names(v, names, parent_key) }
+      node.each { |v| walk_names(v, names, tails, parent_key) }
+    end
+  end
+
+  def collect_people(node, people)
+    case node
+    when Hash
+      if node['displayName'].is_a?(String)
+        words = person_words(node['displayName'])
+        people.merge([words.join(' '), words.first, words.last].compact) unless words.empty?
+      end
+      node.each_value { |v| collect_people(v, people) }
+    when Array
+      node.each { |v| collect_people(v, people) }
+    end
+  end
+
+  # "Dr. I. Volkova, CTO" and "Robert Vance (ops desk)" without title and role.
+  def person_words(display_name)
+    words = normalize(display_name.sub(/\s*\([^)]*\)/, '').split(/,|\s+--\s+/).first).split
+    words.drop_while { |w| HONORIFICS.include?(w) }
+  end
+
+  def collect_text(node, text)
+    case node
+    when Hash then node.each { |k, v| collect_text(v, text) unless k.to_s.start_with?('_') }
+    when Array then node.each { |v| collect_text(v, text) }
+    when String then text << node.tr('’', "'") << "\n"
+    end
+  end
+
+  def collect_ink_text(dir, text)
+    Dir.glob(File.join(dir, 'ink', '*.ink')).each do |path|
+      File.foreach(path) do |line|
+        text << line.sub(%r{(\A|\s)//.*}, '').tr('’', "'")
+      end
     end
   end
 
@@ -385,22 +470,32 @@ module SheetNamesCheck
     names << text
   end
 
-  def add_aliases(names, value)
+  def add_aliases(names, tails, value)
     text = value.to_s.strip
     add_name(names, text.split(/\s+--\s+/).first)
+    # "Voltage (Critical Mass)" and "Field Guide: Tomb Beta's Server".
+    add_name(names, Regexp.last_match(1)) if text =~ /\(([^)]+)\)/
+    add_name(names, text.split(/:\s+/, 2)[1])
+    words = person_words(text)
+    title = normalize(text).split.first
+    add_name(names, "#{title} #{words.last}") if HONORIFICS.include?(title) && words.size >= 2
     add_name(names, text.sub(/\s*\([^)]*\)\s*/, ' ').squeeze(' ').strip)
     add_name(names, text.tr("'", ''))
     parts = text.gsub(/[^A-Za-z0-9.' -]/, ' ').split
-    add_name(names, parts.last) if parts.size >= 2 && parts.last.length >= 4
-    add_name(names, parts.last(2).join(' ')) if parts.size >= 3
+    add_name(tails, parts.last) if parts.size >= 2 && parts.last.length >= 4
+    add_name(tails, parts.last(2).join(' ')) if parts.size >= 3
   end
 
-  def scan_sheet(path, names)
-    catalog = names.map { |n| [n, tokens(n)] }
+  def scan_sheet(path, known)
+    catalog = known.names.map { |n| [n, tokens(n)] }
+    openings = catalog.reject { |name, _| known.tails.include?(name) }
     hits = []
     in_front = false
     in_fence = false
-    File.readlines(path, chomp: true).each_with_index do |raw, idx|
+    lines = File.readlines(path, chomp: true)
+    # "see **Heading**" points into the sheet, not into the game.
+    headings = lines.grep(/\A\s*\#{1,6}\s/).to_set { |l| normalize(l.sub(/\A[\s#]+/, '').sub(/\{[^}]*\}\s*\z/, '')) }
+    lines.each_with_index do |raw, idx|
       line_no = idx + 1
       if idx.zero? && raw == '---'
         in_front = true
@@ -417,13 +512,19 @@ module SheetNamesCheck
       next if in_fence
       next if raw =~ /\A\s*\#{1,6}\s/
 
-      line = strip_code(raw)
-      candidates(line).each do |cand|
+      line = strip_images(strip_code(raw))
+      marked = marked_candidates(line)
+      # A <summary> is a heading: its Title Case words are not names.
+      prose = raw =~ /<summary\b/ ? [] : prose_candidates(line)
+      (marked + prose).uniq.each do |cand|
         next if ignore_candidate?(cand)
+        next if marked.include?(cand) && headings.include?(normalize(cand))
 
         match = best_match(cand, catalog)
         next if match && match[:close]
         next unless reportable?(cand, match)
+        next if wraps_name?(cand, openings)
+        next if scenario_wording?(cand, known) || room_then_person?(cand, known)
 
         hits << { line: line_no, candidate: cand, suggestion: match[:name] }
       end
@@ -435,7 +536,53 @@ module SheetNamesCheck
     line.gsub(/`[^`]*`/, ' ')
   end
 
-  def candidates(line)
+  def strip_images(line)
+    line.gsub(/!\[[^\]]*\]\([^)]*\)/, ' ')
+  end
+
+  # An instruction or an owner around a name that does exist.
+  def wraps_name?(cand, catalog)
+    first, rest = cand.split(/\s+/, 2)
+    return false unless rest
+
+    verb = VERBS.include?(first.downcase)
+    # "Take the attacker's own keys": no capitals after the verb, so no name.
+    return true if verb && rest !~ /(?:\A|\s)[A-Z]/
+
+    if verb || first.match?(/\A[A-Z]?[a-z]{2,}ing\z/)
+      return true if leads_a_name?(rest, catalog) || wraps_name?(rest, catalog)
+    end
+
+    owner = cand.match(/\A(.+?)(?:['’]s|s['’])\s+(.+)\z/)
+    return false unless owner
+
+    # Two real words at least: "Level 2" alone would excuse a renamed card.
+    tokens(owner[2]).count { |t| t !~ /\A\d+\z/ } >= 2 && leads_a_name?(owner[2], catalog)
+  end
+
+  # The whole of a name, or its opening words ("Ransomware Incorporated").
+  def leads_a_name?(phrase, catalog)
+    pt = tokens(phrase)
+    return false if pt.empty?
+
+    catalog.any? { |_name, nt| nt == pt || (pt.size >= 2 && nt.first(pt.size) == pt) }
+  end
+
+  def scenario_wording?(cand, known)
+    return false unless cand.match?(/\A\w+_\w+\z/) || ORG_NOUNS.include?(normalize(cand).split.last)
+
+    known.text.match?(/(?<![\w'])#{Regexp.escape(cand.tr('’', "'"))}(?![\w])/)
+  end
+
+  def room_then_person?(cand, known)
+    # A room sign run straight into a person: "... the Patient Ward Hodan walks in".
+    words = normalize(cand).split
+    (1...words.size).any? do |i|
+      known.rooms.include?(words.first(i).join(' ')) && known.people.include?(words.drop(i).join(' '))
+    end
+  end
+
+  def marked_candidates(line)
     found = []
     line.scan(/\*\*([^*]+)\*\*/) do
       span = Regexp.last_match(1).to_s.strip
@@ -450,6 +597,11 @@ module SheetNamesCheck
 
       found << clean_candidate(span)
     end
+    found.compact.uniq
+  end
+
+  def prose_candidates(line)
+    found = []
     line.scan(/\b((?:Dr|Mr|Mrs|Ms|St)\.\s+)?((?:[A-Z][A-Za-z0-9'’-]*)(?:\s+(?:[A-Z][A-Za-z0-9'’-]*|[0-9]+)){1,4})\b/) do
       found << clean_candidate("#{Regexp.last_match(1)}#{Regexp.last_match(2)}")
     end
