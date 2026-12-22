@@ -998,7 +998,8 @@ export function poolFalloff(t) {
  * piece (centre on the floor side, within the radius), the part of the piece the pool's chord covers. Along the
  * base the pool is min(1, alpha) x poolFalloff(dy / r) x (1 - u²)^2.7 across the chord (u -1..1), so a stamp of
  * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
- * Returns [{ x, y, w, h, c0, c1, alpha, color }], clipped to the piece (never onto a door cell or arch).
+ * Returns [{ x, y, w, h, c0, c1, alpha, color }], clipped to the piece. Face pieces leave out shared door cells
+ * but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
  */
 export function faceWashes(pools, faces, out = [], n = pools.length) {
   for (let i = 0; i < n; i++) {
@@ -2137,6 +2138,14 @@ export class LightingSystem {
     const faceFull = (window.atmosphere?.effectiveLevel?.() ?? 'full') === 'full';
     const pools = this.washPools || (this.washPools = []);
     let poolCount = -1;
+    // Back-wall lights held until after the face refill: pooled records (mul false: ADD stamp, true: MULTIPLY).
+    const deferred = this.wallDeferred || (this.wallDeferred = []);
+    let deferCount = 0;
+    const defer = (mul, x, y, radius, color, alpha) => {
+      const d = deferred[deferCount] || (deferred[deferCount] = { mul: false, x: 0, y: 0, radius: 0, color: 0, alpha: 0 });
+      d.mul = mul; d.x = x; d.y = y; d.radius = radius; d.color = color; d.alpha = alpha;
+      deferCount++;
+    };
     const stamp = (x, y, radius, color, alpha) => {
       if (alpha <= 0.01) return;
       if (poolCount >= 0) {
@@ -2225,15 +2234,15 @@ export class LightingSystem {
       // crosses a face's base washes up it (faceWashes), so no round pool edge climbs the wall. Lights on the
       // back wall itself (centre in its top two tile rows) wait until after the refill and light it as before.
       const faces = faceFull ? state.wallSurf?.face : null;
-      const faceMode = !!faces && faces.some(f => f.side === 'north');
+      let faceMode = false;
+      if (faces) for (let i = 0; i < faces.length && !faceMode; i++) faceMode = faces[i].side === 'north';
       const wallY = window.rooms[state.roomId].position.y + BACK_WALL_PX;
-      const deferred = this.wallDeferred || (this.wallDeferred = []);
-      deferred.length = 0;
+      deferCount = 0;
       poolCount = faceMode ? 0 : -1;
       for (const p of state.panels) stamp(p.x, p.y, p.radius, state.panelColor, state.panelAdd * p.level * dip);
       for (const l of state.extraLights) {
         const a = l.intensity * (state.on ? 1 : 0.6) * dip;
-        if (faceMode && l.y < wallY) deferred.push(() => stamp(l.x, l.y, l.radius, l.color, a));
+        if (faceMode && l.y < wallY) defer(false, l.x, l.y, l.radius, l.color, a);
         else stamp(l.x, l.y, l.radius, l.color, a);
       }
       const glowFade = 0.6 - 0.35 * state.level * state.glowLitFade;
@@ -2278,7 +2287,7 @@ export class LightingSystem {
         const radius = def.ransom ? def.radius + (RANSOM_LIT_RADIUS - def.radius) * state.level : def.radius;
         const onWall = faceMode && y < wallY;
         const sa = def.intensity * k * e.stampK;
-        if (onWall) deferred.push(() => stamp(x, y, radius, glowColor, sa));
+        if (onWall) defer(false, x, y, radius, glowColor, sa);
         else stamp(x, y, radius, glowColor, sa);
         // In a dark room (and for ransom screens) the glow draws above the light map so
         // it blooms, and fades when a character stands in front of it: screens when the
@@ -2309,8 +2318,10 @@ export class LightingSystem {
         if (def.above && !def.ransom && def.hueKeep !== false && this.preserveHue !== false && state.level > 0.05) {
           const mt = lerpColor(0xffffff, lightColorFor(glowColor), HUE_KEEP_MIX);
           const ma = Math.min(1, state.level * Math.min(1, def.intensity * k) * e.fade);
-          if (onWall) deferred.push(() => multStamp(mt, ma, radius * HUE_KEEP_RADIUS, x, y));
-          else multStamp(mt, ma, radius * HUE_KEEP_RADIUS, x, y);
+          // A MULTIPLY whose circle reaches the face waits for the refill too, so its hue stays on the wall.
+          const hr = radius * HUE_KEEP_RADIUS;
+          if (faceMode && y - hr < wallY) defer(true, x, y, hr, mt, ma);
+          else multStamp(mt, ma, hr, x, y);
         }
         // Flame tongues: small yellow-orange blooms rising across the fire's width
         const burning = def.effect === 'fire';
@@ -2332,12 +2343,12 @@ export class LightingSystem {
           const fy = def.ransom ? y : top + obj.displayHeight + 4;
           const mt = def.ransom ? RANSOM_FLOOR_TINT : lerpColor(0xffffff, def.color, FLOOR_TINT_MIX);
           const ma = Math.min(1, def.floorTint * state.level * (def.ransom ? 0.8 + 0.2 * k : 1));
-          if (onWall && fy < wallY) deferred.push(() => multStamp(mt, ma, radius * 1.2, x, fy));
-          else multStamp(mt, ma, radius * 1.2, x, fy);
+          const tr = radius * 1.2;
+          if (faceMode && fy - tr < wallY) defer(true, x, fy, tr, mt, ma);
+          else multStamp(mt, ma, tr, x, fy);
         }
       }
       if (faceMode) {
-        this.stampNpcGlows(stamp, state);
         const n = poolCount;
         poolCount = -1;
         // Own key (not BLOCK_TEX or the caps' key): a refill over the room's one ambient fill, not a second fill.
@@ -2359,14 +2370,20 @@ export class LightingSystem {
           drawTarget.stamp(key, frame, (w.x - ox) * RES, (w.y - oy) * RES, washOpts);
         }
         washes.length = 0;
-        for (const fn of deferred) fn();
-        deferred.length = 0;
+        for (let i = 0; i < deferCount; i++) {
+          const d = deferred[i];
+          if (d.mul) multStamp(d.color, d.alpha, d.radius, d.x, d.y);
+          else stamp(d.x, d.y, d.radius, d.color, d.alpha);
+        }
+        deferCount = 0;
       }
       if (this.flashes.size) this.drawFlashes(state, time, drawTarget, multOpts, ox, oy);
       if (state === here) this.stampTorch(drawTarget, stamp, ox, oy, here, player);
       if (state === here) this.stampLantern(stamp, state, player, time);
       this.stampNpcTorches(drawTarget, stamp, ox, oy, state, ambient, time);
-      if (!faceMode) this.stampNpcGlows(stamp, state);
+      // NPC glows are figure lights: after the face refill at every level (main's order), so a hologram by the
+      // back wall keeps its glow on the face rows its body covers.
+      this.stampNpcGlows(stamp, state);
     }
     // A shut shared door in a darker west room's wall comes down to that wall's level. Before the spill, so
     // the leak strip on the dark side still marks the door.
@@ -2866,9 +2883,15 @@ export class LightingSystem {
 
   /** The frame of wash texture `key` holding columns c0..c1 (all rows), added on first use. */
   washFrame(key, c0, c1) {
-    const name = `c${c0}_${c1}`;
-    const tex = this.scene?.textures?.get?.(key);
-    if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, 0, c1 - c0, WASH_SIZE);
+    // Names cached per key and column span: a string is built (and the frame added) once, not per redraw.
+    const names = (this.washNames || (this.washNames = {}))[key] || (this.washNames[key] = []);
+    const i = c0 * (WASH_SIZE + 1) + c1;
+    let name = names[i];
+    if (name === undefined) {
+      name = names[i] = `c${c0}_${c1}`;
+      const tex = this.scene?.textures?.get?.(key);
+      if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, 0, c1 - c0, WASH_SIZE);
+    }
     return name;
   }
 

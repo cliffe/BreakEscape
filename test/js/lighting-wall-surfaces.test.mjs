@@ -170,7 +170,16 @@ test('capColor: CAP_K of its own ambient; lifts toward a brighter neighbour, nev
 
 // ---- a redraw: caps last, shades only where they should be -------------------------------------------------
 const ADD = 1, MULTIPLY = 2, RESX = 0.5, BLOCK = 16, OX = -64, OY = -64;
-function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined }) {
+// A chainable stand-in for an emitter's glow image (setPosition(...).setDepth(...)...).
+const glowImg = () => { const o = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => o) }); return o; };
+// An emitter in room a: object rect (x, top, w, h), def as lighting's emitter defs.
+const emitter = (x, top, w, h, def) => ({
+    obj: { active: true, visible: true, x, y: top, displayWidth: w, displayHeight: h, originX: 0, originY: 0, depth: top + h, getCenter: (o) => { o.x = x + w / 2; o.y = top + h / 2; return o; } },
+    def: { intensity: 1, radius: 40, color: 0xff2020, effect: 'none', ...def }, glow: glowImg(), leds: [], flames: [], ledsMax: 0, stampK: 1, glowK: 1, phase: 0, indicator: false,
+});
+// A hologram NPC (glowing spriteStyle) whose body centre is (x, y): spriteStyleLight puts its light at y - 20.
+const hologram = (x, y) => ({ npcs: new Map([['holo', { id: 'holo', _sprite: { _spriteStyle: { style: { light: { radius: 40, color: 0x66ccff, intensity: 0.8 } }, k: 1 }, active: true, visible: true, alpha: 1, x, y } }]]) });
+function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null }) {
     const rs = spec(LAYOUTS['stacked pair']);
     const dp = (id, from, direction) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, open } });
     rs.b.doorSprites.push(dp('b', 'a', 'west'));
@@ -189,8 +198,13 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     // a: a lamp on its back wall face (wall-mounted) and a pool on the cap row; b: a floor lamp
     sys.rooms = new Map([['a', mk('a', aLevel, [{ x: 100, y: 40, radius: 40, color: 0xffffff, intensity: 1 }, ...(extraWall ? [{ x: 200, y: 6, radius: 30, color: 0xffffff, intensity: 1 }] : []),
         ...(floorPool ? [{ x: 200, y: 80, radius: 40, color: 0xffffff, intensity: 1 }] : [])])], ['b', mk('b', bLevel, [{ x: 500, y: 200, radius: 40, color: 0xffffff, intensity: 1 }])]]);
+    sys.rooms.get('a').emitters = emitters;
     window.atmosphere = effects ? { effectiveLevel: () => effects } : undefined;
-    for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'stampNpcGlows', 'updateAtmosphere', 'stampNpcTorches']) sys[m] = () => {};
+    window.npcManager = npc || undefined;
+    // stampNpcGlows runs for real (its order against the face refill is tested); NPC torches are stubbed.
+    for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'updateAtmosphere', 'stampNpcTorches']) sys[m] = () => {};
+    sys.hiddenByFigure = () => false;
+    sys.figureOverlapsCircle = () => false;
     sys.roomLevel = (s) => s.level;
     sys.collectFigures = () => [];
     const dormant = ['a', 'b'].filter(id => !live.includes(id));
@@ -199,6 +213,7 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     sys.update(1000);
     window.roomDormancy = undefined;
     window.atmosphere = undefined;
+    window.npcManager = undefined;
     return { log: log.slice(1), sys };
 }
 const isCap = (e) => e.key === 'be_light_shade' && e.blend === undefined;
@@ -335,4 +350,64 @@ test('Full keeps the #507 fill and the caps: same block stamps, caps still last'
     assert.equal(blocks(full), blocks(red));
     const lastAdd = full.log.slice(0, -1).map((e, i) => [e, i]).filter(([e]) => e.blend === ADD).pop()[1];
     assert.ok(full.log.findIndex(isCap) > lastAdd);
+});
+
+// ---- review R1: NPC glows, emitters on the wall, MULTIPLY tints that reach the face -----------------------------
+const lightAt = (blend, x, y) => (e) => e.key !== 'be_light_block' && !isFace(e) && !isWash(e) && e.blend === blend && Math.abs(e.x - x) < 0.5 && Math.abs(e.y - y) < 0.5;
+const lastFace = (log) => log.map((e, i) => [e, i]).filter(([e]) => isFace(e) && e.x < 320).pop()[1];   // room a's refill
+
+test('Full: a hologram NPC by the back wall keeps its glow on the face (drawn after the refill); Reduced keeps main\'s stamps', () => {
+    // body centre y 70: light at y 50, core at y 38, both in the face rows 12..64 of room a
+    for (const aLevel of [0, 1]) {
+        const { log } = redraw({ aLevel, bLevel: 1, floorPool: true, npc: hologram(150, 70) });
+        const pool = log.findIndex(lightAt(ADD, 150, 50));
+        const core = log.findIndex(lightAt(ADD, 150, 38));
+        assert.ok(pool >= 0 && core > pool, `${aLevel}: glow and core stamped`);
+        assert.ok(pool > lastFace(log), `${aLevel}: glow after the face refill (glow ${pool}, last refill ${lastFace(log)})`);
+        assert.ok(log.slice(pool + 1).every(e => !(isFace(e) || (e.key === 'be_light_block' && e.blend !== ADD)) || !at(e, 150, 50)), 'nothing fills over it');
+        assert.ok(!log.some(e => isWash(e) && Math.abs(sizeOf(e).x + sizeOf(e).w / 2 - 150) < 1 && e.tint === 0x66ccff), 'a figure light gets no wash');
+        const red = redraw({ aLevel, bLevel: 1, floorPool: true, npc: hologram(150, 70), effects: 'reduced' }).log;
+        assert.ok(red.findIndex(lightAt(ADD, 150, 50)) >= 0, 'Reduced: glow stamped');
+    }
+});
+
+test('Full: an emitter on the wall goes on after the refill, its hue-keep and floor tint MULTIPLY after its ADD', () => {
+    // a lit room; an `above` red indicator centred at (240, 30) on the face, floor tint below it at fy = 44
+    const em = emitter(232, 20, 16, 20, { above: true, floorTint: 0.5 });
+    const { log } = redraw({ aLevel: 1, bLevel: 1, emitters: [em] });
+    const add = log.findIndex(lightAt(ADD, 240, 30));
+    const hue = log.findIndex(lightAt(MULTIPLY, 240, 30));
+    const tint = log.findIndex(lightAt(MULTIPLY, 240, 44));
+    const face = lastFace(log);
+    assert.ok(face < add && add < hue && hue < tint, `refill ${face} < ADD ${add} < hue-keep ${hue} < floor tint ${tint}`);
+    // Reduced: main's order, no refill
+    const red = redraw({ aLevel: 1, bLevel: 1, emitters: [em], effects: 'reduced' }).log;
+    const ra = red.findIndex(lightAt(ADD, 240, 30)), rh = red.findIndex(lightAt(MULTIPLY, 240, 30)), rt = red.findIndex(lightAt(MULTIPLY, 240, 44));
+    assert.ok(ra >= 0 && ra < rh && rh < rt, 'Reduced: ADD, hue-keep, floor tint');
+});
+
+test('Full: a ransom screen on the floor by the wall washes up the face and its red MULTIPLY still reaches the face', () => {
+    // centre (160, 90) on the floor, 26 px below the face base: its ADD pool is recorded and washed, the red tint
+    // (radius > 26) is drawn after the refill so the wall behind it stays red in a lit room
+    const em = emitter(150, 80, 20, 20, { ransom: true, floorTint: 1, color: 0xff3030 });
+    const { log } = redraw({ aLevel: 1, bLevel: 1, emitters: [em] });
+    const add = log.findIndex(lightAt(ADD, 160, 90));
+    const red = log.findIndex(lightAt(MULTIPLY, 160, 90));
+    const face = lastFace(log);
+    assert.ok(add >= 0 && add < face, 'the screen\'s pool before the refill');
+    assert.ok(log.some(e => isWash(e) && e.tint === 0xff3030), 'and it washes up the face');
+    assert.ok(red > face, `the red tint after the refill (${red} > ${face})`);
+    // a floor tint well clear of the wall keeps its place before the refill
+    const far = emitter(150, 230, 20, 20, { ransom: true, floorTint: 1, color: 0xff3030 });
+    const fl = redraw({ aLevel: 1, bLevel: 1, emitters: [far] }).log;
+    assert.ok(fl.findIndex(lightAt(MULTIPLY, 160, 240)) < lastFace(fl), 'far from the wall: not deferred');
+});
+
+test('Full path pools its records: no closures; wash frame names built once per span', () => {
+    const em = emitter(232, 20, 16, 20, { above: true, floorTint: 0.5 });
+    const { sys } = redraw({ aLevel: 1, bLevel: 1, emitters: [em], floorPool: true, extraWall: true });
+    assert.ok(sys.wallDeferred.length > 0 && sys.wallDeferred.every(d => typeof d === 'object' && 'mul' in d), 'deferred lights are plain records');
+    const a = sys.washFrame('be_light_wash', 3, 40), b = sys.washFrame('be_light_wash', 3, 40);
+    assert.equal(a, 'c3_40');
+    assert.equal(a, b);
 });
