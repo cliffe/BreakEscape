@@ -15,6 +15,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -115,15 +117,136 @@ function setup({ kase, globals = {}, deduction = HOLD, opts = {}, launch = 'boar
     const boardClose = { handlerIndex: 1, once: true, cooldown: 0, endingCheck: true, setGlobal: { start_debrief_cutscene: true },
         condition: `${BASE} && data.minigameName === 'IntelBoardMinigame'` };
     const enterRoom = (room = 'main_lobby') => mgr._handleEventMapping('closing_debrief', `room_entered:${room}`, roomEntry, { roomId: room });
-    async function closeBoard() {
+    // The real order (deduction-view.js): the scene closes and emits minigame_completed, then cleanup runs Finish,
+    // all in one task.
+    async function closeBoard(mapping = boardClose) {
         assert.ok(fw.currentMinigame, 'a board is open');
         fw.currentMinigame = null;
-        const fin = rt.finishDebrief();
-        mgr._handleEventMapping('closing_debrief', 'minigame_completed', boardClose, { minigameName: 'IntelBoardMinigame', success: true });
-        return fin;
+        mgr._handleEventMapping('closing_debrief', 'minigame_completed', mapping, { minigameName: 'IntelBoardMinigame', success: true });
+        return rt.finishDebrief();
     }
     return { rt, mgr, g, fw, runs, launches, log, dispatcher, enterRoom, closeBoard, roomEntry, boardClose };
 }
+
+// m08's own debrief openers, from the rendered scenario (conditions are used, never printed)
+const hasRuby = rubySync(['--version']).status === 0;
+let openers = null;
+function m08Openers() {
+    if (openers) return openers;
+    const script = `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
+      puts BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios/m08_the_mole/scenario.json.erb'))}), {})`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, 'm08 renders');
+    const npc = Object.values(JSON.parse(r.stdout).rooms).flatMap((room) => room.npcs || []).find((n) => n.id === 'closing_debrief');
+    const pick = (pattern) => {
+        const i = npc.eventMappings.findIndex((m) => m.eventPattern === pattern && m.setGlobal?.start_debrief_cutscene === true);
+        assert.ok(i >= 0, `an opener for ${pattern}`);
+        const m = npc.eventMappings[i];
+        return { handlerIndex: i, once: m.onceOnly === true, cooldown: 0, endingCheck: m.endingCheck === true, setGlobal: m.setGlobal, condition: m.condition };
+    };
+    openers = { boardClose: pick('minigame_completed'), roomEntry: pick('room_entered:main_lobby') };
+    return openers;
+}
+
+const M08_GLOBALS = { fate_decided: true, flag1_submitted: true, flag2_submitted: true, flag3_submitted: true,
+    flag4_submitted: true, debrief_played: false, start_debrief_cutscene: false, deduction_closed: true };
+
+/** An m08 game with one optional objective open and a page for the ending question. `asked` counts questions. */
+function withOptional(setupArgs = {}) {
+    const t = setup({ kase: { ...lockedIn }, globals: { ...M08_GLOBALS }, ...setupArgs });
+    const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+    globalThis.document = dom.window.document;
+    window.objectivesManager = {
+        aims: [{ aimId: 'a', status: 'active', tasks: [{ taskId: 'side', title: 'A side job', optional: true, status: 'active' }] }],
+        addListener() {}, notifyListeners() {}
+    };
+    t.asked = 0;
+    const append = dom.window.document.body.appendChild.bind(dom.window.document.body);
+    dom.window.document.body.appendChild = (n) => { if (n.id === EC.ENDING_CHECK_ID) t.asked += 1; return append(n); };
+    t.answer = (which) => dom.window.document.getElementById(`ending-check-${which}`).click();
+    t.open = () => !!dom.window.document.getElementById(EC.ENDING_CHECK_ID);
+    return t;
+}
+const done = (t) => { t.rt.uninstall(); EC._resetEndingCheck(); delete globalThis.document; };
+
+// Both routes to the gate: the board's own close (a board opened by hand) and a room entry after a reload
+const ROUTES = {
+    async boardClose(t) {
+        t.fw.currentMinigame = { mode: 'deduction', showView() {} };
+        return { fin: t.closeBoard(m08Openers().boardClose), boards: 0 };
+    },
+    async roomEntry(t) {
+        t.dispatcher.emit('game_loaded', {});
+        t.mgr._handleEventMapping('closing_debrief', 'room_entered:main_lobby', m08Openers().roomEntry, { roomId: 'main_lobby' });
+        await wait(80);
+        assert.equal(t.launches.length, 1, 'the board shows first');
+        assert.equal(t.asked, 0, 'no question over the board');
+        return { fin: t.closeBoard(m08Openers().boardClose), boards: 1 };
+    }
+};
+
+for (const [route, go] of Object.entries(ROUTES)) {
+    for (const speed of ['at once', 'after a pause']) {
+        test(`m08 ${route}, optional open, Keep going ${speed}: one question, held, reachable, one board`, { skip: !hasRuby }, async () => {
+            const t = withOptional();
+            const { fin, boards } = await go(t);
+            if (speed === 'after a pause') await wait(40);
+            assert.equal(t.open(), true, 'Finish asks');
+            t.answer('keep');
+            assert.equal((await fin).reason, 'keep going');
+            await wait(100);
+            assert.equal(t.asked, 1, 'asked once');
+            assert.deepEqual(t.runs, [], 'no debrief');
+            assert.equal(EC_API.hasHeld(), true, 'the panel can still end it');
+            assert.equal(t.launches.length, boards, 'no second board');
+            EC_API.endHeld();
+            await wait(20);
+            assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'End the mission opens the debrief once');
+            assert.equal(t.launches.length, boards);
+            done(t);
+        });
+
+        test(`m08 ${route}, optional open, End now ${speed}: one question, one debrief`, { skip: !hasRuby }, async () => {
+            const t = withOptional();
+            const { fin, boards } = await go(t);
+            if (speed === 'after a pause') await wait(40);
+            t.answer('end');
+            assert.deepEqual(await fin, { ok: true, settled: true });
+            await wait(100);
+            assert.equal(t.asked, 1, 'asked once');
+            assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+            assert.equal(t.launches.length, boards, 'no extra board on a finished case');
+            done(t);
+        });
+    }
+}
+
+test('a launch already waiting when Finish starts puts up no board', async () => {
+    for (const which of ['keep', 'end']) {
+        const t = withOptional();
+        assert.equal(t.rt.openDebrief(), true, 'a launch is waiting for idle');
+        t.fw.currentMinigame = { mode: 'deduction', showView() {} };
+        const fin = t.closeBoard();
+        t.answer(which);
+        await fin;
+        await wait(100);
+        assert.equal(t.launches.length, 0, which);
+        done(t);
+    }
+});
+
+test('a refused Finish says why, and the scenario can reword it', async () => {
+    for (const [strings, line] of [[undefined, "Not yet. There's something to settle first."], [{ toastFinishHeld: 'Hold on.' }, 'Hold on.']]) {
+        const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: false }, deduction: { ...HOLD, ...(strings && { strings }) } });
+        const said = [];
+        window.gameAlert = (...a) => said.push(a[0]);
+        await t.rt.finishDebrief();
+        assert.deepEqual(said, [line]);
+        t.rt.uninstall();
+    }
+});
+
+test('other ending callers are not gated
 const lockedIn = { closed: true, disclosed: true, retry: 'none', finished: false };
 const decide = (t) => {
     t.g.fate_decided = true;
