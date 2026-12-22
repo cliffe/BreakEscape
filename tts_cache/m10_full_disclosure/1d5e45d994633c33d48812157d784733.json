@@ -1,0 +1,13 @@
+{
+  "key": "1d5e45d994633c33d48812157d784733",
+  "npc": "duty_guard_b",
+  "text": "Desk flagged the console. And you're back.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:54Z"
+}

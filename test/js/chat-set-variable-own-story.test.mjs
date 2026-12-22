@@ -103,7 +103,7 @@ function sequentialHarness(story) {
         _trackTags(run) { return run; }, _settle() {}, _showChoices(c) { this.ui.showChoices?.(c); },
         createDialogueBlocks: (lines) => lines.map(text => ({ speaker: 'guard', text })),
         showConversationOverMessage() {},
-        determineSpeaker: () => 'npc',
+        determineSpeaker: () => 'npc', _showParsedLine(t, sp, keep = true) { this.ui.showDialogue(t, sp, keep); },
         scheduleDialogueAdvance(cb) { cb(); },
         showCurrentDialogue() {},
         complete() {},

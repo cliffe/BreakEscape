@@ -1163,6 +1163,7 @@ WALL_MOUNTED_EXTRAS = {
     "hq_ops_feed",
     "hq_evidence_pinboard",
     "hq_ops_clocks",
+    "m10_beacon_red",
 }
 
 

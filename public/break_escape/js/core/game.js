@@ -585,6 +585,12 @@ export function preload() {
     this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
     this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
     this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
+    this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
+    this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
+    this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
+    this.load.image('m10_core_cabinet4', 'objects/m10_core_cabinet4.png');
+    this.load.image('m10_beacon_red1', 'objects/m10_beacon_red1.png');
+    this.load.image('m10_steel_chair_n1', 'objects/m10_steel_chair_n1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
     this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');
@@ -3044,11 +3050,14 @@ export async function create() {
         const doorwayThrough = window.player
             ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
             : null;
+        // A person who still holds the way once the walk gives up gets the same words an object tap
+        // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
+        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
-            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
         }
-        movePlayerToPoint(worldX, worldY);
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
         startHoldWalk();
     });
 
@@ -3084,6 +3093,8 @@ export async function create() {
         window.soundManager = soundManager;
     }
     console.log('🔊 Sound Manager initialized');
+    // Lodge loops download only when this scenario's rooms name them (no-op for other missions)
+    window.soundManager.loadLoopsForRooms?.(window.gameScenario?.rooms, window.gameScenario?.startRoom);
     
     // Show introduction
     introduceScenario();
