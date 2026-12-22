@@ -405,3 +405,17 @@ test('the check stages keep their lines even with the skin', () => {
     assert.equal(hv(s).mode, 'always');
     assert.ok(allShown(s));
 });
+
+// ── Phone group 8: the briefed class (a short screen hides the hint lines only on these rows) ──
+test('phone group 8: the open verdict row is briefed only when the brief explained its buttons', () => {
+    const cls = (set, id) => {
+        const s = start(open(set));
+        pick(s, id);
+        return $(s, '.tri-actions-open').classList.contains('tri-actions-briefed');
+    };
+    assert.equal(cls(setOf([mail('p1', true)]), 'p1'), true, 'email: the verdict legend');
+    assert.equal(cls(setOf([call('k1'), mail('p1', true)]), 'k1'), true, 'call in a mixed queue: the "On a call" line');
+    assert.equal(cls(setOf([call('k1')]), 'k1'), true, 'call-only queue: legend dropped, the "On a call" line stays');
+    assert.equal(cls(setOf([mail('p1', true)], { compactBrief: true }), 'p1'), false, 'compact brief: no legend');
+    assert.equal(cls(setOf([call('k1')], { compactBrief: true }), 'k1'), false, 'compact brief: no call line');
+});

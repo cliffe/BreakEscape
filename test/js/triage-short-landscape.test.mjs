@@ -339,3 +339,33 @@ test('R1205 B-M1: revealScrollTop shows a grown block with the least downward sc
     eq(r({ bottom: undefined }), 0, 'undefined: unchanged');
     eq(r({ bottom: 450, paneHeight: 0 }), 0, 'zero pane: unchanged');
 });
+
+test('phone group 8: on a short screen the sticky verdicts share one 40px row; hints go only on briefed rows', () => {
+    const row = '.triage-client .tri-actions-open .tri-verdicts';
+    const btn = '.triage-client .tri-actions-open .tri-verdict';
+    eq(find(triage, row, 'flex-direction', SHORT), 'row', 'a row, not the narrow column');
+    eq(find(triage, row, 'flex-wrap', SHORT), 'wrap', 'wraps rather than overflowing');
+    eq(find(triage, btn, 'width', SHORT), 'auto', 'not the column\'s full width');
+    eq(find(triage, btn, 'flex', SHORT), '1 1 0', 'buttons share the row');
+    eq(find(triage, btn, 'min-width', SHORT), 'min-content', 'a word is never cut inside');
+    eq(find(triage, btn, 'min-height', SHORT), '40px', '40px targets');
+    eq(find(triage, btn, 'grid-template-columns', SHORT), 'auto 1fr', 'icon beside the word');
+    eq(find(triage, '.triage-client .tri-actions-open.tri-actions-briefed .tri-verdict-hint', 'display', SHORT), 'none', 'briefed hints go');
+    for (const r of triage) {
+        if (r.media === SHORT && /\.tri-verdict-hint\b/.test(r.sel) && !r.sel.includes('.tri-actions-briefed')) {
+            assert.ok(decl(r.body, 'display') !== 'none', `${r.sel}: unbriefed hints stay`);
+        }
+    }
+    // the narrow column comes earlier in the file, so the short row wins at 667x375 (both apply)
+    const src = readCss('inbox-triage-minigame.css');
+    assert.ok(src.indexOf('@media (max-width: 767px) {') < src.lastIndexOf('@media (max-height: 500px) {'), 'short block after the narrow one');
+    // the sticky row is now well under the 96px the pane keeps clear below a scrolled-to target
+    eq(find(triage, '.triage-client .mail-read-pane', 'scroll-padding-bottom', ''), '96px', 'scroll padding unchanged');
+});
+
+test('phone group 8: on an upright phone the address bar takes its own full-width line', () => {
+    eq(find(triage, '.tri-browser-bar', 'flex-wrap', '(max-width: 600px)'), 'wrap', 'the bar wraps');
+    eq(find(triage, '.tri-browser-bar .tri-address', 'flex', '(max-width: 600px)'), '1 1 100%', 'full width');
+    eq(find(triage, '.tri-browser-bar .tri-address', 'order', '(max-width: 600px)'), '-1', 'above the padlock and Certificate');
+    eq(find(triage, '.tri-browser-bar .tri-address', 'word-break', ''), 'normal', 'breaks at the <wbr> points, not every letter');
+});

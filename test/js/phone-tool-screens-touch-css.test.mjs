@@ -172,3 +172,27 @@ test('blockchain explorer: row links and the mixer help and working buttons are 
     assert.match(rule(css, '.bce-io-row'), /padding:\s*0;/);
     assert.ok(!css.includes('::after'));
 });
+
+test('cryptex (phone group 8): six wheels fit a 667x375 phone on its side; more scroll from wheel 1', () => {
+    const css = read('cryptex-minigame.css');
+    // the rules outside any @media block (none of them nest)
+    const top = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    const base = rule(top, '.cryptex-wheels');
+    assert.match(base, /justify-content:\s*safe center/, 'an overflowing row starts at wheel 1');
+    assert.match(base, /overflow-x:\s*auto/, 'wheels past the edge stay reachable');
+    const short = media(css, '(max-height: 560px)');
+    const disp = rule(short, '.cryptex-wheel-display');
+    const wheels = rule(short, '.cryptex-wheels');
+    const width = px(rule(top, '.cryptex-wheel-display'), 'width');
+    assert.equal(px(rule(top, '.cryptex-wheel-display'), 'font-size'), 82, 'the letter keeps its crisp 82px');
+    const [, side] = disp.match(/padding:\s*\d+px (\d+)px/).map(Number);
+    const gap = px(wheels, 'gap');
+    const [, , padX] = wheels.match(/padding:\s*(\d+)px (\d+)px/).map(Number);
+    const wheel = width + 2 * side + 4;   // 2px border each side
+    const row = 6 * wheel + 5 * gap;
+    // The proof measured the .cryptex-wheels box at 631px wide at 667x375.
+    assert.ok(row <= 631 - 2 * padX, `six wheels ${row}px fit in ${631 - 2 * padX}px`);
+    // 36px arrows centred in each wheel, 6px of touch area past each side
+    const between = wheel - 36 + gap - 12;
+    assert.ok(between > 0, `neighbouring arrow touch areas are ${between}px apart`);
+});
