@@ -1,0 +1,7 @@
+{ "imports": { "m01_completed": true, "m01_player_launched_attack": true, "m01_launch_timed_out": true },
+  "steps": [
+  { "note": "Item 4: m01's launch ran out on the clock (launch_timed_out, with player_launched_attack also true). Tesseract's why-you beat says he was there when it went out, not that he pressed it." },
+  { "set": { "tess_menu": true } },
+  { "talk": "tesseract", "knot": "case_why", "picks": [] },
+  { "said": ["It has to be one of you.", "You were there when Shatter went out, on your first day. You know what it costs."], "notSaid": ["You pressed it once"] }
+] }

@@ -235,3 +235,91 @@ test('ca06: a final answer is not re-asked by a reopen at bye (no ca06_notice ->
     assert.doesNotMatch(text(first.shown), QUESTION);
     assert.deepEqual(toChoices(first.mg.inkEngine.story), ['See you later.']);
 });
+
+// sis01 Sarah (reload check, 22 Dec): an event mapping had moved her to `arrival_briefing`, the player closed
+// at her hub and reloaded. The rebuilt record starts at the scenario's knot again, so the first talk jumped to
+// `start` and asked a different question. The saved knot must be put back (homeKnot: registerNPC's copy).
+/** The NPC record as a page load rebuilds it, with the saved knots the server gave back. */
+function afterReload(k, c, moved) {
+    const npc = { id: ID, homeKnot: 'start', storyJSON: zainabJson, ...moved };
+    manager.getNPCState(ID).seededRestore = { k, c, x: false };
+    return npc;
+}
+
+for (const [name, record] of [['named in the scenario', { currentKnot: 'start' }], ['left out of the scenario', {}]]) {
+    test(`reload: entered at a mapping's knot, closed at the choices: resumes there, not at start (opening knot ${name})`, async () => {
+        setGlobals({});
+        const npc = { id: ID, currentKnot: 'ca06_react', storyJSON: zainabJson };
+        manager.clearNPCState(ID);
+        const first = chat(npc);
+        await first.mg.startConversation();
+        assert.deepEqual(toChoices(first.mg.inkEngine.story), ['See you later.']);
+        manager.saveNPCState(ID, first.mg.inkEngine.story);
+        const reloaded = afterReload('ca06_react', 'ca06_react', record);
+        const second = chat(reloaded);
+        await second.mg.startConversation();
+        assert.equal(reloaded.currentKnot, 'ca06_react');
+        assert.equal(reloaded.lastEnteredKnot, 'ca06_react', 'start was not entered');
+        assert.doesNotMatch(text(second.shown), REACT, 'the react line is not replayed');
+        assert.deepEqual(toChoices(second.mg.inkEngine.story), ['See you later.']);
+    });
+}
+
+test('reload: a knot a mapping set before the reload and not yet visited is entered on the next talk', async () => {
+    setGlobals({});
+    await talkThenCloseWithX({ id: ID, currentKnot: 'start', storyJSON: zainabJson });
+    const reloaded = afterReload('start', 'ca06_react', { currentKnot: 'start' });
+    const second = chat(reloaded);
+    await second.mg.startConversation();
+    assert.match(text(second.shown), REACT, text(second.shown));
+});
+
+test('reload: a knot set since the reload wins over the saved one', async () => {
+    setGlobals({});
+    await talkThenCloseWithX({ id: ID, currentKnot: 'start', storyJSON: zainabJson });
+    const reloaded = afterReload('start', 'start', { currentKnot: 'ca06_react' });
+    const second = chat(reloaded);
+    await second.mg.startConversation();
+    assert.equal(reloaded.currentKnot, 'ca06_react');
+    assert.match(text(second.shown), REACT, text(second.shown));
+});
+
+// The same through the real pieces: registerNPC keeps homeKnot, exportNpcStoryStates writes what the server holds,
+// importNpcStoryStates seeds the next page. The second home knot is not `start` (as m10's Nightshade records).
+const { default: NPCManager } = await imp('systems/npc-manager.js');
+for (const home of ['start', 'ca02']) {
+    for (const [name, moved] of [['kept by the talk', false], ['set by a mapping after the talk', true]]) {
+        test(`reload, real records: home knot ${home}, a knot ${name} is put back`, async () => {
+            setGlobals({});
+            const record = { id: ID, npcType: 'person', storyJSON: zainabJson, currentKnot: home };
+            const page = () => {
+                const npcs = new NPCManager({ on() {}, off() {}, emit() {} });
+                npcs.registerNPC({ ...record });
+                window.npcManager = npcs;
+                return npcs.getNPC(ID);
+            };
+            manager.clearNPCState(ID);
+            const npc = page();
+            assert.equal(npc.homeKnot, home);
+            if (!moved) npc.currentKnot = 'ca06_react';
+            const first = chat(npc);
+            await first.mg.startConversation();
+            const story = first.mg.inkEngine.story;
+            assert.deepEqual(toChoices(story), ['See you later.']);
+            manager.settleNPCState(ID, story, { k: npc.lastEnteredKnot, c: npc.currentKnot });
+            if (moved) npc.currentKnot = 'ca06_react';
+            const saved = JSON.parse(JSON.stringify(manager.exportNpcStoryStates()));
+            assert.equal(saved[ID].c, 'ca06_react');
+
+            manager.clearNPCState(ID);
+            const reloaded = page();
+            assert.equal(reloaded.currentKnot, home, 'the page load rebuilds the scenario record');
+            assert.equal(manager.importNpcStoryStates(saved), 1);
+            const second = chat(reloaded);
+            await second.mg.startConversation();
+            assert.equal(reloaded.currentKnot, 'ca06_react');
+            assert.equal(REACT.test(text(second.shown)), moved, 'heard once: replayed only if not heard before');
+            delete window.npcManager;
+        });
+    }
+}

@@ -37,13 +37,16 @@ test('Dillard: walk-in keeps its index, has no chat, and has no trailing comma',
   assert.equal(m[1].setVisible, true);
 });
 
-test('Dillard: the three relays are the last three entries, in order, same opener', () => {
+test('Dillard: the three relays keep their places, in order, same opener', () => {
   const m = guard.eventMappings;
-  assert.equal(m.length, 5);
-  const relays = m.slice(2);
+  assert.equal(m.length, 15);
+  const relays = m.slice(2, 5);
   for (const r of relays) {
     assert.equal(r.eventPattern, 'room_entered:open_stacks');
-    assert.equal(r.onceOnly, true);
+    // PX R5 N8: the knot ends in a choice; only the choice latches archive_guard_warned,
+    // so the opener can't be closed and a reload before a choice asks again.
+    assert.equal(r.onceOnly, undefined);
+    assert.equal(r.disableClose, true);
     assert.equal(r.conversationMode, 'person-chat');
     assert.equal(r.targetKnot, 'start');
     assert.ok(r.condition.includes('globalVars.tran_alerted'));
@@ -56,7 +59,7 @@ test('Dillard: the three relays are the last three entries, in order, same opene
 });
 
 test('Dillard: no relay is true while the race is running, one is true before and after', () => {
-  const relays = guard.eventMappings.slice(2);
+  const relays = guard.eventMappings.slice(2, 5);
   const base = { tran_alerted: true, archive_guard_ko: false, archive_guard_warned: false };
   const race = { ...base, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false };
   assert.deepEqual(relays.map(r => holds(r.condition, race)), [false, false, false]);
@@ -73,12 +76,81 @@ test('Dillard: no relay is true while the race is running, one is true before an
   }
 });
 
-test('Dillard: the ink sets archive_guard_warned and has two lines', () => {
+test('Dillard: the ink asks first and latches archive_guard_warned only on a choice', () => {
   const ink = readFileSync(join(mission, 'ink/m09_archive_guard.ink'), 'utf8');
   assert.ok(ink.includes('VAR archive_guard_warned = false'));
-  assert.ok(ink.includes('#set_global:archive_guard_warned:true'));
-  assert.equal(ink.split('\n').filter(l => l.startsWith('Lyle Dillard:')).length, 2);
-  assert.ok(ink.indexOf('#hostile:archive_guard') < ink.indexOf('Lyle Dillard:'));
+  const start = ink.slice(ink.indexOf('=== start ==='), ink.indexOf('=== back_again ==='));
+  const opener = start.slice(0, start.indexOf('\n+'));
+  // nothing before the first choice latches or turns him hostile (PX R5 N8)
+  assert.ok(!opener.includes('#set_global'));
+  assert.ok(!opener.includes('#hostile'));
+  // every choice latches the warning; the fight choice tags #hostile above his line
+  const choices = start.split('\n+').slice(1);
+  assert.equal(choices.length, 3);
+  for (const c of choices) assert.ok(c.includes('#set_global:archive_guard_warned:true'));
+  const fight = choices.find(c => c.includes("I'm not going anywhere"));
+  assert.ok(fight.indexOf('#hostile:archive_guard') < fight.indexOf('Lyle Dillard:'));
+});
+
+test('Dillard: back-off and walk-out rows come last, && only', () => {
+  const [b1, b2, b3, walk] = guard.eventMappings.slice(5);
+  for (const r of [b1, b2, b3]) {
+    assert.equal(r.eventPattern, 'room_entered:open_stacks');
+    assert.equal(r.targetKnot, 'back_again');
+    assert.ok(r.condition.includes('globalVars.archive_guard_backed_off'));
+    assert.ok(r.condition.includes('!globalVars.archive_guard_ko'));
+  }
+  const race = { archive_guard_backed_off: true, archive_guard_ko: false, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false };
+  for (const r of [b1, b2, b3]) assert.equal(holds(r.condition, race), false);
+  assert.equal(walk.eventPattern, 'global_variable_changed:archive_guard_walked');
+  assert.equal(walk.walkOut.to, 'loading_dock');
+  assert.ok(guard.eventMappings[1].condition.includes('!globalVars.archive_guard_walked'));
+});
+
+test('Dillard: ten-seconds rows and cut-off rows, last, && only, never during the race', () => {
+  const tail = guard.eventMappings.slice(9);
+  const ten = tail.slice(0, 3), cut = tail.slice(3);
+  assert.equal(cut.length, 3);
+  for (const r of ten) {
+    assert.equal(r.eventPattern, 'global_variable_changed:archive_guard_backed_off');
+    assert.equal(r.delayMs, 10000);
+    assert.equal(r.whenInView, undefined);
+    assert.equal(r.targetKnot, 'back_again');
+  }
+  for (const r of cut) {
+    assert.equal(r.eventPattern, 'conversation_closed:archive_guard');
+    assert.equal(r.delayMs, 1500);
+    assert.equal(r.disableClose, true);
+    assert.equal(r.targetKnot, 'start');
+  }
+  const holdsWith = (r, g) => new Function('value', 'globalVars', `return (${r.condition});`)(true, g);
+  const base = { tran_alerted: true, archive_guard_ko: false, archive_guard_warned: false, archive_guard_backed_off: true,
+    beta_wipe_started: false, beta_uplink_cut: false, beta_wiped: false, player_in_open_stacks: true };
+  for (const rows of [ten, cut]) {
+    assert.deepEqual(rows.map(r => holdsWith(r, base)), [true, false, false]);
+    assert.deepEqual(rows.map(r => holdsWith(r, { ...base, beta_wipe_started: true })), [false, false, false]);
+    assert.deepEqual(rows.map(r => holdsWith(r, { ...base, beta_wipe_started: true, beta_uplink_cut: true })), [false, true, false]);
+    assert.deepEqual(rows.map(r => holdsWith(r, { ...base, archive_guard_ko: true })), [false, false, false]);
+  }
+  // back_again cleared the flag, or a choice was made: the pending row drops on its re-check
+  assert.equal(holdsWith(ten[0], { ...base, archive_guard_backed_off: false }), false);
+  assert.equal(holdsWith(cut[0], { ...base, archive_guard_warned: true }), false);
+  // left the stacks before the ten-second mark
+  assert.equal(holdsWith(ten[0], { ...base, player_in_open_stacks: false }), false);
+});
+
+test('room trackers have no cooldown, so quick doorway crossings never leave them stale', () => {
+  const hax = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99');
+  const rows = hax.eventMappings.filter(m => m.setGlobal && ('player_in_open_stacks' in m.setGlobal || 'player_in_server_closet' in m.setGlobal));
+  assert.equal(rows.length, 7);
+  for (const r of rows) assert.equal(r.cooldown, 0, `${r.eventPattern} needs "cooldown": 0`);
+});
+
+test('Dillard: tapped again after backing off, start goes straight to the fight', () => {
+  const ink = readFileSync(join(mission, 'ink/m09_archive_guard.ink'), 'utf8');
+  const start = ink.slice(ink.indexOf('=== start ==='), ink.indexOf('=== back_again ==='));
+  const first = start.split('\n').slice(1).find(l => l.trim() && !l.trim().startsWith('//'));
+  assert.equal(first, '{archive_guard_backed_off: -> back_again}');
 });
 
 test('Tran: the closet latch, then the retired rows, keep their places', () => {

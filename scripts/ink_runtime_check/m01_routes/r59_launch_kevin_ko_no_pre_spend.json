@@ -3,7 +3,7 @@
              "final_choice": "arrest", "derek_confronted": true},
  "steps": [
   {"note": "R59 m01 polish item 2: launch + Kevin knocked out + 'It wasn't my finest moment' no longer pre-spends the failure line; the launch close still lands it. Abort keeps its own line."},
-  {"talk": "debrief", "picks": ["It was me", "I froze", "Yes. It won't happen again", "I wanted to make sure", "finest moment", "Will the charges stick", "Who is The Architect", "We have to find them"]},
+  {"talk": "debrief", "picks": ["It was me", "I froze", "Yes. It won't happen again", "finest moment", "Will the charges stick"]},
   {"said": ["Kevin will be fine physically", "We failed them"],
    "notSaid": ["we still failed the people in those projections", "Both things are true", "You stopped an attack that would have killed people"]},
   {"set": {"player_launched_attack": false, "player_aborted_attack": true}},
