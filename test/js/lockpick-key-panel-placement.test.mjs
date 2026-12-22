@@ -1,0 +1,164 @@
+// The key-selection panel sits below the lock picture where the window has room for it, so the
+// pins and the key cuts can both be read; on phones and short windows it keeps its old place.
+// The real builder, fit and refit run against a fake Phaser scene that records positions.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const anything = () => new Proxy(function () {}, {
+    get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : anything()),
+    apply: () => anything(),
+    construct: () => anything()
+});
+globalThis.AudioContext = window.AudioContext = function () { return anything(); };
+globalThis.Audio = window.Audio = globalThis.AudioContext;
+globalThis.Phaser = { Scale: { FIT: 3, NONE: 0, CENTER_BOTH: 1, NO_CENTER: 0 }, Geom: { Rectangle: class { static Contains() {} } } };
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dir = join(here, '../../public/break_escape/js/minigames/lockpicking');
+const load = (f) => import(pathToFileURL(join(dir, f)).href);
+const { LockpickingMinigamePhaser: L } = await load('lockpicking-game-phaser.js');
+const { KeySelection } = await load('key-selection.js');
+const H = L.prototype;
+
+// The lock picture is drawn at world 100..500 x 50..350 (lock-graphics.js)
+const LOCK = { x: 100, y: 50, w: 400, h: 300 };
+
+// A Phaser display object: remembers its position, accepts every other call
+function thing(extra = {}) {
+    const self = new Proxy({ x: 0, y: 0, list: [], ...extra }, {
+        get(t, k) {
+            if (k in t) return t[k];
+            if (k === 'then') return undefined;
+            return () => self;
+        }
+    });
+    self.setPosition = (x, y) => { self.x = x; self.y = y; return self; };
+    self.setY = (y) => { self.y = y; return self; };
+    self.add = (c) => { self.list.push(c); return self; };
+    self.destroy = () => {};
+    return self;
+}
+
+// A lock window. rooms: room for the canvas with the full item strip and with the compact one
+function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { w: w - 20, h: h - 150 } }) {
+    window.innerWidth = w; window.innerHeight = h;
+    document.body.innerHTML = '<div class="minigame-container"><div id="sec"></div><div class="game"><div id="phaser-game-container"></div></div></div>';
+    const st = L.lockFitState(w, h);
+    const scale = {
+        zoom: 1, height: st.fit ? 340 : 400, canvas: { style: {} },
+        setZoom(z) { this.zoom = z; },
+        setGameSize(_w, height) { this.height = height; },
+        displaySize: { setMax() {}, setAspectMode() {}, setParent() {} },
+        parentSize: { width: 1, height: 1 }, getParentBounds: () => true, refresh() {}
+    };
+    let rects = 0;
+    const scene = {
+        add: {
+            container: (x, y) => thing({ x, y }),
+            graphics: () => thing({ fillRect(_x, _y, rw, rh) { if (!rects++) this.size = { w: rw, h: rh }; } }),
+            text: (x, y, s) => thing({ x, y, text: s, type: 'Text' })
+        },
+        cameras: { main: { setScroll() {} } }
+    };
+    const sec = document.getElementById('sec');
+    const p = Object.assign(Object.create(H), {
+        keyMode: true, scene, game: { scale },
+        container: document.querySelector('.minigame-container'),
+        gameContainer: document.querySelector('.game'),
+        lockConfig: { resetPinsToOriginalPositions() {} },
+        keyOps: { createKeyVisual: () => thing(), selectKey() {} },
+        _itemSection: sec, _syncObsButton() {},
+        _lockRoom: () => (sec.classList.contains('lockpicking-compact') ? rooms.compact : rooms.full),
+        _lockFitApplied: st, _portraitCameraOffset: st.fit ? { x: 0, y: st.portrait ? 20 : 30 } : null,
+        _watchLockBox() {}
+    });
+    const list = Array.from({ length: keys }, (_, i) => ({ id: 'k' + i, name: 'Key ' + i, cuts: [1, 2, 3, 4] }));
+    new KeySelection(p).createKeySelectionUI(list, 'k0');
+    return { p, scale, rooms };
+}
+
+// Panel and lock in world pixels, and the world rows the canvas shows
+function rects({ p, scale }) {
+    const c = p.keySelectionContainer;
+    const bg = c.list[0];
+    const top = p._portraitCameraOffset?.y || 0;
+    return {
+        panel: { x: c.x, y: c.y, w: bg.size.w, h: bg.size.h },
+        view: { top, bottom: top + scale.height }
+    };
+}
+function below(t, label) {
+    const r = rects(t);
+    assert.ok(r.panel.y >= LOCK.y + LOCK.h + 4, `${label}: panel top ${r.panel.y} is below the lock (ends ${LOCK.y + LOCK.h})`);
+    assert.ok(r.panel.y + r.panel.h <= r.view.bottom, `${label}: panel ends ${r.panel.y + r.panel.h}, canvas ${r.view.bottom}`);
+    assert.ok(r.panel.x >= 0 && r.panel.x + r.panel.w <= 600, `${label}: panel inside the canvas width`);
+}
+// The room left under the canvas is what _lockRoom already kept for the feedback bar
+const roomHolds = (t, room, label) => assert.ok(t.scale.height * t.scale.zoom <= room.h, `${label}: canvas fits the room`);
+
+for (const keys of [2, 4]) {
+    test(`wide desktop, ${keys} keys: the panel sits below the lock, uncropped`, () => {
+        for (const [w, h] of [[1400, 1000], [1920, 1080]]) {
+            const t = open(w, h, keys);
+            below(t, `${w}x${h}`);
+            roomHolds(t, t.p._itemSection.classList.contains('lockpicking-compact') ? t.rooms.compact : t.rooms.full, `${w}x${h}`);
+            const texts = t.p.keySelectionContainer.list.map((i) => i.text);
+            assert.equal(texts.includes('1/2'), keys > 3, 'page indicator only when paged');
+        }
+    });
+
+    test(`short landscape and portrait phone, ${keys} keys: today's position`, () => {
+        for (const [w, h, y] of [[844, 390, 206], [667, 375, 206], [390, 844, 196]]) {
+            const t = open(w, h, keys);
+            assert.equal(rects(t).panel.y, y, `${w}x${h}`);
+            assert.equal(t.scale.height, 340, `${w}x${h}: canvas not grown`);
+        }
+    });
+}
+
+test('a desktop window too low for both keeps the 400px canvas and the old position', () => {
+    const t = open(1280, 700, 2, { full: { w: 1260, h: 470 }, compact: { w: 1260, h: 500 } });
+    assert.equal(rects(t).panel.y, 230);
+    assert.equal(t.scale.height, 400);
+});
+
+test('the compact item strip is used when only it makes room below the lock', () => {
+    const t = open(1280, 720, 2, { full: { w: 1260, h: 460 }, compact: { w: 1260, h: 560 } });
+    assert.ok(t.p._itemSection.classList.contains('lockpicking-compact'));
+    below(t, '1280x720');
+});
+
+test('resize tall to short and back: the refit moves the panel both ways', () => {
+    for (const [sw, sh] of [[844, 390], [390, 844], [1280, 640]]) {
+        const rooms = { full: { w: 1380, h: 770 }, compact: { w: 1380, h: 850 } };
+        const t = open(1400, 1000, 4, rooms);
+        below(t, 'start');
+        window.innerWidth = sw; window.innerHeight = sh;
+        if (!L.lockFitState().fit) Object.assign(rooms, { full: { w: 1260, h: 420 }, compact: { w: 1260, h: 490 } });
+        t.p._refitLock();
+        const r = rects(t);
+        assert.equal(r.panel.y, sh === 640 ? 230 : sh === 390 ? 206 : 196, `${sw}x${sh}`);
+        assert.ok(r.panel.y + r.panel.h <= r.view.bottom, `${sw}x${sh}: not cropped`);
+        window.innerWidth = 1400; window.innerHeight = 1000;
+        Object.assign(rooms, { full: { w: 1380, h: 770 }, compact: { w: 1380, h: 850 } });
+        t.p._refitLock();
+        below(t, `back from ${sw}x${sh}`);
+    }
+});
+
+test('turning to picking restores the 400px canvas and the zoom it had before', () => {
+    const t = open(1920, 1080, 2, { full: { w: 1900, h: 670 }, compact: { w: 1900, h: 850 } });
+    assert.equal(t.scale.height, 520);
+    t.p.keyMode = false;
+    t.p.keySelectionContainer = null;
+    t.p._fitLockZoom();
+    assert.equal(t.scale.height, 400);
+    assert.equal(t.scale.zoom, 2);
+});

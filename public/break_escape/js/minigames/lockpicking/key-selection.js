@@ -417,13 +417,16 @@ export class KeySelection {
         renderKeyPage();
         
         this.parent.keySelectionContainer = keySelectionContainer;
+        this.parent._fitKeyPanel?.();
         this.parent._scrollKeyPanelIntoView?.();
     }
 
-    // World y of the panel: 230 on the full lock, lifted inside a cropped canvas (phone or short
+    // World y of the panel: 358 on a canvas grown to hold it (8px under the lock picture, which
+    // ends at 350), else 230 on the full lock, lifted inside a cropped canvas (phone or short
     // window) so its labels and arrows end 4px clear of the crop's bottom edge. The panel builder
     // and the refit share this.
-    static panelY(crop, containerHeight = 160) {
+    static panelY(crop, containerHeight = 160, below = false) {
+        if (below) return 358;
         return crop ? Math.min(230, crop.y + 340 - containerHeight - 4) : 230;
     }
     

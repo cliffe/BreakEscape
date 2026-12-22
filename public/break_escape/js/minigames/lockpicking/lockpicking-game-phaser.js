@@ -33,6 +33,8 @@ const LOCK_COMPACT_BELOW = 0.75;
 // unlocks a whole zoom of 2 or more. The window decides nothing here: the room is measured with
 // each strip and the bigger zoom wins, as for LOCK_COMPACT_BELOW. Phones and short windows return
 // before any of it.
+// Canvas height that holds the key-selection panel under the lock picture (the panel ends at 518)
+const LOCK_TALL_H = 520;
 // Smallest whole zoom a wide layout may be kept for
 const LOCK_WIDE_MIN_ZOOM = 2;
 
@@ -676,6 +678,8 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             scale._resetZoom = true;
             scale.setGameSize(600, 400);
         }
+        // Both branches set the game size afresh: _fitLockZoom grows it again if there is room
+        this._lockCanvasH = 400;
         const off = this._portraitCameraOffset;
         this.scene?.cameras?.main?.setScroll?.(off ? off.x : 0, off ? off.y : 0);
         // setGameSize laid the labels out on the old scroll: lay out again on the new view
@@ -688,7 +692,15 @@ export class LockpickingMinigamePhaser extends MinigameScene {
     _placeKeyPanel() {
         const c = this.keySelectionContainer;
         if (!c || typeof c.setY !== 'function') return;
-        c.setY(KeySelection.panelY(this._portraitCameraOffset, c.panelHeight || 160));
+        c.setY(KeySelection.panelY(this._portraitCameraOffset, c.panelHeight || 160, this._lockCanvasH === LOCK_TALL_H));
+    }
+
+    // The key panel has just been built. From now until the player turns to picking, the canvas
+    // grows below the lock to hold it, where the window has the room (the lock does not move
+    // between picking a key and the panel coming back after a wrong one)
+    _fitKeyPanel() {
+        this._lockTall = true;
+        this._fitLockZoom();
     }
 
     // With the key panel open the labels sit at the foot of the 600x400 lock, where the sticky
@@ -765,6 +777,12 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         // from the full-size strip; sticky passes keep compact once it is on (see above).
         const sec = this._itemSection;
         const LZ = LockpickingMinigamePhaser.lockZoom;
+        // With the key panel in play the canvas is LOCK_TALL_H high if the room holds that at 1x
+        // or better, so the panel covers no pins; otherwise the lock and panel stay as they were
+        const tall = !!(this._lockTall && this.keyMode);
+        const fitFor = (r) => (tall && r.w >= 600 && r.h >= LOCK_TALL_H
+            ? { h: LOCK_TALL_H, z: LockpickingMinigamePhaser.wholeZoom(r.w, r.h, 600, LOCK_TALL_H) }
+            : { h: 400, z: LZ(r.w, r.h) });
         if (sec) {
             const sticky = !relax && !!this._lockCompact;
             sec.classList.remove('lockpicking-compact');
@@ -777,11 +795,13 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                 // zoom of LOCK_WIDE_MIN_ZOOM or more)
                 const short = LockpickingMinigamePhaser.lockNeedsCompact(full.w, full.h);
                 const wide = LZ(full.w, full.h) >= 1;
-                if (short || wide) {
+                const cramped = tall && fitFor(full).h !== LOCK_TALL_H;
+                if (short || wide || cramped) {
                     sec.classList.add('lockpicking-compact');
                     room = this._lockRoom() || room;
-                    const zc = LZ(room.w, room.h);
-                    const keep = zc > LZ(full.w, full.h) && (short || zc >= LOCK_WIDE_MIN_ZOOM);
+                    const zc = fitFor(room).z;
+                    const keep = (cramped && fitFor(room).h === LOCK_TALL_H)
+                        || (zc > fitFor(full).z && (short || zc >= LOCK_WIDE_MIN_ZOOM));
                     if (!keep) {
                         sec.classList.remove('lockpicking-compact');
                         room = full;
@@ -792,10 +812,21 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             this._lockCompact = sec.classList.contains('lockpicking-compact');
             if (was !== this._lockCompact) this._syncObsButton();
         }
-        const z = LockpickingMinigamePhaser.lockZoom(room.w, room.h);
+        const { h, z } = fitFor(room);
+        const resized = h !== (this._lockCanvasH || 400);
+        if (resized) {
+            this._lockCanvasH = h;
+            game.scale._resetZoom = true;   // NONE mode writes the canvas CSS size only when asked
+            game.scale.setGameSize(600, h);
+        }
         if (game.scale.zoom !== z) game.scale.setZoom(z);
         box.style.maxWidth = (600 * z) + 'px';
         box.classList.toggle('lockpicking-zoomed', z > 1);
+        this._placeKeyPanel?.();
+        if (resized) {
+            game.scale.updateBounds?.();   // the centred canvas moved: remap the pointer
+            this._scrollKeyPanelIntoView?.();
+        }
     }
 
     // Phaser rereads the canvas's page position only on its resize interval, so a scroll of the

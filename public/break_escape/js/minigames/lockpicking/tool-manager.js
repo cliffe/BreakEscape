@@ -260,6 +260,9 @@ export class ToolManager {
             this.parent.keySelectionContainer = null;
         }
         
+        // The canvas grown for the key panel goes back to the pick view's size
+        this.parent._fitLockZoom?.();
+        
         // Remove the input blocker if present
         if (this.parent.keySelectionInputBlocker) {
             this.parent.keySelectionInputBlocker.destroy();
