@@ -180,3 +180,34 @@ export function fitContext(ctx, maxBytes = 60 * 1024) {
     if (out.minigame) out.minigame = { id: out.minigame.id, title: out.minigame.title };
     return size(out) <= maxBytes ? out : { room: out.room, trimmed: true };
 }
+
+/** Whether one TTSManager (systems/tts-manager.js isPlaying) is speaking: its flag, and audio not ended. */
+function ttsPlaying(t) {
+    if (!t || typeof t.isPlaying !== 'function') return false;
+    if (t.isPlaying() !== true) return false;
+    return !(t.audio && t.audio.ended === true);
+}
+
+/**
+ * Whether any game voice is playing now (review T8): the person chat's voice
+ * (currentMinigame.ttsManager), the phone chat's (currentMinigame.ui.ttsManager), a phone
+ * call's (currentMinigame._callVoice.tts) and every bark (barkSystem.ttsManagers, through
+ * barkSystem._voicePlaying as npc-needs-chatter does). Never throws; false when unsure.
+ */
+export function anyVoicePlaying(win = globalThis) {
+    return safe(() => {
+        const mg = win?.MinigameFramework?.currentMinigame;
+        if (mg) {
+            for (const t of [mg.ttsManager, mg.ui?.ttsManager, mg._callVoice?.tts]) {
+                if (safe(() => ttsPlaying(t), false)) return true;
+            }
+        }
+        const bs = win?.barkSystem;
+        if (bs?.ttsManagers && typeof bs._voicePlaying === 'function' && typeof bs.ttsManagers.values === 'function') {
+            for (const m of bs.ttsManagers.values()) {
+                if (safe(() => bs._voicePlaying(m), false)) return true;
+            }
+        }
+        return false;
+    }, false);
+}
