@@ -6,7 +6,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { wallFootPoint, standingRoom, backWallFoot } from '../../public/break_escape/js/systems/back-wall-tap.js';
 import { backWallBands } from '../../public/break_escape/js/systems/object-physics.js';
-import { NPCPathfindingManager } from '../../public/break_escape/js/systems/npc-pathfinding.js';
+
+// npc-pathfinding.js sets a window global as it loads
+globalThis.window = {};
+const { NPCPathfindingManager } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
+delete globalThis.window;
 
 // Two rooms stacked: each 320 x 320, overlapping by the south room's two wall rows (y 256..320).
 // The south room's wall leaves columns 4 and 5 (x 128..192) open for a door.
