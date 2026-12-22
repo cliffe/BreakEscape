@@ -15,11 +15,13 @@ import { inventoryMenuUrl } from './fixtures/inventory-menu-url.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 
-// Copy examine.js and its one import into a temp dir, so it loads in isolation.
+// Copy examine.js and its imports into a temp dir, so it loads in isolation.
 const dir = mkdtempSync(join(tmpdir(), 'examine-'));
 writeFileSync(join(dir, 'forced-minigame-guard.mjs'), readFileSync(join(js, 'systems/forced-minigame-guard.js'), 'utf8'));
+writeFileSync(join(dir, 'notice-style.mjs'), readFileSync(join(js, 'systems/notice-style.js'), 'utf8'));
 writeFileSync(join(dir, 'examine.mjs'), readFileSync(join(js, 'systems/examine.js'), 'utf8')
-    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'"));
+    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'")
+    .replace("'./notice-style.js'", "'./notice-style.mjs'"));
 const examineUrl = pathToFileURL(join(dir, 'examine.mjs')).href;
 const { examineDisplaySize, examineScale, roomDisplayScale, shouldExamine, startExamine, examineImageSource } = await import(examineUrl);
 

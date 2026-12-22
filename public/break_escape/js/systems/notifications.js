@@ -1962,6 +1962,7 @@ export function gameDisplay(message, title = '', options = {}) {
                 ${title ? `<div class="game-display-title">${html ? title : ''}</div>` : ''}
                 <div class="game-display-body pixel-scroll">${html ? String(message).replace(/\n/g, '<br>') : ''}</div>
             </div>`;
+        if (typeof options?.className === 'string') overlay.querySelector('.game-display-dialog').classList.add(...options.className.split(/\s+/).filter(Boolean));
         if (!html) {
             // Author text in, plain text out: textContent, never innerHTML.
             if (title) overlay.querySelector('.game-display-title').textContent = displayDashes(title);

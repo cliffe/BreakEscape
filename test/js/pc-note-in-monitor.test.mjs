@@ -45,7 +45,7 @@ for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js',
     // the container, the frame and both readers
     'utils/escape-html.js', 'utils/more-below.js', 'utils/computer-keywords.js', 'utils/pc-monitor.js',
     'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js', 'utils/remote-host-text.js', 'utils/compromise-bolt.js',
-    'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'utils/test-state-text.js', 'utils/note-read-on-open.js',
+    'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'systems/notice-style.js', 'utils/test-state-text.js', 'utils/note-read-on-open.js',
     'utils/overlay-open.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/minigame-manager.js', 'minigames/container/container-minigame.js',
     'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js',

@@ -11,9 +11,10 @@
  * Every object with a real action (minigame, phone, notes, readable text,
  * container, lock, pickup, triggerOnInteract) returned before that step.
  *
- * Only imports the forced-minigame guard, so it can be tested in isolation.
+ * Only imports the forced-minigame guard and the notice-style helper, so it can be tested in isolation.
  */
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
+import { observationNoticeStyle, noticeClass } from './notice-style.js';
 
 // The examine view shows an object at twice the size the player sees it in the
 // room, as a whole-number multiple of its source pixels, and never below 4x.
@@ -104,6 +105,19 @@ export function examineImageSource(sprite, deps = {}) {
     };
 }
 
+/**
+ * The paper look of an observation of this sprite ('paper', 'aged' or 'panel'), for both
+ * observation views: the examine view and the gameDisplay popup.
+ */
+export function observationStyleFor(data, sprite, scenario = (typeof window !== 'undefined' ? window.gameScenario : null)) {
+    return observationNoticeStyle(data, scenario, sprite?.texture?.key || sprite?.src || null);
+}
+
+/** The CSS class of that look ('' for the plain panel). */
+export function observationNoticeClass(data, sprite, scenario) {
+    return noticeClass(observationStyleFor(data, sprite, scenario));
+}
+
 /** Open the examine minigame. Returns true if it opened. */
 export function startExamine(sprite, { observations = null, text = null } = {}, deps = {}) {
     const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
@@ -125,6 +139,7 @@ export function startExamine(sprite, { observations = null, text = null } = {}, 
         displayScale,
         itemType: data.type || null,
         itemId: data.id || null,
+        noticeStyle: observationStyleFor(data, sprite, deps.scenario),
         showCancel: true,
         cancelText: 'Close'
     });

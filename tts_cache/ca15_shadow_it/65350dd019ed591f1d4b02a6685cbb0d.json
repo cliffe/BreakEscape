@@ -1,13 +1,13 @@
 {
-  "key": "5734a1485e91d2710f7a2ccceece2632",
+  "key": "65350dd019ed591f1d4b02a6685cbb0d",
   "npc": "nilesh_solanki",
-  "text": "Nobody bit. Corners don't get found.",
+  "text": "No takers today. That's luck, mind.",
   "voice": "Iapetus",
   "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca15_shadow_it",
   "source": "generate",
-  "generated": "2026-11-26",
-  "recorded_at": "2026-11-26T01:16:50Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T14:04:50Z"
 }
