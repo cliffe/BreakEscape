@@ -264,14 +264,153 @@ export function calculateChairSpinDirection(player, chair) {
     }
 }
 
+// ---------------------------------------------------------------- pushables stay in view
+//
+// A room's top two wall rows are drawn over the bottom of the room to its north. The player may
+// walk into that strip, behind the wall (an intended 3D effect); a pushed chair must not, or it
+// is hidden there. The wall's own collision is two 8 px boxes per tile, and Arcade separates a
+// chair from them only when the overlap is within the chair's own move this step plus 4 px (and
+// not at all when both are still): a chair shoved by the player moves by the player-chair
+// separation, not its own velocity, so it sinks past that window and through the box (m01
+// reception, BL1 item 10). So, after each physics step, any pushable whose body overlaps a back
+// wall band is put back out by the shortest move that clears every band, towards home first.
+
+const BACK_WALL_ROWS = 2;
+
+/**
+ * The strips a room's back wall covers: one rectangle per run of columns with a wall tile in the
+ * top two rows, door gaps left open (rooms.js removes the tiles under doors). Read fresh on every
+ * call, never cached: opening a door (collision.js removeWallTilesForDoorInRoom) can take a wall
+ * tile away after the room has loaded, and a stale band would throw a chair out of the doorway.
+ * keepPushablesInView only asks for a room whose top strip a pushed chair touches, so this is
+ * at most cols x 2 tile reads per such room per frame.
+ */
+export function backWallBands(room, tile = TILE_SIZE) {
+    if (!room) return [];
+    const layers = room.wallsLayers || [];
+    const pos = room.position, cols = room.map?.width;
+    if (!layers.length || !pos || !(cols > 0)) return [];
+    const wallAt = c => layers.some(l => {
+        for (let r = 0; r < BACK_WALL_ROWS; r++) {
+            const t = l?.getTileAt?.(c, r);
+            if (t && t.index !== -1) return true;
+        }
+        return false;
+    });
+    const bands = [];
+    let start = -1;
+    for (let c = 0; c <= cols; c++) {
+        const wall = c < cols && wallAt(c);
+        if (wall && start < 0) start = c;
+        if (!wall && start >= 0) {
+            bands.push({ x: pos.x + start * tile, y: pos.y, w: (c - start) * tile, h: BACK_WALL_ROWS * tile });
+            start = -1;
+        }
+    }
+    return bands;
+}
+
+const overlapsRect = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * The shortest move { dx, dy } (one axis) that takes `rect` ({ x, y, w, h }) clear of every band,
+ * or null when it overlaps none (or no single move clears them all). With `home` (the rect on its
+ * map spot), a move up or down away from home's side is used only when no other move will do.
+ */
+export function bandPushOut(rect, bands, home = null) {
+    const hit = bands.filter(b => overlapsRect(rect, b));
+    if (!hit.length) return null;
+    const moves = [];
+    for (const b of hit) {
+        moves.push({ dx: 0, dy: b.y - (rect.y + rect.h) }, { dx: 0, dy: b.y + b.h - rect.y },
+                   { dx: b.x - (rect.x + rect.w), dy: 0 }, { dx: b.x + b.w - rect.x, dy: 0 });
+    }
+    const away = m => (home && m.dy && (home.y - rect.y) * m.dy < 0) ? 1 : 0;
+    moves.sort((m, n) => away(m) - away(n) || (Math.abs(m.dx) + Math.abs(m.dy)) - (Math.abs(n.dx) + Math.abs(n.dy)));
+    for (const m of moves) {
+        const moved = { x: rect.x + m.dx, y: rect.y + m.dy, w: rect.w, h: rect.h };
+        if (!bands.some(b => overlapsRect(moved, b))) return m;
+    }
+    return null;
+}
+
+/**
+ * A band as it stops a chair whose map spot `home` already reaches into its rows: only the part
+ * deeper than home is left. Map spots are reached from the room to the north, so deeper is south;
+ * one hanging below the band is reached from the south. null when nothing is left.
+ */
+function bandBeyondHome(band, home) {
+    const top = band.y, bottom = band.y + band.h;
+    if (home.y >= bottom || home.y + home.h <= top) return band;
+    const [y, end] = home.y + home.h > bottom ? [top, home.y] : [home.y + home.h, bottom];
+    return end > y ? { ...band, y, h: end - y } : null;
+}
+
+/**
+ * Put every free pushable (window.chairs: chairs, carts, trolleys) that a push left inside a back
+ * wall band back out of it. Only a pushable that has moved from where it was first seen is
+ * touched: maps place some chairs in the bottom 64 px of a room (room_lw_records, the lw open
+ * plans and others), which a room to the south draws its back wall over, and those must stay on
+ * their map spots; they may be pushed about, but no deeper into the wall than that spot. A chair
+ * someone sits on moves with its sitter and is left alone.
+ * Runs in the scene update, after the physics step and before the body-to-sprite write-back, so
+ * the sprite and the body are moved together. Returns how many were moved.
+ * Cost per frame: one rect test per pushed chair per loaded room; tiles are read only for a room
+ * whose top strip a pushed chair touches.
+ */
+export function keepPushablesInView(chairs = window.chairs, rooms = window.rooms, tile = TILE_SIZE) {
+    if (!chairs?.length || !rooms) return 0;
+    const roomList = Object.values(rooms);
+    const bandsOf = new Map();
+    let moved = 0;
+    for (const chair of chairs) {
+        const b = chair?.body;
+        if (!b || !b.enable || chair.active === false || chair.seatedBy) continue;
+        if (!chair._pushHome) chair._pushHome = { x: chair.x, y: chair.y };
+        if (!chair._pushedOnce) {
+            if (Math.abs(chair.x - chair._pushHome.x) <= 1 && Math.abs(chair.y - chair._pushHome.y) <= 1) continue;
+            chair._pushedOnce = true;
+        }
+        const rect = { x: b.position.x, y: b.position.y, w: b.width, h: b.height };
+        // Where the body was on its map spot (same offset as now, so no wait for the body's sizing)
+        const home = { ...rect, x: rect.x - (chair.x - chair._pushHome.x), y: rect.y - (chair.y - chair._pushHome.y) };
+        const bands = [];
+        for (const room of roomList) {
+            const pos = room?.position, cols = room?.map?.width;
+            if (!pos || !(cols > 0)) continue;
+            const strip = { x: pos.x, y: pos.y, w: cols * tile, h: BACK_WALL_ROWS * tile };
+            if (!overlapsRect(rect, strip) && !overlapsRect(home, strip)) continue;
+            if (!bandsOf.has(room)) bandsOf.set(room, backWallBands(room, tile));
+            bands.push(...bandsOf.get(room));
+        }
+        if (!bands.length) continue;
+        // A chair the map put under a back wall keeps that much of it, and no more
+        const m = bandPushOut(rect, bands.map(bd => bandBeyondHome(bd, home)).filter(Boolean), home);
+        if (!m) continue;
+        chair.x += m.dx;
+        chair.y += m.dy;
+        for (const v of [b.position, b.prev, b.prevFrame]) {
+            if (v) { v.x += m.dx; v.y += m.dy; }
+        }
+        if (m.dx) b.velocity.x = 0;
+        if (m.dy) b.velocity.y = 0;
+        b.updateCenter?.();
+        updateSpriteDepth(chair, chair.elevation || 0);
+        moved++;
+    }
+    return moved;
+}
+
 // Update swivel chair rotation based on movement
 export function updateSwivelChairRotation() {
     if (!window.chairs) return;
-    
+
     // Ensure we have a valid game reference
     const game = gameRef || window.game;
     if (!game) return; // Silently return if no game reference
-    
+
+    keepPushablesInView(); // a push never leaves a chair behind a back wall
+
     window.chairs.forEach(chair => {
         if (!chair.hasWheels || !chair.body) return;
         
