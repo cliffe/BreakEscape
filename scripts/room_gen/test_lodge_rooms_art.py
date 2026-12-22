@@ -1080,7 +1080,7 @@ class A9BarOfficeCloak(unittest.TestCase):
             self.assertIsNotNone(path, (o["id"], name))
             w, h = self._size_path(path)
             sprite_boxes.append((o["id"], pos["x"] * 32, pos["y"] * 32, w, h))
-        self.assertEqual(len(sprite_boxes), 15)
+        self.assertEqual(len(sprite_boxes), 17)      # 15 at A9, plus the bar PC and the tab slip EH1 added; Menon's clicker now sits at the AV dock
         # Fix 4: a real tap on a stand-in opened a chooser with a nearby prop (Quayle and Oduya's briefcase, run3a; the
         # secretary and Wrona's duffel, R3 M1). The engine gathers every object within 32 px of the tap point.
         self.assertEqual(bar_tap_conflicts(sprite_boxes, T.BAR_CROWD), [])
@@ -1239,7 +1239,7 @@ class A9BarOfficeCloak(unittest.TestCase):
             top = self._luma_of(counter, rows=range(1, 17), cols=range(x0, min(112, x0 + w)))
             item = self._luma_of(path)
             found[o["id"]] = (round(item, 1), round(top, 1))
-        self.assertGreaterEqual(len(found), 4, found)       # the four items of the counter
+        self.assertGreaterEqual(len(found), 3, found)       # the PC, the glass and the sign-in sheet (EH1 moved Menon's clicker to the AV dock, off the counter)
         # fix 3 (R2 minor 3): the 25 luma gate with a 5 luma margin (the clicker was 1.9 over it)
         weak = {k: v for k, v in found.items() if abs(v[0] - v[1]) < 30}
         self.assertEqual(weak, {}, "items within 30 luma of the counter top (item, top): %r" % (found,))
