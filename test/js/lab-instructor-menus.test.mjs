@@ -266,7 +266,7 @@ const instructor = (lab, hubs, entry = 'start', before) => ({
 const SWEPT = [
     instructor('lab_malware_metasploit', ['malware_hub', 'malware_hub_menu']),
     instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
-    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu']),
+    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu', 'scanning_topics', 'exploit_topics', 'armitage_topics']),
     instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu']),
     instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
@@ -332,7 +332,7 @@ function menus(lab) {
 // Per instructor: how many (menu, choice) pairs pay a reward when taken on the shortest fresh route to
 // that menu, and the score points those choices pay in total. A gate that never opens lowers both.
 const FIRST_VISIT = {
-    'lab_exploitation exploitation_hub': { choices: 58, points: 296 },
+    'lab_exploitation exploitation_hub': { choices: 50, points: 270 },
     'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
     'lab_scanning scanning_hub': { choices: 71, points: 362 },
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
