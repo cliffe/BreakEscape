@@ -101,7 +101,10 @@ for (const route of ['arrest', 'surrender']) {
     });
 
     test(`${route} before zero (${how}): one text, "in custody" only for an arrest`, () => {
-        const texts = textsAfterKo(state, false);
+        // A surrender hands over the device, whose own text says what to do; with the archive read, a second one only comes when the code is already in.
+        const quiet = route === 'surrender' && archive;
+        if (quiet) assert.deepEqual(textsAfterKo(state, false), []);
+        const texts = textsAfterKo(quiet ? { ...state, launch_code_submitted: true } : state, false);
         assert.equal(texts.length, 1, texts.join(' | '));
         assert.match(texts[0], route === 'arrest' ? /^Derek's in custody/ : /^Derek's dealt with/);
         assert.equal(/encrypted archive/.test(texts[0]), !archive, texts[0]);

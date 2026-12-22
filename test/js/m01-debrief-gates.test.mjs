@@ -22,6 +22,8 @@ function story(vars) {
     for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
     return s;
 }
+const REPORT = /Shatter is fake emergency alerts/;
+
 function hub(vars) {
     const s = story(vars);
     s.ChoosePathString('support_hub');
@@ -34,10 +36,10 @@ test('F5: no debrief choice until the player has reported what ENTROPY plans', (
     const resolved = { entropy_reveal_read: true, player_aborted_attack: true };
     const before = labels(hub({ ...resolved, operation_shatter_reported: false }));
     assert.ok(!before.some((l) => DEBRIEF.test(l)), 'debrief offered before the report');
-    assert.ok(before.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report offered');
+    assert.ok(before.some((l) => REPORT.test(l)), 'report offered');
     const after = labels(hub({ ...resolved, operation_shatter_reported: true }));
     assert.ok(after.some((l) => DEBRIEF.test(l)), 'debrief offered after the report');
-    assert.ok(!after.some((l) => /I discovered what ENTROPY is planning/.test(l)));
+    assert.ok(!after.some((l) => REPORT.test(l)));
 });
 
 test('F5: a launched attack is gated the same way', () => {
@@ -51,7 +53,7 @@ test('F5: a launched attack is gated the same way', () => {
 
 test('F5: the report option still completes the task', () => {
     const s = hub({ entropy_reveal_read: true, operation_shatter_reported: false });
-    s.ChooseChoiceIndex(labels(s).findIndex((l) => /I discovered what ENTROPY is planning/.test(l)));
+    s.ChooseChoiceIndex(labels(s).findIndex((l) => REPORT.test(l)));
     let tags = [];
     for (let i = 0; i < 20; i++) {
         while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
@@ -84,7 +86,7 @@ test('F6: after hanging up on the closing call, the hub still offers to ring it 
 
 test('after-device report: flags it, and "Give me a minute." gets a reply before the exit', () => {
     const s = hub({ entropy_reveal_read: true, player_aborted_attack: true, ready_for_debrief: true, operation_shatter_reported: false });
-    s.ChooseChoiceIndex(labels(s).findIndex((l) => /I discovered what ENTROPY is planning/.test(l)));
+    s.ChooseChoiceIndex(labels(s).findIndex((l) => REPORT.test(l)));
     const tags = [];
     const out = [];
     const drain = () => { while (s.canContinue) { out.push(s.Continue().trim()); tags.push(...(s.currentTags || [])); } };
@@ -94,7 +96,7 @@ test('after-device report: flags it, and "Give me a minute." gets a reply before
         s.ChooseChoiceIndex(0);
     }
     assert.ok(tags.includes('set_global:m01_reported_after_device:true'));
-    assert.ok(out.includes('Their projections say forty-two to eighty-five people. Calculated. Deliberate.'));
+    assert.ok(out.includes('They worked out how many people it would kill, and signed it off anyway.'));
     const before = out.length;
     s.ChooseChoiceIndex(labels(s).indexOf('Give me a minute.'));
     drain();
@@ -129,24 +131,39 @@ test('F6: the ending-check choice still starts the debrief', () => {
     assert.ok(tags.includes('set_global:start_debrief_cutscene:true'));
 });
 
-test('F5: a report left half-way (position lost) keeps the report offered and the debrief hidden', () => {
-    const resolved = { entropy_reveal_read: true, player_aborted_attack: true, operation_shatter_reported: false };
-    const s = hub(resolved);
-    s.ChooseChoiceIndex(labels(s).findIndex((l) => /I discovered what ENTROPY is planning/.test(l)));
-    while (s.canContinue) s.Continue();
-    assert.ok(s.currentChoices.length > 0, 'report stops at its first choice');
-    assert.equal(s.variablesState['operation_shatter_reported'], false, 'not reported until the report completes');
-    // The saved position is replaced by a ring (callback) that ends in support_hub.
-    s.ChoosePathString('support_hub');
-    while (s.canContinue) s.Continue();
-    const mid = labels(s);
-    assert.ok(!mid.some((l) => DEBRIEF.test(l)), 'debrief offered mid-report');
-    assert.ok(mid.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report not offered again');
+test('F5: the report is one beat, so it cannot be left half-way', () => {
+    for (const device of [{}, { player_aborted_attack: true, ready_for_debrief: true }]) {
+        const s = hub({ entropy_reveal_read: true, operation_shatter_reported: false, ...device });
+        s.ChooseChoiceIndex(labels(s).findIndex((l) => REPORT.test(l)));
+        const tags = [];
+        while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
+        assert.equal(s.variablesState['operation_shatter_reported'], true, 'reported before the next choice');
+        assert.ok(tags.includes('complete_task:inform_safetynet_operation_shatter'));
+        assert.ok(!labels(s).some((l) => REPORT.test(l)), 'report offered again');
+    }
+});
+
+test('the report ends on the goal for where the player is', () => {
+    const said = (vars) => {
+        const s = hub({ entropy_reveal_read: true, operation_shatter_reported: false, ...vars });
+        s.ChooseChoiceIndex(labels(s).findIndex((l) => REPORT.test(l)));
+        const out = [];
+        while (s.canContinue) out.push(s.Continue().trim());
+        return out;
+    };
+    const STOP = 'Stop Derek before those messages go out.';
+    const ABORT = 'Abort it from the launch device before those messages go out.';
+    const loose = said({});
+    assert.ok(loose.includes(STOP) && !loose.includes(ABORT));
+    const caught = said({ derek_confronted: true });
+    assert.ok(caught.includes(ABORT) && !caught.includes(STOP));
+    const after = said({ derek_confronted: true, player_aborted_attack: true, ready_for_debrief: true });
+    assert.ok(!after.includes(ABORT) && !after.includes(STOP));
 });
 
 test('F5: finishing the report sets the flag, completes the task and opens the debrief', () => {
     const s = hub({ entropy_reveal_read: true, player_aborted_attack: true, operation_shatter_reported: false });
-    s.ChooseChoiceIndex(labels(s).findIndex((l) => /I discovered what ENTROPY is planning/.test(l)));
+    s.ChooseChoiceIndex(labels(s).findIndex((l) => REPORT.test(l)));
     const tags = [];
     for (let i = 0; i < 20; i++) {
         while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
@@ -178,9 +195,9 @@ test('abort-call guard: m01_debrief_offered is declared, set on entering closing
 
 test('PX leg 9: Maya naming Shatter does not offer the report before the archive is read', () => {
     const tipOnly = labels(hub({ talked_to_maya: true, discussed_operation: true, entropy_reveal_read: false }));
-    assert.ok(!tipOnly.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report offered on the tip alone');
+    assert.ok(!tipOnly.some((l) => REPORT.test(l)), 'report offered on the tip alone');
     const read = labels(hub({ talked_to_maya: true, discussed_operation: true, entropy_reveal_read: true }));
-    assert.ok(read.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report not offered after the archive');
+    assert.ok(read.some((l) => REPORT.test(l)), 'report not offered after the archive');
 });
 
 // ---- the launch countdown ran out (launch_timed_out) ----
