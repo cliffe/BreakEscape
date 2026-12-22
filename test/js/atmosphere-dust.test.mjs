@@ -31,7 +31,7 @@ function fakeScene() {
     };
     return { scene, made };
 }
-const ctxFor = (scene, cfg, reduced = false) => ({ scene, roomId: 'a', cfg, reduced, track: () => true, trackTexture: (k) => k });
+const ctxFor = (scene, cfg) => ({ scene, roomId: 'a', cfg, track: () => true, trackTexture: (k) => k });
 
 test('moteCount defaults to 12 and clamps 4..24', () => {
     assert.equal(mod.moteCount(true), 12);
@@ -75,7 +75,6 @@ test('moteAlpha is faint, never zero, and dims with the room light', () => {
     for (let t = 0; t < 5000; t += 50) { const a = mod.moteAlpha(m, t, 1); hi = Math.max(hi, a); lo = Math.min(lo, a); }
     assert.ok(hi <= 0.5 && lo > 0.2, `${lo}..${hi}`);
     assert.ok(mod.moteAlpha(m, 0, 0) < mod.moteAlpha(m, 0, 1));
-    assert.equal(mod.moteAlpha(m, 123, 1, true), mod.moteAlpha(m, 9999, 1, true));
 });
 
 test('build: count motes, integer ADD images at the dust depth, inside the room rect', () => {
@@ -102,7 +101,7 @@ test('build: no rects uses the floor area; the sprite cap stops the build short'
     assert.ok(made.length >= 11);
 });
 
-test('update: motes move under 6 px/s, stay in the rect over a long run, and hold still when reduced', () => {
+test('update: motes stay in the rect over a long run', () => {
     const { scene } = fakeScene();
     const cfg = { rects: [[1, 1, 3, 3]], count: 24 };
     const ctx = ctxFor(scene, cfg);
@@ -113,16 +112,31 @@ test('update: motes move under 6 px/s, stay in the rect over a long run, and hol
         def.update(t * 33, 33, rooms);
         for (const m of st.motes) assert.ok(m.x >= r.x && m.x < r.x + r.w && m.y >= r.y && m.y < r.y + r.h);
     }
-    const still = ctxFor(scene, cfg, true);
-    const snap = st.motes.map(m => [m.x, m.y]);
-    def.update(0, 5000, new Map([['a', { state: st, ctx: still }]]));
-    st.motes.forEach((m, i) => assert.deepEqual([m.x, m.y], snap[i]));
+});
+
+test('update: reads rooms by values, so no entry array is made per room per tick', () => {
+    const { scene } = fakeScene();
+    const cfg = { count: 4 };
+    const ctx = ctxFor(scene, cfg);
+    const st = def.build('a', cfg, ctx);
+    const rooms = new Map([['a', { state: st, ctx }]]);
+    rooms[Symbol.iterator] = () => { throw new Error('entries iterated'); };
+    def.update(0, 33, rooms);
+});
+
+test('build: a leftover texture with the same key is removed before the new one is made', () => {
+    const { scene } = fakeScene();
+    const removed = [];
+    scene.textures.exists = () => true;
+    scene.textures.remove = (k) => removed.push(k);
+    def.build('a', { count: 4 }, ctxFor(scene, { count: 4 }));
+    assert.deepEqual(removed, ['atmo-dust-a']);
 });
 
 test('update: reads the room light level through window.lightingSystem when present, else a constant', () => {
     const { scene, made } = fakeScene();
     const cfg = { count: 4 };
-    const ctx = ctxFor(scene, cfg, true);
+    const ctx = ctxFor(scene, cfg);
     const st = def.build('a', cfg, ctx);
     const rooms = new Map([['a', { state: st, ctx }]]);
     def.update(0, 33, rooms);

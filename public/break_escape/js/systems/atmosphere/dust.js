@@ -8,7 +8,8 @@
  * Each mote is a pooled ADD image drifting under 6 px/s on integer positions; one that leaves its rect respawns
  * inside it. Alpha twinkles no faster than 0.5 Hz and follows the room's light level when window.lightingSystem
  * exposes one (read only, guarded), else a constant. The motes sit under the light map at LIGHT_DEPTH - 0.3, so
- * the dark still dims them. They hold still when ctx.reduced.
+ * the dark still dims them. Dust is not a cheap effect, so Reduced and Off destroy it (the registry); nothing
+ * here needs a reduced-motion branch.
  */
 import { registerEffect } from './registry.js';
 import { LIGHT_DEPTH, TILE_SIZE } from '../../utils/constants.js';
@@ -71,8 +72,8 @@ export function stepMote(m, rect, dtMs) {
 }
 
 /** A mote's alpha: base, a slow twinkle (0.65..1.0 of base) and the room's light share (0..1). */
-export function moteAlpha(m, timeMs, light = 1, still = false) {
-    const tw = still ? 1 : 0.825 + 0.175 * Math.sin(m.phase + 2 * Math.PI * m.freq * timeMs / 1000);
+export function moteAlpha(m, timeMs, light = 1) {
+    const tw = 0.825 + 0.175 * Math.sin(m.phase + 2 * Math.PI * m.freq * timeMs / 1000);
     return BASE_ALPHA * tw * (0.4 + 0.6 * clamp(light, 0, 1));
 }
 
@@ -91,6 +92,7 @@ registerEffect('dust', {
         state.rects = dustRects(cfg, room.map.widthInPixels, room.map.heightInPixels);
         if (!state.rects.length) return state;
         const key = ctx.trackTexture(`atmo-dust-${roomId}`);
+        if (scene.textures.exists?.(key)) scene.textures.remove(key);   // a leftover from a teardown that missed
         const tex = scene.textures.createCanvas(key, 3, 2);
         const c = tex.getContext();
         c.fillStyle = '#fff';
@@ -113,17 +115,16 @@ registerEffect('dust', {
     },
 
     update(time, dt, rooms) {
-        for (const [roomId, { state, ctx }] of rooms) {
-            const room = window.rooms?.[roomId];
+        for (const { state, ctx } of rooms.values()) {
+            const room = window.rooms?.[ctx.roomId];
             if (!room?.position || !state.motes.length) continue;
-            const still = ctx.reduced;
-            const light = lightShare(roomId);
+            const light = lightShare(ctx.roomId);
             const ox = room.position.x, oy = room.position.y;
             for (const m of state.motes) {
                 const rect = state.rects[m.ri];
-                if (!still && stepMote(m, rect, dt)) spawnMote(m, rect);
+                if (stepMote(m, rect, dt)) spawnMote(m, rect);
                 m.spr.setPosition(Math.round(ox + m.x), Math.round(oy + m.y));
-                m.spr.setAlpha(moteAlpha(m, time, light, still));
+                m.spr.setAlpha(moteAlpha(m, time, light));
             }
         }
     },
