@@ -148,7 +148,7 @@ def room_hq_ops():
     team STAND DOWN, INVESTIGATION). The floor: Vector barricaded behind his three
     monitors; the junior analyst at her desk of threat feeds east; the print tray
     on the photocopier against the back wall, north-east of Vector.
-    Doors: W and E on row 2, N (top-left), S (bottom-left): the walkways stay clear, except that
+    Doors: W and E on row 2, N (top-right in the m08 layout, x 256-288), S (bottom-left): the walkways stay clear, except that
     the photocopier body (x 226-241, y 88-100) takes the top of the W-E band; the lane bends round it
     and stays open.
     The archives cover the bottom two rows (feet at 256 or above).
@@ -159,15 +159,16 @@ def room_hq_ops():
     """
     r = G._Uni()
     r.item("hq_ops_sign1", 84.0, 24.0)
-    # the screen wall (art pass, Dec 2026): camera feeds beside the status wall in one bezel line,
-    # the status wall still the largest and only red screen; the clocks move east of it and the
-    # SHH poster to the one flat stretch left (x 76-92, between the badge reader and the feed;
-    # x 14 sat on the NW corner bevel, x 0-32)
+    # the back wall, left to right (art pass, Dec 2026; live proof 22 Dec): world clocks, the OPERATIONS plate
+    # over the camera feeds, the status wall, then the N doorway (x 256-288, the right-hand door: the
+    # engine picks the side from grid parity, doors.js; the map's doors layer also holds an unused gap at
+    # x 32-64). The camera feeds sit beside the status wall in one bezel line, the status wall is still the
+    # largest and only red screen. The SHH poster (hq_poster_ears1) is left out: nothing refers to it and the
+    # wall has no flat stretch left for it.
+    r.item("hce_world_clocks1", 36.0, 54.0)            # x 36-80, y 35-54
+    r.item("hq_badge_reader1", 82.0, 54.0)             # x 82-90, y 42-54 (nothing refers to it)
     r.item("hq_ops_feed1", 92.0, 54.0)                 # x 92-136, under the OPERATIONS plate
-    r.item("hq_ops_board1", 140.0, 54.0)
-    r.item("hce_world_clocks1", 244.0, 54.0)           # x 244-288
-    r.item("hq_poster_ears1", 76.0, 50.0)           # x 76-92, y 29-50
-    r.item("hq_badge_reader1", 68.0, 54.0)
+    r.item("hq_ops_board1", 140.0, 54.0)               # x 140-238
     # the print tray, against the back wall north-east of Vector, clear of the officers and the walkway
     cop = r.table("photocopier1", 216.0, 100.0, kind="objects")  # x 216-251, against the back wall (was 84,170: its body blocked the post-2 officer)
     r.on(cop, "notes3", 0.45, 0.12, layer="conditional_table_items")
