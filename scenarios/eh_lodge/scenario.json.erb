@@ -587,7 +587,7 @@
                 "onceOnly": true,
                 "sendTimedMessage": {
                   "delay": 1500,
-                  "message": "That was the odd-job man. It runs in some families here, and the tide brings it on. You couldn't have stopped it. Keep working the members.",
+                  "message": "That was the odd-job man. The tide does that to some of the locals. You couldn't have stopped it. Keep working the members.",
                   "targetKnot": "hub",
                   "waitUntilIdle": true
                 }
@@ -601,7 +601,7 @@
                 },
                 "sendTimedMessage": {
                   "delay": 9000,
-                  "message": "The father in spring, the son tonight. I'd look into their sick leave.",
+                  "message": "Walter at the spring tide, Eddie tonight. It's the family, and it tells you nothing about the circle. Keep on the members.",
                   "targetKnot": "hub",
                   "waitUntilIdle": true
                 }
@@ -615,7 +615,7 @@
                 },
                 "sendTimedMessage": {
                   "delay": 9000,
-                  "message": "The father in spring, the son tonight. I'd look into their sick leave.",
+                  "message": "Walter at the spring tide, Eddie tonight. It's the family, and it tells you nothing about the circle. Keep on the members.",
                   "targetKnot": "hub",
                   "waitUntilIdle": true
                 }
@@ -980,7 +980,7 @@
             "sprite": "lodge_pinned_notice1",
             "readable": true,
             "observations": "A notice pinned by the steward.",
-            "text": "STEWARD'S NOTICE, 3rd April\n\nWalter Tarrant has not been in since the spring tides. His wages are at the desk. His son Edwin will see to the boiler until he is back.\n\nG. Pryce, Steward",
+            "text": "STEWARD'S NOTICE, 3rd April\n\nWalter Tarrant has not been in since the last spring tide. His wages are at the desk. His son Edwin will see to the boiler until he is back.\n\nG. Pryce, Steward",
             "onRead": {
               "setVariable": {
                 "lodge_eddie_notice_read": true
@@ -2048,7 +2048,7 @@
                 "eventPattern": "room_entered:lodge_bar",
                 "condition": "!globalVars.lodge_eddie_met",
                 "onceOnly": true,
-                "bark": "Hands off that jug. It's mine."
+                "bark": "Same again, Kwame, when you've a minute."
               },
               {
                 "_comment": "He walks out to his spot on the terrace; ded_l_eddie_out takes over on the same tile (npc_left)",
@@ -2997,7 +2997,7 @@
             "x": 2.5,
             "y": 5.0
           },
-          "observations": "A padded case with a small brass lock, past the end of the bar.",
+          "observations": "A padded case with a small brass lock, on the terrace by the bench.",
           "routeFacts": [
             "lodge_wrona_b"
           ],
@@ -10991,7 +10991,7 @@ CREDITS
     {"id": "t_lodge_eddie_badge_ko", "on": "global_variable_changed:lodge_ko_deep_a", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_eddie_badge_below", "_why": "Gone below after meeting him but before the change: his badge lies on the terrace.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_early_deep_b", "_why": "EH early fights B: on the first entry it is already standing at the far wall; grace and distance give the beat. Globals keep a reload from revealing it twice.", "on": "room_entered:lodge_cloakroom", "once": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_b_seen && !globalVars.lodge_ko_deep_b", "actions": [{"type": "set_global", "key": "lodge_deep_b_seen", "value": true}, {"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_b"]}]},
-    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "message": "There's sea water on the cloakroom floor, from the porch side."}]},
+    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "message": "There's sea water all over the cloakroom floor."}]},
     {"id": "t_lodge_eddie_on_terrace", "_why": "Terrace Eddie shows from state (hiddenIf), whatever order his room registers in.", "on": "global_variable_changed:lodge_eddie_out", "where": {"value": true}, "once": true, "condition": "!globalVars.lodge_eddie_gone", "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": true}]},
     {"id": "t_lodge_eddie_off_terrace", "on": "global_variable_changed:lodge_eddie_gone", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": false}]}<% end %>
   ],

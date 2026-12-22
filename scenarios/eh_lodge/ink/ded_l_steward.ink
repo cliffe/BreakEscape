@@ -212,6 +212,9 @@ Gwen Pryce: Have you seen Eddie? The boiler's making its noise.
 + [He's gone into the sea.]
     Gwen Pryce: Like Walter. I'll see to the boiler, then. #delivery: quiet
     -> hub.topics
++ [He turned into something out on the terrace.]
+    Gwen Pryce: Don't say that where his mother can hear. I'll see to the boiler.
+    -> hub.topics
 
 // Early fights (PLAN 10.11): once, after the Deep One in the cloakroom was knocked out. Never in the same visit as the Eddie aside.
 === gwen_deep_b ===
@@ -221,8 +224,8 @@ Gwen Pryce: What was that noise in the cloakroom?
 + [Something from the sea. It's dealt with.]
     Gwen Pryce: Then I'm keeping the porch door shut tonight. #delivery: shaken
     -> hub.topics
-+ [I didn't hear anything.]
-    Gwen Pryce: Must be the pipes again, then.
++ [Just me. I knocked the coat rail over.]
+    Gwen Pryce: Leave the coats, love. I'll hang them up later.
     -> hub.topics
 
 === gwen_talk_night ===
