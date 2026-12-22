@@ -862,6 +862,7 @@ Victoria Sterling: To the Architect I'm a line item. Sable, Zero Day, this offic
 }
 { offer_open() and not offer_cost_said:
     ~ offer_cost_said = true
+    Narrator: Her phone lights up again.
     Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and you stop one sale. Turn me and you see every sale after it.
 }
 Victoria Sterling: So decide what you actually want from the next thirty seconds. I have a car downstairs, and you have exactly one move.

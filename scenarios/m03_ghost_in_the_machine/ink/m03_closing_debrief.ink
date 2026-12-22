@@ -368,7 +368,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
 // The arrest took her phone before she answered: that sale never happened.
 - sale_offer_closed and not next_site_sold:
-    Agent HaX: We took Sterling's phone before she answered the buyer, so that sale's dead. It's locked, so it can't tell us which hospital it was.
+    Agent HaX: We took Sterling's phone before she answered the buyer, so that sale's dead. It's locked, so it can't tell us which hospital.
     { danny_scene_opened:
         Agent HaX: Somewhere on Danny's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
     - else:

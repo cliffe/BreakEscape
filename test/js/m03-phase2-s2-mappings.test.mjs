@@ -994,6 +994,17 @@ test('PX C1b: both M5 "still live" rows carry skipIfGlobal next_site_sold', () =
     assert.equal(m5.length, 2);
     for (const m of m5) assert.equal(m.sendTimedMessage.skipIfGlobal, 'next_site_sold');
 });
+test('offer build R1 M1: no "sale still live" text once the arrest has stopped the sale', () => {
+    const live = hax().filter(m => m.sendTimedMessage && /That sale's still live|The sale still goes ahead/.test(m.sendTimedMessage.message));
+    assert.equal(live.length, 3);
+    for (const m of live) {
+        const ko = m.eventPattern === 'global_variable_changed:danny_ko';
+        const value = ko ? true : /value === 'left'/.test(m.condition) ? 'left' : 'exposed';
+        const g = { flag_ftp_submitted: true, ...(ko ? { danny_ko: true } : { danny_fate: value }) };
+        assert.equal(ev(m.condition, evt(value), g), true, `${value}: sale open`);
+        assert.equal(ev(m.condition, evt(value), { ...g, sale_offer_closed: true }), false, `${value}: sale stopped`);
+    }
+});
 test('PX C1 chain: Danny left, then the sale: one text, the left twin, no list promise', () => {
     const r = rig();
     r.set('danny_fate', 'left'); r.ftp(); r.tick(30 * MIN);

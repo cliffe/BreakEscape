@@ -121,4 +121,5 @@ test('hospital rows: one per danny_named_sites x next_site_sold; Danny KO withou
     assert.deepEqual(hospital({ ...F, sale_offer_closed: true }), [STOP]);
     assert.deepEqual(hospital({ ...F, sale_offer_closed: true, next_site_sold: true }), [SU], 'she accepted in the room: not stopped');
     assert.deepEqual(hospital({ ...F, sale_offer_closed: true, next_site_sold: true, sterling_site_traded: true }), [ST], 'traded then arrested: not stopped');
+    assert.deepEqual(hospital({ ...F, sale_offer_closed: true, danny_named_sites: true }), [N], 'stopped, then Danny named the sites: one row');
 });
