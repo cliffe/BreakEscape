@@ -165,7 +165,7 @@ Each fact, and the lines that carry it:
 - "The next hospital has sold": HaX text (the phone) and the Market Board (SOLD, erb:2420). This is the existing pair: the phone tells it, the board shows it where a player can stand. T1 is the same sentence as the KO twin; no new line says "sold" or "sale". The board is only seen in the server room, so most players meet the fact once. Kept as is.
 - "The buyer has paid": T6 only. The board says delivery is in progress, a different step. The debrief's "the buyer paid for a hole that's already shut" (343) comes after the closing and is a different fact (the hole is patched).
 - "The message waits, unanswered": T4 (opener), or T5 on a re-talk. T4 sets the VAR T5 tests, so a player who heard T4 never hears T5. T2 is a pointer to the Inbox, not a retelling.
-- "Sterling wants his notes": T3 (written), T5 (Danny's side, only when T4 did not play) and T7 (her side, on the phone). Three witnesses, different speakers, same plot fact. This is the one overlap I could not remove inside the owner's wording; see open question Q1. On any single route a player meets at most two of them (T5 and T7, or T3 and T7), since T4 and T5 exclude each other.
+- "Sterling wants his notes": T3 (written, in the Inbox) and T7 (her side, on the phone). T4 and T5 say only that Danny has not answered. A player can meet both T3 and T7: the mail makes the demand, the call shows it is still unmet.
 - "She will sign it off herself": T7 only.
 - HaX's earlier "He's not giving us the list tonight" (erb:1691, 1698) and its "can still get it patched" (erb:1516) are old text and untouched; the proof run records their order (L2, F12).
 
