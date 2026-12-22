@@ -494,6 +494,9 @@ function _applyText(text, name = null) {
         } else {
             labelEl.textContent = displayDashes(text);
         }
+        // new words are measured afresh: a caption the lanes hid for its height (hud-lanes.js) keeps
+        // that old height while hidden, so a shorter one after it would stay hidden too
+        labelEl.classList.remove('hud-lane-yield');
         labelEl.classList.add('visible');
     } else {
         labelEl.classList.remove('visible');

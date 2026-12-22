@@ -80,7 +80,7 @@ test('F6: sideways, the counter has its own line and Prev and Next are as wide a
 
 test('F6: a long place name wraps under the count on short and narrow screens', () => {
     const block = media(sheet('notes'), '(max-height: 500px), (max-width: 480px)');
-    assert.match(rule(block, '.notes-minigame-nav-container--container .notes-minigame-counter'), /flex-wrap:\s*wrap/);
+    assert.match(rule(block, '.notes-minigame-nav-container--container:not(.notes-pager-row--file) .notes-minigame-counter'), /flex-wrap:\s*wrap/);
 });
 
 test('F4: the "More below" cue is hidden except on touch or short screens', () => {

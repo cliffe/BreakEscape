@@ -715,7 +715,7 @@
 /* A long place name drops under "N of M" instead of being cut to a letter or two; a name longer
    than the whole line still ends in an ellipsis */
 @media (max-height: 500px), (max-width: 480px) {
-    .notes-minigame-nav-container--container .notes-minigame-counter {
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) .notes-minigame-counter {
         flex-wrap: wrap;
         align-content: center;
         justify-content: center;

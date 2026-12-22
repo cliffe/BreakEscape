@@ -333,11 +333,11 @@ function initializeGame() {
         const deviceHeight = Math.round(container.clientHeight * dpr);
         if (!deviceWidth || !deviceHeight) return;
 
-        // Integer scale closest to fitting a 640x480 view, never below round(dpr)
-        // (utils/pixel-scale.js says why). The player can step it up or down in the
+        // Integer scale closest to fitting a 640x480 view, never below round(dpr) on
+        // a touch screen (utils/pixel-scale.js says why). The player can step it up or down in the
         // menu's Display page.
         const { zoomStep, hudStep } = getDisplaySettings();
-        const autoScale = autoPixelScale({ deviceWidth, deviceHeight, dpr });
+        const autoScale = autoPixelScale({ deviceWidth, deviceHeight, dpr, touch: !!window.matchMedia?.('(pointer: coarse)').matches });
         const scale = Math.max(1, autoScale + zoomStep);
         const gameWidth = Math.ceil(deviceWidth / scale);
         const gameHeight = Math.ceil(deviceHeight / scale);
