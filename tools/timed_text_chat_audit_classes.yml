@@ -167,7 +167,7 @@
   "map:agent_0x99:32": a
   "map:agent_0x99:33": a
   "map:agent_0x99:34": a
-  "map:agent_0x99:35": a
+  "map:agent_0x99:35": { class: a, reason: "linked only through its hold guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:39": a
   "map:agent_0x99:40": a
   "map:agent_0x99:41": a
@@ -243,6 +243,16 @@
   "map:agent_0x99:150": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:151": a
   "map:agent_0x99:152": a
+  "map:agent_0x99:160": a
+  "map:agent_0x99:162": { class: a, reason: "good news about Bed 4: reports something that has already happened" }
+  "map:agent_0x99:163": c
+  "map:agent_0x99:164": { class: a, reason: "good news about Bed 4: reports something that has already happened" }
+  "map:agent_0x99:165": c
+  "map:agent_0x99:166": { class: a, reason: "good news about Bed 4: reports something that has already happened" }
+  "map:agent_0x99:167": c
+  "map:agent_0x99:170": { class: a, reason: "advice once the crisis is over: nothing is running against the player" }
+  "map:agent_0x99:171": { class: a, reason: "advice once the crisis is over: nothing is running against the player" }
+  "map:agent_0x99:172": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:ghost:2": a
   "map:ghost:4": a
   "map:ghost:7": a
@@ -262,6 +272,7 @@
   "map:ghost:25": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:ghost:26": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
   "map:ghost:27": c
+  "map:ghost:28": a
 
 "m03_ghost_in_the_machine":
   "npc:agent_0x99:0": a
@@ -825,6 +836,7 @@
   "map:agent_0x99:143": a
   "map:agent_0x99:144": a
   "map:agent_0x99:145": a
+  "map:agent_0x99:146": a
 
 "m09_digital_archaeology":
   "map:agent_0x99:4": a

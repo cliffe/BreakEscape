@@ -241,7 +241,8 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
 });
 
 test('HaX: Bed 2 ladder and the ghost_clinical_cut arms (S59, S29)', () => {
-    assert.equal(count(FILES.H, '{ghost_clinical_cut:'), 3, 'crisis_nudge x2 and general_advice');
+    assert.equal(count(FILES.H, '{ghost_clinical_cut:'), 2, 'crisis_nudge x2');
+    assert.ok(knot(FILES.H, 'general_advice').some(l => l.trim() === '- ghost_clinical_cut:'), 'general_advice has its own arm');
     const nudge = knot(FILES.H, 'crisis_nudge');
     assert.equal(nudge.filter(l => l.trim() === '{ghost_clinical_cut:').length, 2);
     assert.ok(nudge.some(l => /crisis_nudge_level == 2:/.test(l)));

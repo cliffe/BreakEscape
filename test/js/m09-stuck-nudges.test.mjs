@@ -37,7 +37,7 @@ test('field-guide links point at published pages, not the missing field-guide-* 
 });
 
 test('Last Box: talked-down variant comes before the clock-run one (first match wins)', () => {
-    const a = src.indexOf('"value": "Strips in the bin. The last box is gone." }');
+    const a = src.indexOf('"value": "Strips in the bin. The box is empty." }');
     const b = src.indexOf("globalVars.legacy_clock_run && globalVars.sorensen_fate === 'talked'");
     assert.ok(b > 0 && a > b);
 });

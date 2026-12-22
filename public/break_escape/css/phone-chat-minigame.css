@@ -2422,3 +2422,25 @@
 @media (max-height: 500px) {
     .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -6px -8px -10px; }
 }
+
+/* Touch phones (phone sweep F13): the back arrow (24px high sideways) takes a 40px tap from an
+   invisible area, so nothing moves. Insets count from inside the 2px border: 8px above, below and
+   left of the button, only 2px right, so the 8px gap to the contact photo stays.
+   The pointer query is nested inside the size query on purpose: phone-call-landscape.test.mjs
+   reads every rule of a query that names max-height 500px as part of the landscape call block. */
+@media (max-height: 500px), (max-width: 600px) {
+    @media (pointer: coarse) {
+        .conversation-header .back-button { position: relative; }
+        .conversation-header .back-button::after { content: ''; position: absolute; inset: -10px -4px -10px -10px; }
+    }
+}
+/* Sideways: one-line replies are 36px, not 29. Two still fit the smallest replies box (84px, with
+   the influence bar and the "more choices" cue). flex-shrink 0 because min-height replaces the
+   flex default that stops a two-line reply being squashed. Calls keep their own tighter budget. */
+@media (max-height: 500px) {
+    @media (pointer: coarse) {
+        .phone-messages-container:not(.phone-call-mode) .conversation-view .choice-button { min-height: 36px; flex-shrink: 0; }
+        /* That box: 84 = 2 border + 3 + 36 + 4 gap + 36 + 3, so its 4px padding gives up 1px a side */
+        .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .choices-container { padding-top: 3px; padding-bottom: 3px; }
+    }
+}

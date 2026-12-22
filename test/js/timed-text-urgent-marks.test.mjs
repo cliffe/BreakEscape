@@ -58,7 +58,7 @@ const URGENT = [
   ["m07_architects_gambit","agent_0x99","Mercer's opening breakers, and since Par",1,1],
   ["m07_architects_gambit","agent_0x99","Root first. The feeders are a bonus if y",1,1],
   ["m07_architects_gambit","agent_0x99","Park. Plant contractor on the June visit",1,1],
-  ["m08_the_mole","agent_0x99","The off-duty agent saw you at the lockers. When it",1,1],
+  ["m08_the_mole","agent_0x99","The off-duty agent saw you at the lockers. You've ",1,1],
   ["m08_the_mole","agent_0x99","ATHENA logged your route, and half this ",1,1],
   ["m09_digital_archaeology","agent_0x99","Tran's just sent the guard to your door.",1,1],
   ["m09_digital_archaeology","agent_0x99","Open that cabinet and she'll feed the bo",2,2],

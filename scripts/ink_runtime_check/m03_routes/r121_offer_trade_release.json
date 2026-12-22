@@ -1,0 +1,13 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": false, "flag_ftp_submitted": true, "next_site_sold": false, "sale_offer_closed": false, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "Open sale, trade then release."},
+{"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
+{"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
+{"talk": "victoria", "picks": ["That offer", "The drive puts you away"]},
+{"said": ["I'll still take their money. They'll find it patched.", "accepts the buyer's offer in front of you"]},
+{"talk": "victoria", "picks": ["I've got the hospital and the evidence"]},
+{"notSaid": ["accepts the buyer's offer in front of you", "bags her phone, the offer still unanswered"]},
+{"expect": {"victoria_fate": "escaped", "sale_offer_closed": true, "next_site_sold": true}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Sterling named the hospital she'd sold"]}
+]}
