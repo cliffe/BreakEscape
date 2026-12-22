@@ -61,6 +61,7 @@ VAR sterling_gone = false // Synced scenario global: Sterling left by the clock 
 VAR next_site_sold = false // Synced scenario global: the next hospital's sale clock ran out
 VAR sterling_sale_asked = false // Synced scenario global: the player spent or kept the drive over the sold hospital
 VAR sterling_site_traded = false // Synced scenario global: Sterling named the sold hospital for the drive
+VAR sale_offer_closed = false // Synced scenario global: the open sale was settled in the room
 VAR bag_seen = false // Synced scenario global: the player read Sterling's packed bag
 VAR paper_trail_promised = false // Synced scenario global: player said "I'll get everything" on the revelation call
 
@@ -364,6 +365,14 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
         Agent HaX: One hospital on Danny's survey was sold last night, and we don't know which. We're checking them one at a time.
     - else:
         Agent HaX: One hospital on Danny Foster's survey was sold last night, and we don't know which. We're checking them one at a time.
+    }
+// The arrest took her phone before she answered: that sale never happened.
+- sale_offer_closed and not next_site_sold:
+    Agent HaX: We took Sterling's phone before she answered the buyer, so that sale's dead. It's locked, so it can't tell us which hospital.
+    { danny_scene_opened:
+        Agent HaX: Somewhere on Danny's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
+    - else:
+        Agent HaX: Somewhere on Danny Foster's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
     }
 - danny_fate == "exposed":
     Agent HaX: The sale was still open when we pulled you out. Zero Day's gone quiet since. We're treating it as sold.

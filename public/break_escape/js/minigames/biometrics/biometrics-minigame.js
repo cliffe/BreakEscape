@@ -284,9 +284,11 @@ export class BiometricsMinigame extends MinigameScene {
         
         const room = window.rooms[window.currentPlayerRoom];
         this.highlightedObjects = [];
+        let found = 0;
         
         Object.values(room.objects).forEach(obj => {
             if (this.surfaceNeedsLift(obj)) {
+                found++;
                 // Add red highlight effect to the object
                 if (obj.setTint) {
                     obj.setTint(0xff0000); // Red tint for fingerprint objects
@@ -297,6 +299,11 @@ export class BiometricsMinigame extends MinigameScene {
                 this.addFingerprintIndicator(obj);
             }
         });
+        
+        // Say so when nothing lights up, or an empty room looks like a broken search.
+        if (found === 0) {
+            window.gameAlert?.('No prints left to lift in this room.', 'info', 'Fingerprint Kit', 4000);
+        }
     }
     
     addFingerprintIndicator(obj) {

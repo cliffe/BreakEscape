@@ -105,12 +105,14 @@ function keepsEntry(error) {
 }
 
 /** The default transport: ApiClient.post, loaded with import() on the first request (after the gate). */
-function defaultApi() {
+function defaultApi(finishLimitMs, load) {
     let mod = null;
     return {
         async post(endpoint, body) {
-            if (!mod) mod = await import('../api-client.js');
-            return mod.ApiClient.post(endpoint, body);
+            if (!mod) mod = await load();
+            // Finish is bounded: the ending gate waits for it, so a request that hangs must end in an error
+            const signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(finishLimitMs) : undefined;
+            return mod.ApiClient.post(endpoint, body, { signal });
         }
     };
 }
@@ -123,7 +125,7 @@ function defaultApi() {
  *                                   `deductionCase`, `deductionEffects` and `deductionReveal`
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
- * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs]  timings (tests shorten them)
+ * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs], [opts.gateWaitMs], [opts.finishLimitMs]  timings (tests shorten them)
  * @param {Object} [opts.riteTimings]  { capMs, settleMs, retryMs, hudWaitMs } for whenRiteMayOpen (tests shorten them)
  * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
@@ -133,7 +135,7 @@ function defaultApi() {
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
     idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
-    loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
+    gateWaitMs = 60000, finishLimitMs = 30000, loadApiClient = () => import('../api-client.js'), loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
 } = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
@@ -145,7 +147,7 @@ export function installDeductionRuntime({
     }
 
     const events = dispatcher || window.eventDispatcher || null;
-    const transport = api || defaultApi();
+    const transport = api || defaultApi(finishLimitMs, loadApiClient);
     const S = deductionStrings(deduction.strings);
     // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
     window.deductionStrings = S;
@@ -1029,6 +1031,40 @@ export function installDeductionRuntime({
         heldView = null;
         if (closedNotFinished()) openDebrief({ view, released: true });
     }
+
+    // The ending gate (ending-check.js setEndingGate), only with a hold configured: once the hold is met, a
+    // mapping that would open the debrief waits until the board has been shown and closed (after a reload the
+    // room-entry mapping fires before the board has had its idle wait, and the debrief chat closes it).
+    // One go per load, and it always gives up: a board that never shows must not keep the debrief back.
+    let gateSpent = false;
+    const endingGate = {
+        due: () => installed && !gateSpent && !finishing && closedNotFinished() && !debriefHeld() && !missionConcluded(),
+        run() {
+            gateSpent = true;
+            // The board's own close starts Finish before this runs: then there is nothing to open, only to wait
+            const keptAtStart = keptCount;
+            if (!finishing && closedNotFinished()) openDebrief({ released: true });
+            const start = Date.now();
+            let seen = null;
+            return new Promise((resolve) => {
+                const tick = () => {
+                    if (!installed || missionConcluded()) { resolve(); return; }
+                    const current = currentMinigame();
+                    if (!seen && isDeductionBoard(current)) seen = current;
+                    if (!finishing) {
+                        // "Keep going" answers the ending for this attempt too: no second question
+                        if (keptCount !== keptAtStart) { resolve('kept'); return; }
+                        if (seen ? current !== seen
+                            : (!closedNotFinished() || debriefHeld() || Date.now() - start >= gateWaitMs
+                                || (!launching && !waiting))) { resolve(); return; }
+                    }
+                    setTimeout(tick, pollMs);
+                };
+                setTimeout(tick, pollMs);
+            });
+        }
+    };
+    if (holdGlobals.length) window.endingCheck?.setGate?.(endingGate);
     /**
      * Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. With `hold` (the debrief launch only)
      * it also resolves 'held' once the debrief hold is on; other callers (the rite) never see 'held'.
@@ -1084,6 +1120,7 @@ export function installDeductionRuntime({
         launchView = view;
         if (launching) { if (released) launchReleased = true; return false; }
         launchReleased = released;
+        const keptAtRequest = keptCount;
         launching = true;
         waiting = true;
         (async () => {
@@ -1096,6 +1133,8 @@ export function installDeductionRuntime({
                 const { startRegisteredMinigame } = await launchRegistry();
                 // the hold can land while the registry loads
                 if (debriefHeld()) { heldView = launchView; launching = false; return; }
+                // Finish has started, finished, or been put off since this launch was asked for: no extra board
+                if (finishing || kase.finished === true || keptCount !== keptAtRequest) { launching = false; return; }
                 startRegisteredMinigame('case-file', { minigameData: { mode: 'deduction' } }, { view: launchView });
             } catch (e) {
                 console.warn('[deduction] the case file could not be launched', e);
@@ -1108,6 +1147,7 @@ export function installDeductionRuntime({
 
     // ---- Finish (§5.5 "Endings") ------------------------------------------------------------------
     let finishing = false;
+    let keptCount = 0; // times the player answered Finish's ending question with "Keep going"
     /** The globals a credits or closing-card music entry keys on (`global_variable_changed:<name>`). */
     function creditsGlobals() {
         const events = (window.gameScenario || scenario)?.music?.events;
@@ -1136,6 +1176,14 @@ export function installDeductionRuntime({
     async function finishDebrief({ concluded = false } = {}) {
         if (finishing) return { ok: false, reason: 'running' };
         if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
+        // The story still holds the debrief (the fate is undecided): leaving the board is only a look. Park
+        // the debrief, if nothing has yet (the case locked in on this open board), so the hold's release
+        // brings the board back.
+        if (!concluded && !missionConcluded() && debriefHeld()) {
+            heldView = heldView ?? 'debrief';
+            toast(S.toastFinishHeld);
+            return { ok: false, reason: 'held' };
+        }
         finishing = true;
         const over = concluded || missionConcluded();
         const player = window.player || null;
@@ -1143,23 +1191,32 @@ export function installDeductionRuntime({
         if (player) player.disableMovement = true;
         runtime.blockingInventory = true;
         let holdForCredits = false;
+        let endHeld = false;
         const giveBack = () => { if (player) player.disableMovement = found; };
         try {
             // 0. the engine's ending warning
             let endingConfirmed = false;
-            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.() === true) {
-                const endNow = await window.endingCheck.confirm({ reason: 'deduction' });
+            // noGate: Finish is what the gate waits for, so it must not wait on the gate
+            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
+                const endNow = await window.endingCheck.confirm({ reason: 'deduction' }, { noGate: true });
                 if (!endNow) {
+                    keptCount++;
                     toast(S.toastFinishStays);
                     return { ok: false, reason: 'keep going' };
                 }
                 endingConfirmed = true;
             }
-            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction');
+            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
             // 1. the browser's globals on the server first
-            try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* Finish still asks; the server rechecks */ }
+            // A sync that hangs ends Finish like a failed request: nothing is sent, however late it answers
+            let timer;
+            const hung = await Promise.race([
+                Promise.resolve().then(() => window.stateSync?.syncConfirmed?.()).then(() => false, () => false /* Finish still asks; the server rechecks */),
+                new Promise((resolve) => { timer = setTimeout(resolve, finishLimitMs, true); })
+            ]);
+            clearTimeout(timer);
             // 2. the request
-            const { answer, error } = await queued('finish', { endingConfirmed });
+            const { answer, error } = hung ? { error: new Error('state sync timed out') } : await queued('finish', { endingConfirmed });
             if (error || !answer) {
                 if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
@@ -1180,6 +1237,8 @@ export function installDeductionRuntime({
             }
             const credits = creditsGlobals();
             holdForCredits = !over && player && Object.keys(isObj(answer.serverGlobals) ? answer.serverGlobals : {}).some((g) => credits.has(g));
+            // "End the mission now" here also ends an ending held by an earlier "Keep going": its opener stood down
+            endHeld = endingConfirmed;
             return { ok: true, settled: true };
         } finally {
             runtime.blockingInventory = false;
@@ -1196,7 +1255,20 @@ export function installDeductionRuntime({
                 giveBack();
             }
             syncPoll();
+            // last, so the debrief it opens keeps whatever it does to the player's movement
+            if (endHeld && window.endingCheck?.hasHeld?.()) window.endingCheck.endHeld();
         }
+    }
+
+    /**
+     * Finish pressed on a debrief that is already finished while an ending is held ("Keep going" to a question
+     * that came after the board, when `finishEnds` is false): ask again, so the button never does nothing.
+     */
+    async function askHeldEnding() {
+        const check = window.endingCheck;
+        if (!installed || finishing || kase.finished !== true || missionConcluded() || check?.hasHeld?.() !== true) return false;
+        if (!(await check.confirm({ reason: 'deduction' }, { noGate: true }))) return false;
+        return check.hasHeld() ? check.endHeld() : true;
     }
 
     // ---- listeners (after the gate) ---------------------------------------------------------------
@@ -2083,6 +2155,7 @@ export function installDeductionRuntime({
         retryCall,
         declineRetry,
         finishDebrief,
+        askHeldEnding,
         openDebrief,
         /** True until every `holdDebriefUntil` global is true: the debrief does not launch by itself. */
         debriefHeld: () => debriefHeld(),
@@ -2092,6 +2165,7 @@ export function installDeductionRuntime({
         blockingInventory: false,
         uninstall() {
             installed = false;
+            window.endingCheck?.clearGate?.(endingGate);
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
             if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }

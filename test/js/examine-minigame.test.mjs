@@ -14,11 +14,13 @@ import { inventoryMenuUrl } from './fixtures/inventory-menu-url.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 
-// Copy examine.js and its one import into a temp dir, so it loads in isolation.
+// Copy examine.js and its imports into a temp dir, so it loads in isolation.
 const dir = mkdtempSync(join(tmpdir(), 'examine-'));
 writeFileSync(join(dir, 'forced-minigame-guard.mjs'), readFileSync(join(js, 'systems/forced-minigame-guard.js'), 'utf8'));
+writeFileSync(join(dir, 'notice-style.mjs'), readFileSync(join(js, 'systems/notice-style.js'), 'utf8'));
 writeFileSync(join(dir, 'examine.mjs'), readFileSync(join(js, 'systems/examine.js'), 'utf8')
-    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'"));
+    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'")
+    .replace("'./notice-style.js'", "'./notice-style.mjs'"));
 const examineUrl = pathToFileURL(join(dir, 'examine.mjs')).href;
 const { examineDisplaySize, examineScale, roomDisplayScale, shouldExamine, startExamine, examineImageSource } = await import(examineUrl);
 
@@ -397,12 +399,14 @@ test('read in place: a hostile observation identical to the text is escaped and 
 // The examine panel itself: load ExamineMinigame with a stub base class and a fake container.
 const panelDir = mkdtempSync(join(tmpdir(), 'examine-panel-'));
 writeFileSync(join(panelDir, 'same-toast-text.mjs'), readFileSync(join(js, 'utils/same-toast-text.js'), 'utf8'));
+writeFileSync(join(panelDir, 'notice-style.mjs'), readFileSync(join(js, 'systems/notice-style.js'), 'utf8'));
 writeFileSync(join(panelDir, 'panel.mjs'), readFileSync(join(js, 'minigames/examine/examine-minigame.js'), 'utf8')
     .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; this.gameContainer = { innerHTML: "", querySelector: () => null }; } init() {} }')}'`)
     .split("'../../utils/display-dashes.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/display-dashes.js'), 'utf8'))}'`)
     .split("'../../systems/examine.js'").join(`'${dataUrl('export const examineDisplaySize = () => ({});')}'`)
     .split("'../../utils/escape-html.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`)
-    .split("'../../utils/same-toast-text.js'").join(`'${pathToFileURL(join(panelDir, 'same-toast-text.mjs')).href}'`));
+    .split("'../../utils/same-toast-text.js'").join(`'${pathToFileURL(join(panelDir, 'same-toast-text.mjs')).href}'`)
+    .split("'../../systems/notice-style.js'").join(`'${pathToFileURL(join(panelDir, 'notice-style.mjs')).href}'`));
 const { ExamineMinigame } = await import(pathToFileURL(join(panelDir, 'panel.mjs')).href);
 function panelHtml(params) {
     const m = new ExamineMinigame({ classList: { add() {} } }, params);

@@ -24,7 +24,7 @@
    }
   },
   {
-   "note": "thread opened in the caf\u00e9, then in the porch: never the ring-back"
+   "note": "thread opened in the caf\u00e9, then in the porch: never the ring-back, and Lorna does not ask for it twice"
   },
   {
    "talk": "lorna",
@@ -40,10 +40,8 @@
    "knot": "start"
   },
   {
-   "said": [
-    "No rush"
-   ],
    "notSaid": [
+    "No rush",
     "Thanks for ringing back"
    ]
   },

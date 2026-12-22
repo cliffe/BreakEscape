@@ -174,3 +174,12 @@ test('closing the visualiser mid-credits removes the resize watch', () => {
     const closeBlock = js.slice(i, i + 400);
     assert.match(closeBlock, /_unwatchCreditsBand\(\);/);
 });
+
+test('the band is measured again after the close control has its label and visibility', () => {
+    // not grab(): the `opts = {}` default would end its brace count at once
+    const open = js.slice(js.indexOf('function _open_overlay('), js.indexOf('function _applyCloseLabel('));
+    const fit = open.lastIndexOf('_fitCreditsBand(');
+    assert.ok(open.indexOf('_applyCloseLabel()') >= 0 && fit > open.indexOf('_applyCloseLabel()'));
+    assert.ok(fit > open.indexOf('closeBtn.style.display'));
+});
+
