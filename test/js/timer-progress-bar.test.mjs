@@ -604,7 +604,7 @@ test('a full bar sets its global once and the countdown starts once, from the fu
     reset();
     const d = build(chain());
     d.run(1900);
-    assert.ok(!d._timerStartTimes.has('launch'));
+    assert.equal(d._timerStartTimes.get('launch'), null, 'still dormant');
     const before = Date.now();
     d.run(100);
     const start = d._timerStartTimes.get('launch');
@@ -623,11 +623,11 @@ test('reload just before full: the bar fills the rest, once, and then the countd
     const s = snapshot(d);
     const d2 = reload(s.saved, s.globals);
     assert.equal(filled(d2), 1900);
-    assert.ok(!d2._timerStartTimes.has('launch'));
+    assert.equal(d2._timerStartTimes.get('launch'), null, 'still dormant');
     d2.run(100);
     d2.run(2000);
     assert.equal(timesSet('upload_done'), 1);
-    assert.ok(d2._timerStartTimes.has('launch'));
+    assert.equal(typeof d2._timerStartTimes.get('launch'), 'number');
 });
 
 for (const [name, mangle] of [
