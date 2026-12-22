@@ -10,7 +10,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { mountPcMonitor } from '../../utils/pc-monitor.js';
-import { writeGlobal } from '../../systems/global-writer.js';
+import { writeGlobal, emitHeldGlobalEvents } from '../../systems/global-writer.js';
 import {
     cleanWeekConfig, countText, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, carryHintFor, weekResult, heldKey
 } from './shared-desk-week-model.js';
@@ -177,11 +177,14 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         const map = this.params?.pickGlobals;
         const first = this.week?.runs?.[0]?.strip;
         if (!map || typeof map !== 'object' || !first) return;
+        // Written first, announced after: jsonb sorts the keys.
+        const events = [];
         for (const [callId, name] of Object.entries(map)) {
             const value = first[callId];
             if (typeof name !== 'string' || typeof value !== 'string' || !value) continue;
-            writeGlobal(name, value, { openChat: false });
+            events.push(...writeGlobal(name, value, { openChat: false, deferEmit: true }).events);
         }
+        emitHeldGlobalEvents(events);
     }
 
     _stripKey() {

@@ -1,0 +1,83 @@
+{
+ "steps": [
+  {
+   "note": "E20b: warned before Derek is dealt with keeps the old line. E20: HaX's topic goes once Kevin is warned."
+  },
+  {
+   "set": {
+    "contingency_file_read": true
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here to investigate",
+    "I'll take all of it",
+    "need to tell you something about Derek",
+    "Derek is planning",
+    "Act normal"
+   ]
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "final_choice": "arrest",
+    "player_aborted_attack": true
+   }
+  },
+  {
+   "expect": {
+    "m01_kevin_warned_after_derek": false
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Derek's framing Kevin"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "That was risky",
+    "He kept his head down"
+   ],
+   "notSaid": [
+    "You got to him before our team"
+   ]
+  }
+ ]
+}
