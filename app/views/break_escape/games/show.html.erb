@@ -282,6 +282,9 @@
         <% _company = _brand['name'].to_s.gsub(/[[:cntrl:]]/, ' ').strip[0, 80] %>
         <% _accent = _brand['accent'].to_s.strip %>
         missionTitleStyle: 'ca',
+        <%# false when the learner never plays the attacker (no ATTACKER / DEFENDER tabs on the loading screen); left out when the scenario has no awareness episode %>
+        <% _attack_half = BreakEscape::AwarenessEpisode.attack_half?(@game.scenario_data) %>
+        <% unless _attack_half.nil? %>missionAttackHalf: <%= _attack_half ? 'true' : 'false' %>,<% end %>
         <% if _company.present? %>missionCompany: <%= raw json_escape(_company.to_json) %>,<% end %>
         <% if _accent.match?(/\A#[0-9a-fA-F]{6}\z/) %>missionAccent: <%= raw json_escape(_accent.to_json) %>,<% end %>
       <% end %>

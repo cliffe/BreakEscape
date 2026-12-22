@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { foundNotePictureKey } from '../../public/break_escape/js/systems/found-note-sprite.js';
 
 const file = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/core/rooms.js');
 const src = readFileSync(file, 'utf8');
@@ -31,9 +32,10 @@ function build() {
     const resolveObjectField = (data, field, fallback) => data[field] ?? fallback;
     const code = slice('function setDepthAndStore', '\n}\n') + '\n}\n'
         + slice('function registerSpriteVariantListeners', '// ===== END: ITEM POOL MANAGEMENT');
-    const fns = new Function('rooms', 'gameRef', 'resolveObjectField', 'TILE_SIZE',
+    const fns = new Function('rooms', 'gameRef', 'resolveObjectField', 'notePicture', 'TILE_SIZE',
         `${code}; return { findClosestTable, overlappingTableGroup, placeMatchedScenarioItem, placeUnreservedTableItem };`
-    )(rooms, gameRef, resolveObjectField, 32);
+    )(rooms, gameRef, resolveObjectField,
+        (key, data) => foundNotePictureKey(key, data, window.gameScenario), 32);
     return { ...fns, rooms, handlers };
 }
 
