@@ -1,0 +1,22 @@
+{"steps":[
+{"note": "PX C4/C9: sale already ran before Danny is met. The opener carries the unanswered message once and sets danny_inbox_told, so the exposed re-talk says 'Still here', not T5. Sale false: no message line. Ordering against the screen and dark-office lines is read from the printed transcript."},
+{"set": {"danny_fate": "", "danny_scene_opened": false, "flag_ftp_submitted": true, "danny_named_sites": false, "next_site_sold": false}},
+{"talk": "danny", "knot": "start", "picks": []},
+{"said": ["a folder is still open", "sitting in the dark"], "notSaid": ["new message from Sterling"]},
+{"set": {"next_site_sold": true}},
+{"talk": "danny", "reload": "wipe", "knot": "start", "picks": []},
+{"said": ["a folder is still open", "Over the folder, a new message from Sterling sits unanswered.", "sitting in the dark"]},
+{"talk": "danny", "reload": "wipe", "knot": "start", "picks": ["There's a next one"]},
+{"said": ["Over the folder, a new message from Sterling sits unanswered.", "Take them. And get them patched."], "notSaid": ["before she sells the next one", "before anyone uses them"]},
+{"note": "T4 set danny_inbox_told: after an expose pick the re-talk says Still here"},
+{"set": {"danny_named_sites": false, "danny_scene_opened": false, "danny_fate": ""}},
+{"talk": "danny", "reload": "wipe", "knot": "start", "picks": ["SAFETYNET. I'm investigating", "You drew the map", "I'm logging it all"]},
+{"said": ["Over the folder, a new message from Sterling sits unanswered."]},
+{"talk": "danny", "knot": "after_choice", "picks": []},
+{"said": ["Still here. Was there something else?"], "notSaid": ["Sterling's messaged me"]},
+{"note": "a KO'd Danny has no chat: with fate ko the start knot routes to after_choice, never the opener"},
+{"set": {"danny_fate": "ko", "danny_ko": true}},
+{"talk": "danny", "reload": "wipe", "knot": "start", "picks": []},
+{"said": ["He hasn't moved."], "notSaid": ["new message from Sterling"]},
+{"maxRun": 12}
+]}

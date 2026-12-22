@@ -861,7 +861,7 @@ function paintDeferred(args) {
         holdForPanel([args]);
         return;
     }
-    args.element = renderNotification(args[0], args[1], args[2], args[3], args[4] === true, options);
+    args.element = renderNotification(args[0], args[1], args[2], args[3], args[4] === true, options, false, false, args);
     if (args.element?._toast) args.element._toast.raisedAt = args.raisedAt;
 }
 
@@ -1363,7 +1363,9 @@ let lastOverLimitAt = 0;
 // Put a toast in the waiting line. Only the head of the line has a timer (armHead), so a
 // burst goes over the limit one toast at a time instead of all at once at 4 s (code
 // review R2 m1: six toasts raised together put six on screen at 4.1 s).
-function addWaiting(args) {
+function addWaiting(args, handle = null) {
+    // handle: the deferred toast's handle, so the toast that shows later is linked back to it
+    if (handle) args.handle = handle;
     args.waitingSince = Date.now();
     waitingToasts.push(args);
     dropLowPriorityWaiting();
@@ -1617,7 +1619,10 @@ function showWaitingToast(args, overLimit) {
         holdForPanel([args, ...takeWaiting()]);
         return true;
     }
-    return !!renderNotification(args[0], args[1], args[2], args[3], args[4], args[5], overLimit, true);
+    const el = renderNotification(args[0], args[1], args[2], args[3], args[4], args[5], overLimit, true, args.handle || null);
+    // objectives-manager reads the handle's element to time the read; link the late paint back to it
+    if (el && args.handle) args.handle.element = el;
+    return !!el;
 }
 
 // Into the held queue (shown when the panel closes), skipping copies already there.
@@ -1660,7 +1665,7 @@ function showNextWaiting() {
     armHead();
 }
 
-function renderNotification(message, type, title, duration, seen = false, options = {}, overLimit = false, waited = false) {
+function renderNotification(message, type, title, duration, seen = false, options = {}, overLimit = false, waited = false, handle = null) {
     const low = isLowPriorityToast(type, title, options);
     const plainText = options?.html !== true;
     const verbatim = plainText && options?.verbatim === true;
@@ -1712,7 +1717,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         && options?.immediate !== true
         && shownToasts(notificationContainer).length >= maxShownToasts())) {
         if (!isQueuedDuplicate(waitingToasts, message, type, title, options)) {
-            addWaiting([message, type, title, duration, seen, options]);
+            addWaiting([message, type, title, duration, seen, options], handle);
         }
         return null;
     }
@@ -1840,6 +1845,10 @@ function renderNotification(message, type, title, duration, seen = false, option
     // would cancel the click on Enter and submit the PIN. Click is added last (some test
     // stubs keep only the last listener) and takes no event.
     const closeBtn = notification.querySelector('.notification-close');
+    // Over a popup, a press on the X or the action must not take focus off the popup's buttons
+    // (a tap sends mousedown too)
+    const keepDialogFocus = (e) => { if (modalDialogOpen()) e?.preventDefault?.(); };
+    closeBtn.addEventListener('mousedown', keepDialogFocus);
     closeBtn.addEventListener('keydown', (e) => {
         if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
     });
@@ -1855,6 +1864,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     const actionBtn = action ? notification.querySelector('.notification-action') : null;
     if (actionBtn) {
         actionBtn.textContent = action.label;
+        actionBtn.addEventListener('mousedown', keepDialogFocus);
         actionBtn.addEventListener('keydown', (e) => {
             if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
         });
@@ -1990,6 +2000,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.setAttribute('aria-hidden', 'true');
             overlay.style.display = 'none';
             try { modalDialogClosed(); } catch (e) { /* a hold fault must never break the call */ }
+            relayoutLanes();   // a class change the lanes' observer does not see
             return true;
         };
         overlay._gameDisplayRestore = () => {
@@ -2001,6 +2012,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.classList.add('game-confirm-overlay');
             unregister = register();
             try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
+            relayoutLanes();
             try { closeBtn.focus(); } catch (e) { /* best effort */ }
             return true;
         };

@@ -1,0 +1,13 @@
+{
+  "key": "449897db05053a1cde1b966319505e0a",
+  "npc": "farah_guard",
+  "text": "I told you to turn around.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T06:08:26Z"
+}

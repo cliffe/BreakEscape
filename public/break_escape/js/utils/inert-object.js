@@ -36,7 +36,28 @@ export function isInertObject(data, sprite = null) {
 // an event mapping, a condition, a lock, a give_item pair, contents, an NPC, ink) stays live too, and
 // so does one whose type has a handler of its own in interactions.js (the type alone does something
 // when clicked) or whose sprite or type names a dispenser.
-const SCENARIO_LAYOUT_KEYS = new Set(['referenced', 'position', 'sprite', 'spriteVariants', 'wallMounted', '_comment']);
+// `snuffable` (systems/candle-snuff.js) counts as layout too: a lit candle with nothing else is decor, and rooms.js
+// makes it a tap target only while it is out (candleIsTarget below).
+const SCENARIO_LAYOUT_KEYS = new Set(['referenced', 'position', 'sprite', 'spriteVariants', 'wallMounted', '_comment', 'snuffable']);
+
+/** True while a snuffable candle can be tapped: it is out and its relight is not "never". Read at tap time. */
+export function candleIsTarget(data, globals) {
+    const s = data?.snuffable;
+    if (!s || typeof data.id !== 'string' || !data.id) return false;
+    return globals?.[`${data.id}_snuffed`] === true && s.relight !== 'never';
+}
+
+/**
+ * Make a candle sprite's `interactable` and its input cursor follow candleIsTarget at read time (tap-pick, game.js and
+ * interaction-reach read `.interactable` when a tap or E press happens). Setters are ignored, so a later write cannot
+ * make a lit candle live. `getGlobals` is called on every read.
+ */
+export function bindCandleTarget(sprite, data, getGlobals) {
+    const live = () => candleIsTarget(data, getGlobals());
+    Object.defineProperty(sprite, 'interactable', { get: live, set: () => {}, configurable: true, enumerable: true });
+    sprite.inertDecor = true;   // no use pose from the inert path; the tap's relight is the whole action
+    if (sprite.input) Object.defineProperty(sprite.input, 'cursor', { get: () => (live() ? 'pointer' : undefined), set: () => {}, configurable: true, enumerable: true });
+}
 export const TYPE_HANDLED = new Set([
     'phone', 'mail_terminal', 'network_link', 'code_device', 'keycard', 'rfid_cloner', 'fingerprint_kit',
     'siem_dashboard', 'infusion_pump', 'command_board', 'cms_terminal', 'warranty_checklist', 'shredder',
@@ -67,6 +88,9 @@ export function isInertScenarioObject(data) {
         stripped[k] = v;
     }
     if (!isInertObject(stripped)) return false;
+    // A snuffable candle is decided before the referenced check: the server marks it referenced (its own lighting
+    // emitter is keyed by its id), so the flag says nothing here. The validator warns when something else names it.
+    if (data.snuffable) return true;
     // The room payload carries `referenced: true` on an object whose id is named elsewhere in the full
     // scenario (Game#mark_referenced_objects!); the client cannot see NPCs or other rooms to tell.
     if (data.referenced === true) return false;

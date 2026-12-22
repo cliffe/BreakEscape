@@ -198,6 +198,7 @@ test('a cut batch replay carries the same rebuild: a member gone stale is left o
     m.showTaskCompleteNotification({ taskId: 'a', title: 'Alpha' });
     await settle();
     m.taskIndex = { a: { status: 'active' }, x: { status: 'locked' } };   // the panel holds neither
+    tick(400);   // it paints first: only a painted toast is cut
     m._cutCurrentDoneToast();
     const replay = m._doneToasts.replays[0];
     assert.equal(replay.members.length, 2);
