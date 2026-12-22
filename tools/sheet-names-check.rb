@@ -540,7 +540,7 @@ module SheetNamesCheck
     line.gsub(/!\[[^\]]*\]\([^)]*\)/, ' ')
   end
 
-  # "see **Heading**", "**Heading** in Concepts" or a link to it. Any other
+  # "see **Heading**" or a link to it. Any other
   # mention of a heading's words may be a stale name and is still checked.
   def cross_reference?(line, cand)
     c = Regexp.escape(cand)
