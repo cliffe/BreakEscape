@@ -10,7 +10,9 @@
 // Ink VAR prefixes that live for one run only and are never saved (00 S7)
 const RUN_SCOPED_PREFIXES = ['email_'];
 // Engine-written call variables (phone calls plan 2.11): an exact list, not a `call_` prefix
-const RUN_SCOPED_NAMES = ['call_answer_seconds', 'call_is_callback'];
+// and the hearsay deal's hearsay_dealt (hearsay-stances.js); its stance VARs join at run time
+// (addRunScopedNames), as their names come from GET /ink
+const RUN_SCOPED_NAMES = ['call_answer_seconds', 'call_is_callback', 'hearsay_dealt'];
 
 // Cap on an NPC id and an ink variable name (game.rb MAX_NPC_INK_NAME_CHARS),
 // in code points; the export mirrors it so the seed matches (SYNC_DELTAS_PLAN 2.1).
@@ -323,7 +325,20 @@ class NPCConversationStateManager {
      */
     isRunScopedVariable(name) {
         return typeof name === 'string'
-            && (RUN_SCOPED_NAMES.includes(name) || RUN_SCOPED_PREFIXES.some(prefix => name.startsWith(prefix)));
+            && (RUN_SCOPED_NAMES.includes(name) || RUN_SCOPED_PREFIXES.some(prefix => name.startsWith(prefix))
+                || this.extraRunScopedNames?.has(name) === true);
+    }
+
+    /**
+     * Mark more ink VAR names as run-scoped (engine-written each load, never exported).
+     * The hearsay deal's stance VARs: their names arrive with GET /ink.
+     * @param {Iterable<string>} names
+     */
+    addRunScopedNames(names) {
+        if (!this.extraRunScopedNames) this.extraRunScopedNames = new Set();
+        for (const name of names || []) {
+            if (typeof name === 'string' && name) this.extraRunScopedNames.add(name);
+        }
     }
 
     /**
