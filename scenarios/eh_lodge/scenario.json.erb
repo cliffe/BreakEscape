@@ -2041,7 +2041,7 @@
             "currentKnot": "start",
             "koImmune": true,
             "unlockableAvatar": false,
-            "hiddenIf": "globalVars.lodge_eddie_left_bar",
+            "hiddenIf": "globalVars.lodge_eddie_go",
             "eventMappings": [
               {
                 "_comment": "EH early fights (PLAN 11b.2): one bark on the first bar entry so the player notices him",
@@ -2053,7 +2053,8 @@
               {
                 "_comment": "He walks out to his spot on the terrace; ded_l_eddie_out takes over on the same tile (npc_left)",
                 "eventPattern": "global_variable_changed:lodge_eddie_go",
-                "condition": "data.value === true && !globalVars.lodge_gone_below",
+                "condition": "data.value === true && !globalVars.lodge_gone_below && !globalVars.lodge_eddie_out",
+                "delayMs": 800,
                 "onceOnly": true,
                 "walkOut": {
                   "to": {
@@ -2070,6 +2071,13 @@
               {
                 "_comment": "Gone below without the scene: he is gone from the bar too (the player is not in the bar then)",
                 "eventPattern": "global_variable_changed:lodge_gone_below",
+                "condition": "data.value === true",
+                "onceOnly": true,
+                "setVisible": false
+              },
+              {
+                "_comment": "Out on the terrace (a catch-up, or the bar was asleep when he was sent): no longer in the bar. In a normal walk-out he has left already",
+                "eventPattern": "global_variable_changed:lodge_eddie_out",
                 "condition": "data.value === true",
                 "onceOnly": true,
                 "setVisible": false
@@ -2907,10 +2915,7 @@
             "currentKnot": "start",
             "koImmune": true,
             "unlockableAvatar": false,
-            "hiddenIf": "globalVars.lodge_eddie_gone",
-            "behavior": {
-              "initiallyHidden": true
-            },
+            "hiddenIf": "!globalVars.lodge_eddie_on_terrace",
             "eventMappings": [
               {
                 "_comment": "Hand-over from ded_l_eddie's walk-out (also fires when he left out of view)",
@@ -8924,6 +8929,7 @@ CREDITS
     "lodge_eddie_left_bar": false,
     "lodge_eddie_out": false,
     "lodge_eddie_gone": false,
+    "lodge_eddie_on_terrace": false,
     "lodge_eddie_notice_read": false,
     "lodge_pc_on_terrace": false,
     "lodge_wrona_case_opened": false,
@@ -10975,7 +10981,7 @@ CREDITS
     {"id": "t_lodge_eddie_go_steward_handed", "on": "global_variable_changed:pq_ded_l_steward_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_barman_handed", "on": "global_variable_changed:pq_ded_l_barman_handed", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_eddie_go_room", "on": "room_entered", "once": true, "condition": "globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_menon_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_hargreaves_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_steward_handed && !globalVars.lodge_gone_below || globalVars.lodge_eddie_met && globalVars.pq_ded_l_barman_handed && !globalVars.lodge_gone_below", "actions": [{"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
-    {"id": "t_lodge_eddie_below", "_why": "Gone below: Eddie is gone from both rooms and never walks again.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_left_bar", "value": true}, {"type": "set_global", "key": "lodge_eddie_gone", "value": true}]},
+    {"id": "t_lodge_eddie_below", "_why": "Gone below: Eddie is gone from both rooms and never walks again.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_left_bar", "value": true}, {"type": "set_global", "key": "lodge_eddie_gone", "value": true}, {"type": "set_global", "key": "lodge_eddie_go", "value": true}]},
     {"id": "t_lodge_pc_terrace_off", "_why": "EH early fights: where the player is. Bare room_entered fires before room_entered:<id>, so the terrace one wins.", "on": "room_entered", "once": false, "actions": [{"type": "set_global", "key": "lodge_pc_on_terrace", "value": false}]},
     {"id": "t_lodge_pc_terrace_on", "on": "room_entered:lodge_terrace", "once": false, "actions": [{"type": "set_global", "key": "lodge_pc_on_terrace", "value": true}]},
     {"id": "t_lodge_wrona_case_opened", "on": "item_unlocked", "where": {"itemId": "wrona_tablet_case"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_wrona_case_opened", "value": true}]},
@@ -10985,7 +10991,9 @@ CREDITS
     {"id": "t_lodge_eddie_badge_ko", "on": "global_variable_changed:lodge_ko_deep_a", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_eddie_badge_below", "_why": "Gone below after meeting him but before the change: his badge lies on the terrace.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
     {"id": "t_lodge_early_deep_b", "_why": "EH early fights B: on the first entry it is already standing at the far wall; grace and distance give the beat. Globals keep a reload from revealing it twice.", "on": "room_entered:lodge_cloakroom", "once": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_b_seen && !globalVars.lodge_ko_deep_b", "actions": [{"type": "set_global", "key": "lodge_deep_b_seen", "value": true}, {"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_b"]}]},
-    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "message": "There's sea water on the cloakroom floor, from the porch side."}]}<% end %>
+    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "message": "There's sea water on the cloakroom floor, from the porch side."}]},
+    {"id": "t_lodge_eddie_on_terrace", "_why": "Terrace Eddie shows from state (hiddenIf), whatever order his room registers in.", "on": "global_variable_changed:lodge_eddie_out", "where": {"value": true}, "once": true, "condition": "!globalVars.lodge_eddie_gone", "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": true}]},
+    {"id": "t_lodge_eddie_off_terrace", "on": "global_variable_changed:lodge_eddie_gone", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": false}]}<% end %>
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
@@ -11016,7 +11024,8 @@ CREDITS
     {"id": "lodge_eddie_out_catchup_t", "startOnGlobal": "lodge_eddie_left_bar", "delayMs": 25000, "condition": "!globalVars.lodge_eddie_out && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_out": true}},
     {"id": "lodge_deep_a_entry_t", "startOnGlobal": "lodge_deep_a_entry", "delayMs": 3000, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_armed": true}},
     {"id": "lodge_deep_a_armed_t", "startOnGlobal": "lodge_deep_a_armed", "delayMs": 400, "waitUntilIdle": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_deep_a_line": true}},
-    {"id": "lodge_deep_a_line_t", "condition": "!globalVars.lodge_gone_below", "startOnGlobal": "lodge_deep_a_line", "delayMs": 2200, "waitUntilIdle": true, "setGlobal": {"lodge_deep_a_lamp_out": true}, "actions": [{"type": "play_sound", "sound": "body_fall"}]},
-    {"id": "lodge_deep_a_lamp_t", "condition": "!globalVars.lodge_gone_below", "startOnGlobal": "lodge_deep_a_lamp_out", "delayMs": 1000, "setGlobal": {"lodge_deep_a_turned": true, "lodge_eddie_gone": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_a"]}]}<% end %>
+    {"id": "lodge_deep_a_line_t", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "startOnGlobal": "lodge_deep_a_line", "delayMs": 2200, "waitUntilIdle": true, "setGlobal": {"lodge_deep_a_lamp_out": true}, "actions": [{"type": "play_sound", "sound": "body_fall"}]},
+    {"id": "lodge_deep_a_lamp_t", "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed", "startOnGlobal": "lodge_deep_a_lamp_out", "delayMs": 1000, "setGlobal": {"lodge_deep_a_turned": true, "lodge_eddie_gone": true}, "actions": [{"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_a"]}]},
+    {"id": "lodge_eddie_go_catchup_t", "_why": "Sent out but the walk never ran (bar not loaded, or a reload): he still leaves the bar. Held while a chat is open.", "startOnGlobal": "lodge_eddie_go", "delayMs": 20000, "waitUntilIdle": true, "condition": "!globalVars.lodge_eddie_left_bar && !globalVars.lodge_eddie_gone", "setGlobal": {"lodge_eddie_left_bar": true}}<% end %>
   ]
 }
