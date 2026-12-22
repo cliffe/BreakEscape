@@ -1,6 +1,7 @@
 {
  "globals": {
-  "briefing_played": true
+  "briefing_played": true,
+  "park_ko": true
  },
  "steps": [
   {
