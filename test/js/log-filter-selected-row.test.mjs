@@ -177,3 +177,18 @@ test('ics_rdp config (sis02 shape): anomaly row keeps intel, other rows get no m
     assert.equal(m._isAnomalyEntry(entries[1]), true);
     assert.equal(m._isAnomalyEntry(entries[0]), false);
 });
+
+test('picking a row keeps it in view once the detail opens', () => {
+    const m = open(vpnData());
+    const calls = [];
+    m._dom.logTableWrap = new FakeEl('div');
+    for (const entry of m._logEntries) {
+        const tr = new FakeEl('tr');
+        tr.classList.add('lf-log-row');
+        tr.scrollIntoView = (o) => calls.push([entry, o.block, m._dom.logPane.querySelectorAll('.lf-session-detail').length]);
+        m._dom.logTableWrap.appendChild(tr);
+    }
+    const picked = m._logEntries[m._logEntries.length - 1];
+    m._selectEntry(picked);
+    assert.deepEqual(calls, [[picked, 'nearest', 1]]);
+});

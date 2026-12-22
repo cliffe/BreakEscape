@@ -426,7 +426,7 @@
         flex-wrap: nowrap;
     }
 
-    /* "1h 3h 6h 12h 24h" reads as a time range without its label, and COMPARE RACKS then fits */
+    /* "1h 3h 6h 12h 24h" reads as a time range without its label */
     .sh-toolbar-label {
         display: none;
     }
@@ -435,8 +435,12 @@
         padding: 2px 4px;
     }
 
+    /* "COMPARE / RACKS" on two lines inside the 40px button */
     .sh-toggle-btn {
-        padding: 2px 6px;
+        width: min-content;
+        padding: 0 6px;
         letter-spacing: 0;
+        line-height: 16px;
+        white-space: normal;
     }
 }

@@ -830,6 +830,8 @@ export class LogFilterMinigame extends MinigameScene {
             existing.forEach(el => el.remove());
             this._renderSessionDetail(this._dom.logPane);
         }
+        // The open detail takes height from the table: keep the picked row in view
+        this._dom.logTableWrap?.querySelector?.('.lf-row-selected')?.scrollIntoView?.({ block: 'nearest' });
     }
 
     // ── Session Detail Panel ───────────────────────────────────────────────

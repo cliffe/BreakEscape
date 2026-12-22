@@ -88,7 +88,8 @@ test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar i
     assert.match(rule(side, '.sh-toolbar'), /flex-wrap:\s*nowrap/);
     assert.match(rule(side, '.sh-toolbar'), /overflow-x:\s*auto/);
     assert.match(rule(side, '.sh-toolbar-group'), /flex:\s*0 0 auto/);
-    // without its label the row fits a 667px screen, so COMPARE RACKS is in view
+    // no label, and two-line toggles: the row fits a 667px screen, so COMPARE RACKS is in view
+    assert.match(rule(side, '.sh-toggle-btn'), /width:\s*min-content/);
     assert.match(rule(side, '.sh-toolbar-label'), /display:\s*none/);
 });
 
