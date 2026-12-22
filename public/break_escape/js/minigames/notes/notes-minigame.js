@@ -375,6 +375,8 @@ export class NotesMinigame extends MinigameScene {
         if (this.showsNotebook()) {
             this.noticeStyle = 'notepad';
             list?.add?.('notes-notebook');
+            // the notebook's CSS geometry assumes the steady nav column and chrome (.notes-steady)
+            if (this.getCollectedNotes().length > 1) list?.add?.('notes-steady');
             this._pageLook = notebookPageLook(data, scenario);
             // on a phone a stuck sheet may run past the page's edge (notes.css): the class says so
             if (this._pageLook !== 'written') list?.add?.('notes-page-stuck');
@@ -388,11 +390,13 @@ export class NotesMinigame extends MinigameScene {
         this.noticeStyle = noteNoticeStyle(data, scenario);
         const cls = noticeClass(this.noticeStyle);
         if (cls) list?.add?.(cls);
-        // Where pages can be turned and any of them is a sheet (their heights differ), the page
-        // keeps its top and the row under it its place (notes.css .notes-steady)
+        // Where pages can be turned and any of them is a sheet (their heights differ), or the
+        // reader can become the notebook, the page keeps its top and the row under it its place
+        // (notes.css .notes-steady)
         const pages = this.pager ? this.pager.session.entries.map(e => e.item?.scenarioData || e.item)
             : (this.params?.hideNavigation || this.showsFiledPage ? [] : this.getCollectedNotes());
-        if (pages.length > 1 && pages.some(p => noticeClass(noteNoticeStyle(p, scenario)))) list?.add?.('notes-steady');
+        if (pages.length > 1 && (this.canBecomeNotebook()
+            || pages.some(p => noticeClass(noteNoticeStyle(p, scenario))))) list?.add?.('notes-steady');
         this._syncMore();
         this.placeCloseButton?.();
     }
@@ -678,6 +682,7 @@ export class NotesMinigame extends MinigameScene {
     navigateToNote(direction) {
         if (this.collectedNotes.length <= 1 || this.showsFiledPage || this.noMatch) return;
         
+        this._turnedToNotebook = true;
         this.playPageTurnSound();
         this.currentNoteIndex += direction;
         
@@ -706,9 +711,35 @@ export class NotesMinigame extends MinigameScene {
         this._syncMore();
     }
 
-    /** Whether this reader is the player's Notepad (the notebook), not a single note. */
+    /** A reader over the collected notes: not a container's pager, a filed page or one with no navigation. */
+    canBecomeNotebook() {
+        return !this.pager && !this.showsFiledPage && !this.params?.hideNavigation;
+    }
+
+    /**
+     * Whether this reader is the notebook: the Notepad item, or any reader over the collected
+     * notes once the player turns a page or searches. Until then the note opened is a loose sheet.
+     */
     showsNotebook() {
-        return this.item?.scenarioData?.type === 'notepad' && !this.pager && !this.showsFiledPage;
+        if (this.pager || this.showsFiledPage) return false;
+        return this.item?.scenarioData?.type === 'notepad'
+            || (this._turnedToNotebook === true && !this.params?.hideNavigation);
+    }
+
+    /** The inventory Notepad clicked while this reader is open: switch to the notebook at index. */
+    openNotebook(index) {
+        if (this.canBecomeNotebook()) {
+            this._turnedToNotebook = true;
+            // index counts the whole list, so any search is dropped
+            if (this.searchTerm) {
+                this.searchTerm = '';
+                this.noMatch = false;
+                this.collectedNotes = this.getCollectedNotes();
+                const search = this.container.querySelector('.notes-minigame-search');
+                if (search) search.value = '';
+            }
+        }
+        this.navigateToNoteIndex(index);
     }
 
     /** The text box as the page look says: a stuck sheet (.notes-stuck and its notice class) or written on the page. */
@@ -834,6 +865,7 @@ export class NotesMinigame extends MinigameScene {
         this.noMatch = false;
         if (this.searchTerm.trim() === '') {
             // Reset to show all notes
+            this._turnedToNotebook = true;
             this.collectedNotes = this.getCollectedNotes();
             this.currentNoteIndex = 0;
             this.updateDisplayedNote();
@@ -846,6 +878,7 @@ export class NotesMinigame extends MinigameScene {
         const matchingNotes = this.getCollectedNotes().filter(note => noteMatches(note, this.searchTerm));
         
         if (matchingNotes.length > 0) {
+            this._turnedToNotebook = true;
             this.collectedNotes = matchingNotes;
             this.currentNoteIndex = 0;
             this.updateDisplayedNote();
@@ -1331,6 +1364,8 @@ function nextNoteId() {
     noteIdCounter = (noteIdCounter + 1) % 1000;
     return Date.now() * 1000 + noteIdCounter;
 }
+
+window.nextNoteId = nextNoteId; // for notes made elsewhere (npc-game-bridge.js)
 
 // Global addNote function for compatibility with the old notes system
 window.addNote = function(title, text, important = false, noticeStyle = null) {

@@ -69,8 +69,8 @@ test('each note keeps its own look through Previous, Next, search and reload dat
         assert.equal(seen(), `Page:${WRITTEN}`);
         m.searchNotes('old body');
         assert.equal(seen(), `Old:${AGED}`);
-        // every page is the notebook, one height, so there is nothing to hold
-        assert.equal(m.container.classList.contains('notes-steady'), false);
+        // the notebook's layout assumes the steady nav column
+        assert.equal(m.container.classList.contains('notes-steady'), true);
         m.cleanup?.();
     };
     walk();
@@ -85,6 +85,7 @@ test('the first page shown on opening takes its own look', () => {
     addReadNoteToNotepad({ name: 'Old', noticeStyle: 'aged' }, 'old body');
     const m = openNotepad();
     assert.equal(look(m), AGED);
+    // one note: no row under the page to hold
     assert.equal(m.container.classList.contains('notes-steady'), false);
 });
 
