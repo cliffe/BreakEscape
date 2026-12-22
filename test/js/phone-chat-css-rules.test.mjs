@@ -275,6 +275,9 @@ check('View profile and the call buttons: tap areas of 40px or more, call button
     const side = '.phone-social-theme:not(.phone-call-mode) .npc-profile-link';
     assert.ok(px(one(land, side), 'min-height') + 2 * grow(one(land, side + '::after')) >= 40, 'sideways');
     const after = one(base, '.phone-call-mode .call-panel-button::after, .phone-call-mode .call-end-button::after');
+    // Without a positioned button each area would be sized from the whole row
+    assert.match(one(base, '.phone-call-mode .call-panel-button, .phone-call-mode .call-end-button'), /position:\s*relative/);
+    for (const body of [after, one(base, '.phone-social-theme .npc-profile-link::after')]) assert.match(body, /content:\s*''/);
     const g = grow(after);
     assert.ok(px(one(base, '.phone-call-mode .call-panel-button'), 'width') + 2 * g >= 40, 'call buttons');
     const gap = base.find(x => x.selector === '.phone-call-mode .call-controls' && /gap:/.test(x.body));
