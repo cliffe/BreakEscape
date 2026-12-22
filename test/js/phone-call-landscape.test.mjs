@@ -256,8 +256,11 @@ check('landscape call: pixel UI rules (no radius, blur or gradient) in the new r
     }
 });
 check('landscape call rules are all scoped to call mode', () => {
+    // The terminal look's call buttons are not on the call screen (it is never in call mode): they
+    // carry their own scope, .phone-terminal-theme .terminal-call-panel.
+    const scoped = s => s.includes('phone-call-mode') || s.startsWith('.phone-terminal-theme .terminal-call-panel');
     for (const r of land.filter(x => /call-/.test(x.selector))) {
-        assert.ok(r.selector.split(', ').every(s => s.includes('phone-call-mode')), r.selector);
+        assert.ok(r.selector.split(', ').every(scoped), r.selector);
     }
 });
 check('portrait and tall-desktop (over 820px) base call rules are unchanged', () => {

@@ -796,7 +796,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "text": "WREN: Halina Kowalczyk. She doesn't know you know.", "condition": "globalVars.recruiter_offer === 'taken'" },
             { "text": "WREN: Halina Kowalczyk. She walked off the apron at Helena.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
             { "text": "WREN: one of two names on a dead firm's placement record.", "condition": "!globalVars.sleeper_named && globalVars.sleeper_shortlist" },
-            { "text": "WREN: one of four. Going to Sun River with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
+            { "text": "WREN: one of Netherton's four agents. Going to Sun River with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
             { "text": "His vendor notice: sent tonight.", "condition": "globalVars.albion_notified" },
             { "text": "His vendor notice: held, unsent.", "condition": "!globalVars.albion_notified" },
             { "text": "Tomb Beta: wiped on his word.", "condition": "globalVars.beta_wiped" },
@@ -1685,7 +1685,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observations": "The night guard, torch on his belt, phone on speaker."
         },
         {
-          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own one-line conversation opens: #hostile:archive_guard rides his line (puzzle chains R6 m1), so he turns hostile as it appears and no hidden NPC is ever hostile (review m10). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
+          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own two-line conversation opens: #hostile:archive_guard rides his line (puzzle chains R6 m1), so he turns hostile as it appears and no hidden NPC is ever hostile (review m10). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
           "id": "archive_guard",
           "displayName": "Lyle Dillard",
           "npcType": "person",
@@ -1713,15 +1713,37 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "eventPattern": "global_variable_changed:tran_alerted",
               "condition": "value === true",
               "onceOnly": true,
-              "walkIn": { "from": "loading_dock" },
-              "conversationMode": "person-chat",
-              "targetKnot": "start"
+              "walkIn": { "from": "loading_dock" }
             },
             {
               "_comment": "Catch-up: re-show him on entry once called (an initiallyHidden NPC is re-hidden on room load).",
               "eventPattern": "room_entered:open_stacks",
               "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko",
               "setVisible": true
+            },
+            {
+              "_comment": "PX lift R5 (P2.2 item 7), relay 1 of 3 (pre-race): his only opener. The walk-in no longer chats (it fired with the player in the closet, so his knot ran unseen; px/r7/m09L). He speaks once, face to face, when the player steps into the stacks, and turns hostile then. The knot sets archive_guard_warned as a once-guard for reloads. Relays 2 and 3 cover after the race; none is true during it, because a chat would take seconds off the 120 s. Conditions are &&-only.",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && !globalVars.beta_wipe_started",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            },
+            {
+              "_comment": "PX lift R5, relay 2 of 3 (race over, uplink cut): same opener as relay 1.",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_uplink_cut",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            },
+            {
+              "_comment": "PX lift R5, relay 3 of 3 (race over, wiped): same opener as relay 1.",
+              "eventPattern": "room_entered:open_stacks",
+              "condition": "globalVars.tran_alerted && !globalVars.archive_guard_ko && !globalVars.archive_guard_warned && globalVars.beta_wiped",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
             }
           ],
           "observations": "A heavy man in a Statewide Security jacket, in no hurry."
@@ -1765,6 +1787,23 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "puzzle_graph_optional": true
             }
           ]
+        },
+        {
+          "_comment": "PX lift R5: the closet's card reader. It only says true things: Tran swiped in and has not swiped out (keyed on existing globals, no lock). Sprite: hq_badge_reader1 (public/break_escape/assets/objects/hq_badge_reader1.png, lab_physical_pentest's badge_reader), no new art. Position: one tile in from the east door's north side; probe P2 checks it in a render.",
+          "type": "notes",
+          "id": "closet_reader",
+          "name": "IT Closet Card Reader",
+          "sprite": "hq_badge_reader1",
+          "position": { "x": 18.6, "y": 1.3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "The IT closet's card reader.",
+          "text": "IT CLOSET. Authorised contractors only.",
+          "textVariants": [
+            { "condition": "globalVars.tran_outcome === 'left' && !globalVars.server_closet_entered", "value":"IT CLOSET. Last card: J. TRAN, IT contractor, 22:52. Still in." }
+          ]
         }
       ]
     },
@@ -1776,7 +1815,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "server_closet": {
       "type": "room_m09_closet",
       "chatBackground": "assets/backgrounds/rooms/m09_server_closet_blended.png",
-      "lighting": {"mode": "on", "ambient": "#a8b0c4", "panels": false, "emitters": {"m09_degausser": [{"condition": "globalVars.tran_outcome !== 'left'", "color": "#ffb030", "radius": 10, "intensity": 0.45, "above": true}, {"color": "#ff4a3a", "radius": 10, "intensity": 0.5, "effect": "blink", "above": true}], "comms_cabinet": {"radius": 20, "intensity": 0.25, "leds": 0.5}, "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}}},
+      "lighting": {"mode": "on", "ambient": "#a8b0c4", "panels": false, "emitters": {"m09_degausser": [{"condition": "globalVars.tran_outcome !== 'left'", "color": "#ffb030", "radius": 10, "intensity": 0.45, "above": true}, {"color": "#ff4a3a", "radius": 10, "intensity": 0.5, "effect": "blink", "above": true}], "comms_cabinet": {"radius": 20, "intensity": 0.25, "leds": 0.5}, "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}, "beta_uplink_lead": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 24, "intensity": 0.85, "effect": "pulse", "above": true}, {"intensity": 0}]}},
       "door_sign": "IT -- Authorised Contractors Only",
       "ambientSound": "server_room_ventilation",
       "ambientVolume": 0.4,
@@ -1821,7 +1860,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "eventMappings": [
             { "eventPattern": "player_spotted:jesse_tran", "onceOnly": true, "setGlobal": { "tran_alerted": true } },
             { "eventPattern": "global_variable_changed:tran_outcome", "condition": "value === 'talked'", "setVisible": false },
-            { "eventPattern": "room_entered:server_closet", "condition": "globalVars.tran_outcome === 'talked'", "setVisible": false }
+            { "eventPattern": "room_entered:server_closet", "condition": "globalVars.tran_outcome === 'talked'", "setVisible": false },
+            { "_comment": "PX lift R5: latch the first entry into the closet (the reader's text turns only while the player has never been in).", "eventPattern": "room_entered:server_closet", "onceOnly": true, "setGlobal": { "server_closet_entered": true } },
+            { "_comment": "PX lift R5 (review S1): the in-room act. Tran speaks to the player's face when they walk into his closet during the race. No movement, no hostility, no timing cost (a bark never stops the clock). He is registered because the player is in his room.", "eventPattern": "room_entered:server_closet", "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "That's my uplink. Touch it and we've got a problem." },
+            { "_comment": "Fix R1 M1: pays off the closet bark. Fires once when the lead is pulled with Tran still in and not hostile. He acts (rings his handler, the Bozeman number, on screen); no global, no hostility, so the letters-deal route stays open. Appended last; && only.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "You pulled my line. I'm ringing the Bozeman number." }
           ],
           "observations": "A contractor at the console, a degausser whining beside him."
         }
@@ -2753,7 +2795,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "salvage_cage": {
       "type": "room_m09_salvage",
       "chatBackground": "assets/backgrounds/rooms/m09_salvage_cage_blended.png",
-      "lighting": {"mode": "motion", "ambient": "#b4b2b8", "darkAmbient": "#0a0f1c", "emitters": {"server_rack": {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}, "safetynet_flag_terminal": {"color": "#6fb8ff", "radius": 18, "intensity": 0.35, "effect": "screen", "above": true}, "laptop": {"radius": 18, "intensity": 0.3}}},
+      "lighting": {"mode": "motion", "ambient": "#b4b2b8", "darkAmbient": "#0a0f1c", "emitters": {"server_rack": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 56, "intensity": 0.8, "effect": "pulse", "leds": 0.9, "ledColor": "#ff4a3a"}, {"condition": "globalVars.beta_wiped", "intensity": 0, "leds": 0}, {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}], "safetynet_flag_terminal": {"color": "#6fb8ff", "radius": 18, "intensity": 0.35, "effect": "screen", "above": true}, "laptop": {"radius": 18, "intensity": 0.3}}},
       "door_sign": "Salvage -- Bay 12",
       "locked": true,
       "lockType": "password",
@@ -2775,7 +2817,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observations": "A rack server, still running, fans loud in the cold. Asset tag: TOMB BETA. Nobody has stamped anything in here.",
           "observationVariants": [
             { "condition": "globalVars.beta_wiped", "value": "The rack is dark. Every fan has stopped. He shut it down from outside." },
-            { "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." }
+            { "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." },
+            { "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "value": "Every drive light is racing. Tesseract is wiping it from outside." }
           ]
         },
         {
@@ -3098,6 +3141,8 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "notice_held": false,
     "tran_hostile": false,
     "tran_asked_reels": false,
-    "tran_reels_told": false
+    "tran_reels_told": false,
+    "server_closet_entered": false,
+    "archive_guard_warned": false
   }
 }

@@ -14,12 +14,13 @@
 //     and the print-tier dry mode (#224); they would change the tier the nested run picks.
 //   - NODE_TEST_CONTEXT: node --test sets it in its children; a nested bin/test-js that inherits it prints
 //     binary v8 output, so the summary gets no Files:/Failed: lines.
+//   - HEAVY_SLOT_*: the outer run's slot, skip switch and settings (tools/heavy-slot.sh).
 // A test that wants one of these in the nested run sets it explicitly on the returned object.
 export const OUTER_TRAIN_VARS = ['TRAIN_CHECK_TIER', 'TRAIN_TIER_BASE', 'MAPDRIFT_BASE', 'SHELL_X', 'MERGE_BATCH',
     'NODE_TEST_CONTEXT', 'TRAIN_CHECK_LOCK_ONLY', 'TRAIN_CHECK_PRINT_LOCK', 'TESTS_LOCK', 'TEST_JS_TIMINGS',
     'TRAIN_CHECK_OVERLAP', 'TRAIN_CHECK_OVERLAP_MIN_MB', 'TRAIN_CHECK_RAILS_BESIDE_JS', 'TRAIN_CHECK_RAILS_BESIDE_MIN_MB',
     'TRAIN_CHECK_SMOKE_BESIDE_JS', 'TRAIN_TIER_GATE', 'TRAIN_TIER_GATE_MAX_AGE', 'TRAIN_CHECK_PRINT_TIER'];
-export const OUTER_TRAIN_PREFIXES = ['TRAIN_CHECK_SKIP_', 'SHELL_X_'];
+export const OUTER_TRAIN_PREFIXES = ['TRAIN_CHECK_SKIP_', 'SHELL_X_', 'HEAVY_SLOT_'];
 
 export function trainEnv(env = process.env) {
     return Object.fromEntries(Object.entries(env).filter(([k]) =>

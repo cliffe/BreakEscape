@@ -1,0 +1,10 @@
+{
+"steps": [
+{ "note": "R96 (PX lift Slice A, A3): the salvage rack's look text shows the race while it runs and the quieter text once the uplink is cut." },
+{ "set": { "beta_wipe_started": true } },
+{ "look": "tomb_beta_rack", "field": "observations", "has": "Every drive light is racing" },
+{ "look": "tomb_beta_rack", "field": "observations", "has": "Tesseract" },
+{ "set": { "beta_uplink_cut": true } },
+{ "look": "tomb_beta_rack", "field": "observations", "has": "quieter" }
+]
+}

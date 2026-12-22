@@ -1,0 +1,7 @@
+{
+  "display_name": "m01 Four-Room Walk-Round Test",
+  "description": "Technical test: walk round Mission 1's four redrawn rooms (reception, open-plan office, Derek's office, conference room).",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

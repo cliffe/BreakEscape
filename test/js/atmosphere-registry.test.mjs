@@ -8,7 +8,7 @@ import {
 } from '../../public/break_escape/js/systems/atmosphere/registry.js';
 
 /** A fake world: rooms with maps, a dispatcher that counts listeners, a scene with textures. */
-function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced = false, governor = { warmupFrames: 0 }, view = { x: 0, y: 0, right: 100, bottom: 100 } } = {}) {
+function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced = false, governor = { warmupFrames: 0 }, view = { x: 0, y: 0, right: 100, bottom: 100 }, query = null } = {}) {
     const listeners = new Set();
     const removed = [];
     const textures = new Set();
@@ -30,7 +30,7 @@ function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced =
             isDormant: (id) => !w.visible.has(id) && id !== w.current,
             joinMates: (id) => mates[id] || [],
             dispatcher: () => ({ on: (n, f) => listeners.add(f), off: (n, f) => listeners.delete(f) }),
-            reducedMotion: () => reduced,
+            reducedMotion: () => (query ? query.matches : reduced),
             now: () => w.clock,
         },
     });
@@ -96,6 +96,77 @@ test('prefers-reduced-motion caps the level at reduced', () => {
     assert.equal(w.reg.effectiveLevel(), 'reduced');
     w.reg.setLevel('off');
     assert.equal(w.reg.effectiveLevel(), 'off');
+});
+
+/**
+ * A fake prefers-reduced-motion query that sends no change event, as Chromium behaves for a list whose .matches is
+ * read every frame: the registry has to notice the new value itself.
+ */
+function fakeMotionQuery() {
+    const q = { matches: false };
+    q.set = (on) => { q.matches = on; };
+    return q;
+}
+
+/** A Full-level world with one costly (dust) and one cheap (vignette) effect, built. */
+function motionWorld(query, scenario = { atmosphere: { dust: true, vignette: true } }) {
+    const w = world({ scenario, query });
+    w.reg.registerEffect('dust', fakeEffect(newLog()));
+    w.reg.registerEffect('vignette', fakeEffect(newLog()));
+    tick(w.reg);
+    return w;
+}
+
+test('reduced motion turned on during a game removes the not-cheap effects on the next frame, with no event', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q);
+    let calls = 0;
+    w.reg.onChange(() => { calls++; });
+    assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
+    q.set(true);
+    w.reg.update(1016, 1);                             // one short frame, well under the 30 Hz tick
+    assert.deepEqual(w.reg.roomsOf('dust'), []);
+    assert.deepEqual(w.reg.roomsOf('vignette'), ['a'], 'the cheap one stays');
+    assert.equal(w.reg.level, 'full', 'the player choice is untouched');
+    assert.equal(calls, 1, 'the flames and grade are told');
+    for (let i = 0; i < 5; i++) w.reg.update(1032 + i, 1);
+    assert.equal(calls, 1, 'once per change, not once per frame');
+});
+
+test('reduced motion turned off again restores the effects', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q);
+    q.set(true);
+    tick(w.reg, 2000);
+    assert.deepEqual(w.reg.roomsOf('dust'), []);
+    q.set(false);
+    tick(w.reg, 2001);
+    assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
+});
+
+test('a reduced-motion change still applies after a scene restart with a new scenario', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q);
+    w.reg.destroyAll();                                // scene restart: rooms go, the scenario object is new
+    w.scenario = { rooms: {} };
+    tick(w.reg, 2000);
+    w.scenario = { atmosphere: { dust: true } };
+    tick(w.reg, 3000);
+    assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
+    q.set(true);
+    w.reg.update(3016, 1);
+    assert.deepEqual(w.reg.roomsOf('dust'), []);
+});
+
+test('a reduced-motion change does nothing in a scenario that does not opt in', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q, { rooms: { a: {} } });
+    let calls = 0;
+    w.reg.onChange(() => { calls++; });
+    tick(w.reg, 2000);
+    q.set(true);
+    tick(w.reg, 3000);
+    assert.equal(calls, 0);
 });
 
 test('build for the visible rooms, destroy only when a room leaves the set', () => {
@@ -218,6 +289,31 @@ test('the sprite cap is per room, all effects together, and tracked objects are 
     assert.equal(made.every(o => o.destroyed), true);
     assert.deepEqual(w.removed, ['atmo_test_tex']);
     assert.equal(w.textures.size, 0);
+});
+
+test('untrack frees a slot under the cap and leaves the sprite for the caller to destroy', () => {
+    const w = world({ scenario: { atmosphere: { dust: true } } });
+    const made = [];
+    let ctxSeen = null;
+    w.reg.registerEffect('dust', {
+        build: (roomId, cfg, ctx) => {
+            ctxSeen = ctx;
+            for (let i = 0; i < SPRITE_CAP; i++) {
+                const o = { destroyed: false, destroy() { this.destroyed = true; } };
+                made.push(o);
+                ctx.track(o);
+            }
+            return {};
+        },
+    });
+    tick(w.reg);
+    assert.equal(w.reg.spriteCount('a'), SPRITE_CAP);
+    assert.equal(ctxSeen.untrack(made[3]), true);
+    assert.equal(ctxSeen.untrack(made[3]), false, 'a second call finds nothing');
+    assert.equal(made[3].destroyed, false);
+    assert.equal(w.reg.spriteCount('a'), SPRITE_CAP - 1);
+    const extra = { destroyed: false, destroy() { this.destroyed = true; } };
+    assert.equal(ctxSeen.track(extra), true);
 });
 
 test('a build that throws is not retried and does not break the others', () => {
@@ -452,4 +548,16 @@ test('tickers: enabled(scenario) gates them per scenario object; no enabled mean
     w.scenario = { rooms: {} };
     w.reg.update(2000, 20);
     assert.equal(polls, 2);
+});
+
+test('tickers: enabled() is asked before the scenario loads too (no run while gameScenario is undefined)', () => {
+    const w = world({ scenario: undefined });
+    let polls = 0, runs = 0;
+    w.reg.registerTicker('gated', { everyMs: 20, enabled: (sc) => { polls++; return !!sc; }, update: () => { runs++; } });
+    for (let i = 0; i < 5; i++) w.reg.update(1000 + i * 20, 20);
+    assert.equal(runs, 0, 'an undefined scenario is answered by enabled(), not by the starting value');
+    assert.equal(polls, 1);
+    w.scenario = { rooms: {} };
+    w.reg.update(2000, 20);
+    assert.equal(runs, 1);
 });
