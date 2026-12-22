@@ -1322,8 +1322,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A10: a KO without the fight choice still ends Derek's part as a fight (m02 imports final_choice; no new value).",
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.derek_fight_triggered !== true", "onceOnly": true,
               "setGlobal": { "final_choice": "fight", "derek_ko_unprovoked": true } },
-            { "_comment": "A10/A42: Derek KO'd after the archive was read (fight or not). Says where the device is.",
-              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true", "onceOnly": true,
+            { "_comment": "Retired (lift 2, C3): repeated what the fight outcome chat had just said. Replaced by the two rows at the end of this list. Kept in place so saved-game indices hold.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "false", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
               "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
             { "_comment": "A10/A42: Derek KO'd before the archive was read.",
@@ -1390,7 +1390,15 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:m01_derek_walk_done",
               "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "Derek's just wiped the server room door log." } }
+              "sendTimedMessage": { "delay": 3000, "message": "Derek's just wiped the server room door log." } },
+            { "_comment": "Lift 2 C3: KO'd in the fight, archive read. The fight outcome chat has already said backup is coming and where the device fell, so wait for it to close. Appended so saved-game indices hold.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered === true", "onceOnly": true,
+              "setGlobal": { "m01_derek_ko": true },
+              "sendTimedMessage": { "delay": 2000, "waitUntilIdle": true, "message": "Good work. Pick up that device before anyone else does." } },
+            { "_comment": "Lift 2 C3: KO'd without the fight choice, archive read: the device and backup are news. Appended so saved-game indices hold.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true", "onceOnly": true,
+              "setGlobal": { "m01_derek_ko": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } }
           ]
         },
         {

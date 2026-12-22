@@ -1,3 +1,4 @@
+# m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 22 Dec 2026, on story/m01-lift-2 (C1 + E12, C3): Kevin's wipe row and HaX's archive-read knock-out row retired ("false"), two rows appended for each. Diff checked: those rows only.
 # m01 goldens re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 22 Dec 2026, on feat/m01-room-switch: four m01 room types,
 # their lighting blocks, roomToneTypes, Graham's post, the cooler, two board names and two observations. Diff checked: those only.
 # m01 goldens hand-edited (2 values), 22 Dec 2026, on design/m01-door-log-fix: derek_lawson_walkon walkIn.to x 7 -> 6, and
