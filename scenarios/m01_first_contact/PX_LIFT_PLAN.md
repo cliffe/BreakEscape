@@ -1,6 +1,6 @@
 # m01 First Contact: PX lift plan (builder spec, after review R1)
 
-Status: R1 applied. Ready for R2 (delta review) and then the builder. Facts file: STORY_FACTS.md in this folder. Codes are written as [code].
+Status: R1 and R2 applied. Ready for the builder (and the owner form for O1 and O2). Facts file: STORY_FACTS.md in this folder. Codes are written as [code].
 
 Base: branch design/m01-lift at 237d1caaf4 (includes #497). Line numbers below are hints at that base; batch 2 (tmp/handover/missions/m01-batch2/PLAN.md) lands first and shifts them, so rebase on it and re-find every anchor by its `_comment` or quoted text. `erb` = scenario.json.erb (search it with tools/scenario_grep.rb only). Short ink names: phone, debrief, derek, briefing.
 
@@ -37,7 +37,7 @@ No engine change. Items support `textVariants` and `observationVariants` (`{cond
 
 Today the twin `derek_lawson_walkon` (erb ~1576-1652, main_office_area npcs) walks in from hallway_east, says the line and walks out; it never fires on the thorough route (`!m01_break_room_visited`).
 
-Option A: move the whole NPC object (same id, so m01_derek_walk_seen, _done and _heard keep their meaning and derek:start's "I said I'd want to know" callback still works) to it_room's npcs. Put it AFTER kevin_park (Kevin stays npcs[0]; test/js/m01-r3-latches.test.mjs finds rows by first-occurrence text). Start tile: an IT room tile clear of Kevin and the station [builder: confirm by camera]; (8,3) is a main-office tile and no longer valid. It starts hidden, as now. Update its long `_comment` (it describes the main office).
+Option A: move the whole NPC object (same id, so m01_derek_walk_seen, _done and _heard keep their meaning and derek:start's "I said I'd want to know" callback still works) to it_room's npcs. Put it AFTER kevin_park (Kevin stays npcs[0]; test/js/m01-r3-latches.test.mjs finds rows by first-occurrence text). Start tile: an IT room tile clear of Kevin and the station [builder: confirm by camera]; (8,3) is a main-office tile and no longer valid. It starts hidden, as now. Update its long `_comment` (it describes the main office). Also update Fatima's `_comment` (erb ~1516), which says the twin crosses the main office before her 11 s beat; under A it does not. After the move, the `m01_derek_walk_heard` comments also go stale (derek ink line 25 "in the main office"; STORY_FACTS lines 38 and 148): fix them in the same commit as the move.
 
 Mapping indices on the twin (current order): 0 beat, 1 walkOut, 2 game_loaded, 3 main-office reload, 4 break_room_visited, 5 door_opened, 6 "stays hidden", 7 npc_left, 8 generic leave, 9 heard.
 
@@ -53,7 +53,7 @@ Drift rule (decision taken): retire in place, append new. No tools/mapping_drift
   a. Beat: `"eventPattern": "room_entered:it_room"`, `"onceOnly": true, "delayMs": 600` (not 1500 with onceOnly: the latches test marker is `"eventPattern": "room_entered:it_room", "onceOnly": true, "delayMs": 1500`), condition `globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.m01_derek_walk_done`, `"setGlobal": { "m01_derek_walk_seen": true }`, `"walkIn": { "from": "main_office_area", "to": { "x": <tile in front of the station>, "y": <row 3 or lower> } }`, bark unchanged (existing clip, no new voicing). The `!m01_derek_ko` term closes the hole where an unprovoked KO (erb ~1307) sets m01_derek_ko but not derek_confronted or derek_fight_triggered. [builder: confirm] no other KO or "dealt with" global needs the same term (check what final_choice setters and derek_surrendered imply).
   b. Reload: `room_entered:it_room`, condition `globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true`, cooldown 0, onceOnly false, setGlobal m01_derek_walk_done, setVisible false (copy of retired row 3).
   c. Stays hidden: `room_entered:it_room`, condition `globalVars.m01_derek_walk_done === true`, cooldown 0, onceOnly false, setVisible false (copy of retired row 6).
-- Camera: row 2 put the twin behind the back wall before; use a front row. Check the walk-in path from the west door by camera.
+- Camera: row 2 put the twin behind the back wall before; use a front row. Check the walk-in path from the west door by camera. Row 8 now hides the twin when the player enters `main_office_area`, so add one proof case: step through the west door straight after he exits, and check he does not vanish mid-walk in the main office. Also check Derek is walked in and out, not doorway-faded (a locked or gated door makes the engine fade him instead; npc-walk.js 562-571, 769, 993).
 - If Derek was confronted or KO'd before the server room, there is no wipe; the log stays.
 
 Tests for S2:
@@ -69,16 +69,20 @@ Option B (second twin for the thorough route) and option C (wipe only, keep the 
 
 ## S3: Kevin says it once (erb, kevin_park mappings, append LAST after the `m01_player_in_it_room` rows ~2109-2112)
 
-- `global_variable_changed:m01_door_log_wiped`, condition `value === true && !globalVars.kevin_ko && globalVars.m01_player_in_it_room === true`, onceOnly, whenPerceivable, `delayMs` 8000 (Derek's walk-out starts 5.4 s after arrival and takes a second or more to leave the room; 6500 would land while he is still visible). Alternative: key on `npc_left:derek_lawson_walkon` (row 7 already listens for it) if Kevin's list receives that event [builder: confirm]. Display delay only.
+- `npc_left:derek_lawson_walkon` (the event the twin's row 7 already listens for; mappings subscribe on the shared dispatcher, npc-manager.js:980), condition `globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true`, onceOnly, whenPerceivable, `delayMs` 600. Keyed on Derek leaving, not on a long delay from the wipe: a delayed mapping checks its condition when scheduled and again when it fires, so a long delay lets a player who walks out after the wipe skip the bark with nobody covering. Here both checks see the same room state, and Kevin speaks once Derek is gone. Display delay only.
+- Three disjoint cases on the one event `npc_left:derek_lawson_walkon`, one row each, each appended last on its own NPC: Kevin speaks (player in the IT room, Kevin up); Kevin is KO'd, so HaX texts (S4 row a); the player has left the IT room, so HaX texts (S4 row b). Exactly one fires.
 - bark: "He's just wiped the server room door log. My flagged entries, the lot. Right in front of me."
 - One new Kevin clip.
 
 ## S4: HaX (erb agent_0x99 mappings)
 
 - T1 (`global_variable_changed:m01_derek_walk_seen`, text "Derek's just pulled the server room door logs...", ~1344-1348): condition becomes `"false"`, `_comment` says why. Index kept.
-- Floor-clear text (`global_variable_changed:m01_floor_cleared`, ~1301-1303): text becomes "Derek's sent his colleagues home. He wants the floor empty. Keep moving." Condition unchanged. Update the `_comment` (it says T1 has already said it). Text thread, not voiced.
-- Append LAST (after the entropy_reveal_read aborted-outcome row ~1364-1368): fallback for when nobody else says it. `global_variable_changed:m01_door_log_wiped`, condition `value === true && (globalVars.kevin_ko === true || globalVars.m01_player_in_it_room !== true)`, onceOnly, `delayMs` 3000, text "Derek's just wiped the server room door log." Text thread, not voiced.
-- Proof: HaX sends no other line about logs in the 15 s after the wipe; with Kevin KO'd the fallback fires once; with Kevin up only Kevin speaks.
+- Floor-clear text (`global_variable_changed:m01_floor_cleared`, ~1301-1303): text becomes "Derek's sent his colleagues home. He wants the floor empty. Keep moving." Condition unchanged, on purpose: the text is a no-walk fallback. Under A the walk sets `m01_derek_walk_seen` on nearly every route before Fatima's beat, so the `!globalVars.m01_derek_walk_seen` clause stops it firing there, and it only speaks when the player reaches the floor-clear without the walk. Say so in the `_comment`, and update the `_comment` (it says T1 has already said it). Also update Fatima's `_comment` (erb ~1516, see S2). Text thread, not voiced.
+- Append LAST (after the entropy_reveal_read aborted-outcome row ~1364-1368), two rows, same event `npc_left:derek_lawson_walkon`, same text, both onceOnly, `delayMs` 3000, text "Derek's just wiped the server room door log." Text thread, not voiced. Mapping conditions allow `&&` only (no brackets, no `||`; npc-manager.js safeEvaluateCondition), so the either-or is two rows:
+  a. condition `globalVars.m01_door_log_wiped === true && globalVars.kevin_ko === true` (Kevin cannot speak).
+  b. condition `globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room !== true` (the player left, so Kevin's whenPerceivable bark would not play).
+  With Kevin's S3 row they cannot overlap: a needs kevin_ko true; b needs it not true and the player out; Kevin needs it not true and the player in. [builder: confirm] HaX's mapping list receives npc_left (same shared dispatcher as Kevin).
+- Proof: HaX sends no other line about logs in the 15 s after the wipe; with Kevin KO'd, row a fires once; with the player out of the IT room when Derek leaves (including walking out during his stand or walk-out), row b fires once and Kevin is silent; with Kevin up and the player in the room, only Kevin speaks.
 - Size S.
 
 ## P1: Derek's bounce gate (row 7; erb agent_0x99, `conversation_closed:derek_lawson`, ~1021-1029)
@@ -101,7 +105,7 @@ After: `{m01_derek_walk_heard: You again. Found anything in my server room, or j
 After the chain lines (~167-171) and before the branch at ~173 insert:
 ```
 {not player_launched_attack and m01_door_log_wiped and not doc_it_incident_log:
-    Agent HaX: He wiped the door log before we copied it. Those night visits are gone.
+    Agent HaX: He wiped the door log before we copied it. Those night entries are gone from the system.
 }
 {not player_launched_attack and m01_door_log_wiped and doc_it_incident_log:
     Agent HaX: He wiped the door log, but Kevin's paper log kept it.
@@ -115,15 +119,13 @@ Both Maya items are dropped: #497 made HaX never name the informant first (brief
 
 Replace the final `- else:` branch (~467-468, "Derek's our primary suspect, but gather proof before confronting.") with, in this order:
 ```
-- ssh_flag_submitted:
-    The archive's open. Read what's inside.
 - server_room_entered:
     Get that encrypted archive in the server room open. That's what puts Derek away.
 - else:
     Derek's our lead suspect. We need proof before you go near him.{not talked_to_kevin: Start with Kevin in IT.}
 ```
-Matches the briefing ("lead suspect"); never "He's ENTROPY". Opt-in only (the player asked). [builder: confirm] ssh_flag_submitted means the archive really is open at that point; if the first flag does not open it, drop that branch. Phone hub choices carry no `#place_call`, so this is the text thread: 0 clips.
-Routes: update r57_what_now_on_hub step 7 (quotes "primary suspect"); new r72_what_now_states covering the three branches.
+Matches the briefing ("lead suspect"); never "He's ENTROPY". Opt-in only (the player asked). There is no `ssh_flag_submitted` branch: the flags run ssh, linux, sudo (phone ink 32-34, 196-200), so the first flag does not open the archive and the line would be false for most of the VM stage; it would also overlap the ssh_help nudge landing in batch 2. Phone hub choices carry no `#place_call`, so this is the text thread: 0 clips.
+Routes: update r57_what_now_on_hub step 7 (quotes "primary suspect"); new r72_what_now_states covering the two branches.
 
 ## P4: report and debrief cuts (row 2)
 
@@ -137,7 +139,7 @@ Routes: r57 step 7 (above), r10 step 6, r33 and r34 (quote "I'm reading their pr
 
 ## Voicing
 
-Kevin 1 (S3). Derek 1 (D1). HaX debrief 3 (S5 two lines, close_call 156 rewrite). Phone thread 0. Run npc-dialog-review on the new lines before TTS.
+Kevin 1 (S3). Derek 1 (D1). HaX debrief 3 (S5 two lines, one plays per player; close_call 156 rewrite). Total 5 clips, one of which replaces an existing clip (close_call), so 4 net new. Text thread, 0 clips: the two S4 HaX wipe rows, the floor-clear rewrite, the phone what_now and report cuts. Run npc-dialog-review on the new lines before TTS.
 
 ## Size and risk
 

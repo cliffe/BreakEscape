@@ -148,7 +148,7 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
 
-Planned (PX_LIFT_PLAN.md, not built): m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants, Kevin's bark, a HaX fallback text and the debrief). There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe.
+Planned (PX_LIFT_PLAN.md, not built): m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants and the debrief). On Derek leaving (`npc_left:derek_lawson_walkon`) exactly one of three speaks: Kevin's bark (player in the IT room, Kevin up), or a HaX text (Kevin KO'd, or the player has left the IT room). When built, the walk-on twin moves from the main office to the IT room: update the "Side beats" line (section 2) and the `m01_derek_walk_heard` row above in that commit, since both still describe a main-office walk. There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe.
 
 ## 9. Open inconsistencies
 
