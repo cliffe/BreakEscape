@@ -1,0 +1,135 @@
+// playtest-session.js takes a browser slot (tools/heavy-slot.sh --pool browser --hold) before it launches a
+// browser, and frees it however it ends. Runs the real session script in a copied tree whose `playwright` is
+// a stub (no browser), with the lock files in a throwaway folder.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, realpathSync, cpSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { trainEnv } from './helpers/train-env.mjs';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const hasFlock = spawnSync('bash', ['-c', 'command -v flock']).status === 0;
+const opts = { skip: hasFlock ? false : 'flock is not installed', timeout: 60000 };
+
+// chromium.launch marks <STUB_DIR>/launched, then crashes once <STUB_DIR>/crash.go exists (STUB_LAUNCH=crash)
+// or never returns. Either way it ends by itself once STUB_DIR has gone, so a failed test leaves nothing behind.
+const STUB = `const fs = require('fs'), path = require('path');
+const dir = process.env.STUB_DIR;
+exports.chromium = { launch: () => new Promise((resolve, reject) => {
+  fs.writeFileSync(path.join(dir, 'launched'), '');
+  setInterval(() => {
+    if (!fs.existsSync(dir)) process.exit(3);
+    if (process.env.STUB_LAUNCH === 'crash' && fs.existsSync(path.join(dir, 'crash.go'))) reject(new Error('stub browser crashed'));
+  }, 50);
+}) };
+`;
+
+let root;
+let n = 0;
+const started = [];
+// A copy of the session's scripts, with tools/heavy-slot.sh unless noHelper, and the stub as node_modules/playwright.
+function tree(noHelper = false) {
+    const t = join(root, `t${n += 1}`);
+    cpSync(join(REPO, '.claude/skills/playtest-scenario/scripts'), join(t, '.claude/skills/playtest-scenario/scripts'), { recursive: true });
+    if (!noHelper) cpSync(join(REPO, 'tools/heavy-slot.sh'), join(t, 'tools/heavy-slot.sh'));
+    mkdirSync(join(t, 'node_modules/playwright'), { recursive: true });
+    writeFileSync(join(t, 'node_modules/playwright/index.js'), STUB);
+    mkdirSync(join(t, 'stub'));
+    return t;
+}
+const env = (t, extra = {}) => ({
+    ...trainEnv(), HEAVY_SLOT_DIR: join(t, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_BROWSER_COUNT: '1',
+    HEAVY_SLOT_BROWSER_MAX_WAIT: '45', STUB_DIR: join(t, 'stub'), ...extra,
+});
+function track(p) {
+    started.push(p);
+    p.err = ''; p.out = '';
+    p.stderr.on('data', (d) => { p.err += d; });
+    p.stdout.on('data', (d) => { p.out += d; });
+    p.done = new Promise((res) => p.on('close', (code, signal) => res(code ?? signal)));
+    return p;
+}
+const session = (t, extra = {}) => track(spawn(process.execPath,
+    [join(t, '.claude/skills/playtest-scenario/scripts/playtest-session.js'), '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
+    { cwd: t, env: env(t, extra) }));
+const holdSlot = (t) => track(spawn('bash', [join(REPO, 'tools/heavy-slot.sh'), '--pool', 'browser', '--label', 'other', '--hold'], { cwd: t, env: env(t) }));
+const status = (t) => spawnSync('bash', [join(REPO, 'tools/heavy-slot.sh'), '--pool', 'browser', '--status'], { env: env(t), encoding: 'utf8' }).stdout;
+const launched = (t) => existsSync(join(t, 'stub', 'launched'));
+const gone = (pid) => { try { process.kill(pid, 0); return false; } catch { return true; } };
+async function until(what, fn, ms = 20000) {
+    const end = Date.now() + ms;
+    while (!fn()) {
+        assert.ok(Date.now() < end, `timed out: ${what}`);
+        await new Promise((r) => setTimeout(r, 25));
+    }
+}
+
+before(() => { root = realpathSync(mkdtempSync(join(tmpdir(), 'session-slot-'))); });
+after(() => {
+    for (const p of started) if (p.exitCode === null && p.signalCode === null) p.kill('SIGKILL');
+    if (root) rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+});
+
+test('a session holds a browser slot while its browser runs, and kill -9 frees it', opts, async () => {
+    const t = tree();
+    const s = session(t);
+    await until('the browser launches', () => launched(t));
+    const st = status(t);
+    const m = st.match(/^browser slot 1 held by playtest-session (\d+), pid (\d+)/m);
+    assert.ok(m, st);
+    assert.equal(Number(m[1]), s.pid, 'the slot names the session that the caller started (no re-exec)');
+    s.kill('SIGKILL');
+    await s.done;
+    await until('the helper ends', () => gone(Number(m[2])));
+    assert.match(status(t), /^browser slot 1 free$/m);
+    assert.equal(s.out, '', 'stdout carries only the JSON protocol');
+});
+
+test('a session waits while the slots are full and launches once one frees', opts, async () => {
+    const t = tree();
+    const other = holdSlot(t);
+    await until('the other holder has the slot', () => other.out !== '');
+    const s = session(t);
+    await until('the session says it waits', () => /playtest-session \d+ waits for one of 1 browser slots/.test(s.err));
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(launched(t), false, 'no browser while every slot is held');
+    other.stdin.end();
+    await until('the browser launches', () => launched(t));
+    assert.match(status(t), /^browser slot 1 held by playtest-session/m);
+    assert.equal(s.out, '');
+    s.kill('SIGKILL');
+    await s.done;
+});
+
+test('a session that crashes before its browser opens frees its slot', opts, async () => {
+    const t = tree();
+    const s = session(t, { STUB_LAUNCH: 'crash' });
+    await until('launch starts', () => launched(t));
+    assert.match(status(t), /^browser slot 1 held by playtest-session/m);
+    writeFileSync(join(t, 'stub', 'crash.go'), '');
+    assert.notEqual(await s.done, 0);
+    assert.match(s.err, /stub browser crashed/);
+    await until('the slot frees', () => /^browser slot 1 free$/m.test(status(t)));
+});
+
+test('HEAVY_SLOT_SKIP=1 and a missing helper launch at once without a slot', opts, async () => {
+    const t = tree();
+    const other = holdSlot(t);
+    await until('the other holder has the slot', () => other.out !== '');
+    const s = session(t, { HEAVY_SLOT_SKIP: '1' });
+    await until('the skipped session launches', () => launched(t));
+    assert.doesNotMatch(s.err, /waits/);
+    s.kill('SIGKILL');
+    await s.done;
+    const bare = tree(true);
+    const b = session(bare);
+    await until('the session with no helper launches', () => launched(bare));
+    assert.match(b.err, /launching without a browser slot \(no .*heavy-slot\.sh\)/);
+    b.kill('SIGKILL');
+    await b.done;
+    other.stdin.end();
+    await other.done;
+});
