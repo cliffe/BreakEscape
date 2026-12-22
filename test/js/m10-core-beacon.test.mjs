@@ -90,3 +90,12 @@ test('the wren_stopped row is retired in place', () => {
     assert.equal(rows.length, 1);
     assert.match(rows[0], /"condition": "false"/);
 });
+
+test('Kowalczyk\'s body stays on the floor when the player wins the fight', () => {
+    const row = ERB.split('\n').find((l) => l.includes('global_variable_changed:wren_at_core') && l.includes('globalVars.wren_entering === true'));
+    const { condition, setVisible } = JSON.parse(row.trim().replace(/,$/, ''));
+    assert.equal(setVisible, false);
+    const hides = (globalVars) => Function('value', 'globalVars', `return (${condition});`)(true, globalVars);
+    assert.equal(hides({ wren_entering: true, wren_down: true }), false);
+    assert.equal(hides({ wren_entering: true, wren_down: false }), true);
+});

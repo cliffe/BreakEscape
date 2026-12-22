@@ -4720,7 +4720,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%= after_end_json.('core') %>
             { "eventPattern": "global_variable_changed:wren_entering", "condition": "value === true && !globalVars.wren_at_core && !globalVars.closing_done", "setVisible": true },
             { "eventPattern": "global_variable_changed:wren_stopped", "condition": "false", "setVisible": false },
-            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true", "setVisible": false, "delayMs": 500 },
+            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true && !globalVars.wren_down", "setVisible": false, "delayMs": 500 },
             { "eventPattern": "player_ko", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down", "setGlobal": { "wren_fight_lost": true } },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down && !globalVars.wren_fight_lost", "actions": [ { "type": "reveal_hostiles", "npcs": ["kowalczyk_core"] } ] },
             { "eventPattern": "global_variable_changed:wren_fight_lost", "condition": "value === true", "setVisible": false }
