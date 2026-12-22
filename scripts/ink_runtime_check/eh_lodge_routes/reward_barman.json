@@ -12,11 +12,11 @@
   {
    "said": [
     "go through lost property with you",
-    "who went out at the bell"
+    "who was on the terrace at the bell"
    ],
    "notSaid": [
     "[choice] Has anything been handed in",
-    "[choice] Who stepped out when the tide bell went",
+    "[choice] Who was on the terrace when the tide bell went",
     "won't open",
     "that's locked"
    ]
@@ -46,7 +46,7 @@
   {
    "said": [
     "Lost property's yours to go through",
-    "[choice] Who stepped out when the tide bell went",
+    "[choice] Who was on the terrace when the tide bell went",
     "Lost property lives under the bar. Whose?"
    ],
    "notSaid": [
@@ -57,7 +57,7 @@
    "talk": "barman",
    "picks": [
     "Never mind",
-    "Who stepped out when the tide bell went"
+    "Who was on the terrace when the tide bell went"
    ]
   },
   {
