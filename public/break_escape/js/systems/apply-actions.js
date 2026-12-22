@@ -1013,30 +1013,10 @@ export function applyActions(actions, options = {}) {
             // Tint all sprites of a given texture key in a room — used for environmental hazard cues
             // (e.g. battery racks glowing red during H₂ advisory phase).
             // action: { type, roomId, textureKey, color (hex int, default 0xFF4422), pulse (bool, default true) }
+            // Kept per room (systems/object-tints.js): a room made later gets it too.
             case 'tint_objects': {
-                const { roomId, textureKey, color = 0xFF4422, pulse = true } = action;
-                const room = window.rooms?.[roomId];
-                if (!room?.objects) {
-                    console.warn(`[applyActions] tint_objects: room '${roomId}' not loaded or has no objects`);
-                    break;
-                }
-                let tinted = 0;
-                for (const sprite of Object.values(room.objects)) {
-                    if (!sprite?.active || typeof sprite.setTint !== 'function') continue;
-                    if (sprite.texture?.key !== textureKey) continue;
-                    sprite.setTint(color);
-                    if (pulse && sprite.scene) {
-                        sprite.scene.tweens.add({
-                            targets: sprite,
-                            alpha: { from: 1.0, to: 0.65 },
-                            duration: 900,
-                            yoyo: true,
-                            repeat: -1
-                        });
-                    }
-                    tinted++;
-                }
-                console.log(`[applyActions] tint_objects: tinted ${tinted} '${textureKey}' sprite(s) in room '${roomId}' with color 0x${color.toString(16).padStart(6, '0').toUpperCase()}`);
+                const tinted = window.objectTints?.tint?.(action) ?? 0;
+                console.log(`[applyActions] tint_objects: tinted ${tinted} '${action.textureKey}' sprite(s) in room '${action.roomId}'`);
                 break;
             }
 
