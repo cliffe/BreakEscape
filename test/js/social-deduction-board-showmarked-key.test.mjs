@@ -158,7 +158,7 @@ function drawn(scene) {
     const leg = [...c.querySelectorAll('.ded-legend-item.is-mark')];
     const legStars = leg.filter((x) => x.querySelector('img[src$="star.png"]')).length;
     const heads = [...c.querySelectorAll('.ded-supply-marked')].filter((x) => x.querySelector('img[src$="star.png"]')).length;
-    const tiles = [...c.querySelectorAll('.ded-tile[data-state="found"]')];
+    const tiles = [...c.querySelectorAll('.ded-tile[data-fact]')];
     const tileStars = tiles.filter((t) => t.querySelector('img[src$="star.png"]') || t.querySelector('.ded-marked')).length;
     return { legStars, heads, found: tiles.length, tileStars };
 }
