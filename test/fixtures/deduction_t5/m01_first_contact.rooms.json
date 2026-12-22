@@ -2084,7 +2084,8 @@
                   "eventPattern": "door_unlock_attempt",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "That door's locked. A lockpick or a spare key would get you in."
+                    "message": "That door's locked. A lockpick or a spare key would get you in.",
+                    "skipIfGlobal": "derek_office_entered"
                   }
                 },
                 {
@@ -2618,7 +2619,8 @@
                   "eventPattern": "door_unlock_attempt",
                   "sendTimedMessage": {
                     "delay": 6000,
-                    "message": "Patricia kept her things in the manager's office, so start there."
+                    "message": "Patricia kept her things in the manager's office, so start there.",
+                    "skipIfGlobal": "manager_office_seen"
                   }
                 },
                 {
