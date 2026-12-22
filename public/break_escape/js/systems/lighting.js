@@ -506,6 +506,18 @@ const GLINT_AREA = 48 * 48;
 const GLINT_STILL_LEVEL = 0.5;
 const GLOW_MAX_RADIUS = 160;
 const BACK_WALL_PX = 2 * TILE_SIZE;   // a room's top two tile rows are its back wall
+// Wall surfaces (wallRegions): a 32 px wall tile is 2 px outline, 8 px top, 2 px outline, then the face.
+const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column cap x..x+12
+const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
+const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
+const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
+const WASH_TOP = 0.5;              // dark room: a wall wash fades to this share at the face's top
+const WASH_FLAT_LEVEL = 0.5;       // at this room level or above the wash does not fade up the wall
+const WASH_TEX = 'be_light_wash';
+const WASH_FLAT_TEX = 'be_light_wash_flat';
+const WASH_SIZE = 64;
+const SHADE_TEX = 'be_light_shade';
+const CONE_HALF = Math.PI / 7;     // the torch cone's half angle (CONE_TEX)
 const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
 const RECT_MAX = 8;                // rects per fog or shimmer key
 const FOG_ROOM_MAX_SPRITES = 48;   // all wisps in one room
@@ -910,6 +922,79 @@ function doorwayKey(props) {
   return `${Math.round(props.worldX)}|${Math.round(props.worldY)}`;
 }
 
+/**
+ * The wall bands of a room rect g as its art draws them, disjoint: caps (wall tops seen from above) and faces
+ * (the vertical wall). Back wall: cap rows y..y+12, face y+12..y+64. West column: cap x..x+12, face x+12..x+32.
+ * East column: face x+w-32..x+w-10, cap x+w-10..x+w. An open side (outdoor room) has no wall. A face carries
+ * its base (the floor edge it stands on: y for north, x for west and east) and depth (px from base to cap).
+ */
+export function wallRegions(g, open = null) {
+  const n = !open?.has?.('north'), w = !open?.has?.('west'), e = !open?.has?.('east');
+  const top = n ? WALL_CAP_PX : 0, faceTop = n ? BACK_WALL_PX : 0;
+  const out = [];
+  if (n) out.push({ kind: 'cap', side: 'north', x: g.x, y: g.y, w: g.w, h: WALL_CAP_PX });
+  if (w) out.push({ kind: 'cap', side: 'west', x: g.x, y: g.y + top, w: WALL_CAP_PX, h: g.h - top });
+  if (e) out.push({ kind: 'cap', side: 'east', x: g.x + g.w - WALL_CAP_EAST_PX, y: g.y + top, w: WALL_CAP_EAST_PX, h: g.h - top });
+  if (n) {
+    const x0 = g.x + (w ? WALL_CAP_PX : 0), x1 = g.x + g.w - (e ? WALL_CAP_EAST_PX : 0);
+    out.push({ kind: 'face', side: 'north', base: g.y + BACK_WALL_PX, depth: BACK_WALL_PX - WALL_CAP_PX, x: x0, y: g.y + WALL_CAP_PX, w: x1 - x0, h: BACK_WALL_PX - WALL_CAP_PX });
+  }
+  if (w) out.push({ kind: 'face', side: 'west', base: g.x + TILE_SIZE, depth: TILE_SIZE - WALL_CAP_PX, x: g.x + WALL_CAP_PX, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_PX, h: g.h - faceTop });
+  if (e) out.push({ kind: 'face', side: 'east', base: g.x + g.w - TILE_SIZE, depth: TILE_SIZE - WALL_CAP_EAST_PX, x: g.x + g.w - TILE_SIZE, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_EAST_PX, h: g.h - faceTop });
+  return out.filter(r => r.w > 0 && r.h > 0);
+}
+
+/**
+ * Fill pieces split by wallRegions into floor, face and cap pieces, appended to `out`. Together they cover the
+ * pieces exactly once. Face and cap pieces keep their band's side (and a face its base and depth).
+ */
+export function splitWallPieces(pieces, regions, out = { floor: [], face: [], cap: [] }) {
+  for (const p of pieces) {
+    let rest = [p];
+    for (const r of regions) {
+      const c = intersectRect(p, r);
+      if (!c) continue;
+      c.side = r.side;
+      if (r.kind === 'face') { c.base = r.base; c.depth = r.depth; out.face.push(c); } else out.cap.push(c);
+      rest = rest.flatMap(q => subtractRect(q, r));
+    }
+    for (const q of rest) out.floor.push(q);
+  }
+  return out;
+}
+
+/** Each channel the larger of a and b. */
+function maxColor(a, b) {
+  return (Math.max((a >> 16) & 255, (b >> 16) & 255) << 16) | (Math.max((a >> 8) & 255, (b >> 8) & 255) << 8) | Math.max(a & 255, b & 255);
+}
+
+/** A colour times k, each channel. */
+function scaleColor(c, k) {
+  return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+}
+
+/** A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's. */
+export function capColor(own, neighbour = null) {
+  const c = neighbour == null ? own : maxColor(own, lerpColor(own, neighbour, CAP_BLEND));
+  return scaleColor(c, CAP_K);
+}
+
+/** Per channel, the multiply tint that takes `from` to `to` (1 where `to` is not darker). */
+export function shadeTint(from, to) {
+  const ch = (s) => { const f = (from >> s) & 255, t = (to >> s) & 255; return f <= 0 ? 255 : Math.min(255, Math.round((255 * t) / f)); };
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/** The light texture's falloff at t = distance / radius (createLightTexture). */
+export function poolFalloff(t) {
+  return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
+}
+
+/** The torch cone's strength at u = distance / cone length, on its axis (createLightTexture). */
+export function coneFalloff(u) {
+  return u >= 1 || u <= 0 ? 0 : Math.pow(1 - u, 1.3) * Math.min(1, u * 6);
+}
+
 // Behind-the-wall fade (planning_notes/behind_wall_fade/DESIGN.md 8.1): while a south room's back
 // wall is faded, its strip takes a blend of the north room's light. The north room's stamps are
 // recorded as they are drawn and replayed into this texture, which is then blended back.
@@ -1032,7 +1117,7 @@ export class LightingSystem {
       const cone = this.scene.textures.createCanvas(CONE_TEX, s, s);
       const cctx = cone.getContext();
       const img = cctx.createImageData(s, s);
-      const half = Math.PI / 7;
+      const half = CONE_HALF;
       for (let y = 0; y < s; y++) {
         for (let x = 0; x < s; x++) {
           const dx = x, dy = y - s / 2;
