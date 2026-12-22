@@ -23,6 +23,7 @@ export const RISE_MS = 120;
 export const FALL_MS = 400;
 export const MIN_SPACING_MS = 3000;
 const STEPS = 4;
+const FLASH_PAD = 128;             // px added to each side of the flash overlay
 const STALE_MS = 1000;             // a due time this far gone (tab was hidden) is rescheduled, not fired
 
 function mulberry32(seed) {
@@ -64,6 +65,7 @@ export function envelope(ms, peak) {
 export function lightningSource(scenario, roomId) {
     const rooms = scenario?.rooms;
     if (!rooms || !roomId || !rooms[roomId]) return null;
+    // The flash is a whole-view light, so a visible neighbour with atmosphere switched off is lit too; that is intended.
     const own = isOutdoorRoom(scenario, roomId) ? effectConfig('lightning', scenario, roomId) : null;
     if (own) return own;
     const conns = rooms[roomId].connections;
@@ -166,7 +168,9 @@ export const lightningEffect = {
         if (a <= 0) { if (img.visible) img.setVisible(false); return; }
         const v = host.scene.cameras?.main?.worldView;
         if (!v) return;
-        img.setPosition(Math.round(v.x), Math.round(v.y)).setDisplaySize(Math.ceil(v.width) + 1, Math.ceil(v.height) + 1)
+        // Padded on every side: the camera can travel about 117 px in the 520 ms flash at running speed (225 px/s)
+        img.setPosition(Math.round(v.x) - FLASH_PAD, Math.round(v.y) - FLASH_PAD)
+            .setDisplaySize(Math.ceil(v.width) + 2 * FLASH_PAD, Math.ceil(v.height) + 2 * FLASH_PAD)
             .setAlpha(a).setVisible(true);
     },
     destroy(roomId, state) {

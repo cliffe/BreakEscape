@@ -186,6 +186,70 @@ test('effect: indoor rooms build nothing; with two outdoor rooms only one overla
     assert.equal(getScheduler().state.startAt, null);
 });
 
+function twoRooms() {
+    const sc2 = { ...scenario, rooms: { ...scenario.rooms, dock: { outdoor: { openSides: ['west'] } } } };
+    const scene = fakeScene();
+    const a = ctxFor(scene, 'quay'); a.scenario = sc2;
+    const b = ctxFor(scene, 'dock'); b.scenario = sc2;
+    const rooms = new Map([['quay', { state: lightningEffect.build('quay', {}, a), ctx: a }], ['dock', { state: lightningEffect.build('dock', {}, b), ctx: b }]]);
+    return { scene, a, b, rooms };
+}
+const shownAlpha = (scene) => { const v = scene.sprites.filter(s => s.visible); assert.ok(v.length <= 1); return v.length ? v[0].alpha : 0; };
+
+test('effect: host room destroyed mid-flash, the other room takes over and the flash finishes once', () => {
+    setLightningRandom(() => 0.5);
+    globalThis.window = { currentPlayerRoom: 'quay' };
+    const { scene, a, rooms } = twoRooms();
+    window.__atmoLightning.force();
+    lightningEffect.update(1000, 20, rooms);
+    lightningEffect.update(1100, 20, rooms);
+    assert.ok(shownAlpha(scene) > 0);
+    lightningEffect.destroy('quay', rooms.get('quay').state, a);   // the registry also destroys the host's image
+    scene.sprites[0].destroyed = true;
+    rooms.delete('quay');
+    assert.equal(window.__atmoLightning.live(), 1);
+    assert.ok(window.__atmoLightning);                              // the hook survives while one instance lives
+    const seen = [];
+    for (let t = 1120; t < 1700; t += 20) { lightningEffect.update(t, 20, rooms); seen.push(scene.sprites[1].visible ? scene.sprites[1].alpha : 0); }
+    assert.ok(Math.max(...seen) > 0 && Math.max(...seen) <= 0.2);
+    assert.equal(seen[seen.length - 1], 0);
+    assert.equal(window.__atmoLightning.flashes(), 1);
+});
+
+test('effect: handover between hosts keeps one overlay and one alpha', () => {
+    setLightningRandom(() => 0.5);
+    globalThis.window = { currentPlayerRoom: 'quay' };
+    const { scene, rooms } = twoRooms();
+    window.__atmoLightning.force();
+    lightningEffect.update(1000, 20, rooms);
+    lightningEffect.update(1100, 20, rooms);
+    const first = scene.sprites.filter(s => s.visible)[0];
+    const reordered = new Map([['dock', rooms.get('dock')], ['quay', rooms.get('quay')]]);   // the other room is now first
+    lightningEffect.update(1140, 20, reordered);
+    const now = scene.sprites.filter(s => s.visible);
+    assert.equal(now.length, 1);
+    assert.notEqual(now[0], first);
+    assert.ok(now[0].alpha > 0 && now[0].alpha <= 0.2);
+    assert.equal(window.__atmoLightning.flashes(), 1);
+});
+
+test('effect: at zoom 2 the overlay still covers the view with padding on every side', () => {
+    setLightningRandom(() => 0.5);
+    globalThis.window = { currentPlayerRoom: 'quay' };
+    const scene = fakeScene();
+    scene.cameras.main.worldView = { x: 100, y: 50, width: 320, height: 240 };   // 640x480 camera at zoom 2
+    const c = ctxFor(scene, 'quay');
+    const rooms = new Map([['quay', { state: lightningEffect.build('quay', {}, c), ctx: c }]]);
+    window.__atmoLightning.force();
+    lightningEffect.update(1000, 20, rooms);
+    lightningEffect.update(1100, 20, rooms);
+    const o = scene.sprites[0];
+    assert.ok(o.visible);
+    assert.ok(o.x <= 100 - 117 && o.y <= 50 - 117);
+    assert.ok(o.x + o.w >= 100 + 320 + 117 && o.y + o.h >= 50 + 240 + 117);
+    lightningEffect.destroy('quay', rooms.get('quay').state, c);
+});
+
 test('effect: reduced (reduced motion or reduced level) shows nothing even when forced', () => {
     setLightningRandom(() => 0.5);
     globalThis.window = { currentPlayerRoom: 'quay' };

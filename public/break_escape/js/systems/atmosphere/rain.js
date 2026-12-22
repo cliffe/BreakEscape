@@ -95,7 +95,9 @@ function makeTextures(scene, ctx, roomId) {
 }
 
 function respawn(s, i, rect, fresh) {
-    s.x[i] = rect.x + STREAK_W + rand() * (rect.w - 2 * STREAK_W);
+    // Spawn range runs past the right edge by the drift a full-height fall covers, so the leftward slant keeps density even;
+    // a streak past the edge stays hidden until it drifts in (update clips to the room's own rect).
+    s.x[i] = rect.x + STREAK_W + rand() * (rect.w - 2 * STREAK_W + rect.h * (-DRIFT / FALL));
     s.y[i] = fresh ? rect.y + rand() * rect.h * 0.9 : rect.y;
     s.land[i] = s.y[i] + STREAK_H + rect.h * (0.25 + 0.75 * rand());
     if (s.land[i] > rect.y + rect.h) s.land[i] = rect.y + rect.h;
@@ -122,7 +124,7 @@ export const rainEffect = {
         for (let i = 0; i < n; i++) {
             respawn(s, i, rect, true);
             const spr = scene.add.image(Math.round(s.x[i]), Math.round(s.y[i]), keys.streakKey)
-                .setOrigin(0, 0).setDepth(depth).setBlendMode('ADD').setAlpha(0.35);
+                .setOrigin(0, 0).setDepth(depth).setBlendMode('ADD').setAlpha(0.35).setVisible(Math.round(s.x[i]) + STREAK_W <= rect.x + rect.w);
             if (!ctx.track(spr)) break;
             s.sprites.push(spr);
         }
@@ -154,7 +156,10 @@ export const rainEffect = {
                 s.y[i] += FALL * dtS;
                 s.x[i] += DRIFT * dtS;
                 if (s.y[i] >= s.land[i] - STREAK_H || s.x[i] < r.x) respawn(s, i, r, false);
-                s.sprites[i].setPosition(Math.round(s.x[i]), Math.round(s.y[i]));
+                const spr = s.sprites[i];
+                const inside = Math.round(s.x[i]) + STREAK_W <= r.x + r.w;
+                if (spr.visible !== inside) spr.setVisible(inside);
+                spr.setPosition(Math.round(s.x[i]), Math.round(s.y[i]));
             }
             for (let i = 0; i < s.splashes.length; i++) {
                 let a = (s.age[i] += dt);

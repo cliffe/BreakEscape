@@ -101,6 +101,7 @@ test('every streak stays inside the room rect through many frames, and positions
         rainEffect.update(f * 33, 33, rooms);
         for (const s of state.sprites) {
             assert.ok(Number.isInteger(s.x) && Number.isInteger(s.y));
+            if (!s.visible) continue;   // a streak still past the right edge is hidden until it drifts in
             assert.ok(s.x >= r.x && s.x + STREAK_W <= r.x + r.w, `x ${s.x} outside`);
             assert.ok(s.y >= r.y && s.y + STREAK_H <= r.y + r.h, `y ${s.y} outside`);
         }
@@ -114,7 +115,7 @@ test('no streak or splash lies inside a neighbouring indoor room rect (open join
     const hall = rects.hall;
     for (let f = 0; f < 300; f++) {
         rainEffect.update(f * 33, 33, rooms);
-        for (const s of [...state.sprites, ...state.splashes]) {
+        for (const s of [...state.sprites, ...state.splashes].filter(o => o.visible)) {
             const inside = s.x < hall.x + hall.w && s.x + 1 > hall.x && s.y < hall.y + hall.h && s.y + 1 > hall.y;
             assert.equal(inside, false);
         }
@@ -133,6 +134,19 @@ test('spray splashes sit inside the water rect and nowhere else', () => {
             assert.ok(s.x >= w.x && s.x + 4 <= w.x + w.w && s.y >= w.y && s.y + 2 <= w.y + w.h);
         }
     }
+});
+
+test('density is even left to right: the leftward drift does not thin the bottom-left', () => {
+    seeded();
+    const { state } = setup('quay', { intensity: 1 });
+    const r = rects.quay;
+    const rooms = new Map([['quay', { state }]]);
+    const bins = [0, 0, 0, 0];
+    for (let f = 0; f < 3000; f++) {
+        rainEffect.update(f * 33, 33, rooms);
+        for (const s of state.sprites) if (s.visible) bins[Math.min(3, Math.floor((s.x - r.x) / (r.w / 4)))]++;
+    }
+    assert.ok(Math.min(...bins) / Math.max(...bins) > 0.6, `bins ${bins}`);
 });
 
 test('seeded generator gives the same drops twice', () => {
