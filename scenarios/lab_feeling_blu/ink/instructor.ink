@@ -100,6 +100,8 @@ Tools available: Nmap, Dirb, Nikto, Metasploit, OWASP ZAP, and more.
     ~ instructor_rapport += 5
     #influence_increased
 
+    -> ctf_mode_hub
+
 + [I'm stuck - give me a hint about reconnaissance]
     -> ctf_recon_hints
 
@@ -261,7 +263,7 @@ OWASP ZAP is an intercepting proxy that lets you capture, modify, and replay HTT
     ~ instructor_rapport += 5
     #influence_increased
 
-{challenge_mode == "ctf": -> ctf_mode_hub | -> guided_mode_hub}
+- {challenge_mode == "ctf": -> ctf_mode_hub | -> guided_mode_hub}
 
 === phase_1_recon ===
 Phase 1 is all about information gathering - discovering what you're dealing with before launching attacks.
@@ -655,3 +657,23 @@ That's the complete solution! Try to replicate it yourself now that you understa
 
 -> guided_mode_hub
 
+// ===========================================
+// ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)
+// ===========================================
+
+=== flags_completed_congrats ===
+~ instructor_rapport += 10
+~ ctf_mastery += 10
+#influence_increased
+
+Every flag found. That's the challenge beaten.
+
+You took a web server from first scan to full control: found the way in, got a shell, searched the system and escalated to root.
+
+That's a real engagement end to end. Write up what you did while it's fresh. In the field, the report is what the client pays for.
+
++ [Back to the challenge menu]
+    -> feeling_blu_hub
++ [That's all for now]
+    #exit_conversation
+    -> feeling_blu_hub
