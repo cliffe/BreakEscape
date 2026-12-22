@@ -178,7 +178,9 @@ export function detectBlockingUi() {
 
     // Bark toasts (phone texts and speech lines) are not blocking UI (E6): the body takes no
     // pointer events, and their X / Open controls cover a corner of the screen, not the room
-    const stack = document.elementsFromPoint(cx, cy).filter(el => !isBarkToastEl(el));
+    // The play companion's drawer and button are the owner's tools, not game UI: look beneath them
+    const stack = document.elementsFromPoint(cx, cy)
+        .filter(el => !isBarkToastEl(el) && !el.closest?.('#be-companion-panel, #be-companion-button'));
     const canvasIndex = stack.indexOf(canvas);
     if (canvasIndex <= 0) return null; // canvas is on top (or not hit at all)
 

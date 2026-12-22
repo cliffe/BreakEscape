@@ -85,6 +85,23 @@ test('before the locker scene, the question goes once the locker has been opened
     assert.ok(!b.choices().some((c) => c.startsWith('Your locker')));
 });
 
+// PX N5: the player emptied the locker before he could.
+const BEATEN = /You've been through my locker\. A packed bag isn't evidence\./;
+test('the player got to the locker first: he says so once, then greets as usual', () => {
+    const b = bench({ ...met, found_go_bag: true, ns_move: 'done' });
+    assert.match(b.open('hub').text, BEATEN);
+    const again = b.open('hub').text;
+    assert.doesNotMatch(again, BEATEN);
+    assert.match(again, /Back so soon/);
+});
+
+test('that line stays out of every route where it would be wrong', () => {
+    const first = { ...met, found_go_bag: true, ns_move: 'done' };
+    for (const v of [{ ns_move: 'lobby' }, { ns_move: '' }, { found_go_bag: false }, { nightshade_tidied: true }, { gave_locker_key: true }, { clearout_outcome: 'let' }, { clearout_outcome: 'stopped' }]) {
+        assert.doesNotMatch(bench({ ...first, ...v }).open('hub').text, BEATEN, JSON.stringify(v));
+    }
+});
+
 test('one go-bag credit per outcome, and no observation the scene makes stale', () => {
     assert.match(erb, /GO-BAG: Packed nine days ago[^\n]*clearout_outcome === ''"/);
     assert.doesNotMatch(erb, /with the door open\."|One of them did this\. She keeps/);

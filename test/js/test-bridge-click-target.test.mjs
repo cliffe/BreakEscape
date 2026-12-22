@@ -40,6 +40,8 @@ writeFileSync(join(sysBridge, 'state.js'),
         .map(n => `export const ${n} = () => null;`).join('\n') + '\n' +
     `export const doorways = (...a) => (${G}.__doorways ? ${G}.__doorways(...a) : null);\n`);
 writeFileSync(join(sysBridge, 'input.js'),
+    'export const setHeld = () => {};\nexport const isHeld = () => false;\nexport const releaseAll = () => {};\n' +
+    'export const assertLive = () => {};\nexport const syntheticCount = () => 0;\n' +
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     `export const clickWorld = async (x, y) => { ${G}.__clicks.push([x, y]); if (${G}.__onClick) await ${G}.__onClick(x, y); return true; };\n` +
     'export const isWorldPointOnScreen = () => true;\nexport const getScene = () => null;\n' +
@@ -67,7 +69,7 @@ writeFileSync(join(dir, 'utils/overlay-open.js'), 'export const workstationPopup
 writeFileSync(join(dir, 'systems/interaction-reach.js'), 'export const reachX = (s) => s.x;\nexport const reachY = (s) => s.y;\n');
 writeFileSync(join(dir, 'systems/interaction-walls.js'), 'export const wallClearFrom = () => true;\nexport const sameRoomFrom = () => true;\n');
 writeFileSync(join(dir, 'systems/tap-pick.js'), 'export const opaqueAt = () => true;\n');
-writeFileSync(join(dir, 'core/player.js'), `export const movePlayerToPoint = (x, y) => { ${G}.__moves.push([x, y]); };\n`);
+writeFileSync(join(dir, 'core/player.js'), `export const movePlayerToPoint = (x, y) => { ${G}.__moves.push([x, y]); };\nexport const stopClickToMove = () => {};\nexport const getPlayerPathRequestId = () => 0;\n`);
 
 globalThis.document = { querySelector: () => null, elementsFromPoint: () => [], body: {} };
 globalThis.window = globalThis;
