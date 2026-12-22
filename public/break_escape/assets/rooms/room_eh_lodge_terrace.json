@@ -114,7 +114,7 @@
                  "type":"",
                  "visible":true,
                  "width":26,
-                 "x":40,
+                 "x":36,
                  "y":272
                 }, 
                 {
@@ -126,8 +126,68 @@
                  "type":"",
                  "visible":true,
                  "width":26,
-                 "x":78,
+                 "x":63,
                  "y":274
+                }, 
+                {
+                 "gid":1567,
+                 "height":35,
+                 "id":17,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":25,
+                 "x":38,
+                 "y":159
+                }, 
+                {
+                 "gid":1567,
+                 "height":35,
+                 "id":19,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":25,
+                 "x":290,
+                 "y":159
+                }, 
+                {
+                 "gid":1568,
+                 "height":30,
+                 "id":21,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":29,
+                 "x":40,
+                 "y":212
+                }, 
+                {
+                 "gid":1566,
+                 "height":41,
+                 "id":23,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":62,
+                 "x":250,
+                 "y":210
+                }, 
+                {
+                 "gid":1569,
+                 "height":27,
+                 "id":25,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":28,
+                 "x":236,
+                 "y":263
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -216,7 +276,7 @@
                  "type":"",
                  "visible":true,
                  "width":24,
-                 "x":41,
+                 "x":37,
                  "y":264
                 }, 
                 {
@@ -227,8 +287,52 @@
                  "type":"",
                  "visible":true,
                  "width":24,
-                 "x":79,
+                 "x":64,
                  "y":266
+                }, 
+                {
+                 "height":8,
+                 "id":18,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":39,
+                 "y":151
+                }, 
+                {
+                 "height":8,
+                 "id":20,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":291,
+                 "y":151
+                }, 
+                {
+                 "height":8,
+                 "id":22,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":27,
+                 "x":41,
+                 "y":204
+                }, 
+                {
+                 "height":10,
+                 "id":24,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":54,
+                 "x":254,
+                 "y":200
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -237,7 +341,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":17,
+ "nextobjectid":26,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7240,8 +7344,8 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":3,
-         "tileheight":36,
+         "tilecount":7,
+         "tileheight":41,
          "tiles":[
                 {
                  "id":0,
@@ -7260,8 +7364,32 @@
                  "image":"..\/objects\/eh_lodge_iron_bollard.png",
                  "imageheight":23,
                  "imagewidth":20
+                }, 
+                {
+                 "id":3,
+                 "image":"..\/objects\/lodge_cafe_set1.png",
+                 "imageheight":41,
+                 "imagewidth":62
+                }, 
+                {
+                 "id":4,
+                 "image":"..\/objects\/lodge_dead_planter1.png",
+                 "imageheight":35,
+                 "imagewidth":25
+                }, 
+                {
+                 "id":5,
+                 "image":"..\/objects\/lodge_deckchairs1.png",
+                 "imageheight":30,
+                 "imagewidth":29
+                }, 
+                {
+                 "id":6,
+                 "image":"..\/objects\/lodge_rope_coil1.png",
+                 "imageheight":27,
+                 "imagewidth":28
                 }],
-         "tilewidth":26
+         "tilewidth":62
         }],
  "tilewidth":32,
  "type":"map",

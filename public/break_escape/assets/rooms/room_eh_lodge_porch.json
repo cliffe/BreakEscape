@@ -106,7 +106,7 @@
                  "y":57
                 }, 
                 {
-                 "gid":1566,
+                 "gid":1567,
                  "height":35,
                  "id":11,
                  "name":"",
@@ -118,7 +118,7 @@
                  "y":227
                 }, 
                 {
-                 "gid":1566,
+                 "gid":1567,
                  "height":35,
                  "id":12,
                  "name":"",
@@ -130,7 +130,7 @@
                  "y":227
                 }, 
                 {
-                 "gid":1565,
+                 "gid":1566,
                  "height":47,
                  "id":14,
                  "name":"",
@@ -152,6 +152,54 @@
                  "width":29,
                  "x":266,
                  "y":164
+                }, 
+                {
+                 "gid":1569,
+                 "height":36,
+                 "id":17,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":196,
+                 "y":54
+                }, 
+                {
+                 "gid":1565,
+                 "height":41,
+                 "id":18,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":38,
+                 "x":82,
+                 "y":251
+                }, 
+                {
+                 "gid":1568,
+                 "height":35,
+                 "id":20,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":25,
+                 "x":290,
+                 "y":251
+                }, 
+                {
+                 "gid":1570,
+                 "height":23,
+                 "id":22,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":262,
+                 "y":251
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -264,6 +312,39 @@
                  "width":37,
                  "x":227,
                  "y":133
+                }, 
+                {
+                 "height":8,
+                 "id":19,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":36,
+                 "x":83,
+                 "y":243
+                }, 
+                {
+                 "height":8,
+                 "id":21,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":291,
+                 "y":243
+                }, 
+                {
+                 "height":6,
+                 "id":23,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":21,
+                 "x":263,
+                 "y":245
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -272,7 +353,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":17,
+ "nextobjectid":24,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7275,7 +7356,7 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":4,
+         "tilecount":8,
          "tileheight":47,
          "tiles":[
                 {
@@ -7292,15 +7373,39 @@
                 }, 
                 {
                  "id":2,
+                 "image":"..\/objects\/eh_lodge_kneeler_stack.png",
+                 "imageheight":41,
+                 "imagewidth":38
+                }, 
+                {
+                 "id":3,
                  "image":"..\/objects\/eh_lodge_stick_stand.png",
                  "imageheight":47,
                  "imagewidth":39
                 }, 
                 {
-                 "id":3,
+                 "id":4,
                  "image":"..\/objects\/eh_lodge_stool.png",
                  "imageheight":35,
                  "imagewidth":25
+                }, 
+                {
+                 "id":5,
+                 "image":"..\/objects\/lodge_dead_planter1.png",
+                 "imageheight":35,
+                 "imagewidth":25
+                }, 
+                {
+                 "id":6,
+                 "image":"..\/objects\/lodge_lifebuoy1.png",
+                 "imageheight":36,
+                 "imagewidth":32
+                }, 
+                {
+                 "id":7,
+                 "image":"..\/objects\/lodge_uc_bucket1.png",
+                 "imageheight":23,
+                 "imagewidth":23
                 }],
          "tilewidth":39
         }],

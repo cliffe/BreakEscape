@@ -318,8 +318,8 @@ def room_lodge_terrace():
     lodge_gb_bench1) with the pipe-tobacco TIN (item_12) just east of it, clear of the bench's pixels so a tap opens one or the
     other (critical clue: lit, visible, 66 px from the bench's own top-left, the bench's stand point
     (128,208) and 48 px of flags in front kept bare), a
-    rope coil, a bollard and two crates by the sea wall. N door (to the sea steps, corner x 32-64) and
-    W door (to the bar, mouth y 64-118, x 32-92) share the NW corner: that whole block is bare. No
+    rope coil, a bollard and two crates by the sea wall. W door (to the bar) and, on the art map, E door
+    (to the sea steps; check_door_alignment pairs it with the sea steps' W door): both mouths y 64-118 stay bare. No
     objects below y 256 matter (nothing is south of the terrace).
     Slot order: the tin's notes slot comes before the bench's, so the first scenario object (the
     tin) claims it. The tin stands on the flags just east of the bench (off the seat, so the two are separate taps).
@@ -648,13 +648,23 @@ QUAY_PROPS = [
     {"key": "eh_lodge_net_stack", "x": 34, "y_top": 124, "layer": "items", "base": 8, "replaces": 12},
     {"key": "eh_lodge_cask", "x": 88, "y_top": 118, "layer": "items", "base": 8, "replaces": 15},
     {"key": "eh_lodge_crate", "x": 301, "y_top": 166, "layer": "items", "base": 8, "replaces": 17},
-    {"key": "eh_lodge_crate", "x": 335, "y_top": 172, "layer": "items", "base": 8, "replaces": 19},
+    # Batch C: the middle three-quarter crate is now a stack of fish boxes (feet kept at 200). lodge_gb_crate1 was
+    # tried for two crates and dropped: pale beige with a face-like latch band, it read as a chest to open.
+    {"key": "lodge_fish_boxes1", "x": 335, "y_top": 172, "layer": "items", "base": 8, "replaces": 19},
     {"key": "eh_lodge_cask", "x": 366, "y_top": 152, "layer": "items", "base": 8, "replaces": 21},
     {"key": "eh_lodge_crate", "x": 397, "y_top": 184, "layer": "items", "base": 8, "replaces": 23},
     {"key": "eh_lodge_iron_bollard", "x": 160, "y_top": 216, "layer": "items", "base": 6, "replaces": 4},
     {"key": "eh_lodge_iron_bollard", "x": 460, "y_top": 216, "layer": "items", "base": 6, "replaces": 8},
     {"key": "eh_lodge_rope_coil", "x": 128, "y_top": 216, "layer": "items", "base": 0},
     {"key": "eh_lodge_rope_coil", "x": 432, "y_top": 216, "layer": "items", "base": 0},
+    # Batch C: the bare east end. Fish boxes and a pot stack against the terrace wall (tops y >= 122, below the
+    # boathouse lane y 64-118), tarpaulins and a weedy barrel lower down. Everything stays 32 px or more outside the
+    # dottle slot (528-540, y 144-151) and its feet stay at y 233 or above: the kerb face starts at y 240 and the
+    # animated water overlay covers y 248-307, so nothing stands on or across the water edge.
+    {"key": "lodge_fish_boxes1", "x": 604, "y_top": 122, "layer": "items", "base": 8},
+    {"key": "eh_lodge_pot_stack", "x": 576, "y_top": 128, "layer": "items", "base": 6},
+    {"key": "lodge_tarpaulins1", "x": 576, "y_top": 188, "layer": "items", "base": 12, "inset": 2},
+    {"key": "lodge_barrel1", "x": 550, "y_top": 207, "layer": "items", "base": 6},
 ]
 PORCH_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 120, "y_top": 21, "layer": "items", "base": 0},
@@ -663,6 +673,13 @@ PORCH_PROPS = [
     {"key": "eh_lodge_stool", "x": 184, "y_top": 192, "layer": "items", "base": 10},
     {"key": "eh_lodge_stick_stand", "x": 226, "y_top": 92, "layer": "items", "base": 6},
     {"key": "eh_lodge_cask", "x": 266, "y_top": 124, "layer": "items", "base": 8, "replaces": 8},
+    # Batch C: a lifebuoy on the back wall between the notice case and the second lantern; a stack of chapel kneelers
+    # by the S door (x 82, 18 px E of the N-S lane x 32-64); a dead planter and a pail in the SE corner. Urns (read as
+    # breakable pots) and the pot stack (reads as a small chest here) were tried and dropped. Feet stay above y 256.
+    {"key": "lodge_lifebuoy1", "x": 196, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "eh_lodge_kneeler_stack", "x": 82, "y_top": 210, "layer": "items", "base": 8},
+    {"key": "lodge_dead_planter1", "x": 290, "y_top": 216, "layer": "items", "base": 8},
+    {"key": "lodge_uc_bucket1", "x": 262, "y_top": 228, "layer": "items", "base": 6},
 ]
 
 # Terrace props (A5). Two caged wall lanterns (the first has its flame on the light point (6.5, 1.5) = (208, 48)), a
@@ -673,8 +690,16 @@ TERRACE_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 199, "y_top": 24, "layer": "items", "base": 0},
     # A5 (549ebc081c) dropped the unlit second lantern at x 90; the one lit lantern above stays.
     {"key": "eh_lodge_iron_bollard", "x": 268, "y_top": 238, "layer": "items", "base": 6, "replaces": 8},
-    {"key": "eh_lodge_crate", "x": 40, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
-    {"key": "eh_lodge_crate", "x": 78, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
+    # N1 (batch C): the crates moved west (40 -> 36, 78 -> 63) to clear the seat's stand point (128, 208).
+    {"key": "eh_lodge_crate", "x": 36, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
+    {"key": "eh_lodge_crate", "x": 63, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
+    # Batch C: dead planters below the W (bar) and E (sea steps) door mouths, clear of both lanes (y 64-118), folded
+    # deckchairs against the W wall, a cafe set in the SE quarter (40 px east of the tin), a rope coil by the bollard.
+    {"key": "lodge_dead_planter1", "x": 38, "y_top": 124, "layer": "items", "base": 8},
+    {"key": "lodge_dead_planter1", "x": 290, "y_top": 124, "layer": "items", "base": 8},
+    {"key": "lodge_deckchairs1", "x": 40, "y_top": 182, "layer": "items", "base": 8},
+    {"key": "lodge_cafe_set1", "x": 250, "y_top": 169, "layer": "items", "base": 10, "inset": 4},
+    {"key": "lodge_rope_coil1", "x": 236, "y_top": 236, "layer": "items", "base": 0},
 ]
 # Culvert props (A5). The cask stands south of the channel by the E wall (base replaces the old cask collision); the
 # pipe run and the ladder stub hang on the rock back wall (no collision). The grille slot (6.4, 2.0) and the S and W

@@ -427,7 +427,7 @@
      "type": "",
      "visible": true,
      "width": 26,
-     "x": 40.0,
+     "x": 36.0,
      "y": 272.0
     },
     {
@@ -439,8 +439,68 @@
      "type": "",
      "visible": true,
      "width": 26,
-     "x": 78.0,
+     "x": 63.0,
      "y": 274.0
+    },
+    {
+     "gid": 1667,
+     "height": 35,
+     "id": 17,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 38.0,
+     "y": 159.0
+    },
+    {
+     "gid": 1667,
+     "height": 35,
+     "id": 19,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 25,
+     "x": 290.0,
+     "y": 159.0
+    },
+    {
+     "gid": 1668,
+     "height": 30,
+     "id": 21,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 29,
+     "x": 40.0,
+     "y": 212.0
+    },
+    {
+     "gid": 1666,
+     "height": 41,
+     "id": 23,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 62,
+     "x": 250.0,
+     "y": 210.0
+    },
+    {
+     "gid": 1669,
+     "height": 27,
+     "id": 25,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 236.0,
+     "y": 263.0
     }
    ],
    "opacity": 1,
@@ -531,7 +591,7 @@
      "type": "",
      "visible": true,
      "width": 24.0,
-     "x": 41.0,
+     "x": 37.0,
      "y": 264.0
     },
     {
@@ -542,8 +602,52 @@
      "type": "",
      "visible": true,
      "width": 24.0,
-     "x": 79.0,
+     "x": 64.0,
      "y": 266.0
+    },
+    {
+     "height": 8.0,
+     "id": 18,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 23.0,
+     "x": 39.0,
+     "y": 151.0
+    },
+    {
+     "height": 8.0,
+     "id": 20,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 23.0,
+     "x": 291.0,
+     "y": 151.0
+    },
+    {
+     "height": 8.0,
+     "id": 22,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 27.0,
+     "x": 41.0,
+     "y": 204.0
+    },
+    {
+     "height": 10.0,
+     "id": 24,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 54.0,
+     "x": 254.0,
+     "y": 200.0
     }
    ],
    "opacity": 1,
@@ -554,7 +658,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 17,
+ "nextobjectid": 26,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7456,9 +7560,9 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 3,
-   "tileheight": 36,
-   "tilewidth": 26,
+   "tilecount": 7,
+   "tileheight": 41,
+   "tilewidth": 62,
    "tiles": [
     {
      "id": 0,
@@ -7477,6 +7581,30 @@
      "image": "../objects/eh_lodge_iron_bollard.png",
      "imageheight": 23,
      "imagewidth": 20
+    },
+    {
+     "id": 3,
+     "image": "../objects/lodge_cafe_set1.png",
+     "imageheight": 41,
+     "imagewidth": 62
+    },
+    {
+     "id": 4,
+     "image": "../objects/lodge_dead_planter1.png",
+     "imageheight": 35,
+     "imagewidth": 25
+    },
+    {
+     "id": 5,
+     "image": "../objects/lodge_deckchairs1.png",
+     "imageheight": 30,
+     "imagewidth": 29
+    },
+    {
+     "id": 6,
+     "image": "../objects/lodge_rope_coil1.png",
+     "imageheight": 27,
+     "imagewidth": 28
     }
    ]
   }
