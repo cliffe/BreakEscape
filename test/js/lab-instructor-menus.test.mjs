@@ -241,12 +241,13 @@ test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', ()
 test('feeling blu: the web tools submenu goes back to whichever menu it came from', () => {
     const story = ctf();
     pick(story, 'Tell me about the web security tools');
-    pick(story, 'Back to the challenge menu');
+    pick(story, 'Back to main menu');
     assert.ok(texts(story).includes('What tools should I start with?'));
     pick(story, 'I want to switch to guided mode');
-    pick(story, 'Tell me about web security tools first');
-    pick(story, 'Back to the challenge menu');
-    assert.ok(texts(story).includes('Show me the complete solution'));
+    pick(story, 'Scanning and web tools');
+    pick(story, 'Dirb, Nikto and OWASP ZAP');
+    pick(story, 'Back to main menu');
+    assert.ok(texts(story).includes('Scanning and web tools'));
 });
 
 test('feeling blu: 300 random walks of 60 choices never run out', () => walks((rand) => {
@@ -272,8 +273,8 @@ const SWEPT = [
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
     instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),
-    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu'], 'choose_path', 'Guided mode - walk me through the techniques'),
-    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
+    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu', 'recon_topics', 'exploit_topics', 'after_topics'], 'choose_path', 'Guided mode - walk me through the techniques'),
+    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu', 'recon_topics', 'exploit_topics', 'after_topics'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
     locksmith('lab_intro_linux'),
     locksmith('lab_vulnerabilities'),
 ];
@@ -338,8 +339,8 @@ const FIRST_VISIT = {
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
     'lab_vulnerability_analysis vuln_scan_hub': { choices: 35, points: 189 },
     'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
-    'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
-    'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
+    'lab_feeling_blu guided_mode_hub': { choices: 32, points: 160 },
+    'lab_feeling_blu ctf_mode_hub': { choices: 32, points: 160 },
     'lab_malware_metasploit malware_hub': { choices: 37, points: 306 },
     'lab_intro_linux linux_training_hub': { choices: 45, points: 418 },
 };
