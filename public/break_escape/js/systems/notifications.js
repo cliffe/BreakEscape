@@ -653,7 +653,7 @@ export function showNotification(message, type = 'info', title = '', duration = 
             heldNotifications.forEach((q) => {
                 if (q[0] === message && q[1] === type && q[2] === title && (q[5]?.itemId ?? null) === (options?.itemId ?? null)) {
                     q.heldAt = Date.now();
-                    renewReplay(q, options);
+                    if (!seen) renewReplay(q, options);   // a second replay is not news
                 }
             });
             return null;
@@ -1409,7 +1409,10 @@ function holdForPanel(list) {
         } else if (args[4] !== true) {
             // a fresh raise of a toast whose replay is already held: it is the news now
             heldNotifications.forEach((q) => {
-                if (q[0] === args[0] && q[1] === args[1] && q[2] === args[2] && (q[5]?.itemId ?? null) === (args[5]?.itemId ?? null)) renewReplay(q, args[5]);
+                if (q[0] === args[0] && q[1] === args[1] && q[2] === args[2] && (q[5]?.itemId ?? null) === (args[5]?.itemId ?? null)) {
+                    renewReplay(q, args[5]);
+                    q.heldAt = args.heldAt ?? Date.now();
+                }
             });
         }
     });
