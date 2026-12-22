@@ -264,99 +264,97 @@ def desk():
 
 
 def campaign_screen():
-    """chalkboard4, 52x54: the scenario's west 'Office Chalkboard' as a big display on a
-    floor stand. A content calendar (coloured blocks, a coral header) and a rising
-    engagement graph. Same size as chalkboard, so it lands where that one did."""
-    w, h = 52, 54
+    """chalkboard5, 40x52: the scenario's east 'Office Chalkboard' as a display on a floor
+    stand. A content calendar (coloured blocks, a coral header) and a rising engagement
+    graph. Same size as chalkboard3, so it lands where that one did."""
+    w, h = 40, 52
     c = Canvas(w, h)
     # stand: two steel uprights, charcoal feet on the floor
-    for x in (12, 38):
-        vline(c, x, 36, 51, STEEL_LIGHT)
-        vline(c, x + 1, 36, 51, STEEL)
-    c.hline(10, 41, 44, STEEL)
-    for x0 in (7, 33):
-        c.hline(x0, x0 + 11, 52, CHARCOAL)
-        c.hline(x0, x0 + 11, 53, CHARCOAL_DARK)
+    for x in (9, 29):
+        vline(c, x, 36, 49, STEEL_LIGHT)
+        vline(c, x + 1, 36, 49, STEEL)
+    c.hline(9, 30, 43, STEEL)
+    for x0 in (5, 25):
+        c.hline(x0, x0 + 9, 50, CHARCOAL)
+        c.hline(x0, x0 + 9, 51, CHARCOAL_DARK)
     # bezel and screen
-    c.rect(0, 0, w - 1, 37, OUTLINE)
-    c.rect(1, 1, w - 2, 36, (60, 58, 60))
+    c.rect(0, 0, w - 1, 35, OUTLINE)
+    c.rect(1, 1, w - 2, 34, (60, 58, 60))
     c.hline(1, w - 2, 1, (84, 82, 84))
-    c.rect(3, 3, w - 4, 34, SCREEN)
+    c.rect(3, 3, w - 4, 32, SCREEN)
     c.hline(3, w - 4, 3, CORAL)
     c.hline(3, w - 4, 4, CORAL_DARK)
     c.px(w - 6, 3, WHITE)
     c.px(w - 8, 3, WHITE)
-    # calendar: 4 columns x 4 rows of slots, some booked
+    # calendar: 3 columns x 4 rows of slots, some booked
     cols = [CORAL, TEAL, MUSTARD, SLATE_LIGHT, None]
     for row in range(4):
-        for col in range(4):
-            x0, y0 = 5 + col * 6, 8 + row * 6
+        for col in range(3):
+            x0, y0 = 5 + col * 5, 8 + row * 6
             colour = cols[hashxy(col * 3 + 1, row * 7 + 2) % 5]
-            c.rect(x0, y0, x0 + 4, y0 + 3, colour or (52, 60, 72))
+            c.rect(x0, y0, x0 + 3, y0 + 3, colour or (52, 60, 72))
             if colour:
-                c.hline(x0, x0 + 4, y0, shade_rgb(colour, 1.15))
+                c.hline(x0, x0 + 3, y0, shade_rgb(colour, 1.15))
     # graph: axes, a gridline, a coral line rising to the right, a teal area under it
-    vline(c, 30, 8, 30, SCREEN_LINE)
-    c.hline(30, 47, 30, SCREEN_LINE)
-    c.hline(31, 47, 19, (58, 68, 82))
-    pts = [(31, 28), (34, 26), (37, 27), (40, 22), (43, 18), (46, 11)]
+    vline(c, 21, 8, 29, SCREEN_LINE)
+    c.hline(21, 35, 29, SCREEN_LINE)
+    c.hline(22, 35, 18, (58, 68, 82))
+    pts = [(22, 27), (25, 25), (27, 26), (30, 20), (32, 17), (35, 10)]
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
         for x in range(x0, x1 + 1):
             yy = round(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
-            for y in range(yy + 1, 30):
+            for y in range(yy + 1, 29):
                 c.px(x, y, TEAL_DARK)
         line(c, x0, y0, x1, y1, CORAL_LIGHT)
     for x, y in pts[-2:]:
         c.px(x, y, WHITE)
-    c.save(OBJ, "chalkboard4")
+    c.save(OBJ, "chalkboard5")
 
 
 def network_board():
-    """chalkboard5, 40x52: the scenario's east 'Office Chalkboard' as a mobile whiteboard:
-    a hand-drawn share network (one coral hub, linked nodes) and three sticky notes.
-    Same size as chalkboard3."""
-    w, h = 40, 52
+    """chalkboard4, 52x54: the scenario's west 'Office Chalkboard' (the one with the faded
+    marker clue) as a mobile whiteboard: a hand-drawn share network (one coral hub, linked
+    nodes) and three sticky notes. Same size as chalkboard."""
+    w, h = 52, 54
     c = Canvas(w, h)
     # legs, crossbar, castors
-    for x in (4, 34):
-        vline(c, x, 36, 48, STEEL)
-        vline(c, x + 1, 36, 48, (120, 122, 128))
-    c.hline(4, 35, 44, STEEL)
-    for x in (3, 6, 33, 36):
-        c.rect(x, 49, x + 1, 51, CHARCOAL_DARK)
+    for x in (6, 44):
+        vline(c, x, 38, 50, STEEL)
+        vline(c, x + 1, 38, 50, (120, 122, 128))
+    c.hline(6, 45, 46, STEEL)
+    for x in (5, 8, 43, 46):
+        c.rect(x, 51, x + 1, 53, CHARCOAL_DARK)
     # frame and board
-    c.rect(0, 0, w - 1, 35, OUTLINE)
-    c.rect(1, 1, w - 2, 34, STEEL_LIGHT)
-    c.rect(2, 2, w - 3, 32, BOARD_WHITE)
-    c.hline(2, w - 3, 33, STEEL)
-    c.hline(10, 18, 34, (60, 60, 64))           # marker tray
-    c.px(12, 33, CORAL)
-    c.px(13, 33, CORAL)
-    c.px(16, 33, TEAL_DARK)
-    c.px(17, 33, TEAL_DARK)
+    c.rect(0, 0, w - 1, 37, OUTLINE)
+    c.rect(1, 1, w - 2, 36, STEEL_LIGHT)
+    c.rect(2, 2, w - 3, 34, BOARD_WHITE)
+    c.hline(2, w - 3, 35, STEEL)
+    c.hline(14, 26, 36, (60, 60, 64))           # marker tray
+    for x, col in ((16, CORAL), (21, TEAL_DARK)):
+        c.px(x, 35, col)
+        c.px(x + 1, 35, col)
     # network: hub, nodes, links in blue-grey marker
-    hub = (14, 16)
-    nodes = [(6, 7), (22, 6), (5, 24), (24, 26), (14, 29), (27, 15)]
+    hub = (19, 17)
+    nodes = [(7, 7), (29, 6), (6, 27), (33, 28), (19, 30), (37, 15)]
     ink = (70, 92, 128)
     for n in nodes:
         line(c, hub[0], hub[1], n[0], n[1], ink)
-    line(c, 22, 6, 27, 15, ink)
-    line(c, 5, 24, 14, 29, ink)
+    line(c, 29, 6, 37, 15, ink)
+    line(c, 6, 27, 19, 30, ink)
     for nx, ny in nodes:
         c.rect(nx - 1, ny - 1, nx + 1, ny + 1, ink)
         c.px(nx, ny, BOARD_WHITE)
     c.rect(hub[0] - 2, hub[1] - 2, hub[0] + 2, hub[1] + 2, CORAL)
-    c.px(hub[0] - 2, hub[1] - 2, BOARD_WHITE)
-    c.px(hub[0] + 2, hub[1] - 2, BOARD_WHITE)
-    c.px(hub[0] - 2, hub[1] + 2, BOARD_WHITE)
-    c.px(hub[0] + 2, hub[1] + 2, BOARD_WHITE)
+    for dx in (-2, 2):
+        for dy in (-2, 2):
+            c.px(hub[0] + dx, hub[1] + dy, BOARD_WHITE)
     # sticky notes down the right edge, scribble lines, no words
-    for y0, col in ((4, MUSTARD), (13, CORAL_LIGHT), (22, (150, 206, 196))):
-        c.rect(30, y0, 36, y0 + 6, col)
-        c.hline(30, 36, y0 + 6, shade_rgb(col, 0.8))
-        c.hline(31, 35, y0 + 2, shade_rgb(col, 0.6))
-        c.hline(31, 33, y0 + 4, shade_rgb(col, 0.6))
-    c.save(OBJ, "chalkboard5")
+    for y0, col in ((4, MUSTARD), (14, CORAL_LIGHT), (24, (150, 206, 196))):
+        c.rect(41, y0, 48, y0 + 7, col)
+        c.hline(41, 48, y0 + 7, shade_rgb(col, 0.8))
+        c.hline(42, 47, y0 + 2, shade_rgb(col, 0.6))
+        c.hline(42, 45, y0 + 4, shade_rgb(col, 0.6))
+    c.save(OBJ, "chalkboard4")
 
 
 def awards_shelf():
@@ -409,14 +407,17 @@ def awards_shelf():
     c.rect(17, 41, 27, 45, (198, 170, 128))
     c.hline(17, 27, 41, (220, 194, 152))
     c.rect(32, 42, 37, 45, CHARCOAL)
-    for dx, dy in ((0, 0), (-2, -1), (2, -1), (-1, -3), (1, -3), (0, -4), (-3, -3), (3, -3)):
-        c.px(34 + dx, 41 + dy, (92, 150, 84) if dy < -2 else (72, 128, 68))
+    leaf = [".#.#.#.", "#######", ".#####.", "..###.."]
+    for j, row in enumerate(leaf):
+        for i, v in enumerate(row):
+            if v == "#":
+                c.px(31 + i, 38 + j, (92, 150, 84) if j < 2 else (72, 128, 68))
     c.save(OBJ, "bookcase2")
 
 
 def ring_light():
-    """m01_ring_light1, 22x56: a floor ring light on a tripod, a phone in the clamp."""
-    w, h = 22, 56
+    """m01_ring_light1, 22x44: a floor ring light on a tripod, a phone in the clamp."""
+    w, h = 22, 44
     c = Canvas(w, h)
     cx, cy = 11, 10
     for y in range(0, 21):
@@ -431,14 +432,14 @@ def ring_light():
     c.rect(9, 7, 13, 13, OUTLINE)                          # the phone in its clamp
     c.rect(10, 8, 12, 12, SCREEN)
     c.px(11, 8, CORAL)
-    vline(c, 10, 21, 46, STEEL_LIGHT)
-    vline(c, 11, 21, 46, STEEL)
-    c.rect(9, 30, 12, 31, CHARCOAL)                        # height clamp
-    line(c, 10, 46, 3, 54, CHARCOAL)
-    line(c, 11, 46, 18, 54, CHARCOAL)
-    vline(c, 10, 46, 54, CHARCOAL_DARK)
+    vline(c, 10, 21, 34, STEEL_LIGHT)
+    vline(c, 11, 21, 34, STEEL)
+    c.rect(9, 26, 12, 27, CHARCOAL)                        # height clamp
+    line(c, 10, 34, 3, 42, CHARCOAL)
+    line(c, 11, 34, 18, 42, CHARCOAL)
+    vline(c, 10, 34, 42, CHARCOAL_DARK)
     for x in range(1, 21):
-        c.px(x, 55, SHADOW)
+        c.px(x, 43, SHADOW)
     c.save(OBJ, "m01_ring_light1")
 
 

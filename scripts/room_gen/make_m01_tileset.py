@@ -1,6 +1,6 @@
 """
-m01 "First Contact": the room sheet for Viral Dynamics Media's reception
-(room_m01_reception, built by room_gen/m01_rooms.py).
+m01 "First Contact": the room sheets for Viral Dynamics Media's reception and
+open-plan office (room_m01_reception, room_m01_office, built by room_gen/m01_rooms.py).
 
 A small media company's front desk at night: light oak plank floor, warm white
 walls, charcoal skirting and one coral brand band along the foot of the back wall.
@@ -55,7 +55,8 @@ def oak_plank_pixel(x, y):
     return shade(OAK, tone)
 
 
-def reception_sheet():
+def base_sheet():
+    """Walls and the pale oak floor, shared by the reception and the open-plan office."""
     img = paint_floor(base_walls(M01_WALLS), oak_plank_pixel, shadow=0.9)
     if FLOOR_SRC.exists():
         plain = img.copy().load()
@@ -65,7 +66,26 @@ def reception_sheet():
         for y in range(64, 67):                          # the shadow line under the back wall
             for x in range(32, 288):
                 op[x, y] = plain[x, y]
+    return img
+
+
+def reception_sheet():
+    img = base_sheet()
     paint_rug(img, *RUG)
+    return img
+
+
+# the open-plan office: a slate rug under each desk pod, a dark coral mat where staff film
+OFFICE_RUGS = [(32, 112, 128, 232), (196, 112, 286, 232)]
+FILM_MAT = (242, 234, 282, 252)
+CORAL_WOOL = (160, 84, 74)
+
+
+def office_sheet():
+    img = base_sheet()
+    for rug in OFFICE_RUGS:
+        paint_rug(img, *rug)
+    paint_rug(img, *FILM_MAT, wool=CORAL_WOOL)
     return img
 
 
@@ -73,20 +93,20 @@ RUG = (80, 240, 239, 305)                                # x0, y0, x1, y1 under 
 SLATE = (84, 94, 104)
 
 
-def paint_rug(img, x0, y0, x1, y1):
-    """A slate wool rug: darker edge, a cream line inset 4 px, a faint woven texture."""
+def paint_rug(img, x0, y0, x1, y1, wool=SLATE):
+    """A wool rug (slate unless told): darker edge, a cream line inset 4 px, a faint woven texture."""
     p = img.load()
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
             edge = min(x - x0, x1 - x, y - y0, y1 - y)
             if edge == 0:
-                col = shade(SLATE, 0.72)
+                col = shade(wool, 0.72)
             elif edge == 4:
                 col = (214, 204, 186)
             else:
-                col = shade(SLATE, 0.97 if (x + y) % 2 else 1.0)
+                col = shade(wool, 0.97 if (x + y) % 2 else 1.0)
                 if hashxy(x, y) % 29 == 0:
-                    col = shade(SLATE, 1.06)
+                    col = shade(wool, 1.06)
             p[x, y] = (*col[:3], 255)
     for x in range(x0 + 1, x1 + 2):                      # a 1 px shadow on the floor, south and east
         if y1 + 1 < img.height:
@@ -96,9 +116,9 @@ def paint_rug(img, x0, y0, x1, y1):
 
 
 def main():
-    img = reception_sheet()
-    img.save(OUT_DIR / "room_m01_reception.png")
-    print("wrote room_m01_reception")
+    for name, sheet in (("room_m01_reception", reception_sheet), ("room_m01_office", office_sheet)):
+        sheet().save(OUT_DIR / f"{name}.png")
+        print(f"wrote {name}")
 
 
 if __name__ == "__main__":

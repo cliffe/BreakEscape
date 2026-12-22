@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="754" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="764" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2238,6 +2238,36 @@
  </tile>
  <tile id="782">
   <image source="../objects/m01_vdm_sign1.png" width="96" height="35"/>
+ </tile>
+ <tile id="783">
+  <image source="../objects/m01_desk1.png" width="78" height="39"/>
+ </tile>
+ <tile id="784">
+  <image source="../objects/chalkboard4.png" width="52" height="54"/>
+ </tile>
+ <tile id="785">
+  <image source="../objects/chalkboard5.png" width="40" height="52"/>
+ </tile>
+ <tile id="786">
+  <image source="../objects/bookcase2.png" width="43" height="50"/>
+ </tile>
+ <tile id="787">
+  <image source="../objects/m01_ring_light1.png" width="22" height="44"/>
+ </tile>
+ <tile id="788">
+  <image source="../objects/m01_editing_screen1.png" width="34" height="22"/>
+ </tile>
+ <tile id="789">
+  <image source="../objects/m01_mug1.png" width="8" height="8"/>
+ </tile>
+ <tile id="790">
+  <image source="../objects/m01_paper_tray1.png" width="16" height="11"/>
+ </tile>
+ <tile id="791">
+  <image source="../objects/m01_heart_poster1.png" width="16" height="22"/>
+ </tile>
+ <tile id="792">
+  <image source="../objects/m01_play_poster1.png" width="16" height="22"/>
  </tile>
  <tile id="793">
   <image source="../objects/m01_exec_desk1.png" width="68" height="36"/>
