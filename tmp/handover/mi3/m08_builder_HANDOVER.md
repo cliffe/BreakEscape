@@ -20,19 +20,21 @@ Live results: main checkout `tmp/handover/mi3/probe_ns_move/RESULT.md`. Items 1 
 - Live runs need the mission row seeded (`db:seed`, orchestrator's job). Do not run db commands.
 - Accepted validator warnings in `test_ns_move`: DOOR1 on break_room east (m08 has it too), person-chat without `onceOnly` (follows the plan), phone co-fire, V3b above.
 
-## Probe fix 1 (the visibility pattern; m08 needs the same)
+## Probe fix 2 (the visibility pattern; m08 needs the same)
 
-On `agent_nightshade` (lab record), in this order, new mappings last:
-1. `global_variable_changed:ns_move` `value === 'lobby'`: `walkOut { to: main_lobby }` (unchanged).
-2. `global_variable_changed:ns_move` for `lobby` and `locker` (twins), `delayMs: 12000`, `setVisible:false`. The delay lets a walkOut in view finish first; if the lab is loaded and he is already gone this is a no-op. Not a gate on the player's room (none exists).
-3. `room_entered:cryptography_lab` with `ns_move === 'lobby'` / `'locker'`: `setVisible:false`. Kept as the backstop for a never-loaded lab: no mapping exists until the room loads, so a one or two row flash on first load is the known limit.
-4. `game_loaded` with `ns_move !== '' && ns_move !== 'done'`: `setVisible:false` (last in the list).
+Supersedes fix 1's hides. Run 3 showed fix 1 failing: E2 (bench copy flashes ~350-440 ms at first lab load), E3 (the `room_entered` hide cut his walkOut short, he faded in place), E4 (a second walk-in fade-in undid the suite-exit hide).
 
-On `nightshade_lobby`: both walk-ins use `from: "offscreen"` so the lab stays unloaded.
+On `agent_nightshade` (lab record):
+1. Record field `"hiddenIf": "ns_move !== ''"` (engine branch in parallel; evaluated at registration, a recorded setVisible still wins). Until it lands the field does nothing and the validator warns "unknown field": leave it.
+2. `global_variable_changed:ns_move` for `lobby` and `locker` (twins): `walkOut { to: main_lobby }`. Nothing else acts on the change.
+3. NO `room_entered` backstop hide, NO delayed (12 s) change-time hide, NO `game_loaded` hide. Any hide during a walkOut cancels the walk (`cancelWalk`) and fades him in place. A walkOut records him hidden at trigger, so a reload mid-walk loads him hidden (hiddenIf plus saved visibility). No `game_loaded` mapping shows him; the only shows are the `done`-phase `room_entered` ones (alive, not named-and-all-flags).
+4. The `done` walk-in re-checks `globalVars.ns_move === 'done'` at fire time.
 
-Residual risk: a never-loaded lab entered in the lobby/locker phase flashes the bench copy for a row or two. If the probe shows three or more, m08 needs a different answer (for example a lab-room `initiallyHidden` flag driven by a global at spawn, which needs an engine look; I changed no engine code).
+On `nightshade_lobby`: walk-ins use `from: "offscreen"`. The delayed one is `value === 'lobby' && globalVars.ns_move === 'lobby'`: the delayed mapping's condition is re-checked when it fires, and `value` alone still holds after the suite exit writes `done`, which is how E4 re-showed him. Re-check the global in every delayed walkIn/walkOut.
 
-## 1a: why his walkOut faded in place (not fixed; engine behaviour)
+For m08: put `hiddenIf` on the real bench record, with the real phase global; hold slice 2 until the hiddenIf branch is merged or accept the flash. Items needing hiddenIf in PROBE.md: 1b, 2a, 2b, 13. The probe is not re-run yet.
+
+## 1a: why his walkOut faded in place (cause found: E3, fixed in probe fix 2; text below is the earlier guess)
 
 In the live run `agent_nightshade`'s walkOut with the player in the lab ended `npc_left` how='faded' instead of walking east. He is not hostile, so the hostile fade-in-place path is out. `chooseExit` returns `fadeInPlace` when it finds no door to `main_lobby` or `ensureLoaded` fails. When the far room is entirely inside the camera (the lobby is adjacent and the viewport is 800x420) the walker goes through the door and fades there. I did not run a browser, so I could not tell which of these happened. The test scenario's placement looks fine (lab east door aligns with the lobby, door check OK). Next step if it matters: in the probe, log `npcWalk.state('agent_nightshade')` during the walk and the `chooseExit` result. The lobby record then faded in at the lab doorway mouth, which is consistent with a walk through the door.
 
