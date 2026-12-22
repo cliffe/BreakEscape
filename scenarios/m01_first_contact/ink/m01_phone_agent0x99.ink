@@ -464,8 +464,10 @@ Ask away.
     Report what the archive showed first, here in this thread. Then go after Derek.
 - entropy_reveal_read:
     You've got the proof. Confront Derek.
+- server_room_entered:
+    Get that encrypted archive in the server room open. That's what puts Derek away.
 - else:
-    Derek's our primary suspect, but gather proof before confronting.
+    Derek's our lead suspect. We need proof before you go near him. {not talked_to_kevin: Start with Kevin in IT.}
 }
 -> support_hub
 
@@ -490,8 +492,6 @@ Tell me. What exactly are they planning?
     -> shatter_casualties
 
 === shatter_casualties ===
-I'm reading their projections now.
-
 -> shatter_reaction
 
 === shatter_reaction ===
@@ -503,7 +503,7 @@ Forty-two to eighty-five people. Calculated. Deliberate.
 -> updated_objectives
 
 === updated_objectives ===
-New priority: stop Operation Shatter before those messages go out, and get proof Derek is behind it.
+New priority: stop Operation Shatter before those messages go out.
 
 + [What about those 42 to 85 people?]
     -> people_at_stake
@@ -512,8 +512,6 @@ New priority: stop Operation Shatter before those messages go out, and get proof
 
 === people_at_stake ===
 They're counting on you, {player_name}. Even if they don't know it.
-
-People in the segments ENTROPY treated as statistics, and everyone downstream when switchboards flood and seconds decide outcomes.
 
 -> mission_commitment
 

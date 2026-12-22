@@ -151,9 +151,7 @@ Agent HaX: They're going to live. Because of you.
 === close_call ===
 Agent HaX: 72 hours. That's how close we cut it.
 
-Agent HaX: If our AI hadn't flagged those data collection patterns, if you hadn't found the documentation...
-
-Agent HaX: But you did. And those people will never know how close they came.
+Agent HaX: And those people will never know how close they came.
 
 -> evidence_review
 
@@ -212,8 +210,6 @@ Agent HaX: This is exactly what prosecutors need. Derek's death calculations, wi
 Agent HaX: You found the casualty projections, the smoking gun. Derek's death calculations, The Architect's approval.
 
 Agent HaX: We're missing the full target demographics database, but that's recoverable from their servers now that we have access.
-
-Agent HaX: The critical evidence is secured. That's what matters for prosecution.
 
 -> npc_interactions
 
