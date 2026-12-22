@@ -1,0 +1,13 @@
+{
+  "key": "621ffa3f674855e759caf31e72e31f11",
+  "npc": "jesse_tran",
+  "text": "Yeah. Walk away.",
+  "voice": "Puck",
+  "style": "IT contractor in his late twenties from Seattle. Consistent Pacific Northwest American accent throughout -- do not shift to any other accent. Fast, ironic, contemptuous, very online; talks to everyone as a tourist.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:00:43Z"
+}

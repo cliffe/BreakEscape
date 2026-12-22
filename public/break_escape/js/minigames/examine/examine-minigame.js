@@ -3,6 +3,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { examineDisplaySize } from '../../systems/examine.js';
 import { escapeHtml as esc } from '../../utils/escape-html.js';
 import { sameToastText } from '../../utils/same-toast-text.js';
+import { noticeClass } from '../../systems/notice-style.js';
 
 /**
  * Examine: the object's sprite at twice its on-screen room size (whole-number
@@ -24,8 +25,10 @@ export class ExamineMinigame extends MinigameScene {
         const observations = p.observations && !dup ? esc(displayDashes(p.observations)) : '';
         const text = p.text ? esc(displayDashes(p.text)) : '';
 
+        const paper = noticeClass(p.noticeStyle);
+
         this.gameContainer.innerHTML = `
-            <div class="examine-panel">
+            <div class="examine-panel${paper ? ` ${paper}` : ''}">
                 ${p.imageSrc ? `<div class="examine-image-box"><img class="examine-sprite" alt="${esc(p.itemName)}"></div>` : ''}
                 <h3 class="examine-name">${esc(displayDashes(p.itemName || p.title || ''))}</h3>
                 ${observations ? `<p class="examine-observations">${observations}</p>` : ''}
@@ -59,6 +62,7 @@ export class ExamineMinigame extends MinigameScene {
                 itemName: p.itemName || null,
                 itemType: p.itemType || null,
                 itemId: p.itemId || null,
+                noticeStyle: p.noticeStyle || null,
                 observations: p.observations || null,
                 text: p.text || null,
                 imageWidth: img ? parseInt(img.style.width, 10) || null : null,
