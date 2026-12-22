@@ -170,12 +170,16 @@ def table_under(box, tables):
     return best
 
 
+# A base has to come at least this far onto the top, or the thing reads as standing behind the table.
+BACK_EDGE_ROWS = 3
+
+
 def judge(box, t):
     faults = []
     if box[3] > t["line"]:
         faults.append(f"base {box[3]:.0f} is {box[3] - t['line']:.0f} px below the front line {t['line']:.0f}")
-    if box[3] <= t["surface_top"]:
-        faults.append(f"base {box[3]:.0f} is above the table's back edge {t['surface_top']:.0f}")
+    if box[3] < t["surface_top"] + BACK_EDGE_ROWS:
+        faults.append(f"base {box[3]:.0f} is at or above the table's back edge {t['surface_top']:.0f}: looks stood behind it")
     if box[0] < t["x0"]:
         faults.append(f"left {box[0]:.0f} hangs {t['x0'] - box[0]:.0f} px off the top's left end {t['x0']:.0f}")
     if box[2] > t["x1"]:
