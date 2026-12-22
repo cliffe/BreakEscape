@@ -16,6 +16,7 @@ import { trainEnv } from './helpers/train-env.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
 const SCRIPT_SRC = join(repoRoot, 'tools', 'pre-pr.sh');
+const SLOT_SRC = join(repoRoot, 'tools', 'heavy-slot.sh');
 const TIER_SRC = join(repoRoot, 'tools', 'playtest', 'train-tier.sh');
 
 let root;
@@ -62,6 +63,7 @@ function makeRepo() {
     mkdirSync(join(repo, 'vendor/bundle'), { recursive: true });
     put(repo, 'tools/pre-pr.sh', readFileSync(SCRIPT_SRC, 'utf8'));
     chmodSync(join(repo, 'tools/pre-pr.sh'), 0o755);
+    put(repo, 'tools/heavy-slot.sh', readFileSync(SLOT_SRC, 'utf8'));
     put(repo, 'tools/playtest/train-tier.sh', readFileSync(TIER_SRC, 'utf8'));
     chmodSync(join(repo, 'tools/playtest/train-tier.sh'), 0o755);
     put(repo, 'README.md', 'base\n');
@@ -292,4 +294,33 @@ test('Ruby change runs rubocop', () => {
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.equal(existsSync(join(repo, 'rubocop.ran')), true);
     assert.match(r.stdout, /rubocop\s+PASS/);
+});
+
+test('ink routes, JS tests and Rails tests each run inside a heavy-test slot; --no-queue skips it', () => {
+    const repo = makeRepo();
+    // Each stub notes the slot it runs in and fails with its own status, to show the status comes through.
+    const note = (name, code) => `#!/usr/bin/env bash
+echo "${name} \${HEAVY_SLOT_HELD:-none}" >> "$(dirname "$0")/../slots.ran"
+echo "ink-routes exit ${code}: stub"
+exit ${code}
+`;
+    stub(repo, 'tools/run-ink-routes.sh', note('ink', 0));
+    stub(repo, 'bin/test-js', note('js', 1));
+    stub(repo, 'bin/rails', note('rails', 0));
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "q": 1 }\n');
+    put(repo, 'test/js/alpha.test.mjs', '// alpha_one\n');
+    put(repo, 'test/alpha_test.rb', '# alpha_one\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario with tests');
+    const r = run(repo, []);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /ink-routes\s+PASS/);
+    assert.match(r.stdout, /js-tests\s+FAIL/);
+    assert.match(r.stdout, /rails-tests\s+PASS/);
+    assert.match(readFileSync(join(repo, 'slots.ran'), 'utf8'), /^ink [12]\njs [12]\nrails [12]\n$/);
+    rmSync(join(repo, 'slots.ran'));
+    const s = run(repo, ['--no-queue']);
+    assert.equal(s.status, 1, s.stdout + s.stderr);
+    assert.match(s.stderr, /queue skipped for pre-pr js-tests/);
+    assert.equal(readFileSync(join(repo, 'slots.ran'), 'utf8'), 'ink none\njs none\nrails none\n');
 });
