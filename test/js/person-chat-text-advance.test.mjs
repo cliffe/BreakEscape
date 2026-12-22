@@ -464,3 +464,117 @@ test('the session-resume overlay still holds a line: switched to auto under it, 
     assert.match(last(t), /Second line\./);
     assert.equal(count(t, /Second line\./), 1, 'moved on once');
 }));
+
+// ── After the merge with eh1/skipblock (setSkipAllVisible, Skip all on the reply delay, lone stop tags) ──
+
+for (const [mode, label] of [['auto', 'Skip'], ['tap', 'Continue']]) {
+    test(`real PersonChatUI + setTextAdvanceMode, ${mode}: the Close line, then a new line, reads ${label} with Skip all visible`, async () => {
+        const { default: PersonChatUI } = await imp('minigames/person-chat/person-chat-ui.js');
+        const ui = new PersonChatUI(document.createElement('div'), {}, { getNPC: () => ({}) });
+        ui.render();
+        const label$ = () => ui.elements.continueButton.querySelector('.person-chat-continue-label').textContent;
+        const skipAll = ui.elements.skipAllButton;
+        assert.ok(skipAll, 'the real markup has Skip all');
+        const mg = Object.create(PersonChatMinigame.prototype);
+        Object.assign(mg, { ui, params: {}, gameState: { isActive: true }, _conversationOverAt: 0, _eventListeners: [] });
+        mg.setTextAdvanceMode(mode);
+        ui.showDialogue('A line.', 'npc');
+        assert.equal(label$(), label, 'a line');
+        assert.notEqual(skipAll.style.display, 'none');
+        PersonChatMinigame.prototype.showConversationOverMessage.call(mg, 'The end.'); // real: Close, Skip all hidden
+        assert.equal(label$(), 'Close');
+        assert.equal(skipAll.style.display, 'none');
+        ui.showDialogue('A new line.', 'npc');
+        assert.equal(label$(), label, 'a new line after Close');
+        assert.notEqual(skipAll.style.display, 'none', 'Skip all is back');
+        mg._conversationOverAt = 0;
+        mg.setTextAdvanceMode(mode === 'tap' ? 'auto' : 'tap'); // a switch on a line relabels at once
+        assert.equal(label$(), mode === 'tap' ? 'Skip' : 'Continue');
+    });
+}
+
+async function choiceEchoed(id, mode) {
+    const t = await chat(inkFrom(THREE_THEN_CHOICE), 'start', id);
+    t.mg.setTextAdvanceMode(mode);
+    t.mg.showCurrentDialogue();
+    for (let i = 0; i < 3; i++) { await drain(); await tick(300); t.mg.handleContinueButtonClick(); }
+    await drain();
+    t.mg.lastResult = { choices: t.choices.map((c, i) => ({ text: i === 0 ? 'Ask' : 'Leave', index: i })) };
+    t.mg.handleChoice(0);
+    await drain();
+    return t;
+}
+
+test('tap mode: the reply delay after a choice stays timed, and a press skips it', withTimers(async () => {
+    world();
+    const t = await choiceEchoed('ta_reply', 'tap');
+    const cb = t.mg.pendingContinueCallback;
+    assert.equal(cb?.isLineAdvance, true, 'Skip all may still run it');
+    assert.equal(t.mg._waitsForTap(cb), false, 'but tap mode does not hold it');
+    assert.notEqual(t.mg.autoAdvanceTimer, null, 'it is on a timer');
+    await tick(1600);
+    assert.match(last(t), /The answer\./, 'timed: the reply came without a press');
+
+    world();
+    const u = await choiceEchoed('ta_reply2', 'tap');
+    await tick(300);
+    u.mg.handleContinueButtonClick();
+    await drain();
+    assert.match(last(u), /The answer\./, 'a press shows the reply at once');
+    await tick(3000);
+    assert.equal(u.shown.filter(s => /The answer\./.test(s)).length, 1, 'once');
+
+    world();
+    const v = await choiceEchoed('ta_reply3', 'auto');
+    v.mg.setTextAdvanceMode('tap');
+    assert.notEqual(v.mg.autoAdvanceTimer, null, 'a switch to tap leaves the reply timer alone');
+    await tick(1600);
+    assert.match(last(v), /The answer\./);
+}));
+
+test('tap mode: Skip all stopping on a lone trailing tag leaves the last line up, waiting for a press', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        '-> start', '=== start ===',
+        'Dana Price: One.', 'Dana Price: Two.', 'Dana Price: Here is the key.',
+        '# give_item:notes:ta_key',
+        '-> END'
+    ]), 'start', 'ta_lone');
+    t.mg.setTextAdvanceMode('tap');
+    t.tagRuns = [];
+    const realTrack = t.mg._trackTags;
+    t.mg._trackTags = function (run, tags) { t.tagRuns.push(...tags); return realTrack.call(this, run, tags); };
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.match(last(t), /Here is the key\./, 'stopped on the last line');
+    assert.equal(t.mg._waitsForTap(t.mg.pendingContinueCallback), true, 'it carries the line mark');
+    await tick(30000);
+    assert.match(last(t), /Here is the key\./, 'still up after 30 s');
+    assert.equal(t.tagRuns.filter(x => x.startsWith('give_item')).length, 0, 'its tag has not run');
+    t.mg.handleContinueButtonClick(); await drain(); await tick(5000);
+    assert.equal(t.tagRuns.filter(x => x.startsWith('give_item')).length, 1, 'one press, then the step ran once');
+}));
+
+test('tap mode: Space on the focused Skip all makes exactly one press (the button click)', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom(THREE_THEN_CHOICE), 'start', 'ta_space');
+    t.mg.setTextAdvanceMode('tap');
+    const btn = document.createElement('button');
+    t.mg.ui.elements.skipAllButton = btn;
+    let skipAllCalls = 0, plainCalls = 0;
+    const realSkipAll = t.mg.skipToNextChoice.bind(t.mg), realPlain = t.mg.handleContinueButtonClick.bind(t.mg);
+    t.mg.skipToNextChoice = () => { skipAllCalls++; realSkipAll(); };
+    t.mg.handleContinueButtonClick = () => { plainCalls++; realPlain(); };
+    btn.addEventListener('click', () => t.mg.skipToNextChoice());
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    let prevented = false, stopped = false;
+    t.mg.onChatKeydown({ key: ' ', code: 'Space', target: btn, preventDefault: () => { prevented = true; }, stopPropagation: () => { stopped = true; } });
+    assert.equal(skipAllCalls + plainCalls, 0, 'the key handler presses nothing');
+    assert.equal(prevented, false);
+    assert.equal(stopped, true);
+    btn.click(); // the browser's own click on Space keyup
+    await drain();
+    assert.equal(skipAllCalls, 1, 'exactly one Skip all press');
+    assert.equal(plainCalls, 0);
+    assert.deepEqual(t.choicesShown, [2], 'it ran to the choices once');
+}));

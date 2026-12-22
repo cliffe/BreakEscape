@@ -502,6 +502,7 @@ export default class PersonChatUI {
         this.hasContinued = false;
         // "Continue" in tap-to-continue mode (set by PersonChatMinigame.setTextAdvanceMode)
         this.setContinueLabel(this.advanceLabel || 'Skip');
+        this.setSkipAllVisible(true);
     }
 
     /**
@@ -511,9 +512,11 @@ export default class PersonChatUI {
     setContinueLabel(text) {
         const label = this.elements.continueButton?.querySelector('.person-chat-continue-label');
         if (label) label.textContent = text;
-        // Hidden only on the "Close" line, where there is nothing left to skip; any other label
-        // ("Skip", a tap-to-continue "Continue") keeps it
-        if (this.elements.skipAllButton) this.elements.skipAllButton.style.display = text === 'Close' ? 'none' : '';
+    }
+
+    /** Show or hide Skip all. The caller decides (the "Close" line hides it); the label text does not. */
+    setSkipAllVisible(visible) {
+        if (this.elements.skipAllButton) this.elements.skipAllButton.style.display = visible ? '' : 'none';
     }
 
     /** Show or hide the Skip / Skip all row (hidden while choices are up, so it leaves no gap). */

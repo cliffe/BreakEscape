@@ -4,7 +4,7 @@
 
 TEST: Chat Skip all
 
-Talk to the Records Clerk. (1) On the first line press Skip all (or Shift+Space): the rest of the reply goes by unvoiced and the choices come up; the globals skip_a and skip_b are set. (2) Pick 'Can I have the archive key?' and press Skip all: it stops on 'Here it is.' (the hand-over line, voiced), and the key note is in your inventory. (3) Pick 'Tell me the long story.' and press Skip all: it runs to 'Then the lights.', skip_c is set, then the conversation ends. A plain Skip or Space is always one line.
+Talk to the Records Clerk. (1) On the first line press Skip all (or Shift+Space): the rest of the reply goes by unvoiced and the choices come up; the globals skip_a and skip_b are set. (2) Pick 'Can I have the archive key?' and press Skip all: it stops on 'Here it is.' (the hand-over line, voiced), and the key note is in your inventory. (3) Pick 'Anything in the lost property box?': the last line is voiced, then the slip arrives (a tag after the last line stops the skip too). (4) Pick 'Can I use the practice assistant?': it stops on the line that opens the minigame. (5) Pick 'Tell me the long story.' and press Skip all: it runs to 'Then the lights.', skip_c is set, then the conversation ends. A plain Skip or Space is always one line.
 
 ## Scenario Statistics
 
@@ -200,14 +200,16 @@ flowchart TD
   test_room("Records")
   rc_obj1_1{"Instructions"}
   rc_npc_records_clerk_2("Records Clerk")
-  rc_skip_archive_key_3{"Archive key tag"}
+  rc_skip_box_note_3{"Lost property slip"}
+  rc_skip_archive_key_4{"Archive key tag"}
 
   test_room --> rc_obj1_1
   test_room --> rc_npc_records_clerk_2
-  rc_npc_records_clerk_2 --> rc_skip_archive_key_3
+  rc_npc_records_clerk_2 --> rc_skip_box_note_3
+  rc_npc_records_clerk_2 --> rc_skip_archive_key_4
 
   class test_room room
-  class rc_obj1_1,rc_skip_archive_key_3 item
+  class rc_obj1_1,rc_skip_box_note_3,rc_skip_archive_key_4 item
   class rc_npc_records_clerk_2 npc
   class node_start start
 ```

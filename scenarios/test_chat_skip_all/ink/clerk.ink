@@ -6,6 +6,8 @@ VAR skip_a = 0
 VAR skip_b = 0
 VAR skip_c = false
 VAR skip_key_given = false
+VAR skip_box_given = false
+VAR hub_quiet = false
 
 === start ===
 # speaker:npc
@@ -22,8 +24,15 @@ Pick something below.
 -> hub
 
 === hub ===
+{ hub_quiet:
+    ~ hub_quiet = false
+}
 + {not skip_key_given} [Can I have the archive key?]
     -> give
++ {not skip_box_given} [Anything in the lost property box?]
+    -> box
++ [Can I use the practice assistant?]
+    -> assistant
 + [Tell me the long story.]
     -> story
 + [That's all.] #exit_conversation
@@ -57,3 +66,27 @@ Then the coffee machine went.
 # speaker:npc
 Then the lights. That's the story.
 -> END
+
+// The tag sits on its own line after the last spoken line (no text with it): a skip stops there
+=== box ===
+~ skip_box_given = true
+# speaker:npc
+Let me look in the lost property box.
+# speaker:npc
+Mostly umbrellas and one odd glove.
+# speaker:npc
+There is a slip in there for you.
+~ hub_quiet = true
+# give_item:notes:skip_box_note
+-> hub
+
+=== assistant ===
+# speaker:npc
+Sit down at the terminal.
+# speaker:npc
+It is the practice assistant.
+# speaker:npc
+Here it comes. # trigger_minigame:exercise-station exerciseId=skip_assistant setGlobalPrefix=skip_ex_
+# speaker:npc
+And that is all there is to it.
+-> hub

@@ -36,6 +36,7 @@ export const END_PROMPT = 'Tap Close or press Space.';
 
 // Auto-advance timing: readingTimeMs()/advanceDelayMs() in dialogue-pacing.js; this is only the scheduleDialogueAdvance default
 const DIALOGUE_AUTO_ADVANCE_DELAY = 5000; // Default delay in milliseconds for new dialogue text (5 seconds)
+const SKIP_ALL_LINE_CAP = 200; // Skip all stops after this many lines (an ink text loop must not freeze the tab)
 const LINE_PRESS_GUARD_MS = 280; // A Skip/Space this soon after a line appears is ignored (it was for the line before)
 const PANEL_HOLD_FAILSAFE_MS = 1500; // A panel held for its first display (spentBark NPCs) shows by then whatever happens
 const DIALOGUE_END_DELAY = 1000; // Delay in milliseconds for ending conversations (1 second)
@@ -117,6 +118,8 @@ export class PersonChatMinigame extends MinigameScene {
         this._skipWake = null; // Resolves the line's voice wait when a Skip is queued against it
         this._conversationOverAt = 0; // When the final "Conversation ended" line went up (0 = not up)
         this._skipBlock = false; // Skip all: lines go by unvoiced until the next choice or stop (skipToNextChoice)
+        this._skipCount = 0; // Lines skipped by the current Skip all (SKIP_ALL_LINE_CAP)
+        this._heldStep = null; // A no-text stop-tag step read ahead by Skip all: runs after the last line is voiced
         this.isProcessingDialogue = false; // PHASE 0: State locking to prevent race conditions during dialogue advancement
         this.pendingKnotJump = null; // Knot to jump to after current dialogue sequence completes
         this.isResumedConversation = false; // Saved story state restored this session (a reopen)
@@ -374,6 +377,8 @@ export class PersonChatMinigame extends MinigameScene {
             
             // Handle spacebar for continue button
             if (e.key === ' ' || e.code === 'Space') {
+                // (not on the Skip all button: its own click must still fire)
+                if (e.target && e.target === this.ui.elements?.skipAllButton) { e.stopPropagation(); return; }
                 e.preventDefault();
                 e.stopPropagation();
                 // A held Space is one press: it must not close the chat, nor reach player.js and jump
@@ -514,6 +519,7 @@ export class PersonChatMinigame extends MinigameScene {
             || (this._awaitingAdvanceSeq != null && this._awaitingAdvanceSeq === this._lineSeq);
         if (!onLine) { this.handleContinueButtonClick(); return; }
         this._skipBlock = true;
+        this._skipCount = 0;
         this._advanceNow();
     }
 
@@ -576,7 +582,7 @@ export class PersonChatMinigame extends MinigameScene {
 
     /** A step that leaves a line on screen for the player to read: in tap mode it waits for a press. */
     _waitsForTap(callback) {
-        return callback?.isLineAdvance === true || callback?.waitsForTap === true;
+        return callback?.timedInTap !== true && (callback?.isLineAdvance === true || callback?.waitsForTap === true);
     }
 
     /**
@@ -611,7 +617,7 @@ export class PersonChatMinigame extends MinigameScene {
         // Kept for a switch from tap back to auto while this step is held (setTextAdvanceMode)
         callback._advanceDelay = delay;
         // A line left for the player to read (see _waitsForTap; inline, as tests lift this method alone)
-        const holdForTap = () => this.isClickThroughMode
+        const holdForTap = () => this.isClickThroughMode && callback?.timedInTap !== true
             && (callback?.isLineAdvance === true || callback?.waitsForTap === true);
 
         if (holdForTap()) {
@@ -1909,11 +1915,14 @@ export class PersonChatMinigame extends MinigameScene {
             window.addEventListener('beforeunload', this._onPageHide);
             window.addEventListener('pagehide', this._onPageHide);
         }
-        this.scheduleDialogueAdvance(() => {
+        const showReply = () => {
             this._pendingReply = null;
             this._dropPageHideHook();
             this.displayAccumulatedDialogue(result);
-        }, 1500);
+        };
+        showReply.isLineAdvance = true; // Skip all may run it (skipToNextChoice)
+        showReply.timedInTap = true; // the player wrote the echoed choice: the pause stays timed in tap mode (a press skips it)
+        this.scheduleDialogueAdvance(showReply, 1500);
     }
 
     /**
@@ -1927,6 +1936,17 @@ export class PersonChatMinigame extends MinigameScene {
     _flushTrailingTags() {
         const shown = this._displayInFlight;
         this._displayInFlight = null;
+        // Skip all read the step ahead and holds it behind the last line: run its tags now, once
+        const held = this._heldStep;
+        this._heldStep = null;
+        if (held) {
+            if ((held.tags || []).some(t => String(t).includes('exit_conversation'))) markClosedByExit(this.npcId);
+            if (held.tags && held.tags.length > 0) {
+                this._pendingReply = { tags: held.tags };
+                this._flushPendingReply();
+            }
+            return;
+        }
         if (!shown || shown.hasEnded || (shown.choices && shown.choices.length > 0)) return;
         if ((shown.tags || []).some(t => String(t).includes('exit_conversation'))) return;
         const story = this.conversation?.engine?.story;
@@ -2333,6 +2353,23 @@ export class PersonChatMinigame extends MinigameScene {
     }
     
     /**
+     * Skip all reached a tag-only stop step after the last spoken line: end the skip, hold the step,
+     * and show the last line again so it is voiced and read for its normal time; the block-end path
+     * then runs the held step. False when there is no text line to show (the step runs at once).
+     */
+    _reshowLastLine(blocks, originalResult, step) {
+        const bi = blocks.length - 1;
+        const block = blocks[bi];
+        if (!block || block.backgroundChange || !block.text || !block.text.trim()) return false;
+        const lines = block.text.split('\n').filter(l => l.trim());
+        if (lines.length === 0) return false;
+        this._skipBlock = false;
+        this._heldStep = step;
+        this.displayDialogueBlocksSequentially(blocks, originalResult, bi, lines.length - 1, lines.slice(0, -1).join('\n'));
+        return true;
+    }
+
+    /**
      * Display dialogue blocks sequentially
      * @param {Array<Object>} blocks - Array of dialogue blocks
      * @param {Object} originalResult - Original result from Ink
@@ -2351,7 +2388,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (blockIndex < blocks.length) window.flushHeldNotifications?.();
         if (blockIndex >= blocks.length) {
             // Every line of this step is on screen: settle here (deferred while its tags run)
-            this._settle();
+            // (a held step is not past yet: its branch below settles once its tags have run)
+            if (!this._heldStep) this._settle();
             // If a jumpToKnot was deferred while dialogue was in progress, execute it now.
             if (this.pendingKnotJump) {
                 const knotName = this.pendingKnotJump;
@@ -2417,7 +2455,18 @@ export class PersonChatMinigame extends MinigameScene {
                 // The user already clicked to see the last line of current block
                 console.log('⏸️ Blocks finished, getting next line immediately...');
                 if (this._verdictWait) { const wait = this._verdictWait; this._verdictWait = null; await wait; if (this._cleanedUp) return; }
-                const nextLine = this.conversation.continue();
+                let nextLine = this._heldStep;
+                this._heldStep = null;
+                if (!nextLine) {
+                    nextLine = this.conversation.continue();
+                    // Skip all met a tag-only step that hands something over or ends the chat (the
+                    // pattern `line / #give_item / -> END`): the last line goes up again, voiced, and
+                    // the step runs after it, once, as by hand
+                    // (#ending_check opens a confirm that cannot be answered in teardown: never held)
+                    if ((nextLine.tags || []).some(t => tagAction(t) === 'ending_check')) this._skipBlock = false;
+                    if (this._skipBlock && !(nextLine.text && nextLine.text.trim()) && hasSkipStopTag(nextLine.tags)
+                        && this._reshowLastLine(blocks, originalResult, nextLine)) return;
+                }
                 
                 // Store for choice handling
                 this.lastResult = nextLine;
@@ -2461,6 +2510,7 @@ export class PersonChatMinigame extends MinigameScene {
                             npcConversationStateManager.saveNPCState(this.npcId, this.inkEngine.story);
                             this._settle({ sync: true });
                         }
+                        this._skipBlock = false;
                         if (window.inkMinigameLaunch.flush()) return;
                     }
                     console.log(`📋 Back to choices: ${nextLine.choices.length} options available`);
@@ -2547,6 +2597,7 @@ export class PersonChatMinigame extends MinigameScene {
         };
         advance.isLineAdvance = true; // Skip all may run it (skipToNextChoice)
 
+        if (this._skipBlock && ++this._skipCount > SKIP_ALL_LINE_CAP) this._skipBlock = false; // stop as at a stop tag
         if (this._skipBlock) {
             // Skip all: the line is shown (and in the record) but not voiced; the next one follows
             // in a microtask, after displayAccumulatedDialogue has released its lock
@@ -2746,6 +2797,7 @@ export class PersonChatMinigame extends MinigameScene {
         this.ui.showDialogue(message, 'system');
         // On a phone the button is the way out: it already closes on this line
         this.ui.setContinueLabel('Close');
+        this.ui.setSkipAllVisible(false); // nothing left to skip
         this._conversationOverAt = Date.now();
         if (this.params.disableClose === true) {
             // Not under the session-resume overlay: the closing line stays up until Resume

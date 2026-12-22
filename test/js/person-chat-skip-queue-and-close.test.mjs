@@ -286,7 +286,7 @@ test('a later line shown clears the conversation-over state, so Skip no longer c
 
 test('the conversation-over line is stamped when shown, and the button reads Close', () => {
     const shown = [];
-    const self = { _pretext: null, params: {}, ui: { showDialogue: (t, s) => shown.push([t, s]), setContinueLabel: (t) => shown.push(['label', t]) }, _conversationOverAt: 0 };
+    const self = { _pretext: null, params: {}, ui: { showDialogue: (t, s) => shown.push([t, s]), setContinueLabel: (t) => shown.push(['label', t]), setSkipAllVisible: () => {} }, _conversationOverAt: 0 };
     withClock(NOW, () => method('showConversationOverMessage', { whenSessionOverlayClosed: () => new Promise(() => {}) })
         .call(self, 'Tap Close or press Space.'));
     assert.equal(self._conversationOverAt, NOW);
