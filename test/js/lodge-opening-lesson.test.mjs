@@ -297,7 +297,7 @@ test('stop part-way: "That\'s enough lessons" ends the nudges', () => {
     assert.equal(g.nudges.length, 1);
 });
 
-test('the call before the first real choice stays short: at most 185 words and 9 body lines, no ink braces shown', () => {
+test('the call before the first real choice stays short: at most 150 words and 8 body lines, no ink braces shown', () => {
     const g = game({ call_answer_seconds: 3 });
     const story = new Story(compiled);
     story.ChoosePathString('brief_call');
@@ -306,9 +306,9 @@ test('the call before the first real choice stays short: at most 185 words and 9
     const body = [];
     while (story.canContinue) body.push(story.Continue().trim());
     const words = body.join(' ').split(/\s+/).filter(Boolean).length;
-    // tide-story (PLAN §3, §7.3): the tide, the counter-ritual and "higher tide, stronger Dagon" add 2 lines (was 145 / 7)
-    assert.ok(words <= 185, `${words} words`);
-    assert.ok(body.length <= 9, `${body.length} lines`);
+    // tide-story: the tide and "higher tide, stronger Dagon" (was 145 / 7); the gauge's marks are said in tide_how
+    assert.ok(words <= 150, `${words} words`);
+    assert.ok(body.length <= 8, `${body.length} lines`);
     assert.ok(body.every((l) => !l.includes('{')));
     assert.ok(g);
 });

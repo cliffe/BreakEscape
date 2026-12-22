@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "tide-story: the hub explains the tide (what raises it, what lowers it, when it is fixed, the gauge is the difficulty); repeatable; hidden once the way below is open"
+   "note": "tide-story: the hub explains the tide (what raises it, what lowers it, when it is fixed, the gauge is the difficulty); repeatable; hidden once the finale is set"
   },
   {
    "set": {
@@ -16,11 +16,11 @@
   },
   {
    "said": [
-    "The rite raises it",
-    "a fight you lose",
-    "Beating a cultist takes it down",
-    "an errand for an honest member",
-    "It's fixed when you go below",
+    "Your tide gauge",
+    "pushes it up slowly",
+    "A lost fight adds a little",
+    "brings it down too",
+    "It stops moving when you go below",
     "the gauge is the difficulty setting",
     "[choice] How does the tide work"
    ]
@@ -34,8 +34,11 @@
   },
   {
    "said": [
-    "The rite raises it"
+    "pushes it up slowly"
    ]
+  },
+  {
+   "note": "still offered after the seal"
   },
   {
    "set": {
@@ -46,8 +49,23 @@
    "talk": "handler",
    "reload": "page",
    "picks": [
-    "Nothing for now"
+    "How does the tide work"
    ]
+  },
+  {
+   "said": [
+    "pushes it up slowly"
+   ]
+  },
+  {
+   "set": {
+    "pq_finale": true
+   }
+  },
+  {
+   "talk": "handler",
+   "reload": "page",
+   "picks": []
   },
   {
    "notSaid": [
