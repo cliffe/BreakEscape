@@ -803,6 +803,8 @@
 }
 
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-binder-holes { display: none; }
+/* The pencil overhangs its box by no more than the content area's 6px of right padding */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-edit-btn { right: -6px; }
 
 /* No slip and no tape on a sheet: the text is written on the paper itself */
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text-box {

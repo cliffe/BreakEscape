@@ -626,10 +626,6 @@ html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged) {
     padding: 44px 24px 20px 28px;
     color: var(--notice-ink);
     image-rendering: pixelated;
-    --pixel-scroll-track: var(--notice-track);
-    --pixel-scroll-thumb: var(--notice-thumb);
-    --pixel-scroll-edge: var(--notice-edge);
-    --pixel-scroll-hover: var(--notice-rule);
 }
 html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged)::before {
     content: '';
@@ -650,6 +646,11 @@ html .game-display-dialog:is(.notice-paper, .notice-aged) .game-display-title {
 }
 html .game-display-dialog:is(.notice-paper, .notice-aged) .game-display-body {
     color: var(--notice-ink);
+    /* on the body itself: .pixel-scroll declares its own colours there */
+    --pixel-scroll-track: var(--notice-track);
+    --pixel-scroll-thumb: var(--notice-thumb);
+    --pixel-scroll-edge: var(--notice-edge);
+    --pixel-scroll-hover: var(--notice-rule);
 }
 /* The X: 14px in from the sheet's corner, so it sits on the paper and not on the rim */
 html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close {
