@@ -15,9 +15,8 @@
  * an open side still gets its other sides. paintBand returns null when nothing was painted (no band,
  * or the material is not built), so the caller keeps the original sheet and allocates no texture.
  *
- * Only STONE is built so far (isBuilt). The other six materials are stubs (see MATERIALS): paintBand
- * leaves the sheet alone for them and for unknown names. A fallback for an unknown material must be
- * a built one (stone) until oak exists.
+ * Built materials (isBuilt): stone, oak and plank. The other four are stubs (see MATERIALS): paintBand
+ * leaves the sheet alone for them and for unknown names. wall-tops.js falls back to stone for those.
  *
  * Also exposes window.WallTopPatterns for console use when loaded in a browser.
  */
@@ -28,7 +27,7 @@ const AGREE = 4;                 // of 5 scans must give the same run for a side
 const MIN_COVER = 0.8;         // share of a side's strip that must be near-white and opaque
 
 export const MATERIALS = ['stone', 'brick', 'oak', 'plank', 'plaster', 'rock', 'iron'];
-const BUILT = new Set(['stone']);
+const BUILT = new Set(['stone', 'oak', 'plank']);
 
 /** True when a painter exists for the material. Unbuilt or unknown materials are left unpainted. */
 export const isBuilt = (material) => BUILT.has(material);
@@ -269,18 +268,133 @@ function paintStone(out, w, band, pal, seed, src, thr) {
     return count;
 }
 
+// ---- Wood (oak, plank): one tone map per side in (u along the side, d depth from the outer edge) ----
+
+// Tone indices into a wood palette, in order: seam, dark, a, b, light.
+const WOOD_KEYS = ['seam', 'dark', 'a', 'b', 'light'];
+const SEAM = 0, DARK = 1, TA = 2, TB = 3, LIGHT = 4;
+
+// Splits 0..len-1 into pieces of minLen..maxLen; returns the piece start positions (first is 0).
+function pieces(len, r, minLen, maxLen, firstMax = maxLen) {
+    const starts = [0];
+    let pos = minLen + Math.floor(r() * (firstMax - minLen + 1));
+    while (pos < len) { starts.push(pos); pos += minLen + Math.floor(r() * (maxLen - minLen + 1)); }
+    return starts;
+}
+
+// Oak: long timbers (40..72 px) butted with a 1 px seam, a light outer row, a dark inner row, grain
+// streaks in the body and one knot per timber long enough to hold one.
+function oakMap(len, t, seed) {
+    const map = new Uint8Array(len * t).fill(TA);
+    const at = (u, d, v) => { if (u >= 0 && u < len && d >= 0 && d < t) map[d * len + u] = v; };
+    const r = rng(seed);
+    const starts = pieces(len, r, 40, 72, 56);
+    for (let k = 0; k < starts.length; k++) {
+        const s = starts[k], e = (k + 1 < starts.length ? starts[k + 1] : len) - 1;
+        const body = r() < 0.5 ? TA : TB;
+        for (let u = s; u <= e; u++) for (let d = 1; d < t - 1; d++) at(u, d, body);
+        // Grain: 2..3 streaks along the timber, each on one body row.
+        const streaks = 2 + Math.floor(r() * 2);
+        for (let n = 0; n < streaks && t > 3; n++) {
+            const d = 1 + Math.floor(r() * (t - 2)), u0 = s + 2 + Math.floor(r() * Math.max(1, e - s - 12)), ln = 8 + Math.floor(r() * 17);
+            for (let u = u0; u < Math.min(u0 + ln, e - 1); u++) at(u, d, DARK);
+        }
+        // One knot: a 2 px dark core with a ring of the other body tone.
+        if (e - s >= 24 && t >= 6) {
+            const ku = s + 8 + Math.floor(r() * (e - s - 16)), kd = 2 + Math.floor(r() * (t - 5));
+            for (const [du, dd] of [[-1, 0], [2, 0], [0, -1], [1, -1], [0, 1], [1, 1]]) at(ku + du, kd + dd, body === TA ? TB : TA);
+            at(ku, kd, SEAM); at(ku + 1, kd, DARK);
+        }
+        for (let u = s; u <= e; u++) { at(u, 0, LIGHT); at(u, t - 1, DARK); }
+        if (k > 0) for (let d = 0; d < t; d++) at(s, d, SEAM);
+    }
+    return map;
+}
+
+// Plank: two boards across the depth (split at half), each with a light top row and a seam row under
+// it, butt joints at offset positions per board, and a nail dot either side of every joint.
+function plankMap(len, t, seed) {
+    const map = new Uint8Array(len * t);
+    const at = (u, d, v) => { if (u >= 0 && u < len && d >= 0 && d < t) map[d * len + u] = v; };
+    const h1 = Math.floor(t / 2);
+    const boards = [[0, h1 - 1], [h1, t - 1]];
+    boards.forEach(([d0, d1], bi) => {
+        const r = rng(seed * 3 + bi + 1);
+        const starts = pieces(len, r, 20, 44, bi === 0 ? 44 : 30);
+        for (let k = 0; k < starts.length; k++) {
+            const s = starts[k], e = (k + 1 < starts.length ? starts[k + 1] : len) - 1;
+            const body = r() < 0.5 ? TA : TB;
+            for (let u = s; u <= e; u++) {
+                for (let d = d0; d <= d1; d++) at(u, d, body);
+                at(u, d0, LIGHT);
+                at(u, d1, bi === 0 ? SEAM : DARK);
+            }
+            if (k > 0) {
+                for (let d = d0; d <= d1; d++) at(s, d, SEAM);
+                const nd = d0 + Math.max(1, Math.floor((d1 - d0) / 2));
+                if (nd < d1) { at(s - 2, nd, SEAM); at(s + 2, nd, SEAM); }
+            }
+        }
+    });
+    return map;
+}
+
+// Paints a ring from per-side tone maps, then one corner block per corner: seam on the two inner
+// edges, light on the outer row, a dark end-grain dot in the middle.
+function paintWood(makeMap) {
+    return (out, w, band, pal, seed, src, thr) => {
+        let count = 0;
+        const tones = WOOD_KEYS.map(k => pal[k]);
+        const set = (x, y, c) => {
+            const i = (y * w + x) * 4;
+            if (!whiteAt(src, i, thr)) return;
+            out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255;
+            count++;
+        };
+        const { x0, y0, x1, y1, top, right, bottom, left } = band;
+        const ix0 = x0 + left, ix1 = x1 - right, iy0 = y0 + top, iy1 = y1 - bottom;
+        const side = (thickness, len, sideNo, xy) => {
+            const map = makeMap(len, thickness, seed * 31 + sideNo * 7 + 1);
+            for (let d = 0; d < thickness; d++) for (let u = 0; u < len; u++) { const [x, y] = xy(u, d); set(x, y, tones[map[d * len + u]]); }
+        };
+        if (top > 0) side(top, ix1 - ix0 + 1, 0, (u, d) => [ix0 + u, y0 + d]);
+        if (bottom > 0) side(bottom, ix1 - ix0 + 1, 1, (u, d) => [ix0 + u, y1 - d]);
+        if (left > 0) side(left, iy1 - iy0 + 1, 2, (u, d) => [x0 + d, iy0 + u]);
+        if (right > 0) side(right, iy1 - iy0 + 1, 3, (u, d) => [x1 - d, iy0 + u]);
+        const corner = (cx0, cy0, cw, ch, jointX, jointY, lightRow) => {
+            const mx = Math.floor((cw - 1) / 2), my = Math.floor((ch - 1) / 2);
+            for (let dy = 0; dy < ch; dy++) for (let dx = 0; dx < cw; dx++) {
+                const c = (dx === jointX || dy === jointY) ? tones[SEAM] : dy === lightRow ? tones[LIGHT]
+                    : (dx === mx && dy === my) ? tones[DARK] : tones[TB];
+                set(cx0 + dx, cy0 + dy, c);
+            }
+        };
+        if (top && left) corner(x0, y0, left, top, left - 1, top - 1, 0);
+        if (top && right) corner(x1 - right + 1, y0, right, top, 0, top - 1, 0);
+        if (bottom && left) corner(x0, y1 - bottom + 1, left, bottom, left - 1, 0, bottom - 1);
+        if (bottom && right) corner(x1 - right + 1, y1 - bottom + 1, right, bottom, 0, 0, bottom - 1);
+        return count;
+    };
+}
+
+// Fixed wood palettes (seam, dark, a, b, light), all below NEAR_WHITE: oak a warm mid brown, plank a
+// paler weathered board. A tint multiplies these (wall-tops.js).
+const OAK = { seam: [52, 34, 22], dark: [96, 64, 40], a: [132, 92, 58], b: [122, 84, 52], light: [164, 120, 78] };
+const PLANK = { seam: [58, 46, 36], dark: [104, 86, 66], a: [146, 122, 92], b: [136, 113, 85], light: [172, 148, 114] };
+const copyPal = (p) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, [...v]]));
+
 // One painter per built material: (out, w, band, palette, seed, src, threshold) => pixels written.
 const PAINTERS = {
     stone: paintStone,
+    oak: paintWood(oakMap),
+    plank: paintWood(plankMap),
     // TODO brick: running bond, 4 px courses, 16 px period
-    // TODO oak: long timber, grain streaks, one knot
-    // TODO plank: two 4 px boards, dark seam, offset butt joints, nail dots
     // TODO plaster: warm off-white, fine speckle
     // TODO rock: dark irregular, noisy
     // TODO iron: riveted plates, a rivet every 8 px
 };
 
-const PALETTES = { stone: stonePalette };
+const PALETTES = { stone: stonePalette, oak: () => copyPal(OAK), plank: () => copyPal(PLANK) };
 
 /** Palette for a material, derived from the sheet where the material supports it; null if it has none. */
 export function paletteFor(material, data, w, h, band) {

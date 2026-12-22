@@ -1400,7 +1400,7 @@
   },
   "definitions": {
     "wallTop": {
-      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Unknown materials fall back to oak; the validator warns.",
+      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
         { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] },
         { "type": "object", "properties": { "material": { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] }, "tint": { "type": "string" } }, "required": ["material"], "additionalProperties": false }

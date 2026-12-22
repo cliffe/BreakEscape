@@ -3069,6 +3069,15 @@ module BreakEscape
       nil
     end
 
+    # A wallTop value as the browser may see it (systems/wall-tops.js): a material string, or a Hash
+    # cut to material and tint, each kept only when it is a String. Anything else becomes nil.
+    def self.slice_wall_top(spec)
+      return spec if spec.is_a?(String)
+      return spec.slice('material', 'tint').select { |_, v| v.is_a?(String) } if spec.is_a?(Hash)
+
+      nil
+    end
+
     # Removes the tooling-only marker from scenario data (template output, bootstrap JSON).
     def self.strip_pinned_sprite!(sd)
       sd['player'].delete('pinnedSprite') if sd.is_a?(Hash) && sd['player'].is_a?(Hash)
@@ -3346,6 +3355,7 @@ module BreakEscape
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
       filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
+      filtered['wallTop'] = self.class.slice_wall_top(filtered['wallTop']) if filtered.key?('wallTop')
 
       # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
       # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
@@ -3395,6 +3405,8 @@ module BreakEscape
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
           # doorStyle: a room's door style and tint (not secret), so the doorway drawn from a loaded
           # neighbour already shows the owner room's tint (door-styles.js, S2).
+          # wallTop: the room's wall-top material and tint (not secret); wall-tops.js paints the room's sheet
+          # when the tileset is bound, which can come before the room's own data has loaded.
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting doorStyle
              access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
@@ -3402,6 +3414,8 @@ module BreakEscape
           end
           # doorStyle travels as a style id or { style, tint } only; anything else nested in it stays server-side
           kept_fields['doorStyle'] = self.class.slice_door_style(room_data['doorStyle']) if room_data.key?('doorStyle')
+          # wallTop travels as a material string or { material, tint } only, and only when the room sets it
+          kept_fields['wallTop'] = self.class.slice_wall_top(room_data['wallTop']) if room_data.key?('wallTop')
           # doorStyles: the doors[] entries that carry a doorStyle, as { connectedRoom, direction, doorStyle }
           # only (the bootstrap drops `doors`, which may hold locks), so both sides of a doorway resolve the
           # same style before either room loads.

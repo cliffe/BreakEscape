@@ -131,6 +131,52 @@ module BreakEscape
       assert_not_includes filtered.to_json, "top-secret"
     end
 
+    test 'filtered_scenario_for_bootstrap keeps a room wallTop (string and object) only where it is set' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["wallTop"] = { "material" => "stone", "tint" => "#8a9a96" }
+      data["rooms"]["start"]["wallTop"] = "oak"
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal({ "material" => "stone", "tint" => "#8a9a96" }, filtered["rooms"]["next_room"]["wallTop"])
+      assert_equal "oak", filtered["rooms"]["start"]["wallTop"]
+      assert_not filtered.key?("wallTop")
+    end
+
+    test 'filtered_scenario_for_bootstrap without wallTop is unchanged' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      game = Game.new(mission: mission, player: player, scenario_data: @scenario_data.deep_dup)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_not filtered.key?("wallTop")
+      filtered["rooms"].each_value { |room| assert_not room.key?("wallTop") }
+    end
+
+    test 'filtered_scenario_for_bootstrap slices every wallTop to material and tint strings, dropping hostile nested keys' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["wallTop"] = { "material" => "oak", "tint" => "#111111", "extra" => "top-secret" }
+      data["rooms"]["next_room"]["wallTop"] = { "material" => "stone", "tint" => { "x" => "hidden-tint" }, "nested" => { "a" => "hidden-room" } }
+      data["rooms"]["start"]["wallTop"] = ["hidden-array"]
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal({ "material" => "oak", "tint" => "#111111" }, filtered["wallTop"])
+      assert_equal({ "material" => "stone" }, filtered["rooms"]["next_room"]["wallTop"])
+      assert_nil filtered["rooms"]["start"]["wallTop"]
+      assert_not_includes filtered.to_json, "hidden-"
+      assert_not_includes filtered.to_json, "top-secret"
+    end
+
     test 'filtered_scenario_for_bootstrap sends doors[] doorStyle entries as doorStyles and nothing else of the door' do
       mission = break_escape_missions(:ceo_exfil)
       player = break_escape_demo_users(:test_user)
