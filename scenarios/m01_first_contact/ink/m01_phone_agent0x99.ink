@@ -455,7 +455,7 @@ Ask away.
 - launch_timed_out and not derek_confronted:
     It went out, and Derek's still loose. Deal with him.
 - launch_timed_out and not ready_for_debrief:
-    Enter the authorisation code from the shatter account on the device. Then call me for the debrief.
+    Enter the authorisation code from the shatter account on the device. Then report to me.
 - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:
     It's done. Call me for the debrief when you're ready.
 - (player_aborted_attack or player_launched_attack) and not entropy_reveal_read:
