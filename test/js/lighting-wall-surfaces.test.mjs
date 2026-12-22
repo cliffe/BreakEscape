@@ -33,7 +33,7 @@ writeFileSync(join(dir, 'lighting.mjs'), readFileSync(join(js, 'systems/lighting
     .replace("'../utils/constants.js'", "'./constants.mjs'").replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./npc-sprite-style.js'", "'./npc-sprite-style.mjs'").replace("'./room-hearing.js'", "'./room-hearing.mjs'")
     .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
-const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff, washTopIndex } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
+const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff, washTopIndex, minColor } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
 
 const room = (x, y, w, h) => ({ position: { x, y }, map: { width: w, height: h, widthInPixels: w * T, heightInPixels: h * T }, doorSprites: [] });
 const spec = (s) => Object.fromEntries(Object.entries(s).map(([id, [x, y, w, h]]) => [id, room(x, y, w, h)]));
@@ -472,6 +472,18 @@ test('no wall top is painted under an object hung on it; the rest of the cap sta
     rs2.a.objects = { desk: { active: true, x: 100, y: 150, displayWidth: 40, displayHeight: 30, originX: 0, originY: 0 } };
     const p = surfaces(rs2, 'a');
     assert.equal(area(p.cap), area(surfaces(spec(LAYOUTS['stacked pair']), 'a').cap));
+});
+
+test('a back cap\'s corner over a side column is its own piece, with both neighbours; it takes the darker cap colour', () => {
+    // a with a lit room n over its back wall and a dark room e past its east wall (m01 hallway/storage closet)
+    const rs = { a: room(0, 0, 10, 8), n: room(0, -192, 10, 8), e: room(320, 0, 10, 8) };
+    const s = surfaces(rs, 'a', ['a', 'n', 'e']);
+    const [corner] = inside(s.cap, 315, 6), [mid] = inside(s.cap, 100, 6), [west] = inside(s.cap, 6, 6);
+    assert.equal(corner.corner, 'east'); assert.equal(corner.nb, 'n'); assert.equal(corner.nb2, 'e');
+    assert.equal(corner.x, 310); assert.equal(corner.w, 10);
+    assert.equal(mid.corner, undefined); assert.equal(mid.nb2, null);
+    assert.equal(west.corner, 'west');
+    assert.equal(minColor(0x808080, 0x40c020), 0x408020);
 });
 
 test('the hole under a hung object follows its silhouette: no bright box round a narrow hook', () => {

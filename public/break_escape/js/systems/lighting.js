@@ -937,7 +937,14 @@ export function wallRegions(g, open = null) {
   const n = !open?.has?.('north'), w = !open?.has?.('west'), e = !open?.has?.('east');
   const top = n ? WALL_CAP_PX : 0, faceTop = n ? BACK_WALL_PX : 0;
   const out = [];
-  if (n) out.push({ kind: 'cap', side: 'north', x: g.x, y: g.y, w: g.w, h: WALL_CAP_PX });
+  // The back cap's corners over a side column are their own pieces: a corner joins two wall tops and takes the
+  // darker of their colours, so one wall's lift doesn't poke round the corner (drawn caps).
+  if (n) {
+    const cw = w ? WALL_CAP_PX : 0, ce = e ? WALL_CAP_EAST_PX : 0;
+    if (cw) out.push({ kind: 'cap', side: 'north', corner: 'west', x: g.x, y: g.y, w: cw, h: WALL_CAP_PX });
+    out.push({ kind: 'cap', side: 'north', x: g.x + cw, y: g.y, w: g.w - cw - ce, h: WALL_CAP_PX });
+    if (ce) out.push({ kind: 'cap', side: 'north', corner: 'east', x: g.x + g.w - ce, y: g.y, w: ce, h: WALL_CAP_PX });
+  }
   if (w) out.push({ kind: 'cap', side: 'west', x: g.x, y: g.y + top, w: WALL_CAP_PX, h: g.h - top });
   if (e) out.push({ kind: 'cap', side: 'east', x: g.x + g.w - WALL_CAP_EAST_PX, y: g.y + top, w: WALL_CAP_EAST_PX, h: g.h - top });
   if (n) {
@@ -960,12 +967,18 @@ export function splitWallPieces(pieces, regions, out = { floor: [], face: [], ca
       const c = intersectRect(p, r);
       if (!c) continue;
       c.side = r.side;
+      if (r.corner) c.corner = r.corner;
       if (r.kind === 'face') { c.base = r.base; c.depth = r.depth; out.face.push(c); } else out.cap.push(c);
       rest = rest.flatMap(q => subtractRect(q, r));
     }
     for (const q of rest) out.floor.push(q);
   }
   return out;
+}
+
+/** Each channel the smaller of a and b. */
+export function minColor(a, b) {
+  return (Math.min((a >> 16) & 255, (b >> 16) & 255) << 16) | (Math.min((a >> 8) & 255, (b >> 8) & 255) << 8) | Math.min(a & 255, b & 255);
 }
 
 /** Each channel the larger of a and b. */
@@ -2500,6 +2513,10 @@ export class LightingSystem {
       for (const c of surf.cap) {
         const nb = c.nb ? this.rooms.get(c.nb) : null;
         capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null);
+        if (c.corner) {
+          const nb2 = c.nb2 ? this.rooms.get(c.nb2) : null;
+          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null));
+        }
         capOpts.scaleX = (c.w * RES) / BLOCK_SIZE;
         capOpts.scaleY = (c.h * RES) / BLOCK_SIZE;
         rt.stamp(SHADE_TEX, null, Math.round(c.x - ox) * RES, Math.round(c.y - oy) * RES, capOpts);
@@ -2973,7 +2990,7 @@ export class LightingSystem {
     }
     let caps = out.cap;
     for (const a of arches) {
-      caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, room: c.room })));
+      caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })));
     }
     // An object hung on a wall top (a robe on a pillar between two rooms) keeps the light under it, as before
     // caps: no cap under its opaque pixels (row bands of its silhouette, so no bright box round it).
@@ -2988,7 +3005,7 @@ export class LightingSystem {
           on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y;
         }
         if (!on) continue;
-        for (const h of objectHoles(objs[k], b)) caps = caps.flatMap(c => subtractRect(c, h).map(q => Object.assign(q, { side: c.side, room: c.room })));
+        for (const h of objectHoles(objs[k], b)) caps = caps.flatMap(c => subtractRect(c, h).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })));
       }
     }
     // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
@@ -3009,6 +3026,7 @@ export class LightingSystem {
         else if (c.side === 'west') c.nb = holder(g.x - 1, cy, c.room);
         else c.nb = holder(g.x + g.w + 1, cy, c.room);
       }
+      c.nb2 = c.corner ? holder(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room) : null;
     }
     out.cap = caps;
     this.surfCache.set(roomId, out);
