@@ -387,7 +387,7 @@ export class PersonChatMinigame extends MinigameScene {
                     return;
                 }
                 // Space on the focused Skip all button presses it (not a one-line Skip)
-                if (e.target && e.target === this.ui.elements.skipAllButton) { this.skipToNextChoice(); return; }
+                if (e.target && e.target === this.ui.elements?.skipAllButton) { this.skipToNextChoice(); return; }
                 // Shift+Space skips the whole reply to the next choice; plain Space is one line
                 if (e.shiftKey) this.skipToNextChoice();
                 else this.handleContinueButtonClick();

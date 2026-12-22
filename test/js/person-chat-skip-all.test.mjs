@@ -263,20 +263,22 @@ test('the stop-tag list covers hand-overs, launches, mode changes and the exit',
     assert.ok(Object.isFrozen(SKIP_STOP_TAGS));
 });
 
-test('Skip all stays beside any label but "Close" (a tap-to-continue "Continue" keeps it)', async () => {
+test('Skip all visibility is set by the caller (setSkipAllVisible), not by the label text', async () => {
     const { default: PersonChatUI } = await imp('minigames/person-chat/person-chat-ui.js');
     const cont = document.createElement('button');
     cont.innerHTML = '<span class="person-chat-continue-label">Skip</span>';
     const skipAll = document.createElement('button');
     const ui = { elements: { continueButton: cont, skipAllButton: skipAll } };
+    ui.setSkipAllVisible = (v) => PersonChatUI.prototype.setSkipAllVisible.call(ui, v);
     const set = (text) => PersonChatUI.prototype.setContinueLabel.call(ui, text);
     set('Continue');
     assert.equal(cont.textContent, 'Continue');
-    assert.notEqual(skipAll.style.display, 'none', 'shown with "Continue"');
     set('Close');
-    assert.equal(skipAll.style.display, 'none', 'hidden on the Close line');
-    set('Skip');
-    assert.notEqual(skipAll.style.display, 'none', 'back with "Skip"');
+    assert.notEqual(skipAll.style.display, 'none', 'the label alone hides nothing');
+    ui.setSkipAllVisible(false);
+    assert.equal(skipAll.style.display, 'none');
+    ui.setSkipAllVisible(true);
+    assert.notEqual(skipAll.style.display, 'none');
 });
 
 test('click-through mode: Skip all still runs to the next choice, and a stop line waits for a press', withTimers(async () => {
@@ -322,4 +324,128 @@ test('click-through mode: Skip all still runs to the next choice, and a stop lin
     b.mg.handleContinueButtonClick();
     await drain();
     assert.equal(flushed, 1, 'presses take it on, and the minigame opens');
+}));
+
+// ---- Review R1 fixes: stop tags on the real path, trailing tags, deferred reply, cap, cleanup ----
+const plain = (arr) => arr.map(p => p.replace(/^Dana Price:\s*/, ''));
+
+test('R1 give_item on a line: shown, voiced, the later lines wait; the item tag ran once', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        '-> start', '=== start ===',
+        'Dana Price: One.', 'Dana Price: Two.',
+        'Dana Price: Here it is. #give_item:notes:sa_key',
+        'Dana Price: Lock up.', '* [Done] -> END'
+    ]), 'start', 'sa_give');
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.match(last(t), /Here it is\./);
+    assert.ok(!t.shown.some(s => /Lock up/.test(s)));
+    assert.equal(t.mg._skipBlock, false);
+    assert.deepEqual(plain(t.plays), ['One.', 'Here it is.']);
+    assert.equal(t.tagRuns.filter(x => x.startsWith('give_item')).length, 1);
+}));
+
+test('R1 a trailing stop tag after the last line: the line is voiced, then the tags run once, in order', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        'VAR hub_quiet = false',
+        '-> start', '=== start ===',
+        'Dana Price: One.', 'Dana Price: Two.', 'Dana Price: Here is the key.',
+        '~ hub_quiet = true',
+        '# set_global:sa_first:1', '# give_item:notes:sa_key', '# set_global:sa_second:2',
+        '-> END'
+    ]), 'start', 'sa_trail');
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.match(last(t), /Here is the key\./);
+    assert.ok(plain(t.plays).includes('Here is the key.'), 'the last line is voiced');
+    assert.equal(t.tagRuns.length, 0, 'tags wait for the line to be read');
+    await tick(5000);
+    assert.deepEqual(t.tagRuns.map(x => x.split(':')[0]), ['set_global', 'give_item', 'set_global'], 'once, in order');
+    assert.equal(t.mg._skipBlock, false);
+}));
+
+test('R1 a trailing #exit_conversation: the farewell is voiced before the close', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        'VAR hub_quiet = false',
+        '-> start', '=== start ===',
+        'Dana Price: One.', 'Dana Price: Farewell.', '~ hub_quiet = true', '# exit_conversation', '-> END'
+    ]), 'start', 'sa_texit');
+    let completed = 0;
+    t.mg.complete = () => { completed++; };
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.ok(plain(t.plays).includes('Farewell.'));
+    assert.equal(completed, 0);
+    await tick(5000);
+    assert.equal(completed, 1);
+}));
+
+test('R1 Skip all pressed in the reply delay after a choice reaches the next choice', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        '-> start', '=== start ===', 'Dana Price: Hello.', '-> hub',
+        '=== hub ===', '* [Ask] -> ask', '* [Other] -> END',
+        '=== ask ===', 'Dana Price: A1.', 'Dana Price: A2.', 'Dana Price: A3.', '-> hub2',
+        '=== hub2 ===', '* [Again] -> END', '* [Bye] -> END'
+    ]), 'start', 'sa_defer');
+    t.mg.showCurrentDialogue(); await drain(); await tick(3000);
+    assert.equal(t.choicesShown.length, 1);
+    await tick(400);
+    t.mg.handleChoice = PersonChatMinigame.prototype.handleChoice;
+    t.mg._choiceTimer = null;
+    t.mg.handleChoice(0); await drain();
+    await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.equal(t.choicesShown.length, 2, 'the next choices are up');
+    assert.match(last(t), /A3\./);
+}));
+
+test('R1 a quest hand-in line stops the skip', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        '-> start', '=== start ===', 'Dana Price: One.', 'Dana Price: Two.',
+        'Dana Price: Take this. #quest:stick', 'Dana Price: After.', '* [Done] -> END'
+    ]), 'start', 'sa_quest');
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.match(last(t), /Take this\./);
+    assert.ok(!t.shown.some(s => /After/.test(s)));
+    assert.equal(t.mg._skipBlock, false);
+}));
+
+test('R1 stop list covers quest, report_in and deduction_favour', () => {
+    for (const tag of ['quest:x', 'report_in', 'deduction_favour:y']) assert.equal(hasSkipStopTag([tag]), true, tag);
+});
+
+test('R1 a skip stops after 200 lines, as at a stop tag', withTimers(async () => {
+    world();
+    const lines = [];
+    for (let i = 0; i < 230; i++) lines.push('Dana Price: Line ' + i + '.');
+    const t = await chat(inkFrom(['-> start', '=== start ===', ...lines, '* [Done] -> END']), 'start', 'sa_cap');
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.equal(t.mg._skipBlock, false);
+    assert.equal(t.choicesShown.length, 0, 'not at the choices yet');
+    assert.ok(t.shown.length >= 200 && t.shown.length < 230);
+}));
+
+test('R1 closing mid-skip on the held trailing step runs its tags once and stays quiet after', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        'VAR hub_quiet = false',
+        '-> start', '=== start ===', 'Dana Price: One.', 'Dana Price: Two.', '~ hub_quiet = true', '# set_global:sa_cl:7', '# remove_npc:nobody', '-> END'
+    ]), 'start', 'sa_clean');
+    t.mg.showCurrentDialogue(); await drain(); await tick(300);
+    t.mg.skipToNextChoice(); await drain();
+    assert.equal(t.mg._heldStep?.tags?.length, 2, 'held behind the last line');
+    t.mg._cleanedUp = true; // cleanup() sets this first
+    t.mg._flushTrailingTags();
+    assert.equal(t.mg._heldStep, null);
+    await tick(5000);
+    const before = t.shown.length;
+    await tick(5000);
+    assert.equal(t.shown.length, before);
 }));
