@@ -6441,6 +6441,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_lodge_sound": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
    "hostile": {
