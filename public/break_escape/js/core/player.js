@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -815,10 +815,26 @@ function npcHoldsGround(s) {
     return !!(b.immovable || b.pushable === false || s._holdsGround
         || (s.npcId && window.npcHostileSystem?.isNPCHostile?.(s.npcId)));
 }
-// The walk stopped short: if a person is against the player, say so once per tap (the caller's words)
-function notePersonBlocked() {
+// An open gate that bars the player (door-gates blocksPlayer, the one rule): a route through it is refused,
+// so the gate's own bump or refusal is the only answer. The doorway matches the gate by its centre.
+function doorwayBarsPlayer(d) {
+    const gates = window.doorGates;
+    for (const g of gates?.groups?.values?.() || []) {
+        if (Math.abs(g.cx - d.cx) < 2 && Math.abs(g.cy - d.cy) < 2 && g.open && !gates.isInert(g) && gates.blocksPlayer(g)) return true;
+    }
+    return false;
+}
+// Where the walk was heading as it stopped: its last velocity, else the way to its target. Read before
+// stopMouseWalk clears them.
+function walkHeading(px, py) {
+    const v = player?.body?.velocity;
+    if (v && Math.hypot(v.x, v.y) > 1) return { x: v.x, y: v.y };
+    return targetPoint ? { x: targetPoint.x - px, y: targetPoint.y - py } : null;
+}
+// The walk stopped short: if a person is against the player, ahead of him, say so once per tap (the caller's words)
+function notePersonBlocked(heading) {
     if (!tapPeople.onBlocked || tapPeople.said) return;
-    if (!personAgainst(player?.body, npcSpritesForPath(), npcIsDown)) return;
+    if (!personAgainst(player?.body, npcSpritesForPath(), npcIsDown, undefined, heading)) return;
     tapPeople.said = true;
     tapPeople.onBlocked();
 }
@@ -964,7 +980,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                         if (!tp) { noRouteFallback(); return; }
                         console.log(`  → Route through people: ${tp.length} raw waypoints`);
                         applyPath(tp, { x, y }, true);
-                    });
+                    }, doorwayBarsPlayer);
                     return;
                 }
                 noRouteFallback();
@@ -1627,14 +1643,19 @@ function updatePlayerMouseMovement() {
             remaining += Math.hypot(playerPath[i].x - from.x, playerPath[i].y - from.y);
             from = playerPath[i];
         }
-        const verdict = directWalkStall(throughPeople, { blocked: false, dist: remaining, now: gameRef?.loop?.time ?? performance.now() },
+        const now = gameRef?.loop?.time ?? performance.now();
+        // frames the walk was not updated (a dialog, KO, seating) are no stall: start the history again
+        if (now - (throughPeople.lastAt ?? now) > THROUGH_PEOPLE_GAP_MS) throughPeople.hist = [];
+        throughPeople.lastAt = now;
+        const verdict = directWalkStall(throughPeople, { blocked: false, dist: remaining, now },
             { windowMs: THROUGH_PEOPLE_STALL_MS, speed: MOVEMENT_SPEED, share: THROUGH_PEOPLE_STALL_SHARE });
         if (verdict === 'replan') {
             console.log(`🖱️ Route through people stalled at feet(${px.toFixed(0)},${py.toFixed(0)}): stopping`);
+            const heading = walkHeading(px, py);
             throughPeople = null;
             playerFollowingPath = false;
             stopMouseWalk();
-            notePersonBlocked();
+            notePersonBlocked(heading);
             return;
         }
     }
@@ -1651,8 +1672,9 @@ function updatePlayerMouseMovement() {
         }
     }
     if (!playerFollowingPath && !holdWalkActive && player.body.blocked.none === false) {
+        const heading = walkHeading(px, py);
         stopMouseWalk();
-        notePersonBlocked();
+        notePersonBlocked(heading);
     }
 }
 

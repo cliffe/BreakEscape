@@ -111,6 +111,7 @@ function world({ people = [], door = 'open', hostile = [] } = {}) {
     window.roomPositions = { A: { x: 0, y: 0 } };
     window.gameScenario = { startRoom: 'A', rooms: { A: { connections: {} } } };
     window.npcHostileSystem = { isNPCKO: () => false, isNPCHostile: (id) => hostile.includes(id) };
+    window.doorGates = undefined;
     window.seating = undefined; window.playerHealth = undefined; window.playerCombat = undefined; window.getTutorialManager = undefined;
     window.cancelClickToMove?.();
     playerMod.stopHoldWalk();
@@ -351,6 +352,104 @@ test('the person is "against" only when a live, standing body is within a few px
     assert.equal(pdw.personAgainst(body, [near], () => true), false, 'knocked out: not someone in the way');
     near.visible = false;
     assert.equal(pdw.personAgainst(body, [near], () => false), false);
+});
+
+// ---- review R1 fixes (C4, C5, m1 to m5) -----------------------------------------------------------
+/** A gate at the doorway as door-gates keeps it: groups of { cx, cy, open }, blocksPlayer, isInert. */
+const gateAtDoorway = (bars) => ({ groups: new Map([['k', { cx: GAP_CENTRE.x, cy: GAP_CENTRE.y, open: true }]]), isInert: () => false, blocksPlayer: () => bars });
+
+test('m1: an open gate that bars the player is not routed through, so its own message is the only one', async () => {
+    const run = async (bars) => {
+        const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y);
+        const w = world({ people: [npc] });
+        window.doorGates = gateAtDoorway(bars);
+        const s = session(w);
+        await s.tap(TARGET.x, TARGET.y);
+        return { s, w };
+    };
+    const barred = await run(true);
+    // the walk the old fallback made (test 7 records it: a person who is refused as a route)
+    const old = [[240,279],[230,268],[219,257],[209,246],[199,235],[189,224],[179,213],[168,202],[158,191],[153,180],[153,170],[153,160],[153,150],[153,141],[153,135],[153,127],[153,122],[139,116],[125,111],[111,105],[98,99],[84,94],[70,88],[65,86]];
+    assert.deepEqual(barred.s.res.trace.slice(0, old.length), old, 'refused: the old fallback walk, not a route into the gate strip');
+    assert.ok(barred.w.searches.filter(q => !q.avoid).length <= 1, 'one search through people at most, and it was refused');
+    assert.equal(barred.s.res.toasts, 0, 'no "someone\'s in the way" on top of the gate\'s own answer');
+    const open = await run(false);
+    assert.ok(past(open.s), 'a gate that lets him through changes nothing');
+    // the rule itself: routeThroughPeople hands back null when the predicate says the crossed doorway bars him
+    const w = world({ people: [person('kim', GAP_CENTRE.x, GAP_CENTRE.y)] });
+    const answer = (barsDoorway) => new Promise(res => pdw.routeThroughPeople(w.pm, PLAYER_START, { x: 160, y: 100 }, w.people, () => false, (p) => res(p), barsDoorway));
+    assert.equal(await answer(() => true), null);
+    assert.ok((await answer(() => false))?.length > 0);
+    assert.ok((await answer(null))?.length > 0);
+});
+
+test('m2: a pause in the walk (a dialog, KO, seating) is not a stall: the history starts again after it', async () => {
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y);
+    const w = world({ people: [npc] });
+    const s = session(w);
+    playerMod.movePlayerToPoint(TARGET.x, TARGET.y, { onPersonBlocks: s.toast });
+    await s.run(600, () => s.player.y < 215);
+    assert.ok(playerMod.isMoving && s.player.y < 215, 'on the route through people, not yet at the gap');
+    w.game.loop.time += 3000;   // updatePlayerMovement did not run for three seconds
+    await s.run(600, () => !playerMod.isMoving);
+    await s.run(30);
+    assert.ok(past(s), `the walk went on after the pause (stopped at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.ok(s.dist(TARGET) <= 10, 'and arrived');
+    assert.equal(s.res.toasts, 0);
+});
+
+test('m3: personAgainst counts only a person ahead of the walk', () => {
+    const body = { left: 100, right: 118, top: 100, bottom: 110 };
+    const beside = person('a', 127, 105);   // touching on the right
+    const ahead = person('b', 109, 95);     // touching above
+    const behind = person('c', 109, 115);   // touching below
+    const A = (sprite, heading) => pdw.personAgainst(body, [sprite], () => false, 3, heading);
+    const north = { x: 0, y: -1 }, east = { x: 1, y: 0 }, northEast = { x: 1, y: -1 };
+    assert.equal(A(beside, north), false, 'walking north past someone seated beside');
+    assert.equal(A(behind, north), false, 'someone behind');
+    assert.equal(A(ahead, north), true, 'someone straight ahead');
+    assert.equal(A(beside, east), true);
+    assert.equal(A(ahead, northEast), true, 'a diagonal walk: ahead on the y axis');
+    assert.equal(A(beside, northEast), true, 'a diagonal walk: ahead on the x axis');
+    assert.equal(A(behind, northEast), false);
+    assert.equal(A(beside, { x: -1, y: -1 }), false, 'a diagonal walk away from them');
+});
+
+test('m3: a walk stopped by a person straight ahead (the walk\'s own heading) still says it; a colleague beside him is not counted', async () => {
+    const guard = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { pushable: false });
+    const colleague = person('ned', 178, 170);   // beside the stop point (he ends against Kim at y 170), a pixel off
+    const w = world({ people: [guard, colleague] });
+    const s = session(w, { x: 160, y: 215 });
+    await s.tap(160, 100, null, 900);
+    assert.equal(s.res.toasts, 1, 'straight ahead: said once');
+    // the colleague alone: against him, beside him, so not the reason a walk north stopped
+    const walkNorth = { x: 0, y: -1 };
+    assert.ok(pdw.personAgainst(s.player.body, [colleague]), 'he is against the colleague');
+    assert.ok(!pdw.personAgainst(s.player.body, [colleague], () => false, 3, walkNorth), 'but not ahead');
+    assert.ok(pdw.personAgainst(s.player.body, [guard], () => false, 3, walkNorth), 'the person in the gap is');
+});
+
+test('m4: a fixed person beside the doorway, clear of the route, does not refuse it; one in the gap still does', async () => {
+    const kim = person('kim', GAP_CENTRE.x, GAP_CENTRE.y);
+    const ned = person('ned', 136, 205, { pushable: false });   // by the door, not on the way
+    const w = world({ people: [kim, ned] });
+    const s = session(w);
+    await s.tap(TARGET.x, TARGET.y);
+    assert.ok(past(s) && s.dist(TARGET) <= 10, `routed through Kim past Ned (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    const w2 = world({ people: [person('guard', GAP_CENTRE.x, GAP_CENTRE.y, { pushable: false })] });
+    const answer = new Promise(res => pdw.routeThroughPeople(w2.pm, PLAYER_START, { x: 160, y: 100 }, w2.people, (sp) => sp.body.pushable === false, (p, people) => res({ p, people })));
+    const { p, people } = await answer;
+    assert.equal(p, null, 'the guard in the gap refuses');
+    assert.equal(people.length, 1, 'the returned list is still the berth');
+});
+
+test('m5: the stall line is a sixth of walking speed: a push at a fifth of it is still working', () => {
+    assert.equal(pdw.THROUGH_PEOPLE_STALL_SHARE, 1 / 6);
+    const speed = 150, st = { hist: [] };
+    const opts = { windowMs: pdw.THROUGH_PEOPLE_STALL_MS, speed, share: pdw.THROUGH_PEOPLE_STALL_SHARE };
+    const verdicts = (share, st) => { const out = []; for (let t = 0; t <= 1200; t += 50) out.push(pdw.directWalkStall(st, { blocked: false, dist: 500 - speed * share * t / 1000, now: t }, opts)); return out; };
+    assert.ok(!verdicts(1 / 5, { hist: [] }).includes('replan'));
+    assert.ok(verdicts(1 / 10, { hist: [] }).includes('replan'), 'a tenth of walking speed is a stall');
 });
 
 // ---- wiring in game.js: one message, the caller's words, the engine adds no toast of its own ------
