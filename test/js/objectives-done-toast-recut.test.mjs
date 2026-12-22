@@ -33,21 +33,26 @@ function pickup(m, wave, label) {
     m.queueDesktopToast(draw(label), { playerAction: true, kind: 'pickup', text: label, title: label });
 }
 
-function run(fn) {
+async function run(fn) {
     mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     try {
         drawn.length = 0;
         const m = new ObjectivesManager({ on() {}, emit() {} });
-        fn(m, (ms) => { for (let t = 0; t < ms; t += 100) mock.timers.tick(100); });
+        await fn(m, (ms) => { for (let t = 0; t < ms; t += 100) mock.timers.tick(100); });
         return m;
     } finally { mock.timers.reset(); }
 }
 
+// P (R3 M2): an objective toast outside episodes waits one microtask for the rest of its run
+// (the batch); a lone member then shows exactly as before.
+const batchFlush = () => Promise.resolve();
+
 const TURN = 7000;   // past one toast's 5.4 s turn, so the replay is the toast on screen
 
-test('1. done toast cut by pickup wave 1 (replay), cut again by wave 2, again by wave 3: drawn at most twice', () => {
-    run((m, tick) => {
+test('1. done toast cut by pickup wave 1 (replay), cut again by wave 2, again by wave 3: drawn at most twice', async () => {
+    await run(async (m, tick) => {
         m.showTaskCompleteNotification({ taskId: 't1', aimId: 'a1', title: 'Get into the tape room', status: 'completed' });
+        await batchFlush();
         pickup(m, 1, 'Pickup one');
         tick(TURN);
         pickup(m, 2, 'Pickup two');
@@ -60,8 +65,8 @@ test('1. done toast cut by pickup wave 1 (replay), cut again by wave 2, again by
     });
 });
 
-test('2. a done toast with no id (never deduplicated, never "kept" by the panel): same sequence, at most twice', () => {
-    run((m, tick) => {
+test('2. a done toast with no id (never deduplicated, never "kept" by the panel): same sequence, at most twice', async () => {
+    await run(async (m, tick) => {
         m.queueDesktopToast(draw('Anonymous done'), { kind: 'task', text: 'Anonymous done', title: 'Task Complete' });
         pickup(m, 1, 'Pickup one');
         tick(TURN);
@@ -74,27 +79,29 @@ test('2. a done toast with no id (never deduplicated, never "kept" by the panel)
     });
 });
 
-test('3. cut once by one pickup wave: replayed exactly once (the rule worth keeping)', () => {
-    run((m, tick) => {
+test('3. cut once by one pickup wave: replayed exactly once (the rule worth keeping)', async () => {
+    await run(async (m, tick) => {
         m.showTaskCompleteNotification({ taskId: 't1', aimId: 'a1', title: 'Get into the tape room', status: 'completed' });
+        await batchFlush();
         pickup(m, 1, 'Pickup one');
         tick(60000);
         assert.equal(count('tape room'), 2);
     });
 });
 
-test('4. a toast the panel already holds (completed task) is cut and never replayed', () => {
-    run((m, tick) => {
+test('4. a toast the panel already holds (completed task) is cut and never replayed', async () => {
+    await run(async (m, tick) => {
         m.taskIndex = { t1: { status: 'completed' } };
         m.showTaskCompleteNotification({ taskId: 't1', aimId: 'a1', title: 'Get into the tape room', status: 'completed' });
+        await batchFlush();
         pickup(m, 1, 'Pickup one');
         tick(60000);
         assert.equal(count('tape room'), 1);
     });
 });
 
-test('5. a replay whose staleIf turned true before its turn is not drawn', () => {
-    run((m, tick) => {
+test('5. a replay whose staleIf turned true before its turn is not drawn', async () => {
+    await run(async (m, tick) => {
         let stale = false;
         m.queueDesktopToast(draw('Fading done'), { kind: 'task', text: 'Fading done', title: 'Task Complete', staleIf: () => stale });
         pickup(m, 1, 'Pickup one');
@@ -105,11 +112,11 @@ test('5. a replay whose staleIf turned true before its turn is not drawn', () =>
     });
 });
 
-test('6. a replay is raised as a replay with the original raise time; the first show is not', () => {
+test('6. a replay is raised as a replay with the original raise time; the first show is not', async () => {
     const calls = [];
     window.asToastReplay = (originAt, raise) => { calls.push(originAt); return raise(); };
     try {
-        run((m, tick) => {
+        await run(async (m, tick) => {
             const t0 = Date.now();
             m.queueDesktopToast(draw('Done once'), { kind: 'task', text: 'Done once', title: 'Task Complete' });
             pickup(m, 1, 'Pickup one');

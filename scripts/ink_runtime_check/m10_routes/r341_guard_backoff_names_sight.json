@@ -1,6 +1,6 @@
 { "steps": [
   { "note": "R6 m3: the back-off reply names the real trigger. Since the follow-up latch, that is coming back into the hall after leaving it. MI1: the latch also clears after about 15 s or on touching a console, in the scenario mappings; the ink only sets it, so it stays true here." },
   { "talk": "guard", "knot": "hall_a", "picks": ["Move.", "Back off"] },
-  { "said": ["Get out of my hall. Come back in and it's the floor."], "notSaid": ["Come at me again"] },
+  { "said": ["Keep out of my sight. See you in here again, you'll regret it."], "notSaid": ["Come at me again", "Last warning"] },
   { "expect": { "hall_a_warnings": 1, "hall_a_backed_off": true } }
 ] }
