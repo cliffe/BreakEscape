@@ -331,11 +331,14 @@ export function createPoller({ transport, win = globalThis.window, doc = globalT
 
 /**
  * Per-tab memory (sessionStorage) of the chat and the last outbox seq shown, so a reload
- * shows the same chat and polls on from where it was: no line lost, none shown twice.
+ * shows the same chat and polls on from where it was: no line lost, none shown twice. Guide
+ * lines still waiting to show (a voice playing, a minigame open, or held under Quiet) are kept too.
  * Nothing unmasked goes in: the owner's lines are the server's masked copy, and there is no
  * draft.
  */
 export const CHAT_KEEP = 40;
+/** Guide lines kept per list while they wait to show (queue.js caps them lower). */
+export const WAITING_KEEP = 20;
 
 export function createChatStore(win, key) {
     const k = 'be-companion:' + String(key || '');
@@ -345,12 +348,14 @@ export function createChatStore(win, key) {
             const v = JSON.parse(storage?.getItem(k) || 'null');
             if (!v || typeof v !== 'object') return null;
             const log = Array.isArray(v.log) ? v.log.filter(e => e && typeof e.text === 'string' && (e.who === 'guide' || e.who === 'you')).slice(-CHAT_KEEP) : [];
-            return { after: Number.isInteger(v.after) && v.after >= 0 ? v.after : null, log };
+            const lines = (a, kinds) => Array.isArray(a) ? a.filter(e => e && typeof e.text === 'string' && e.text && kinds.includes(e.kind)).map(e => ({ kind: e.kind, text: e.text })).slice(-WAITING_KEEP) : [];
+            const w = v.waiting && typeof v.waiting === 'object' ? v.waiting : {};
+            return { after: Number.isInteger(v.after) && v.after >= 0 ? v.after : null, log, waiting: { pending: lines(w.pending, ['ask', 'say']), held: lines(w.held, ['ask']) } };
         } catch (e) { return null; }
     }
     const found = read();
     const had = found !== null;
-    let state = found || { after: null, log: [] };
+    let state = found || { after: null, log: [], waiting: { pending: [], held: [] } };
     function write() {
         try { storage?.setItem(k, JSON.stringify(state)); } catch (e) { /* full or blocked: memory only */ }
     }
@@ -366,6 +371,12 @@ export function createChatStore(win, key) {
         get after() { return state.after; },
         get log() { return state.log.slice(); },
         setAfter(seq) { state.after = seq; write(); },
+        /** Guide lines received but not shown yet (queue.js), so a reload loses none. */
+        get waiting() { return { pending: state.waiting.pending.slice(), held: state.waiting.held.slice() }; },
+        setWaiting(w) {
+            state.waiting = { pending: (w?.pending || []).slice(-WAITING_KEEP), held: (w?.held || []).slice(-WAITING_KEEP) };
+            write();
+        },
         add(entry) { state.log.push({ who: entry.who, text: String(entry.text) }); state.log = state.log.slice(-CHAT_KEEP); write(); }
     };
 }
