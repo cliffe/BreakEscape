@@ -8,7 +8,7 @@
   {"said": ["Ofgem can require information"]},
   {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "A government attribution", "The operators who might be hit next"]},
   {"said": ["Who can actually make Albion share?", "They have no hold on Albion.", "Well done. Most of that file"]},
-  {"notSaid": ["Only Ofgem can make Albion share, and only with Ofgem."]},
+  {"notSaid": ["Ofgem is the only body that can require it, and then only Ofgem gets to see it."]},
   {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 4, "sis03_weakest_call": "disclosure", "debrief_complete": true}}
  ]
 }
