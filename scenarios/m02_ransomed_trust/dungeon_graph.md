@@ -9,7 +9,7 @@ St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted,
 | Metric | Value |
 |---|---|
 | Story aims | 9 |
-| Total tasks | 31 (5 optional) |
+| Total tasks | 31 (6 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 35 |
 | AND-gate convergences | 0 |

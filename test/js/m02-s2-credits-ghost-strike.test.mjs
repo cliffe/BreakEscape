@@ -47,7 +47,7 @@ test('Ghost Ward 3 lines: one for paying, one for the keys, plain wording', () =
     const maps = ghost.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:ghost_strike_go' && m.sendTimedMessage);
     const paid = maps.find(m => /paid_ransom/.test(m.condition || ''));
     const keys = maps.find(m => /ghost_keys_used/.test(m.condition || ''));
-    assert.equal(paid.sendTimedMessage.message, "You read my log. Ward 3 was next. You paid, so I'll leave Ward 3 alone.");
-    assert.equal(keys.sendTimedMessage.message, 'You read my log. Ward 3 was next. You took my keys, so Ward 3 is safe from me.');
+    assert.equal(paid.sendTimedMessage.message, "You read my log. Ward 3's pumps were next. You paid, so I'll leave them alone.");
+    assert.equal(keys.sendTimedMessage.message, "You read my log. Ward 3's pumps were next. You took my keys, so they're safe from me.");
     for (const m of [paid, keys]) { assert.equal(m.onceOnly, true); assert.ok(!/paper/.test(m.sendTimedMessage.message)); }
 });
