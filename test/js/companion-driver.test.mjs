@@ -737,3 +737,51 @@ test('destroy for pagehide sends that reason with the take_back', async () => {
     assert.deepEqual(s.posted('take_back')[0].body, { epoch: 4, tab: TAB, why: 'pagehide' });
     assert.ok(rules.take_back_why.includes('pagehide'));
 });
+
+test('a take_back refused with any other 409 says so, whatever the server put in it; a stale hand_back stays quiet', async () => {
+    for (const error of ['<img src=x onerror=alert(1)>', 'x'.repeat(5000), undefined]) {
+        const s = setup();
+        await s.handOver();
+        s.transport.reply = (a) => a === 'take_back' ? { ok: false, status: 409, error } : null;
+        s.driver.takeBack('button');
+        await s.clock.advance(RETRY_MS * 3);
+        assert.equal(s.posted('take_back').length, 1);
+        assert.deepEqual(s.messages().slice(-1), [MESSAGES.postFailed]);
+    }
+});
+
+test('destroy for pagehide while the hand_over reply is out gives the game back at once', async () => {
+    const s = setup();
+    const gate = deferred();
+    s.transport.reply = (a) => a === 'hand_over' ? gate.promise : null;
+    const pressed = s.driver.begin({ goal: GOAL, pace: 'watch' });
+    await flush();
+    s.driver.destroy('pagehide');
+    assert.equal(s.posted('take_back').length, 1);
+    assert.equal(s.posted('take_back')[0].body.why, 'pagehide');
+    assert.equal(s.w.held, true);
+    gate.resolve({ ok: true, holder: 'guide', epoch: 4, handover: H1 });
+    await pressed;
+    await flush();
+    // The page lived on: posted again at the reply's epoch
+    assert.deepEqual(s.posted('take_back')[1].body, { epoch: 4, tab: TAB, why: 'pagehide' });
+});
+
+test('a key then pagehide while the reply is out still gives the game back at once', async () => {
+    const s = setup();
+    s.transport.reply = (a) => a === 'hand_over' ? new Promise(() => {}) : null;
+    s.driver.begin({ goal: GOAL, pace: 'watch' });
+    await flush();
+    s.driver.takeBack('key');
+    assert.equal(s.posted('take_back').length, 0);
+    s.driver.destroy('pagehide');
+    assert.equal(s.posted('take_back')[0].body.why, 'pagehide');
+});
+
+test('a locked door that needs a code says so; other locks and odd values say locked', () => {
+    for (const t of ['pin', 'password']) assert.match(stepFailureText('door-locked', t), /the door needs a code/);
+    for (const t of ['key', 'rfid', 'biometric', null, undefined, '__proto__', 'constructor', '<b>pin</b>', {}, ['pin']]) {
+        assert.equal(stepFailureText('door-locked', t), "I couldn't do that: the door's locked.", String(t));
+    }
+    assert.equal(stepFailureText('timeout', 'pin'), "I couldn't do that: it took too long.");
+});

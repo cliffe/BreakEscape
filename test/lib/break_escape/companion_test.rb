@@ -927,6 +927,13 @@ module BreakEscape
       assert_equal 'pagehide', req['why']
     end
 
+    test 'a take_back reason that is not on the list is logged as unknown, never as sent' do
+      ["pagehide\nforged log line", 'PAGEHIDE', 'x' * 5000, ['pagehide'], { 'why' => 'pagehide' }, 1, nil].each do |why|
+        req = C.clean_control({ 'action' => 'take_back', 'why' => why, 'epoch' => 3 })
+        assert_equal 'unknown', req['why']
+      end
+    end
+
     test 'send.rb refuses a cmd while the owner holds, at a stale epoch, with a bad step, or with no watcher' do
       require BreakEscape::Engine.root.join('tools/companion/send.rb').to_s unless defined?(CompanionSend)
       with_root do

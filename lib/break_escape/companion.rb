@@ -439,8 +439,10 @@ module BreakEscape
       end
 
       # id_pattern anchored to the whole string, compiled once per pattern; nil when it does not compile.
-      def id_regexp(rules)
-        pattern = rules['id_pattern']
+      def id_regexp(rules, key = 'id_pattern')
+        pattern = rules[key]
+        return nil unless pattern.is_a?(String)
+
         RULES_LOCK.synchronize do
           ids = (RULES_CACHE[:ids] ||= {})
           ids[pattern] = (Regexp.new("\\A(?:#{pattern})\\z") rescue false) unless ids.key?(pattern) # rubocop:disable Style/RescueModifier
@@ -460,11 +462,14 @@ module BreakEscape
         value.is_a?(String) && value.match?(HANDOVER_FORMAT)
       end
 
-      # A value of a rules.json type: "id", "dir", "key", or the name of a [min, max] range of
+      # A value of a rules.json type: "id", "target" (an id or a door's id), "dir", "key", or the name of a [min, max] range of
       # whole numbers or a list of strings in the file.
       def rule_value_ok?(rules, type, value)
         case type
         when 'id' then value.is_a?(String) && id_regexp(rules)&.match?(value) || false
+        when 'target'
+          rule_value_ok?(rules, 'id', value) ||
+            (value.is_a?(String) && id_regexp(rules, 'door_id_pattern')&.match?(value) || false)
         when 'dir' then value.is_a?(String) && Array(rules['dirs']).include?(value)
         when 'key' then value.is_a?(String) && Array(rules['keys']).include?(value)
         else
