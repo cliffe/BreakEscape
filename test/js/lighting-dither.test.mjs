@@ -1,7 +1,7 @@
 // Dithered light falloff (EH2 slice A6, systems/lighting.js): with the scenario's atmosphere.ditherFalloff set,
 // light-map pools stamp an ordered-dither (Bayer 4x4) texture made once per pool size, instead of the soft one.
-// Unset, every stamp is the same as before A6 (pinned by a hash of a redraw's stamp log taken from the
-// pre-A6 lighting.js). Run with: node test/js/lighting-dither.test.mjs
+// Unset, every stamp is the same as before A6 (pinned by a hash of a redraw's stamp log taken from
+// eh/wall-light's lighting.js at cab755de4f). Run with: node test/js/lighting-dither.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -105,13 +105,16 @@ function redraw({ scenario = {}, atmosphere = undefined, textures = fakeTextures
 
 const hashOf = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
 
-// Taken from the pre-A6 lighting.js (main at 5e6364b731) with this harness.
-const MAIN_STAMPS = '4456236c0bd23f4e';   // 14 stamps
+// Taken with this harness from eh/wall-light's lighting.js at cab755de4f (git show into a scratch file, run
+// through LIGHTING_SRC), the version before A6 was merged in. Full (or no facade) adds wall light's face refill
+// and washes; Reduced and Off draw neither.
+const MAIN_STAMPS = 'e0ca3d50e7df76ea';         // 34 stamps at Full
+const MAIN_STAMPS_BELOW_FULL = '3ab69811db9e9c6e';   // 27 stamps at Reduced and Off
 const MAIN_IMAGES = '94a0b88142508afb';   // 23 calls on the fire's glow and flame-tongue sprites
 
 test('unset: the redraw is the same as before A6 (stamps and emitter sprites)', () => {
   const { log, imgLog, textures } = redraw();
-  assert.equal(log.length, 14);
+  assert.equal(log.length, 34);
   assert.equal(hashOf(log), MAIN_STAMPS);
   assert.equal(hashOf(imgLog), MAIN_IMAGES);
   assert.equal(textures.builds, 0, 'no dither texture is made');
@@ -205,6 +208,22 @@ test('dither on: pool stamps use the dither textures at whole light-map pixels a
   }
 });
 
+// Wall light (merged from eh/wall-light): the face refill, face washes, wall-top caps and door shades are not
+// pools and stay soft. Each keeps its key, place and size with dither on; only pool stamps change key.
+test('dither on: wall light\'s face refill, washes, caps and shades are the same stamps as unset', () => {
+  const notPool = (log) => log.filter(s => s.key !== 'be_light_soft' && !s.key.startsWith('be_light_dither_'));
+  const soft = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere: { effectConfig: () => null, effectiveLevel: () => 'full' } });
+  const on = redraw({ scenario: { atmosphere: { ditherFalloff: true } }, atmosphere: DITHER_ON() });
+  assert.equal(soft.rt.ox, on.rt.ox, 'same origin at view 0, so positions compare directly');
+  const keys = new Set(notPool(on.log).map(s => s.key));
+  assert.ok(keys.has('be_light_face'), 'a face refill is drawn');
+  assert.ok([...keys].some(k => k.startsWith('be_light_wash')), 'a face wash is drawn');
+  assert.ok(keys.has('be_light_shade'), 'wall-top caps are drawn');
+  assert.deepEqual(notPool(on.log), notPool(soft.log));
+  // the held back-wall light (room a's lamp at y 40) is replayed after the refill as a pool, dithered like any pool
+  assert.ok(on.log.some(s => s.key.startsWith('be_light_dither_') && s.opts.tint === 0xffcc88));
+});
+
 test('dither on: no second build on a second redraw, a room rebuild or a new system (scene restart)', () => {
   const textures = fakeTextures();
   const scenario = { atmosphere: { ditherFalloff: true } };
@@ -233,7 +252,7 @@ test('level Off and Reduced: light-map stamps unchanged, emitter glow and flame 
   for (const level of ['reduced', 'off']) {
     const atmosphere = { effectConfig: () => null, effectiveLevel: () => level };
     const { log, imgLog, sys } = redraw({ scenario: { atmosphere: { vignette: true } }, atmosphere });
-    assert.equal(hashOf(log), MAIN_STAMPS, `stamps at ${level}`);
+    assert.equal(hashOf(log), MAIN_STAMPS_BELOW_FULL, `stamps at ${level}`);
     const e = sys.rooms.get('a').emitters[0];
     assert.equal(e.flames.length, 3);
     assert.ok(imgLog.some(c => c[0] === 'setVisible' && c[1] === true), `glow still shown at ${level}`);
