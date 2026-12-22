@@ -12,7 +12,7 @@ VAR disclosure_position = "not_yet"
 VAR trent_water_assessed = false
 VAR war_exclusion_invoked = false
 VAR ngata_war_heard = false // Synced scenario global: Robert has given his view on the act-of-war question; Eleanor reads it
-VAR ngata_disclosure_heard = false // Synced scenario global: Robert has talked disclosure; Eleanor's debrief asks who can compel Albion only then
+VAR ngata_disclosure_heard = false // Synced scenario global: Robert has named Ofgem's power; Eleanor's debrief asks who can compel Albion only then
 
 // Local tracking vars for this NPC
 VAR robert_welcomed = false
@@ -24,7 +24,7 @@ VAR infrastructure_incentives_discussed = false
 
 // Global reads: attribution_brief_reviewed, disclosure_position, trent_water_assessed, war_exclusion_invoked
 // Global writes: trent_water_assessed (trent_water_discussion), ngata_war_heard (war_exclusion_context),
-//                ngata_disclosure_heard (disclosure_discussion)
+//                ngata_disclosure_heard (disclosure_discussion, the restrict reply)
 
 // ===========================================
 // FIRST CALL — Introduction
@@ -130,7 +130,6 @@ Speaking only for myself: I'd be uneasy if intelligence confidence levels starte
 === disclosure_discussion ===
 #speaker:robert
 ~ disclosure_discussed = true
-~ ngata_disclosure_heard = true
 
 We want to share the indicators of compromise, anonymised, with other operators, particularly in energy and water.
 
@@ -153,6 +152,7 @@ Albion's solicitor wants to limit what leaves that report, because it describes 
     -> hub
     
 * [What if we advise Albion to restrict what it shares?]
+    ~ ngata_disclosure_heard = true // the only reply that names Ofgem's power, which the debrief asks about
     The NCSC can't compel anything. We're not a regulator.
     Ofgem can require information from Albion under the NIS Regulations, but that goes to Ofgem, not to other operators.
     So we share what we have, later and thinner than we'd like.
@@ -172,10 +172,6 @@ Albion's solicitor wants to limit what leaves that report, because it describes 
 
 === trent_water_discussion ===
 #speaker:robert
-~ trent_water_discussed = true
-#set_global:trent_water_assessed:true
-#complete_task:assess_trent_water
-
 Trent Water is a small pumping station, not an operator of essential services, but we've helped them since Albion warned them.
 One of their workstations opened a file the attacker had written to the shared file server, early that Saturday morning. They've cleaned it.
 
@@ -185,17 +181,26 @@ The risk was the shared IT: one file server, shared printers, and a CastleTech s
 Nobody had risk-assessed that arrangement.
 
 * [What if Trent Water's pumps had been affected?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     It's a small station serving an industrial estate, so this was never a regional water supply problem.
     But losing pumping matters to the businesses that depend on it, and a compromised control system is slow to trust again.
     That's why we want the checks finished properly rather than quickly.
     -> hub
     
 * [Should Meridian include Trent Water exposure in the coverage?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     That's a coverage question, and it's yours. From our side: the pumping station checks aren't finished, so any figure today is an estimate.
     I'd only add that shared IT between neighbours is exactly the kind of risk that nobody owns until something like this happens.
     -> hub
     
 * [Is there an indication that Trent Water was deliberately targeted?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     Not that we've found. The objective seems to have been Albion's battery systems, consistent with pre-positioning or testing capability against energy sites.
     But once inside Albion's network, the path to Trent Water was accessible. Whether the attacker explored that path or chose not to — that's uncertain.
     -> hub

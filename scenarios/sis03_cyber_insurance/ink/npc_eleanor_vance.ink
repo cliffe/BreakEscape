@@ -52,6 +52,8 @@ VAR claim_briefing_delivered = false
 VAR policy_briefing_delivered = false
 VAR evidence_archive_access_granted = false
 VAR forensic_challenge_briefing_delivered = false
+VAR fdp_answer = "" // The causal-chain question: "right" first time or "missed"; written once, never overwritten; the debrief counts it
+VAR fdp_first_miss = "" // The first wrong pick, "beacon" or "session"; a later wrong pick gets the answer
 VAR warranty_discussion_offered = false // The one-time intro to the warranty scenes has played
 // Scene locals, reset at each scene's entry (never the synced names)
 VAR w07_pick = ""
@@ -64,8 +66,7 @@ VAR act_of_war_discussed = false
 VAR form_reviewed = false // Eleanor has handed over the Coverage Decision Form (form_presentation)
 VAR act_of_war_decided = false // The act-of-war position has been recorded (war_record, at the end of the decision)
 VAR war_first_pick = "" // The first act-of-war pick, before the pushback; reset at the decision's entry
-VAR ngata_disclosure_heard = false // Synced: the player heard Robert on disclosure (set in Ngata's disclosure_discussion); the debrief asks its question only then
-VAR fdp_answer = "" // Local: the causal-chain answer before the archive slip, "right" (first try) or "missed"; S5 sets it, the debrief counts it
+VAR ngata_disclosure_heard = false // Synced: the player heard Robert name Ofgem's power (his reply on restricting); the debrief asks its question only then
 VAR debrief_heard = false // Local: the debrief's beats have all played; the next talk goes straight to debrief_end
 // Debrief tally (credits: "Strong calls: n of {asked}"). Graded questions: the W-07 remedy, the
 // W-03 deferral, the act of war, disclosure (only if Robert was heard on it), and the causal
@@ -237,6 +238,47 @@ Eleanor Vance: When you can answer all three, and connect them to a cyber event 
     }
     -> hub
 }
+
+{fdp_answer == "":
+    Eleanor Vance: Before I sign you into the archive: which link carried the physical hazard?
+- else:
+    Eleanor Vance: Still my question before you go in: which link carried the physical hazard?
+}
+-> causal_chain_options
+
+
+=== causal_chain_options ===
+#speaker:eleanor
+
++ {fdp_first_miss != "beacon"} [The beaconing from the compromised printers]
+    -> causal_chain_miss("beacon")
++ [The 03:22 SIS threshold changes, sent over the engineering protocol with no authentication]
+    {fdp_answer == "":
+        ~ fdp_answer = "right"
+    }
+    Eleanor Vance: Agreed. That's the one.
+    -> archive_slip
++ {fdp_first_miss != "session"} [The 01:47 session from the c.ellison account]
+    -> causal_chain_miss("session")
+
+
+=== causal_chain_miss(pick) ===
+#speaker:eleanor
+
+{fdp_answer == "":
+    ~ fdp_answer = "missed"
+}
+{fdp_first_miss == "":
+    ~ fdp_first_miss = pick
+    Eleanor Vance: That got them further in. Which step changed the protection itself?
+    -> causal_chain_options
+}
+Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering protocol.
+-> archive_slip
+
+
+=== archive_slip ===
+#speaker:eleanor
 
 {not evidence_archive_access_granted:
     Eleanor Vance: The chain holds. Whether it's covered depends on the conditions.

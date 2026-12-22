@@ -1,0 +1,13 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": ""},
+ "steps": [
+  {"note": "wrong once: hint, choose again, the wrong pick gone; stays missed"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain", "beaconing from the compromised printers"]},
+  {"said": ["which link carried the physical hazard", "Which step changed the protection itself?"]},
+  {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
+  {"talk": "eleanor", "knot": "causal_chain_options", "picks": ["03:22 SIS threshold"]},
+  {"said": ["Agreed. That's the one.", "I've written the archive code"]},
+  {"notSaid": ["[choice] The beaconing", "It's the 03:22 change"]},
+  {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": true}}
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_access_granted": false, "fdp_answer": "", "fdp_first_miss": ""},
+ "steps": [
+  {"note": "closed at the question, before any pick: nothing recorded, asked again, still right first time"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder", "We've traced the causal chain"]},
+  {"said": ["which link carried the physical hazard"]},
+  {"expect": {"fdp_answer": "", "evidence_archive_access_granted": false}},
+  {"talk": "eleanor", "knot": "start", "picks": ["We've traced the causal chain"], "reload": "page"},
+  {"said": ["which link carried the physical hazard"]},
+  {"note": "closed straight after a miss: still missed, the slip is still to be had"},
+  {"talk": "eleanor", "knot": "causal_chain_options", "picks": ["beaconing from the compromised printers"], "stopAfterChoice": true},
+  {"said": ["Which step changed the protection itself?"]},
+  {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": false}},
+  {"talk": "eleanor", "knot": "start", "picks": ["We've traced the causal chain", "03:22 SIS threshold", "Thank you. We'll review"], "reload": "page"},
+  {"said": ["Still my question before you go in", "I've written the archive code"]},
+  {"notSaid": ["[choice] The beaconing"]},
+  {"expect": {"fdp_answer": "missed", "evidence_archive_access_granted": true}}
+ ]
+}
