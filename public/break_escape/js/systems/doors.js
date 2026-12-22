@@ -414,7 +414,7 @@ function paintWallCut(tex, decision, list, repaint) {
  * The wall-top strip of doorway d: the cap columns of the shared column over the strip's rows (slopedWallTopSpan),
  * with the frame-top band of every sloped door on the column drawn over it, then every sloped gap (the square
  * block's rows, all the lintel's columns) and the rows around flat doors on the column cleared. d's lintel canvas
- * (sd2lin_, lintelRect with the kept columns: sd2 12 x 34) is painted from the column's own rows with d's frame top,
+ * (sd2lin_, lintelRect with the kept columns: sd2 12 x 36) is painted from the column's own rows with d's frame top,
  * and draws under figures in the gap.
  * Returns { key, tex, span, h, lintelKey, lintelTex, lintelRect } or null.
  */
