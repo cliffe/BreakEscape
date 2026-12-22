@@ -1,0 +1,13 @@
+{
+  "key": "a20eca5aaed2dc836f41026e734ff8fd",
+  "npc": "jesse_tran",
+  "text": "What now?",
+  "voice": "Puck",
+  "style": "IT contractor in his late twenties from Seattle. Consistent Pacific Northwest American accent throughout -- do not shift to any other accent. Fast, ironic, contemptuous, very online; talks to everyone as a tourist.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:00:40Z"
+}

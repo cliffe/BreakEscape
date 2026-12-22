@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R82 (PX lift 2 C2): R80 for a summoned player."},
+  {"set": {"entropy_reveal_read": true, "m01_derek_walk_heard": true, "m01_door_log_wiped": true, "doc_it_incident_log": true, "m01_derek_summoned": true}},
+  {"talk": "derek", "picks": ["Kevin kept a paper copy"]},
+  {"said": ["You came. Good.", "[choice] You wiped the server room door log. Kevin kept a paper copy.", "Kevin. Of course he kept paper.", "What happens now is up to you"], "notSaid": ["I've been watching you"]},
+  {"expect": {"m01_derek_talk_started": true}},
+  {"expect": {"confrontation_approach": "evidence_based", "derek_knows_safetynet": true}}
+ ]
+}

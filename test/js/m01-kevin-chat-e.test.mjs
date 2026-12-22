@@ -29,7 +29,7 @@ const QUIZ = /preliminary security audit update/;
 const ALL = ['framing_evidence_seen', 'contingency_file_read', 'derek_confronted', 'kevin_choice', 'kevin_advice',
     'kevin_evidence_shown', 'kevin_protected', 'kevin_accused', 'kevin_gear_all', 'm01_kevin_warned_after_derek',
     'm01_door_log_wiped', 'doc_it_incident_log', 'm01_kevin_wipe_said', 'm01_kevin_wipe_greeted',
-    'm01_kevin_chat_closed', 'security_audit_completed', 'audit_correct_answers', 'audit_wrong_answers'];
+    'm01_kevin_chat_closed', 'm01_audit_offered', 'security_audit_completed', 'audit_correct_answers', 'audit_wrong_answers'];
 
 let n = 0;
 // gs stands for gameState.globalVariables; it outlives a story, as it does a reload.
@@ -225,4 +225,48 @@ test('E20b: the debrief reads right for every kevin_advice, warned before or aft
             if (late) assert.doesNotMatch(text, /kept his head down/, `${advice}: ${text}`);
         }
     }
+});
+
+// The debrief's "you didn't give Kevin an assessment" remark needs the quiz to have been offered.
+const MISSED = /you didn't provide Kevin with a security assessment/;
+function auditReview(vars) {
+    const s = new globalThis.inkjs.Story(DEBRIEF);
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    s.ChoosePathString('security_audit_review');
+    return s.ContinueMaximally();
+}
+const review = (gs, extra = {}) => auditReview({ m01_audit_offered: gs.m01_audit_offered,
+    security_audit_completed: gs.security_audit_completed, ...extra });
+
+test('audit remark: never offered (the first chat only), no remark', async () => {
+    const c = await firstTalk();
+    assert.equal(c.gs.m01_audit_offered, false);
+    assert.doesNotMatch(review(c.gs), MISSED);
+    assert.match(review(c.gs), /about Derek Lawson/);
+});
+
+test('audit remark: offered and not taken, or started and abandoned, plays; Kevin knocked out drops it', async () => {
+    const c = await firstTalk();
+    c.gs.m01_kevin_chat_closed = true;
+    c.reopen();
+    assert.ok(c.choices().some((t) => QUIZ.test(t)));
+    assert.equal(c.gs.m01_audit_offered, true);
+    assert.match(review(c.gs), MISSED);
+    c.pick(QUIZ).pick(WRONG[0]);
+    assert.equal(c.gs.security_audit_completed, false);
+    assert.match(review(c.gs), MISSED);
+    const ko = review(c.gs, { kevin_ko: true });
+    assert.doesNotMatch(ko, MISSED);
+    assert.match(ko, /about Derek Lawson/);
+});
+
+test('audit remark: completed gets the feedback, not the remark', async () => {
+    const c = await firstTalk();
+    c.gs.m01_kevin_chat_closed = true;
+    c.reopen();
+    c.pick(QUIZ);
+    for (const a of RIGHT) c.pick(a);
+    const text = review(c.gs, { audit_correct_answers: 5 });
+    assert.match(text, /you gave Kevin a security assessment/);
+    assert.doesNotMatch(text, MISSED);
 });
