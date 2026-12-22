@@ -113,7 +113,7 @@ test('rooms.js uses roomLayerDepths for every tile layer depth and runs the seam
     assert.match(rooms, /const layerDepth = roomLayerDepths\(map\.width, position\)/);
     assert.match(rooms, /import \{[^}]*applySeamHidingFor[^}]*restoreSeamHidingFor[^}]*\} from '\.\.\/utils\/room-stacking\.js'/);
     assert.match(rooms, /export function applySeamHiding\(roomId\) \{\s*return applySeamHidingFor\(roomId, window\.rooms, window\.roomDimensions, seamHides\);/);
-    assert.match(rooms, /export function restoreSeamHiding\(westId\) \{\s*return restoreSeamHidingFor\(westId, seamHides\);/);
+    assert.match(rooms, /export function restoreSeamHiding\(westId\) \{\s*const shown = restoreSeamHidingFor\(westId, seamHides\);[\s\S]*?window\.hideSlopedCutsFor\?\.\(westId\)[\s\S]*?return shown;/);
     assert.match(rooms, /window\.applySeamHiding = applySeamHiding/);
     const create = rooms.slice(rooms.indexOf('export function createRoom('));
     assert.match(create, /^\s*try \{ applySeamHiding\(roomId\); \}/m, 'createRoom hides the east copy after the layers exist, unconditionally');

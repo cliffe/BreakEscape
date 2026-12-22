@@ -148,13 +148,30 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.deepEqual(r6.map(m => m.eventPattern), ['global_variable_changed:cell_alert_1', 'room_entered']);
     assert.ok(r6.every(m => /^m04 R6 hunt twin: /.test(m._comment || '') && m.setGlobal.relay_hunting === true && m.onceOnly === true));
     assert.ok(r6.every(m => /relay_hunting !== true/.test(m.condition) && /operative_relay_defeated !== true/.test(m.condition) && /relay_calmed !== true/.test(m.condition)));
+    // R7 (PX #488): the alarm twin skips the alarm Relay raises herself by turning hostile in front of the player.
+    assert.match(r6[0].condition, /globalVars.relay_engaged !== true/);
     // R7 (21 Dec): each twin texts the hunt cue; the hunter's reveal moved here from the bay Relay (lazily registered).
     assert.ok(r6.every(m => m.sendTimedMessage && /Relay's out of Hall 2/.test(m.sendTimedMessage.message) && m.sendTimedMessage.skipIfGlobal === 'attack_prevented'));
-    const r7 = after.slice(46);
+    const r7 = after.slice(46, 47);
     assert.equal(r7.length, 1);
     assert.equal(r7[0].eventPattern, 'global_variable_changed:relay_hunting');
     assert.equal(r7[0].onceOnly, true);
     assert.deepEqual(r7[0].actions, [{ type: 'reveal_hostiles', npcs: ['relay_hunter'] }]);
+    // R8 (PX P04e): the kit text twins on minigame_ended, one text in all (shared kit_text_sent).
+    const r8 = after.slice(47, 49);
+    assert.equal(r8.length, 2);
+    assert.ok(r8.every(m => /^m04 R8/.test(m._comment || '') && m.eventPattern === 'minigame_ended' && m.onceOnly === true));
+    assert.ok(r8.every(m => m.setGlobal.kit_text_sent === true && /kit_text_sent !== true/.test(m.condition)));
+    assert.ok(r8.every(m => /fingerprint_kit_found === true/.test(m.condition) && /vance_print_lifted !== true/.test(m.condition)));
+    assert.match(r8[0].condition, /attack_mechanism_known !== true/);
+    // MI2 VM wording (22 Dec): the page-source nudge for the web flag, once, while flag 1 is unsubmitted.
+    const vm = after.slice(49);
+    assert.equal(vm.length, 1);
+    assert.equal(vm[0].eventPattern, 'global_variable_changed:server_room_reached');
+    assert.match(vm[0].condition, /flag_network_scan_submitted !== true/);
+    assert.equal(vm[0].sendTimedMessage.skipIfGlobal, 'flag_network_scan_submitted');
+    assert.match(r8[1].condition, /attack_mechanism_known === true/);
+    assert.ok(/Hurry\.$/.test(r8[1].sendTimedMessage.message) && !/Hurry/.test(r8[0].sendTimedMessage.message));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
     assert.equal(r2[1].setGlobal.plant_reader_tried, true);
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);
@@ -170,4 +187,27 @@ test('R7: the bay Relay no longer reveals the hunter; she hides on relay_hunting
     assert.deepEqual(tail.map(m => m.eventPattern), ['global_variable_changed:relay_hunting', 'room_entered']);
     assert.ok(tail.every(m => /^m04 R7: /.test(m._comment) && m.setVisible === false && m.onceOnly === true));
     assert.equal(tail[1].condition, 'globalVars.relay_hunting === true');
+});
+
+test('R8: a second minigame after the kit text sends nothing, whether or not the clock started in between', () => {
+    const r8 = hax.eventMappings.filter(m => m.eventPattern === 'minigame_ended');
+    assert.equal(r8.length, 2);
+    const run = (globalVars, ends) => {
+        const fired = new Set(); let texts = 0;
+        for (const change of ends) {
+            Object.assign(globalVars, change);
+            for (const m of r8) {
+                if (fired.has(m)) continue;
+                if (!new Function('globalVars', `return (${m.condition});`)(globalVars)) continue;
+                fired.add(m); Object.assign(globalVars, m.setGlobal); texts++;
+            }
+        }
+        return texts;
+    };
+    // No kit yet: a minigame ending sends nothing.
+    assert.equal(run({ fingerprint_kit_found: false }, [{}]), 0);
+    // Case closes before the mechanism is known, then the clock starts and a lockpick ends.
+    assert.equal(run({ fingerprint_kit_found: true }, [{}, { attack_mechanism_known: true }, {}]), 1);
+    // Print already lifted: no text.
+    assert.equal(run({ fingerprint_kit_found: true, vance_print_lifted: true }, [{}]), 0);
 });

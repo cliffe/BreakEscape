@@ -47,7 +47,7 @@ const ROWS = {
     'S3-02': ['Press the hardwired ESD pushbutton', '1. Press the ESD. Grid control releases the load above 50 MW.'],
     'S3-03': ['Grid control is holding until the site is secure', 'NOT ARMED. GRID PERMISSIVE NOT RECEIVED. Not with him on his feet.'],
     'S3-04': ['"The man holding', "Once you have the crew's kit from the workshop, the man holding the trigger"],
-    'S3-05': ['charge ceiling RAISED', 'user optigrid_svc'],
+    'S3-05': ['charge ceiling RAISED', 'user root'],
     'S3-06': ['built by SAFETYNET from the reader logs', 'cloned from her card as she went down by your RFID cloner.'],
     'S3-07': ['Their reference cards for the site staff', "I've added our file prints of the cell."],
     'S3-08': ['The SCADA HMI claims', 'consistent with battery thermal stress.'],
