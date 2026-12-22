@@ -1167,6 +1167,10 @@ WALL_MOUNTED_EXTRAS = {
     "m01_conf_screen",
     "m01_conf_whiteboard",
     "m01_conf_clock",
+    "hq_ops_feed",
+    "hq_evidence_pinboard",
+    "hq_ops_clocks",
+    "m10_beacon_red",
 }
 
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="773" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="787" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2230,6 +2230,24 @@
  <tile id="752">
   <image source="../objects/pnw_reclose_pedestal1.png" width="20" height="33"/>
  </tile>
+ <tile id="760">
+  <image source="../objects/m10_core_cabinet1.png" width="24" height="48"/>
+ </tile>
+ <tile id="761">
+  <image source="../objects/m10_core_cabinet2.png" width="24" height="48"/>
+ </tile>
+ <tile id="762">
+  <image source="../objects/m10_core_cabinet3.png" width="24" height="48"/>
+ </tile>
+ <tile id="763">
+  <image source="../objects/m10_core_cabinet4.png" width="24" height="49"/>
+ </tile>
+ <tile id="764">
+  <image source="../objects/m10_beacon_red1.png" width="12" height="16"/>
+ </tile>
+ <tile id="765">
+  <image source="../objects/m10_steel_chair_n1.png" width="16" height="31"/>
+ </tile>
  <tile id="780">
   <image source="../objects/m01_reception_counter1.png" width="174" height="47"/>
  </tile>
@@ -2316,6 +2334,30 @@
  </tile>
  <tile id="812">
   <image source="../objects/m01_conf_clock1.png" width="12" height="12"/>
+ </tile>
+ <tile id="820">
+  <image source="../objects/hq_task_chair_s1.png" width="20" height="36"/>
+ </tile>
+ <tile id="821">
+  <image source="../objects/hq_task_chair_n1.png" width="20" height="35"/>
+ </tile>
+ <tile id="822">
+  <image source="../objects/hq_task_chair_e1.png" width="20" height="35"/>
+ </tile>
+ <tile id="823">
+  <image source="../objects/hq_task_chair_w1.png" width="20" height="35"/>
+ </tile>
+ <tile id="824">
+  <image source="../objects/hq_ops_feed1.png" width="44" height="28"/>
+ </tile>
+ <tile id="825">
+  <image source="../objects/hq_evidence_pinboard1.png" width="46" height="30"/>
+ </tile>
+ <tile id="826">
+  <image source="../objects/hq_intel_chair_n1.png" width="20" height="35"/>
+ </tile>
+ <tile id="827">
+  <image source="../objects/hq_ops_clocks1.png" width="36" height="19"/>
  </tile>
  <tile id="828">
   <image source="../objects/fire_alarm_point2.png" width="16" height="20"/>
