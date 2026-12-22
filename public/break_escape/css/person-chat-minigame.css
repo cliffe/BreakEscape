@@ -114,8 +114,8 @@
 }
 
 /* "More below" (R2 m4): whenever the caption scrolls (the script toggles [hidden]) a strip lies
-   over its foot. It ignores taps, so the choice beneath still takes them. The phone block puts
-   it back in flow under the caption. */
+   over its foot. It is a button (BL1): a tap scrolls the caption on and never reaches the choice
+   under it, which a tap used to pick unseen. The phone block puts it back in flow under the caption. */
 .person-chat-more:not([hidden]) {
     display: flex;
     position: absolute;
@@ -125,7 +125,6 @@
     right: 14px;
     width: auto;
     bottom: 0;
-    pointer-events: none;
 }
 
 /* Inner container for caption content - constrained to max-width */
@@ -618,6 +617,34 @@
     font-family: 'VT323', 'Press Start 2P', monospace;
     font-size: 18px;
     z-index: 11;
+    /* A button (BL1): the strip takes its own taps and scrolls the caption on */
+    margin: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 0;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+.person-chat-more:hover {
+    background: #263746;
+}
+
+/* A finger gets a 44px strip; the caption keeps a focused choice clear of it */
+@media (pointer: coarse) {
+    .person-chat-more {
+        min-height: 44px;
+    }
+}
+
+/* Where the strip lies over the caption (wider than a phone in portrait) */
+@media (pointer: coarse) and (min-width: 600.02px) {
+    .person-chat-caption-area {
+        scroll-padding-bottom: 48px;
+    }
 }
 
 /* A stepped down arrow, 12 x 6 in 2px steps (rows 12, 8 and 4 wide) */

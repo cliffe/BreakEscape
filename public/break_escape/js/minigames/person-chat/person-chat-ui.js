@@ -16,8 +16,12 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
+import { MoreBelowTapGuard, scrollCaptionOn } from './more-below.js';
+import { prefersReducedMotion } from '../../systems/sprite-breath.js';
 
 export const MORE_BELOW_TEXT = 'More below';
+
+const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 
 export default class PersonChatUI {
     /**
@@ -223,12 +227,33 @@ export default class PersonChatUI {
         // The caption scrolls when a long line and its choices outgrow it (R1 m11): a pixel-art
         // scrollbar, and a "More below" strip while the choices run on (R2 m4). updateScrollCue
         // toggles [hidden] at any width; CSS lays the strip over the foot (in flow on a phone).
+        // The strip is a button (BL1): a tap scrolls the caption on and never reaches the choice
+        // under it. Out of the tab order and hidden from screen readers, which reach every choice
+        // already; a mouse press does not take focus from a Tab-focused choice.
         captionArea.classList.add('pixel-scroll');
-        const moreBelow = document.createElement('div');
+        const moreBelow = document.createElement('button');
+        moreBelow.type = 'button';
         moreBelow.className = 'person-chat-more';
         moreBelow.hidden = true;
+        moreBelow.tabIndex = -1;
         moreBelow.setAttribute('aria-hidden', 'true');
         moreBelow.innerHTML = `<span class="person-chat-more-arrow"></span><span>${MORE_BELOW_TEXT}</span>`;
+        this._moreTaps = new MoreBelowTapGuard();
+        moreBelow.addEventListener('mousedown', (e) => e.preventDefault());
+        moreBelow.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.scrollMoreBelow();
+            if (e.detail > 0) this._moreTaps.tapped(e.clientX, e.clientY, now());
+        });
+        // The second tap of a double tap lands where the strip was once the caption reaches its
+        // end: the choice that scrolled into that place was never seen, so the tap is dropped.
+        captionArea.addEventListener('click', (e) => {
+            if (!(e.detail > 0) || !e.target?.closest?.('.person-chat-choice-button')) return;
+            if (!this._moreTaps.isFollowOn(e.clientX, e.clientY, now())) return;
+            e.preventDefault();
+            e.stopPropagation();
+        }, { capture: true });
 
         // Assemble main content
         mainContent.appendChild(portraitSection);
@@ -813,6 +838,18 @@ export default class PersonChatUI {
         const below = (area.scrollHeight - area.clientHeight - area.scrollTop) > 2;
         if (more.hidden === below) more.hidden = !below;
         return below;
+    }
+
+    /** One "More below" step: the strip's own height counts as covered where it lies over the caption. */
+    scrollMoreBelow() {
+        const area = this.elements?.captionArea;
+        const more = this.elements?.moreBelow;
+        if (!area) return 0;
+        let coverPx = 0;
+        try {
+            if (more && !more.hidden && getComputedStyle(more).position === 'absolute') coverPx = more.offsetHeight || 0;
+        } catch (e) { /* no layout (tests): nothing covered */ }
+        return scrollCaptionOn(area, { coverPx, reduced: prefersReducedMotion() });
     }
 
     destroy() {
