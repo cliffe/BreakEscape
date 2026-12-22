@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: boss tap reach",
+  "description": "Engine check for the boss tap walk: a tall boss behind a table and one ordinary hostile.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

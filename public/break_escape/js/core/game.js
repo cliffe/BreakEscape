@@ -41,7 +41,8 @@ import { installBossBar } from '../ui/boss-bar.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
 import { GameOverScreen } from '../ui/game-over-screen.js';
 import { createPlayerHUD } from '../ui/hud.js';
-import { PlayerCombat } from '../systems/player-combat.js';
+import { PlayerCombat, punchOrigin, punchConeHalfAngle, attacksDisabled } from '../systems/player-combat.js';
+import { punchLandsFrom, punchSearchRadius, isBossHostile } from '../systems/punch-reach.js';
 import { NPCCombat } from '../systems/npc-combat.js';
 import { ApiClient } from '../api-client.js'; // Import to ensure window.ApiClient is set
 import '../systems/npc-work.js'; // Access slice 9.2: sets window.npcWork (the use verdict) before the needs system runs
@@ -2687,12 +2688,14 @@ export async function create() {
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
+        pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
+        window.__bossPunchStand = null;
         // Check if a minigame is currently running - if so, don't process main game clicks
         if (window.MinigameFramework && window.MinigameFramework.currentMinigame) {
             console.log('Minigame is running, ignoring main game click', {
@@ -2755,9 +2758,6 @@ export async function create() {
                 }) : null;
             if (slop) { worldX = slop.x; worldY = slop.y; }
         }
-        const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair);
-        const objectUnderTap = () => objectsUnderTap.length > 0;
-        const tapObjectIds = objectsUnderTap.map(objectIdOf);
         const feetAtTap = window.player ? playerFeet(window.player) : null;
         const onPixels = (sprite) => opaqueAt(sprite, worldX, worldY, tapAlphaAt(this));
         const npcOnFigure = (sprite) => opaqueNear(sprite, worldX, worldY, tapAlphaAt(this));
@@ -2772,11 +2772,19 @@ export async function create() {
         };
         // Every NPC whose frame holds the tap, nearest centre first
         const npcsUnderTap = findNPCsAtPosition(worldX, worldY);
+        // Chairs give way to a boss tapped on his figure (EH1 bossreach): he fights among the chairs, and a tap
+        // meant for him must not walk the player to a seat behind him. Other objects and doors keep the tap.
+        const bossAtTap = npcsUnderTap.some(n => yieldDeps.hostile(n) && bossCanBePunched(n) && sameRoomAsPlayer(n) && npcOnFigure(n));
+        const chairYields = (o) => bossAtTap && isSeatOrSwivel(o);
+        const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair && !chairYields(o));
+        const objectUnderTap = () => objectsUnderTap.length > 0;
+        const tapObjectIds = objectsUnderTap.map(objectIdOf);
         // A hostile under the tap, in the player's room (R4 m4: a frame spills over a shared wall).
         // A tap or E never strikes her (E7): she gets no priority. The gather, objects and doors
         // under the tap all go first (a chased touch player can still tap a door her frame
         // overlaps), and only a tap with nothing else under it gets the "past talking" toast,
-        // near or far, never a walk into melee.
+        // near or far, never a walk into melee. A boss out of punch reach is the exception:
+        // the tap walks to a spot a punch lands from (walkToPunchReach, EH1 bossreach).
         const hostileAtTap = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n)
             && (isObjectInInteractionRange(n) || npcOnFigure(n))) || null;
         // In a fight the overlap walk and the pixel pick (D4) are off and menus do not hold keys
@@ -2862,7 +2870,7 @@ export async function create() {
             const koSys = window.npcHostileSystem;
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
             const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
-            const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests);
+            const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests).filter(c => !(bossAtTap && c.isChair));
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
@@ -2933,7 +2941,7 @@ export async function create() {
         }
         
         // Check for objects at the clicked position
-        const objectsAtPosition = onlyHit?.doorProperties ? [] : findObjectsAtPosition(worldX, worldY);
+        const objectsAtPosition = onlyHit?.doorProperties ? [] : findObjectsAtPosition(worldX, worldY).filter(o => !chairYields(o));
         
         if (objectsAtPosition.length > 0) {
             const player = window.player;
@@ -3009,15 +3017,22 @@ export async function create() {
 
         // A hostile under the tap with nothing else under it: the "past talking" toast, no punch and
         // no walk into melee, near or far (E7). Objects and doors above took the tap first.
+        // A boss (hostile.bossBar) is the one exception (EH1 bossreach): a tap on his figure from out of
+        // punch reach walks the player to the nearest spot a punch lands from, with no toast; in punch
+        // reach it is the same as any hostile (faced, the toast, no punch). A tap or arrow key cancels it.
         // Only a tap on her figure: a tap on the empty part of her 80 px frame falls through to
         // normal movement, so a chased player can still tap the ground beside or behind her to flee.
         // (isObjectInInteractionRange includes interactionLineClear, the same test
         // tryInteractWithNPC makes, so the in-reach branch never returns silently.)
         const hostileOnFigure = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)) || null;
         if (hostileOnFigure) {
-            if (isObjectInInteractionRange(hostileOnFigure)) {
-                facePlayerToward(hostileOnFigure.x, hostileOnFigure.y);
-                if (window.tryInteractWithNPC) window.tryInteractWithNPC(hostileOnFigure);
+            if (bossCanBePunched(hostileOnFigure) && !bossPunchLandsNow(hostileOnFigure)) {
+                walkToPunchReach(hostileOnFigure);
+            } else if (isObjectInInteractionRange(hostileOnFigure) || isBossNpc(hostileOnFigure)) {
+                const centre = npcReachCentre(hostileOnFigure);
+                facePlayerToward(centre.x, centre.y);
+                // A boss in punch reach can be past talk range (a big body): still say why nothing opened
+                if (!window.tryInteractWithNPC?.(hostileOnFigure)) window.showPastTalkingToast?.(hostileOnFigure.npcId);
             } else if (hostileOnFigure.npcId) {
                 window.showPastTalkingToast?.(hostileOnFigure.npcId);
             }
@@ -3212,6 +3227,8 @@ export function update(time, delta) {
     pendingHandoverWalk.update(Date.now());
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
+    // A far tap on a boss: faced once the walk ends where a punch lands
+    pendingPunchReach.update(Date.now());
     // A far tap on a door: it is opened once the walk there ends in reach
     pendingDoorUse.update(Date.now());
     // A far tap on an overlap: says why when the walk ends with nothing in reach
@@ -3670,6 +3687,105 @@ const pendingNpcTalk = createPendingTapUse({
     onStoppedShort: (npc) => npcWalkStoppedShort(npc),
     busy: () => tapWalkBusy()
 });
+// A boss (EH1 bossreach decision 1): a hostile whose hostile block sets bossBar, as ui/boss-bar.js reads it
+function isBossNpc(npc) {
+    const beh = npc?.npcId ? window.npcBehaviorManager?.behaviors?.get?.(npc.npcId) : null;
+    return isBossHostile(beh?.config?.hostileBase || beh?.config?.hostile);
+}
+// A held or unpunchable boss (hostile.wakeHoldGlobal, disableAttacks) keeps the ordinary toast: no punch can land
+function bossCanBePunched(npc) {
+    return isBossNpc(npc) && !attacksDisabled() && !window.npcHostileSystem?.isNPCWakeHeld?.(npc.npcId);
+}
+// Would the punch's auto-face (player-combat.js nearestHostile) turn to another hostile from feet `c`? It measures
+// from the player sprite to each reach centre and takes the nearest with no wall between
+function punchTurnsElsewhere(c, npc) {
+    const p = window.player;
+    const sys = window.npcHostileSystem;
+    if (!p || !sys) return false;
+    const fd = playerFootD(p);
+    const from = (o) => { const at = npcReachCentre(o); return Math.hypot(at.x - (c.x - fd.x), at.y - (c.y - fd.y)); };
+    const own = from(npc);
+    return Object.values(window.rooms || {}).some((room) => (room?.npcSprites || []).some((o) =>
+        o !== npc && o?.npcId && o.visible !== false && !isGone(o)
+        && !sys.isNPCNonCombatant?.(o.npcId) && sys.isNPCHostile(o.npcId) && !sys.isNPCKO(o.npcId)
+        && from(o) < own && wallClearFrom(c, o, { combat: true })));
+}
+// Would a punch from the player standing with feet at `c` land on her (punch-reach.js, the same cone and auto-face
+// as player-combat.js)? `slack` px off the punch range covers a walk that ends a little off its goal.
+function punchLandsFromFeet(c, npc, slack = 0) {
+    const p = window.player;
+    if (!p || !npc?.body) return false;
+    const fd = playerFootD(p);
+    const o = punchOrigin(p);
+    return punchLandsFrom({ x: c.x - fd.x, y: c.y - fd.y }, {
+        originD: { x: o.x - p.x, y: o.y - p.y }, aim: npcReachCentre(npc), body: npc.body,
+        range: COMBAT_CONFIG.player.punchRange, halfAngleDeg: punchConeHalfAngle(), slack });
+}
+function bossPunchLandsNow(npc, slack = 0) {
+    const feet = window.player ? playerFeet(window.player) : null;
+    return !!feet && punchLandsFromFeet(feet, npc, slack) && wallClearFrom(feet, npc, { combat: true });
+}
+// The nearest standable cell by real walk cost from which a punch lands on her, or null (same search as a talk
+// stand). A cell where the punch would turn to another hostile is passed over, unless every cell is like that
+function bossPunchStand(npc, feet) {
+    const pfm = window.pathfindingManager;
+    if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet || !npc?.body) return null;
+    const seatedKeys = pfm.seatedCellKeys?.();
+    const wallClear = (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc, { combat: true });
+    const search = (ok) => npcStandPointAllSides({
+        stand: null, feet, start: pfm.findNearestWalkableStartCell?.(feet.x, feet.y),
+        centre: npcReachCentre(npc), radius: punchSearchRadius(npc.body, COMBAT_CONFIG.player.punchRange),
+        grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
+        inReach: (c) => punchLandsFromFeet(c, npc, ARRIVAL_THRESHOLD + 2) && ok(c),
+        inReachNear: (c) => punchLandsFromFeet(c, npc, 2) && ok(c),
+        wallClear, berth: pfm._npcBerthBoxes?.() || [],
+        seated: seatedKeys?.size ? (cx, cy) => seatedKeys.has(`${cx},${cy}`) : null });
+    return search((c) => !punchTurnsElsewhere({ x: c.x, y: c.y, half: feet.half }, npc)) || search(() => true);
+}
+// One re-plan per tap (reset by walkToPunchReach), with the start-up grace pendingNpcTalk's retry uses
+let punchReplan = { used: false, stepAt: 0, sawMove: false };
+function moveToPunchStand(stand) {
+    movePlayerToPoint(stand.x, stand.y, stand.arrival ? { avoidNpcs: true, arrival: stand.arrival } : { avoidNpcs: true });
+}
+// Walk to a spot a punch lands from; with none, towards him as far as the path goes (decision 2). Nothing is said
+// either way: the walk is the answer, and a floor tap or arrow key cancels it like any walk (decision 3)
+function walkToPunchReach(npc) {
+    const p = window.player;
+    if (!p) return;
+    const feet = playerFeet(p);
+    const stand = bossPunchStand(npc, feet);
+    window.__bossPunchStand = stand ? { x: stand.x, y: stand.y, arrival: stand.arrival || null } : null;   // read-only proof hook
+    punchReplan = { used: false, stepAt: 0, sawMove: false };
+    if (stand) moveToPunchStand(stand);
+    else { const c = npcReachCentre(npc); movePlayerToPoint(c.x, c.y, { avoidNpcs: true }); }
+    pendingPunchReach.arm(npc, Date.now());
+}
+// The far tap on a boss: once a punch lands from where the walk is (moving or stopped), stop and face him. No punch
+// and no talk. If he moved and the walk stopped short, one re-plan; then it lapses silently.
+const pendingPunchReach = createPendingTapUse({
+    inReach: (npc) => bossPunchLandsNow(npc),
+    // Passing a spot where the punch would turn to another hostile: walk on to the stand
+    inReachWhileMoving: (npc) => bossPunchLandsNow(npc) && !punchTurnsElsewhere(playerFeet(window.player), npc),
+    stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },
+    isMoving: () => { if (playerIsMoving && punchReplan.stepAt) punchReplan.sawMove = true; return playerIsMoving; },
+    use: (npc) => facePlayerToward(npc.x, npc.y + (npc._reachDy || 0)),
+    onPartial: (npc, now = Date.now()) => {
+        // A path is found a frame or more after the walk starts: not moving yet is not "stopped"
+        if (punchReplan.stepAt && !playerIsMoving && !punchReplan.sawMove && now - punchReplan.stepAt < RETRY_GRACE_MS) return true;
+        const pend = pendingPunchReach.get();
+        if (pend && now - pend.progressAt < RETRY_GRACE_MS) return false;
+        if (punchReplan.used) return false;
+        const stand = bossPunchStand(npc, playerFeet(window.player));
+        if (!stand) return false;
+        punchReplan = { used: true, stepAt: now, sawMove: false };
+        moveToPunchStand(stand);
+        return true;
+    },
+    alive: (npc) => !!npc && !isGone(npc) && npc.active !== false && npc.visible !== false
+        && !!(npc.npcId && window.npcHostileSystem?.isNPCHostile(npc.npcId) && !window.npcHostileSystem.isNPCKO(npc.npcId)),
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    busy: () => tapWalkBusy()
+});
 // The all-sides stand point (interaction-reach.js npcStandPointAllSides) for a person, or null to keep `stand`.
 // One search over both tiers by real walk cost: a cell the walk cannot end out of reach at (22px), or one inside
 // 30px walked to with a tight arrival (2px) at a small extra cost, so a cell straight across a counter beats a long
@@ -3822,11 +3938,12 @@ function overlapStoppedShort(hits) {
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
     window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
+    window.__pendingPunchReach = () => pendingPunchReach.get();   // read-only, for live proofs (EH1 bossreach)
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
