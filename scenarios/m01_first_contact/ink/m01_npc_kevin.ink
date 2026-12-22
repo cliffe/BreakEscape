@@ -305,7 +305,7 @@ Kevin Park: How do I... what do I do? I have two kids. I can't... #delivery: fri
     #set_variable:kevin_advice=calm
     #set_variable:kevin_protected=true
     #set_variable:m01_kevin_warned_after_derek=true
-    Kevin Park: Stay put. Tell them. Okay. I can do that.
+    Kevin Park: Okay. I can do that.
     Kevin Park: You're not just an auditor, are you.
     Kevin Park: Don't answer that. I think I'm better off not knowing.
     Kevin Park: Just... thank you. Genuinely.
@@ -684,12 +684,12 @@ Kevin Park: That's... that's both terrifying and the best news I've heard in mon
 
 Kevin Park: So what do I do? Do I just go back to my desk and pretend everything's normal?
 
-+ {derek_confronted} [Stay put. When they come, tell them what you've just shown me.]
++ {derek_confronted} [Stay put. When they come, tell them what I've just shown you.]
     #set_variable:kevin_choice=warn
     #set_variable:kevin_advice=calm
     #set_variable:kevin_protected=true
     #set_variable:m01_kevin_warned_after_derek=true
-    Kevin Park: Stay put. Tell them. Okay. I can do that.
+    Kevin Park: Okay. I can do that.
     Kevin Park: Can I ask: who are you, really? You're not just a security auditor, are you.
     Kevin Park: Actually, don't answer that. I think I'm better off not knowing.
     Kevin Park: Just... thank you. I thought I was going to be the next Patricia.

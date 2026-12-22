@@ -90,7 +90,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 2 AM / after midnight | Derek's night access | kevin, Visitor Sign-In Log |
 | Three times | Kevin's reports to management | kevin:security_situation |
 | Two kids | Kevin's children | kevin:warn_kevin_details |
-| Six hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
+| Hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
 | 48 hours | next briefing | debrief:mission_end |
 | Eight floors | office building | briefing:arrival † |
 

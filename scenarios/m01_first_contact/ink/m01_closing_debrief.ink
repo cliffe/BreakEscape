@@ -531,7 +531,7 @@ Agent HaX: Our team opened Viral Dynamics' systems and found Derek's fake logs a
 
 Agent HaX: He'll be questioned for hours before he's cleared.
 
-Agent HaX: His whole office can see the handcuffs. His kids will hear about it tonight.
+Agent HaX: He'll be walked out in handcuffs. His kids will hear about it tonight.
 
 + [I... I saw the files. I knew.]
     Agent HaX: I know. It's in Derek's computer logs.
@@ -568,7 +568,7 @@ Agent HaX: Any competent investigator will see that in the first hour. Kevin poi
     Agent HaX: That's your call to make. You had the authority. But I want you to sit with that.
 }
 
-Agent HaX: The damage is the process: the questioning, the suspension, colleagues watching him escorted out. His kids.
+Agent HaX: The damage is the process: the questioning, the suspension, being walked out in handcuffs. His kids.
 
 Agent HaX: He helped you. He gave you his lockpicks. His keycard. His trust.
 

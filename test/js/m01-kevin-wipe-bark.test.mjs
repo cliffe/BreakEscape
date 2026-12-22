@@ -25,8 +25,7 @@ const NPCBarkSystem = (await imp('systems/npc-barks.js')).default;
 const NPCManager = (await imp('systems/npc-manager.js')).default;
 
 const { scenario, error } = renderScenario('m01_first_contact');
-const skip = error ? `render failed: ${error}` : false;
-const kevin = skip ? null : npcsOf(scenario).find((n) => n.id === 'kevin_park');
+const kevin = error ? null : npcsOf(scenario).find((n) => n.id === 'kevin_park');
 const PATTERN = 'global_variable_changed:m01_derek_walk_done';
 const UNREAD = "He's just wiped the server room door log. My paper log on the desk is the only copy left.";
 const READ = "He's just wiped the server room door log. Hang on to my paper log. It's the only copy left.";
@@ -78,8 +77,10 @@ function setup(globals) {
 }
 const wiped = { m01_door_log_wiped: true, m01_player_in_it_room: true };
 
+test('the scenario renders', () => assert.ifError(error && new Error(`render failed: ${error}`)));
+
 for (const [name, read, line, other] of [['not read', false, UNREAD, READ], ['read', true, READ, UNREAD]]) {
-    test(`paper log ${name}: a held bark leaves m01_kevin_wipe_said false until it shows`, { skip }, async () => {
+    test(`paper log ${name}: a held bark leaves m01_kevin_wipe_said false until it shows`, async () => {
         const t = setup({ ...wiped, doc_it_incident_log: read });
         hold(true);
         t.walkDone();
@@ -95,7 +96,7 @@ for (const [name, read, line, other] of [['not read', false, UNREAD, READ], ['re
     });
 }
 
-test('greeted while the bark is held: nothing shows and m01_kevin_wipe_said stays false', { skip }, async () => {
+test('greeted while the bark is held: nothing shows and m01_kevin_wipe_said stays false', async () => {
     const t = setup(wiped);
     hold(true);
     t.walkDone();
