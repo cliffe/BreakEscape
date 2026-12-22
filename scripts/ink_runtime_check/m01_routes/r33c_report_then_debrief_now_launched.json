@@ -1,10 +1,12 @@
 {
  "steps": [
-  {"note": "R33c: launched twin of r33b. After a post-launch Shatter report, HaX offers the debrief straight away and 'I'm ready now.' opens the launch debrief, not the abort one."},
+  {"note": "R33c: launched twin of r33b. After a post-launch Shatter report, HaX offers the debrief straight away; 'I'm ready now.' places the closing call and the launch debrief opens, not the abort one."},
   {"set": {"entropy_reveal_read": true, "player_launched_attack": true}},
-  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "I'm ready now."]},
-  {"said": ["those alerts went out", "Debrief's ready when you are", "[choice] I'm ready now.", "You had the device in your hands"],
+  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "I'm ready now.", "Go ahead"]},
+  {"said": ["those alerts went out", "Debrief's ready when you are", "[choice] I'm ready now.", "I saw. Stay on the line, we'll do the debrief now"],
    "notSaid": ["Shatter's dead in the water", "stopped it before a single alert"]},
-  {"expect": {"operation_shatter_reported": true}}
+  {"expect": {"operation_shatter_reported": true, "start_debrief_cutscene": true, "m01_debrief_offered": true}},
+  {"talk": "debrief", "picks": []},
+  {"said": ["You had the device in your hands"]}
  ]
 }
