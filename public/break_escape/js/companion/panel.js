@@ -82,6 +82,20 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         result.classList.toggle('be-companion-result--error', !ok);
     }
 
+    // A Q released while the drawer has the focus never reaches the game, so lower the guard now
+    function endGuard() {
+        try { win?.playerCombat?.endBlock(); } catch (e) { /* the game may not be ready */ }
+    }
+
+    // K-b: Tab stays in the drawer, or Enter and Space would press something under it
+    function cycleFocus(back) {
+        const strip = root.classList.contains('be-companion--strip');
+        const stops = strip ? [more, close] : [close, ...chipButtons, field, save].filter(n => !n.disabled);
+        const at = stops.indexOf(doc.activeElement);
+        const next = at < 0 ? (back ? stops.length - 1 : 0) : (at + (back ? -1 : 1) + stops.length) % stops.length;
+        stops[next].focus();
+    }
+
     function releaseMovement() {
         if (win?.MinigameFramework?.currentMinigame) return;
         try { win?.cancelClickToMove?.(); } catch (e) { /* the game may not be ready */ }
@@ -162,7 +176,10 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         if (!open || !root.contains(e.target)) return;
         e.stopImmediatePropagation();
         if (e.type !== 'keydown') return;
-        if (e.key === 'Escape') {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            cycleFocus(e.shiftKey);
+        } else if (e.key === 'Escape') {
             e.preventDefault();
             hide();
         } else if (e.key === 'Enter' && e.target === field && !e.shiftKey && !e.isComposing) {
@@ -174,6 +191,8 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     // The release keyup reaches every document listener, then stops before window (Phaser)
     const onDocKeyUp = (e) => { if (passThrough.has(e)) e.stopPropagation(); };
     doc.addEventListener('keyup', onDocKeyUp);
+
+    root.addEventListener('focusin', endGuard);
 
     // Taps on the drawer stay in the drawer
     const stop = (e) => e.stopPropagation();

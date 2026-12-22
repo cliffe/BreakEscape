@@ -214,3 +214,32 @@ test('destroy removes the listeners: F8 does nothing afterwards', () => {
     assert.equal(doc.getElementById('be-companion-panel'), null);
     assert.deepEqual(seen.docCapture, ['keydown:F8']);
 });
+
+test('the drawer taking focus ends a held guard (its Q release would never reach the game)', () => {
+    const { win, panel } = setup();
+    let ended = 0;
+    win.playerCombat = { endBlock: () => { ended++; } };
+    panel.open();
+    assert.ok(ended >= 1);
+    ended = 0;
+    panel.root.querySelector('.be-companion-close').focus();
+    assert.ok(ended >= 1, 'and again when focus comes back into the drawer');
+});
+
+test('Tab and Shift+Tab cycle inside the open drawer', () => {
+    const { doc, panel, key } = setup();
+    panel.open();
+    const q = (s) => panel.root.querySelector(s);
+    const tab = (shiftKey = false) => key(doc.activeElement, 'keydown', 'Tab', { shiftKey });
+    assert.equal(tab().defaultPrevented, true);
+    assert.equal(doc.activeElement, q('.be-companion-save'));
+    tab();
+    assert.equal(doc.activeElement, q('.be-companion-close'), 'wraps at the end');
+    tab(true);
+    assert.equal(doc.activeElement, q('.be-companion-save'), 'and at the start');
+    for (let i = 0; i < 12; i++) {
+        tab();
+        assert.ok(panel.root.contains(doc.activeElement));
+        assert.notEqual(doc.activeElement, q('.be-companion-more'), 'a button that is not shown');
+    }
+});
