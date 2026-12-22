@@ -358,7 +358,7 @@ function setupKeyboardInput() {
         
         // Spacebar for jump
         if (key === ' ') {
-            if (window.isWalkWaiting?.()) stopClickToMove();
+            window.endTapWalk?.();
             keyboardInput.space = true;
             if (window.seating?.isSeated()) { // on a chair: sit -> stand on it -> jump off
                 if (!event.repeat) window.seating.onJumpKey();
@@ -375,7 +375,10 @@ function setupKeyboardInput() {
         // F punches (jab, jab, cross for presses in a row); Q held blocks.
         // A held key's auto-repeat doesn't count as more presses.
         if (key === 'f') {
-            if (!event.repeat && window.playerCombat) window.playerCombat.attack();
+            if (!event.repeat) {
+                window.endTapWalk?.();
+                window.playerCombat?.attack();
+            }
             event.preventDefault();
             return;
         }
@@ -385,13 +388,10 @@ function setupKeyboardInput() {
             return;
         }
 
-        // Interact and punch are new actions: a waiting walk must not set off after them
-        if (window.isWalkWaiting?.() && (key === 'e' || key === 'f')) stopClickToMove();
-
         // E key for interaction: always interacts (a hostile NPC is punched)
         if (key === 'e') {
-            // E acts on what is near now, so a far tap's use on arrival is dropped (tap-pick.js)
-            window.__clearPendingTapUse?.();
+            // E acts on what is near now, so an earlier tap is over
+            window.endTapWalk?.();
             if (window.tryInteractWithNearest) {
                 window.tryInteractWithNearest();
             }
@@ -1099,6 +1099,13 @@ function updateHoldWalk() {
 
 // Exposed globally so teleport handlers (collision.js) can cancel in-flight paths
 // without creating a circular import.
+// A key or button that acts (jump, E, punch, block): no earlier tap may then start or resume a walk, so
+// a waiting walk ends and any armed use on arrival is dropped. A walk already under way carries on.
+window.endTapWalk = () => {
+    if (window.isWalkWaiting?.()) stopClickToMove();
+    window.__clearPendingTapUse?.();
+};
+
 window.cancelClickToMove = () => {
     moveSerial++; lastMoveTarget = null;
     playerPath          = [];

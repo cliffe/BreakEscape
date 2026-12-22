@@ -504,6 +504,7 @@ export class PlayerCombat {
     this.settleStrain();
     this.isBlocking = true;
     this.dropQueuedPress();
+    window.endTapWalk?.(); // the use first, or stopping the walk looks like stopping short
     window.cancelClickToMove?.();
     window.player.body?.setVelocity(0, 0);
     window.player.isMoving = false;

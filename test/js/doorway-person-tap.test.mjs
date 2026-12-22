@@ -593,20 +593,22 @@ test('wait: a pending tap use is not called blocked while the walk waits', async
 });
 
 // ---- review R1 ------------------------------------------------------------------------------------
-test('wait: E (an in-reach use) ends it, and the player does not walk off when the person later leaves', async () => {
+for (const key of ['e', 'f']) {
+test(`wait: ${key.toUpperCase()} ends it, and the player does not walk off when the person later leaves`, async () => {
     const keys = {};
     const real = document.addEventListener;
     document.addEventListener = (type, fn) => { keys[type] = fn; };
     let ctx;
     try { ctx = await stalled(); } finally { document.addEventListener = real; }
     const { s, npc } = ctx;
-    for (const key of ['e']) keys.keydown({ key, preventDefault() {}, target: null });
+    keys.keydown({ key, preventDefault() {}, target: null });
     assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
     npc.x = 40; npc.y = 290;
     const at = { x: s.player.x, y: s.player.y };
     await s.run(300);
     assert.equal(s.dist(at), 0, 'stayed put');
 });
+}
 
 test('wait: a person stepping back as the way opens: no straight walk at the goal; waits again, then says so', async () => {
     const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
@@ -689,3 +691,51 @@ test('wait: an object tap behind a person is used on arrival after the resume', 
     assert.equal(blocked, 0);
     assert.equal(used, 1);
 });
+
+// ---- delta review: an action drops the tap's pending use, so it can start no walk -------------------
+const ACTIONS = {
+    'Space': (act) => act.key(' '),
+    'F': (act) => act.key('f'),
+    'the punch button': (act) => {
+        const src = readFileSync(join(js, 'ui/hud.js'), 'utf8');
+        const body = src.match(/const punch = \(e\) => \{([\s\S]*?)\n {4}\};/)[1];
+        new Function('window', 'e', body)(window, { preventDefault() {} });
+    },
+    'block (Q or its button)': (act) => act.block()
+};
+for (const [name, press] of Object.entries(ACTIONS)) {
+    for (const waiting of [true, false]) {
+        test(`action: ${name} ${waiting ? 'during a wait' : 'after a stopped walk'} drops the armed use`, async () => {
+            const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+            const { PlayerCombat } = await import(modUrl('systems/player-combat.js'));
+            const keys = {};
+            const real = document.addEventListener;
+            document.addEventListener = (type, fn) => { keys[type] = fn; };
+            let ctx;
+            try { ctx = await stalled(); } finally { document.addEventListener = real; }
+            const { s, npc } = ctx;
+            if (!waiting) playerMod.stopClickToMove(); // the gap before a retry: armed, nothing walking
+            let retries = 0, attacks = 0;
+            const pend = createPendingTapUse({ inReach: () => false, isMoving: () => playerMod.isMoving, use() {},
+                onStoppedShort: () => { retries++; playerMod.movePlayerToPoint(160, 100); } });
+            pend.arm({ name: 'obj' }, 0);
+            window.__clearPendingTapUse = () => pend.clear();
+            window.playerCombat = { attack: () => attacks++, startBlock: () => combat.startBlock() };
+            const combat = Object.assign(Object.create(PlayerCombat.prototype), { scene: {}, fightingPaused: () => false,
+                isStunned: () => false, settleStrain() {}, dropQueuedPress() {}, faceNearestHostile() {},
+                showGuardPose() {}, registerPress() {} });
+            press({ key: (key) => keys.keydown({ key, preventDefault() {}, target: null }), block: () => combat.startBlock() });
+            assert.equal(pend.get(), null, 'the use is dropped');
+            assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+            assert.equal(attacks, name === 'F' || name === 'the punch button' ? 1 : 0, 'the punch is still thrown');
+            npc.x = 40; npc.y = 290;
+            const at = { x: s.player.x, y: s.player.y };
+            let now = 0;
+            for (let i = 0; i < 20; i++) pend.update(now += 100);
+            await s.run(300);
+            assert.equal(retries, 0);
+            assert.equal(s.dist(at), 0, 'stayed put');
+            delete window.__clearPendingTapUse;
+        });
+    }
+}
