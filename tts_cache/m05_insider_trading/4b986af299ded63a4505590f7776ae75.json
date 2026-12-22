@@ -1,13 +1,13 @@
 {
-  "key": "294183b5d1bce0eb81347d7a49d33c1d",
+  "key": "4b986af299ded63a4505590f7776ae75",
   "npc": "patricia_phone",
-  "text": "The data centre door opens on a fingerprint.",
+  "text": "The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.",
   "voice": "Kore",
   "style": "Chief Security Officer, early fifties, ex-military. Speak with a consistent South Wales (Cardiff) accent throughout — do not shift to any other accent. Firm, low-to-mid pitch; brisk, economical pace. Direct, dry and steady under pressure; her warmth shows only in what she chooses to notice. On the phone.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m05_insider_trading",
   "source": "generate",
-  "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T13:07:40Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:11:18Z"
 }

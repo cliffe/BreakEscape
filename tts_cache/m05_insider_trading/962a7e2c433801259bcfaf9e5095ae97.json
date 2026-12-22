@@ -1,13 +1,13 @@
 {
-  "key": "fb1704b74417537a9bc1d51d50e55693",
+  "key": "962a7e2c433801259bcfaf9e5095ae97",
   "npc": "recruiter",
-  "text": "David's sending me something tonight. Good. Whoever you are, you've had a long evening. Go home.",
+  "text": "We got cut off. Shall we talk about what's left on his desk?",
   "voice": "Gacrux",
   "style": "ENTROPY's recruiter, a former intelligence-agency talent spotter in her fifties, calling from somewhere comfortable. Speak with a consistent educated American (Washington DC, Mid-Atlantic) accent throughout — do not shift to any other accent. Low, warm pitch; slow, patient pace, never raised. Charming and empathetic on the surface, utterly ruthless underneath; talks about people as placements.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m05_insider_trading",
   "source": "generate",
-  "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T14:56:29Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:11:06Z"
 }
