@@ -120,6 +120,40 @@ test('enter_room after a reload: the saved room counts when the task unlocks', a
   assert.ok(await waitFor(() => h.m.taskIndex.visit_lab.status === 'completed'));
 });
 
+test('unlock_room: a room in discoveredRooms the server refuses gives no Objective Blocked popup', async (t) => {
+  // discoveredRooms can hold a room the server does not count as unlocked (a tailgated or NPC-discovered one)
+  const h = makeHarness(() => ({ success: false, error: 'Room not unlocked' }), { tasks: roomTasks() });
+  t.after(h.stop);
+  h.win.discoveredRooms = new Set(['lab']);
+  h.m.unlockTask('open_lab');
+  assert.ok(await waitFor(() => h.count('open_lab') === 1), 'the completion was posted');
+  await tick(50);
+  assert.equal(h.alertTitles().includes('Objective Blocked'), false, 'no blocked popup');
+  assert.equal(h.m.taskIndex.open_lab.status, 'active', 'the task stays active');
+  assert.equal(h.count('open_lab'), 1, 'one POST, a refusal is not queued');
+});
+
+test('enter_room: a refusal at unlock time is quiet too', async (t) => {
+  const h = makeHarness(() => ({ success: false, error: 'Room not reached' }), { tasks: roomTasks() });
+  t.after(h.stop);
+  h.win.discoveredRooms = new Set(['lab']);
+  h.m.unlockTask('visit_lab');
+  assert.ok(await waitFor(() => h.count('visit_lab') === 1));
+  await tick(50);
+  assert.equal(h.alertTitles().includes('Objective Blocked'), false);
+  assert.equal(h.m.taskIndex.visit_lab.status, 'active');
+});
+
+test('a quiet unlock-time completion still shows its Task Complete toast', async (t) => {
+  const h = makeHarness(() => OK, { tasks: roomTasks() });
+  t.after(h.stop);
+  h.win.discoveredRooms = new Set(['lab']);
+  h.m.unlockTask('open_lab');
+  assert.ok(await waitFor(() => h.m.taskIndex.open_lab.status === 'completed'));
+  await tick(30);
+  assert.equal(doneToasts(h), 1);
+});
+
 test('room tasks stay active when the room was neither unlocked nor visited', async (t) => {
   const h = makeHarness(() => OK, { tasks: roomTasks() });
   t.after(h.stop);

@@ -495,9 +495,16 @@ export class ObjectivesManager {
    * Complete an active unlock_room or enter_room task whose room state is already on record. Run at
    * load for every active task, and again by _reconcileUnlocked for a task that unlocks after its
    * event (the live handlers drop an event for a locked task when nothing is pending).
+   * @param {boolean} [quiet] the unlock-time call: the player pressed nothing, and discoveredRooms can hold a
+   *   room the server does not count (a tailgated or NPC-discovered one), so a refusal is dropped with no popup
    */
-  _reconcileRoomTask(task) {
+  _reconcileRoomTask(task, quiet = false) {
     if (task.status !== 'active') return;
+    const complete = () => {
+      if (!quiet) { this.completeTask(task.taskId); return; }
+      this._quietIds.add(task.taskId);
+      void Promise.resolve(this.completeTask(task.taskId, { quiet: true })).catch(() => {});
+    };
     if (task.type === 'unlock_room') {
       // Check if room is already unlocked
       // After a reload nothing on the client fills gameState.unlockedRooms, so the bootstrap's
@@ -509,7 +516,7 @@ export class ObjectivesManager {
                         window.discoveredRooms?.has(task.targetRoom);
       if (isUnlocked) {
         console.log(`📋 Reconciled ${task.taskId}: room already unlocked`);
-        this.completeTask(task.taskId);
+        complete();
       }
     } else if (task.type === 'enter_room') {
       // Check if room was already visited. discoveredRooms is empty after a reload, so the server's
@@ -520,7 +527,7 @@ export class ObjectivesManager {
           (typeof window.gameScenario?.savedCurrentRoom === 'string' &&
            window.gameScenario.savedCurrentRoom === task.targetRoom)) {
         console.log(`📋 Reconciled ${task.taskId}: room already visited`);
-        this.completeTask(task.taskId);
+        complete();
       }
     }
   }
@@ -2287,7 +2294,7 @@ export class ObjectivesManager {
     const missed = this._missedWhileLocked.delete(task.taskId);
     // A room task whose room was unlocked or entered while it was locked: read the room state again
     // (a recorded miss completes below, so it is not read twice).
-    if (!missed && (task.type === 'unlock_room' || task.type === 'enter_room')) this._reconcileRoomTask(task);
+    if (!missed && (task.type === 'unlock_room' || task.type === 'enter_room')) this._reconcileRoomTask(task, true);
     // A collect task already at target (its items were taken before a reload) completes here too.
     if (!missed && !(task.type === 'collect_items' && (task.currentCount || 0) >= task.targetCount)) return;
     if (task.type === 'collect_items') {
