@@ -997,9 +997,9 @@ Now you're thinking like a penetration tester. Let's talk about attacking SSH.
     # influence_increased
 }
 
-Hydra. THC-Hydra, to be specific. A parallelized login cracker supporting numerous protocols.
+Hydra. THC-Hydra, to be specific. It tries many logins at once, over many protocols.
 
-Hydra performs online bruteforce attacks—it actually tries to log in with username/password combinations. Different from offline attacks where you crack hashed passwords.
+Hydra performs online brute-force attacks: it tries to log in with username/password combinations. Different from offline attacks where you crack hashed passwords.
 
 Basic usage: "hydra -l username -p password target ssh"
 
