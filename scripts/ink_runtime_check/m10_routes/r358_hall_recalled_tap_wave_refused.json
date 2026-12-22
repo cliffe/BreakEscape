@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Recalled, team present, plain tap on guard B: the wave is refused, the warning knot gives hands-up, one warning only." },
+  { "set": { "zd_guards_recalled": true, "hall_guards_stood_down": false, "hall_team_present": true, "hall_b_warnings": 0 } },
+  { "talk": "guard", "knot": "hall_b", "picks": ["Wave the team up", "Back off"] },
+  { "said": ["Save it. The desk knows who you are now."], "notSaid": ["I'm on my break"] },
+  { "expect": { "hall_guards_stood_down": false, "hall_b_wave_refused": true, "hall_b_warnings": 1, "hall_b_backed_off": true } }
+] }
