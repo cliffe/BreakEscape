@@ -105,8 +105,6 @@ Kevin Park: I think it's Derek Lawson. Marketing, supposedly. #delivery: lowerin
 
 Kevin Park: His credentials keep opening the server room at 2 AM. It's all in the log on my desk.
 
-Kevin Park: The last person who raised concerns about Derek was Patricia, our manager. She got fired.
-
 + [I'll look into it]
     ~ influence += 2
     # influence_increased
@@ -328,7 +326,7 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
     # influence_increased
     -> hub
 + [Maybe he's just paranoid]
-    Kevin Park: Maybe. But Patricia didn't think so. And now she's gone.
+    Kevin Park: Maybe. But Patricia, our old manager, didn't think so. And now she's gone.
     -> hub
 
 // ================================================
