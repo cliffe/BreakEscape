@@ -88,11 +88,16 @@ export function createPropAnimations(scene, scenario) {
     }
 }
 
+// The player's atmosphere level (systems/atmosphere/) holds the flames still below "full". A sprite made while it does is
+// set up on its animated sheet at frame 0, so switching the level back up can start it (the atmosphere settings
+// listener walks sprites carrying _animBaseKey).
+const flamesSwitchedOff = () => typeof window !== 'undefined' && window.atmosphere?.flamesAllowed?.() === false;
+
 /**
  * Switch a freshly made object sprite to its animated sheet. Returns true if it animates.
  * Starts on a random frame so candles drift out of step; reduced motion holds frame 0.
  */
-export function applyPropAnimation(sprite, baseKey, scenario, { reduced = prefersReducedMotion(), random = Math.random } = {}) {
+export function applyPropAnimation(sprite, baseKey, scenario, { reduced = prefersReducedMotion() || flamesSwitchedOff(), random = Math.random } = {}) {
     const entry = resolvePropAnimation(baseKey, scenario);
     const scene = sprite?.scene;
     const k = animKey(baseKey);

@@ -1,0 +1,25 @@
+{
+  "scenario": "test_locked_safe_task",
+  "start_room": "lsk_room",
+  "nodes": [
+    {
+      "id": "lock_lsk_safe",
+      "label": "Wall safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lsk_room",
+      "label": "Locked safe task",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lsk_room",
+      "to": "lock_lsk_safe",
+      "soft": false
+    }
+  ]
+}
