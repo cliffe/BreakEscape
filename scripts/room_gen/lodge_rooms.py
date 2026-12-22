@@ -673,8 +673,16 @@ TERRACE_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 199, "y_top": 24, "layer": "items", "base": 0},
     # A5 (549ebc081c) dropped the unlit second lantern at x 90; the one lit lantern above stays.
     {"key": "eh_lodge_iron_bollard", "x": 268, "y_top": 238, "layer": "items", "base": 6, "replaces": 8},
-    {"key": "eh_lodge_crate", "x": 40, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
-    {"key": "eh_lodge_crate", "x": 78, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
+    # N1 (batch C): the crates moved west (40 -> 36, 78 -> 63) to clear the seat's stand point (128, 208).
+    {"key": "eh_lodge_crate", "x": 36, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
+    {"key": "eh_lodge_crate", "x": 63, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
+    # Batch C: dead planters flank the room (W one below the W door mouth, clear of the lane y 64-118), folded
+    # deckchairs against the W wall, a cafe set in the SE quarter (40 px east of the tin), a rope coil by the bollard.
+    {"key": "lodge_dead_planter1", "x": 38, "y_top": 124, "layer": "items", "base": 8},
+    {"key": "lodge_dead_planter1", "x": 290, "y_top": 115, "layer": "items", "base": 8},
+    {"key": "lodge_deckchairs1", "x": 40, "y_top": 182, "layer": "items", "base": 8},
+    {"key": "lodge_cafe_set1", "x": 250, "y_top": 169, "layer": "items", "base": 10, "inset": 4},
+    {"key": "lodge_rope_coil1", "x": 236, "y_top": 236, "layer": "items", "base": 0},
 ]
 # Culvert props (A5). The cask stands south of the channel by the E wall (base replaces the old cask collision); the
 # pipe run and the ladder stub hang on the rock back wall (no collision). The grille slot (6.4, 2.0) and the S and W
