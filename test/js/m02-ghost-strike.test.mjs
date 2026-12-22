@@ -377,8 +377,8 @@ const APPENDED = {
         'conversation_closed:opening_briefing_cutscene |  | lockpicking_guide_offered | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'room_entered:security_office |  | seen_wall_safe | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:ghost_clinical_cut |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
-        'global_variable_changed:bed4_manually_stabilised |  | bed4_window_closed+bed4_crisis_live | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
-        'global_variable_changed:patient_bed4_deceased |  | bed4_window_closed+bed4_crisis_live | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:bed4_manually_stabilised |  | bed4_window_closed | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:patient_bed4_deceased |  | bed4_window_closed | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:ransom_decision_made |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:bed2_pump_hijacked |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc-',
         'global_variable_changed:paid_ransom |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
@@ -919,7 +919,7 @@ test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', () =
     for (const c of closers) assert.match(c.condition || '', /slow_path_window_open/);
     // the setters are on HaX's list (registered at game start, never knocked out)
     assert.deepEqual(NORM[HAX].filter(m => m.setGlobal && 'bed4_window_closed' in m.setGlobal).map(m => [m.eventPattern, m.setGlobal]),
-        [[gv('bed4_manually_stabilised'), { bed4_window_closed: true, bed4_crisis_live: false }], [gv('patient_bed4_deceased'), { bed4_window_closed: true, bed4_crisis_live: false }]]);
+        [[gv('bed4_manually_stabilised'), { bed4_window_closed: true }], [gv('patient_bed4_deceased'), { bed4_window_closed: true }]]);
     const after = TIMERS.restore_aftermath;
     assert.deepEqual([after.delayMs, after.startOnGlobal, after.setGlobal, after.showCountdown], [60000, 'ransom_decision_made', { restore_aftermath_shown: true }, false]);
     for (const g of ['restore_aftermath_shown', 'bed4_window_closed']) assert.equal(DEFAULTS[g], false, `${g} declared false`);
@@ -999,7 +999,7 @@ test('r8a: Bed 3 first (Doyle busy), Bed 2 next, reset after Doyle frees; port 1
     const t = playDebrief(w.G).text;
     assert.match(t, /You found the pump and pulled it off the network, and Sister Doyle reset it\./);
     assert.match(t, /Their lead in the IT cabinet came out that night\./);
-    assert.doesNotMatch(t, /found the pump\.|before anyone found it|survived the arrest|never recovered/);
+    assert.doesNotMatch(t, /found the pump\.|before anyone found it|survived the arrest|We lost Mrs Hargreaves/);
     assert.doesNotMatch(t, /Ghost turned Bed 2's noradrenaline down from outside the building\. You cut/);
 });
 
@@ -1077,7 +1077,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     // S10a: the debrief names her heart stopping and her death, and counts four deaths (Pryce bagged)
     const t = playDebrief(w.G).text;
     assert.match(t, /Her heart stopped before anyone found it\./);
-    assert.match(t, /Mrs Hargreaves never recovered from the arrest\. The console told you she wouldn't last eight hours on paper\./);
+    assert.match(t, /We lost Mrs Hargreaves\. The console told you she wouldn't last eight hours on paper\./);
     assert.match(t, /Four people died in that window\./);
     assert.match(t, /It would have been five\. You bagged Mr Pryce/);
     assert.doesNotMatch(t, /survived the arrest/);
@@ -1092,7 +1092,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.ok(c.said(DOYLE, DOYLE_AFTER.combined) && !c.said(DOYLE, DOYLE_AFTER.died));
     const ct = playDebrief(c.G).text;
     assert.match(ct, /Mrs Hargreaves survived the arrest\./);
-    assert.doesNotMatch(ct, /never recovered/);
+    assert.doesNotMatch(ct, /We lost Mrs Hargreaves/);
     // escrow, Pryce lost instead of bagged: the death setter closes the window and the decline follows
     const d = makeWorld(); d.strike(); d.advance(195000);
     chooseRoute(d, 'offline_keys_only');
@@ -1104,7 +1104,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     // five deaths when Pryce was not bagged
     const dt = playDebrief(d.G).text;
     assert.match(dt, /Five people died in that window\./);
-    assert.match(dt, /Mrs Hargreaves never recovered from the arrest/);
+    assert.match(dt, /We lost Mrs Hargreaves/);
 });
 
 test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and revive, decision-first texts', () => {
@@ -1137,7 +1137,7 @@ test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and
     e.set('bed4_manually_stabilised', false);
     const et = playDebrief(e.G).text;
     assert.match(et, /Mrs Hargreaves survived the arrest\./);
-    assert.doesNotMatch(et, /never recovered/);
+    assert.doesNotMatch(et, /We lost Mrs Hargreaves/);
     assert.match(et, /Four people died in that window\./);
 });
 
@@ -1596,7 +1596,7 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
     // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair, then the R3 n2 filing-cabinet close.
-    const s2tail = owner => (owner === HAX ? 24 : 0); // R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
+    const s2tail = owner => (owner === HAX ? 34 : 0); // PX lift: ten appends; R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
