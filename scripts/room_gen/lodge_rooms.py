@@ -729,7 +729,7 @@ UNDERCROFT_PROPS = [
     {"key": "eh_lodge_stone_pillar", "x": 586, "y_top": 12, "layer": "items", "base": 0},
     {"key": "spooky-candles-eh_lodge_cluster", "x": 143, "y_top": 196, "layer": "items", "base": 0},
     {"key": "lodge_uc_chains1", "x": 230, "y_top": 23, "layer": "items", "base": 0},
-    {"key": "lodge_uc_niche1", "x": 400, "y_top": 25, "layer": "items", "base": 0},
+    {"key": "lodge_uc_niche1", "x": 413, "y_top": 25, "layer": "items", "base": 0},
     {"key": "lodge_uc_urn1", "x": 124, "y_top": 55, "layer": "items", "base": 0},
     {"key": "lodge_uc_basin1", "x": 440, "y_top": 67, "layer": "items", "base": 0},
     {"key": "lodge_uc_bucket1", "x": 600, "y_top": 127, "layer": "items", "base": 0},
