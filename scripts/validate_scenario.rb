@@ -4307,6 +4307,12 @@ def check_action_keys(json_data)
   walk = lambda do |node, path|
     case node
     when Hash
+      if path =~ /eventMappings\[\d+\]\z/ && node['eventPattern'] == 'game_loaded' && node['actions'].is_a?(Array)
+        node['actions'].each_with_index do |a, i|
+          next unless a.is_a?(Hash) && a['type'] == 'screen_shake'
+          issues << "⚠️ WARNING: '#{path}/actions[#{i}]' (screen_shake) is on a game_loaded mapping; the engine drops a shake in the first 3 s after load, so it never plays."
+        end
+      end
       node.each do |k, v|
         next if k == 'minigameData' || k == 'flagRewards'
         child = path.empty? ? k.to_s : "#{path}/#{k}"

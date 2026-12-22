@@ -472,6 +472,12 @@ function shakeBlockedBy(effects) {
     if (doc?.hidden) return 'hidden';
     if (doc?.querySelector?.('.game-menu-overlay.visible')) return 'menu';
     if (doc?.querySelector?.('.game-confirm-overlay')) return 'dialog';
+    if (doc?.querySelector?.('.tutorial-prompt-overlay, .tutorial-overlay')) return 'tutorial';
+    // CyberChef and lab-sheet popups: the check in utils/overlay-open.js, inline (no import: test harnesses)
+    for (const id of ['laptop-popup', 'lab-popup']) {
+        const display = doc?.getElementById?.(id)?.style?.display;
+        if (display && display !== 'none') return 'popup';
+    }
     for (const el of doc?.querySelectorAll?.('[data-blocks-ring]') || []) {
         const shown = typeof el.getClientRects === 'function' ? el.getClientRects().length > 0 : true;
         if (el.isConnected && shown) return 'screen';   // title card, Mission Brief, KO, end and credits screens
@@ -513,6 +519,8 @@ function tickScreenShake() {
     p.timer = null;
     const env = p.env;
     const now = env.now();
+    // Asked for in a world that has since been reloaded (in-page restart): never play it in the new one.
+    if (p.requestedAt < env.loadedAt()) { shakePending = null; return; }
     const blocker = env.blockedBy();
     if (blocker) {
         if (now - p.requestedAt > SCREEN_SHAKE.maxWaitMs) {

@@ -21,8 +21,10 @@ globalThis.window = {
     breakEscapeConfig: { gameId: 7 },
     matchMedia: (q) => ({ matches: reduced && q === '(prefers-reduced-motion: reduce)' })
 };
+let popups = {};
 globalThis.document = {
     hidden: false,
+    getElementById: (id) => popups[id] || null,
     querySelector: (sel) => (selectors.has(sel) ? {} : null),
     querySelectorAll: () => []
 };
@@ -76,7 +78,8 @@ const makeEnv = ({ room = 'plant', loadedAt = -10000 } = {}) => {
         setTimeout(fn, ms) { const j = { at: now + ms, fn, dead: false }; jobs.push(j); return j; },
         clearTimeout(j) { if (j) j.dead = true; },
         room: () => env.roomNow,
-        loadedAt: () => loadedAt,
+        loadedAt: () => env.loadedAtNow,
+        loadedAtNow: loadedAt,
         reducedMotion: () => env.reduced,
         effects: () => env.fx,
         blockedBy: () => env.blocker || (camera.shakeEffect.isRunning ? 'shaking' : null),
@@ -100,7 +103,7 @@ const makeEnv = ({ room = 'plant', loadedAt = -10000 } = {}) => {
 };
 const shake = (action, env) => quiet(() => screenShakeAction({ type: 'screen_shake', ...action }, env));
 
-test.beforeEach(() => { resetScreenShake(); reduced = false; selectors = new Set(); });
+test.beforeEach(() => { resetScreenShake(); reduced = false; selectors = new Set(); popups = {}; });
 
 test('defaults: strength 4, 500 ms, played at once through screenEffects.shake', () => {
     const env = makeEnv();
@@ -218,6 +221,42 @@ test('the default environment holds for an open minigame, the pause menu or a di
     assert.equal(quiet(() => screenShakeAction({})).out, 'started');
     assert.deepEqual(fx.camera.starts.length, 1);
     delete window.MinigameFramework;
+});
+
+test('the default environment holds while the lab sheet or CyberChef popup shows', () => {
+    const fx = makeEffects(makeCamera());
+    window.screenEffects = fx;
+    window.gameLoadedAt = Date.now() - 60000;
+    for (const id of ['lab-popup', 'laptop-popup']) {
+        popups = { [id]: { style: { display: 'flex' } } };
+        assert.equal(quiet(() => screenShakeAction({})).out, 'held', id);
+        resetScreenShake();
+    }
+    assert.deepEqual(fx.camera.starts, []);
+    popups = { 'lab-popup': { style: { display: 'none' } }, 'laptop-popup': { style: { display: '' } } };
+    assert.equal(quiet(() => screenShakeAction({})).out, 'started');
+});
+
+test('the default environment holds while a tutorial overlay is up', () => {
+    const fx = makeEffects(makeCamera());
+    window.screenEffects = fx;
+    window.gameLoadedAt = Date.now() - 60000;
+    selectors = new Set(['.tutorial-prompt-overlay, .tutorial-overlay']);
+    assert.equal(quiet(() => screenShakeAction({})).out, 'held');
+    assert.deepEqual(fx.camera.starts, []);
+});
+
+test('a held shake asked for before the current gameLoadedAt is dropped, not played in the new world', () => {
+    const env = makeEnv();
+    env.blocker = 'minigame';
+    assert.equal(shake({}, env).out, 'held');
+    env.tick(1000);
+    env.loadedAtNow = 500;   // the world was reloaded after the request (at 0)
+    env.blocker = null;
+    env.tick(2000);
+    assert.deepEqual(env.camera.starts, []);
+    env.tick(3000);
+    assert.equal(shake({}, env).out, 'started');
 });
 
 test('overlapping shakes do not stack: one at a time, a merged one at the larger values, capped', () => {

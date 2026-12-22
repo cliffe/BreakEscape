@@ -60,6 +60,18 @@ test('a non-number, a non-array inRooms, an unknown room or an unknown key is re
   assert.ok(extra.some((s) => /unknown key\(s\): intensity/.test(s)), extra.join('\n'));
 });
 
+test('a screen_shake on a game_loaded mapping warns, and only there', { skip }, () => {
+  const scenario = (eventPattern, actions) => ({
+    globalVariables: {},
+    rooms: { plant: { npcs: [{ id: 'jun', npcType: 'person', eventMappings: [{ eventPattern, actions }] }] } }
+  });
+  const on = ruby('check_action_keys(input)', scenario('game_loaded', [{ type: 'screen_shake' }]));
+  assert.equal(on.length, 1, on.join('\n'));
+  assert.match(on[0], /WARNING.*screen_shake.*game_loaded/);
+  assert.deepEqual(ruby('check_action_keys(input)', scenario('item_picked_up:x', [{ type: 'screen_shake' }])), []);
+  assert.deepEqual(ruby('check_action_keys(input)', scenario('game_loaded', [{ type: 'play_sound', sound: 'klaxon' }])), []);
+});
+
 test('the validator ranges are the engine caps', { skip }, () => {
   const src = readFileSync(join(root, 'public/break_escape/js/systems/apply-actions.js'), 'utf8');
   const s = src.match(/strength: Object\.freeze\(\{ min: (\d+), max: (\d+)/);
