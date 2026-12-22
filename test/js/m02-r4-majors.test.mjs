@@ -23,7 +23,7 @@ const holds = (c, value, G) => new Function('value', 'globalVars', 'data', `retu
 test('M1: the badge text for a strike route waits for the pump reset and follows the console pointer', () => {
     const m = HAX.find(x => x.eventPattern === 'global_variable_changed:bed2_pump_reset');
     assert.ok(m);
-    assert.equal(HAX.indexOf(m), HAX.length - 23, 'appended last: then the offline-keys twin, the ten PX lift rows, the two nurse/patient no-strike badge texts, the M3 mapping, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule left_lobby setter');
+    assert.equal(HAX.indexOf(m), HAX.length - 28, 'appended last: then the five late naming-nudge rows, the offline-keys twin, the ten PX lift rows, the two nurse/patient no-strike badge texts, the M3 mapping, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule left_lobby setter');
     assert.ok(holds(m.condition, true, { flag_ghost_log_submitted: true }));
     assert.ok(!holds(m.condition, true, {}), 'not before flag 4');
     assert.ok(m.sendTimedMessage.delay > 4000, 'after the outcome (2 s) and the console pointer (4 s)');
@@ -70,7 +70,7 @@ test('t2: the conditional key-drive text stays and is gated off once the route i
 test('M3: the SSH foothold flag closes both HUD tasks, once, appended last', () => {
     const m = HAX.find(x => x.eventPattern === 'global_variable_changed:flag_ssh_submitted');
     assert.ok(m);
-    assert.equal(HAX.indexOf(m), HAX.length - 20); // then the offline-keys twin, the ten PX lift rows, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule setter
+    assert.equal(HAX.indexOf(m), HAX.length - 25); // then the five late naming-nudge rows, the offline-keys twin, the ten PX lift rows, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule setter
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.completeTask, ['obtain_password_hints', 'decode_ransomware_note']);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));
@@ -125,20 +125,24 @@ test('m12 (R1 MF1): each document has its own name; "Deployment Log" is flag 2 o
 });
 
 test('M4: the Derek comparison is made once; the second and third retells are cut when the player made it', () => {
-    const made = playDebrief({}, { prefer: ['Ghost did the casualty sums before starting. So did Derek.', 'Who was Ghost, really?'] });
+    const made = playDebrief({ m01_completed: true }, { prefer: ['Ghost did the casualty sums before starting. So did Derek.', 'Who was Ghost, really?'] });
     assert.match(made.text, /Somebody's teaching them\./);
     assert.doesNotMatch(made.text, /Yes\. ENTROPY\. The same network|Somebody taught both of them|Same school as Derek/);
     const control = playDebrief({}, { prefer: ['Somebody taught Ghost', 'This was ENTROPY again', 'Who was Ghost, really?'] });
     assert.match(control.text, /Somebody taught both of them\./);
     assert.doesNotMatch(control.text, /Same school as Derek/, 'R1 SF4: the same-teacher point is told once, not twice');
     // the Architect option is still reachable after the comparison
-    const arch = playDebrief({}, { prefer: ['Ghost did the casualty sums before starting', "Then who's running the cells?"] });
+    const arch = playDebrief({ m01_completed: true }, { prefer: ['Ghost did the casualty sums before starting', "Then who's running the cells?"] });
     assert.match(arch.text, /The Architect\. Derek's letter named them\./);
 });
 
 test('t1: the final reflection keeps the Derek line without "Cold, focused, and useful"', () => {
-    const p = playDebrief({ player_cold: true }, { knot: 'final_reflection' });
+    const p = playDebrief({ player_cold: true, derek_link_made: true }, { knot: 'final_reflection' });
     assert.match(p.text, /You named Derek before I did\. That's the instinct I want\./);
+    // no finished m01 run, so no comparison was made: the line credits Ghost's sums instead
+    const noDerek = playDebrief({ player_cold: true }, { knot: 'final_reflection' });
+    assert.match(noDerek.text, /You went to Ghost's sums before I did\. That's the instinct I want\./);
+    assert.doesNotMatch(noDerek.text, /Derek/);
     assert.doesNotMatch(p.text, /Cold, focused/);
 });
 

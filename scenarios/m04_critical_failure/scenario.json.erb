@@ -872,6 +872,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             },
             {
               "type": "lab-workstation",
+              "id": "safetynet_field_guide_fingerprints",
+              "name": "SAFETYNET Field Guide: Fingerprints",
+              "takeable": true,
+              "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/fingerprint-lifting/",
+              "observations": "Field guide to dusting, lifting and comparing fingerprints"
+            },
+            {
+              "type": "lab-workstation",
               "id": "safetynet_field_guide_recon_network_mapping",
               "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping",
               "takeable": true,
@@ -2728,7 +2736,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "fingerprintDifficulty": "easy",
           "observations": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints.",
           "observationVariants": [
-            { "condition": "globalVars.plant_reader_tried === true", "value": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With a fingerprint kit, choose \"Dust for prints\" to lift one. The only kit on site is in the OptiGrid tool case in the workshop (the case is locked). Lifting this print is optional: it is one way into the plant room." }
+            { "condition": "globalVars.plant_reader_tried === true && globalVars.fingerprint_kit_found === true", "value": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With your fingerprint kit, choose \"Dust for prints\" to lift one. The plant-room reader opens to Vance's print." },
+            { "condition": "globalVars.plant_reader_tried === true", "value": "A small wall terminal by the rack rows where the duty engineer logs each round. The keypad is smudged with prints. With a fingerprint kit, choose \"Dust for prints\" to lift one. The only kit on site is in the OptiGrid tool case in the workshop (the case is locked). The plant-room reader opens to Vance's print." }
           ],
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "robert_vance_fingerprint",
@@ -3723,6 +3732,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "rfid_guide_hint_given": false,
     "lockpicking_guide_offered": false,
     "lockpicking_guide_hint_given": false,
+    "fingerprint_guide_hint_given": false,
     "recon_guide_offered": false,
     "recon_guide_hint_given": false,
     "vuln_guide_offered": false,

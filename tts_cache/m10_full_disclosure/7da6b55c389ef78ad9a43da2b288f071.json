@@ -1,0 +1,13 @@
+{
+  "key": "7da6b55c389ef78ad9a43da2b288f071",
+  "npc": "tunnel_guard",
+  "text": "You've had your warnings. Get out.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:00:42Z"
+}

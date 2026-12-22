@@ -282,6 +282,9 @@
         <% _company = _brand['name'].to_s.gsub(/[[:cntrl:]]/, ' ').strip[0, 80] %>
         <% _accent = _brand['accent'].to_s.strip %>
         missionTitleStyle: 'ca',
+        <%# false when the learner never plays the attacker (no ATTACKER / DEFENDER tabs on the loading screen); left out when the scenario has no awareness episode %>
+        <% _attack_half = BreakEscape::AwarenessEpisode.attack_half?(@game.scenario_data) %>
+        <% unless _attack_half.nil? %>missionAttackHalf: <%= _attack_half ? 'true' : 'false' %>,<% end %>
         <% if _company.present? %>missionCompany: <%= raw json_escape(_company.to_json) %>,<% end %>
         <% if _accent.match?(/\A#[0-9a-fA-F]{6}\z/) %>missionAccent: <%= raw json_escape(_accent.to_json) %>,<% end %>
       <% end %>
@@ -362,8 +365,14 @@
 
   <%# Session resume/restart dialog — not shown in hacktivity mode %>
   <% unless BreakEscape::Mission.hacktivity_mode? %>
-  <div id="session-resume-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.92); z-index:20000; justify-content:center; align-items:center; flex-direction:column; gap:30px; font-family:'Press Start 2P', monospace;">
-    <h1 style="color:#00ff00; font-size:28px; margin:0; text-align:center; line-height:1.5;">RESUME SESSION?</h1>
+  <%# Scrolls inside the screen when the sessions list makes it taller than a phone (BL1: the heading sat at y=-39 at 844x390 and could not be reached). Auto margins on the heading and the foot spacer centre it while it fits; once it overflows they go to 0, so the top is never cut off as justify-content:center would. %>
+  <%# Whole-pixel gap at every height; smaller on a short screen %>
+  <style nonce="<%= content_security_policy_nonce %>">
+    #session-resume-overlay { gap: 30px; }
+    @media (max-height: 600px) { #session-resume-overlay { gap: 16px; } }
+  </style>
+  <div id="session-resume-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; box-sizing:border-box; padding:16px 8px; overflow-y:auto; overscroll-behavior:contain; background:rgba(0,0,0,0.92); z-index:20000; justify-content:flex-start; align-items:center; flex-direction:column; font-family:'Press Start 2P', monospace;">
+    <h1 style="color:#00ff00; font-size:28px; margin:auto 0 0; text-align:center; line-height:1.5;">RESUME SESSION?</h1>
     <p style="color:#cccccc; font-size:16px; font-family:'GNF', monospace; margin:0;">You have a saved session for this mission.</p>
     <div id="session-main-row" style="display:flex; gap:20px; flex-wrap:wrap; justify-content:center;">
       <button id="session-resume-btn" class="session-overlay-btn" style="padding:15px 40px; font-size:16px; font-family:'GNF', monospace; background:#4CAF50; color:#fff; border:2px solid #4CAF50;">Resume</button>
@@ -398,6 +407,7 @@
     </div>
     <% end %>
     <p id="session-restart-status" style="color:#ffaa00; font-size:14px; font-family:'GNF', monospace; margin:0; display:none;">Resetting...</p>
+    <div class="session-overlay-foot" aria-hidden="true" style="flex:0 0 0; margin-top:auto;"></div>
   </div>
   <%# Enter = Resume while the overlay is up; other keys do nothing (decisions form 2026-10-17).
       A module, so it has run before DOMContentLoaded below. %>
@@ -570,5 +580,7 @@
       }, { passive: false });
     });
   </script>
+  <%# Owner-only dev feedback panel (lib/break_escape/companion.rb): nothing at all unless every gate passes %>
+  <%= render 'break_escape/games/companion' if companion_for?(@game) %>
 </body>
 </html>

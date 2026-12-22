@@ -894,9 +894,11 @@ Notes and observations of written things are shown on a sheet of pinned paper. `
 |-------|------|
 | `"paper"` | Off-white sheet with a brass pin (the default) |
 | `"aged"` | Tan sheet with torn, burnt edges |
-| `"notepad"` / `"panel"` | The classic look: the spiral notepad for notes, the plain panel for observations. The two values mean the same |
+| `"notepad"` / `"panel"` | The classic look: the spiral notepad for notes (written on the page in the player's Notepad), the plain panel for observations. The two values mean the same |
 
-With nothing set, notes (found notes, the player's Notepad, the Mission Brief) use paper, and observations (the examine view and the `gameDisplay` modal) use paper only for something written or posted, judged from the object's `type` and texture (notice, poster, sign, letter, memo, label and the like; never a whiteboard or chalkboard, a PC, phone, tray or other device or solid thing). Setting `noticeStyle` on an object overrides that judgement. Setting it on the scenario changes only which paper (or classic look) the written things get. An unknown value is ignored by the game and reported by the validator. A note opened on a PC stays in the PC reader. The rule lives in `js/systems/notice-style.js`; test scenario: `test_notice_styles`.
+With nothing set, notes use paper (a found note opens as the sheet and is stuck into the Notepad; `notepad`/`panel` notes, the Mission Brief and what the game writes are written on the page), and observations (the examine view and the `gameDisplay` modal) use paper only for something written or posted, judged from the object's `type` and texture (notice, poster, sign, letter, memo, label and the like; never a whiteboard or chalkboard, a PC, phone, tray or other device or solid thing). Setting `noticeStyle` on an object overrides that judgement. Setting it on the scenario changes only which paper (or classic look) the written things get. An unknown value is ignored by the game and reported by the validator. A note opened on a PC stays in the PC reader. The rule lives in `js/systems/notice-style.js`; test scenario: `test_notice_styles`.
+
+The small picture of a found note follows the same setting. A note that would be drawn with `notes5` (its `type` or `sprite` is `notes5`, or a `notes` item lands on a room map's `notes5` slot) shows a loose sheet instead: `found_note_paper`, or `found_note_aged` for `"aged"`. `notepad` and `panel` give the paper sheet. `notes5.png`, with the word "Notes" on it, is kept for the player's Notepad. The same picture is used in the room, in containers, in the inventory and when dropped. Other note sprites are unchanged. The rule lives in `js/systems/found-note-sprite.js`.
 
 #### Supported Action Types
 
@@ -1632,7 +1634,7 @@ Containers hold `contents` arrays of nested items. Every container with `content
 
 | Type | Notes |
 |------|-------|
-| `notes` (also `notes1`–`notes5`) | Loose notes / paper; `notes2`–`notes5` use different coloured sprites — handy for colour-coding evidence tiers |
+| `notes` (also `notes1`–`notes5`) | Loose notes / paper; `notes2`–`notes4` use different coloured sprites — handy for colour-coding evidence tiers. A `notes5` note is drawn as a loose paper or aged sheet (see "Notice style"). A `notes*` item goes into the Notepad when taken; set `addToNotes: false` to keep it as an inventory item |
 | `text_file` | Digital file found inside a PC container |
 | `phone` | Desk phone / answerphone — supports `voice` (TTS script), `ttsVoice`, `avatar`, `sender`, `timestamp` for voicemail presentation |
 | `tablet` | Tablet device |
@@ -1799,6 +1801,12 @@ A flag reward `{ "type": "unlock_door", "target_room": "server_room" }` (or `"ro
   "launchConfirmText": "EXECUTE OPERATION? This cannot be undone."
 }
 ```
+
+Optional live state (absent = the device only knows what the player chose):
+
+- `armedTextWhenGlobal` (`{ "global", "text" }`): replaces the armed line on the ABORT/LAUNCH panel while that global is true.
+- `launchedByGlobal`: a global that means the launch went out without the player (a countdown ran out). While true the device shows LAUNCHED and never offers ABORT/LAUNCH; without the code it still asks for it. An abort already applied still shows as aborted.
+- `launchedPromptText`: the status line under LAUNCHED while the code is still wanted.
 
 ### Decorative / Environment Objects
 
@@ -3161,10 +3169,45 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 - **`idleForMs: N` makes a due timer wait for a quiet spell as well.** It is `waitUntilIdle` plus a wait until the player has been not busy for `N` ms without a break, so a lapse (a colleague who stops waiting) counts from the last chat that closed and never from inside one. The delay is never shortened; the wait is only added. A reload restarts the idle run. Time with the game menu or preferences open, or the tab hidden, pauses the scene, so it is not read as busy and counts as idle. Reader: `ui/scenario-timer-dispatcher.js` (`_trackIdle`).
 - **`idleMaxWaitMs: M` caps that wait.** Once the timer has been due for `M` ms it fires after a shorter quiet spell, `min(idleForMs, 30 s)` (the grace), counted from the last time the player was busy. It never fires on the frame a chat, phone chat, notes screen, VM or modal closes: a player who was busy through the cap gets a full grace after the close, and becoming busy again inside it restarts the grace. Bound: once the timer has been due `2 x M` ms the grace is dropped for notes, modals and the VM (unless a chat closed within its spell, `min(idleForMs, 30 s)`, which still gets it), so a stuck player who keeps reopening the brief still reaches done on the first not-busy frame. For a chat or phone chat (where a choice is recorded) the grace never drops: it always counts from the last chat close, so done is never recorded within the grace of a close. A player who keeps reopening chats is engaged, not stuck. The idle run is global, not per colleague: any chat restarts it, so a backstop that must arrive carries a cap. Nothing is stored (the last chat close is kept in memory only), so a reload restarts the grace.
 - **Every timer holds while the player is knocked out; `fireWhileKnockedOut: true` opts out.** A timer that comes due on the knockout hit, under the KO card or during Respawn does not fire: its clock reads 00:00 and it fires once, after Respawn or any reload, when the player is up, the Mission Brief has closed and nothing that holds a `waitUntilIdle` timer is open. Its `setGlobal`, actions and the barks its globals set off then play where the player sees them. A timer that a reload restores already overdue waits the same way. `cancelOnGlobal` and `condition` behave as for `waitUntilIdle`. Set `fireWhileKnockedOut: true` only for a timer that must end the run while the player is down. Reader: `ui/scenario-timer-dispatcher.js` (`_playerDown`, `_heldForKo`). Demo: `scenarios/test_ko_clock/`.
+- **`holdInVmContext: true` stops a countdown in the VM view** (`startOnGlobal` timers only). While the player is in the VM launcher, a flag station or launch device, the VM Controls overlay, a hidden tab or a blurred window, none of the time counts, nor the 2 s after, and the HUD reads PAUSED for as long as the countdown stands still. A reload keeps the time left.
+- **A set cancel global wins at zero.** For every timer with `cancelOnGlobal`, a cancel global that is already set when the clock reaches zero cancels the timer instead of firing it, even if it was stored without a change event.
 - **What the office kit puts on its timers.** `idleForMs` (its own delay) on the lapse timers `_t_tail`, `_t_tail_slip`, `_t_unseen`, `_t_door_tail`, `_t_screen_tail`. On `_t_done` and `_t_done_late`, `idleForMs` = the longest lapse delay in the piece (so done cannot silence a choice sooner than that after the last close) with `idleMaxWaitMs` (the same value for `_t_done`, at most 30 s for `_t_done_late`), so done arrives no later than its old time plus the cap (the bound above). Plain `waitUntilIdle` on `_t_done_out` (it runs only when the colleague never spoke, so no choice can lapse), `_t_away` and any other timer that sets a `*_done` flag (ca15's `_t_walk`, `_t_chidi`). A hand-authored timer that writes a `*_choice` needs `idleForMs` too; `social-awareness-office-kit.test.mjs` sweeps every shipped CA shell for one without.
 - **`"objectivesFocus": [{ "condition": "...", "title": "..." }, { "condition": "...", "aimId": "..." }]` (top level) sets what the folded objectives pill names while a condition holds.** The pill normally names the first active aim by `order`, which can disagree with what the handler has just said (m02: "Find whose badge" during Ghost's strike on Ward 3). The first rule that holds wins; an `aimId` rule is passed over while its aim is locked or completed. Conditions read globals only, in the action-condition grammar. It changes the pill alone, so prefer it to an extra aim for a short crisis: every aim counts in the score's aim share, even on a route where it never opens. The words must not name anything the player hasn't been told.
 - **`"timerHud": { "maxClocks": 2 }` (top level) shows two clocks.** The default, 1, shows the first pending visible timer in list order, as it always did. With 2 the HUD shows the two soonest pending visible timers (soonest first), and timers with the same `label` collapse to one clock. Reader: `ui/scenario-timer.js`.
 - **Gate HaX timed messages near scripted conversations.** A timed message can open a phone chat over a conversation in progress.
+
+#### Progress bar: an enemy preparing something
+
+A timer with `progressBar` draws a bar instead of a clock. The bar fills while the NPC works, and the player can slow it or stop it by fighting.
+
+```json
+{ "id": "send", "label": "SENDING", "startOnGlobal": "send_started", "cancelOnGlobal": "send_blocked",
+  "delayMs": 60000,
+  "progressBar": { "npc": "courier", "pauseOnHitMs": 4000, "firstPauseGlobal": "send_first_pause" },
+  "condition": "!globalVars.send_blocked",
+  "setGlobal": { "message_sent": true },
+  "actions": [] }
+```
+
+- `delayMs` is the total working time. When the bar is full the timer runs its own `setGlobal` and `actions`; `condition` is read then.
+- A landed punch on `npc` stops the fill for `pauseOnHitMs`. Another hit restarts the pause. A miss, or a hit on an NPC who is immune to knockout, does not pause it.
+- `firstPauseGlobal` (optional) is set the first time a hit pauses the bar. Declare it in `globalVariables`.
+- `revealText` (optional, up to 28 printable ASCII characters, space to `~`) is a second line under the label that appears as the bar fills, with a dot for each character still hidden. The whole text reaches the browser from the start, so it must be a prop: never a VM flag or anything the player has to work out. The line is left out while the HUD is docked beside a minigame.
+- Knocking the NPC out removes the bar for good. A `cancelOnGlobal` set on the frame the bar fills also wins.
+- The bar holds while the player is busy (as `waitUntilIdle` reads it), in any minigame, on the Mission Brief or a tutorial prompt, knocked out, or the tab is hidden.
+- A reload keeps the filled time. The pause left on the last hit is not saved.
+- Give it a `startOnGlobal`, or it starts filling as the game loads. The clock keys (`showCountdown`, `countdownHours`, `holdToasts`, `waitUntilIdle`, `idleForMs`, `idleMaxWaitMs`, `fireWhileKnockedOut`, `holdWhileForced`, `holdInVmContext`) do nothing on a bar.
+
+**A full bar that starts a countdown.** Give a second timer a `startOnGlobal` naming a global the bar's `setGlobal` sets:
+
+```json
+{ "id": "launch", "label": "LAUNCH", "startOnGlobal": "message_sent", "cancelOnGlobal": "launch_aborted",
+  "delayMs": 300000, "showCountdown": true, "setGlobal": { "launched": true } }
+```
+
+The countdown starts once, when the bar fills. A reload keeps the time it has left, and the full bar does not come back. If `cancelOnGlobal` is set as the countdown reaches zero, the cancel wins. A countdown is an ordinary clock timer, so it runs on through chats and minigames unless you give it `waitUntilIdle`.
+
+Readers: `ui/progress-bar-timers.js`, `ui/scenario-timer-dispatcher.js` (`_updateBar`, `_barHeld`, `_onPlayerHit`).
 
 ### Ink
 

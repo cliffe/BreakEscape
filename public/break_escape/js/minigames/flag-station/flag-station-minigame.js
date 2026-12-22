@@ -11,6 +11,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { flagRefusalLine, flagRejectReason, flagHistoryHtml } from '../../utils/flag-wording.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { foundNotePictureKey } from '../../systems/found-note-sprite.js';
 
 export class FlagStationMinigame extends MinigameScene {
     // The X sits inside the themed frame, not on its border (critique A26, A30)
@@ -21,7 +22,7 @@ export class FlagStationMinigame extends MinigameScene {
     };
     // Launch device (launch-abort mode): header colour per state. The words come from
     // launchHeader(), built from the item's operationName and outcome texts.
-    static LAUNCH_COLORS = { prompt: '#ff4444', armed: '#ff4444', aborted: '#00ff00', launched: '#ff4444' };
+    static LAUNCH_COLORS = { prompt: '#ff4444', armed: '#ff4444', aborted: '#00ff00', launched: '#ff4444', timedOut: '#ff4444' };
     // Neutral outcome lines for a device whose scenario gives none (abortedText, launchedText)
     static DEFAULT_ABORTED_TEXT = 'Abort confirmed. The operation will not go ahead.';
     static DEFAULT_LAUNCHED_TEXT = 'Launch confirmed. The operation is under way.';
@@ -68,6 +69,16 @@ export class FlagStationMinigame extends MinigameScene {
         this.launchedText     = params.launchedText || FlagStationMinigame.DEFAULT_LAUNCHED_TEXT;
         // Optional scenario line under the code prompt: where the code comes from.
         this.promptText       = (typeof params.promptText === 'string' && params.promptText.trim()) || null;
+        // Optional live state (absent = the device only knows what the player chose).
+        // armedTextWhenGlobal { global, text }: the armed line while that global is true.
+        // launchedByGlobal: a global that means the launch went out without the player;
+        // launchedPromptText is then the status line while the code is still wanted.
+        const armed = params.armedTextWhenGlobal;
+        const str = (v) => (typeof v === 'string' && v.trim()) || null;
+        this.armedTextWhenGlobal = str(armed?.global) && str(armed?.text)
+            ? { global: str(armed.global), text: str(armed.text) } : null;
+        this.launchedByGlobal   = str(params.launchedByGlobal);
+        this.launchedPromptText = str(params.launchedPromptText);
         this.choiceMade       = false;
         this.choicePending    = false;
         // The device's own flagRewards (the server leaves them on the client copy). Its
@@ -582,12 +593,28 @@ export class FlagStationMinigame extends MinigameScene {
         return this.flagRewards.some(r => r && r.type === 'set_global' && r.value === true && g[r.key] === true);
     }
 
-    /** On open: show the result if ABORT or LAUNCH was already chosen, else the choice if
-     *  the code is already accepted, else leave the code prompt. */
+    /** True once launchedByGlobal is set: the launch is out, whatever the player does now. */
+    launchTimedOut() {
+        return !!this.launchedByGlobal && this.launchGlobals()[this.launchedByGlobal] === true;
+    }
+
+    /** The launch went out on its own: LAUNCHED, and no choice left to make. */
+    showTimedOutFinal() {
+        this.choiceMade = true;
+        this.showFinalState('launched');
+    }
+
+    /** On open: show the result if ABORT or LAUNCH was already chosen, else LAUNCHED if the
+     *  launch went out on its own, else the choice if the code is already accepted, else
+     *  leave the code prompt. */
     restoreLaunchState() {
         if (this.outcomeApplied(this.onAbortConfig)) {
             this.choiceMade = true;
             this.showFinalState('aborted');
+        } else if (this.launchTimedOut()) {
+            // Without the code, the prompt stays (the logs still need it) under LAUNCHED
+            if (this.launchCodeAccepted()) this.showTimedOutFinal();
+            else this.setLaunchHeader('timedOut');
         } else if (this.outcomeApplied(this.onLaunchConfig)) {
             this.choiceMade = true;
             this.showFinalState('launched');
@@ -744,6 +771,7 @@ export class FlagStationMinigame extends MinigameScene {
     }
 
     showLaunchAbortChoice() {
+        if (this.launchTimedOut()) return this.showTimedOutFinal();
         const inputContainer = this.gameContainer.querySelector('.flag-input-container');
         if (!inputContainer) return;
         // The code is in: the header stops asking for it
@@ -751,7 +779,7 @@ export class FlagStationMinigame extends MinigameScene {
 
         inputContainer.innerHTML = `
             <div class="launch-abort-armed" style="text-align:center; margin: 20px 0;">
-                <div style="color:#ff4444; font-size:20px; margin-bottom:8px; animation: blink 1s infinite;">
+                <div class="launch-abort-armed-line" style="color:#ff4444; font-size:20px; margin-bottom:8px; animation: blink 1s infinite;">
                     ARMED: LAUNCH WINDOW SUNDAY 06:00 UTC
                 </div>
                 <div style="display:flex; gap:20px; justify-content:center; margin-top:20px;">
@@ -770,6 +798,12 @@ export class FlagStationMinigame extends MinigameScene {
                     </button>
                 </div>
             </div>`;
+
+        const live = this.armedTextWhenGlobal;
+        if (live && this.launchGlobals()[live.global] === true) {
+            const line = this.gameContainer.querySelector('.launch-abort-armed-line');
+            if (line) line.textContent = displayDashes(live.text);
+        }
 
         this.addEventListener(
             this.gameContainer.querySelector('#abort-btn'), 'click', () => this.handleAbort()
@@ -795,6 +829,11 @@ export class FlagStationMinigame extends MinigameScene {
         const apply = () => {
             this.choicePending = false;
             if (this.choiceMade) return;
+            // The launch went out while the confirm was up: nothing left to choose
+            if (this.launchTimedOut()) {
+                this.showTimedOutFinal();
+                return;
+            }
             this.choiceMade = true;
             this.applyChoiceConfig(config);
             this.showFinalState(outcome);
@@ -849,6 +888,8 @@ export class FlagStationMinigame extends MinigameScene {
         switch (state) {
             case 'armed': return { heading: `${op}: CODE ACCEPTED`, status: 'Choose: abort the operation or execute the launch.' };
             case 'aborted': return { heading: `${op}: ABORTED`, status: this.abortedText };
+            // Launched without the player, code still wanted
+            case 'timedOut': return { heading: `${op}: LAUNCHED`, status: this.launchedPromptText || this.launchedText };
             case 'launched': return { heading: `${op}: LAUNCHED`, status: this.launchedText };
             default: return { heading: `${op}: ENTER LAUNCH AUTHORISATION CODE`, status: this.promptText || 'This device is armed. Enter the authorisation code to proceed.' };
         }
@@ -865,7 +906,7 @@ export class FlagStationMinigame extends MinigameScene {
         const i = q('.launch-abort-icon');
         if (h) { h.textContent = displayDashes(heading); h.style.color = FlagStationMinigame.LAUNCH_COLORS[state] || ''; }
         if (s) s.textContent = displayDashes(status);
-        if (i) i.style.display = (state === 'aborted' || state === 'launched') ? 'none' : '';
+        if (i) i.style.display = (state === 'aborted' || state === 'launched' || state === 'timedOut') ? 'none' : '';
     }
 
     /** The result of the choice, 'aborted' or 'launched'. The header carries the outcome
@@ -1033,7 +1074,10 @@ export class FlagStationMinigame extends MinigameScene {
                 
                 // Show rewards if any
                 if (data.rewards && data.rewards.length > 0) {
-                    this.showRewards(rewardEl, data.rewards);
+                    // Once the launch is out, "yours to abort" style set_global lines
+                    // are false; the reward itself still applies below
+                    this.showRewards(rewardEl, this.launchTimedOut()
+                        ? data.rewards.filter(r => r?.type !== 'set_global') : data.rewards);
                     
                     // Emit events for rewards
                     this.processRewardEvents(data.rewards);
@@ -1088,7 +1132,9 @@ export class FlagStationMinigame extends MinigameScene {
     // the "[ITEM]" text glyph. Only a plain asset key is used in the path; anything else
     // gets no icon. The picture falls back to the type's image, then is removed.
     static rewardItemKey(item) {
-        const key = (typeof item?.sprite === 'string' && item.sprite) ? item.sprite : item?.type;
+        const raw = (typeof item?.sprite === 'string' && item.sprite) ? item.sprite : item?.type;
+        // A found note drawn with notes5 shows its loose sheet, as in the tray (found-note-sprite.js)
+        const key = foundNotePictureKey(raw, item, globalThis.window?.gameScenario);
         return (typeof key === 'string' && /^[A-Za-z0-9_-]+$/.test(key)) ? key : '';
     }
 

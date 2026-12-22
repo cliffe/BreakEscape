@@ -138,6 +138,8 @@ class ScenarioTimerUI {
       this.row2Element = this.displayElement.querySelector('.scenario-timer-row2');
       this.label2Element = this.displayElement.querySelector('.scenario-timer-label2');
       this.clock2Element = this.displayElement.querySelector('.scenario-timer-clock2');
+      // A previous widget's bar rows are rebuilt from scratch
+      this.displayElement.querySelector('.scenario-timer-bars')?.remove?.();
       return;
     }
     
@@ -181,8 +183,125 @@ class ScenarioTimerUI {
   markFired(timerId) {
     this.firedTimers.add(timerId);
     console.log(`✅ Timer fired: ${timerId}, marked as complete`);
-    if (!this._getNextPendingTimer()) {
+    // A running progress bar keeps the box up (the next tick redraws without the fired one)
+    if (!this._getNextPendingTimer() && this._barsView().length === 0) {
       this._clearDisplay();
+    }
+  }
+
+  /**
+   * The running progress bars (ScenarioTimerDispatcher.progressBarsView: started, not done, NPC up), or none.
+   * @private
+   * @returns {{ id: string, label: string, fraction: number, paused: boolean }[]}
+   */
+  _barsView() {
+    try {
+      const bars = window.scenarioTimerDispatcher?.progressBarsView?.();
+      return Array.isArray(bars) ? bars : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
+   * Draw the running progress bars inside the timer box, under any clock: per bar a row with the label, a PAUSED
+   * tag while a hit has stopped it, and a 2px-bordered track whose fill moves in whole 2px steps. Rows are kept
+   * between ticks and rebuilt only when the set of bars changes. The label is scenario text: textContent only.
+   * @private
+   * @param {{ id: string, label: string, fraction: number, paused: boolean, revealText?: string }[]} bars
+   * @param {boolean} withClock - a clock shows above the bars (a rule separates them)
+   */
+  _renderBars(bars, withClock) {
+    if (!this._barsElement) {
+      if (bars.length === 0) return;
+      this._barsElement = document.createElement('div');
+      this._barsElement.className = 'scenario-timer-bars';
+      this._barRows = new Map();
+      this.displayElement.appendChild(this._barsElement);
+    }
+    const ids = bars.map(b => b.id).join('\n');
+    if (ids !== this._barIds) {
+      this._barIds = ids;
+      this._barsElement.textContent = '';
+      this._barRows.clear();
+      for (const bar of bars) {
+        const row = document.createElement('div');
+        row.className = 'scenario-timer-bar-row';
+        const head = document.createElement('div');
+        head.className = 'scenario-timer-bar-head';
+        const label = document.createElement('span');
+        label.className = 'scenario-timer-bar-label';
+        label.textContent = displayDashes(bar.label || '');
+        const state = document.createElement('span');
+        state.className = 'scenario-timer-bar-state';
+        head.appendChild(label);
+        head.appendChild(state);
+        const track = document.createElement('div');
+        track.className = 'scenario-timer-bar-track';
+        track.setAttribute?.('role', 'progressbar');
+        track.setAttribute?.('aria-valuemin', '0');
+        track.setAttribute?.('aria-valuemax', '100');
+        if (bar.label) track.setAttribute?.('aria-label', displayDashes(bar.label));
+        const fill = document.createElement('div');
+        fill.className = 'scenario-timer-bar-fill';
+        track.appendChild(fill);
+        row.appendChild(head);
+        // revealText (optional): a line under the label that fills in with the bar. The bar reports the value itself
+        let reveal = null;
+        if (bar.revealText) {
+          reveal = document.createElement('div');
+          reveal.className = 'scenario-timer-bar-reveal';
+          reveal.setAttribute?.('aria-hidden', 'true');
+          row.appendChild(reveal);
+        }
+        row.appendChild(track);
+        this._barsElement.appendChild(row);
+        this._barRows.set(bar.id, { row, state, track, fill, reveal, shown: null, paused: null, steps: null });
+      }
+    }
+    this._barsElement.style.display = bars.length ? '' : 'none';
+    if (withClock) this._barsElement.classList?.add('scenario-timer-bars--with-clock');
+    else this._barsElement.classList?.remove('scenario-timer-bars--with-clock');
+    for (const bar of bars) {
+      const r = this._barRows.get(bar.id);
+      if (!r) continue;
+      // 48 steps: 2px each across the 96px desktop track, 1px each across the 48px docked one (hud.css)
+      const steps = Math.max(0, Math.min(48, Math.round(bar.fraction * 48)));
+      if (steps !== r.steps) {
+        r.steps = steps;
+        r.fill.style.width = `${(steps * 100 / 48).toFixed(4)}%`;
+        r.track.setAttribute?.('aria-valuenow', String(Math.round(bar.fraction * 100)));
+      }
+      const paused = bar.paused === true;
+      if (paused !== r.paused) {
+        r.paused = paused;
+        r.state.textContent = paused ? 'PAUSED' : '';
+        if (paused) r.row.classList?.add('scenario-timer-bar--paused');
+        else r.row.classList?.remove('scenario-timer-bar--paused');
+        // The PAUSED tag sits outside the progressbar, so say it on the bar too
+        if (paused) r.track.setAttribute?.('aria-valuetext', `${Math.round(bar.fraction * 100)}%, paused`);
+        else r.track.removeAttribute?.('aria-valuetext');
+      }
+      if (r.reveal) {
+        // Spaces stay and each hidden character is a dot. The text is plain ASCII (at most 28 characters) in a
+        // monospaced pixel font, so the masked line is as wide as the full one
+        const chars = Array.from(bar.revealText);
+        const n = Math.floor(bar.fraction * chars.length);
+        const shown = chars.map((c, i) => (i < n || c === ' ' ? c : '.')).join('');
+        if (shown !== r.shown) {
+          r.shown = shown;
+          r.reveal.textContent = shown;
+        }
+      }
+    }
+  }
+
+  /** Show or hide the clock's own label and digits (hidden while only a bar is up). @private */
+  _showClockParts(on) {
+    if (!!this._clockPartsHidden === !on) return; // shown until a bar-only tick first hides them
+    this._clockPartsHidden = !on;
+    for (const el of [this.labelElement, this.clockElement]) {
+      if (el?.style) el.style.display = on ? '' : 'none';
     }
   }
 
@@ -202,6 +321,13 @@ class ScenarioTimerUI {
       this.clockElement.classList?.remove('scenario-timer-clock--held');
     }
     this._clearSecondRow();
+    if (this._barsElement) {
+      this._barsElement.textContent = '';
+      this._barsElement.style.display = 'none';
+      this._barRows.clear();
+      this._barIds = null;
+    }
+    this._showClockParts(true);
   }
 
   /** Hide the second clock row and blank its text. @private */
@@ -237,6 +363,11 @@ class ScenarioTimerUI {
     // Skip if already fired or cancelled (here, or in the dispatcher: after a reload
     // it restores the timers that fired before it, which this widget never saw)
     if (this.firedTimers.has(timer.id) || window.scenarioTimerDispatcher?.isDone?.(timer.id)) {
+      return false;
+    }
+
+    // A progressBar timer draws a bar (_renderBars), never a clock, even with showCountdown set
+    if (timer.progressBar) {
       return false;
     }
 
@@ -426,16 +557,27 @@ class ScenarioTimerUI {
   _tick() {
     this._watchToastClock();
     const pending = this._getPendingTimers(this.maxClocks);
-    
-    if (pending.length === 0) {
+    const bars = this._barsView();
+
+    if (pending.length === 0 && bars.length === 0) {
       // No pending timers - hide display and clear its text
       this._clearDisplay();
       return;
     }
-    
+
     // Show display. Keep 'block'/'none' as the only inline values: hud.css's compact dock
     // matches [style*="display: none"] / [style*="display: block"].
     this.displayElement.style.display = 'block';
+    this._renderBars(bars, pending.length > 0);
+
+    if (pending.length === 0) {
+      // Only a progress bar: no clock text, no urgency colour, no second row
+      this._showClockParts(false);
+      this.displayElement.classList.remove('scenario-timer--amber', 'scenario-timer--red');
+      this._clearSecondRow();
+      return;
+    }
+    this._showClockParts(true);
 
     // Time remaining runs from each timer's own start (scene start, or the moment its
     // startOnGlobal trigger fired). _getPendingTimers already excluded dormant timers.
@@ -453,7 +595,10 @@ class ScenarioTimerUI {
       const d = window.scenarioTimerDispatcher;
       return !!d?._heldForKo?.has(timer.id) && !d._playerDown();
     };
+    // A holdInVmContext timer in the VM view (and just after) reads PAUSED at once, whatever time it has left
+    const inVm = (timer) => !!window.scenarioTimerDispatcher?.isHeldInVm?.(timer);
     const isHeld = (timer, ms) => {
+      if (inVm(timer)) return true;
       if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0 || heldAfterKo(timer)) || ms > 0 || inFlight(timer)) {
         this._heldSince.delete(timer.id);
         return false;
@@ -461,7 +606,7 @@ class ScenarioTimerUI {
       if (!this._heldSince.has(timer.id)) this._heldSince.set(timer.id, nowMs);
       return nowMs - this._heldSince.get(timer.id) >= HELD_DISPLAY_MS;
     };
-    const clockText = (timer, ms) => isHeld(timer, ms) ? 'WAITING' : formatTimerCountdown(timer, ms);
+    const clockText = (timer, ms) => isHeld(timer, ms) ? (inVm(timer) ? 'PAUSED' : 'WAITING') : formatTimerCountdown(timer, ms);
     const urgency = (remainingSec) => remainingSec < 60 ? 'scenario-timer--red'
       : remainingSec < 300 ? 'scenario-timer--amber' : null;
 

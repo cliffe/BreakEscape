@@ -35,7 +35,7 @@ const pick = (s, label) => {
 };
 
 const WAVE = '(Wave the team up behind you.)';
-const refusal = { hall_a: "Not this time. The desk's watching us.", hall_b: "Save it. Bring all your friends, I'm not moving." };
+const refusal = { hall_a: "Wave all you like. I'm not losing my job over you.", hall_b: "Save it. Bring all your friends, I'm not moving." };
 const wayOut = { '': '(Back off.)', _final: '(Hands up. Back off.)', _recalled: '(Hands up. Back off.)' };
 
 for (const wv of ['hall_a', 'hall_b']) {
@@ -74,7 +74,7 @@ test('gallery guard: the waiting menu only when recalled, both down, camera live
     assert.ok(waiting.text.includes("Desk says somebody was on the hall console, and now the hall's gone quiet. That was you."), waiting.text);
     // A hall guard already said the desk line: he doesn't tell it again.
     const heard = run(open('monitor', { ...on, zd_recall_heard: true }));
-    assert.ok(heard.text.includes("Hall's gone quiet. That was you, wasn't it."), heard.text);
+    assert.ok(heard.text.includes('Heard the fight from up here. Don\'t move.'), heard.text);
     assert.ok(!heard.text.includes('Desk says'), heard.text);
     assert.ok(heard.tags.includes('hostile:monitor_guard'), 'hostile on the heard line too');
     assert.ok(waiting.choices.includes("They won't be answering. (Fight him.)"), waiting.choices.join(' | '));

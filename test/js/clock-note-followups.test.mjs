@@ -427,6 +427,25 @@ test('game.js passes the saved clock elapsed time as the fourth argument to Scen
     const m = src.match(/ScenarioTimerDispatcher\.forGame\(([^;]*)\);/);
     assert.ok(m !== null, 'forGame call found in game.js');
     const args = m[1].split(',').map(s => s.trim()).filter(Boolean);
-    assert.ok(args.length === 4, `four arguments: ${args.length}`);
+    assert.ok(args.length === 5, `five arguments: ${args.length}`);
     assert.ok(/^gameScenario\??\.savedScenarioClock\?\.elapsedMs$/.test(args[3]), `fourth argument: ${args[3]}`);
+    // The fifth is the progress-bar fill class, imported by game.js (the dispatcher has no import for it)
+    assert.equal(args[4], 'ProgressBarTimers');
+    assert.ok(/import \{ ProgressBarTimers \} from '\.\.\/ui\/progress-bar-timers\.js';/.test(src), 'game.js imports ProgressBarTimers');
+});
+
+test('isCounting: true for a plain countdown or a started timer, false while dormant and once all are done', () => {
+    freshWorld();
+    const make = timers => new ScenarioTimerDispatcher({ timers }, {});
+    const plain = make([{ id: 'plain', delayMs: 60000 }]);
+    assert.equal(plain.isCounting(), true);
+    plain.firedTimers.add('plain');
+    assert.equal(plain.isCounting(), false, 'fired');
+    const dormant = make([{ id: 'race', delayMs: 60000, startOnGlobal: 'go' }]);
+    assert.equal(dormant.isCounting(), false, 'its trigger has not come');
+    dormant._timerStartTimes.set('race', Date.now());
+    assert.equal(dormant.isCounting(), true, 'started');
+    dormant._cancelledTimers.add('race');
+    assert.equal(dormant.isCounting(), false, 'cancelled');
+    assert.equal(make([]).isCounting(), false, 'no timers');
 });

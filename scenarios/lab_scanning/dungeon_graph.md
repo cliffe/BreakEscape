@@ -8,14 +8,14 @@ Welcome to the Information Gathering: Scanning Lab! Your reconnaissance speciali
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 4 (0 optional) |
 | VM flag challenges | 1 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 4 / 2 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -69,7 +69,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit all required flags from Linux victim server"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Linux victim server and enter them at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
@@ -105,10 +105,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
 
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -136,10 +137,11 @@ flowchart TD
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit all required flags from Linux victim server"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Linux victim server and enter them at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
@@ -149,7 +151,7 @@ flowchart TD
   class vmch_submit_all_flags vm
   class vmfl_submit_all_flags flag
   class instruction_room,vm_lab_room room
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
   class node_start start
 ```
 
@@ -218,21 +220,23 @@ flowchart TD
   rc_obj2_2{"Lab Welcome Guide"}
   rc_obj3_3{"VM Lab Instructions"}
   rc_npc_reconnaissance_specialist_4("Reconnaissance Specialist")
-  rc_vm_launcher_kali_5{"Kali VM Terminal"}
-  rc_vm_launcher_linux_victim_server_6{"Linux Victim Server Terminal"}
-  rc_flag_station_lab_7{"Lab Flag Submission Terminal"}
+  rc_scanning_commands_card_5{"Scanning Command Card"}
+  rc_vm_launcher_kali_6{"Kali VM Terminal"}
+  rc_vm_launcher_linux_victim_server_7{"Linux Victim Server Terminal"}
+  rc_flag_station_lab_8{"Flag Submission Terminal"}
 
   instruction_room --> vm_lab_room
   instruction_room --> rc_lab_workstation_1
   instruction_room --> rc_obj2_2
   instruction_room --> rc_obj3_3
   instruction_room --> rc_npc_reconnaissance_specialist_4
-  vm_lab_room --> rc_vm_launcher_kali_5
-  vm_lab_room --> rc_vm_launcher_linux_victim_server_6
-  vm_lab_room --> rc_flag_station_lab_7
+  rc_npc_reconnaissance_specialist_4 --> rc_scanning_commands_card_5
+  vm_lab_room --> rc_vm_launcher_kali_6
+  vm_lab_room --> rc_vm_launcher_linux_victim_server_7
+  vm_lab_room --> rc_flag_station_lab_8
 
   class instruction_room,vm_lab_room room
-  class rc_lab_workstation_1,rc_obj2_2,rc_obj3_3,rc_vm_launcher_kali_5,rc_vm_launcher_linux_victim_server_6,rc_flag_station_lab_7 item
+  class rc_lab_workstation_1,rc_obj2_2,rc_obj3_3,rc_scanning_commands_card_5,rc_vm_launcher_kali_6,rc_vm_launcher_linux_victim_server_7,rc_flag_station_lab_8 item
   class rc_npc_reconnaissance_specialist_4 npc
   class node_start start
 ```

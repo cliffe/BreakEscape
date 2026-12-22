@@ -1360,7 +1360,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:offline_keys_recovered",
               "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "The offline keys. That's a restore without paying, and it's slow: eight hours." }
+              "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "ransom_decision_made", "message": "The offline keys. That's a restore without paying, and it's slow: eight hours." }
             },
             {
               "eventPattern": "global_variable_changed:pin_cracker_found",
@@ -2099,14 +2099,52 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true && !globalVars.offline_keys_recovered",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "The Recovery Console next. Get the offline keys first, from the emergency store safe, unless you mean to pay." }
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Get the offline keys from the emergency store safe, then the Recovery Console. Unless you mean to pay." }
             },
             {
               "_comment": "Twin of the offline-keys text for a player who already holds Ghost's key drive: both together take four hours, not eight.",
               "eventPattern": "global_variable_changed:offline_keys_recovered",
               "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "The offline keys. With Ghost's key drive that's four hours, and nobody pays." }
+              "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "ransom_decision_made", "message": "The offline keys. With Ghost's key drive that's four hours, and nobody pays." }
+            },
+            {
+              "_comment": "Flag 4 came after the restore decision, so the nudge on ransom_decision_made never ran: one is owed now, and the Bed 4 texts leave the relay to it. One text row per badge-text case follows (conditions take no '||'). Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.ransom_decision_made === true && !globalVars.inspected_asset_post && !globalVars.insider_identified && !globalVars.ghost_keys_used",
+              "onceOnly": true,
+              "setGlobal": { "naming_nudge_due": true }
+            },
+            {
+              "_comment": "Late naming nudge, ransom paid: no strike, so it follows the badge text sent at flag 4. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.paid_ransom === true && globalVars.ransom_decision_made === true && !globalVars.inspected_asset_post && !globalVars.insider_identified",
+              "holdWhileGlobal": "bed4_crisis_live",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "inspected_asset_post", "message": "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." }
+            },
+            {
+              "_comment": "Late naming nudge, Doyle down so no strike. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.ward_nurse_ko === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used && globalVars.ransom_decision_made === true && !globalVars.inspected_asset_post && !globalVars.insider_identified",
+              "holdWhileGlobal": "bed4_crisis_live",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "inspected_asset_post", "message": "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." }
+            },
+            {
+              "_comment": "Late naming nudge, Bed 2's patient down so no strike. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.patient_bed2_ko === true && !globalVars.ward_nurse_ko && !globalVars.paid_ransom && !globalVars.ghost_keys_used && globalVars.ransom_decision_made === true && !globalVars.inspected_asset_post && !globalVars.insider_identified",
+              "holdWhileGlobal": "bed4_crisis_live",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "inspected_asset_post", "message": "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." }
+            },
+            {
+              "_comment": "Late naming nudge after the strike: 30 s behind the badge text, which waits 30 s from the pump reset. No bed4_crisis_live hold: a held row is sent with no delay, which would put it ahead of the badge text. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_reset",
+              "condition": "value === true && globalVars.flag_ghost_log_submitted === true && globalVars.naming_nudge_due === true && !globalVars.inspected_asset_post && !globalVars.insider_identified",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 60000, "waitUntilIdle": true, "skipIfGlobal": "inspected_asset_post", "message": "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." }
             }
           ]
         },
@@ -2199,7 +2237,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "ghost_keys_text_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "You found the offline keys. Hours to the wards with those. Thirty minutes if they pay me." }
+              "sendTimedMessage": { "delay": 6000, "skipIfGlobal": "ransom_decision_made", "message": "You found the offline keys. Hours to the wards with those. Thirty minutes if they pay me." }
             },
 <%# S7a, the strike on Ward 3 (PLAN_R5 2.3). Appended last: eventMappings are indexed.
     Ghost is a phone NPC in the start room, registered at game start and never knocked out,
@@ -4753,6 +4791,7 @@ ops_escrow_bed4 = [
           "name": "Emergency Comms Relay",
           "takeable": false,
           "sprite": "entropy_comms_terminal1",
+          "position": { "x": 5.375, "y": 4.125, "elevation": 26 },
           "observations": "A standalone relay on its own line and its own power, for when the hospital network is down. Tonight it has carried the ambulance diverts and the transfer requests to the region's other trusts, and the incident desk keys ward and recovery status into it by hand. It also holds the press office list. The light is green.",
           "phoneId": "press_terminal",
           "npcIds": ["press_terminal_system"],
@@ -5626,6 +5665,7 @@ ops_escrow_bed4 = [
     { "from": "m01_first_contact", "var": "final_choice",               "default": "" },
     { "from": "m01_first_contact", "var": "found_casualty_projections", "default": false },
     { "from": "m01_first_contact", "var": "player_launched_attack",     "default": false },
+    { "from": "m01_first_contact", "var": "launch_timed_out",           "default": false },
     { "from": "m01_first_contact", "completed": "m01_completed" }
   ],
   "exportGlobals": ["paid_ransom", "ghost_keys_used", "ward_recovering", "bed4_manually_stabilised",

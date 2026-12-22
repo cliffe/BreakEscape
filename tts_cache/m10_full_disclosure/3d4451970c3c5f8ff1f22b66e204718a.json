@@ -1,0 +1,13 @@
+{
+  "key": "3d4451970c3c5f8ff1f22b66e204718a",
+  "npc": "duty_guard_b",
+  "text": "You've had your warnings. Get out.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:00:49Z"
+}

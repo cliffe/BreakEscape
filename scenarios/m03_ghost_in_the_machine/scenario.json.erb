@@ -222,6 +222,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Foster named the sites", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold === true && globalVars.sterling_site_traded !== true" },
           { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, still unpatched, somewhere on the 214-site survey", "style": "warning", "condition": "globalVars.next_site_sold === true && globalVars.danny_named_sites !== true && globalVars.sterling_site_traded !== true" },
           { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Sterling named it", "style": "entry", "condition": "globalVars.next_site_sold === true && globalVars.sterling_site_traded === true" },
+          { "text": "THE OTHER EIGHT ON THE SAME FTP BUILD: named by Foster, rung the same morning", "style": "entry", "condition": "globalVars.next_site_sold === true && globalVars.sterling_site_traded === true && globalVars.danny_named_sites === true" },
           { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.sale_offer_closed !== true" },
           { "text": "THE NEXT HOSPITAL: SALE STOPPED, Sterling's phone seized with the offer unanswered; the site is still unpatched", "style": "warning", "condition": "globalVars.sale_offer_closed === true && globalVars.next_site_sold !== true && globalVars.danny_named_sites !== true" },
           { "text": "TERRY MOTT, NIGHT GUARD: KNOCKED OUT ON SHIFT", "style": "warning", "condition": "globalVars.guard_knocked_out === true" },
@@ -686,7 +687,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         },
         {
           "type": "laptop1", "id": "zainab_laptop", "name": "Zainab's Laptop", "takeable": false,
-          "position": { "x": 5.0, "y": 8.7 },
+          "position": { "x": 5.0, "y": 8.34, "elevation": 18 },
           "observations": "A laptop on the low table in front of the sofa.",
           <%# Slice 4: a readable table-top object, not a PC (laptop1 takes no desk preset). Her post is the
               sofa's west place, set by useFrom (offset from the laptop's centre, tiles). The text is the
@@ -698,7 +699,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "affordance": { "useFrom": { "dx": -0.75, "dy": -1.06 } },
+          "affordance": { "useFrom": { "dx": -0.75, "dy": -0.7 } },
           "text": "Zainab's laptop. She's working on it, and she tips the screen away from you.",
           "textVariants": [
             { "condition": "globalVars.mission_phase === 'act2_infiltration'", "value": "Zainab's laptop, lid shut, left on the coffee table for the night." },
@@ -2517,8 +2518,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "id": "cyberchef_workstation",
           "name": "CyberChef Workstation",
           "host": "OPS-BENCH-LT",
-          "position": { "x": 7.25, "y": 4.8 },
-          "_position_comment": "Post-release (19 Nov): the ops bench is only 78 px wide, so the workstation and the drop-site on it had a 27 px gap between their edges, and one standing spot reached both (interaction range 32 px, measured to the nearest edge): the drop-site tooltip popped up on pickup. The workstation now sits on the right end of the VM desk below the lab terminal (top-left 232,154), over 64 px edge to edge from the drop-site. The bench slot it used to take stays empty.",
+          "position": { "x": 7.28, "y": 4.28, "elevation": 24 },
+          "_position_comment": "Post-release (19 Nov): the ops bench is only 78 px wide, so the workstation and the drop-site on it had a 27 px gap between their edges, and one standing spot reached both (interaction range 32 px, measured to the nearest edge): the drop-site tooltip popped up on pickup. The workstation sits on the right end of the VM desk's top, in front of the lab terminal's mouse (top-left 233,137; elevation 24 draws it over the desk), over 64 px edge to edge from the drop-site. The bench slot it used to take stays empty.",
           "_comment": "Room dressing cycle 1 (2026-10-12): room_zds_servers puts the workstation and the flag-station on the ops bench, their top-lefts 32 px or more from each other's centres, so the Pass 3e pin on the old west desk is gone.",
           "takeable": true,
           "decodeWatch": [

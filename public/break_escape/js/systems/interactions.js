@@ -1298,8 +1298,8 @@ export function handleObjectInteraction(sprite) {
     }
 
     // Notify tutorial when inventory item is clicked
-    // Items in inventory have takeable set to false
-    if (sprite.scenarioData.takeable === false && window.getTutorialManager) {
+    // Fixed world objects are takeable: false too, so the item must be in the tray
+    if (window.inventory?.items?.includes(sprite) && window.getTutorialManager) {
         const tutorialManager = window.getTutorialManager();
         tutorialManager.notifyPlayerClickedInventoryItem();
     }
@@ -1461,10 +1461,12 @@ export function handleObjectInteraction(sprite) {
             if (window.MinigameFramework && window.MinigameFramework.currentMinigame && 
                 window.MinigameFramework.currentMinigame.navigateToNoteIndex) {
                 console.log('Notes minigame already running, navigating to notepad note instead');
-                // If notes minigame is already running, just navigate to the notepad note
-                if (window.MinigameFramework.currentMinigame.navigateToNoteIndex) {
-                    window.MinigameFramework.currentMinigame.navigateToNoteIndex(window.notepadStartIndex?.() ?? 0);
-                }
+                // If notes minigame is already running, switch it to the notebook at that note
+                // (a pager, filed or hideNavigation reader only navigates)
+                const reader = window.MinigameFramework.currentMinigame;
+                const index = window.notepadStartIndex?.() ?? 0;
+                if (reader.openNotebook) reader.openNotebook(index);
+                else reader.navigateToNoteIndex(index);
                 return;
             }
             
@@ -1708,6 +1710,17 @@ export function handleObjectInteraction(sprite) {
         sprite.scenarioData.type === "flag_station" ||
         sprite.scenarioData.type === "launch-device") {
         console.log('Flag Station interaction:', sprite.scenarioData);
+        // Optional stage gate, the same check as the generic requiresGlobal gate further down
+        // (that one is never reached for this type). Inert unless minigameData.requiresGlobal is set.
+        {
+            const md = sprite.scenarioData.minigameData;
+            const gate = md && md.requiresGlobal;
+            if (typeof gate === 'string' && gate &&
+                !(window.gameState && window.gameState.globalVariables && window.gameState.globalVariables[gate] === true)) {
+                window.gameAlert(md.lockedMessage || 'This is not available yet.', 'info', sprite.scenarioData.name || 'Locked', 3500);
+                return;
+            }
+        }
         if (window.MinigameFramework) {
             window.MinigameFramework.startMinigame('flag-station', null, {
                 title:             sprite.scenarioData.name || 'Flag Submission Terminal',
@@ -1726,6 +1739,9 @@ export function handleObjectInteraction(sprite) {
                 abortedText:       sprite.scenarioData.abortedText  || null,
                 launchedText:      sprite.scenarioData.launchedText || null,
                 promptText:        sprite.scenarioData.promptText || null,
+                armedTextWhenGlobal: sprite.scenarioData.armedTextWhenGlobal || null,
+                launchedByGlobal:    sprite.scenarioData.launchedByGlobal || null,
+                launchedPromptText:  sprite.scenarioData.launchedPromptText || null,
                 flagsAllSubmitted: sprite.scenarioData.flagsAllSubmitted === true,
                 flagRewards:       Array.isArray(sprite.scenarioData.flagRewards) ? sprite.scenarioData.flagRewards : [],
                 // This station's own submitted flags, from the server (never the game-wide list)

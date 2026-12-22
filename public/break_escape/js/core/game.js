@@ -56,6 +56,7 @@ import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, D
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
+import { ProgressBarTimers } from '../ui/progress-bar-timers.js';  // "progressBar" timers' fill, passed to forGame
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
@@ -63,7 +64,7 @@ import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A 
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -1057,6 +1058,9 @@ export function preload() {
     this.load.image('notes3', 'objects/notes3.png');
     this.load.image('notes4', 'objects/notes4.png');
     this.load.image('notes5', 'objects/notes5.png');
+    // A found note drawn with notes5 shows one of these instead (systems/found-note-sprite.js)
+    this.load.image('found_note_paper', 'objects/found_note_paper.png');
+    this.load.image('found_note_aged', 'objects/found_note_aged.png');
 
     
     // Servers and tech
@@ -1862,6 +1866,7 @@ export function preload() {
     this.load.image('lodge_loose_sheet1', 'objects/lodge_loose_sheet1.png');
     this.load.image('lodge_notice_board1', 'objects/lodge_notice_board1.png');
     this.load.image('lodge_tide_board1', 'objects/lodge_tide_board1.png');
+    this.load.image('lodge_raffle_drum1', 'objects/lodge_raffle_drum1.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
@@ -3268,7 +3273,8 @@ export async function create() {
         // load. The saved block only carries fired, cancelled and started state. With no
         // game clock the dispatcher falls back to its own saved elapsed time.
         const savedTimers = gameScenario.savedScenarioClock?.timers || null;
-        window.scenarioTimerDispatcher = ScenarioTimerDispatcher.forGame(gameScenario, window.gameClock, savedTimers, gameScenario.savedScenarioClock?.elapsedMs);
+        // ProgressBarTimers (the fill of "progressBar" timers) is passed in, not imported by the dispatcher
+        window.scenarioTimerDispatcher = ScenarioTimerDispatcher.forGame(gameScenario, window.gameClock, savedTimers, gameScenario.savedScenarioClock?.elapsedMs, ProgressBarTimers);
         console.log(`⏱️ Scenario timer dispatcher initialized`);
     }
 
@@ -3456,8 +3462,8 @@ function findObjectsAtPosition(worldX, worldY) {
         }
     });
     
-    // Sort by depth (highest depth first, so topmost objects are checked first)
-    objectsAtPosition.sort((a, b) => (b.depth || 0) - (a.depth || 0));
+    // Topmost first: by depth, then the one drawn later (tap-pick.js drawnAbove)
+    objectsAtPosition.sort(drawnAbove);
     
     return objectsAtPosition;
 }
@@ -4705,7 +4711,7 @@ function menuEntryState(target) {
 // The tap's pick-one menu: topmost first (D14), opened at the finger on touch (6.3)
 function showTapMenu(list, pointer, { fight = false, scene = null } = {}) {
     const sorted = list.map((c, i) => [c, i])
-        .sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || (a[1] - b[1]))
+        .sort((a, b) => ((b[0].depth || 0) - (a[0].depth || 0)) || drawnAbove(a[0].sprite, b[0].sprite) || (a[1] - b[1]))
         .map(pair => pair[0]);
     const ev = pointer?.event || {};
     const finger = ev.changedTouches?.[0] || ev.touches?.[0] || null;
