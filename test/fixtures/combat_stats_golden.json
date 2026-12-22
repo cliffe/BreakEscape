@@ -6416,6 +6416,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_locked_safe_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
    "hostile": {

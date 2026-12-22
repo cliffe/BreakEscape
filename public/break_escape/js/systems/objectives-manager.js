@@ -81,8 +81,9 @@ export class ObjectivesManager {
     // not re-posted (or re-toasted) on every later NPC registration. Client-only, per page load.
     this._reconcileRefused = new Set();
     // Reload heal for unlock_object (reconcileRoomObjects): ids and names of lockable objects a room
-    // payload served with locked:false, kept so a room that arrived before initialize() is read then;
-    // and the task ids that path has already posted once this page load. Client-only, never synced.
+    // payload served with locked:false, or that the player opened this page load (handleObjectUnlock),
+    // kept so a room that arrived before initialize() or a task that unlocks after its object opened is
+    // read then; and the task ids that path has already posted once this page load. Client-only, never synced.
     this._servedOpenObjects = new Set();
     this._roomReconcilePosted = new Set();
 
@@ -481,36 +482,47 @@ export class ObjectivesManager {
           break;
 
         case 'unlock_room':
-          // Check if room is already unlocked
-          // After a reload nothing on the client fills gameState.unlockedRooms, so the bootstrap's
-          // own copy is the durable source: the server sends `locked: false` for every room the
-          // game has unlocked (Game#filtered_scenario_for_bootstrap).
-          const unlockedRooms = window.gameState?.unlockedRooms || [];
-          const isUnlocked = unlockedRooms.includes(task.targetRoom) ||
-                            window.gameScenario?.rooms?.[task.targetRoom]?.locked === false ||
-                            window.discoveredRooms?.has(task.targetRoom);
-          if (isUnlocked) {
-            console.log(`📋 Reconciled ${task.taskId}: room already unlocked`);
-            this.completeTask(task.taskId);
-          }
-          break;
-          
         case 'enter_room':
-          // Check if room was already visited. discoveredRooms is empty after a reload, so the server's
-          // last synced room (savedCurrentRoom, shipped in the bootstrap) stands in: an honest player who
-          // reloaded while the route-room write was still in flight gets the completion re-posted (card 5).
-          // The server still checks it (player_reached_room?).
-          if (window.discoveredRooms?.has(task.targetRoom) ||
-              (typeof window.gameScenario?.savedCurrentRoom === 'string' &&
-               window.gameScenario.savedCurrentRoom === task.targetRoom)) {
-            console.log(`📋 Reconciled ${task.taskId}: room already visited`);
-            this.completeTask(task.taskId);
-          }
+          this._reconcileRoomTask(task);
           break;
       }
     });
 
     this.reconcileGatedTasks();
+  }
+
+  /**
+   * Complete an active unlock_room or enter_room task whose room state is already on record. Run at
+   * load for every active task, and again by _reconcileUnlocked for a task that unlocks after its
+   * event (the live handlers drop an event for a locked task when nothing is pending).
+   */
+  _reconcileRoomTask(task) {
+    if (task.status !== 'active') return;
+    if (task.type === 'unlock_room') {
+      // Check if room is already unlocked
+      // After a reload nothing on the client fills gameState.unlockedRooms, so the bootstrap's
+      // own copy is the durable source: the server sends `locked: false` for every room the
+      // game has unlocked (Game#filtered_scenario_for_bootstrap).
+      const unlockedRooms = window.gameState?.unlockedRooms || [];
+      const isUnlocked = unlockedRooms.includes(task.targetRoom) ||
+                        window.gameScenario?.rooms?.[task.targetRoom]?.locked === false ||
+                        window.discoveredRooms?.has(task.targetRoom);
+      if (isUnlocked) {
+        console.log(`📋 Reconciled ${task.taskId}: room already unlocked`);
+        this.completeTask(task.taskId);
+      }
+    } else if (task.type === 'enter_room') {
+      // Check if room was already visited. discoveredRooms is empty after a reload, so the server's
+      // last synced room (savedCurrentRoom, shipped in the bootstrap) stands in: an honest player who
+      // reloaded while the route-room write was still in flight gets the completion re-posted (card 5).
+      // The server still checks it (player_reached_room?).
+      if (window.discoveredRooms?.has(task.targetRoom) ||
+          (typeof window.gameScenario?.savedCurrentRoom === 'string' &&
+           window.gameScenario.savedCurrentRoom === task.targetRoom)) {
+        console.log(`📋 Reconciled ${task.taskId}: room already visited`);
+        this.completeTask(task.taskId);
+      }
+    }
   }
 
   /**
@@ -984,6 +996,12 @@ export class ObjectivesManager {
    */
   handleObjectUnlock(itemName, itemType, itemId) {
     if (!this.initialized) return;
+
+    // Remember the opened object even when its task is still locked (or not yet reached): when the
+    // task unlocks, _reconcileUnlocked re-reads this set through reconcileRoomObjects. Id and name
+    // only: the server checks the object's id, so a task that targets a bare type could never pass.
+    if (itemId) this._servedOpenObjects.add(itemId);
+    if (itemName) this._servedOpenObjects.add(itemName);
 
     const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
@@ -2267,6 +2285,9 @@ export class ObjectivesManager {
     // The re-read covers every active unlock_object task, not only this one; each is posted at most once per page load.
     if (task.type === 'unlock_object') this.reconcileRoomObjects();
     const missed = this._missedWhileLocked.delete(task.taskId);
+    // A room task whose room was unlocked or entered while it was locked: read the room state again
+    // (a recorded miss completes below, so it is not read twice).
+    if (!missed && (task.type === 'unlock_room' || task.type === 'enter_room')) this._reconcileRoomTask(task);
     // A collect task already at target (its items were taken before a reload) completes here too.
     if (!missed && !(task.type === 'collect_items' && (task.currentCount || 0) >= task.targetCount)) return;
     if (task.type === 'collect_items') {
