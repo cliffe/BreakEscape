@@ -162,6 +162,7 @@ test('B2 m14: the go-public option needs the relay decision not to have been sen
 // R4 B1 Opus R1 fixes
 const ink = (name, vars = {}, path = 'start') => {
     const st = new Story(readFileSync(join(DIR, 'ink', `${name}.json`), 'utf8').replace(/^\uFEFF/, ''));
+    if (name === 'm02_phone_agent0x99') st.BindExternalFunction('player_name', () => 'Agent');
     for (const [k, v] of Object.entries(vars)) { assert.ok(st.variablesState.GlobalVariableExistsWithName(k), `${name} declares ${k}`); st.variablesState[k] = v; }
     st.ChoosePathString(path);
     const lines = [], tags = [];

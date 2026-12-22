@@ -216,7 +216,7 @@ test('HaX: PIN ladder knots (S56)', () => {
 test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     const H = FILES.H;
     assert.ok(H.includes('~ keypad_hint_pointed = true'));
-    assert.equal(count(H, "Kim's desk diary has the keypad code."), 2, 'general_advice and doors_nudge');
+    assert.equal(count(H, "Kim's desk diary has the keypad code."), 3, 'general_advice, doors_nudge and the hub question');
     const advice = knot(H, 'general_advice').join('\n');
     const a = advice.indexOf('{not found_boardroom_code:');
     const b = advice.indexOf('{pin_cracker_found:', a);
