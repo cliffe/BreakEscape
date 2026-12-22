@@ -36,6 +36,7 @@
 import { receptaclesInRange } from './receptacle-drop.js';
 import { snapToTable, spriteRect, savedPosition, placedDepth, tableUnder, edgeCell, TABLE_DEPTH_STEP } from './table-drop.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { foundNotePictureKey } from './found-note-sprite.js';
 
 const TILE = 32;
 
@@ -77,8 +78,10 @@ export const DROPPED_ITEM_TEXTURE = 'dropped_item';
  */
 export function dropTextureKey(data) {
     const named = data?.sprite;
-    if (typeof named === 'string' && named) return named;
-    return (typeof data?.type === 'string' && data.type) ? data.type : DROPPED_ITEM_TEXTURE;
+    const key = (typeof named === 'string' && named) ? named
+        : ((typeof data?.type === 'string' && data.type) ? data.type : DROPPED_ITEM_TEXTURE);
+    // A found note drawn with notes5 keeps its loose sheet on the floor (found-note-sprite.js)
+    return foundNotePictureKey(key, data, globalThis.window?.gameScenario);
 }
 
 /**

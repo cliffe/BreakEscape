@@ -1,0 +1,25 @@
+{
+  "scenario": "test_play_companion",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "door_store_room",
+      "label": "Store room<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store_room",
+      "label": "Store room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store_room",
+      "to": "store_room",
+      "soft": false
+    }
+  ]
+}

@@ -56,6 +56,7 @@ import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, D
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
+import { ProgressBarTimers } from '../ui/progress-bar-timers.js';  // "progressBar" timers' fill, passed to forGame
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
@@ -1057,6 +1058,9 @@ export function preload() {
     this.load.image('notes3', 'objects/notes3.png');
     this.load.image('notes4', 'objects/notes4.png');
     this.load.image('notes5', 'objects/notes5.png');
+    // A found note drawn with notes5 shows one of these instead (systems/found-note-sprite.js)
+    this.load.image('found_note_paper', 'objects/found_note_paper.png');
+    this.load.image('found_note_aged', 'objects/found_note_aged.png');
 
     
     // Servers and tech
@@ -3268,7 +3272,8 @@ export async function create() {
         // load. The saved block only carries fired, cancelled and started state. With no
         // game clock the dispatcher falls back to its own saved elapsed time.
         const savedTimers = gameScenario.savedScenarioClock?.timers || null;
-        window.scenarioTimerDispatcher = ScenarioTimerDispatcher.forGame(gameScenario, window.gameClock, savedTimers, gameScenario.savedScenarioClock?.elapsedMs);
+        // ProgressBarTimers (the fill of "progressBar" timers) is passed in, not imported by the dispatcher
+        window.scenarioTimerDispatcher = ScenarioTimerDispatcher.forGame(gameScenario, window.gameClock, savedTimers, gameScenario.savedScenarioClock?.elapsedMs, ProgressBarTimers);
         console.log(`⏱️ Scenario timer dispatcher initialized`);
     }
 

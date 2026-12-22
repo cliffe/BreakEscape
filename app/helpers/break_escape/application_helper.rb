@@ -87,7 +87,12 @@ module BreakEscape
       version = BreakEscape::ASSETS_VERSION
       js_root = BreakEscape::Engine.root.join('public')
       js_dir  = js_root.join('break_escape', 'js')
+      # js/companion/ (the owner's dev feedback panel) is never listed: its files load only
+      # from the gated script tag, so no other page names them (play companion review G9).
+      companion_dir = "#{js_dir}/companion/"
       imports = Dir.glob("#{js_dir}/**/*.js").sort.each_with_object({}) do |file, h|
+        next if file.start_with?(companion_dir)
+
         path   = "/#{Pathname.new(file).relative_path_from(js_root)}"
         h[path] = "#{path}?v=#{version}"
       end
