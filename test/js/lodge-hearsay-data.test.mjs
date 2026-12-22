@@ -78,17 +78,32 @@ test('the dealt case is not in the base data: no solution, no graded hearsay', (
     for (const i of items) assert.equal(facts[i.id].deduction, undefined, i.id);
 });
 
-// Every card is granted by an ink grant tag, each exactly once; no tag names a hearsay id the scenario does not have.
-test('all ten hearsay cards are granted by an ink grant tag, each exactly once', () => {
+// Every card is granted by two ink grant tags, one in each branch of its dealt stance global ({<saysGlobal>: mark - else:
+// clean}), so the line spoken is the side the deal recorded; no tag names a hearsay id the scenario does not have.
+test('all ten hearsay cards are granted once per stance, inside a branch on their own saysGlobal', () => {
     const ids = cards.map((c) => c.id);
     const inkDir = join(root, 'scenarios/eh_lodge/ink');
-    const counts = {};
+    const grants = {};
     for (const f of readdirSync(inkDir).filter((f) => /\.ink$/.test(f))) {
-        for (const m of readFileSync(join(inkDir, f), 'utf8').replace(/\/\/.*$/gm, '').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) counts[m[1]] = (counts[m[1]] || 0) + 1;
+        const src = readFileSync(join(inkDir, f), 'utf8');
+        const stack = [];
+        for (const line of src.replace(/\/\/.*$/gm, '').split('\n')) {
+            const open = line.match(/^\s*\{(lodge_hs_mark_\w+):\s*$/);
+            if (open) { stack.push({ g: open[1], side: 'mark' }); continue; }
+            if (stack.length && /^\s*- else:\s*$/.test(line)) { stack[stack.length - 1].side = 'clean'; continue; }
+            if (stack.length && /^\s*\}\s*$/.test(line)) { stack.pop(); continue; }
+            for (const m of line.matchAll(/#grant_fact:(lodge_hs_\w+)/g)) {
+                const top = stack[stack.length - 1];
+                (grants[m[1]] = grants[m[1]] || []).push(top ? `${top.g}:${top.side}` : 'none');
+            }
+        }
     }
-    for (const id of Object.keys(counts)) assert.ok(ids.includes(id), `${id} is not a hearsay card`);
-    assert.deepEqual(Object.keys(counts).sort(), [...ids].sort(), 'every hearsay card is granted');
-    for (const [id, n] of Object.entries(counts)) assert.equal(n, 1, `${id} has one award path`);
+    for (const id of Object.keys(grants)) assert.ok(ids.includes(id), `${id} is not a hearsay card`);
+    assert.deepEqual(Object.keys(grants).sort(), [...ids].sort(), 'every hearsay card is granted');
+    for (const c of cards) {
+        assert.equal(sc.globalVariables[c.saysGlobal], false, `${c.id}: saysGlobal declared, default false`);
+        assert.deepEqual(grants[c.id].sort(), [`${c.saysGlobal}:clean`, `${c.saysGlobal}:mark`], `${c.id}: one line per stance, true = mark`);
+    }
 });
 
 test('an ungranted hearsay fact is a validator error (no hearsay warning or error on the lodge)', () => {
