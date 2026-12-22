@@ -187,9 +187,12 @@ const said = (sim) => rowsFired(sim).map((m) => m.bark || m.sendTimedMessage?.me
 const REPORTS = "I'm seeing reports. Hospital switchboards, emergency lines. ";
 const countdown = scenario.timers.find((t) => t.id === 'm01_launch_countdown');
 
-// The timer's setGlobal, in the sorted order a live game delivers it.
-async function zero(sim) {
-    for (const k of Object.keys(countdown.setGlobal).sort()) await sim.set(k, countdown.setGlobal[k]);
+// The timer's setGlobal. A live game reads it back from jsonb, which orders keys by length,
+// then bytes; the reverse order is run too, so no row may depend on which key lands first.
+const jsonb = Object.keys(countdown.setGlobal).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b)));
+const ORDERS = { 'jsonb order': jsonb, 'reverse order': [...jsonb].reverse() };
+async function zero(sim, order) {
+    for (const k of ORDERS[order]) await sim.set(k, countdown.setGlobal[k]);
 }
 async function sending() {
     const sim = await makeSim(scenario);
@@ -213,10 +216,14 @@ test('the countdown is cancelled by either device outcome and holds in chats and
     assert.ok(countdown.waitUntilIdle && countdown.holdWhileForced && countdown.holdInVmContext);
 });
 
-test('zero with Derek up, then KO, then the code: ready_for_debrief only with all three', async () => {
+// What the player ends up with after a route: the lines said (order-free, both keys land in
+// one tick), the globals and the deactivate task.
+const outcome = (sim) => ({ said: said(sim).sort(), globals: { ...sim.globals }, task: sim.status('deactivate_launch') });
+
+async function zeroDerekUp(order) {
     const sim = await sending();
     await sim.set('m01_derek_code_in', true);
-    await zero(sim);
+    await zero(sim, order);
     assert.ok(said(sim).includes(REPORTS + "Derek's still loose: deal with him."));
     assert.ok(said(sim).includes('There it goes.'));
     assert.equal(sim.globals.ready_for_debrief, false);
@@ -225,20 +232,32 @@ test('zero with Derek up, then KO, then the code: ready_for_debrief only with al
     assert.equal(sim.globals.ready_for_debrief, false, 'the code is still out');
     await sim.set('launch_code_submitted', true);
     assert.equal(sim.globals.ready_for_debrief, true);
-});
+    return outcome(sim);
+}
 
-for (const code of [false, true]) {
-    test(`zero with Derek down, code ${code ? 'in' : 'out'}`, async () => {
-        const sim = await sending();
-        await sim.set('m01_derek_code_in', true);
-        await sim.set('derek_confronted', true);
-        if (code) await sim.set('launch_code_submitted', true);
-        await zero(sim);
-        const expected = REPORTS + (code ? 'Open this thread and report to me.' : 'Enter the authorisation code on the device anyway: the prosecution needs its logs. Then report to me.');
-        assert.deepEqual(said(sim).filter((m) => m.startsWith(REPORTS)), [expected]);
-        assert.equal(sim.globals.ready_for_debrief, code);
-        if (!code) await sim.set('launch_code_submitted', true);
-        assert.equal(sim.globals.ready_for_debrief, true);
+async function zeroDerekDown(order, code) {
+    const sim = await sending();
+    await sim.set('m01_derek_code_in', true);
+    await sim.set('derek_confronted', true);
+    if (code) await sim.set('launch_code_submitted', true);
+    await zero(sim, order);
+    const expected = REPORTS + (code ? 'Open this thread and report to me.' : 'Enter the authorisation code on the device anyway: the prosecution needs its logs. Then report to me.');
+    assert.deepEqual(said(sim).filter((m) => m.startsWith(REPORTS)), [expected]);
+    assert.equal(sim.globals.ready_for_debrief, code);
+    if (!code) await sim.set('launch_code_submitted', true);
+    assert.equal(sim.globals.ready_for_debrief, true);
+    return outcome(sim);
+}
+
+for (const [name, route] of [
+    ['zero with Derek up, then KO, then the code: ready_for_debrief only with all three', zeroDerekUp],
+    ['zero with Derek down, code in', (order) => zeroDerekDown(order, true)],
+    ['zero with Derek down, code out', (order) => zeroDerekDown(order, false)],
+]) {
+    test(`${name}; same in either key order`, async () => {
+        const results = [];
+        for (const order of Object.keys(ORDERS)) results.push(await route(order));
+        assert.deepEqual(results[1], results[0]);
     });
 }
 
