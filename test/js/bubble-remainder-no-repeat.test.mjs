@@ -356,3 +356,85 @@ test('R2 M1: a panel over a read bubble with live voice settles the reaction tok
     assert.deepEqual(reasons, ['heard']);
     assert.equal(sys.deferredBarkQueue.length, 0, 'nothing is held');
 });
+
+// ---- EH1 scene cards: held or departing cards take no room; a bark keeps its bubble in a quiet moment ----
+const { hudElementSpent, keepPlace, quietLeftMs, placeBubble } = await imp('systems/npc-world-bubbles.js');
+
+test('EH1 hudElementSpent: cards on their way out or held back take no room; shown ones do', () => {
+    const el = (cls = [], extra = {}) => { const d = document.createElement('div'); d.className = ['npc-bark', ...cls].join(' '); return Object.assign(d, extra); };
+    assert.equal(hudElementSpent(el()), false, 'a card on screen');
+    assert.equal(hudElementSpent(el([], { _removing: true })), true, 'fading out');
+    assert.equal(hudElementSpent(el([], { _laneYielded: true })), true);
+    assert.equal(hudElementSpent(el(['hud-lane-yield'])), true);
+    assert.equal(hudElementSpent(el(['toast-pending'])), true);
+    assert.equal(hudElementSpent(el(['toast-short-held'])), true);
+    assert.equal(hudElementSpent(el([], { _toast: { pulled: true } })), true);
+    assert.equal(hudElementSpent(el([], { _toast: { closing: true } })), true);
+    assert.equal(hudElementSpent(el([], { _toast: { pending: true } })), true);
+    assert.equal(hudElementSpent(el([], { _toast: { type: 'info' } })), false, 'a toast on screen');
+});
+
+test('EH1 _hudRects: a fading card is left out, a card on screen is kept', () => {
+    document.body.innerHTML = '<div id="npc-bark-container"><div class="npc-bark" id="a"></div><div class="npc-bark" id="b"></div></div>';
+    const box = { left: 10, top: 10, width: 100, height: 40, right: 110, bottom: 50 };
+    for (const id of ['a', 'b']) document.getElementById(id).getBoundingClientRect = () => box;
+    document.getElementById('b')._removing = true;
+    const saved = window.game;
+    window.game = { canvas: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 400 }) } };
+    try {
+        const b = new NpcWorldBubbles({ now: () => 0 });
+        assert.equal(b._hudRects({ x: 0, y: 0, width: 800, height: 400 }).length, 1);
+        document.getElementById('b')._removing = false;
+        b.clearHudCache();
+        assert.equal(b._hudRects({ x: 0, y: 0, width: 800, height: 400 }).length, 2, 'without the flag both count, as before');
+    } finally { window.game = saved; document.body.innerHTML = ''; }
+});
+
+test('EH1 quietLeftMs: reads scenarioQuietLeftMs, 0 without one', () => {
+    delete window.scenarioQuietLeftMs;
+    assert.equal(quietLeftMs(), 0);
+    window.scenarioQuietLeftMs = () => 2500;
+    assert.equal(quietLeftMs(), 2500);
+    window.scenarioQuietLeftMs = () => { throw new Error('x'); };
+    assert.equal(quietLeftMs(), 0);
+    delete window.scenarioQuietLeftMs;
+});
+
+test('EH1 keepPlace: a kept place moves with its speaker', () => {
+    const p = { dx: 0, lift: 0, rect: { x: 10, y: 20, w: 50, h: 30 } };
+    assert.deepEqual(keepPlace(p, { x: 100, y: 100 }, { x: 105, y: 98 }).rect, { x: 15, y: 18, w: 50, h: 30 });
+    assert.equal(keepPlace(null, null, { x: 0, y: 0 }), null);
+});
+
+function quietBubble() {
+    const b = new NpcWorldBubbles({ now: () => 0 });
+    const st = { npcId: 'eddie' };
+    b.says.set('eddie', st);
+    const view = { x: 0, y: 0, width: 400, height: 300 };
+    const pos = { x: 200, y: 150 };
+    const first = placeBubble(pos, 80, 24, [], { view });
+    const bb = { w: 80, h: 24, layout: null, sayState: st, rect: first.rect, lastPlace: first, lastPos: { ...pos } };
+    return { b, st, bb, view, pos, first };
+}
+
+test('EH1 _keepQuietBark: a bark on screen is placed again over a HUD card, not handed to a card', () => {
+    const { b, bb, view, pos } = quietBubble();
+    const hud = { x: 0, y: 0, w: 400, h: 300, hud: true };   // a card over the whole view: no place without it
+    assert.equal(placeBubble(pos, 80, 24, [hud], { view }), null);
+    const kept = b._keepQuietBark('eddie', bb, pos, [hud], [], view);
+    assert.ok(kept && kept.rect, 'placed again, ignoring the HUD');
+});
+
+test('EH1 _keepQuietBark: with no place at all it stays where it was', () => {
+    const { b, bb, view, pos, first } = quietBubble();
+    const head = { x: 0, y: 0, w: 400, h: 300 };   // another speaker's head everywhere (hard, not HUD)
+    const kept = b._keepQuietBark('eddie', bb, { x: pos.x + 4, y: pos.y }, [], [head], view);
+    assert.deepEqual(kept.rect, { ...first.rect, x: first.rect.x + 4 });
+});
+
+test('EH1 _keepQuietBark: a bark not yet drawn (or a different line) gets nothing kept', () => {
+    const { b, bb, view, pos } = quietBubble();
+    const hud = { x: 0, y: 0, w: 400, h: 300, hud: true };
+    assert.equal(b._keepQuietBark('eddie', { ...bb, rect: null }, pos, [hud], [], view), null);
+    assert.equal(b._keepQuietBark('eddie', { ...bb, sayState: { other: 1 } }, pos, [hud], [], view), null);
+});
