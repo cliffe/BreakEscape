@@ -4,6 +4,7 @@
 #   ink-routes exit N: X routes, Y failed
 # and the failing route names after it. Exit 0 when none failed, else 1.
 #   tools/run-ink-routes.sh [repo-root] [--list] [--folder NAME_routes]... [--only KEY...]
+#   tools/run-ink-routes.sh [repo-root] --deps
 # With --only (TO1), a route runs when its .json or its folder's route.js contains one of the KEYs
 # (fixed strings: scenario ids, ink file stems), and also when neither names a mission at all
 # ("mission" or scenarios/<x>), so a route whose target cannot be told from its text is never skipped.
@@ -11,13 +12,18 @@
 # --folder (repeatable, before --only) also runs every route in that *_routes folder; with --folder and
 # no --only, only those folders run. --only must come last: every word after it is a key.
 # --list runs nothing: it prints each route that would run, then "ink-routes list: X of Y routes".
+# --deps runs nothing: it prints, one per line, this runner and every file outside scenarios/ and
+# scripts/ink_runtime_check/ that the route.js files load: their path.join(REPO, '...') paths, and the
+# relative imports of those, followed all the way down. Read from the files each time, never a kept list.
+# Exit 1 when it cannot tell (a form it cannot read, or nothing found): the caller must assume the most.
 set -uo pipefail
 if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then ROOT_ARG="$1"; shift; else ROOT_ARG="$(dirname "$0")/.."; fi
-USAGE="usage: tools/run-ink-routes.sh [repo-root] [--list] [--folder NAME_routes]... [--only KEY...]"
-ONLY=0; KEYS=(); LIST=0; FOLDERS=()
+USAGE="usage: tools/run-ink-routes.sh [repo-root] [--list] [--deps] [--folder NAME_routes]... [--only KEY...]"
+ONLY=0; KEYS=(); LIST=0; DEPS=0; FOLDERS=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --list) LIST=1; shift ;;
+    --deps) DEPS=1; shift ;;
     --folder)
       [[ "${2:-}" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*_routes$ ]] || { echo "run-ink-routes: --folder needs a *_routes folder name" >&2; exit 2; }
       FOLDERS+=("$2"); shift 2 ;;
@@ -30,6 +36,64 @@ while [ "$#" -gt 0 ]; do
 done
 ROOT="$(cd "$ROOT_ARG" && pwd)" || exit 2
 cd "$ROOT" || exit 2
+if [ "$DEPS" = 1 ]; then
+  exec node - <<'JS'
+const fs = require('fs'), path = require('path').posix;
+const HELPERS = 'scripts/ink_runtime_check';
+const die = (m) => { console.error(`run-ink-routes --deps: ${m}`); process.exit(1); };
+const seen = new Set(), queue = [];
+function add(p) {
+    p = path.normalize(p);
+    if (p.startsWith('..') || p.startsWith('/')) die(`path outside the repo: ${p}`);
+    if (p === 'scenarios' || p.startsWith('scenarios/')) return;
+    if (!seen.has(p)) { seen.add(p); queue.push(p); }
+}
+let routes = 0;
+for (const d of fs.readdirSync(HELPERS)) {
+    if (d.endsWith('_routes') && fs.existsSync(`${HELPERS}/${d}/route.js`)) { add(`${HELPERS}/${d}/route.js`); routes++; }
+}
+if (!routes) die('no route.js found');
+while (queue.length) {
+    const file = queue.shift();
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) continue; // still listed: a deletion counts
+    const text = fs.readFileSync(file, 'utf8');
+    if (file.endsWith('.rb')) {
+        for (const m of text.matchAll(/^\s*require_relative[\s(]+['"]([^'"]+)['"]/gm)) {
+            add(path.join(path.dirname(file), m[1].endsWith('.rb') ? m[1] : `${m[1]}.rb`));
+        }
+        continue;
+    }
+    if (file.startsWith(`${HELPERS}/`)) {
+        // Every use of REPO must be a form read here.
+        for (const m of text.matchAll(/\bREPO\b/g)) {
+            const head = text.slice(0, m.index), tail = text.slice(m.index + 4);
+            if (/\bconst\s+$/.test(head) && /^\s*=\s*path\.resolve\(__dirname, '\.\.\/\.\.\/\.\.'\)/.test(tail)) continue;
+            if (!/path\.join\(\s*$/.test(head)) die(`${file} uses REPO in a way not read here`);
+            if (/^\s*,\s*MISSION\b/.test(tail)) continue;
+            const parts = [];
+            let rest = tail, lit;
+            while ((lit = rest.match(/^\s*,\s*(['"])([^'"\\\n]*)\1/))) { parts.push(lit[2]); rest = rest.slice(lit[0].length); }
+            if (parts[0] === 'scenarios' || (parts[0] || '').startsWith('scenarios/')) continue;
+            if (!parts.length || !/^\s*\)/.test(rest)) die(`${file} builds a path under REPO that cannot be read`);
+            add(path.join(...parts));
+        }
+        if (/__dirname/.test(text.replace(/\bconst\s+REPO\s*=\s*path\.resolve\(__dirname, '\.\.\/\.\.\/\.\.'\)/g, ''))) {
+            die(`${file} uses __dirname in a way not read here`);
+        }
+    }
+    if (file.includes('/vendor/')) continue;
+    if (file.startsWith('public/') && /(?<![.\w])(import|require)\s*\(\s*(?![\s'")])/.test(text)) die(`${file} imports a computed path`);
+    for (const m of text.matchAll(/(?:\bfrom\s*|(?<![.\w])import\s*\(?\s*|(?<![.\w])require\s*\(\s*)(['"`])((?:\.{1,2}\/|\/)[^'"`\n]*)\1/g)) {
+        const spec = m[2].replace(/[?#].*$/, '');
+        if (spec.includes('${')) die(`${file} imports a computed path`);
+        add(spec.startsWith('/') ? `public${spec}` : path.join(path.dirname(file), spec));
+    }
+}
+const out = [...seen].filter((p) => !p.startsWith(`${HELPERS}/`)).sort();
+if (!out.length) die('no file outside the route folders found');
+console.log(['tools/run-ink-routes.sh', ...out].join('\n'));
+JS
+fi
 GREP_KEYS=()
 for k in "${KEYS[@]+"${KEYS[@]}"}"; do GREP_KEYS+=(-e "$k"); done
 wanted() { # $1 route.js, $2 route json: 0 = run it. grep reads the files itself: a pipe from cat could
