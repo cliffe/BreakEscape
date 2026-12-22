@@ -561,13 +561,19 @@ test('a corner\'s two neighbours do not depend on room load order (R3 M1: wide n
     const D = { n: room(0, -192, 10, 8), a: room(0, 0, 10, 8), n2: room(320, -192, 10, 8), e: room(320, 96, 10, 8) };
     // E: as C with e taller and starting 32 px higher than a: e still owns the point.
     const E = { n: room(0, -192, 10, 8), a: room(0, 0, 10, 8), n2: room(320, -224, 10, 8), e: room(320, -32, 10, 10) };
+    // F (R5): C with every room 11 wide. a's east corner sits in the column n and n2 share; n paints it (the west
+    // room paints a shared column), so nb is n in any order, and nb2 is still e.
+    const F = { n: room(0, -192, 11, 8), a: room(0, 0, 11, 8), n2: room(320, -192, 11, 8), e: room(320, 0, 11, 8) };
+    // G (R5): C mirrored to the west; a's west corner: nb is n, nb2 is w (w owns its back-wall rows, not n2).
+    const G = { n: room(0, -192, 10, 8), a: room(0, 0, 10, 8), n2: room(-320, -192, 10, 8), w: room(-320, 0, 10, 8) };
     const four = [['n', 'a', 'n2', 'e'], ['e', 'n2', 'a', 'n'], ['n2', 'e', 'n', 'a']];
-    for (const [name, rs, side, ids] of [['A', A, 'e', [['n', 'a', 'e'], ['a', 'e', 'n'], ['e', 'n', 'a']]], ['B', B, 'b', [['b', 'a', 'n'], ['n', 'a', 'b'], ['a', 'b', 'n']]],
-        ['C', C, 'e', four], ['D', D, 'n2', four], ['E', E, 'e', four]]) {
+    const fourW = [['n', 'a', 'n2', 'w'], ['w', 'n2', 'a', 'n'], ['n2', 'w', 'n', 'a']];
+    for (const [name, rs, side, ids, dir = 'east'] of [['A', A, 'e', [['n', 'a', 'e'], ['a', 'e', 'n'], ['e', 'n', 'a']]], ['B', B, 'b', [['b', 'a', 'n'], ['n', 'a', 'b'], ['a', 'b', 'n']]],
+        ['C', C, 'e', four], ['D', D, 'n2', four], ['E', E, 'e', four], ['F', F, 'e', four], ['G', G, 'w', fourW, 'west']]) {
         for (const ord of ids) {
             const s = surfaces(order(rs, ord), 'a', ord);
-            const corner = s.cap.find(c => c.corner === 'east');
-            assert.ok(corner, `${name} ${ord}: an east corner`);
+            const corner = s.cap.find(c => c.corner === dir);
+            assert.ok(corner, `${name} ${ord}: a ${dir} corner`);
             assert.equal(corner.nb, 'n', `${name} ${ord}: nb is the room over the back wall`);
             assert.equal(corner.nb2, side, `${name} ${ord}: nb2 is the room past the side`);
         }
