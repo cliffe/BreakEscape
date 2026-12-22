@@ -1523,7 +1523,7 @@ test('strip: a 32 x (bottom - top) canvas whose origin puts its top at the span 
     assert.deepEqual(rows, [...new Set(rows)], 'no tile row drawn twice');
     assert.equal(rows.length, Math.ceil((span.bottom - span.top) / 32));
     assert.deepEqual(rows.map((r, i) => r - i * 32), rows.map(() => 0), 'rows run 0, 32, 64 ...');
-    const gap = scene.cleared.filter(c => c[0] === p.topKey && c[4] === 32 && c[1] === SQ.x0);
+    const gap = scene.cleared.filter(c => c[0] === p.topKey && c[4] === 32 && c[3] === 12 && c[1] === 20); // the lintel's width: no cap column left over a figure in the gap
     assert.equal(gap.length, 2, 'one per paint');
     assert.ok(gap.every(g => g[2] === p.cut.y - 48 + SQ.y0 - span.top));
 });
@@ -1823,7 +1823,7 @@ test('strip: its clears are wallTopStripClearRects for every sloped gap and flat
     assert.equal(h, 128, 'room c below ends the strip');
     const got = s.ops.filter(o => o[0] === p.topKey && o[1] === 'clearRect').map(o => JSON.stringify(o.slice(2)));
     const flatYs = [...doors.slopedDecisions.values()].filter(d => !d.sloped && (d.otherId === 'b' || d.ownerId === 'b')).map(d => d.y);
-    const want = ds.wallTopStripClearRects(0, h, ds.sd2CutKeepCols(), [80], [...flatYs, 240]).map(r => JSON.stringify(r));
+    const want = ds.wallTopStripClearRects(0, h, ds.sd2CutKeepCols(), [80], [...flatYs, 240], { ...SQ, x0: 20, x1: 31 }).map(r => JSON.stringify(r));
     assert.ok(want.includes(JSON.stringify([0, 96, 32, 32])), 'the flat door below clears the foot of the strip');
     assert.deepEqual(got.sort(), [...new Set(want)].sort());
 });

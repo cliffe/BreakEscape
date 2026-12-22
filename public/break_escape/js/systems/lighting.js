@@ -3060,17 +3060,21 @@ export class LightingSystem {
 
   /**
    * Whether the sloped doorway at (x, y) has its wall-top strip on screen (doors.js ensureWallTopStrip places the
-   * sd2top_ image at the door point). The strips are found again only when a room is added, as in wallSurfaces.
+   * sd2top_ image at the door point). The strips are found again when a room is added, as in wallSurfaces, and while
+   * this one is missing (a strip built late, by a repaint), at most every OBJ_SIG_MS.
    */
   stripShownAt(x, y) {
-    if (!this.doorStrips || this.doorStripsOf !== this.fillCache) {
+    const k = pointKey(x, y), now = this.nowMs;
+    const late = !this.doorStrips?.get(k) && now != null && !(now - this.doorStripsAt < OBJ_SIG_MS && now >= this.doorStripsAt);
+    if (!this.doorStrips || this.doorStripsOf !== this.fillCache || late) {
       this.doorStrips = new Map();
       for (const g of this.scene?.sys?.displayList?.list || []) {
         if (isWallTopStrip(g)) this.doorStrips.set(pointKey(g.x, g.y), g);
       }
       this.doorStripsOf = this.fillCache;
+      this.doorStripsAt = now;
     }
-    const g = this.doorStrips.get(pointKey(x, y));
+    const g = this.doorStrips.get(k);
     return !!g && stripShown(g);
   }
 

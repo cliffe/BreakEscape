@@ -410,8 +410,9 @@ function paintWallCut(tex, decision, list, repaint) {
 /**
  * The wall-top strip of doorway d: the cap columns of the shared column over the strip's rows (slopedWallTopSpan),
  * with the frame-top band of every sloped door on the column drawn over it, then every sloped gap (the square
- * block) and the rows around flat doors on the column cleared. d's lintel canvas (sd2lin_, lintelRect with the kept
- * columns: sd2 12 x 34) is painted from the column's own rows with d's frame top, and draws under figures in the gap.
+ * block's rows, all the lintel's columns) and the rows around flat doors on the column cleared. d's lintel canvas
+ * (sd2lin_, lintelRect with the kept columns: sd2 12 x 34) is painted from the column's own rows with d's frame top,
+ * and draws under figures in the gap.
  * Returns { key, tex, span, h, lintelKey, lintelTex, lintelRect } or null.
  */
 function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = null) {
@@ -446,9 +447,11 @@ function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = n
     const ys = columnDoorYs(d);
     paintFrameTops(ctx, span.top, h, keepCols, ys.slopedDoors);
     // The columns outside the cap and the rows around flat doors, then the sloped gaps (all 32 columns kept in that
-    // call, so it gives only the gap rects): the same set of clears as one call
+    // call, so it gives only the gap rects). A gap is cleared as wide as the lintel, which draws those columns behind
+    // the figure: a cap column left here would run down the face of anyone standing in the open doorway.
+    const gap = { ...B, x0: lx0, x1: lx0 + lr.w - 1 };
     for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, [], ys.flat, B)) ctx.clearRect(...r);
-    for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], B)) ctx.clearRect(...r);
+    for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], gap)) ctx.clearRect(...r);
     tex.refresh?.();
     // The lintel: the column's own rows over its rect and d's frame top, whatever rows the strip spans (a room north
     // of the pair starts the strip below the back-wall band, which may hold part of the block). Rows from a room

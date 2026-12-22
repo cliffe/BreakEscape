@@ -778,7 +778,7 @@ const slopedPair = (list) => {
     sys.scene = sceneWith(...list);
     const cells = () => sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], () => 0x808080);
     const capped = () => inside(sys.wallSurfaces('a', new Set(['a', 'b']), cells()).cap, 346, 140).length;
-    return { cells, capped };
+    return { cells, capped, sys };
 };
 
 test('sloped opening with its strip absent or hidden: the gap is the whole 32 px, so the door\'s own frame keeps its light', () => {
@@ -806,6 +806,16 @@ test('sloped opening: the cached surfaces follow the strip being shown and hidde
     assert.equal(capped(), 1, 'shown');
     g.visible = false; g.alpha = 0;
     assert.equal(capped(), 0, 'hidden again');
+});
+
+test('sloped opening: a strip built after the first look is found again, at most every 250 ms', () => {
+    const list = [], { cells, sys } = slopedPair(list);
+    sys.scene = sceneWith(); sys.scene.sys.displayList.list = list;
+    const at = (ms) => { sys.nowMs = ms; return cells()[0].gap.w; };
+    assert.equal(at(1000), T, 'no strip yet');
+    list.push(doorStrip(336, 160)); // a later repaint made it; no room was added
+    assert.equal(at(1100), T, 'not looked for on every frame');
+    assert.equal(at(1260), 20);
 });
 
 test('SLOPED_GAP_COLS in lighting.js is the first kept cap column of sd2 (door-styles.js cutKeepCols)', () => {
