@@ -222,19 +222,18 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
         rt.claimCell(bare, claim, batch ? { source, npcId, objectId, batch } : { source, npcId, objectId });
         return { granted: false, pending: true, id: bare };
     }
-    // A dealt hearsay item the server still withholds (roleSets): only its id is here (social.deduction.hearsayIds).
-    // The NPC who says it claims it like a cell, through the same queue; the entry and note come with the answer.
+    // A dealt hearsay item the server may still withhold (roleSets): no id is listed here, since an id names the deal.
+    // social.deduction.hearsayClaims is a constant flag. An unknown fact said by an NPC in talk (an ink #grant_fact, claim
+    // via 'npc') is claimed like a cell, through the same queue, and the server decides; the entry and note come with the
+    // answer. A refusal shows nothing (the runtime warns once with the id). Any other source stays "Unknown fact" below.
     // No global check: the ink that says it may set se_intel_<id> itself before the entry has ever arrived.
-    const hearsayIds = social?.deduction?.hearsayIds;
-    if (!fact && Array.isArray(hearsayIds) && hearsayIds.includes(bare)) {
+    if (!fact && social?.deduction?.hearsayClaims === true) {
         const rt = (typeof window !== 'undefined') ? window.deductionRuntime : null;
         const claim = (rt && typeof rt.claimFor === 'function') ? rt.claimFor({ source, npcId, objectId }) : null;
-        if (!rt || typeof rt.claimCell !== 'function' || !claim) {
-            console.warn(`[social-intel] Hearsay "${bare}": no claim for source "${source}"; not granted`);
-            return { granted: false, id: bare };
+        if (rt && typeof rt.claimCell === 'function' && claim && claim.via === 'npc') {
+            rt.claimCell(bare, claim, { source, npcId, objectId });
+            return { granted: false, pending: true, id: bare };
         }
-        rt.claimCell(bare, claim, { source, npcId, objectId });
-        return { granted: false, pending: true, id: bare };
     }
     if (facts && !fact) {
         console.warn(`[social-intel] Unknown fact "${bare}": not granted`);

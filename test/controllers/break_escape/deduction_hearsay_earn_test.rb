@@ -62,7 +62,9 @@ module BreakEscape
         game = game_for(fixture: fixture)
         before = bootstrap(game)
         assert_not_includes facts_of(before).keys, HS, "#{fixture}: unearned hearsay is withheld"
-        assert_includes Array(deduction_of(before)['hearsayIds']), HS, "#{fixture}: the id (already in ink) is listed"
+        assert_equal true, deduction_of(before)['hearsayClaims'], "#{fixture}: the constant claim flag ships"
+        assert_not_includes before.to_json, "\"#{HS}\"", "#{fixture}: no payload before the claim carries the id"
+        assert_not_includes JSON.generate(deduction_of(before).keys), 'hearsayIds'
         assert_not_includes before.to_json, dealt_entry(game)['text']
         cells_before = Array(game.reload.player_state.dig('deduction', 'earned'))
 
@@ -101,6 +103,20 @@ module BreakEscape
       assert_not_includes facts_of(bootstrap(game)).keys, HS
     end
 
+    test 'the refusals for an id that does not exist, an undealt id and a dealt id this NPC does not say are identical' do
+      game = game_for(met: [NKEM, ROSS])
+      answers = [{ fact: 'pq_hs_nope', via: 'npc', id: ROSS },     # no such id
+                 { fact: 'pq_hs_ross_o', via: 'npc', id: ROSS },   # a card that is not an intel fact (undealt here)
+                 { fact: HS, via: 'npc', id: ROSS }].map do |b|    # dealt, but Ross does not say it
+        post deduction_fact_game_url(game), params: b, as: :json
+        [response.status, response.content_type, response.body]
+      end
+      assert_equal 1, answers.uniq.size, answers.inspect
+      assert_equal 200, answers.first[0]
+      assert_equal({ 'granted' => false, 'facts' => {} }, JSON.parse(answers.first[2]))
+      assert_not_includes game.reload.player_state['earnedFacts'].to_a, HS
+    end
+
     test 'a save whose hearsay global is already true recovers the entry on load only when the claim test passes' do
       game = game_for(globals: { "se_intel_#{HS}" => true })
       assert_equal dealt_entry(game)['text'], facts_of(bootstrap(game)).dig(HS, 'text'), 'the old save recovers'
@@ -109,13 +125,13 @@ module BreakEscape
       assert_not_includes facts_of(bootstrap(game)).keys, HS, 'a global alone, without the speaker met, ships nothing'
     end
 
-    test 'a scenario without roleSets is unchanged: no hearsayIds, and a hearsay-shaped claim is refused' do
+    test 'a scenario without roleSets is unchanged: no hearsayClaims, and a hearsay-shaped claim is refused' do
       data = DeductionCaseScenario.scenario
       data['social']['intelFacts']['hs_plain'] = { 'text' => 'Heard it.', 'label' => 'Heard',
                                                    'hearsay' => { 'suspect' => 'ded_a', 'clue' => 'clue_said', 'source' => 'witness' } }
       game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, state: { 'encounteredNPCs' => ['witness'] }, scenario: data)
       body = bootstrap(game)
-      assert_not deduction_of(body).key?('hearsayIds')
+      assert_not deduction_of(body).key?('hearsayClaims')
       assert_equal 'Heard it.', facts_of(body).dig('hs_plain', 'text'), 'undealt hearsay ships as before'
       assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, fact: 'hs_plain', via: 'npc', id: 'witness'))
     end

@@ -1,5 +1,5 @@
-// The hearsay branch of grantFact and claimCell: a dealt hearsay id the server still withholds (listed in
-// social.deduction.hearsayIds, no intelFacts entry) is claimed once through deduction/fact with via npc; the
+// The hearsay branch of grantFact and claimCell: a talk-sourced fact the browser does not hold (the constant flag
+// social.deduction.hearsayClaims, no intelFacts entry) is claimed once through deduction/fact with via npc; the
 // answer writes the entry, one note and one Noted toast; a hearsay fact never counts as a cell.
 // Run with: node test/js/social-hearsay-claim.test.mjs
 import test from 'node:test';
@@ -166,9 +166,9 @@ const HS = 'x_hs';
 const HS_ENTRY = { text: 'Venn says Okafor owes a moneylender.', label: 'Venn on Okafor', hearsay: { suspect: 'ded_x', clue: 'debt', source: 'ded_y' } };
 const CLAIM = { via: 'npc', id: 'n1' };
 
-/** A runtime whose case lists HS as dealt hearsay (its entry held by the stub only). Counts notes and Noted toasts. */
-function hsSetup({ ids = [HS], cells = { [HS]: HS_ENTRY }, globals = {}, opts = {} } = {}) {
-    const t = setup({ deduction: ids ? { hearsayIds: ids } : {}, globals, stub: { cells: { ...FIX.cells, ...cells } }, ...opts });
+/** A runtime whose case carries the hearsayClaims flag (HS's entry held by the stub only; no id ships). Counts notes and Noted toasts. */
+function hsSetup({ ids = true, cells = { [HS]: HS_ENTRY }, globals = {}, opts = {} } = {}) {
+    const t = setup({ deduction: ids ? { hearsayClaims: true } : {}, globals, stub: { cells: { ...FIX.cells, ...cells } }, ...opts });
     t.notes = [];
     window.addNote = (title, text) => { t.notes.push({ title, text }); return { id: t.notes.length }; };
     // applyActions as the engine runs it for a grant_fact action: merge the entry, grant (heard rides along), one toast
@@ -185,7 +185,7 @@ function hsSetup({ ids = [HS], cells = { [HS]: HS_ENTRY }, globals = {}, opts = 
 }
 const say = (npcId = 'n1') => intel.grantFact(HS, { source: 'ink', npcId }); // the #grant_fact an NPC's ink runs
 
-test('hearsay (a): an id in hearsayIds with no entry claims once through deduction/fact with via npc', async () => {
+test('hearsay (a): an unknown fact said in talk, with hearsayClaims, claims once through deduction/fact with via npc', async () => {
     const t = hsSetup();
     let pf;
     t.api.gate = () => { pf = clone(t.g[`ded_pf:${HS}`]); };
@@ -296,7 +296,7 @@ test('hearsay (f): a hearsay fact never appears in cell counts', () => {
     assert.equal(Object.prototype.hasOwnProperty.call(FIX.social.deduction.skeleton, HS), false, 'no skeleton row');
 });
 
-test('hearsay (g): without hearsayIds an unlisted id is Unknown fact, and an entry already held takes the old flip-only path', async () => {
+test('hearsay (g): without hearsayClaims an unknown id is Unknown fact, and an entry already held takes the old flip-only path', async () => {
     const t = hsSetup({ ids: null });
     assert.deepEqual(say(), { granted: false, id: HS });
     await settle();
@@ -310,11 +310,67 @@ test('hearsay (g): without hearsayIds an unlisted id is Unknown fact, and an ent
     assert.equal(say().granted, false);
     assert.equal(t.notes.length, 1);
     assert.equal(t.log.length, 0);
-    // an entry held with its global already true, and hearsayIds absent: nothing runs
+    // an entry held with its global already true, and no hearsayClaims: nothing runs
     const u = hsSetup({ ids: null, globals: { [`se_intel_${HS}`]: true } });
     window.gameScenario.social.intelFacts[HS] = clone(HS_ENTRY);
     assert.equal(say().granted, false);
     assert.equal(u.notes.length, 0);
     t.rt.uninstall();
     u.rt.uninstall();
+});
+
+test('hearsay (h): a refusal shows nothing, warns once naming the id, and queues nothing that retries', async () => {
+    const warns = [];
+    const orig = console.warn;
+    console.warn = (...a) => warns.push(a);
+    try {
+        const t = hsSetup({ cells: {}, globals: { [`se_intel_${HS}`]: true } });
+        say();
+        await settle();
+        assert.equal(t.log.length, 1);
+        assert.equal(warns.length, 1, 'one warning');
+        assert.ok(JSON.stringify(warns[0]).includes(HS), 'it names the id');
+        assert.equal(t.toasts.length, 0, 'no toast or error shown');
+        assert.equal(t.notes.length, 0);
+        assert.equal(t.g[`ded_pf:${HS}`], undefined, 'nothing queued');
+        // not this session, not after a reload, not after a later sync
+        t.dispatcher.emit('game_loaded', {});
+        window.dispatch('break-escape:sync-ok');
+        await settle(20);
+        assert.equal(t.log.length, 1, 'no retry');
+        assert.equal(warns.length, 1);
+        t.rt.uninstall();
+        // a refused 4xx answer (an error status the queue does not keep) clears it the same way
+        const u = hsSetup();
+        u.stub.fail('fact', 404);
+        say();
+        await settle();
+        assert.equal(u.g[`ded_pf:${HS}`], undefined);
+        assert.equal(u.toasts.length, 0);
+        u.dispatcher.emit('game_loaded', {});
+        await settle(20);
+        assert.equal(u.log.length, 1);
+        u.rt.uninstall();
+    } finally {
+        console.warn = orig;
+    }
+});
+
+test('hearsay (i): with the flag, only a talk source claims; any other source stays Unknown fact with no request', async () => {
+    const t = hsSetup();
+    for (const opts of [{ source: 'osint' }, { source: 'mail' }, { source: 'object_interact', objectId: 'o1' }, { source: 'timer:t1' }, { source: 'event_mapping' }, { source: 'ink' }]) {
+        assert.deepEqual(intel.grantFact(HS, opts), { granted: false, id: HS }, JSON.stringify(opts));
+    }
+    await settle();
+    assert.equal(t.log.length, 0);
+    assert.equal(t.notes.length + t.noted().length, 0);
+    t.rt.uninstall();
+});
+
+test('hearsay (j): no hearsay id ships in the scenario before the claim', () => {
+    const t = hsSetup();
+    const before = JSON.stringify(window.gameScenario);
+    assert.ok(!before.includes(`"${HS}"`), 'no id in the scenario the browser holds');
+    assert.ok(!before.includes(HS_ENTRY.text));
+    t.rt.uninstall();
 });

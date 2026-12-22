@@ -246,9 +246,10 @@ module BreakEscape
         end
       end
       view['skeleton'] = deduction_skeleton
-      # Dealt hearsay ids only (the ink that says them holds them), so #grant_fact knows to claim one; never an entry
-      hearsay = dealt_hearsay_intel_ids
-      view['hearsayIds'] = hearsay if hearsay.any?
+      # A constant flag, never an id, because an id names the deal: each game holds only its own deal's hearsay card.
+      # It follows roleSets being declared, so it reads the same in every deal of a scenario. With it, #grant_fact on a
+      # fact the browser does not hold is claimed from the talking NPC and the server decides (claim_hearsay_fact!).
+      view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash)
       view
     end
 
