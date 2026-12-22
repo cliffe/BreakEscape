@@ -718,3 +718,22 @@ test('every failure reason has plain words; unknown ones get the general line', 
         assert.equal(stepFailureText(r), "I couldn't do that step; over to you.");
     }
 });
+
+test('a take_back refused as folder_refused says so once', async () => {
+    const s = setup();
+    await s.handOver();
+    s.transport.reply = (a) => a === 'take_back' ? { ok: false, status: 409, error: 'folder_refused' } : null;
+    s.driver.takeBack('key');
+    await s.clock.advance(RETRY_MS * 3);
+    assert.equal(s.posted('take_back').length, 1);
+    assert.equal(s.messages().filter(m => m === MESSAGES.refused).length, 1);
+});
+
+test('destroy for pagehide sends that reason with the take_back', async () => {
+    const s = setup();
+    await s.handOver();
+    s.driver.destroy('pagehide');
+    await flush();
+    assert.deepEqual(s.posted('take_back')[0].body, { epoch: 4, tab: TAB, why: 'pagehide' });
+    assert.ok(rules.take_back_why.includes('pagehide'));
+});

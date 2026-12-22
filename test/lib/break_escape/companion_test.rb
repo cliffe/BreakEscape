@@ -922,6 +922,11 @@ module BreakEscape
       end
     end
 
+    test 'pagehide is an allowed take_back reason' do
+      req = C.clean_control({ 'action' => 'take_back', 'why' => 'pagehide', 'epoch' => 3 })
+      assert_equal 'pagehide', req['why']
+    end
+
     test 'send.rb refuses a cmd while the owner holds, at a stale epoch, with a bad step, or with no watcher' do
       require BreakEscape::Engine.root.join('tools/companion/send.rb').to_s unless defined?(CompanionSend)
       with_root do

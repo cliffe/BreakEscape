@@ -17,6 +17,6 @@
   "note_max": 200,
   "goal_types": ["next_conversation"],
   "paces": { "watch": 900 },
-  "take_back_why": ["key", "tap", "button", "other-tab", "reload"],
+  "take_back_why": ["key", "tap", "button", "other-tab", "reload", "pagehide"],
   "hand_back_why": ["goal", "ringing", "minigame", "fight", "ending", "choice", "step-failed", "stuck", "queue-empty", "hidden"]
 }

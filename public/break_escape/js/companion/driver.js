@@ -52,7 +52,8 @@ export const MESSAGES = {
     stuck: "I'm stuck; over to you.",
     queueEmpty: "I've done what I planned; handing back.",
     outside: 'The guide has stopped; you are playing.',
-    postFailed: 'Take back failed; press Take back again.'
+    postFailed: 'Take back failed; press Take back again.',
+    refused: 'Feedback folder was refused. Take back not saved.'
 };
 
 /** Plain words for the reasons the bridge gives when a step fails; a code never reaches the screen. */
@@ -131,6 +132,7 @@ export function createDriver({
     let unsent = 0;            // take_back / hand_back posts still trying
     const retries = new Set();
     let destroyed = false;
+    let leaving = {};          // { why: 'pagehide' } once destroyed by the page going away
     let lastKey = '';
 
     const companion = () => bridge?.companion || null;
@@ -167,7 +169,7 @@ export function createDriver({
         retries.add(r);
         unsent++;
         (async () => {
-            let failed = false;
+            let failed = null;     // the chat line for a take_back the server refused
             try {
                 for (;;) {
                     if (r.cancelled || destroyed) return;
@@ -180,8 +182,11 @@ export function createDriver({
                     }
                     const status = Number(res.status) || 0;
                     if (reload && status !== 0) return;
-                    if (status === 409) return;
-                    if (status >= 400 && status < 500) { failed = true; return; }
+                    if (status === 409) {
+                        if (res.error === 'folder_refused') failed = MESSAGES.refused;
+                        return;
+                    }
+                    if (status >= 400 && status < 500) { failed = MESSAGES.postFailed; return; }
                     if (r.cancelled || destroyed) return;
                     await new Promise((resolve) => {
                         r.wake = resolve;
@@ -193,7 +198,7 @@ export function createDriver({
             } finally {
                 retries.delete(r);
                 unsent--;
-                if (!destroyed) emit(failed && action === 'take_back' ? MESSAGES.postFailed : null);
+                if (!destroyed) emit(action === 'take_back' ? failed : null);
             }
         })();
     }
@@ -547,7 +552,7 @@ export function createDriver({
         const replyOk = r.ok && isEpoch(r.epoch) && typeof r.handover === 'string';
 
         if (destroyed) {
-            if (replyOk) Promise.resolve(transport.sendControl('take_back', { epoch: r.epoch, tab })).catch(() => {});
+            if (replyOk) Promise.resolve(transport.sendControl('take_back', { epoch: r.epoch, tab, ...leaving })).catch(() => {});
             return { ok: false, error: 'not-ready' };
         }
 
@@ -609,8 +614,9 @@ export function createDriver({
         }
     }
 
-    function destroy() {
+    function destroy(why) {
         if (destroyed) return;
+        if (why) leaving = { why };
         const R = run;
         if (driving) {
             takeBackBridge();
@@ -621,7 +627,7 @@ export function createDriver({
                 try { doc?.removeEventListener?.('visibilitychange', R.onVisibility); } catch (e) { /* gone */ }
                 try { R.ac.abort(); } catch (e) { /* already */ }
                 if (R.wake) R.wake();
-                Promise.resolve(transport.sendControl('take_back', { epoch: R.epoch, tab })).catch(() => {});
+                Promise.resolve(transport.sendControl('take_back', { epoch: R.epoch, tab, ...leaving })).catch(() => {});
             }
             driving = false;
             run = null;

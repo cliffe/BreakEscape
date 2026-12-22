@@ -385,6 +385,9 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     }
 
     function makeDriver() {
+        // Never two drivers or two sets of listeners
+        takeback?.destroy();
+        driver?.destroy();
         driver = createDriver({ bridge: lateBridge(win), transport, rules: driveRules, tab, win, doc, onState: onDriverState });
         takeback = createTakeback({ driver, win, doc });
     }
@@ -392,7 +395,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
 
     // A closed or left tab hands the game back at once. A page brought back from the
     // back/forward cache needs a new driver, as the old one is finished.
-    const onPageHide = () => { takeback?.destroy(); driver?.destroy(); };
+    const onPageHide = () => { takeback?.destroy(); driver?.destroy('pagehide'); };
     const onPageShow = (e) => {
         if (!e.persisted || stopped || !drive) return;
         makeDriver();
@@ -444,6 +447,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     const beats = (chat && beatUrl) ? createBeatWatcher({
         win,
         send: (b) => transport.sendBeat(b),
+        key: beatUrl,
         enabled: () => !stopped && !transport.off && isListening(guideAge) && proactive !== 'off'
     }) : null;
 

@@ -173,6 +173,9 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     function labelSave() {
         const text = mode === MODES.ask && listening ? 'Ask' : 'Save';
         if (save.textContent !== text) save.textContent = text;
+        const enter = withChat && mode === MODES.ask ? 'asks' : 'saves';
+        const said = 'Enter ' + enter + '. Shift+Enter for a new line. Esc closes.';
+        if (hint.textContent !== said) hint.textContent = said;
     }
 
     const isStrip = () => root.classList.contains('be-companion--strip');

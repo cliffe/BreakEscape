@@ -408,6 +408,7 @@ test('pagehide hands a live run back at once with keepalive; a cached page gets 
     assert.equal(p.game.held, true);
     await waitFor(() => p.server.holder === 'owner', 'take_back');
     assert.equal(p.server.control.at(-1).action, 'take_back');
+    assert.equal(p.server.control.at(-1).why, 'pagehide');
     const show = new p.win.Event('pageshow');
     Object.defineProperty(show, 'persisted', { value: true });
     p.win.dispatchEvent(show);
@@ -421,4 +422,34 @@ test('only take_back posts ask to outlive the page', async () => {
     await t.sendControl('take_back', {});
     await t.sendControl('hand_over', {});
     assert.deepEqual(calls.map(c => c.opts.keepalive), [true, false]);
+});
+
+test('making a new driver destroys the old one, so listeners never double up', async () => {
+    const p = await opened();
+    const counts = new Map();
+    const add = p.win.addEventListener.bind(p.win);
+    const remove = p.win.removeEventListener.bind(p.win);
+    p.win.addEventListener = (t, ...a) => { counts.set(t, (counts.get(t) || 0) + 1); add(t, ...a); };
+    p.win.removeEventListener = (t, ...a) => { counts.set(t, (counts.get(t) || 0) - 1); remove(t, ...a); };
+    p.panel.handButton.click();
+    await waitFor(() => !p.game.held && p.server.holder === 'guide', 'run start');
+    const first = p.c.driver;
+    // A cached page shown with no pagehide first: the live driver is still there
+    const show = new p.win.Event('pageshow');
+    Object.defineProperty(show, 'persisted', { value: true });
+    p.win.dispatchEvent(show);
+    assert.notEqual(p.c.driver, first);
+    assert.equal(p.game.held, true, 'the old run was ended');
+    for (const t of ['keydown', 'pointerdown', 'touchstart']) assert.equal(counts.get(t) || 0, 0, t);
+    p.c.shutDown();
+});
+
+test('the hint says what Enter does in each mode', () => {
+    const { panel } = panelSetup();
+    const hint = () => panel.root.querySelector('.be-companion-hint').textContent;
+    assert.match(hint(), /^Enter asks\./);
+    panel.setMode('feedback');
+    assert.match(hint(), /^Enter saves\./);
+    panel.setMode('ask');
+    assert.match(hint(), /^Enter asks\./);
 });
