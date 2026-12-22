@@ -27,6 +27,7 @@ VAR lodge_door_log_tried = false // Synced scenario global (a trigger sets it wh
 VAR lodge_siobhan_clone_done = false // Synced scenario global (the copy was saved, or the try failed)
 VAR siobhan_trick_done = false // Synced scenario global (a failed badge try; not a catch)
 VAR siobhan_night_heard = false // NPC-local, saved: the badge hook line was heard
+VAR siobhan_reuse_heard = false // NPC-local, saved: the password-reuse line was heard
 VAR siobhan_clone_shown = false // NPC-local: reset at hub entry, set once the copier was offered
 VAR siobhan_push_new = 0
 VAR lodge_push_secretary_menon = 0 // Synced scenario global (push roll 1..100, rendered once per game)
@@ -166,6 +167,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
++ {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords?] -> siobhan_reuse
 + [Can you reset someone's password?] -> siobhan_reset
 + [Where is the door controller?] -> siobhan_doorctl
 + [I'll let you get back to it.] -> siobhan_leave
@@ -178,6 +180,11 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door log in the office.
+-> hub.topics
+
+=== siobhan_reuse ===
+~ siobhan_reuse_heard = true
+Siobhan Doyle: Most of them use the same password for everything here. Portal, forum, the lot.
 -> hub.topics
 
 === siobhan_menon ===

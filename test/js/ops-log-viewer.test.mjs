@@ -1097,3 +1097,92 @@ test('burn off by default: a wrong CONFIRM is a free retry and sets no global', 
     assert.deepEqual(set, []);
     unhook();
 });
+
+// ---- authored event rows (PLAN_V): ops_log_rows_changed makes an open reader fetch again ----
+
+function bus() {
+    const subs = [];
+    window.eventDispatcher = {
+        on: (e, h) => subs.push({ e, h }),
+        off: (e, h) => { const i = subs.findIndex(s => s.e === e && s.h === h); if (i >= 0) subs.splice(i, 1); },
+        emit: (e, d) => subs.filter(s => s.e === e).forEach(s => s.h(d))
+    };
+    return subs;
+}
+
+test('event rows: an open reader fetches again on ops_log_rows_changed with its rev, and shows the new row', async () => {
+    clearOpsLogCache();
+    const subs = bus();
+    const m = open({ answers: [answer([seed('s1', 'Mon 23:58')]), { rev: 'def456', title: 'Door controller', rows: [seed('s1', 'Mon 23:58'), play('e9', H)] }] });
+    await settle();
+    assert.equal(bodyRows(m).length, 1);
+    window.eventDispatcher.emit('ops_log_rows_changed', {});
+    await settle();
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].opts.rev, 'abc123');
+    assert.equal(bodyRows(m).length, 2);
+    m.cleanup();
+    assert.equal(subs.length, 0, 'cleanup takes the handler off');
+    delete window.eventDispatcher;
+});
+
+test('event rows: a closed reader does not fetch', async () => {
+    clearOpsLogCache();
+    const subs = bus();
+    const m = open({ answers: [answer([play('a1', H)]), answer([play('a1', H)])] });
+    await settle();
+    const handler = subs[0].h;
+    m.cleanup();
+    handler({});   // a stray call after close
+    await settle();
+    assert.equal(calls.length, 1);
+    delete window.eventDispatcher;
+});
+
+test('event rows: an unchanged answer leaves the list and the selection alone', async () => {
+    clearOpsLogCache();
+    bus();
+    const m = open({ answers: [answer([play('a1', H), play('a2', 2 * H)]), { unchanged: true, rev: 'abc123' }] });
+    await settle();
+    bodyRows(m)[1].click();
+    const before = bodyRows(m)[1];
+    window.eventDispatcher.emit('ops_log_rows_changed', {});
+    await settle();
+    assert.equal(bodyRows(m)[1], before, 'the same row element');
+    m.cleanup();
+    delete window.eventDispatcher;
+});
+
+test('event rows: a row arriving while a flag CONFIRM prompt is armed keeps the prompt', async () => {
+    hooks();
+    bus();
+    clearOpsLogCache();
+    const m = open({ answers: [answer(rowsWithAnomaly()), { rev: 'def456', title: 'Door controller', rows: [...rowsWithAnomaly(), play('e9', 3 * H)] }], data: FLAG_DATA });
+    await settle();
+    bodyRows(m)[1].click();
+    flagBtn(m, 'flag').click();
+    assert.equal(flagNote(m).attrs['data-state'], 'confirm');
+    window.eventDispatcher.emit('ops_log_rows_changed', {});
+    await settle();
+    assert.equal(bodyRows(m).length, 4, 'the new row is in the list');
+    assert.equal(flagNote(m).attrs['data-state'], 'confirm', 'the prompt stays armed');
+    assert.ok(flagBtn(m, 'flag-confirm') && flagBtn(m, 'flag-cancel'));
+    flagBtn(m, 'flag-confirm').click();
+    assert.deepEqual(set, [['found_night_swipe', true]], 'and the same row is still the one confirmed');
+    m.cleanup();
+    delete window.eventDispatcher;
+    unhook();
+});
+
+test('event rows: an NPC name that is markup renders as literal text', async () => {
+    clearOpsLogCache();
+    const evil = '<img src=x onerror=alert(1)>';
+    const m = open({ answers: [answer([play('e1', H, { as: evil })])] });
+    await settle();
+    assert.equal(cells(bodyRows(m)[0])[2], evil);
+    assert.deepEqual(root(m).all('img'), []);
+    const sets = [];
+    const walk = (n) => { sets.push(...n.innerHTMLSets); n.children.forEach(walk); };
+    walk(root(m));
+    assert.ok(!sets.some(h => String(h).includes('onerror')), 'no innerHTML carried the name');
+});

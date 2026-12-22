@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Ops log event rows",
+  "description": "Test of authored ops-log rows (PLAN_V): pull the wall alarm and the guard's swipe at the server closet door is written into the closet door log. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "ops_log",
+  "test_objective": "Prove a scenario action writes one authored row into the named log source, once, with the game clock's time, and an open reader shows it without a toast"
+}

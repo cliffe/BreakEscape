@@ -10,6 +10,7 @@
 #   tools/pre-pr.sh --apply      same as the default (accepted for callers that
 #                                treat a dry run as the default of other scripts)
 #   tools/pre-pr.sh --base REF   compare against REF (default origin/main)
+#   tools/pre-pr.sh --no-queue   do not wait for a heavy-test slot (urgent runs)
 #
 # Changed files are those that differ from the merge-base of HEAD and the base,
 # plus uncommitted and untracked files. train-tier.sh classifies the list; this
@@ -41,6 +42,9 @@
 # --quick still runs the static gates (validator, routes, drift, graphs, rubocop,
 # golden, trailer scan, test greps) and skips node/Rails test execution.
 #
+# The ink routes, JS tests and Rails tests each run through tools/heavy-slot.sh, which lets two heavy
+# commands run at once on this machine, across all worktrees. A run that has to wait says so in one line.
+#
 # Prints a pass/fail/warn/skip table. Exit 0 when nothing failed, 1 when a check
 # failed or the run was refused, 2 on a usage error.
 #
@@ -50,6 +54,7 @@
 #                        <main checkout>/vendor/bundle, with the main checkout
 #                        taken from `git rev-parse --git-common-dir`
 #   RUBY                 ruby binary (default: /usr/bin/ruby3.2 if present, else ruby)
+#   HEAVY_SLOT_SKIP=1    the same as --no-queue (more settings in tools/heavy-slot.sh)
 #   HLS_DIR              unused here; sibling HacktivityLabSheets is not required
 #
 # Works the same on the workstation and the Dev VM: no hard-coded home paths.
@@ -58,7 +63,7 @@
 set -uo pipefail
 
 usage() {
-  echo "usage: tools/pre-pr.sh [--quick] [--list] [--apply] [--base REF]" >&2
+  echo "usage: tools/pre-pr.sh [--quick] [--list] [--apply] [--no-queue] [--base REF]" >&2
   exit 2
 }
 
@@ -70,6 +75,7 @@ while [ $# -gt 0 ]; do
     --quick) QUICK=1; shift ;;
     --list) LIST=1; shift ;;
     --apply) shift ;;
+    --no-queue) export HEAVY_SLOT_SKIP=1; shift ;;
     --base) BASE_REF="${2:-}"; [ -n "$BASE_REF" ] || usage; shift 2 ;;
     -h|--help) usage ;;
     *) usage ;;
@@ -300,6 +306,17 @@ record() {
   [ "$status" = WARN ] && WARNED=1
 }
 
+# Run a heavy command in a machine-wide slot: heavy <label> <output file> <command...>
+heavy() {
+  local label="$1" out="$2"
+  shift 2
+  if [ -f "$ROOT/tools/heavy-slot.sh" ]; then
+    bash "$ROOT/tools/heavy-slot.sh" --label "pre-pr $label" --out "$out" --while-pid "$$" "$@"
+  else
+    "$@" > "$out" 2>&1
+  fi
+}
+
 # ---- trailers ----
 TRAILER_SHAS=()
 while IFS= read -r sha; do
@@ -333,7 +350,8 @@ if [ "$NEED_INK" = 1 ]; then
     if [ "${#ALL_SCENARIO_IDS[@]}" -gt 0 ] && ! printf '%s\n' "${CHANGED[@]}" | grep -qv '^scenarios/'; then
       INK_ONLY=(--only "${ALL_SCENARIO_IDS[@]}")
     fi
-    bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${INK_ONLY[@]+"${INK_ONLY[@]}"}" > "$WORKDIR/ink_routes.txt" 2>&1
+    heavy ink-routes "$WORKDIR/ink_routes.txt" \
+      bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${INK_ONLY[@]+"${INK_ONLY[@]}"}"
     rc=$?
     tail="$(grep -E '^ink-routes exit ' "$WORKDIR/ink_routes.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then
@@ -634,7 +652,7 @@ else
       record js-tests SKIP "not needed"
     fi
   elif [ -x "$ROOT/bin/test-js" ] || [ -f "$ROOT/bin/test-js" ]; then
-    (cd "$ROOT" && bin/test-js "${JS_PICK[@]}") > "$WORKDIR/js.txt" 2>&1
+    heavy js-tests "$WORKDIR/js.txt" bin/test-js "${JS_PICK[@]}"
     rc=$?
     last="$(grep -E '^Files: ' "$WORKDIR/js.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then
@@ -667,7 +685,8 @@ else
   elif [ -z "${BUNDLE_PATH:-}" ] && [ ! -f "$ROOT/.bundle/config" ] && [ ! -d "$ROOT/vendor/bundle" ]; then
     record rails-tests FAIL "BUNDLE_PATH unset and no vendor/bundle"
   else
-    (cd "$ROOT" && RBENV_VERSION="${RBENV_VERSION:-2.7.8}" bin/rails test "${RB_PICK[@]}") > "$WORKDIR/rails.txt" 2>&1
+    heavy rails-tests "$WORKDIR/rails.txt" \
+      env RBENV_VERSION="${RBENV_VERSION:-2.7.8}" bin/rails test "${RB_PICK[@]}"
     rc=$?
     last="$(grep -E '^[0-9]+ runs, ' "$WORKDIR/rails.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then
