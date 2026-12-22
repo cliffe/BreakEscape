@@ -770,3 +770,28 @@
     font-size: 16px;
     color: var(--ui-accent, #ffcc44);
 }
+
+/* The composer covers the toolbar, so on a small or touch screen it took the window's own X with
+   it (only Back was left). The X sits above the composer, under the pickers and panels that come
+   later (z 4 and up), and the composer's title is a fixed band beside it: the form scrolls under
+   the band, never under the X. */
+@media (max-width: 1000px), (max-height: 500px), (pointer: coarse) {
+    .mail-client .mail-toolbar .se-overlay-close { z-index: 4; }
+    .mail-composer .mail-compose-title {
+        position: sticky;
+        top: calc(var(--mail-composer-pad-y, 16px) * -1);
+        z-index: 2;
+        margin-top: calc(var(--mail-composer-pad-y, 16px) * -1);
+        padding: var(--mail-composer-pad-y, 16px) 40px 8px 0;
+        background-color: #10152a;
+    }
+}
+.mail-client--phone .mail-toolbar .se-overlay-close { z-index: 4; }
+.mail-client--phone .mail-composer .mail-compose-title {
+    position: sticky;
+    top: calc(var(--mail-composer-pad-y, 16px) * -1);
+    z-index: 2;
+    margin-top: calc(var(--mail-composer-pad-y, 16px) * -1);
+    padding: var(--mail-composer-pad-y, 16px) 40px 8px 0;
+    background-color: #10152a;
+}
