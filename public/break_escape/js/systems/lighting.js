@@ -514,11 +514,13 @@ const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter roo
 const SHADE_TEX = 'be_light_shade'; // a white block under its own key, for wall caps and door shades (fill counts read be_light_block)
 // Back-wall faces at the Full effects level: refilled in the room ambient after the floor lights, then one wash
 // per pool that crosses the face's base (faceWashes). Reduced and Off keep today's pools up the face.
-const WASH_TOP = 0.5;              // dark room: a wash fades to this share of its base light at the face's top
+// Dark room: a wash fades to one of these shares of its base light at the face's top, the least that keeps it at
+// or above the pool itself (washTopIndex); 0.5 is the deepest fade. One texture per share (WASH_KEYS).
+const WASH_TOPS = [0.5, 0.625, 0.75, 0.875, 1];
 const WASH_FLAT_LEVEL = 0.5;       // at this room level or above a face keeps the pool's base light, no fade
 const FACE_TEX = 'be_light_face';  // a white block under its own key, for the face refill
-const WASH_TEX = 'be_light_wash';
-const WASH_FLAT_TEX = 'be_light_wash_flat';
+const WASH_KEYS = ['be_light_wash', 'be_light_wash_625', 'be_light_wash_75', 'be_light_wash_875', 'be_light_wash_flat'];
+const WASH_FLAT_TEX = WASH_KEYS[WASH_KEYS.length - 1];
 const WASH_SIZE = 64;              // wash texture columns (the chord) and rows (the face)
 const CONE_HALF = Math.PI / 7;     // the torch cone's half angle (CONE_TEX)
 const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
@@ -998,8 +1000,10 @@ export function poolFalloff(t) {
  * piece (centre on the floor side, within the radius), the part of the piece the pool's chord covers. Along the
  * base the pool is min(1, alpha) x poolFalloff(dy / r) x (1 - u²)^2.7 across the chord (u -1..1), so a stamp of
  * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
- * Returns [{ x, y, w, h, c0, c1, alpha, color }], clipped to the piece. Face pieces leave out shared door cells
- * but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
+ * Returns [{ x, y, w, h, c0, c1, alpha, color, top }], clipped to the piece. Face pieces leave out shared door
+ * cells but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
+ * top (index into WASH_TOPS) is the least fade, for a dark room, that keeps the wash at or above the pool itself on
+ * every face pixel (washTopIndex), so a fixture high on the wall never gets less light than on main.
  */
 export function faceWashes(pools, faces, out = [], n = pools.length) {
   for (let i = 0; i < n; i++) {
@@ -1015,15 +1019,32 @@ export function faceWashes(pools, faces, out = [], n = pools.length) {
       if (x1 - x0 < 0.5) continue;
       const c0 = Math.max(0, Math.floor(((x0 - left) / span) * WASH_SIZE));
       const c1 = Math.min(WASH_SIZE, Math.max(c0 + 1, Math.ceil(((x1 - left) / span) * WASH_SIZE)));
-      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, alpha, color: p.color });
+      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, alpha, color: p.color, top: washTopIndex(p.radius, dy, f.h) });
     }
   }
   return out;
 }
 
-/** A wash texture's alpha at column u (-1..1 across the chord) and row v (0 top .. 1 base). */
-export function washAlpha(u, v, flat) {
-  return poolFalloff(Math.abs(u)) * (flat ? 1 : WASH_TOP + (1 - WASH_TOP) * v);
+/**
+ * The smallest WASH_TOPS index whose straight fade (1 at the base to WASH_TOPS[i] at the top, over face height h)
+ * stays at or above the pool's own fall up the face's centre line, (r² - (dy+z)²) / (r² - dy²) to the 2.7. Off the
+ * centre line the pool falls faster than that (the ratio is largest at the centre), so the wash covers it there too.
+ */
+export function washTopIndex(r, dy, h) {
+  const d2 = r * r - dy * dy;
+  let need = 0;
+  for (let k = 1; k <= 8; k++) {
+    const t = k / 8, z = h * t;
+    const g = Math.pow(Math.max(0, (r * r - (dy + z) * (dy + z)) / d2), 2.7);
+    need = Math.max(need, 1 - (1 - g) / t);
+  }
+  for (let i = 0; i < WASH_TOPS.length; i++) if (WASH_TOPS[i] >= need - 1e-9) return i;
+  return WASH_TOPS.length - 1;
+}
+
+/** A wash texture's alpha at column u (-1..1 across the chord) and row v (0 top .. 1 base); top: its share at v 0. */
+export function washAlpha(u, v, top) {
+  return poolFalloff(Math.abs(u)) * (top + (1 - top) * v);
 }
 
 // Behind-the-wall fade (planning_notes/behind_wall_fade/DESIGN.md 8.1): while a south room's back
@@ -1141,7 +1162,8 @@ export class LightingSystem {
       sctx.fillRect(0, 0, BLOCK_SIZE, BLOCK_SIZE);
       shade.refresh();
     }
-    for (const [key, flat] of [[WASH_TEX, false], [WASH_FLAT_TEX, true]]) {
+    for (let t = 0; t < WASH_KEYS.length; t++) {
+      const key = WASH_KEYS[t], top = WASH_TOPS[t];
       if (this.scene.textures.exists(key)) continue;
       const wash = this.scene.textures.createCanvas(key, WASH_SIZE, WASH_SIZE);
       const wctx = wash.getContext();
@@ -1150,7 +1172,7 @@ export class LightingSystem {
         for (let x = 0; x < WASH_SIZE; x++) {
           const i = (y * WASH_SIZE + x) * 4;
           img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_SIZE) * 2 - 1, (y + 0.5) / WASH_SIZE, flat));
+          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_SIZE) * 2 - 1, (y + 0.5) / WASH_SIZE, top));
         }
       }
       wctx.putImageData(img, 0, 0);
@@ -2360,8 +2382,9 @@ export class LightingSystem {
           drawTarget.stamp(FACE_TEX, null, Math.round(f.x - ox) * RES, Math.round(f.y - oy) * RES, faceFillOpts);
         }
         const washes = faceWashes(pools, faces, this.washOut || (this.washOut = []), n);
-        const key = lv >= WASH_FLAT_LEVEL ? WASH_FLAT_TEX : WASH_TEX;
+        const flatFace = lv >= WASH_FLAT_LEVEL;
         for (const w of washes) {
+          const key = flatFace ? WASH_FLAT_TEX : WASH_KEYS[w.top];
           const frame = this.washFrame(key, w.c0, w.c1);
           washOpts.tint = w.color;
           washOpts.alpha = w.alpha;

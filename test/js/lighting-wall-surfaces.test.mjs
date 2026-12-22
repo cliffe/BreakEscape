@@ -33,7 +33,7 @@ writeFileSync(join(dir, 'lighting.mjs'), readFileSync(join(js, 'systems/lighting
     .replace("'../utils/constants.js'", "'./constants.mjs'").replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./npc-sprite-style.js'", "'./npc-sprite-style.mjs'").replace("'./room-hearing.js'", "'./room-hearing.mjs'")
     .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
-const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
+const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff, washTopIndex } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
 
 const room = (x, y, w, h) => ({ position: { x, y }, map: { width: w, height: h, widthInPixels: w * T, heightInPixels: h * T }, doorSprites: [] });
 const spec = (s) => Object.fromEntries(Object.entries(s).map(([id, [x, y, w, h]]) => [id, room(x, y, w, h)]));
@@ -276,7 +276,7 @@ test('the room fill is unchanged: same block stamps as drawnAreas, door cell fil
 
 // ---- Full effects level: face refill, washes, wall lights after; Reduced and Off unchanged ---------------------
 const isFace = (e) => e.key === 'be_light_face';
-const isWash = (e) => e.key === 'be_light_wash' || e.key === 'be_light_wash_flat';
+const isWash = (e) => /^be_light_wash/.test(e.key);
 // A wash stamps a frame of columns c0..c1 (named c<c0>_<c1>) of a 64x64 texture: its size from that, not BLOCK.
 const sizeOf = (e) => {
     if (!isWash(e)) return e;
@@ -303,11 +303,21 @@ test('faceWashes: the chord at the base, clipped to the piece, alpha the pool at
 });
 
 test('washAlpha: the pool profile across; flat in a lit room, fading to WASH_TOP at the top in a dark one', () => {
-    assert.equal(washAlpha(0, 1, false), 1);
-    assert.equal(washAlpha(0, 0, true), 1);
-    assert.ok(Math.abs(washAlpha(0, 0, false) - 0.5) < 1e-12);
-    assert.ok(Math.abs(washAlpha(0.5, 1, true) - poolFalloff(0.5)) < 1e-12);
-    assert.equal(washAlpha(1, 1, true), 0);
+    assert.equal(washAlpha(0, 1, 0.5), 1);
+    assert.equal(washAlpha(0, 0, 1), 1);
+    assert.ok(Math.abs(washAlpha(0, 0, 0.5) - 0.5) < 1e-12);
+    assert.ok(Math.abs(washAlpha(0.5, 1, 1) - poolFalloff(0.5)) < 1e-12);
+    assert.equal(washAlpha(1, 1, 1), 0);
+    // washTopIndex: the fade never drops below the pool's own fall up the centre line
+    const tops = [0.5, 0.625, 0.75, 0.875, 1];
+    for (const [r, dy] of [[40, 16], [80, 0], [80, 40], [200, 10], [300, 100]]) {
+        const top = tops[washTopIndex(r, dy, 52)];
+        for (let z = 0; z <= 52; z += 1) {
+            const g = Math.pow(Math.max(0, (r * r - (dy + z) ** 2) / (r * r - dy * dy)), 2.7);
+            assert.ok(top + (1 - top) * (1 - z / 52) >= g - 0.01, `r ${r} dy ${dy} z ${z}: wash ${top} under pool ${g}`);
+        }
+    }
+    assert.equal(washTopIndex(40, 16, 52), 0, 'a small pool fades fully');
 });
 
 test('Full: a floor pool is cut at the face (refill in the room ambient) and washes up it; the wall lamp goes on after', () => {
