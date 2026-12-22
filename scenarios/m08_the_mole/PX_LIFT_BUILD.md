@@ -32,10 +32,10 @@ New, voiced:
 | Nightshade | Agent. Personal things. I'll be a minute. |
 | Nightshade | As you like. |
 | Nightshade | You made me put the bag back. So I told my people I was burned before I reached the lab. |
-| Nightshade | You stood there and let me empty that bag. I took it for nerves, so I warned nobody. |
+| Nightshade | I took your silence at the locker for nerves, so I warned nobody. (Accused out loud as well: You let me empty that bag, and you named me to my face. So I told my people I was burned.) |
 | Nightshade | ATHENA logs the archives door too. You read the audit, and I read your entry. So I emptied my go-bag and wiped the file off the stick. |
 | Netherton | You made him put the bag back, so we have his passport and his ticket. He also had time to warn ENTROPY that he was burned. |
-| Netherton | You let him empty that bag in front of you. The passport went with him. ENTROPY doesn't know he's burned, though. |
+| Netherton | You let him empty that bag in front of you. / Triple agent: The passport went with him. Arrest: By the time we had him, he'd got rid of the passport. / ENTROPY doesn't know he's burned, though. Accused out loud: You also accused him out loud, so he had time to warn ENTROPY that he was burned. |
 | Netherton | With ENTROPY warned, we'll have to check everything he gives us. |
 
 Changed, voiced (Nightshade):

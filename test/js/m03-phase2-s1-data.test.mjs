@@ -82,6 +82,7 @@ test('dispatcher evaluator: sale and Sterling conditions', () => {
     assert.equal(d._evaluateCondition(sale, { ...g, danny_fate: 'exposed' }), true);
     assert.equal(d._evaluateCondition(sale, { ...g, danny_named_sites: true }), false);
     assert.equal(d._evaluateCondition(sale, { ...g, debrief_played: true }), false);
+    assert.equal(d._evaluateCondition(sale, { ...g, sale_offer_closed: true }), false);
     assert.equal(d._evaluateCondition(leave, g), true);
     for (const fate of ['recruited', 'arrested', 'escaped', 'ko']) assert.equal(d._evaluateCondition(leave, { ...g, victoria_fate: fate }), false, fate);
     assert.equal(d._evaluateCondition(leave, { ...g, debrief_played: true }), false);
@@ -89,7 +90,7 @@ test('dispatcher evaluator: sale and Sterling conditions', () => {
 
 test('HUD evaluator agrees with the dispatcher on every sale and Sterling case', () => {
     const d = quiet(() => new ScenarioTimerDispatcher(sc, {}));
-    const cases = [{}, { danny_ko: true }, { danny_fate: 'protected' }, { danny_fate: 'exposed' }, { danny_named_sites: true }, { debrief_played: true },
+    const cases = [{}, { danny_ko: true }, { danny_fate: 'protected' }, { danny_fate: 'exposed' }, { danny_named_sites: true }, { debrief_played: true }, { sale_offer_closed: true },
         { victoria_fate: 'arrested' }, { victoria_fate: 'ko' }];
     for (const c of cases) {
         const g = { ...baseGlobals(), ...c };
@@ -100,6 +101,20 @@ test('HUD evaluator agrees with the dispatcher on every sale and Sterling case',
         assert.equal(leaveShown, d._evaluateCondition(timer('sterling_leaves').condition, g), 'leave ' + JSON.stringify(c));
     }
     delete globalThis.document;
+});
+
+// After an arrest next_site_sold is still false, so a reload restarts the sale timer. It must
+// stay off the HUD and set nothing when it runs out.
+test('reload after the arrest: the sale timer is hidden and sets nothing', () => {
+    const globals = { ...baseGlobals(), flag_ftp_submitted: true, victoria_fate: 'arrested', sale_offer_closed: true };
+    const ui = hud(globals, { next_site_sale: 1000 });
+    assert.notEqual(ui.labelElement.textContent, 'NEXT HOSPITAL SALE');
+    delete globalThis.document;
+    window.gameState.globalVariables = globals;
+    const t0 = Date.now();
+    const d = quiet(() => new ScenarioTimerDispatcher(sc, { startTime: t0 }));
+    quiet(() => { d.update(t0 + 1000); d.update(t0 + 1200000 * 3); });
+    assert.equal(window.gameState.globalVariables.next_site_sold, false);
 });
 
 test('HUD: both clocks show together, soonest first, each with its own time', () => {
@@ -134,6 +149,8 @@ test('market board: readable, as-type claim, text variants first match wins', ()
     assert.match(text({ next_site_sold: true }), /^SOLD\./);
     assert.match(text({ danny_named_sites: true }), /^LOT WITHDRAWN\./);
     assert.match(text({ next_site_sold: true, danny_named_sites: true }), /^SOLD\./, 'sold then named still reads SOLD');
+    assert.match(text({ sale_offer_closed: true }), /^LOT WITHDRAWN\./, 'phone seized with the offer unanswered');
+    assert.match(text({ sale_offer_closed: true, next_site_sold: true }), /^SOLD\./, 'accepted in the room reads SOLD');
     assert.doesNotMatch(JSON.stringify(b), /Sable|Sterling|buyer's name/i, 'no gated names');
 });
 

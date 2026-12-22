@@ -631,7 +631,7 @@ Don't be kind about it. But thank you. #delivery: a beat's pause before the than
 {memo_read:
     Seven years, and nobody turned it off. You've read his memo and the draft.
 - else:
-    There's more on his box. A memo, and a vendor notice he never sent. Read them.
+    There's more on his box. A memo, and a vendor notice he never sent.
 }
 // Friction batch 2: the notice detail is opt-in. The hub's "His notice." topic carries it
 // either way, and the call can end here.
@@ -745,6 +745,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
     -> realisation_choice
 - else:
     #set_global:hour_read_done:true
+    #complete_task:hear_the_mirror_job
     Nobody's wiping this box. Not Sorensen, not Tesseract.
     -> read_close
 }
@@ -756,11 +757,13 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 + [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
+    #complete_task:hear_the_mirror_job
     He shredded everyone but himself.
     -> read_close
 + [Read me the defences.]
     ~ hr_defences_taken = true
     #set_global:hour_read_done:true
+    #complete_task:hear_the_mirror_job
     They're ours, turned round. We wrote the manuals. He read them more carefully than we did.
     -> read_close
 

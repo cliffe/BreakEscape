@@ -1,0 +1,13 @@
+{
+  "key": "4592b05bf94517609b329653fbcc3cc9",
+  "npc": "zainab_hussain",
+  "text": "In the café, a code read out loud or a screen left lit is as good as handed over. Lock up, and ring back from somewhere private.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T14:16:52Z"
+}

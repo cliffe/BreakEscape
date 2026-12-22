@@ -846,7 +846,7 @@ CREDITS
    maps << { eventPattern: "game_loaded", condition: "globalVars.ns_next === 'locker' && globalVars.ns_move === 'lobby' && globalVars.mole_identified !== true", setGlobal: { ns_move: "locker" } }
    maps << { eventPattern: "game_loaded", condition: "globalVars.ns_next === 'locker' && globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", setGlobal: { ns_move: "done" } }
    maps << { eventPattern: "game_loaded", condition: "globalVars.ns_next === 'done' && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
-   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done'", setGlobal: { ns_bench_walking: false } }
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done'", setGlobal: { ns_bench_walking: false, ns_locker_over: true } }
    # ns_bench_gone drives the bench copy's hiddenIf: away in lobby and locker, and once he is in the suite.
    suite = "globalVars.mole_identified === true && globalVars.all_flags_submitted === true"
    maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", setGlobal: { ns_bench_gone: true } }
@@ -1133,7 +1133,7 @@ CREDITS
               "eventPattern": "npc_ko:<%= id %>",
               "condition": "globalVars.mole_identified !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "You put <%= name %> on the floor. Whatever he is, he isn't answering questions tonight. The door logs still can.", "waitUntilIdle": true }
+              "sendTimedMessage": { "delay": 2000, "message": "You put <%= name %> on the floor. Whatever he is, he won't be answering questions for a while. The door logs still can.", "waitUntilIdle": true }
             },
             {
               "eventPattern": "npc_ko:<%= id %>",
@@ -1350,7 +1350,7 @@ CREDITS
               "onceOnly": true,
               "_comment": "Locker-pick breach: same rule as the server-room breach (M8-1). A warning now, the tip-off after a window (a mapping at the end of this list). Was an instant tip-off. PX R2 m1: only when the server-room clock is not already running; the same-clock text is a mapping at the end of this list.",
               "setGlobal": { "locker_breach_logged": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers. When it reaches the mole, he'll start clearing up. You've about four minutes before he acts on it.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 2500, "message": "The off-duty agent saw you at the lockers. You've about four minutes before it reaches the mole and he acts on it.", "urgent": true, "overMinigame": true }
             },
 <%# Puzzle chains C2 (N2): knocking the witness out skipped the catch for
     free (the gate ignores a KO'd watcher). A colleague out cold in the break
@@ -1653,9 +1653,12 @@ CREDITS
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === false && data.reset === true", cooldown: 0, setGlobal: { nightshade_hostile: false } }
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 1000, message: "Nightshade's coming for you. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely." } }
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 5500, message: "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. Click open floor to get clear before you read your phone." } }
-     maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. Whatever he is, he isn't answering questions tonight. The door logs still can.", waitUntilIdle: true } }
+     maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. Whatever he is, he won't be answering questions for a while. The door logs still can.", waitUntilIdle: true } }
      maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. The proof's on the server. His face can wait. Get me the flags and we'll have this out in the interrogation room.", waitUntilIdle: true } }
-   end %>
+   end
+   # PX regrade N6: HaX says where he went. She has just been asked out of the break room.
+   # ns_locker_over: met, or the phase ended, so a text held behind a chat never sends the player to an empty room.
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Nightshade just asked me for the break room to himself. He's at his locker.", skipIfGlobal: "ns_locker_over" } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [
@@ -2992,7 +2995,7 @@ CREDITS
    leaving = "globalVars.ns_move !== 'done' && #{staying}"
    maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && #{staying}", walkIn: { from: "cryptography_lab" } }
    maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker' && #{staying}", cooldown: 0, walkIn: { from: "cryptography_lab", arriveIfPresent: true } }
-   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && #{staying} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
+   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && #{staying} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true, ns_locker_over: true } }
    maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome === '' && #{leaving}", setGlobal: { ns_next: "done", clearout_outcome: "let" }, walkOut: { to: "cryptography_lab" },
              actions: [{ type: "hint", title: "Locker 0x47", message: "Nightshade empties the holdall into his coat and walks out." }] }
    maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome !== '' && #{leaving}", setGlobal: { ns_next: "done" }, walkOut: { to: "cryptography_lab" } }
@@ -3005,7 +3008,7 @@ CREDITS
    maps << { eventPattern: "npc_left:nightshade_clearout", condition: "globalVars.ns_move === 'locker' && globalVars.ns_next === 'done'", cooldown: 0, setGlobal: { ns_move: "done" } }
    # He reaches the locker with the player in the break room, or is there already (arriveIfPresent).
    arrived = "#{met} && #{staying} && globalVars.ns_in_break_room === true"
-   maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
+   maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true, ns_locker_over: true } }
    maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''", cooldown: 0 }.merge(chat)
    # Done with the chat never closed (named in the locker phase): he still has to leave before the bench copy returns.
    %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.clearout_met === true && #{staying} && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true && globalVars.#{g} !== true", walkOut: { to: "cryptography_lab" } } } %>
@@ -3014,7 +3017,8 @@ CREDITS
           "displayName": "Agent 0x47 'Nightshade'",
           "npcType": "person",
           "gender": "male",
-          "position": { "x": 5.75, "y": 3.6 },
+          "position": { "x": 5.75, "y": 3.95 },
+          "keepsTap": true,
           "spriteSheet": "nightshade",
           "spriteTalk": "assets/characters/nightshade_talk.png",
           "spriteVisemes": "assets/characters/nightshade_visemes.png",
@@ -3665,6 +3669,7 @@ CREDITS
     "clock_known": false,
     "ns_archive_seen": false,
     "clearout_met": false,
+    "ns_locker_over": false,
     "clearout_outcome": "",
     "ns_tidy_hold": false,
     "ns_bench_walking": false,

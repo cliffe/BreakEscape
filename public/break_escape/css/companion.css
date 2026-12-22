@@ -232,6 +232,11 @@
     border: 2px solid #000;
 }
 
+/* The badge sits in the button, outside the panel rule above */
+.be-companion-badge[hidden] {
+    display: none;
+}
+
 .be-companion-button--unread {
     border-color: #ff7a7a;
 }

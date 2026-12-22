@@ -1,7 +1,7 @@
 // ca20 caller, Lorna Easton (phone). Scratch copy for compile checks.
 // incoming: the ring's knot. A missed or declined call's "Call back" dials this knot too, so
-// it routes to callback once the call is owed (L2 on phone_call_missed and L3 on
-// phone_call_declined set ca20_call_owed). Only a placed call reaches callback: the porch
+// it routes to callback once the call is owed (the mappings on phone_call_missed,
+// phone_call_declined and phone_call_hung_up set ca20_call_owed). Only a placed call reaches callback: the porch
 // "Call" button (call entry, knot callback) or "Call back" (incoming, diverted). Opening
 // the text thread (start) never does.
 VAR ca20_in_cafe = false
@@ -10,12 +10,13 @@ VAR ca20_call_ended = false
 VAR ca20_call_code_given = false
 VAR ca20_call_pick = ""
 VAR ca20_call_overheard = false
+VAR told_ring_back = false // She has just asked for the ring back on a call: her thread does not ask again
 
 === start ===
 { ca20_call_ended:
     -> revisit
 }
-{ ca20_call_owed:
+{ ca20_call_owed and not told_ring_back:
     Lorna Easton: No rush. Ring me back when you're somewhere quiet. #delivery: patient, friendly
     #exit_conversation
     -> END
@@ -42,6 +43,7 @@ Lorna Easton: Can you read me the alarm code and which rooms they can use? It's 
 + [Sure, I'll ring you back in five.]
     ~ ca20_call_owed = true
     ~ ca20_call_pick = "unfinished"
+    ~ told_ring_back = true
     Lorna Easton: Of course. Step out to the porch and ring me back when you're clear of the queue. #delivery: understanding, unbothered
     #exit_conversation
     -> END
@@ -52,8 +54,8 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
     ~ ca20_call_code_given = true
     ~ ca20_call_owed = false
     { ca20_in_cafe:
-        // Rung back from inside the café: the code goes out where people can hear it.
-        ~ ca20_call_pick = "read_it_out"
+        // Rung back from inside the café: right to ring back, but the code goes out where people can hear it.
+        ~ ca20_call_pick = "rang_back_cafe"
         ~ ca20_call_overheard = true
         Lorna Easton: Brilliant, thank you. That's them sorted. #delivery: relieved
     - else:
@@ -67,6 +69,7 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
     // Still inside the café: keep the call owed so the porch Call button stays, nothing read out.
     ~ ca20_call_owed = true
     ~ ca20_call_pick = "unfinished"
+    ~ told_ring_back = true
     Lorna Easton: Course. Step out to the porch and ring me there. #delivery: easy, patient
     #exit_conversation
     -> END

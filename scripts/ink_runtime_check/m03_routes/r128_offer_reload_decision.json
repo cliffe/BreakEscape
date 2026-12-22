@@ -1,0 +1,8 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": true, "flag_ftp_submitted": true, "next_site_sold": false, "sale_offer_closed": false, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "Reload at the decision: the offer and its cost replay once."},
+{"talk": "victoria", "picks": [], "knot": "confrontation_decision", "reload": "wipe"},
+{"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
+{"talk": "victoria", "picks": [], "knot": "confrontation_decision"},
+{"said": ["[choice] That offer. Which hospital?"], "notSaid": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight."]}
+]}
