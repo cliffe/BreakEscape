@@ -116,7 +116,7 @@ test('person-chat: a line moved on while held is not advanced again at Resume', 
     assert.equal(n, 0);
 });
 
-test('person-chat: no overlay, no change; click-through mode still waits for the button', async () => {
+test('person-chat: no overlay, no change; tap mode holds a line for the button, other steps stay timed', async () => {
     const win = fakeWindow(false);
     const pc = chat(win);
     let advanced = 0;
@@ -126,7 +126,12 @@ test('person-chat: no overlay, no change; click-through mode still waits for the
     pc.isClickThroughMode = true;
     pc.scheduleDialogueAdvance(() => advanced++, 10);
     await wait(30);
-    assert.equal(advanced, 1);
+    assert.equal(advanced, 2, 'a step that is not a line to read stays timed');
+    const line = () => advanced++;
+    line.isLineAdvance = true;
+    pc.scheduleDialogueAdvance(line, 10);
+    await wait(30);
+    assert.equal(advanced, 2, 'a line waits for a press');
     assert.equal(typeof pc.pendingContinueCallback, 'function');
 });
 
