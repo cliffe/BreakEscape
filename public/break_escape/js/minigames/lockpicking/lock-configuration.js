@@ -80,16 +80,29 @@ export class LockConfiguration {
 
     resetPinsToOriginalPositions() {
         // Reset all pins to their original positions (before any key insertion)
+        // The pins drop, so the tension and the count of set pins go with them. A count left over
+        // from before a mode switch would open the lock with fewer pins than it has.
+        this.parent.lockState.tensionApplied = false;
+        this.parent.lockState.pinsSet = 0;
+        this.parent.lockState.currentPin = null;
+        const wrench = this.parent.wrenchGraphics;
+        if (wrench) {
+            wrench.clear();
+            wrench.fillStyle(0x888888);
+            wrench.fillRect(0, -120, 10, 170);
+            wrench.fillRect(0, 40, 37.5, 10);
+        }
         this.parent.pins.forEach(pin => {
             pin.currentHeight = 0;
+            pin.keyPinHeight = 0;
+            pin.driverPinHeight = 0;
             pin.isSet = false;
+            pin.isOverpicked = false;
+            pin.overpickingTimer = null;
             
             // Clear any highlights
-            if (pin.shearHighlight) {
-                pin.shearHighlight.setVisible(false);
-            }
-            if (pin.setHighlight) {
-                pin.setHighlight.setVisible(false);
+            for (const name of ['shearHighlight', 'setHighlight', 'bindingHighlight', 'overpickedHighlight', 'failureHighlight']) {
+                pin[name]?.setVisible(false);
             }
             
             // Update pin visuals
