@@ -772,9 +772,27 @@
     min-height: calc(100dvh - 176px);
     align-items: flex-start;
 }
-/* Short landscape: the row sits beside the page, so only the top needs holding */
+/* Portrait phones: the game area has 8px of padding above and below, so the tallest sheet
+   and the notepad are 16px shorter or they would push the row down. The row is two lines in one order on every page:
+   search and counter, then Previous and Next. */
+@media (orientation: portrait) and (max-width: 768px) {
+    .minigame-container.notes-steady:is(.notice-paper, .notice-aged) { --notice-chrome: 192px; }
+    .minigame-container.notes-steady .notes-minigame-search { flex: 1 1 120px; width: auto; min-width: 0; }
+    .minigame-container.notes-steady .notes-minigame-counter { order: 1; }
+    .minigame-container.notes-steady .notes-minigame-nav-button { order: 2; }
+    .minigame-container.notes-steady:not(.notice-paper, .notice-aged) .notes-minigame-notepad {
+        width: min(92vw, calc((100vh - 192px) * 165 / 205));
+        width: min(92vw, calc((100dvh - 192px) * 165 / 205));
+    }
+}
+/* Short landscape: the row sits beside the page, so only the top needs holding, and the row
+   keeps one width whichever page is open (beside a sheet it was narrower than beside the
+   notepad, so its lines broke in different places and Next moved) */
 @media (orientation: landscape) and (max-height: 640px) {
     .minigame-container.notes-steady .notes-minigame-game-container { min-height: 0; }
+    .minigame-container.notes-steady .notes-minigame-nav-container {
+        max-width: calc(50vw - min(560px, 48vw) / 2 - 40px);
+    }
 }
 
 /* The brass pin, top centre: 9x9 art at 2x */
