@@ -549,6 +549,9 @@ function setNPCHostile(npcId, isHostile, config) {
   // (setNPCVisible) announces it again. Re-arm the pending start so the reveal shows its hostile health bar and
   // gives exactly one cue. A visible NPC is unchanged.
   if (isHostile && wasHostile !== isHostile) {
+    // Attacked while walking out: he is on screen though already recorded hidden. End the walk
+    // first (it records him shown again), so his turn is announced now.
+    window.npcBehaviorManager?.endWalkOutIfHostile?.(npcId);
     const hiding = window.npcBehaviorManager?.getBehavior?.(npcId);
     if (window.npcManager?.isHiddenByMapping?.(npcId) || hiding?.sprite?.visible === false) {
       if (hiding) hiding._startHostileOnReveal = true;

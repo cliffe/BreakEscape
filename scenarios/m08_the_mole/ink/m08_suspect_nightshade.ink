@@ -36,12 +36,24 @@ VAR found_access_logs = false
 VAR hub_quiet = false
 // R2 slice 2 (m2): the exit line differs on a second visit.
 VAR left_before = false
+// PX lift (run 4b): the locker scene, remembered at the bench.
+VAR clearout_outcome = "" // Synced scenario global: "stopped" or "let" at the locker
+VAR clearout_greeted = false
+VAR found_go_bag = false
+VAR found_architect_comms_local = false
+VAR found_deep_state_manual = false
 
 === start ===
 { nightshade_interviewed: -> hub }
 // PASS 2 review: set first; a brief-gated mapping completes interview_nightshade (lesson 27).
 ~ nightshade_interviewed = true
 // Engine regression fixes (2026-10-17, R6): he stands mid-lab, not at his desk, so he turns rather than looks up.
+{ clearout_outcome != "":
+    Narrator: The Crypto Lab is quiet. Nightshade is back at his bench, as calm as he was at the locker.
+    Narrator: His desk behind him is bare: no photographs, no mug.
+    -> after_clearout ->
+    -> back
+}
 Narrator: The Crypto Lab is quiet. Nightshade turns as you come in and smiles as if the last nine days never happened.
 Narrator: His desk behind him is bare: no photographs, no mug.
 
@@ -49,12 +61,28 @@ Agent 0x47 'Nightshade': There you are. I wondered when they'd send you.
 Agent 0x47 'Nightshade': Of everyone in this building, they picked the one person who knows my tells. A compliment, or very poor planning. Ask me anything.
 -> back
 
+// Said once, on the first talk after the locker scene.
+=== after_clearout ===
+~ clearout_greeted = true
+{ clearout_outcome == "stopped":
+    Agent 0x47 'Nightshade': You saw a man pack a bag. That isn't evidence. Ask your questions.
+- else:
+    Agent 0x47 'Nightshade': You could have stopped me. You didn't. Ask your questions.
+}
+->->
+
 === back ===
 ~ hub_quiet = true
 -> hub
 
 === hub ===
-{ not hub_quiet:
+{
+- hub_quiet:
+- clearout_outcome != "" and not clearout_greeted:
+    -> after_clearout ->
+- clearout_outcome != "":
+    Agent 0x47 'Nightshade': Still here, as promised. Ask.
+- else:
     Agent 0x47 'Nightshade': {&Back so soon. You must be enjoying my company, or getting nowhere. I hope it's the first.|Still here, as promised. Ask.}
 }
 ~ hub_quiet = false
@@ -105,12 +133,22 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
     Agent 0x47 'Nightshade': Yes, that row's right. {asked_alibi:I told you: I'm always here.|I'm always here.} You've proved I keep long hours, 0x00.
     Agent 0x47 'Nightshade': A door says who walked in. It doesn't say what anyone did at the bench. #set_global:nightshade_audit_confirmed:true
     -> back
-+ { (asked_audit or asked_training) and not gave_locker_key } [Your locker in the break room. I want to see inside it.]
++ { (asked_audit or asked_training) and not gave_locker_key and clearout_outcome == "" and not (found_go_bag or found_architect_comms_local or found_deep_state_manual) } [Your locker in the break room. I want to see inside it.]
     ~ gave_locker_key = true
     #give_item:key:nightshade_locker_key
     // Blind A (D1, M5): no second tell on the hand-over, and no second "genuinely encourage".
     Narrator: He takes it off his ring. It takes him a second longer than it should.
     Agent 0x47 'Nightshade': Take it. 0x47, second from the end. If I said no, you'd only pick it.
+    -> back
+// PX lift (run 4b): after the locker scene, the same key; not offered once the locker has been opened.
++ { (asked_audit or asked_training) and not gave_locker_key and clearout_outcome != "" and not (found_go_bag or found_architect_comms_local or found_deep_state_manual) } [Your locker. I want the key.]
+    ~ gave_locker_key = true
+    #give_item:key:nightshade_locker_key
+    { clearout_outcome == "stopped":
+        Agent 0x47 'Nightshade': Take it. You've already seen me put everything back.
+    - else:
+        Agent 0x47 'Nightshade': Take it. There's less in it than there was.
+    }
     -> back
 // Phase 4 dialogue C1 (D8-16): once said, it isn't on offer again.
 // Blind m08 m4: offered only once the door audit is in hand, so a skimmer cannot accuse blind.

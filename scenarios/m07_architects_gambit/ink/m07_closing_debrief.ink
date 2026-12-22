@@ -704,12 +704,8 @@ Director Magnus Netherton: Report to headquarters when you can, in a room withou
 
 // Fix round 6: the lost-breakers state gets its own closing line (12 substations dark).
 {
-- countdown_expired and breakers_lost and not mercer_sabotage_reversed:
-    Narrator: Outside, Seattle and twelve substations are dark. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
-- countdown_expired:
-    Narrator: Outside, Seattle is dark in places. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
-- breakers_lost and not mercer_sabotage_reversed:
-    Narrator: Outside, twelve substations wait in the dark for crews. Across three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
+- countdown_expired or (breakers_lost and not mercer_sabotage_reversed):
+    Narrator: Outside, most of three states sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - else:
     Narrator: Outside, across three states, people are asleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
 }

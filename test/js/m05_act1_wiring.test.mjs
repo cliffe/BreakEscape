@@ -306,17 +306,17 @@ function findCredits(node, out = []) {
 
 test('m05 lift C2: the Recruiter rings after the fate for a player who answered the early ring, and the leave twin never overlaps it', { skip }, () => {
     const rec = maps('recruiter');
-    // The in_vault load-clear row was appended after the two rings.
-    const clear = rec[rec.length - 1];
+    // The in_vault load-clear row and the hang-up ring-back were appended after the two rings.
+    const clear = rec[rec.length - 2];
     assert.equal(clear.eventPattern, 'game_loaded');
     assert.deepEqual(clear.setGlobal, { in_vault: false });
-    const last = rec[rec.length - 2];
+    const last = rec[rec.length - 3];
     assert.equal(last.eventPattern, 'room_entered:server_room');
     assert.equal(last.targetKnot, 'first_call');
     assert.equal(last.onceOnly, true);
     assert.deepEqual(last.ring, { onMissed: 'callback', untilAnswered: true, ringWhile: '!globalVars.mission_complete' });
     assert.ok(!/\|\|/.test(last.condition), 'conditions are && only');
-    const twin = rec[rec.length - 3];
+    const twin = rec[rec.length - 4];
     assert.equal(twin.targetKnot, 'first_call');
     assert.equal(twin.eventPattern, 'room_entered:server_room');
     const answered = { recruiter_contacted_player: true, final_choice: 'arrest', mission_complete: false };
@@ -326,6 +326,18 @@ test('m05 lift C2: the Recruiter rings after the fate for a player who answered 
     for (const stop of [{ final_choice: '' }, { recruiter_deal_offered: true }, { recruiter_deal_decided: true }, { recruiter_line_dead: true }, { mission_complete: true }]) {
         assert.ok(!fires(last, { globalVars: { ...answered, ...stop } }), JSON.stringify(stop));
     }
+});
+
+test('m05: a hung-up post-fate call rings once more, from the last Recruiter mapping', { skip }, () => {
+    const rec = maps('recruiter');
+    const m = rec[rec.length - 1];
+    assert.equal(m.eventPattern, 'phone_call_hung_up:recruiter');
+    assert.equal(m.condition, "globalVars.recruiter_contacted_player === true && globalVars.final_choice !== '' && globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true");
+    assert.equal(m.onceOnly, true);
+    assert.equal(m.delayMs, 20000);
+    assert.equal(m.targetKnot, 'first_call');
+    // A player who called her back first and heard the offer is not rung as they hang up.
+    assert.equal(m.ring.ringWhile, 'globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true');
 });
 
 test('m05 lift C11 and C9: the hallway latch is the last HaX mapping, and both new globals are declared', { skip }, () => {

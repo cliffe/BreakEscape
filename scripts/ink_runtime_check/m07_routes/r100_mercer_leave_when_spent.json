@@ -1,0 +1,7 @@
+{ "globals": { "grid_saved": true, "flag4_submitted": true }, "steps": [
+ { "note": "R100 (row 11 proof): 'I've heard enough of you for now.' with questions left keeps Mercer there; with none left it defers him, as 'Not yet. (Leave him for now.)' does, so the walk-out can run." },
+ { "talk": "mercer", "picks": ["Say nothing", "Why the grid?", "very long way", "heard enough of you"] },
+ { "expect": { "mercer_deferred": false } },
+ { "talk": "mercer", "picks": ["How many people", "You memorised them", "heard enough of you"] },
+ { "expect": { "mercer_deferred": true, "mercer_fate": "" } }
+]}
