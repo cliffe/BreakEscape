@@ -1,17 +1,23 @@
 // Play companion slice 1: companion/panel.js in jsdom. Keys typed in the open drawer never reach
 // the game's listeners (document capture, document bubble, window bubble); Esc closes only the
 // drawer; F8 opens and focuses; with the drawer closed every game key goes through; opening
-// releases held walk keys without Phaser seeing the release; server and player text is text.
+// releases held walk keys without Phaser seeing the release; server and player text is text; a
+// press outside, or a minigame opening over an empty field, gives the keys back to the game.
 // Run with: node test/js/companion-panel.test.mjs   (or bin/test-js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createPanel, CHIPS } from '../../public/break_escape/js/companion/panel.js';
+import { createPanel, CHIPS, MINIGAME_CHECK_MS } from '../../public/break_escape/js/companion/panel.js';
+
+// Closing each page stops the timers a focused field leaves running
+const pages = [];
+test.after(() => { for (const w of pages) w.close(); });
 
 /** A page with game-like listeners recording what they see. */
 function setup({ onSubmit, narrow = false, minigame = false } = {}) {
     const dom = new JSDOM('<!doctype html><body><button id="chat-choice">Choice 1</button><canvas></canvas></body>');
     const win = dom.window;
+    pages.push(win);
     const doc = win.document;
     const seen = { docCapture: [], docBubble: [], winBubble: [], pointer: [], cancelled: 0 };
     // The game's listeners are registered before the panel's (main.js loads first)
@@ -242,4 +248,109 @@ test('Tab and Shift+Tab cycle inside the open drawer', () => {
         assert.ok(panel.root.contains(doc.activeElement));
         assert.notEqual(doc.activeElement, q('.be-companion-more'), 'a button that is not shown');
     }
+});
+
+// --- focus leaves the field when the game is what the player is using ---
+
+const press = (win, target) => {
+    const e = new win.Event('pointerdown', { bubbles: true, cancelable: true });
+    target.dispatchEvent(e);
+    return e;
+};
+const wait = () => new Promise(r => setTimeout(r, MINIGAME_CHECK_MS * 2));
+
+test('a press outside the panel takes focus from the field, even if a game handler stops it', () => {
+    const { win, doc, panel, seen, key, clear } = setup();
+    const canvas = doc.querySelector('canvas');
+    let got = 0;
+    canvas.addEventListener('pointerdown', e => { got++; e.stopPropagation(); });
+    doc.addEventListener('pointerdown', e => e.stopPropagation(), true);
+    panel.open();
+    panel.field.value = 'half a thought';
+    const e = press(win, canvas);
+    assert.notEqual(doc.activeElement, panel.field);
+    assert.equal(e.defaultPrevented, false);
+    assert.equal(panel.field.value, 'half a thought');
+    assert.equal(panel.isOpen(), true);
+    clear();
+    key(doc.body, 'keydown', '1');
+    assert.deepEqual(seen.docCapture, ['keydown:1'], 'the game gets the keys again');
+    assert.equal(got, 0, 'the document capture handler above swallowed it, not the panel');
+});
+
+test('the press reaches the game handler it was aimed at', () => {
+    const { win, doc, panel } = setup();
+    let got = 0;
+    doc.querySelector('canvas').addEventListener('pointerdown', () => got++);
+    panel.open();
+    press(win, doc.querySelector('canvas'));
+    assert.equal(got, 1);
+});
+
+test('presses inside the panel or on its button keep focus; other game fields are left alone', () => {
+    const { win, doc, panel } = setup();
+    panel.open();
+    press(win, panel.field);
+    press(win, panel.root.querySelector('.be-companion-status'));
+    press(win, panel.button);
+    assert.equal(doc.activeElement, panel.field);
+    const other = doc.body.appendChild(doc.createElement('input'));
+    other.focus();
+    press(win, doc.querySelector('canvas'));
+    assert.equal(doc.activeElement, other);
+});
+
+test('a minigame or conversation opening takes focus from an empty field only', async () => {
+    for (const [text, kept] of [['', false], ['  ', false], ['unsent', true]]) {
+        const { win, doc, panel } = setup();
+        win.MinigameFramework = { currentMinigame: null };
+        panel.open();
+        panel.field.value = text;
+        // As the framework does: the field is noted as the focus to give back on close
+        win.MinigameFramework._focusOpener = panel.field;
+        win.MinigameFramework.currentMinigame = { id: 'person-chat' };
+        await wait();
+        assert.equal(doc.activeElement === panel.field, kept, JSON.stringify(text));
+        assert.equal(win.MinigameFramework._focusOpener === panel.field, kept, JSON.stringify(text));
+        assert.equal(panel.field.value, text);
+        panel.destroy();
+    }
+});
+
+test('a scene that focuses its own control at once still loses the field as the focus to restore', () => {
+    const { win, doc, panel } = setup();
+    win.MinigameFramework = { currentMinigame: null };
+    panel.open();
+    win.MinigameFramework._focusOpener = panel.field;
+    win.MinigameFramework.currentMinigame = { id: 'pin' };
+    doc.getElementById('chat-choice').focus();
+    assert.equal(win.MinigameFramework._focusOpener, null);
+    assert.equal(doc.activeElement, doc.getElementById('chat-choice'));
+    panel.destroy();
+});
+
+test('a drawer opened over a conversation keeps focus until the next one opens', async () => {
+    const { win, doc, panel } = setup({ minigame: true });
+    panel.open();
+    await wait();
+    assert.equal(doc.activeElement, panel.field);
+    win.MinigameFramework.currentMinigame = { id: 'next' };
+    await wait();
+    assert.notEqual(doc.activeElement, panel.field);
+    panel.destroy();
+});
+
+test('destroy removes the press listener and the watch', async () => {
+    const { win, doc, panel } = setup();
+    let cleared = 0;
+    const clearInterval = win.clearInterval.bind(win);
+    win.clearInterval = (id) => { cleared++; clearInterval(id); };
+    panel.open();
+    panel.destroy();
+    assert.equal(cleared, 1);
+    // Were the listener still there, it would blur the field of the re-attached panel
+    doc.body.append(panel.root);
+    panel.field.focus();
+    press(win, doc.querySelector('canvas'));
+    assert.equal(doc.activeElement, panel.field);
 });
