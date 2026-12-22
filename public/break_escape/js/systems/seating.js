@@ -120,6 +120,12 @@ const FAMILIES = {
                 'north': [19, 20], 'north-east': [17, 20], 'east': [16, 21], 'south-east': [17, 21] },
         front: { 'south': [[6, 15, 6, 12], [28, 15, 6, 12]] }
     },
+    // oak banker's swivel chair (lodge office), 32 x 44 frames; arms drawn over the sitter facing south
+    oak32: {
+        seat: { 'south': [16, 24], 'south-east': [16, 23], 'east': [15, 24], 'north-east': [16, 22],
+                'north': [16, 22], 'north-west': [16, 22], 'west': [17, 24], 'south-west': [16, 23] },
+        front: { 'south': [[1, 13, 6, 10], [25, 13, 6, 10]] }
+    },
     white32: {
         seat: { 'south': [16, 11], 'south-west': [17, 11], 'west': [18, 11], 'north-west': [17, 10],
                 'north': [16, 10], 'north-east': [15, 10], 'east': [14, 11], 'south-east': [15, 11] }
@@ -135,6 +141,7 @@ const FAMILIES = {
 // test/js/seating.test.mjs pins every table.
 const SWIVEL_SEATS = {
     'chair-exec-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
+    'chair-oak-rotate':        { family: 'oak32',    order: 'cw',  start: 'south' },
     'chair-darkgray-1-rotate': { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-1-rotate':     { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-4-rotate':     { family: 'office40', order: 'ccw', start: 'south' },
@@ -154,9 +161,12 @@ const STATIC_SEATS = {
     hospital_chair_north: HOSPITAL_N, hospital_chair_north2: HOSPITAL_N,
     aw_chair_north_charcoal1: HOSPITAL_N, aw_chair_north_slate1: HOSPITAL_N,
     exec_chair_back1: { facing: 'north', seat: [19, 26] },
+    hq_intel_chair_n1: { facing: 'north', seat: [10, 16] },
     exec_chair_black1: { facing: 'south', seat: [16, 33] },
     aw_studio_chair_n1: { facing: 'north', seat: [16, 10] },
     m10_steel_chair1: { facing: 'south', seat: [8, 13] },
+    // same sprite, seen from behind: the m10 core console chair faces Tesseract and the console
+    m10_steel_chair_n1: HOSPITAL_N,
     // side-view sling chairs in receptions: left-1 faces west, right-1 east
     // seat 19 rows down (was 23: the sitter's feet went through the floor; SEATED_SCALE_AUDIT.md)
     'chair-waiting-left-1': { facing: 'west', seat: [24, 19] },

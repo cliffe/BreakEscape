@@ -444,6 +444,7 @@
             }
           },
           "showCardHolder": {"type": "boolean", "default": false, "description": "Whether a badge row opened by a copied card names the card's holder."},
+          "markOwnRows": {"type": "boolean", "default": false, "description": "Whether the reader marks a sign-in row the player's own attempt wrote as theirs (a YOU tag); flagging one costs nothing."},
           "maxRows": {"type": "integer", "minimum": 10, "maximum": 150, "default": 50, "description": "This source's cap on stored play rows. The sum over all sources is at most 300 (the validator checks it)."},
           "seedRows": {
             "type": "array",
@@ -1419,7 +1420,7 @@
   },
   "definitions": {
     "wallTop": {
-      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Unknown materials fall back to oak; the validator warns.",
+      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
         { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] },
         { "type": "object", "properties": { "material": { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] }, "tint": { "type": "string" } }, "required": ["material"], "additionalProperties": false }
@@ -5931,6 +5932,7 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
+        "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
