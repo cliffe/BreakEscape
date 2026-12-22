@@ -241,3 +241,74 @@ test('a * pattern with objectName is checked against names, with no "carries no 
   assert.match(lines[0], /ERROR/);
   assert.doesNotMatch(lines[0], /carries no objectName/);
 });
+
+test('an escaped quote is part of the literal, on either side', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    interacted("data.objectName === 'Boss\\'s Safe'"),
+    interacted("'Boss\\'s Safe' === data.objectName"),
+  ])), []);
+  const lines = run(withMappings([
+    interacted("data.objectName === 'Gone\\'s A'"),
+    interacted('"Gone \\"B\\"" === data.objectName'),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /name 'Gone's A'/);
+  assert.match(lines[1], /name 'Gone "B"'/);
+});
+
+test('a literal joined to something else is a runtime value, on either side', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    interacted("data.objectName === 'Gone' + data.roomId"),
+    interacted("data.objectName === 'Gone'.toLowerCase()"),
+    interacted("data.roomId + 'Gone' === data.objectName"),
+    interacted("'Gone' === data.objectName + data.roomId"),
+    interacted("data.roomId + data.objectName === 'Gone'"),
+    interacted("data.objectName.startsWith('Gone' + data.roomId)"),
+  ])), []);
+});
+
+test('negated terms are left alone', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    interacted("!data.objectName.startsWith('Gone')"),
+    interacted("!data?.objectName?.includes('Gone')"),
+    interacted("!('Gone' === data.objectName)"),
+    interacted("!(data.objectName === 'Gone')"),
+    interacted("!(data.roomId === 'r1' && (data.objectName === 'Gone'))"),
+    interacted("(data.objectName === 'Gone') === false"),
+    interacted("data.objectName.includes('Gone') === false"),
+  ])), []);
+});
+
+test('a term beside a negated group or a bracketed literal is still read', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("!(data.roomId === ')') && data.objectName === 'Gone A'"),
+    interacted("(data.objectName === 'Gone B' || data.roomId === 'r1')"),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Gone A/);
+  assert.match(lines[1], /Gone B/);
+});
+
+test('a left literal with !== is a WARNING', { skip }, () => {
+  const lines = run(withMappings([interacted("'Gone' !== data.objectName")]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /WARNING.*always true/);
+});
+
+test('?.startsWith() and a plain template literal are read', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("data?.objectName?.startsWith('Gone A')"),
+    interacted('data.objectName === `Gone B`'),
+    interacted('data.objectName === `Gone ${data.roomId}`'),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Gone A/);
+  assert.match(lines[1], /Gone B/);
+});
+
+test('messages follow the order of the terms in the condition', { skip }, () => {
+  const lines = run(withMappings([interacted("'Gone B' === data.objectName || data.objectName === 'Gone A'")]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Gone B/);
+  assert.match(lines[1], /Gone A/);
+});

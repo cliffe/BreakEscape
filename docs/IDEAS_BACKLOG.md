@@ -717,9 +717,9 @@ Pressing Open while a workstation popup or minigame is up gives a `'warning'` th
 Friction for a key holder: none. A key holder at a lock is not pressing a post toast's Open button. A player reading posts during a popup waits up to 5.5 s for the refusal.
 
 ## ~~Stale object reference check: forms it doesn't read (MI1, 21 Dec, #428 review m3, t1, t2; S, not scheduled)~~ DONE on vl1/validator-keypin (22 Dec)
-Done: `stale_ref_terms` reads the literal on either side, `data['x']`, `data?.x`, `data?.['x']`, `?.includes(` and `.startsWith(...)`; the four tests below and one per new form are in `test/js/validator-stale-object-refs.test.mjs`.
+Done: `stale_ref_terms` reads the literal on either side, `data['x']`, `data?.x`, `data?.['x']`, `?.includes(` and `.startsWith(...)`; the four tests it asks for and one per new form are in `test/js/validator-stale-object-refs.test.mjs`. Not read, by design: concatenated or negated terms. Known gaps: `.endsWith(`, a second argument to `.includes(` / `.startsWith(`, a comment inside the term.
 `scripts/validate_scenario.rb` `STALE_REF_TERM` reads only `data.objectName|objectId` on the left of `===`/`==`/`!==`/`!=` or `.includes(...)`. It misses `'X' === data.objectName`, `data['objectName']`, `data?.objectName` and `.startsWith(...)`; no scenario uses them today. Tests to add: a non-string condition (true, nil, array), a mapping with no `eventPattern`, an unknown event type carrying objectId, and a `*` pattern with objectName.
-Checked 22 Dec (code only): still open. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
+Was open at the 22 Dec check. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
 
 ## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
 - 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.

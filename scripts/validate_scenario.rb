@@ -9358,21 +9358,51 @@ end
 # A mapping condition term that names an object: data.objectName / data.objectId compared to a quoted
 # literal (=== == !== !=, the literal on either side) or tested with .includes('...') / .startsWith('...').
 # stale_ref_terms first rewrites data?.x, data['x'], data?.['x'] and ?.includes( to the plain forms.
-STALE_REF_LIT = %q{(?:'([^']*)'|"([^"]*)")}
-STALE_REF_RIGHT = /\bdata\.(objectName|objectId)\b(?:\.(includes|startsWith)\(\s*#{STALE_REF_LIT}\s*\)|\s*(===|==|!==|!=)\s*#{STALE_REF_LIT})/
-STALE_REF_LEFT = /#{STALE_REF_LIT}\s*(===|==|!==|!=)\s*data\.(objectName|objectId)\b(?!\s*(?:\.|\?\.|\[|\())/
+# The literal is quoted (escapes allowed) or a template literal with no $ or backslash.
+STALE_REF_LIT = /('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`$\\]*`)/
+STALE_REF_RIGHT = /\bdata\.(objectName|objectId)\b(?:\.(includes|startsWith)\(\s*#{STALE_REF_LIT.source}\s*\)|\s*(===|==|!==|!=)\s*#{STALE_REF_LIT.source})/
+STALE_REF_LEFT = /#{STALE_REF_LIT.source}\s*(===|==|!==|!=)\s*data\.(objectName|objectId)\b/
+# What may stand either side of a whole term. Anything else (+, ., [, !, another ===) means it is part of
+# a bigger or negated value.
+STALE_REF_BEFORE = /(?:\A|&&|\|\||\(|\?|:|;|,)\s*\z/
+STALE_REF_AFTER = /\A\s*(?:\z|&&|\|\||\)|\?(?!\.)|:|;|,)/
 
-# Each object term of a condition as [kind, method ('includes'/'startsWith') or nil, operator or nil, literal].
+# True when the matched term stands on its own and is not inside !( ... ) or a compared ( ... ).
+def stale_ref_plain?(match)
+  return false unless match.pre_match.match?(STALE_REF_BEFORE) && match.post_match.match?(STALE_REF_AFTER)
+  return false if match.post_match.match?(/\A(?:\s*\))+\s*[!=]=/)
+
+  negated = []
+  match.pre_match.gsub(STALE_REF_LIT, '').scan(/!\s*\(|\(|\)/) do |t|
+    t == ')' ? negated.pop : negated << t.start_with?('!')
+  end
+  negated.none?
+end
+
+# The text a literal stands for, or nil for an escape other than a quote or backslash.
+def stale_ref_value(literal)
+  body = literal[1...-1]
+  body.gsub(/\\(['"`\\])/, '\1') unless body.match?(/\\(?!['"`\\])/)
+end
+
+# Each object term of a condition, in reading order, as [kind, method ('includes'/'startsWith') or nil,
+# operator or nil, literal]. Concatenated and negated terms are left out.
 def stale_ref_terms(cond)
   norm = cond.gsub(/\bdata\s*(?:\?\.)?\[\s*(['"])(objectName|objectId)\1\s*\]/, 'data.\2')
              .gsub(/\bdata\s*\?\.\s*(objectName|objectId)\b/, 'data.\1')
              .gsub(/\b(data\.(?:objectName|objectId))\s*\?\.\s*(includes|startsWith)\b/, '\1.\2')
   terms = []
-  norm.scan(STALE_REF_RIGHT) do |kind, meth, m1, m2, op, c1, c2|
-    terms << [kind, meth, op, meth ? (m1 || m2) : (c1 || c2)]
+  norm.scan(STALE_REF_RIGHT) do
+    m = Regexp.last_match
+    kind, meth, arg, op, compared = m.captures
+    terms << [m.begin(0), kind, meth, op, stale_ref_value(arg || compared)] if stale_ref_plain?(m)
   end
-  norm.scan(STALE_REF_LEFT) { |l1, l2, op, kind| terms << [kind, nil, op, l1 || l2] }
-  terms
+  norm.scan(STALE_REF_LEFT) do
+    m = Regexp.last_match
+    literal, op, kind = m.captures
+    terms << [m.begin(0), kind, nil, op, stale_ref_value(literal)] if stale_ref_plain?(m)
+  end
+  terms.sort_by(&:first).map { |t| t.drop(1) }.reject { |t| t.last.nil? }
 end
 
 # Names and ids a mapping condition can meet: every id, and every name on something with a type (an
@@ -9402,8 +9432,9 @@ end
 # objectName (the sprite's scenarioData.name), objectId (scenarioData.id, else the sprite's objectId), roomId };
 # the npc_* / workstation_* / usb_refused / item_dropped / seating events carry objectId (a scenario object
 # or NPC id). Only object_interacted carries objectName.
-# Skipped: conditions that compare to something other than a quoted literal (built at runtime), literals
-# with ERB left in them, and the engine's own 'open_room:<room>' visit target. music.events conditions are
+# Skipped: conditions that compare to something other than a quoted literal (built at runtime, including a
+# literal joined to anything), negated terms, literals with ERB left in them, and the engine's own
+# 'open_room:<room>' visit target. music.events conditions are
 # not read (their triggers carry no object), nor are action/timer conditions (globalVars only).
 # Unsure cases are WARNINGs: an id shaped like the engine's generated '<room>_<type>_<n>', a field the
 # event does not carry, and !== / != (always true rather than never).
