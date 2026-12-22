@@ -18,12 +18,12 @@ const hex = (h) => { const v = h.replace('#', ''); return [0, 2, 4].map((i) => p
 const lum = (h) => { const [r, g, b] = hex(h).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-// Declarations of the rule whose selector list holds exactly `sel`, or null
+// Declarations of the first rule whose selector list holds exactly `sel`, or null
 function rule(text, sel) {
     const re = /([^{}]+)\{([^{}]*)\}/g;
-    let m, out = null;
-    while ((m = re.exec(text))) if (m[1].split(',').map((s) => s.trim()).includes(sel)) out = m[2];
-    return out;
+    let m;
+    while ((m = re.exec(text))) if (m[1].split(',').map((s) => s.trim()).includes(sel)) return m[2];
+    return null;
 }
 const decl = (body, prop) => (body.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`)) || [])[1]?.trim();
 const fallback = (v) => (v.match(/#[0-9a-fA-F]{6}/) || [])[0];
