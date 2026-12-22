@@ -1298,8 +1298,8 @@ export function handleObjectInteraction(sprite) {
     }
 
     // Notify tutorial when inventory item is clicked
-    // Items in inventory have takeable set to false
-    if (sprite.scenarioData.takeable === false && window.getTutorialManager) {
+    // Fixed world objects are takeable: false too, so the item must be in the tray
+    if (window.inventory?.items?.includes(sprite) && window.getTutorialManager) {
         const tutorialManager = window.getTutorialManager();
         tutorialManager.notifyPlayerClickedInventoryItem();
     }

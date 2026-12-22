@@ -77,3 +77,22 @@ for (const took of [true, false]) {
         assert.doesNotMatch(reply, /computer logs/);
     });
 }
+
+// Kevin's gear: "logged under Kevin's name" contradicts the paper log that has just cleared him.
+const GEAR_LINE = /Every door you badged through is logged under Kevin's name/;
+
+for (const [name, vars, plays] of [
+    ['left to be blamed, paper log taken', { kevin_choice: 'ignore', doc_it_incident_log: true }, false],
+    ['left to be blamed, no paper log', { kevin_choice: 'ignore', doc_it_incident_log: false }, true],
+    ['never knew about the frame-up, paper log taken', { kevin_choice: '', doc_it_incident_log: true }, true],
+]) {
+    test(`Kevin's gear taken, ${name}: the badge-log line ${plays ? 'plays' : 'is left out'}`, () => {
+        const s = new Story(json);
+        s.variablesState.kevin_gear_all = true;
+        for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+        s.ChoosePathString('security_audit_review');
+        let text = '';
+        while (s.canContinue) text += s.Continue();
+        assert.equal(GEAR_LINE.test(text), plays, text);
+    });
+}

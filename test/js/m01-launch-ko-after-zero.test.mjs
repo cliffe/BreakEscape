@@ -92,16 +92,19 @@ for (const archive of [true, false]) {
 }
 
 for (const archive of [true, false]) {
+for (const route of ['arrest', 'surrender']) {
     const how = `archive ${archive ? 'read' : 'unread'}`;
-    const state = { entropy_reveal_read: archive };
+    const state = { entropy_reveal_read: archive, final_choice: route };
 
-    test(`arrest or surrender after zero (${how}): only the authorisation code text`, () => {
+    test(`${route} after zero (${how}): only the authorisation code text`, () => {
         assert.deepEqual(textsAfterKo({ ...state, launch_timed_out: true, player_launched_attack: true }, false), [L18]);
     });
 
-    test(`arrest or surrender before zero (${how}): one "dealt with" text`, () => {
+    test(`${route} before zero (${how}): one text, "in custody" only for an arrest`, () => {
         const texts = textsAfterKo(state, false);
         assert.equal(texts.length, 1, texts.join(' | '));
-        assert.match(texts[0], /^Derek's dealt with/);
+        assert.match(texts[0], route === 'arrest' ? /^Derek's in custody/ : /^Derek's dealt with/);
+        assert.equal(/encrypted archive/.test(texts[0]), !archive, texts[0]);
     });
+}
 }

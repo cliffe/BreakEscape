@@ -7556,6 +7556,13 @@
     "dana_reyes"
    ]
   },
+  "test_phone_reload": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kit"
+   ]
+  },
   "test_pin_dust": {
    "fightDifficulty": "story",
    "hostile": {},
