@@ -324,6 +324,23 @@ test('a due waitUntilIdle visible timer reads WAITING with no urgency colour', (
 
 test.after(() => setTimeout(() => process.exit(process.exitCode || 0), 50).unref?.());
 
+test('a timer held by a knockout or a reload reads 00:00 while down and WAITING once up', () => {
+    const ui = hud([{ id: 'k', label: 'Strike', delayMs: 1, showCountdown: true }], null);
+    ui.startTime -= 5000;
+    let down = true;
+    window.scenarioTimerDispatcher = { _heldForKo: new Set(['k']), _playerDown: () => down, isDone: () => false, timers: [] };
+    ui._heldSince.set('k', Date.now() - 5000);
+    quiet(() => ui._tick());
+    assert.equal(ui.clockElement.textContent, '00:00', 'under the KO card');
+    down = false;
+    ui._heldSince.set('k', Date.now() - 600);
+    quiet(() => ui._tick());
+    assert.equal(ui.clockElement.textContent, 'WAITING');
+    assert.ok(!ui.displayElement.classList.has('scenario-timer--red'));
+    delete window.scenarioTimerDispatcher;
+    delete globalThis.document;
+});
+
 test('WAITING is not shown while the timer is still settling a give_item (in flight)', () => {
     const ui = hud([{ id: 'v', label: 'Strike', delayMs: 1, showCountdown: true, waitUntilIdle: true }], null);
     ui.startTime -= 5000;

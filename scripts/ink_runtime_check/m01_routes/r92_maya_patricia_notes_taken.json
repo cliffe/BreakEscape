@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R92 (E3): with Patricia's notes already taken, Maya says Derek got her fired and does not send the player to the briefcase."},
+  {"set": {"doc_patricia_notes": true}},
+  {"talk": "maya", "picks": ["You seem nervous", "SAFETYNET sent me", "Tell me everything", "When does it launch", "What happened to Patricia"]},
+  {"said": ["Derek got her fired"], "notSaid": ["It's still in her office", "[choice] What's in the briefcase?"]}
+ ]
+}

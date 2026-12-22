@@ -24,7 +24,7 @@
 // Sender: the result panel's button finishes. Every string goes in with textContent.
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
-import { writeGlobal } from '../../systems/global-writer.js';
+import { writeGlobal, emitHeldGlobalEvents } from '../../systems/global-writer.js';
 import { applyHeadshotBox } from '../../utils/npc-headshot.js';
 import * as M from './sheet-marker-model.js';
 
@@ -618,17 +618,22 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const row = at === null ? null : rows[at];
         if (!row) return;
         const who = M.callerOf(row);
+        // Written first, announced after: jsonb sorts the keys.
+        const events = [];
         for (const [key, gname] of Object.entries(map)) {
             if (!isStr(gname)) continue;
             const value = key === 'name' ? who.name : (key === 'first' ? who.first : String(row[key] ?? ''));
             if (!value) continue;
             try {
-                if (typeof this.params.write === 'function') this.params.write(gname, value);
-                else writeGlobal(gname, value, { openChat: false });
+                const written = typeof this.params.write === 'function'
+                    ? this.params.write(gname, value, { deferEmit: true })
+                    : writeGlobal(gname, value, { openChat: false, deferEmit: true });
+                events.push(...(written?.events || []));
             } catch (e) {
                 console.error('[sheet-marker] could not write the global:', e);
             }
         }
+        emitHeldGlobalEvents(events);
     }
 
     /** Taker finish: write landedGlobal (landing only), sync, then close with finished true. */

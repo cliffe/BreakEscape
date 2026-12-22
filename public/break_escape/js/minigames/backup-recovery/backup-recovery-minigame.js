@@ -370,11 +370,17 @@ export class BackupRecoveryMinigame extends MinigameScene {
         }
         this.appliedVariantSets.add(key);
         const globals = window.gameState?.globalVariables || {};
+        // Written first, announced after: jsonb sorts the keys.
+        const announce = [];
         for (const [name, value] of Object.entries(source.variantSetsGlobal)) {
             if (globals[name] !== value) {
-                this.setGlobalAndNotify(name, value);
+                this.setGlobalAndNotify(name, value, announce);
             }
         }
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(window.gameState?.globalVariables?.[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
+        });
     }
 
     resolveSources() {
@@ -732,7 +738,8 @@ export class BackupRecoveryMinigame extends MinigameScene {
         }, this.reinfectionDelayMs);
     }
 
-    setGlobalAndNotify(varName, value) {
+    // With `announce`, the event is pushed there for the caller to emit.
+    setGlobalAndNotify(varName, value, announce = null) {
         if (!window.gameState) {
             window.gameState = {};
         }
@@ -753,13 +760,9 @@ export class BackupRecoveryMinigame extends MinigameScene {
             window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
         }
 
-        if (window.eventDispatcher) {
-            window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-                name: varName,
-                value: value,
-                oldValue: oldValue
-            });
-        }
+        const data = { name: varName, value, oldValue };
+        if (announce) announce.push(data);
+        else window.eventDispatcher?.emit(`global_variable_changed:${varName}`, data);
     }
 
     getPanelMarkup(source) {
