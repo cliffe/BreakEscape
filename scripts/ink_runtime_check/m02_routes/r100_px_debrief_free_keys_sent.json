@@ -1,0 +1,56 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": true,
+  "exposed_hospital": true,
+  "gary_protected": true,
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_asset_arrested": true,
+  "reeves_stance": "handover"
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: free keys, deal kept, exposed, Gary protected, Derek link made by the player."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "So did Derek",
+    "One death",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "What happened to Dr. Kim and Gary",
+    "That's all I wanted",
+    "I'm still not sure",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Ghost's keys. The wards were back inside the hour",
+    "One patient in Bay B",
+    "Ghost is still in that network",
+    "Ghost got what they wanted: the public example",
+    "Royal Northern",
+    "You took the free keys and kept your word",
+    "You sent the evidence you told Ghost you would",
+    "Same fingerprints",
+    "You named Derek before I did"
+   ],
+   "notSaid": [
+    "Offline keys alone",
+    "Four hours. Systems back",
+    "Monitoring was back",
+    "on your word",
+    "The deal never ran",
+    "Ghost offered you the keys",
+    "[choice] This was ENTROPY again",
+    "Somebody taught both of them",
+    "fired within 48 hours",
+    "broke your word"
+   ]
+  }
+ ]
+}

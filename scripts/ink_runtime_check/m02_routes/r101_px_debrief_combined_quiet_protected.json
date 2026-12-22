@@ -1,0 +1,47 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_recovering": true,
+  "gary_protected": true,
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_asset_arrested": true,
+  "reeves_stance": "quiet"
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: combined recovery, two deaths, quiet, Gary protected, Reeves arrested quietly."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Clean enough",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "What happened to Dr. Kim and Gary",
+    "That's all I wanted",
+    "I'm still not sure",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Four hours. Systems back",
+    "Two died",
+    "You took him quietly",
+    "held his wrists out",
+    "they've offered him Director of Cyber Security",
+    "still had the wards back in four hours"
+   ],
+   "notSaid": [
+    "still in that network",
+    "on your word",
+    "eight hours",
+    "inside the hour",
+    "one more thing you should know",
+    "Royal Northern"
+   ]
+  }
+ ]
+}

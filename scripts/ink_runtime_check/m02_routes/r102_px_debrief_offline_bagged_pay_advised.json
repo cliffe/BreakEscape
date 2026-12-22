@@ -1,0 +1,48 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "bed4_manually_stabilised": true,
+  "advised_board_pay": true,
+  "dr_kim_met": true,
+  "ghost_deal_refused": true,
+  "insider_ambushed": true,
+  "insider_confronted": true,
+  "insider_asset_escaped": true
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: offline, Pryce bagged (3 deaths), advised Pay, deal refused and quiet, after the press ambush."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Those deaths",
+    "I made the call",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Three people died",
+    "It would have been four",
+    "You told Kim to pay, then found a way that didn't need paying",
+    "You said no and kept it internal",
+    "Reeves told you himself, then walked"
+   ],
+   "notSaid": [
+    "Mr Pryce in Bed 4 died",
+    "Mrs Hargreaves never recovered",
+    "on your word",
+    "still in that network",
+    "one more thing you should know",
+    "We never identified"
+   ]
+  }
+ ]
+}

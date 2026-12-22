@@ -1,0 +1,44 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": true,
+  "ghost_deal_broken": true,
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_asset_arrested": true,
+  "reeves_stance": "handover"
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: free keys, deal broken, through to the final reflection."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "So I let Ghost",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "I'm still not sure",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Ghost is still in that network",
+    "You broke the deal",
+    "then broke the promise they cost",
+    "broke your word to Ghost"
+   ],
+   "notSaid": [
+    "kept your word",
+    "public example",
+    "on your word",
+    "nothing to break"
+   ]
+  }
+ ]
+}

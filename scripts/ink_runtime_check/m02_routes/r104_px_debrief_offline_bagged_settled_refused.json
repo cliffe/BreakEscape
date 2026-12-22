@@ -1,0 +1,51 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "bed2_arrested": true,
+  "bed2_back": true,
+  "bed2_arrest_known_at_decision": true,
+  "bed2_warning_seen": true,
+  "bed4_manually_stabilised": true,
+  "advised_board_refuse": true,
+  "dr_kim_met": true,
+  "ghost_deal_refused": true,
+  "exposed_hospital": true,
+  "insider_identified": true
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: offline, Bed 2 settled and Pryce bagged (4 deaths), advised Refuse, deal refused and published, Reeves named to HaX only."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Those deaths",
+    "Ghost built it",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Four people died",
+    "It would have been five",
+    "Mrs Hargreaves never recovered",
+    "You identified Ghost's inside asset",
+    "The story ran on your terms",
+    "It took longer than"
+   ],
+   "notSaid": [
+    "Mr Pryce in Bed 4 died",
+    "Three people died",
+    "and you did.",
+    "on your word",
+    "still in that network"
+   ]
+  }
+ ]
+}

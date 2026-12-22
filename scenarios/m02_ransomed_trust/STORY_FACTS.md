@@ -300,6 +300,23 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 - Each KO or assault has a credits line and a debrief line (`closing:staff_outcomes`).
 - Always: "GHOST: At large", "ENTROPY: Still operational. Six cells remain."
 
+### Debrief claims (PX lift)
+
+Owner is the knot and line in `ink/m02_closing_debrief.ink` (lines at build/mi3-m02-px-lift slice 2). Fixtures are in `scripts/ink_runtime_check/m02_routes/`.
+
+| Family | Owner (knot:line) | Cells where it plays | What it must say | Covered by |
+|---|---|---|---|---|
+| (a) How and when the wards came back | `ransom_paid_outcomes`:219; `ghost_keys_outcomes`:245; `combined_recovery_outcomes`:260; `manual_recovery_outcomes`:272; `final_reflection`:909 ("still not sure") | paid; free keys; combined; offline | paid and free keys: inside the hour; combined: four hours; offline: eight hours. One route's timing only | paid r22, r22b, r96, r106, r107; free keys r100, r110; combined r101, r108; offline r9c, r102-r105 |
+| (b) Ghost's continued access | `ghost_keys_outcomes`:252; `final_reflection`:966 (keys used, promise broken); `entropy_funding_discussion`:329 | free keys | "still in that network" on the free-keys route only, and nothing that says otherwise | r100, r110; absent: r101-r108. Open finding 1 (PX_LIFT_BUILD.md) |
+| (c) Reeves's end, and whether the player heard it from him | `insider_status`:359 and its five outcome knots; `q_the_phone_call`:550 | arrested (quiet, handover, public published or not); knocked out; flagged; escaped (fight lost, ambush, unheard) | a player who confronted him, or was ambushed, is never told it as news | quiet r101 (r48b then KO); handover r50, r100, r110; public published r108, unpublished r107; KO identified r48, r48b, not identified r105; flagged r104; fight lost r49; ambush r49b, r102, r103, r106; unheard r48 noq, r109. Open findings 2 and 3 |
+| (d) Kim's vote and the player's advice | `ransom_paid_outcomes`:219 ("on your word":226); `final_reflection`:909 | advice Pay, Refuse, Time or none, crossed with paid or not | "on your word" only after Pay advice and a paid route; each advice line matches what the player told her | paid: none r22, Refuse r22b, r106, Pay r107, Time r96; unpaid: Pay r102, Refuse r21, r104, r105, Time r103, r108 |
+| (e) Gary against exposure and protection | `npc_outcomes_exposed`:776; `npc_outcomes_quiet`:799 | exposed/quiet x protected/not | the four outcomes in the table above, one only | exposed protected r100, exposed unprotected r38, r103; quiet protected r101, quiet unprotected r35, r36 |
+| (f) ENTROPY training and Derek (`derek_link_made`) | stance choice `ward3_pump`:193; `q_entropy_link`:598; `final_reflection`:913 | player made the link; player asks in the hub | after the player's link, no second Derek choice and no "Somebody taught both of them"; HaX credits the player | link made r100; hub question r1-r7 (carry-over) |
+| (g) Deaths, matching the credits | `ransom_paid_outcomes`, `ghost_keys_outcomes`, `combined_recovery_outcomes`, `manual_recovery_outcomes`; credits "PATIENT DEATHS" | 1 paid or free keys; 2 combined; 3, 4, 5 offline | the credits' count and names | 1: r100 (free keys), r106 (paid); 2: r101, r108; 3: r102; 4: r9c, r104 (Mrs Hargreaves), r105 (Mr Pryce struck); 5: r103 |
+| (h) Ghost's deal kept, broken or void | `hospital_exposed_path`:675; `hospital_quiet_path`:722; `final_reflection`:909 | accepted or refused x keys used x paid x exposed | what was done with the offer, once; "broke your word" only when broken | kept r46b, r100; accepted unused r46c, r47b, r49 noq; accepted then paid r46, r107; broken r47, r110; refused exposed r104, paid r106; refused quiet r102 |
+
+`insider_unnoticed` and `insider_missed_wrong` have no new fixture: the press terminal ends the mission only for an identified, confronted or knocked-out Reeves, and otherwise runs the ambush, so those two knots look unreachable.
+
 ## 7. Choices and consequences
 
 | Choice | Sets | Read later by |

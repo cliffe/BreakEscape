@@ -1,0 +1,53 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "bed2_arrested": true,
+  "bed2_back": true,
+  "bed2_arrest_known_at_decision": true,
+  "bed2_warning_seen": true,
+  "advised_board_time": true,
+  "dr_kim_met": true,
+  "accused_wrong_suspect": true,
+  "exposed_hospital": true,
+  "insider_ambushed": true,
+  "insider_confronted": true,
+  "insider_asset_escaped": true
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: offline with Bed 2 settled and Pryce lost (5 deaths), advised Time, exposed, Gary unprotected, wrong suspect first, then the ambush."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "But ENTROPY got nothing",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "What happened to Dr. Kim and Gary",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Five people died",
+    "Mr Pryce in Bed 4 died",
+    "Mrs Hargreaves never recovered",
+    "Reeves told you himself, then walked",
+    "you spent your suspicion on the wrong person first",
+    "fired within 48 hours",
+    "wants him back as Director of Cyber Security",
+    "She went into that room and bought it"
+   ],
+   "notSaid": [
+    "It would have been",
+    "on your word",
+    "still in that network",
+    "Royal Northern",
+    "She survived the arrest"
+   ]
+  }
+ ]
+}

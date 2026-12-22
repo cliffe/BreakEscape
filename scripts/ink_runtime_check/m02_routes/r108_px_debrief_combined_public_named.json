@@ -1,0 +1,45 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_recovering": true,
+  "advised_board_time": true,
+  "dr_kim_met": true,
+  "exposed_hospital": true,
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_asset_arrested": true,
+  "insider_asset_exposed": true,
+  "reeves_stance": "public"
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: combined recovery, exposed with Reeves named in the story."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Two people still died",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Two died",
+    "You named him publicly alongside the board",
+    "She went into that room and bought it"
+   ],
+   "notSaid": [
+    "nothing was published",
+    "on your word",
+    "still in that network",
+    "eight hours"
+   ]
+  }
+ ]
+}

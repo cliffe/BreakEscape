@@ -1,0 +1,44 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "patient_bed4_ko": true,
+  "patient_assaulted": true,
+  "night_security_supervisor_ko": true,
+  "advised_board_refuse": true,
+  "dr_kim_met": true
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: offline, Pryce struck (4 deaths), advised Refuse, Reeves knocked out without being identified."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Those deaths",
+    "I made the call",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Four people died",
+    "You'd struck him earlier",
+    "You just never knew what you were holding",
+    "you kept your word to Kim"
+   ],
+   "notSaid": [
+    "It would have been",
+    "His ventilator alarmed",
+    "It took longer than",
+    "on your word",
+    "still in that network"
+   ]
+  }
+ ]
+}
