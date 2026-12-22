@@ -1380,3 +1380,65 @@ test('the open threshold keeps the style tint at the square rows (multiplied int
         }
     }
 });
+
+test('open threshold depth = min(leaf, max(top layer + 0.02, doorY - 38.5)); the shut square stays at the leaf depth; no figure is hidden that the floor layers would not hide', async () => {
+    const stacking = await import(join(js, 'utils/room-stacking.js'));
+    // the same bridge core/rooms.js installs (pinned below), over the real helper
+    window.roomLayerDepthsFor = (id) => stacking.roomLayerDepths(window.roomDimensions[id].widthTiles, window.rooms[id].position);
+    assert.match(readFileSync(join(js, 'core/rooms.js'), 'utf8'), /window\.roomLayerDepthsFor = \(id\) => \{[^}]*roomLayerDepths\(w, pos\)/s);
+    const seen = [];
+    for (const rows of [10, 14, 20, 30]) {
+        mapOverride = (t, w) => mapJson(w, rows);
+        try {
+            buildWorld(PAIR, ['a', 'b']);
+            doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+            const [parts] = [...doors.doorwayStyleParts.values()];
+            const doorY = parts.square.y;
+            const leaf = ds.slopedDoorDepths(doorY).leaf;
+            assert.equal(parts.square.depth, leaf, `rows ${rows}: shut square at the leaf depth`);
+            assert.equal(openSides('a').ok, true);
+            const top = Math.max(...['a', 'b'].flatMap(id => Object.values(stacking.roomLayerDepths(window.roomDimensions[id].widthTiles, window.roomPositions[id]))));
+            const want = Math.min(leaf, Math.max(top + 0.02, doorY - 38.5));
+            assert.equal(parts.square.depth, want, `rows ${rows} doorY ${doorY}`);
+            assert.ok(parts.square.depth <= leaf, 'never above the leaf');
+            // a figure the floor layers do not hide (depth above the top layer) is hidden by the threshold only when its depth is below the threshold's
+            if (leaf > top + 0.02) assert.ok(parts.square.depth > top, `rows ${rows}: the threshold is above every tile layer`);
+            const band = leaf - parts.square.depth;
+            seen.push({ rows, doorY, leaf, top, depth: parts.square.depth, band });
+        } finally { mapOverride = null; }
+    }
+    // the lowest door (centre posY + 80): the leaf is 0.05 above the top layer, so the threshold sits 0.02 above the layers;
+    // the band between threshold and leaf is under 0.04 deep, i.e. a figure's feet inside a 0.04 px row
+    const low = seen.find(s => s.doorY === 80);
+    assert.ok(low && low.band > 0 && low.band < 0.04, JSON.stringify(seen));
+});
+
+test('open threshold depth: a doorway whose rooms are not loaded keeps the leaf depth; with no layer bridge it does too', () => {
+    buildWorld(PAIR, ['a', 'b']);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const [parts] = [...doors.doorwayStyleParts.values()];
+    const leaf = ds.slopedDoorDepths(parts.square.y).leaf;
+    const saved = window.roomLayerDepthsFor;
+    try {
+        delete window.roomLayerDepthsFor;
+        assert.equal(openSides('a').ok, true);
+        assert.equal(parts.square.depth, leaf, 'no bridge: the leaf depth');
+    } finally { window.roomLayerDepthsFor = saved; }
+});
+
+test('open threshold depth over every eligible door height: above the top layer, never above the leaf; the band to the leaf is the whole gap on tall doors and under 0.03 on the lowest', () => {
+    buildWorld(PAIR, ['a', 'b']);
+    const top = Math.max(...['a', 'b'].flatMap(id => Object.values(window.roomLayerDepthsFor(id))));
+    const base = { ownerId: 'b', otherId: 'a', sloped: true };
+    for (let y = 80; y <= 400; y += 8) {
+        const leaf = ds.slopedDoorDepths(y).leaf;
+        const t = doors.openThresholdDepth({ ...base, y });
+        assert.ok(t <= leaf && t >= top + 0.02, `doorY ${y}: ${t} within [${top + 0.02}, ${leaf}]`);
+        if (y - 38.5 >= top + 0.02) assert.equal(t, y - 38.5, `doorY ${y}`);
+    }
+    // the lowest eligible door (posY + 80): leaf 64.45 against layers at most 64.4055 with the seam bias, so min() never has to drop below the layers
+    assert.ok(ds.slopedDoorDepths(80).leaf > top + 0.02);
+    assert.ok(ds.slopedDoorDepths(80).leaf - doors.openThresholdDepth({ ...base, y: 80 }) < 0.03, 'the band between threshold and leaf is under 0.03');
+    // a door whose leaf lies below the layers (not eligible today): the min wins, the threshold is the leaf depth
+    assert.equal(doors.openThresholdDepth({ ...base, y: 70 }), ds.slopedDoorDepths(70).leaf);
+});

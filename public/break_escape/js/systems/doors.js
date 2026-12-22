@@ -427,6 +427,22 @@ function buildThreshold(d, squareKey, existing = null) {
     return { key, tex };
 }
 
+/**
+ * Depth of the open threshold: floor, so no figure is hidden by it where the room's own floor layers would not
+ * already hide it. min(leaf depth, max(highest tile layer of the two rooms + 0.02, doorY - 38.5)); the layers come
+ * from roomLayerDepths, the one place their depths are worked out. With neither room loaded it is the leaf depth.
+ */
+export function openThresholdDepth(d) {
+    const leaf = window.DoorStyles.slopedDoorDepths(d.y).leaf;
+    let top = -Infinity;
+    for (const id of [d.ownerId, d.otherId]) {
+        const depths = window.rooms?.[id] ? window.roomLayerDepthsFor?.(id) : null;
+        if (depths) top = Math.max(top, ...Object.values(depths));
+    }
+    if (top === -Infinity) return leaf;
+    return Math.min(leaf, Math.max(top + 0.02, d.y - 38.5));
+}
+
 /** Doorway keys opened at least once: their square shows the threshold. */
 const openedDoorways = new Set();
 
@@ -443,6 +459,7 @@ function applyThreshold(key, d, parts) {
         if (fresh) parts.square.setTexture?.(thr.key);
         parts.square.clearTint?.();
         parts.square._restTint = undefined;
+        parts.square.setDepth(openThresholdDepth(d));
     } catch (e) {
         console.warn(`Sloped door threshold at ${key} failed:`, e);
     }
