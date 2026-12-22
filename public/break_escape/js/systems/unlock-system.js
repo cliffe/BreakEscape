@@ -1293,7 +1293,9 @@ function verifyAndOpen(lockable, type) {
     notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
         if (abandoned) return;
         if (serverResponse && serverResponse.success) {
-            // answered: from here the limit only frees the object if the open never finishes
+            // answered: a caption not yet up stays down (the wait left is the usual open delay),
+            // and from here the limit only frees the object if the open never finishes
+            clearTimeout(grace);
             clearTimeout(limit);
             if (tracked) limit = setTimeout(done, OPEN_PENDING_LIMIT_MS);
             const willOpen = unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked', onOpenDone: done });

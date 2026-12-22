@@ -90,12 +90,13 @@ function reset() {
         startContainerMinigame() {},
         lockStep: undefined
     });
+    tick(); // drop the last test's proximity line
 }
 const pc = (name = 'Front desk PC') => ({ settled: 0, onOpenSettled() { this.settled++; },
     scenarioData: { id: name || 'box', type: 'pc', name, locked: false, contents: [{ id: 'a' }] } });
 const yes = async (i) => { posts[i].resolve({ success: true }); await flush(); };
 const line = () => (label.classList.contains('visible') ? label.textContent : null);
-const tick = () => { clock += 150; info.updateInfoLabel(); };
+function tick() { clock += 150; info.updateInfoLabel(); }
 
 test('a double tap sends one request, clicks once and opens once', async () => {
     reset();
