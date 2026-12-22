@@ -324,6 +324,53 @@
     margin-top: 6px;
 }
 
+/* Opt-in hint (hintOnRequest) */
+.wcc-hint-block {
+    margin-top: 8px;
+}
+
+.wcc-hint-btn {
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    line-height: 1;
+    border: 2px solid #2a4878;
+    border-radius: 0;
+    background: #edf2fa;
+    color: #2a4878;
+    padding: 5px 14px;
+    cursor: pointer;
+}
+
+.wcc-hint-btn:hover {
+    background: #dce6f5;
+}
+
+.wcc-hint-btn:focus-visible {
+    outline: 2px solid #1a233a;
+    outline-offset: 2px;
+}
+
+.wcc-hint-requested {
+    border-left-width: 2px;
+}
+
+/* ── Feedback, shown after submit ────────────────────────── */
+
+.wcc-feedback {
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.5;
+    color: #2a2a3a;
+    border: 2px solid #a8b8d0;
+    background: #fff;
+    padding: 6px 10px;
+    margin-top: 8px;
+}
+
+.wcc-feedback-compliant { border-color: #2a7048; }
+.wcc-feedback-arguable  { border-color: #b87800; }
+.wcc-feedback-breached  { border-color: #c03030; }
+
 /* ── Header action buttons (Close / Submit, on paper background) ── */
 
 .wcc-header-actions {

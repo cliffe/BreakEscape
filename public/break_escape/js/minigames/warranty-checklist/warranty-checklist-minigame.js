@@ -24,6 +24,10 @@ function escapeText(value) {
     return escapeHtml(displayDashes(String(value ?? '')));
 }
 
+function isVerdict(value) {
+    return Object.prototype.hasOwnProperty.call(VERDICT_LABELS, value);
+}
+
 function ensureGlobalStores() {
     if (!window.gameState) window.gameState = {};
     if (!window.gameState.globalVariables) window.gameState.globalVariables = {};
@@ -81,6 +85,7 @@ export class WarrantyChecklistMinigame extends MinigameScene {
 
         this.verdicts = {};
         this.submitted = false;
+        this.openHints = new Set();
     }
 
     consoleTitle() {
@@ -110,6 +115,14 @@ export class WarrantyChecklistMinigame extends MinigameScene {
         const store = window.gameState?.warrantyChecklist;
         if (store && typeof store === 'object') {
             this.verdicts = store.verdicts ? { ...store.verdicts } : {};
+        }
+        // gameState.warrantyChecklist is memory only: after a reload a finished checklist
+        // gets its verdicts back from the saved globals (rows with a verdictVar)
+        if (!this.submitted) return;
+        for (const warranty of this.warranties) {
+            if (!warranty.verdictVar) continue;
+            const saved = readGlobal(warranty.verdictVar);
+            if (isVerdict(saved)) this.verdicts[warranty.id] = saved;
         }
     }
 
@@ -142,6 +155,14 @@ export class WarrantyChecklistMinigame extends MinigameScene {
     handleSubmit() {
         if (!this.canSubmit()) return;
 
+        // Verdicts first, so handlers of the completion global can already read them
+        for (const warranty of this.warranties) {
+            const verdict = this.verdicts[warranty.id];
+            if (warranty.verdictVar && isVerdict(verdict)) {
+                setGlobalAndNotify(warranty.verdictVar, verdict);
+            }
+        }
+
         setGlobalAndNotify('warranty_checklist_complete', true);
         setGlobalAndNotify('ins001_assessed', true);
         setGlobalAndNotify('ins003_assessed', true);
@@ -171,7 +192,7 @@ export class WarrantyChecklistMinigame extends MinigameScene {
     renderWarrantyRow(warranty) {
         // Saved state is restored from gameState, so only a known verdict reaches the class names
         const saved = this.verdicts[warranty.id];
-        const verdict = Object.prototype.hasOwnProperty.call(VERDICT_LABELS, saved) ? saved : null;
+        const verdict = isVerdict(saved) ? saved : null;
         const isReadOnly = this.submitted;
 
         const verdictButtons = ['compliant', 'arguable', 'breached'].map(v => {
@@ -194,8 +215,22 @@ export class WarrantyChecklistMinigame extends MinigameScene {
             ? `<span class="wcc-verdict-badge wcc-verdict-badge-${verdict}">${VERDICT_LABELS[verdict]}</span>`
             : '';
 
-        const hintHtml = warranty.hint && !isReadOnly
-            ? `<div class="wcc-hint">${escapeText(warranty.hint)}</div>`
+        let hintHtml = '';
+        if (warranty.hint && !isReadOnly) {
+            if (warranty.hintOnRequest === true) {
+                const open = this.openHints.has(String(warranty.id));
+                hintHtml = `<div class="wcc-hint-block">
+                    <button type="button" class="wcc-hint-btn" data-warranty="${escapeHtml(warranty.id)}" aria-expanded="${open}">Hint</button>
+                    ${open ? `<div class="wcc-hint wcc-hint-requested">${escapeText(warranty.hint)}</div>` : ''}
+                </div>`;
+            } else {
+                hintHtml = `<div class="wcc-hint">${escapeText(warranty.hint)}</div>`;
+            }
+        }
+
+        const feedback = this.submitted && verdict ? warranty.feedback?.[verdict] : '';
+        const feedbackHtml = feedback
+            ? `<div class="wcc-feedback wcc-feedback-${verdict}">${escapeText(feedback)}</div>`
             : '';
 
         return `
@@ -211,6 +246,7 @@ export class WarrantyChecklistMinigame extends MinigameScene {
                     <div class="wcc-verdict-group">${verdictButtons}</div>
                 </div>
                 ${hintHtml}
+                ${feedbackHtml}
             </div>
         `;
     }
@@ -271,6 +307,23 @@ export class WarrantyChecklistMinigame extends MinigameScene {
         this.bindEvents();
     }
 
+    // Adds or removes the hint in place: a full render would drop keyboard focus from the button
+    toggleHint(button, warranty) {
+        const id = String(warranty.id);
+        const open = !this.openHints.has(id);
+        if (open) {
+            this.openHints.add(id);
+            const hint = document.createElement('div');
+            hint.className = 'wcc-hint wcc-hint-requested';
+            hint.textContent = displayDashes(String(warranty.hint));
+            button.parentElement.appendChild(hint);
+        } else {
+            this.openHints.delete(id);
+            button.parentElement.querySelector('.wcc-hint')?.remove();
+        }
+        button.setAttribute('aria-expanded', String(open));
+    }
+
     bindEvents() {
         const submitBtn = this.gameContainer.querySelector('#wcc-submit-btn');
         if (submitBtn) {
@@ -282,6 +335,11 @@ export class WarrantyChecklistMinigame extends MinigameScene {
             const warrantyId = btn.getAttribute('data-warranty');
             const verdict = btn.getAttribute('data-verdict');
             this.addEventListener(btn, 'click', () => this.handleVerdictClick(warrantyId, verdict));
+        });
+
+        this.gameContainer.querySelectorAll('.wcc-hint-btn').forEach(btn => {
+            const warranty = this.warranties.find(w => String(w.id) === btn.getAttribute('data-warranty'));
+            if (warranty) this.addEventListener(btn, 'click', () => this.toggleHint(btn, warranty));
         });
     }
 }

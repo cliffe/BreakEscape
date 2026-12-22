@@ -62,13 +62,35 @@
     background: #131b2e;
     border-color: #334466;
 }
+/* Square pixel-art radio: a picked one shows a filled square inside its border */
 .cdf-radio-row input[type="radio"] {
-    margin-top: 2px;
-    accent-color: #f5a623;
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 2px 0 0;
+    padding: 0;
+    box-sizing: border-box;
     flex-shrink: 0;
     cursor: pointer;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #8899cc;
+    border-radius: 0;
+    background: #0d1117;
+}
+.cdf-radio-row input[type="radio"]:checked {
+    border-color: #f5a623;
+    background: #f5a623;
+    box-shadow: inset 0 0 0 2px #0d1117;
+}
+.cdf-radio-row input[type="radio"]:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+.cdf-radio-row input[type="radio"]:disabled {
+    cursor: default;
+}
+.cdf-radio-row input[type="radio"]:disabled:not(:checked) {
+    opacity: 0.5;
 }
 .cdf-radio-row label {
     color: #aabbdd;
