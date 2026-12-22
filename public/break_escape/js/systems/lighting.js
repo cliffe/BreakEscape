@@ -573,6 +573,7 @@ const isWallTopStrip = (g) => typeof g?.texture?.key === 'string' && g.texture.k
 // The lintel (doors.js paintLintel: columns 20..31, rows y-40..y-5) is the strip's own piece inside the opening, under figures.
 const isDoorLintel = (g) => typeof g?.texture?.key === 'string' && g.texture.key.startsWith('sd2lin_');
 const LINTEL_ABOVE = 40, LINTEL_ROWS = 36;
+const LINTEL_POINTS = 10;           // its light is counted at 5 heights on each long edge (index: height * 2 + edge)
 const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
 const pointKey = (x, y) => Math.round(x) * 1000003 + Math.round(y);
 const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
@@ -1153,6 +1154,29 @@ export function capColor(own, neighbour = null, level = 1) {
 export function shadeTint(from, to) {
   const ch = (s) => { const f = (from >> s) & 255, t = (to >> s) & 255; return f <= 0 ? 255 : Math.min(255, Math.round((255 * t) / f)); };
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/**
+ * The tints for the top and bottom corner of one edge (0 left, 1 right) of a lintel, so that tint times light is the
+ * cap colour. The tint runs straight between the corners and cap / light does not, so where it would pass that at a
+ * height in between, the larger end comes down: a lintel is never brighter than the strip, at worst a little darker.
+ */
+export function lintelTint(light, edge, cap) {
+  const out = [0, 0];
+  for (let k = 0; k < 3; k++) {
+    const want = (cap >> (16 - 8 * k)) & 255;
+    const q = (h) => { const l = light[(h * 2 + edge) * 3 + k]; return l > want ? want / l : 1; };
+    let t = q(0), b = q(4);
+    for (let h = 1; h < 4; h++) {
+      const f = h / 4, m = q(h);
+      if (t * (1 - f) + b * f <= m) continue;
+      if (t > b) { t = Math.max(0, (m - b * f) / (1 - f)); b = Math.min(b, m / f); }
+      else { b = Math.max(0, (m - t * (1 - f)) / f); t = Math.min(t, m / (1 - f)); }
+    }
+    out[0] |= Math.round(t * 255) << (16 - 8 * k);
+    out[1] |= Math.round(b * 255) << (16 - 8 * k);
+  }
+  return out;
 }
 
 /** The torch cone texture's value (0..1) at texture pixel (u, v) from its apex, u along the beam (CONE_TEX, createTextures). */
@@ -2516,7 +2540,7 @@ export class LightingSystem {
           c.done = true;
           for (const r of c.pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, c.color);
           if (c.lintel) {
-            for (let i = 0; i < 12; i++) c.light[i] = (c.color >> (16 - 8 * (i % 3))) & 255;
+            for (let i = 0; i < c.light.length; i++) c.light[i] = (c.color >> (16 - 8 * (i % 3))) & 255;
             this.litLintels.push(c);
           }
         }
@@ -3083,7 +3107,7 @@ export class LightingSystem {
         if (lintel) {
           cell.lintel = lintel;
           cell.lx = foot.x + SLOPED_GAP_COLS; cell.ly = p.worldY - LINTEL_ABOVE;
-          cell.light = new Array(12).fill(0);   // r, g, b at the lintel's corners: tl, tr, bl, br
+          cell.light = new Array(LINTEL_POINTS * 3).fill(0);   // r, g, b at each point
           // The lintel starts 4 rows above the opening, under the strip. Where the strip starts lower (a room lies
           // north of the pair) those rows show, so their cap goes too, or they would be darkened twice.
           const g = this.doorStrips.get(pointKey(p.worldX, p.worldY));
@@ -3124,15 +3148,15 @@ export class LightingSystem {
   }
 
   /**
-   * Keeps count of the light that a radial stamp puts on the open doorways' lintels, at each lintel's four corners,
+   * Keeps count of the light that a radial stamp puts on the open doorways' lintels, at each lintel's sample points,
    * as the light map gets it: added and clipped, or (mul) multiplied. Dithered pools count as their smooth shape.
    */
   lintelPool(x, y, radius, color, alpha, mul) {
     for (const c of this.litLintels) {
       const nx = Math.max(c.lx - x, 0, x - c.lx - 12), ny = Math.max(c.ly - y, 0, y - c.ly - LINTEL_ROWS);
       if (nx * nx + ny * ny >= radius * radius) continue;
-      for (let i = 0; i < 4; i++) {
-        const a = alpha * poolFalloff(Math.hypot(c.lx + (i & 1) * 12 - x, c.ly + (i >> 1) * LINTEL_ROWS - y) / radius);
+      for (let i = 0; i < LINTEL_POINTS; i++) {
+        const a = alpha * poolFalloff(Math.hypot(c.lx + (i & 1) * 12 - x, c.ly + (i >> 1) * (LINTEL_ROWS / 4) - y) / radius);
         if (a > 0) this.lintelLight(c, i, color, a, mul);
       }
     }
@@ -3143,8 +3167,8 @@ export class LightingSystem {
     if (!this.litLintels?.length) return;
     const rad = o.angle * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
     for (const c of this.litLintels) {
-      for (let i = 0; i < 4; i++) {
-        const dx = c.lx + (i & 1) * 12 - x, dy = c.ly + (i >> 1) * LINTEL_ROWS - y;
+      for (let i = 0; i < LINTEL_POINTS; i++) {
+        const dx = c.lx + (i & 1) * 12 - x, dy = c.ly + (i >> 1) * (LINTEL_ROWS / 4) - y;
         const a = o.alpha * coneFalloff((dx * cos + dy * sin) * RES / o.scaleX, (dy * cos - dx * sin) * RES / o.scaleY);
         if (a > 0) this.lintelLight(c, i, o.tint, a, false);
       }
@@ -3175,8 +3199,8 @@ export class LightingSystem {
         }
       }
       if (cap === null) continue;
-      const at = (i) => shadeTint((Math.round(c.light[i]) << 16) | (Math.round(c.light[i + 1]) << 8) | Math.round(c.light[i + 2]), cap);
-      c.lintel.setTint(at(0), at(3), at(6), at(9));
+      const l = lintelTint(c.light, 0, cap), r = lintelTint(c.light, 1, cap);
+      c.lintel.setTint(l[0], r[0], l[1], r[1]);
       now.add(c.lintel);
     }
     for (const g of was) if (!now.has(g) && g.active) g.clearTint();

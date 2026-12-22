@@ -825,7 +825,7 @@ const doorLintel = (x, y, shown = true) => ({
 });
 const TEX = 128, clip = (v) => Math.max(0, Math.min(255, v));
 // The light map's value at a world point from a redraw's log: opaque blocks, ADD/MULTIPLY radial stamps and cones.
-const lightAt = (log, x, y) => {
+const mapLight = (log, x, y) => {
     let v = [255, 255, 255];
     for (const e of log) {
         const ch = [16, 8, 0].map(k => ((e.tint ?? 0xffffff) >> k) & 255);
@@ -847,15 +847,15 @@ const tintAt = (g, fx, fy) => [16, 8, 0].map(k => {
     const [tl, tr, bl, br] = g.tints.map(t => (t >> k) & 255);
     return ((tl * (1 - fx) + tr * fx) * (1 - fy) + (bl * (1 - fx) + br * fx) * fy) / 255;
 });
-// Largest difference (0..255) between the tinted lintel under the light map and the strip's cap below the opening.
+// The tinted lintel under the light map against the strip's cap below the opening: [darkest, brightest] difference, 0..255.
 const lintelError = (log, g) => {
-    const want = lightAt(log, 346, 158);
-    let worst = 0;
+    const want = mapLight(log, 346, 158);
+    let lo = 0, hi = 0;
     for (let y = 124; y < 156; y++) for (let x = 340; x < 352; x++) {
-        const l = lightAt(log, x + 0.5, y + 0.5), t = tintAt(g, (x + 0.5 - 340) / 12, (y + 0.5 - 120) / 36);
-        for (let i = 0; i < 3; i++) worst = Math.max(worst, Math.abs(l[i] * t[i] - want[i]));
+        const l = mapLight(log, x + 0.5, y + 0.5), t = tintAt(g, (x + 0.5 - 340) / 12, (y + 0.5 - 120) / 36);
+        for (let i = 0; i < 3; i++) { const d = l[i] * t[i] - want[i]; lo = Math.min(lo, d); hi = Math.max(hi, d); }
     }
-    return worst;
+    return [lo, hi];
 };
 const slopedRedraw = (o) => {
     const strip = doorStrip(336, 160), g = doorLintel(336, 160, o.lintel !== false);
@@ -868,7 +868,7 @@ test('open sloped doorway, strip shown: every column of the opening is lit as wi
         const { log } = slopedRedraw({ aLevel, bLevel, effects });
         const main = slopedRedraw({ aLevel, bLevel, effects, list: [] }).log;
         for (let y = 124; y < 156; y += 4) for (let x = 321; x < 352; x += 3) {
-            assert.deepEqual(lightAt(log, x, y), lightAt(main, x, y), `${effects} ${aLevel}/${bLevel} at (${x},${y})`);
+            assert.deepEqual(mapLight(log, x, y), mapLight(main, x, y), `${effects} ${aLevel}/${bLevel} at (${x},${y})`);
         }
     }
 });
@@ -878,30 +878,31 @@ test('open sloped doorway: the tinted lintel shows as the strip above and below,
         const tag = `${effects} ${aLevel}/${bLevel}`;
         const o = slopedRedraw({ aLevel, bLevel, effects });
         assert.ok(o.g.tints, tag);
-        assert.ok(lintelError(o.log, o.g) <= 1, `${tag}: ${lintelError(o.log, o.g)}`);
-        assert.deepEqual(lightAt(o.log, 346, 110), lightAt(o.log, 346, 158), `${tag}: the strip is one colour above and below`);
+        const [lo, hi] = lintelError(o.log, o.g);
+        assert.ok(lo >= -1 && hi <= 1, `${tag}: ${lo} ${hi}`);
+        assert.deepEqual(mapLight(o.log, 346, 110), mapLight(o.log, 346, 158), `${tag}: the strip is one colour above and below`);
         const shut = slopedRedraw({ aLevel, bLevel, effects, open: false });
         assert.equal(shut.g.tints, null, `${tag}: shut, no tint`);
-        for (const y of [125, 140, 155]) assert.deepEqual(lightAt(shut.log, 346, y), lightAt(shut.log, 346, 158), `${tag}: shut, capped at ${y}`);
+        for (const y of [125, 140, 155]) assert.deepEqual(mapLight(shut.log, 346, y), mapLight(shut.log, 346, 158), `${tag}: shut, capped at ${y}`);
     }
 });
 
 test('open sloped doorway: lamp, torch and lantern light on the lintel is taken off again (no glow, no step as a figure passes)', () => {
     const lamp = (x, y, radius, intensity = 0.5) => [{ x, y, radius, color: 0xffe6c0, intensity }];
     const worst = {};
-    for (const [tag, pools, torch] of [
+    for (const [tag, pools, torch, level = 0] of [
         ['wide lamp 60 px away', lamp(286, 140, 128), null], ['lamp 40 px away', lamp(306, 170, 80), null],
         ['figure light 14 px past the centre', lamp(350, 160, 40), null],
-        ['torch from the west', [], { x: 300, y: 150, direction: 'right' }], ['torch in the doorway', [], { x: 350, y: 160, direction: 'right' }],
+        ['torch from the west', [], { x: 300, y: 150, direction: 'right' }], ['bright lamp in a lit room', lamp(300, 180, 100, 0.3), null, 1], ['torch in the doorway', [], { x: 350, y: 160, direction: 'right' }],
     ]) {
-        const o = slopedRedraw({ aLevel: 0, bLevel: 0, pools, torch });
-        const lit = Math.max(...[124, 140, 155].map(y => lightAt(o.log, 346, y)[0]));
-        worst[tag] = [Math.round(lintelError(o.log, o.g)), Math.round(lit), Math.round(lightAt(o.log, 346, 158)[0])];
+        const o = slopedRedraw({ aLevel: level, bLevel: level, pools, torch });
+        const lit = Math.max(...[124, 140, 155].map(y => mapLight(o.log, 346, y)[0]));
+        worst[tag] = [...lintelError(o.log, o.g).map(v => +v.toFixed(1)), Math.round(lit), Math.round(mapLight(o.log, 346, 158)[0])];
     }
-    if (process.env.LINTEL_NUMBERS) console.log(JSON.stringify(worst));
-    for (const [tag, [err, lit, cap]] of Object.entries(worst)) {
+    for (const [tag, [lo, hi, lit, cap]] of Object.entries(worst)) {
         assert.ok(lit > cap + 8, `${tag}: the light does reach the lintel (${lit} over ${cap})`);
-        assert.ok(err <= (lit - cap) * 0.35 + 2, `${tag}: ${err} off, of ${lit - cap} untinted`);
+        assert.ok(hi <= 4, `${tag}: ${hi} brighter than the strip (untinted ${lit - cap})`);
+        assert.ok(lo >= -14, `${tag}: ${lo} darker`);
     }
 });
 
@@ -917,7 +918,7 @@ test('lintel tint: only with the strip and the lintel shown, on a sloped open do
     assert.equal(o.g.tints, null, 'lighting gone: cleared');
     const hidden = slopedRedraw({ lintel: false });
     assert.equal(hidden.g.tints, null, 'no lintel shown: the cap stays on the strip columns');
-    assert.deepEqual(lightAt(hidden.log, 346, 140), lightAt(hidden.log, 346, 158));
+    assert.deepEqual(mapLight(hidden.log, 346, 140), mapLight(hidden.log, 346, 158));
     const flat = doorLintel(336, 160);
     redraw({ aLevel: 1, bLevel: 1, open: true, list: [doorStrip(336, 160), flat] });
     assert.equal(flat.tints, null, 'flat door: never');
