@@ -262,6 +262,26 @@ export function walkNoProgressArrived({ arrival, threshold, closing, moreWaypoin
 }
 
 /**
+ * The arrival radius for the point being walked to now. A tight arrival is for the end of the walk only: at 30 fps
+ * or less the feet can hop back and forth over a 2px circle for ever, and only the final target has the
+ * no-progress stop, so a corner or doorway waypoint keeps the normal radius (and its own tight-turn rules).
+ */
+export function arrivalRadiusNow({ arrival, threshold, moreWaypoints }) {
+    return moreWaypoints ? threshold : arrival;
+}
+
+/**
+ * True when a tight arrival may put the feet exactly on the target as the walk ends: the last few px are less than
+ * one frame's step, and a stand point can have as little as 1px of reach to spare. Never when the body is against
+ * a wall, furniture or a person, which is what stopped it short.
+ *
+ * @param {{arrival:number, threshold:number, distSq:number, blocked:?object, touching:?object}} o
+ */
+export function finishTightArrival({ arrival, threshold, distSq, blocked, touching }) {
+    return arrival < threshold && distSq < threshold * threshold && !!blocked?.none && !!touching?.none;
+}
+
+/**
  * Door catch: a player pushing into the wall a little to one side of an open doorway slides
  * along the wall onto the opening's centre line, so the push carries on through it. Without
  * it, steering at a side door's sprite centre put the 10px feet box under the 24px gap and

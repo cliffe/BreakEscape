@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -1514,7 +1514,9 @@ function updatePlayerMouseMovement() {
     // pinned (doorway) waypoints must be reached within WAYPOINT_TIGHT, and any
     // other waypoint is left early only if the next one is clear from here.
     const WAYPOINT_TIGHT = 3;
-    let arrived = distanceSq < walkArrival * walkArrival;
+    const moreWaypoints = playerPathIndex < playerPath.length;
+    const arrivalNow = arrivalRadiusNow({ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, moreWaypoints });
+    let arrived = distanceSq < arrivalNow * arrivalNow;
     // Only hold out for the tight radius while still closing in. Once the
     // player stops getting closer (a big frame step overshooting it, or the
     // body touching something) move on as before, so it can never jitter
@@ -1523,7 +1525,7 @@ function updatePlayerMouseMovement() {
     waypointApproach = { target: targetPoint, distSq: distanceSq };
     // A tight arrival (opts.arrival) ends once the final target stops getting closer (R2 m2)
     if (!arrived && walkNoProgressArrived({ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, closing,
-        moreWaypoints: playerPathIndex < playerPath.length, distSq: distanceSq })) arrived = true;
+        moreWaypoints, distSq: distanceSq })) arrived = true;
     if (arrived && playerFollowingPath && playerPathIndex < playerPath.length
         && distanceSq >= WAYPOINT_TIGHT * WAYPOINT_TIGHT && closing && player.body.blocked.none) {
         const next = playerPath[playerPathIndex];
@@ -1541,7 +1543,11 @@ function updatePlayerMouseMovement() {
             return;
         }
 
-        // All waypoints exhausted — stop at the final destination
+        // All waypoints exhausted — stop at the final destination. A tight arrival ends exactly on it.
+        if (finishTightArrival({ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, distSq: distanceSq,
+            blocked: player.body.blocked, touching: player.body.touching })) {
+            player.setPosition(player.x + dx, player.y + dy);
+        }
         isMoving = false;
         playerPath = [];
         playerPathIndex = 0;

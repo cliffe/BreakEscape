@@ -254,6 +254,60 @@ test('movePlayerToPoint: a stall replan keeps the walk\'s arrival, a fresh walk 
     assert.match(src, /movePlayerToPoint\(goal\.x, goal\.y, \{ avoidNpcs: !!playerLosOpts\?\.avoidNpcs, replan: true \}\)/);
 });
 
+const { arrivalRadiusNow, finishTightArrival } = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
+
+/** A route with a corner, by the frame rule in player.js: radius for this point, no-progress stop, tight finish. */
+function simRoute(fps, points, arrival, radiusNow = arrivalRadiusNow) {
+    const step = 150 / fps, T = 8;
+    let x = 0, y = 0, i = 0, prev = { target: null, distSq: Infinity };
+    for (let f = 0; f < 600; f++) {
+        const t = points[i], moreWaypoints = i < points.length - 1;
+        const dx = t.x - x, dy = t.y - y, distSq = dx * dx + dy * dy;
+        const closing = prev.target !== t || distSq < prev.distSq;
+        prev = { target: t, distSq };
+        const r = radiusNow({ arrival, threshold: T, moreWaypoints });
+        if (distSq < r * r || walkNoProgressArrived({ arrival, threshold: T, closing, moreWaypoints, distSq })) {
+            if (moreWaypoints) { i++; continue; }
+            const free = { none: true };
+            const snap = finishTightArrival({ arrival, threshold: T, distSq, blocked: free, touching: free });
+            return { end: snap ? 0 : Math.sqrt(distSq) };
+        }
+        const d = Math.sqrt(distSq);
+        x += dx / d * step; y += dy / d * step;
+    }
+    return null;
+}
+
+test('a tight walk round a corner always ends, on its target, at 20, 30 and 60 fps', () => {
+    let hoppedOnOldRule = 0;
+    for (const fps of [20, 30, 60]) {
+        for (let leg = 40; leg <= 148; leg++) {
+            const route = [{ x: leg, y: 0 }, { x: leg, y: 60 }];
+            assert.deepEqual(simRoute(fps, route, 2), { end: 0 }, `${fps} fps, first leg ${leg}px`);
+            if (simRoute(fps, route, 2, ({ arrival }) => arrival) === null) hoppedOnOldRule++;
+        }
+    }
+    assert.ok(hoppedOnOldRule > 0, 'the tight radius on every waypoint is what hopped for ever');
+});
+
+test('arrivalRadiusNow and finishTightArrival: corners keep the normal radius; a body against something is left where it is', () => {
+    assert.equal(arrivalRadiusNow({ arrival: 2, threshold: 8, moreWaypoints: true }), 8);
+    assert.equal(arrivalRadiusNow({ arrival: 2, threshold: 8, moreWaypoints: false }), 2);
+    const base = { arrival: 2, threshold: 8, distSq: 9, blocked: { none: true }, touching: { none: true } };
+    assert.equal(finishTightArrival(base), true);
+    assert.equal(finishTightArrival({ ...base, arrival: 8 }), false, 'an ordinary walk ends where it ends');
+    assert.equal(finishTightArrival({ ...base, distSq: 64 }), false);
+    assert.equal(finishTightArrival({ ...base, blocked: { none: false } }), false);
+    assert.equal(finishTightArrival({ ...base, touching: { none: false } }), false);
+    assert.equal(finishTightArrival({ ...base, touching: null }), false);
+});
+
+test('both are wired into the frame', () => {
+    const src = readFileSync(join(js, 'core/player.js'), 'utf8');
+    assert.match(src, /arrivalRadiusNow\(\{ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, moreWaypoints \}\)/);
+    assert.match(src, /if \(finishTightArrival\([\s\S]{0,200}?player\.setPosition\(player\.x \+ dx, player\.y \+ dy\)/);
+});
+
 // Tap on an open doorway walks on through (tap stall, 15 Dec): walk_store's south door, centre (48,288)
 test('a tap in an open N/S doorway walks on to the far side', () => {
     const doorways = [canonicalDoorway({ x: 48, y: 288, direction: 'south' })];
