@@ -15,6 +15,7 @@ import * as npcReach from '../../public/break_escape/js/systems/npc-reach.js';
 import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
 import { swallowWorldPressAfterClose } from '../../public/break_escape/js/core/world-click-guard.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
+import * as punchReach from '../../public/break_escape/js/systems/punch-reach.js';
 import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
@@ -89,21 +90,23 @@ const HELPERS = ['findObjectsAtPosition',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
-    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox'];
+    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
+    'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
     'closeInteractionMenu', 'resolveObjectField', 'worldObservations', 'TILE_SIZE', 'SPRITE_PADDING_BOTTOM_ATLAS',
     'SPRITE_PADDING_BOTTOM_LEGACY', 'DOOR_INTERACTION_RANGE', 'INTERACTION_RANGE', 'ARRIVAL_THRESHOLD', 'stopClickToMove',
-    'menuIconsFor'];
+    'menuIconsFor', 'punchOrigin', 'punchConeHalfAngle', 'COMBAT_CONFIG', 'attacksDisabled'];
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORTS = { ...punchReach, isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
+    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
+    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile'];
 const body = [
     ...HELPERS.map(fnSource),
     'let pendingCoverRepick = null;',
@@ -119,8 +122,10 @@ const body = [
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
     stmtSource('const pendingHandoverWalk = createPendingTapUse({'),
+    'let punchReplan = { used: false, stepAt: 0, sawMove: false };',
+    stmtSource('const pendingPunchReach = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
+    'return { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -200,15 +205,16 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         resolveObjectField: (data, f, fb) => data?.[f] ?? fb,
         worldObservations,
         TILE_SIZE: 32, SPRITE_PADDING_BOTTOM_ATLAS: 0, SPRITE_PADDING_BOTTOM_LEGACY: 0,
-        DOOR_INTERACTION_RANGE: 64, INTERACTION_RANGE: RANGE
+        DOOR_INTERACTION_RANGE: 64, INTERACTION_RANGE: RANGE,
+        punchOrigin: (p) => ({ x: p.x, y: p.y }), punchConeHalfAngle: () => 40, attacksDisabled: () => !!win.attacksOff, COMBAT_CONFIG: { player: { punchRange: 32 } }
     };
     const scene = {
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
+    const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { ovr, tap, log, state, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -264,6 +270,176 @@ test('handler E7: a hostile whose frame overlaps an in-reach object or door: the
     const b = world({ player: { x: 110, y: 140 }, doors: [doorAt('door1', 100, 100)], npcs: [npc('thug', 116, 116)], hostile: ['thug'] });
     b.tap(116, 116);                             // on the door and on her figure
     assert.deepEqual(b.log, ['door:door1']);
+});
+
+// EH1 bossreach: a boss (hostile.bossBar) out of punch reach is walked towards, with no toast; in punch reach it is
+// the same as any hostile (routed to tryInteractWithNPC, which shows the toast and never punches)
+const asBoss = (w, id) => { w.win.npcBehaviorManager = { behaviors: new Map([[id, { config: { hostileBase: { bossBar: true } } }]]) }; };
+test('handler bossreach: a far boss tapped alone is walked towards, no toast', () => {
+    const boss = npc('dagon', 300, 100, { depth: 50 });
+    boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.ovr.out.add('dagon');
+    w.tap(300, 100);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('toast') || l.startsWith('talk')), w.log.join());
+    assert.equal(w.state.moveOpts?.avoidNpcs, true);
+});
+test('handler bossreach: a boss just past punch reach is walked to, not toasted', () => {
+    const boss = npc('dagon', 150, 100, { depth: 50 });
+    boss.body = { left: 138, right: 162, top: 88, bottom: 112 };   // nearest corner 39.8 px: past the 32 px punch
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.tap(150, 100);
+    assert.ok(walkedTo(w.log) && !w.log.some(l => l.startsWith('toast')), w.log.join());
+});
+test('handler bossreach: a boss in punch reach is faced and routed as any hostile, no walk', () => {
+    const boss = npc('dagon', 120, 100, { depth: 50 });
+    boss.body = { left: 112, right: 128, top: 92, bottom: 108 };
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.tap(120, 100);
+    assert.deepEqual(w.log, ['talk:dagon']);
+});
+test('handler bossreach: a chair under the boss gives way to him, far and near; an ordinary hostile\'s does not', () => {
+    for (const kind of [{ seat: true }, { seat: true, isSwivelChair: true }]) {
+        const boss = npc('dagon', 300, 100, { depth: 50 });
+        boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+        const far = world({ player: { x: 100, y: 100 }, npcs: [boss], objects: [sprite('chair', 285, 85, 30, 30, { depth: 60, ...kind })], hostile: ['dagon'] });
+        asBoss(far, 'dagon');
+        far.ovr.out.add('dagon');
+        far.tap(300, 100);
+        assert.ok(walkedTo(far.log) && far.pendingPunchReach.get(), far.log.join());
+        assert.ok(!far.log.some(l => /^(sit|use|toast)/.test(l)) && !far.pendingTapUse.get(), far.log.join());
+
+        const close = npc('dagon', 120, 100, { depth: 50 });
+        close.body = { left: 112, right: 128, top: 92, bottom: 108 };
+        const near = world({ player: { x: 100, y: 100 }, npcs: [close], objects: [sprite('chair', 105, 85, 30, 30, { depth: 60, ...kind })], hostile: ['dagon'] });
+        asBoss(near, 'dagon');
+        near.tap(120, 100);
+        assert.deepEqual(near.log, ['talk:dagon']);
+
+        const thug = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 120, 100, { depth: 50 })], objects: [sprite('chair', 105, 85, 30, 30, { depth: 60, ...kind })], hostile: ['thug'] });
+        asBoss(thug, 'someone_else');
+        thug.tap(120, 100);
+        assert.ok(!thug.log.includes('talk:thug'), thug.log.join());
+    }
+});
+test('handler bossreach: another object under the boss keeps the tap, chair or no chair', () => {
+    const boss = npc('dagon', 300, 100, { depth: 50 });
+    boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], objects: [sprite('chair', 285, 85, 30, 30, { depth: 60, seat: true }), sprite('pc', 290, 90, 20, 20, { depth: 40 })], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.ovr.out.add('dagon');
+    w.tap(300, 100);
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'pc', w.log.join());
+    assert.equal(w.pendingPunchReach.get(), null);
+});
+test('handler bossreach: an ordinary far hostile keeps the toast (E7)', () => {
+    const w = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 300, 100, { depth: 50 })], hostile: ['thug'] });
+    asBoss(w, 'someone_else');
+    w.ovr.out.add('thug');
+    w.tap(300, 100);
+    assert.deepEqual(w.log, ['toast:thug']);
+});
+
+test('handler bossreach: a boss in punch reach but out of talk range gives the toast, not silence', () => {
+    const boss = npc('dagon', 160, 100, { depth: 50 });
+    boss.body = { left: 112, right: 208, top: 95, bottom: 105 };   // a big body: the punch reaches, the talk point does not
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.ovr.out.add('dagon');
+    w.win.tryInteractWithNPC = () => false;
+    w.tap(160, 100);
+    assert.deepEqual(w.log, ['toast:dagon']);
+});
+test('handler bossreach: a wake-held boss, or a scenario with attacks off, keeps the toast and no walk', () => {
+    for (const setUp of [(w) => { w.win.npcHostileSystem.isNPCWakeHeld = () => true; }, (w) => { w.win.attacksOff = true; }]) {
+        const boss = npc('dagon', 300, 100, { depth: 50 });
+        boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+        const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+        asBoss(w, 'dagon');
+        setUp(w);
+        w.ovr.out.add('dagon');
+        w.win.tryInteractWithNPC = () => false;
+        w.tap(300, 100);
+        assert.deepEqual(w.log, ['toast:dagon']);
+        assert.equal(w.pendingPunchReach.get(), null);
+    }
+});
+
+// The pending walk's life, run through pendingPunchReach.update. With no path grid there is no stand, so the
+// re-plan needs a grid: an open one, and the real stand search
+function farBossWalk() {
+    const boss = npc('dagon', 304, 112, { depth: 50 });
+    boss.body = { left: 292, right: 316, top: 100, bottom: 124 };
+    const w = world({ player: { x: 100, y: 112 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.win.pathfindingManager = { worldGrid: Array.from({ length: 20 }, () => Array(20).fill(0)),
+        worldGridBounds: { minX: 0, minY: 0, cols: 20, rows: 20, step: 32 }, findNearestWalkableStartCell: () => ({ x: 100, y: 112 }),
+        _npcBerthBoxes: () => [{ cx1: 9, cy1: 3, cx2: 9, cy2: 3 }] };   // his own cell, as the engine keeps it out
+    w.ovr.out.add('dagon');
+    w.tap(304, 112);
+    const walks = () => w.log.filter((l) => l.startsWith('walk:')).length;
+    return { w, boss, walks };
+}
+test('handler bossreach lifecycle: not moving on the first frames keeps the re-plan', () => {
+    const { w, walks } = farBossWalk();
+    const t0 = w.pendingPunchReach.get().at;
+    w.state.moving = false;                      // the path is not found yet
+    w.pendingPunchReach.update(t0 + 16);
+    w.pendingPunchReach.update(t0 + 200);
+    assert.equal(walks(), 1, 'no re-plan before the walk has had time to start');
+    assert.ok(w.pendingPunchReach.get());
+});
+test('handler bossreach lifecycle: a stop short after he moved re-plans once, then lapses', () => {
+    const { w, boss, walks } = farBossWalk();
+    let t = w.pendingPunchReach.get().at;
+    w.state.moving = true;
+    w.pendingPunchReach.update(t += 50);
+    boss.x += 64; boss.body.left += 64; boss.body.right += 64;   // he moved
+    w.state.moving = false;                      // the walk ends where he was
+    w.pendingPunchReach.update(t += 350);
+    assert.equal(walks(), 2, w.log.join());
+    w.pendingPunchReach.update(t += 16);         // the second path is not found yet
+    assert.ok(w.pendingPunchReach.get(), 'the re-plan is given time to start');
+    w.state.moving = true;
+    w.pendingPunchReach.update(t += 50);
+    w.state.moving = false;                      // short again
+    w.pendingPunchReach.update(t += 350);
+    w.pendingPunchReach.update(t += 500);
+    assert.equal(walks(), 2, 'one re-plan only');
+    assert.equal(w.pendingPunchReach.get(), null, 'lapsed');
+    assert.ok(!w.log.some((l) => l.startsWith('toast')), 'silently');
+});
+test('handler bossreach lifecycle: walking past a spot where the punch would turn to an add does not stop there', () => {
+    const { w } = farBossWalk();
+    let t = w.pendingPunchReach.get().at;
+    w.win.rooms.r1.npcSprites.push(npc('add', 280, 112, { depth: 40 }));
+    w.win.npcHostileSystem.isNPCHostile = () => true;
+    Object.assign(w.win.player, { x: 272, y: 112 });   // a punch would reach the boss here, but the add is nearer
+    w.state.moving = true;
+    w.pendingPunchReach.update(t += 50);
+    assert.ok(w.pendingPunchReach.get(), 'still walking to the stand');
+    assert.ok(!w.state.stopped, 'the walk goes on');
+    w.win.rooms.r1.npcSprites.pop();             // the same spot with no add
+    w.pendingPunchReach.update(t += 50);
+    assert.equal(w.pendingPunchReach.get(), null);
+    assert.equal(w.state.stopped, 1, 'stopped to face the boss');
+});
+test('handler bossreach: another hostile beside the boss takes the stand spots it would turn the punch from', () => {
+    const feetOf = (w) => w.log.find((l) => l.startsWith('walk:'));
+    const { w } = farBossWalk();
+    const alone = feetOf(w);
+    const [x, y] = alone.slice(5).split(',').map(Number);
+    const second = farBossWalk();
+    const add = npc('add', x + 8, y, { depth: 40 });     // right where the first stand was
+    second.w.win.rooms.r1.npcSprites.push(add);
+    second.w.win.npcHostileSystem.isNPCHostile = () => true;
+    second.w.log.length = 0;
+    second.w.tap(304, 112);
+    assert.notEqual(feetOf(second.w), alone);
 });
 
 test('handler E7: a far hostile tapped alone gets the toast and no walk', () => {
