@@ -138,3 +138,25 @@ test('the console knot waits for the gate globals and the right room', () => {
     assert.equal(holds(data, { hax_jammed: true }), false, 'not while HaX is jammed');
     assert.equal(holds(data, { ending: 'kill' }), false, 'not once an ending is set');
 });
+
+const { evaluateGlobalCondition } = await import(join(js, 'utils/conditional-text.js'));
+
+// PX t-d: once a share is worked, or both have gone, the console's own line stops offering kill or trace.
+test('the console line offers kill or trace only while it can still do either', () => {
+    const base = Object.fromEntries(['head_start_killed', 'head_start_out', 'backdoor_channel_live', 'backdoor_closed', 'flag2_submitted']
+        .map((k) => [k, scenario.globalVariables[k]]));
+    const line = (vars) => {
+        const g = { ...base, ...vars };
+        return (consoleObj.observationVariants.find((v) => evaluateGlobalCondition(v.condition, g)) || { value: consoleObj.observations }).value;
+    };
+    assert.match(line({}), /^Locked/);
+    assert.match(line({ flag2_submitted: true }), /kill it, or trace it/);
+    for (const spent of [{ head_start_killed: 'zero_day' }, { head_start_killed: 'ghost' }, { head_start_killed: 'trace' }, { head_start_out: 'both' }]) {
+        const closed = line({ flag2_submitted: true, ...spent });
+        const open = line({ flag2_submitted: true, backdoor_channel_live: true, ...spent });
+        assert.doesNotMatch(closed, /kill|trace|backdoor/, JSON.stringify(spent));
+        assert.doesNotMatch(open, /kill|trace/, JSON.stringify(spent));
+        assert.match(open, /backdoor's queue is still open/, JSON.stringify(spent));
+        assert.equal(line({ flag2_submitted: true, backdoor_channel_live: true, backdoor_closed: true, ...spent }), closed);
+    }
+});
