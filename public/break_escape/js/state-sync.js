@@ -20,9 +20,11 @@ const RUNNING_TIMER_CLOCK_INTERVAL_MS = 8 * 1000;
 // How often the running-timer tick looks for a started timer to save (see start()).
 const RUNNING_TIMER_TICK_MS = 8 * 1000;
 // A plain scenario countdown (counted from the game's start, never "started") has no tick of its own, so
-// its clock goes with the normal 30 s sync: a killed browser gives back half a minute, not five. Under
-// 30 s, so a sync confirmed a moment after its tick doesn't make the next tick skip.
-const COUNTDOWN_CLOCK_INTERVAL_MS = 20 * 1000;
+// its clock goes with the normal 30 s sync: a killed browser gives back about half a minute, not five.
+// Short, so a save a little before a tick doesn't make that tick skip.
+const COUNTDOWN_CLOCK_INTERVAL_MS = 5 * 1000;
+// A pagehide this long after the hidden flush sends the clock again while a timer counts.
+const HIDDEN_CLOCK_STALE_MS = 5 * 1000;
 
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
@@ -368,6 +370,7 @@ export class StateSync {
     // The change key (flushKeyOf) of the flush sent when the page was last hidden, or
     // null while visible. A pagehide that follows skips the same delta (no double send).
     this._hiddenFlushKey = null;
+    this._hiddenFlushAt = 0;
     // Bytes of this page's flush keepalives still in flight, so two flushes stay under
     // the browser's shared keepalive quota together.
     this._keepaliveInflight = 0;
@@ -1107,10 +1110,12 @@ export class StateSync {
       // run time saved at the last sync would otherwise be what a reopen resumes from
       const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0 ||
         !!window.scenarioTimerDispatcher?.isCounting?.();
-      let changes = this.buildChanges({ forceClock: (reason === 'pagehide' && !afterHidden) || (reason === 'hidden' && timerRunning) });
+      // A tab closed some while after it was hidden: the time since would come back on a reopen
+      const clockStale = afterHidden && timerRunning && Date.now() - this._hiddenFlushAt >= HIDDEN_CLOCK_STALE_MS;
+      let changes = this.buildChanges({ forceClock: clockStale || (reason === 'pagehide' && !afterHidden) || (reason === 'hidden' && timerRunning) });
       if (!changes) return;
       key = flushKeyOf(changes, this._parts.keys());
-      if (afterHidden && key === this._hiddenFlushKey) {
+      if (afterHidden && !clockStale && key === this._hiddenFlushKey) {
         console.log('State flush: the hidden-page flush already sent this delta');
         return;
       }
@@ -1149,7 +1154,10 @@ export class StateSync {
       const { sent, body, reduced } = sized;
       // The guard is set only for a flush that is sent, and cleared again below when
       // it did not land, so a pagehide that follows still sends the delta.
-      if (reason === 'hidden') this._hiddenFlushKey = key;
+      if (reason === 'hidden') {
+        this._hiddenFlushKey = key;
+        this._hiddenFlushAt = Date.now();
+      }
       const size = bodyBytes(body);
       const flight = { clientTs, sentAck: sentAckOf(changes.ack, sent), sentAt: Date.now() };
       this._keepaliveInflight += size;

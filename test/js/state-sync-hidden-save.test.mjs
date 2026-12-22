@@ -132,6 +132,22 @@ test('a hide while a plain countdown runs sends the clock', async () => {
   sync.stop();
 });
 
+test('a tab closed a while after it was hidden sends the clock again while a countdown runs', async () => {
+  const sync = resetGame();
+  window.scenarioTimerDispatcher = { isCounting: () => true, exportState: () => ({ elapsedMs: 1000, fired: [], cancelled: [], started: {} }) };
+  sync.start();
+  await sync.sync();
+  hide();
+  await settle();
+  assert.equal(requests.length, 2, 'the hide sent the clock');
+  sync._hiddenFlushAt -= 50000; // hidden for 50 s
+  window.fire('pagehide');
+  await settle();
+  assert.equal(requests.length, 3, 'the close sent the clock again');
+  assert.ok(requests[2].body.scenarioClock);
+  sync.stop();
+});
+
 test('hidden then pagehide sends the delta once (answer confirmed)', async () => {
   const sync = resetGame();
   sync.start();
