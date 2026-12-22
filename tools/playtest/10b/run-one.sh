@@ -21,7 +21,8 @@ fi
 GID=$(echo "$o" | grep -oP 'GAME_ID=\K\d+') || { echo "game creation failed: $o" | tail -5; exit 2; }
 echo "bridge-$NAME game $GID"
 rm -f "$OUT/$NAME.log"
-timeout 600 node .claude/skills/playtest-scenario/scripts/playtest-session.js \
+# 15 min of this limit is the longest wait for a browser slot
+timeout 1500 node .claude/skills/playtest-scenario/scripts/playtest-session.js \
   --url "http://127.0.0.1:$PORT/break_escape/games/$GID" --headless true --throttle-fps 20 \
   --log "$OUT/$NAME.log" < "$B" > "$OUT/$NAME.out" 2> "$OUT/$NAME.err"
 node tools/playtest/se/check-bridge.mjs --expect "$B" "$OUT/$NAME.log" | tee "$OUT/$NAME.check"

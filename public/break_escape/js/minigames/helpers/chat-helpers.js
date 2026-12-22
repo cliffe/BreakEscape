@@ -178,19 +178,19 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         // This allows subsequent tags and choices to be processed
                         window.NPCGameBridge.unlockDoor(param).then(unlockResult => {
                             if (unlockResult.success) {
-                                if (ui) ui.showNotification(`🔓 Door unlocked: ${getRoomDisplayName(param)}`, 'success');
+                                if (ui) ui.showNotification(`Door unlocked: ${getRoomDisplayName(param)}`, 'success');
                                 console.log('✅ Door unlock successful:', unlockResult);
                             } else if (unlockResult.secondStepCancelled) {
                                 // The second step was cancelled: nothing to show
                                 console.log('Door second step cancelled:', unlockResult.roomId);
                             } else {
-                                const errorMsg = `⚠️ Failed to unlock: ${getRoomDisplayName(param)} - ${unlockResult.error || 'Unknown error'}`;
+                                const errorMsg = `Failed to unlock: ${getRoomDisplayName(param)} - ${unlockResult.error || 'Unknown error'}`;
                                 if (ui) ui.showNotification(errorMsg, 'warning');
                                 console.warn('⚠️ Door unlock failed:', unlockResult);
                             }
                         }).catch(error => {
                             if (error?.body?.reason === 'second_step_cancelled') return;
-                            const errorMsg = `⚠️ Door unlock error: ${error.message}`;
+                            const errorMsg = `Door unlock error: ${error.message}`;
                             if (ui) ui.showNotification(errorMsg, 'error');
                             console.error('⚠️ Door unlock exception:', error);
                         });
@@ -220,11 +220,11 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const giveResult = await window.NPCGameBridge.giveItem(npcId, itemType, itemSelector || null);
                         if (giveResult.success) {
                             console.log('✅ Item given and server inventory synced:', giveResult);
-                            if (ui) ui.showNotification(`📦 Received: ${giveResult.item.name}`, 'success');
+                            if (ui) ui.showNotification(`Received: ${giveResult.item.name}`, 'success');
                         } else {
                             console.warn('⚠️ Item give failed:', giveResult);
                             // A refused repeat ask: the first give's own toast covers it
-                            if (ui && !giveResult.inFlight) ui.showNotification(`⚠️ ${giveResult.error}`, 'warning');
+                            if (ui && !giveResult.inFlight) ui.showNotification(`${giveResult.error}`, 'warning');
                         }
                         result.success = giveResult.success;
                         if (giveResult.notDelivered) result.notDelivered = true;
@@ -252,7 +252,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         result.message = `📦 Opening inventory with ${showResult.itemCount} items`;
                         console.log('✅ NPC inventory opened:', showResult);
                     } else {
-                        result.message = `⚠️ ${showResult.error}`;
+                        result.message = `${showResult.error}`;
                         if (ui) ui.showNotification(result.message, 'warning');
                         console.warn('⚠️ Show inventory failed:', showResult);
                     }
@@ -262,7 +262,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     if (param) {
                         window.NPCGameBridge.setObjective(param);
                         result.success = true;
-                        result.message = `🎯 New objective: ${param}`;
+                        result.message = `New objective: ${param}`;
                         if (ui) ui.showNotification(result.message, 'info');
                     } else {
                         result.message = '⚠️ set_objective tag missing text parameter';
@@ -275,7 +275,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const [secretId, secretData] = param.split('|').map(s => s.trim());
                         window.NPCGameBridge.revealSecret(secretId, secretData);
                         result.success = true;
-                        result.message = `🔍 Secret revealed: ${secretId}`;
+                        result.message = `Secret revealed: ${secretId}`;
                         if (ui) ui.showNotification(result.message, 'info');
                     } else {
                         result.message = '⚠️ reveal_secret tag missing parameter';
@@ -288,7 +288,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const [title, content] = param.split('|').map(s => s.trim());
                         window.NPCGameBridge.addNote(title, content || '');
                         result.success = true;
-                        result.message = `📝 Note added: ${title}`;
+                        result.message = `Note added: ${title}`;
                         if (ui) ui.showNotification(result.message, 'info');
                     } else {
                         result.message = '⚠️ add_note tag missing parameter';
@@ -497,7 +497,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     );
 
                     if (!hasCloner) {
-                        result.message = '⚠️ You need an RFID cloner to clone cards';
+                        result.message = 'You need an RFID cloner to clone cards';
                         if (ui) ui.showNotification(result.message, 'warning');
                         break;
                     }

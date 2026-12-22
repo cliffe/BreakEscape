@@ -199,7 +199,7 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung
 - lodge_lure_forum_landed and not menon_lure_heard:
     ~ menon_lure_heard = true
-    Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Changed it the second I realised, and told Siobhan. We're turning on two-factor now. #delivery: sheepish, then steadier
+    Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Told Siobhan. I'll change it after the show; I can't stop mid-set. #delivery: sheepish, then steadier
 - ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:
         ~ menon_cool_noted = true
