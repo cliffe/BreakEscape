@@ -1047,7 +1047,7 @@ That's the last decision tonight.
     -> support_hub
 }
 // Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
-{cover_burned and not insider_identified and not mission_complete and not (ransom_decision_made and not flag_ghost_log_submitted):
+{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not (ransom_decision_made and not flag_ghost_log_submitted):
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
@@ -1106,6 +1106,11 @@ That's the last decision tonight.
 {ransom_decision_made and not flag_ghost_log_submitted:
     Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
     #set_global:log_pointer_moot:true
+    -> support_hub
+}
+// The badge is still to be named: the same order as "what's left?".
+{ransom_decision_made and insider_badge_id_found and not insider_identified:
+    Put a name to SC-4471 first. Then the boardroom, and the emergency comms relay.
     -> support_hub
 }
 {ransom_decision_made:

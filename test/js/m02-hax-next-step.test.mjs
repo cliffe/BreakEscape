@@ -39,7 +39,15 @@ test('remind me: with the lockbox next, HaX sends the player there and nowhere e
     assert.match(shut, /lockbox/);
     assert.doesNotMatch(shut, /drill/);
     assert.match(lines('general_advice', { ...DECIDED, ransom_decision_made: false }), /drill/, 'before the decision the nudge still comes');
-    assert.match(lines('general_advice', OPENED), /SC-4471/, 'and after the lockbox');
+    for (const cover_burned of [true, false]) {
+        const opened = lines('general_advice', { ...OPENED, cover_burned });
+        assert.match(opened, /SC-4471 first\. Then the boardroom/, 'badge open but not named: the name, then the relay');
+        assert.doesNotMatch(opened, /last step/);
+        const sent = lines('general_advice', { ...OPENED, cover_burned, relay_decision_sent: true });
+        assert.match(sent, /relay's still open/);
+        assert.doesNotMatch(sent, /SC-4471|drill/, 'relay sent: only the way to close it');
+    }
+    assert.match(lines('general_advice', { ...OPENED, insider_identified: true }), /last step/);
 });
 
 test('the key-drive text waits for the end of the Ward 3 emergency, arrest included', () => {

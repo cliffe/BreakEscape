@@ -188,12 +188,12 @@ Narrator: She signs your paper badge, writes an extension on it, and hands it ba
 
 Dr. Sarah Kim: If anyone asks, I'll back you.
 
-Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated and only takes a card that already exists.
+Dr. Sarah Kim: The server room I can't help with at all.
 
 {keycard_held:
     Dr. Sarah Kim: You've got Gary's card already? Then you're further along tonight than I am.
 - else:
-    Dr. Sarah Kim: Gary has one. I don't.
+    Dr. Sarah Kim: That's Gary's card, not mine.
 }
 
 {ransom_decision_made and keycard_held:
@@ -206,7 +206,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
     ~ kim_gave_route = true
     #set_global:kim_gave_route:true
     Dr. Sarah Kim: Through the handover room, the door on the east side, behind the override lock.
-    Dr. Sarah Kim: He's been in there since half past ten, and I haven't had the courage to knock.
+    Dr. Sarah Kim: I haven't had the courage to knock.
     ~ hub_quiet = true
     -> hub
 

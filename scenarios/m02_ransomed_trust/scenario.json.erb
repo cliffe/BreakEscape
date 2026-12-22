@@ -1064,7 +1064,7 @@ ops_escrow_bed4 = [
               "setGlobal": { "cover_burned": true },
               "completeTask": "cover_burned_notified",
               "unlockAim": "cover_compromised",
-              "sendTimedMessage": { "delay": 4000, "message": "It came from an internal extension. Someone inside made that call." }
+              "sendTimedMessage": { "delay": 4000, "message": "The call that pulled your booking came from inside the hospital." }
             },
             {
               <%# Round 3 (struggle M5): this used to fire 11 s after Gary, while his chat was
@@ -2079,6 +2079,13 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "log_pointer_moot": true }
+            },
+            {
+              "_comment": "The HUD moves on to the server room as soon as Val opens her office. The security_office entry row completes it for a pick or a KO. Gated on the burn: before it, the aim is hidden and a finished task would show it early.",
+              "eventPattern": "global_variable_changed:val_opened_office",
+              "condition": "value === true && globalVars.cover_burned === true",
+              "onceOnly": true,
+              "completeTask": "regain_freedom_of_movement"
             }
           ]
         },

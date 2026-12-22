@@ -89,3 +89,24 @@ test("HaX's first ward text is not sent once the recovery decision is made", () 
     const at = src.indexOf('Those are the patients at risk');
     assert.match(src.slice(at - 300, at), /!globalVars\.ransom_decision_made/);
 });
+
+// Live run 6b: the card and Gary's evening were told again, and the HUD held on to Val.
+test('Kim says whose card opens the server room without explaining the reader again', () => {
+    const st = story('m02_npc_sarah_kim.json');
+    st.ChoosePathString('access_because');
+    const said = run(st);
+    assert.match(said, /That's Gary's card, not mine/);
+    assert.doesNotMatch(said, /reader|already exists/);
+    assert.doesNotMatch(pick(st, 'So my route is Gary'), /half past ten/);
+});
+
+test("HaX's text about the call says which call it was", () => {
+    assert.match(src, /The call that pulled your booking came from inside the hospital\./);
+});
+
+test('Val opening her office completes the task to get past her, but only after the burn', () => {
+    const rows = src.split('"eventPattern": "global_variable_changed:val_opened_office"').slice(1).map(r => r.slice(0, r.indexOf('\n            }')));
+    const row = rows.find(r => r.includes('"completeTask": "regain_freedom_of_movement"'));
+    assert.ok(row, 'a row completes the task when she opens it');
+    assert.match(row, /globalVars\.cover_burned === true/);
+});
