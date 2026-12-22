@@ -2273,7 +2273,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "globalVars.found_casualty_projections && !globalVars.entropy_reveal_read && !globalVars.derek_confronted",
+                  "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted",
                   "eventPattern": "conversation_closed:derek_lawson",
                   "sendTimedMessage": {
                     "delay": 1500,

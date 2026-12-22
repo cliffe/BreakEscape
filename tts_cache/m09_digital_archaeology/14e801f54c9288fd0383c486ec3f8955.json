@@ -1,0 +1,13 @@
+{
+  "key": "14e801f54c9288fd0383c486ec3f8955",
+  "npc": "archive_guard",
+  "text": "Statewide Security. The stacks are closed for the night.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties, an ex-sheriff's deputy from Montana. Consistent Western American accent throughout -- do not shift to any other accent. Heavy, slow, bored; in it for the overtime.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T00:57:38Z"
+}
