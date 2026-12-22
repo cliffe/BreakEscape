@@ -66,3 +66,15 @@ test('log filter: tabs, filter builder, detail buttons and log rows are 40px (1)
     assert.ok(px(rule(css, '.lf-log-table td'), 'height') >= 40);
     assert.ok(px(rule(css, '.lf-audit-anomaly-row td'), 'height') >= 40);
 });
+
+const COARSE_SHORT = '(pointer: coarse) and (orientation: landscape) and (max-height: 640px)';
+
+test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar is one swipeable row (2)', () => {
+    const css = atLeast40('scada-historian-minigame.css',
+        ['.sh-rack-label', '.sh-range-btn', '.sh-toggle-btn', '.sh-annotate-btn', '.sh-choice-btn']);
+    assert.ok(px(rule(css, '.sh-range-btn'), 'min-width') >= 40);
+    const side = media(read('scada-historian-minigame.css'), COARSE_SHORT);
+    assert.match(rule(side, '.sh-toolbar'), /flex-wrap:\s*nowrap/);
+    assert.match(rule(side, '.sh-toolbar'), /overflow-x:\s*auto/);
+    assert.match(rule(side, '.sh-toolbar-group'), /flex:\s*0 0 auto/);
+});

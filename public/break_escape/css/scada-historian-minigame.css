@@ -389,3 +389,42 @@
         flex-basis: 100%;
     }
 }
+
+/* Touch screens: rack rows and buttons 40px or more (phone sweep, group 6) */
+@media (pointer: coarse) {
+    .sh-rack-label {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+
+    .sh-range-btn,
+    .sh-toggle-btn {
+        min-height: 40px;
+        min-width: 40px;
+        box-sizing: border-box;
+    }
+
+    .sh-annotate-btn,
+    .sh-choice-btn {
+        min-height: 40px;
+    }
+}
+
+/* Touch screen on its side: the 40px toolbar would wrap to two rows and take the chart's
+   height, so it is one row that swipes sideways and the plot keeps its room */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .sh-toolbar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .sh-toolbar-group {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+    }
+
+    .sh-toolbar-label {
+        white-space: nowrap;
+    }
+}
