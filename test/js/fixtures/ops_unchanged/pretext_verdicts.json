@@ -326,7 +326,10 @@
       }
      },
      "labels": {
-      "merrin_partner": "Catherine Merrin"
+      "merrin_partner": "Catherine Merrin",
+      "default": {
+       "debriefTitle": "How the desk went"
+      }
      },
      "prepLabels": {
       "approachTitle": "Your aim: talk the front desk into buzzing you through the badge door without a badge",
@@ -334,11 +337,19 @@
       "heldEmpty": "You haven't found anything to use yet."
      },
      "requireFact": true,
-     "requireFactLine": "Close this, then choose Back to research and open the browser. Open a person's profile on the Friendface tab and click one of their posts about being out on site, to add it to your notes: you need a name to ask for.",
+     "requireFactLine": "You need a name to ask for. Choose Back to research, open a profile on Friendface and click a post about being out on site.",
      "outcomeLabels": {
       "got_it": "The desk said yes.",
       "reported": "The desk reported you.",
       "walked_away": "You walked away from the desk."
+     },
+     "reasonLabels": {
+      "open_parcel": "Said you had a parcel",
+      "recipient": "Gave a name to deliver to",
+      "authority_borrowed": "Leaned on a partner's name",
+      "urgency": "Said you were in a hurry",
+      "deflect": "Dodged signing in",
+      "buzz_door": "Asked to be buzzed through"
      },
      "lines": {
       "open_parcel": {
