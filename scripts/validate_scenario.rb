@@ -5745,6 +5745,12 @@ def check_common_issues(json_data, valid_item_types = nil)
             end
           end
 
+          # keepsTap: a tap on this NPC's figure where she stands in front of an object is hers (tap-pick.js keepsTapNpc)
+          if npc.key?('keepsTap') && npc['keepsTap'] != true && npc['keepsTap'] != false
+            issues << "⚠️ WARNING: '#{path}' keepsTap must be true or false (got #{npc['keepsTap'].inspect}); " \
+                      'the engine only reads true, so this NPC keeps the default (an object behind her takes the tap).'
+          end
+
           # nonCombatant: not a punch target at all (npc-hostile.js isNPCNonCombatant)
           if npc.key?('nonCombatant')
             if npc['nonCombatant'] != true && npc['nonCombatant'] != false
