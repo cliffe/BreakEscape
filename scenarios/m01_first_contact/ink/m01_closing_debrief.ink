@@ -814,7 +814,7 @@ Agent HaX: His lawyers will open with the assault. Your evidence has to carry th
 === consequence_arrest ===
 Agent HaX: You chose arrest. Legal prosecution through proper channels.
 
-Agent HaX: He's not cooperating. Fanatics rarely do.
+Agent HaX: Don't expect him to cooperate. Fanatics rarely do.
 
 {player_launched_attack:
     Agent HaX: He'll spend decades in prison explaining why the people who died were acceptable losses for his ideology.
@@ -1016,7 +1016,7 @@ Agent HaX: Cell by cell. Operation by operation.
 
     Agent HaX: That stays with you. It should.
 - else:
-    Agent HaX: First mission complete. Lives saved. Derek in custody.
+    Agent HaX: That's your first mission complete. Good work, Agent.
 }
 
 {lore_tracked && lore_collected >= 3:

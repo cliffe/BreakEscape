@@ -189,7 +189,6 @@ test('E24: a finished walk is left alone on reload, and a walk-out in play does 
 });
 
 for (const [route, marker, event, globals] of [
-    ['arrest', 'A9 (c) arrest: he walks himself out', 'global_variable_changed:derek_confronted', { final_choice: 'arrest' }],
     ['surrender', 'R2-U7 surrender: he walks himself out', 'global_variable_changed:derek_surrendered', {}],
 ]) {
     test(`${route}: Derek walks out after the chat closes, saying nothing`, async () => {
@@ -218,3 +217,7 @@ for (const [route, marker, event, globals] of [
         assert.ok(!document.body.textContent.includes('see myself out'));
     });
 }
+
+test('arrest: the walk-out row is retired, so Derek never walks himself out in cuffs', () => {
+    assert.equal(row('A9 (c) arrest, retired').condition, 'false');
+});
