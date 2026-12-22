@@ -304,6 +304,11 @@ In ten years, when no one falls for phishing because Operation Shatter taught th
 // ================================================
 
 === confrontation_choice ===
+// Closing the chat at the menu and talking again re-enters this knot from the top. The speech below is
+// for the first time only; start has the line that fits now (countdown running, launched, or just back).
+{derek_choice_reached or m01_derek_sending:
+    -> start
+}
 ~ derek_choice_reached = true
 So. Here we are. What happens now is up to you.
 
