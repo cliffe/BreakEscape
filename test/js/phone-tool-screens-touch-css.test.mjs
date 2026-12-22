@@ -105,3 +105,9 @@ test('scanner panels: chips, search and buttons are 40px (4)', () => {
     atLeast40('scanner-panel.css',
         ['.scanner-panel .scan-chips > *', '.scanner-panel .scan-search', '.scanner-panel .scan-button']);
 });
+
+test('cryptex: wheel arrows get a 40px hit area at their drawn size; Reset and Submit are 40px (5)', () => {
+    const css = atLeast40('cryptex-minigame.css', ['.cryptex-reset-btn', '.cryptex-submit-btn']);
+    // padding box of the smallest arrow: 36x28 less the 2px border = 32x24
+    hitArea(css, '.cryptex-wheel-arrow', 24, 32);
+});

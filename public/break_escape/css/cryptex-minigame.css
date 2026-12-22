@@ -330,3 +330,28 @@
     .cryptex-hint-strip { padding: 8px 12px; flex-wrap: wrap; }
     .cryptex-footer { padding: 8px 12px; }
 }
+
+/* Touch screens (phone sweep, group 6): the wheel arrows keep their drawn size, so a
+   375px-high phone on its side still fits the wheels, but each gets a hit area 8px past
+   its padding box top and bottom and 6px at the sides: 48x40 on its side (36x28 arrow),
+   48x44 upright (40x32). Up and down arrows of one wheel are the letter's height apart,
+   and wheels at least 6px, so no two areas meet. Reset and Submit grow to 40px. */
+@media (pointer: coarse) {
+    .cryptex-wheel-arrow {
+        position: relative;
+    }
+
+    .cryptex-wheel-arrow::after {
+        content: '';
+        position: absolute;
+        top: -8px;
+        bottom: -8px;
+        left: -6px;
+        right: -6px;
+    }
+
+    .cryptex-reset-btn,
+    .cryptex-submit-btn {
+        min-height: 40px;
+    }
+}
