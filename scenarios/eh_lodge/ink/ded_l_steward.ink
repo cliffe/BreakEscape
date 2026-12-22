@@ -66,6 +66,11 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR lodge_deep_a_turned = false // Synced scenario global: Eddie Tarrant turned on the terrace (early fights)
+VAR lodge_ko_deep_b = false // Synced scenario global: the Deep One in the cloakroom was knocked out (early fights)
+VAR gwen_eddie_noted = false // NPC-local, saved with her variables: her Eddie aside was heard
+VAR gwen_deep_b_noted = false // NPC-local, saved with her variables: her cloakroom-noise aside was heard
+VAR gwen_aside_now = false // This conversation only: an aside played, so the claim-ticket exchange waits for another visit
 VAR gwen_trick_lost_counted = false // reopen once-guards (NPC-local): each influence write lands once
 VAR gwen_trick_push_counted = false
 VAR gwen_stirs_noted = false
@@ -104,6 +109,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 }
 ~ gwen_went_cold = false
 ~ gwen_push_owed = false
+~ gwen_aside_now = false
 {
 - ded_l_steward_burned:
     { not gwen_burned_noted:
@@ -177,17 +183,47 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
     ~ gwen_robes_noted = true
     Gwen Pryce: The tide bell's gone again, love, and hours early. My nan would've had us all home by now.
 }
+// Early fights: at most one aside per visit, never with the claim-ticket exchange.
+{ not ded_l_steward_cold and not ded_l_steward_burned:
+    {
+    - lodge_deep_a_turned and not gwen_eddie_noted:
+        -> gwen_eddie
+    - lodge_ko_deep_b and not gwen_deep_b_noted:
+        -> gwen_deep_b
+    }
+}
 -> topics
 
 = topics
 + {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
 + {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
-+ {lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
++ {not gwen_aside_now and lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
 + {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
+
+// Early fights (PLAN 11): once, after Eddie turned. Staff talk only, same in every deal.
+=== gwen_eddie ===
+~ gwen_eddie_noted = true
+~ gwen_aside_now = true
+Gwen Pryce: Have you seen Eddie? The boiler's making its noise.
++ [He's gone into the sea.]
+    Gwen Pryce: Like Walter. I'll see to the boiler, then. #delivery: quiet
+    -> hub.topics
+
+// Early fights (PLAN 10.11): once, after the Deep One in the cloakroom was knocked out. Never in the same visit as the Eddie aside.
+=== gwen_deep_b ===
+~ gwen_deep_b_noted = true
+~ gwen_aside_now = true
+Gwen Pryce: What was that noise in the cloakroom?
++ [Something from the sea. It's dealt with.]
+    Gwen Pryce: Then I'm keeping the porch door shut tonight. #delivery: shaken
+    -> hub.topics
++ [I didn't hear anything.]
+    Gwen Pryce: Must be the pipes again, then.
+    -> hub.topics
 
 === gwen_talk_night ===
 ~ gwen_night_heard = true

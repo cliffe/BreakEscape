@@ -580,7 +580,46 @@
               {"eventPattern": "global_variable_changed:se_intel_lodge_hs_oduya_hargreaves_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
               {"eventPattern": "global_variable_changed:se_intel_lodge_hs_wrona_quayle_own_name", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
               {"eventPattern": "global_variable_changed:se_intel_lodge_hs_hargreaves_menon_codex", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
-              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_kwame_quayle_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}}
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_kwame_quayle_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {
+                "eventPattern": "global_variable_changed:lodge_ko_deep_a",
+                "condition": "data.value === true && !globalVars.lodge_gone_below && !globalVars.deduction_closed",
+                "onceOnly": true,
+                "sendTimedMessage": {
+                  "delay": 1500,
+                  "message": "That was the odd-job man. It runs in some families here, and the tide brings it on. You couldn't have stopped it. Keep working the members.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_eddie_badge_read",
+                "condition": "data.value === true && globalVars.lodge_eddie_badge_read && globalVars.lodge_eddie_notice_read && globalVars.lodge_ko_deep_a && !globalVars.lodge_eddie_family_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_eddie_family_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "The father in spring, the son tonight. I'd look into their sick leave.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true
+                }
+              },
+              {
+                "eventPattern": "global_variable_changed:lodge_eddie_notice_read",
+                "condition": "data.value === true && globalVars.lodge_eddie_badge_read && globalVars.lodge_eddie_notice_read && globalVars.lodge_ko_deep_a && !globalVars.lodge_eddie_family_told && !globalVars.lodge_gone_below && !globalVars.deduction_closed",
+                "onceOnly": true,
+                "setGlobal": {
+                  "lodge_eddie_family_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 9000,
+                  "message": "The father in spring, the son tonight. I'd look into their sick leave.",
+                  "targetKnot": "hub",
+                  "waitUntilIdle": true
+                }
+              }
           ]
         },
         {
@@ -5021,7 +5060,8 @@ CREDITS
             { "text": "You lifted a print off a glass and a reader let you in on it. A reader that also asks for a code would have kept you out.", "condition": "globalVars.lodge_vestry_print" },
             { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
           ] },
-          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" }
+          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" },
+          {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"}
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -5055,7 +5095,8 @@ CREDITS
             { "text": "You lifted a print off a glass and a reader let you in on it. A reader that also asks for a code would have kept you out.", "condition": "globalVars.lodge_vestry_print" },
             { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
           ] },
-          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" }
+          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" },
+          {"text": "Eddie Tarrant was never in the circle. The tide took him anyway. We'll tell his mother he drowned. It's nearly true.", "style": "entry", "condition": "globalVars.lodge_deep_a_turned === true"}
         ]
       }<% end %>
     ]
@@ -8865,7 +8906,8 @@ CREDITS
     "lodge_deep_a_turned": false,
     "lodge_ko_deep_a": false,
     "lodge_eddie_badge": false,
-    "lodge_eddie_badge_read": false
+    "lodge_eddie_badge_read": false,
+    "lodge_eddie_family_told": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {

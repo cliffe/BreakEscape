@@ -22,6 +22,8 @@ VAR wrona_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_wrona_handed = false
+VAR lodge_deep_a_turned = false // Synced scenario global: Eddie Tarrant turned on the terrace (early fights)
+VAR wrona_eddie_told = false // NPC-local, saved with his variables: the Eddie exchange was had
 VAR wrona_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_wrona_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_wrona_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
@@ -127,7 +129,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 ~ pq_ded_l_wrona_taken = true
-Tomasz Wrona: While you are here, a hand? My tablet has locked me out, case and all, and the code is in my other coat.
+Tomasz Wrona: While you are here, a hand? My tablet has locked me out, and I left its case on the terrace by the bench. The code is in my other coat.
 Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
 { ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
@@ -232,6 +234,7 @@ Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_de
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
 + {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
++ {lodge_deep_a_turned and not wrona_eddie_told and not wrona_done()} [Eddie Tarrant turned into something, out by your bench.] -> wrona_eddie
 + {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
 + {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
@@ -423,6 +426,15 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
     }
 }
 ->->
+
+// Early fights (PLAN 11): once, after Eddie turned. Text only, no influence, same in every deal.
+=== wrona_eddie ===
+~ wrona_eddie_told = true
+Tomasz Wrona: Eddie? He mended my stove last winter.
+{ not pq_ded_l_wrona_handed:
+    Tomasz Wrona: Did you get my case?
+}
+-> hub.topics
 
 === wrona_bag ===
 ~ wrona_bag_asked = true
