@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
+import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, bossWokeInRoom, latchBossWake, wakeAggroDistanceSq, hurtBelowStart } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -1343,6 +1343,47 @@ export class NPCBehavior {
         return this.sprite?._staticNpc === true;
     }
 
+
+    // Boss wake latch (npc-chase-leash.js wakeAggroDistanceSq): a boss that has woken this game chases from
+    // chaseRange while the player is in its home room, so a Respawn's reload does not put him back to sleep.
+    // Every other hostile, and a boss that has not woken, uses aggroDistance as before.
+    _isBoss() {
+        const h = this.config.hostileBase || this.config.hostile;
+        return !!h?.bossBar;
+    }
+    _wakeStore() {
+        try { return globalThis.sessionStorage || null; } catch (e) { return null; }
+    }
+    _bossHome() {
+        return this.homeRoomId || this.roomId || null;
+    }
+    _bossWoke() {
+        if (this._woken) return true;
+        if (this._wokeLatchRead === undefined) {
+            // Read once per page: the latch only grows during a page's life, and this page's own wake sets _woken
+            this._wokeLatchRead = bossWokeInRoom(this._wakeStore(), window.breakEscapeConfig?.gameId, this._bossHome());
+        }
+        if (this._wokeLatchRead) return true;
+        try { return hurtBelowStart(window.npcHostileSystem?.getState?.(this.npcId)); } catch (e) { return false; }
+    }
+    _chaseStartDistanceSq() {
+        const base = this.config.hostile.aggroDistanceSq;
+        if (!this._isBoss()) return base;
+        const home = this._bossHome();
+        return wakeAggroDistanceSq({
+            aggroDistanceSq: base,
+            chaseRange: this.config.hostile.chaseRange,
+            boss: true,
+            woke: this._bossWoke(),
+            playerInHome: !!home && window.currentPlayerRoom === home
+        });
+    }
+    _noteBossWoke() {
+        if (this._woken || !this._isBoss()) return;
+        this._woken = true;
+        latchBossWake(this._wakeStore(), window.breakEscapeConfig?.gameId, this._bossHome());
+    }
+
     determineState(playerPos) {
         if (!playerPos) {
             return 'idle';
@@ -1379,7 +1420,7 @@ export class NPCBehavior {
         // its patrol; an unleashed one follows the player anywhere
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
-        if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
+        if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this._chaseStartDistanceSq()) {
             if (this.config.hostile.leash && shouldRefreshChaseAnchor({
                 patrolling: !!this.config.patrol.enabled && !this.returningHome,
                 hasAnchor: !!this._chaseAnchor,
@@ -1400,6 +1441,7 @@ export class NPCBehavior {
             })) {
                 this._lastChaseAt = Date.now();
                 this._gaveUpChase = false;
+                this._noteBossWoke();
                 return 'chase';
             }
             if (!this._gaveUpChase) {

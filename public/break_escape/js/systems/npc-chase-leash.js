@@ -134,3 +134,54 @@ export function stepLeashCalm({ outSince, mayChase, now, calmAfterMs, lastHitAt 
   if (mayChase) return { outSince: null, calm: false };
   return { outSince: outSince ?? now, calm: false };
 }
+
+// Boss wake latch (EH1 bossreach decisions 4 to 6). Every Respawn reloads the page, and a boss on the new page is
+// asleep at his post again: he chased only once the player came inside hostile.aggroDistance, so a player back in
+// his room stood out of reach punching air. Once a boss has woken in this game, his home room remembers it (per tab,
+// sessionStorage, keyed by game id and room id, not NPC id: the lodge swaps Dagon's id by stage), and in that room
+// he chases from chaseRange instead. A boss who has not woken keeps aggroDistance, so the first meeting is unchanged.
+// No storage (blocked, missing, full) is today's behaviour. Nothing else changes: no speed, damage or range numbers.
+export const BOSS_WAKE_KEY = 'break_escape_boss_woke_rooms';
+
+function readWakeRooms(store, gameId) {
+    if (!store || gameId === undefined || gameId === null) return [];
+    try {
+        const parsed = JSON.parse(store.getItem(BOSS_WAKE_KEY));
+        if (parsed && String(parsed.gameId) === String(gameId) && Array.isArray(parsed.rooms)) {
+            return parsed.rooms.filter((r) => typeof r === 'string');
+        }
+    } catch (e) { /* no list */ }
+    return [];
+}
+
+/** Has a boss woken in this room in this game? A list for another game is ignored (never inherited). */
+export function bossWokeInRoom(store, gameId, roomId) {
+    if (!roomId) return false;
+    return readWakeRooms(store, gameId).includes(roomId);
+}
+
+/** Notes that a boss woke in this room in this game. A list for another game is replaced. Returns true if stored. */
+export function latchBossWake(store, gameId, roomId) {
+    if (!store || !roomId || gameId === undefined || gameId === null) return false;
+    const rooms = readWakeRooms(store, gameId);
+    if (rooms.includes(roomId)) return true;
+    rooms.push(roomId);
+    try { store.setItem(BOSS_WAKE_KEY, JSON.stringify({ gameId: String(gameId), rooms })); return true; } catch (e) { return false; }
+}
+
+/**
+ * The squared distance at which a hostile starts its chase. A boss that has woken this game (latched for its home
+ * room, woke on this page, or below its starting HP) chases from chaseRange while the player is in its home room;
+ * every other case keeps aggroDistance. chaseRange never shrinks the range (a boss with a wide aggroDistance keeps it).
+ */
+export function wakeAggroDistanceSq({ aggroDistanceSq, chaseRange, boss, woke, playerInHome }) {
+    if (!boss || !woke || !playerInHome || !(chaseRange > 0)) return aggroDistanceSq;
+    return Math.max(aggroDistanceSq, chaseRange * chaseRange);
+}
+
+/** Starting HP from the hostile state, as ui/boss-bar.js reads it: startHP when set, else maxHP. */
+export function hurtBelowStart(state) {
+    if (!state || typeof state.currentHP !== 'number') return false;
+    const start = state.startHP > 0 ? state.startHP : state.maxHP;
+    return typeof start === 'number' && state.currentHP < start;
+}
