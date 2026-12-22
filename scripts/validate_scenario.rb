@@ -9114,10 +9114,65 @@ def check_engine_limits(json_data)
   issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
+  issues.concat(check_warranty_checklists(json_data))
   issues
 end
 
 # hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
+# Warranty checklist rows (warranty-checklist-minigame.js): verdictVar and feedback are opt-in and
+# fail silently when mistyped. The object is matched by id or type, as interactions.js dispatches it.
+def check_warranty_checklists(json_data)
+  issues = []
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  verdicts = %w[compliant arguable breached]
+  check = lambda do |obj, path|
+    rows = obj['minigameData'].is_a?(Hash) ? obj['minigameData']['warranties'] : nil
+    next unless rows.is_a?(Array)
+
+    used = {}
+    rows.each_with_index do |row, i|
+      next unless row.is_a?(Hash)
+
+      where = "'#{path}/minigameData/warranties[#{i}](#{row['id'] || '?'})'"
+      var = row['verdictVar']
+      if row.key?('verdictVar')
+        if !var.is_a?(String) || !declared.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar #{var.inspect} is not declared in globalVariables. Declare it (usually \"\")."
+        elsif used.key?(var)
+          issues << "❌ ERROR: #{where} verdictVar '#{var}' is also used by row #{used[var]}, so one verdict overwrites the other."
+        else
+          used[var] = i
+        end
+      end
+      next unless row.key?('feedback')
+
+      feedback = row['feedback']
+      unless feedback.is_a?(Hash)
+        issues << "❌ ERROR: #{where} feedback must be an object keyed by #{verdicts.join(', ')}."
+        next
+      end
+      (feedback.keys - verdicts).each do |key|
+        issues << "❌ ERROR: #{where} feedback has unknown key '#{key}' (use #{verdicts.join(', ')}), so that text never shows."
+      end
+      unless row.key?('verdictVar')
+        issues << "⚠️ WARNING: #{where} sets feedback without a verdictVar, so it is lost on a reload."
+      end
+    end
+  end
+  walk = nil
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      check.call(node, path) if node['id'] == 'warranty_checklist' || node['type'] == 'warranty_checklist'
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
 # A name that is not a declared global (a typo) never holds, and a declared one that nothing sets true
 # holds nothing: the first is an error, the second a warning (an ink tag may set it).
 def check_wake_hold_globals(json_data)
