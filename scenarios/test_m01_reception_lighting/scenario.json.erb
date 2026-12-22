@@ -1,0 +1,70 @@
+{
+  "scenario_id": "test_m01_reception_lighting",
+  "scenario_name": "Test: m01 reception lighting",
+  "scenario_brief": "TEST: m01's start room, room_m01_reception, lit with the reception_area lighting block proposed for m01 (see tmp/handover/room-art/m01-set/REPORT.md, LIGHTING_STYLE). A receptionist stands where Sarah does, with m01's desk phone and two notes on the counter; the open-plan office to the north is a dark motion room as in m01. Scenario-level lighting matches m01's.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "reception_area",
+
+  "lighting": { "enabled": true, "defaultMode": "on", "darkAmbient": "#5a6378" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Look round reception",
+      "description": "Check the room's light.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_office", "title": "Reach the open-plan office", "type": "enter_room", "targetRoom": "main_office_area", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "reception_area": {
+      "type": "room_m01_reception",
+      "connections": { "north": "main_office_area" },
+      "lighting": {
+        "ambient": "#b9b2a9",
+        "panels": false,
+        "lights": [
+          { "x": 5.2, "y": 3.4, "color": "#ffe2b8", "radius": 64, "intensity": 0.75 },
+          { "x": 5.0, "y": 8.1, "color": "#ffd29a", "radius": 88, "intensity": 1.0 }
+        ],
+        "emitters": {
+          "reception_desk_phone": [ { "color": "#ff2414", "radius": 10, "intensity": 1.0, "offsetX": 7, "offsetY": 3, "effect": "blink", "above": true } ],
+          "m01_vdm_sign": [ { "color": "#fff0dc", "radius": 40, "intensity": 0.8, "offsetY": 14 } ],
+          "m01_signin_stand": [ { "color": "#9fd4ff", "radius": 34, "intensity": 0.8, "offsetY": -11, "effect": "screen" } ],
+          "cctv_camera": [ { "color": "#ff2414", "radius": 4, "intensity": 1.0, "offsetX": -6, "offsetY": -1, "above": true } ],
+          "office-misc-lamp4": [ { "intensity": 0.75, "radius": 56 } ],
+          "coffee_station": [ { "color": "#ffb060", "radius": 20, "intensity": 0.8, "offsetY": -6 } ]
+        }
+      },
+      "npcs": [
+        { "id": "test_receptionist", "displayName": "Receptionist", "npcType": "person", "position": { "x": 4, "y": 2.25 }, "spriteSheet": "female_blowse_v2", "spriteTalk": "assets/characters/female_blowse_talk.png", "spriteVisemes": "assets/characters/female_blowse_visemes.png", "storyPath": "scenarios/test_behind_wall_fade/ink/fade_npc.json", "currentKnot": "start" }
+      ],
+      "objects": [
+        { "type": "phone", "id": "reception_desk_phone", "name": "Reception Desk Phone", "takeable": false, "observations": "The front desk phone. Its message light should blink." },
+        { "type": "notes", "id": "test_directory", "name": "Building Directory", "takeable": true, "readable": true, "text": "Test directory.", "observations": "On the counter." },
+        { "type": "notes", "id": "test_signin", "name": "Visitor Sign-In Log", "takeable": false, "readable": true, "text": "Test sign-in log.", "observations": "On the counter." }
+      ]
+    },
+    "main_office_area": {
+      "type": "room_office",
+      "connections": { "south": "reception_area" },
+      "lighting": { "mode": "motion", "ambient": "#e4e8ee", "emitters": { "office-misc-lamp": [ { "intensity": 0.6 } ] } },
+      "objects": []
+    }
+  }
+}

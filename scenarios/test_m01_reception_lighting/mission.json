@@ -1,0 +1,7 @@
+{
+  "display_name": "m01 Reception Lighting Test",
+  "description": "Technical test for the lighting of m01's start room, room_m01_reception.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
