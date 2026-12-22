@@ -5,19 +5,19 @@ module BreakEscape
   # answers before the client has loaded the scenario. The stage rules mirror stagesFor,
   # isCheck and stepAwayBeats in minigames/episode-runner/episode-model.js.
   module AwarenessEpisode
-    # Stages where the learner does the attacker's work.
-    ATTACKER_STAGES = %w[osint build write mfa guess].freeze
-    # The other stages a defendOnly episode never runs. They come with the attack in most
-    # episodes, and with everyday choices in ca16 and ca19, so they prove nothing alone.
-    SHARED_STAGES = %w[mistake play flip].freeze
+    # Stages where the learner does the attacker's work. `play` is the runner's shared
+    # attacker-scene stage: ca08's takeover, ca16's offer to eight staff.
+    ATTACKER_STAGES = %w[osint build write mfa guess play].freeze
+    # The other stages a defendOnly episode never runs. ca19 has both with everyday choices
+    # and no attacker, so they prove nothing alone.
+    SHARED_STAGES = %w[mistake flip].freeze
 
     module_function
 
     # True when the learner plays the attacker at some point, false when they never do, and
     # nil when the scenario has no awareness episode.
     #
-    # An attack is one of: an attacker stage; a `play` stage with a landedGlobal (an attack
-    # that can land, unlike ca16's reply board); or a world beat with the role "attack".
+    # An attack is an attacker stage, or a world beat with the role "attack".
     def attack_half?(scenario_data)
       social = scenario_data.is_a?(Hash) ? scenario_data['social'] : nil
       episode = social.is_a?(Hash) ? social['awarenessEpisode'] : nil
@@ -28,13 +28,8 @@ module BreakEscape
       return false if stages.include?('check')
       return true if stages.empty? # the runner's default list for a full episode has an attack
       return true if (stages & ATTACKER_STAGES).any?
-      return true if stages.include?('play') && landing_play?(episode['play'])
 
       Array(episode['stepAways']).any? { |b| b.is_a?(Hash) && b['role'] == 'attack' }
-    end
-
-    def landing_play?(play)
-      play.is_a?(Hash) && play['landedGlobal'].is_a?(String) && play['landedGlobal'].present?
     end
   end
 end

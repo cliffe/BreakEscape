@@ -8,7 +8,7 @@ module BreakEscape
   # gives for the episodes in the repo, so a changed stage list is noticed.
   class AwarenessEpisodeTest < ActiveSupport::TestCase
     # Full episodes in which the learner only makes everyday choices.
-    NO_ATTACKER = %w[ca16_insider_risk ca19_malware_and_updates].freeze
+    NO_ATTACKER = %w[ca19_malware_and_updates].freeze
     # Named like a defend twin, but a full episode with an attacker seat (the shared desk).
     ATTACKER_DESPITE_NAME = %w[ca17_acceptable_use_defend].freeze
 
@@ -22,22 +22,20 @@ module BreakEscape
       end
     end
 
-    test 'an attacker stage, a play that can land, or an attack beat makes an attack half' do
+    test 'an attacker stage or an attack beat makes an attack half' do
       AwarenessEpisode::ATTACKER_STAGES.each do |stage|
         assert half({ 'stages' => ['brief', stage, 'flip', 'defend', 'debrief'] }), stage
       end
       choices = %w[brief mistake flip defend debrief]
-      assert half({ 'stages' => %w[brief play flip defend], 'play' => { 'landedGlobal' => 'landed' } })
       assert half({ 'stages' => choices, 'stepAways' => [{ 'after' => 'mistake', 'role' => 'attack' }] })
       assert half({ 'variant' => 'full' }), 'the default stage list has an attack'
     end
 
-    test 'everyday choices, a play that cannot land and practice beats do not' do
+    test 'everyday choices and practice beats do not' do
       choices = %w[brief mistake flip defend debrief]
       assert_equal false, half({ 'stages' => choices })
       assert_equal false, half({ 'stages' => choices, 'stepAways' => [{ 'after' => 'defend' }, { 'role' => 'scene' }, 'x'] })
-      assert_equal false, half({ 'stages' => %w[brief mistake flip play defend], 'play' => { 'scene' => 'reply-board' } })
-      assert_equal false, half({ 'stages' => choices, 'play' => { 'landedGlobal' => 'landed' } }), 'play is not a stage here'
+      assert_equal false, half({ 'stages' => choices, 'play' => { 'scene' => 'reply-board' } }), 'play is not a stage here'
     end
 
     test 'a defend twin, a brief and a check have none, whatever else is authored' do

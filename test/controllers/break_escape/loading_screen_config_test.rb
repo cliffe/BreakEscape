@@ -15,7 +15,7 @@ module BreakEscape
     end
 
     # A mission named after a real folder takes its title_style from that folder's mission.json.
-    def config_for(episode, name: 'ca16_insider_risk')
+    def config_for(episode, name: 'ca19_malware_and_updates')
       mission = Mission.find_or_create_by!(name: name) { |m| m.display_name = name }
       game = Game.create!(
         mission: mission, player: @player,
