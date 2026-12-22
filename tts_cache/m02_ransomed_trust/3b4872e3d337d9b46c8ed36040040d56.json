@@ -1,0 +1,13 @@
+{
+  "key": "3b4872e3d337d9b46c8ed36040040d56",
+  "npc": "ward_nurse",
+  "text": "Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and those two in Bay B get worse with every one.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:01:22Z"
+}
