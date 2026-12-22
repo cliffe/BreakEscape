@@ -46,9 +46,9 @@ test('L1: after the cut the board never says ONLINE', { skip }, () => {
 
 test('The board caption never goes back to amber after contact', { skip }, () => {
   const cap = (g) => (board.observationVariants.find((v) => ev(v.condition, g)) || { value: board.observations }).value;
-  assert.match(cap({ architect_contact: true }), /Every panel on it has gone red/);
+  assert.match(cap({ architect_contact: true }), /Red alarm light covers it\. A remote session/);
   const out = cap({ architect_contact: true, countdown_expired: true });
-  assert.match(out, /Every panel on it is red\. Seattle's, top left, is the brightest\./);
+  assert.match(out, /Red alarm light covers it\. Seattle's panel, top left, has gone red\./);
   assert.doesNotMatch(out, /amber/);
   assert.match(cap({ countdown_expired: true }), /One panel, top left/);
   assert.match(cap({ architect_contact: true, countdown_expired: true, grid_saved: true }), /amber/);
