@@ -2837,6 +2837,35 @@ test('handler lodge desk: a far tap on the PC walks to the PC, not to her', () =
     assert.equal(w.pendingTapUse.get()?.obj, pc);
 });
 
+// ── a walk waiting for someone to move (walk-stops-short) ──
+for (const [name, parts, x, seen] of [
+    ['an in-reach object', (p) => ({ objects: [sprite('card', p.x + 10, p.y, 8, 8)] }), 114, 'use:card'],
+    ['an in-reach door', (p) => ({ doors: [sprite('door', p.x + 20, p.y - 16, 32, 32, { doorProperties: {} })] }), 130, 'door:door'],
+    ['an in-reach person', (p) => ({ npcs: [npc('graham', p.x + 24, p.y)] }), 124, 'talk:graham']
+]) {
+    test(`a tap on ${name} ends a waiting walk, then acts`, () => {
+        const player = { x: 100, y: 100 };
+        const w = world({ player, ...parts(player) });
+        w.win.isWalkWaiting = () => true;
+        w.tap(x, 100);
+        assert.equal(w.state.stopped, 1, 'the wait was ended');
+        assert.ok(w.log.includes(seen), w.log.join());
+        assert.ok(!w.log.some(l => l.startsWith('walk:')), w.log.join());
+    });
+}
+
+test('the press swallowed after a panel close still ends a waiting walk', () => {
+    const player = { x: 100, y: 100 };
+    const w = world({ player, objects: [sprite('card', player.x + 10, player.y, 8, 8)] });
+    let ended = 0;
+    w.win.endWaitingWalk = () => ended++;
+    globalThis.__panelPressAt = performance.now() - 100;
+    globalThis.__minigameClosedAt = performance.now();
+    try { w.tap(114, 100); } finally { delete globalThis.__panelPressAt; delete globalThis.__minigameClosedAt; }
+    assert.equal(ended, 1);
+    assert.deepEqual(w.log, [], 'and is still swallowed');
+});
+
 // ── A ground tap in the next room, past a shut door (the real tapThroughShutDoor and pendingDoorUse) ──
 // r1 is his room, r2 the one north of it, through a door at (100,116..148); the tap is well inside r2
 const NEXT = { x: 100, y: 20 };
