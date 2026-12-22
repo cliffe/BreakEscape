@@ -6,7 +6,7 @@ You are a SAFETYNET field agent posing as a prospective member at Members' Night
 
 The key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.
 
-Stakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.
+Stakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.
 
 ## Scenario Statistics
 

@@ -102,7 +102,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
     "id": "narrator",
@@ -4472,8 +4472,8 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 50, "blockChip": 2, "attackCooldown": 1500, "maxHP": 100, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "bossBar": "The shadow of Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it."<% if solved_wave %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 40, "blockChip": 2, "attackCooldown": 1500, "maxHP": 80, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "areaAttack": { "damage": 6, "cooldownMs": 11000 } } }, "bossBar": "The shadow of Dagon - low tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it."<% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "cooldownMs": 6000, "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           },
@@ -4497,9 +4497,9 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 80, "blockChip": 2, "attackCooldown": 1200, "maxHP": 120, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 45, "blockChip": 2, "attackCooldown": 1200, "maxHP": 85, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
-              "bossBar": "Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "bossBar": "Dagon - rising tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['waking']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['waking']['p2_reactivity'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['waking']['p2_ring_cd'] %> } } }
@@ -4530,8 +4530,8 @@
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 50, "blockChip": 3, "attackCooldown": 1500, "maxHP": 90, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
-              "bossBar": "Dagon of the Deep", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 8, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "hitMessage": "Get out of the ring, or hit back!" },
+              "bossBar": "Dagon of the Deep - high tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['risen']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['risen']['p2_reactivity'] %> } },
                 { "atHPFraction": <%= fb_dagon_phase['risen']['p3_at'] %>, "set": { "windupScale": <%= fb_dagon_phase['risen']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['risen']['p3_recovery_ms'] %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['risen']['p3_ring_cd'] %> } } }
@@ -4546,7 +4546,7 @@
           ]
         },
 <%# Stands base melee; phase 3 below is this + 1, so it can never be weaker than phase 1. %>
-<% dagon_stands_attack = 44 %>
+<% dagon_stands_attack = 50 %>
         {
           "id": "ded_l_manifest_stands",
           "displayName": "Father Dagon",
@@ -4565,11 +4565,11 @@
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= dagon_stands_attack %>, "blockChip": 3, "attackCooldown": 1400, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
-              "bossBar": "Father Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
+              "bossBar": "Father Dagon - full tide", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "hitMessage": "Get out of the ring, or hit back!" },
               "phases": [
                 { "atHPFraction": <%= fb_dagon_phase['stands']['p2_at'] %>, "set": { "guardReactivity": <%= fb_dagon_phase['stands']['p2_reactivity'] %> } },
-                { "atHPFraction": <%= fb_dagon_phase['stands']['p3_at'] %>, "set": { "tint": "<%= fb_dagon_phase['stands']['p3_tint'] %>", "windupScale": <%= fb_dagon_phase['stands']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['stands']['p3_recovery_ms'] %>, "attackDamage": <%= dagon_stands_attack + 1 %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['stands']['p3_ring_cd'] %> } } }
+                { "atHPFraction": <%= fb_dagon_phase['stands']['p3_at'] %>, "set": { "tint": "<%= fb_dagon_phase['stands']['p3_tint'] %>", "windupScale": <%= fb_dagon_phase['stands']['p3_windup_scale'] %>, "recoveryMs": <%= fb_dagon_phase['stands']['p3_recovery_ms'] %>, "attackDamage": <%= dagon_stands_attack %>, "areaAttack": { "cooldownMs": <%= fb_dagon_phase['stands']['p3_ring_cd'] %> } } }
               ],
               "byDifficulty": { "story": { "fightStyle": "brawler", "poise": 25, "windupScale": 1, "areaAttack": <%= fb_story_ring.call('stands') %> } }
             }
@@ -7236,19 +7236,19 @@ CREDITS
             "Low water": [
               { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"]<%= fedcond.call(nil) %> },
               { "type": "lighting_dip", "level": 0.5, "ms": 3000<%= fedcond.call(nil) %> },
-              { "type": "hint", "title": "Below", "message": "Too few voices called. Only the shadow of Dagon came up."<%= fedcond.call(nil) %> }
+              { "type": "hint", "title": "Below", "message": "Low tide. The rite is thin, and only the shadow of Dagon came up."<%= fedcond.call(nil) %> }
             ],
             "Waking": [
               { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_waking"]<%= fedcond.call(nil) %> },
-              { "type": "hint", "title": "Below", "message": "Below, the font is brimming. Dagon is waking."<%= fedcond.call(nil) %> }
+              { "type": "hint", "title": "Below", "message": "Rising tide. Below, the font is brimming. Dagon is waking."<%= fedcond.call(nil) %> }
             ],
             "Risen": [
               { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_risen"]<%= fedcond.call(nil) %> },
-              { "type": "hint", "title": "Below", "message": "Dagon has risen out of the font. The stairs are wet."<%= fedcond.call(nil) %> }
+              { "type": "hint", "title": "Below", "message": "High tide. The rite ran strong, and Dagon has risen out of the font. The stairs are wet."<%= fedcond.call(nil) %> }
             ],
             "Stands": [
               { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_stands"]<%= fedcond.call(nil) %> },
-              { "type": "hint", "title": "Below", "message": "Father Dagon stands in the circle. The water is at the top of the gauge."<%= fedcond.call(nil) %> }
+              { "type": "hint", "title": "Below", "message": "Full tide. The rite is whole, and Father Dagon stands in the circle."<%= fedcond.call(nil) %> }
             ]
           },
           "perStanding": [
@@ -7524,7 +7524,7 @@ CREDITS
         "rigidity": "light",
         "wrongNameClosesTalk": true,
         "disclosure": "brief",
-        "briefText": "Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
+        "briefText": "Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite, and the tide drops. The higher the tide when you go below, the stronger Dagon is.",
         "solvedTask": "lodge_case_solved",
         "solvedTaskLost": "verdict",
         "scoreLine": true,
@@ -8063,7 +8063,7 @@ CREDITS
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server (the quest and accusation outcome lists, such as wronged_<member> and helped_<member>: never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the finale guard (checklist 18; probe P8): going below moves no tide and offers nothing after itself. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
-    "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.",
+    "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. The higher it is when you go below, the stronger Dagon is. Click the gauge for the marks.",
     "style": "tide",
     "icon": "wave",
     "max": 100,
@@ -8084,7 +8084,7 @@ CREDITS
       },
       "beat_ded_l_quayle": {
         "amount": -12,
-        "reason": "You beat Prof. Quayle, and the circle is one short"
+        "reason": "You beat Prof. Quayle, and the rite has weakened"
       },
       "wronged_ded_l_quayle": {
         "amount": 25,
@@ -8100,7 +8100,7 @@ CREDITS
       },
       "beat_ded_l_menon": {
         "amount": -12,
-        "reason": "You beat Ravi Menon, and the circle is one short"
+        "reason": "You beat Ravi Menon, and the rite has weakened"
       },
       "wronged_ded_l_menon": {
         "amount": 25,
@@ -8116,7 +8116,7 @@ CREDITS
       },
       "beat_ded_l_oduya": {
         "amount": -12,
-        "reason": "You beat Delphine Oduya, and the circle is one short"
+        "reason": "You beat Delphine Oduya, and the rite has weakened"
       },
       "wronged_ded_l_oduya": {
         "amount": 25,
@@ -8132,7 +8132,7 @@ CREDITS
       },
       "beat_ded_l_wrona": {
         "amount": -12,
-        "reason": "You beat Tomasz Wrona, and the circle is one short"
+        "reason": "You beat Tomasz Wrona, and the rite has weakened"
       },
       "wronged_ded_l_wrona": {
         "amount": 25,
@@ -8148,7 +8148,7 @@ CREDITS
       },
       "beat_ded_l_hargreaves": {
         "amount": -12,
-        "reason": "You beat Mei Lin Hargreaves, and the circle is one short"
+        "reason": "You beat Mei Lin Hargreaves, and the rite has weakened"
       },
       "wronged_ded_l_hargreaves": {
         "amount": 25,

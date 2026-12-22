@@ -210,11 +210,11 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
         assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
     }
-    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.');
+    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. The higher it is when you go below, the stronger Dagon is. Click the gauge for the marks.');
     assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: Dagon will be awake below', 'Skull: the rite begins']);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    // Opening lesson: the thread before the call is a pointer to the call, so the gauge line is said once, in the call
-    assert.equal(handler.split('Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.').length - 1, 1, 'in the call only');
+    // The gauge line is said once in the handler, in tide_how (the hub's "How does the tide work?")
+    assert.equal(handler.split('Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.').length - 1, 1, 'said once, in tide_how');
 });
 
 // ---- the fed scene's clocks, on the real timer dispatcher ------------------------------------------------------------
