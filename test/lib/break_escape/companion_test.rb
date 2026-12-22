@@ -338,6 +338,164 @@ module BreakEscape
       end
     end
 
+    test 'guide_age is whole seconds since the heartbeat, nil without one' do
+      with_root do
+        game = FakeGame.new(19, nil)
+        assert_nil C.guide_age(game), 'no folder'
+        dir = C.session_dir(game)
+        assert_nil C.guide_age(game), 'no heartbeat file'
+        alive = dir.join('guide.alive').to_s
+        File.write(alive, '')
+        now = Time.now
+        File.utime(now - 42.6, now - 42.6, alive)
+        assert_equal 42, C.guide_age(game, now: now)
+        File.utime(now + 30, now + 30, alive)
+        assert_equal 0, C.guide_age(game, now: now), 'a heartbeat from the future counts as now'
+        File.delete(alive)
+        Dir.mkdir(alive)
+        assert_nil C.guide_age(game, now: now), 'a folder is not a heartbeat'
+      end
+    end
+
+    # --- the guide outbox (slice 2b) ---
+
+    def outbox_game(id = 21)
+      game = FakeGame.new(id, nil)
+      [game, C.session_dir(game).join('outbox.jsonl').to_s]
+    end
+
+    def outbox_write(path, lines, tail: '')
+      File.write(path, lines.map { |l| l.is_a?(String) ? l : JSON.generate(l) }.join("\n") + "\n" + tail)
+    end
+
+    test 'outbox_lines keeps allowed kinds after the given seq, oldest first, cut to their fields' do
+      with_root do
+        game, path = outbox_game
+        outbox_write(path, [
+          { seq: 1, t: '2026-12-22T10:00:00Z', kind: 'say', text: 'Try the noticeboard.', html: '<b>x</b>' },
+          { seq: 2, kind: 'cmd', epoch: 0, steps: [{ op: 'interact', id: 'door' }] },
+          { seq: 3, kind: 'eval', text: 'not a kind' },
+          { seq: 4, kind: 'ask', text: 'Did that drag?', beat: 'conversation_end:dana' },
+          { seq: 5, kind: 'sections', items: [{ id: 'aim:reach_lab', label: 'Reach the lab' }, { id: '../x', label: 'bad' }] },
+          { seq: 6, kind: 'handback', epoch: 2, why: 'Over to you.' },
+          { seq: 7, kind: 'say', text: '' },
+          { seq: '8', kind: 'say', text: 'string seq' },
+          '{"seq":9,"kind":"say","text":"unterminated',
+          { seq: 10, kind: 'say', text: 'x' * 2001 }
+        ])
+        lines, last = C.outbox_lines(game, after: 0)
+        assert_equal [1, 4, 5, 6], lines.map { |l| l['seq'] }
+        assert_equal 10, last, 'last_seq counts every line that parses'
+        assert_equal({ 'seq' => 1, 'kind' => 'say', 't' => '2026-12-22T10:00:00Z', 'text' => 'Try the noticeboard.' }, lines[0])
+        assert_equal 'conversation_end:dana', lines[1]['beat']
+        assert_equal [{ 'id' => 'aim:reach_lab', 'label' => 'Reach the lab' }], lines[2]['items']
+        assert_equal({ 'seq' => 6, 'kind' => 'handback', 'why' => 'Over to you.', 'epoch' => 2 }, lines[3])
+        assert_equal [5, 6], C.outbox_lines(game, after: 4)[0].map { |l| l['seq'] }
+        assert_empty C.outbox_lines(game, after: 10)[0]
+        assert_equal 10, C.outbox_seq(game)
+      end
+    end
+
+    test 'outbox lines over 4096 bytes (newline not counted) are skipped; 4096 exactly is kept' do
+      with_root do
+        game, path = outbox_game
+        base = { seq: 1, kind: 'say', text: '' }
+        fill = 4096 - JSON.generate(base).bytesize
+        # Three-byte characters keep it under the 2,000-character text cap
+        exact = JSON.generate(base.merge(text: ("\u20ac" * (fill / 3)) + ('a' * (fill % 3))))
+        assert_equal 4096, exact.bytesize
+        # Multibyte text: 1,400 characters, over 4 KB in bytes
+        over = JSON.generate({ seq: 2, kind: 'say', text: "\u00e9" * 1400 + 'b' * 1300 })
+        assert_operator over.bytesize, :>, 4096
+        outbox_write(path, [exact, over, { seq: 3, kind: 'say', text: 'short' }])
+        assert_equal [1, 3], C.outbox_lines(game, after: 0)[0].map { |l| l['seq'] }
+      end
+    end
+
+    test 'an unfinished last line waits; a repeated seq is served once' do
+      with_root do
+        game, path = outbox_game
+        outbox_write(path, [{ seq: 1, kind: 'say', text: 'one' }, { seq: 1, kind: 'say', text: 'again' }],
+                     tail: '{"seq":2,"kind":"say","text":"half')
+        lines, last = C.outbox_lines(game, after: 0)
+        assert_equal [['one', 1]], lines.map { |l| [l['text'], l['seq']] }
+        assert_equal 1, last
+        File.open(path, 'a') { |f| f.write("\"}\n") }
+        assert_equal ['half'], C.outbox_lines(game, after: 1)[0].map { |l| l['text'] }
+      end
+    end
+
+    test 'at most 50 lines a time, and only the end of a large outbox is read' do
+      with_root do
+        game, path = outbox_game
+        outbox_write(path, (1..60).map { |i| { seq: i, kind: 'say', text: "line #{i}" } })
+        lines, last = C.outbox_lines(game, after: 0)
+        assert_equal (1..50).to_a, lines.map { |l| l['seq'] }
+        assert_equal 60, last
+        assert_equal (51..60).to_a, C.outbox_lines(game, after: 50)[0].map { |l| l['seq'] }
+
+        stub_const_read_max(512) do
+          lines, = C.outbox_lines(game, after: 0)
+          assert_operator lines.size, :<, 20, 'only the tail is read'
+          assert_equal 60, lines.last['seq']
+          assert lines.all? { |l| l['text'] == "line #{l['seq']}" }, 'the cut first line is dropped, not half-parsed'
+        end
+      end
+    end
+
+    def stub_const_read_max(value)
+      old = C::OUTBOX_READ_MAX
+      C.send(:remove_const, :OUTBOX_READ_MAX)
+      C.const_set(:OUTBOX_READ_MAX, value)
+      yield
+    ensure
+      C.send(:remove_const, :OUTBOX_READ_MAX)
+      C.const_set(:OUTBOX_READ_MAX, old)
+    end
+
+    test 'a symlinked outbox, a symlinked session folder or a FIFO is never read' do
+      with_root do
+        game, path = outbox_game
+        elsewhere = @root.join('elsewhere.jsonl').to_s
+        outbox_write(elsewhere, [{ seq: 1, kind: 'say', text: 'planted' }])
+        File.symlink(elsewhere, path)
+        assert_equal [[], 0], C.outbox_lines(game, after: 0)
+
+        File.delete(path)
+        File.mkfifo(path)
+        assert_equal [[], 0], C.outbox_lines(game, after: 0), 'a FIFO neither blocks nor counts'
+
+        game2 = FakeGame.new(22, nil)
+        sessions = C.session_dir(game).parent
+        real = @root.join('real22')
+        Dir.mkdir(real.to_s, 0o700)
+        outbox_write(real.join('outbox.jsonl').to_s, [{ seq: 1, kind: 'say', text: 'planted' }])
+        File.symlink(real.to_s, sessions.join('22').to_s)
+        assert_equal [[], 0], C.outbox_lines(game2, after: 0)
+      end
+    end
+
+    test 'questions have their own rate bucket of 30 a minute' do
+      now = Time.now.to_f
+      30.times { assert C.rate_ok?(7, now: now, bucket: :say, limit: C::SAY_PER_MINUTE) }
+      assert_not C.rate_ok?(7, now: now, bucket: :say, limit: C::SAY_PER_MINUTE)
+      assert C.rate_ok?(7, now: now), 'feedback is a separate bucket'
+    end
+
+    test 'a question is saved as an item marked via say, with a "say" inbox line' do
+      with_root do
+        game = FakeGame.new(23, nil)
+        r = C.save_item(game, kind: nil, text: 'where now?', ctx: { 'room' => 'lobby' }, picture: nil, via: 'say')
+        dir = C.session_dir(game)
+        item = JSON.parse(File.read(dir.join("items/#{r[:n]}.json").to_s))
+        assert_equal 'say', item['via']
+        inbox = JSON.parse(File.read(dir.join('inbox.jsonl').to_s))
+        assert_equal 'say', inbox['kind']
+        assert_equal 'where now?', inbox['text']
+        assert_equal 'lobby', inbox['room']
+      end
+    end
+
     # --- appends ---
 
     test 'ten threads appending get unique seqs and whole lines' do

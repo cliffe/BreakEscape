@@ -29,8 +29,23 @@ module BreakEscape
     BODY_MAX = 2 * 1024 * 1024
     INBOX_LINE_MAX = 1024
     RATE_PER_MINUTE = 20
+    # The guide's heartbeat file (tools/companion/watch.sh touches it every 10 s) counts as
+    # "listening" while it is at most this many seconds old.
+    HEARTBEAT_MAX_AGE = 35
+    # Questions to the guide (POST say) have their own bucket.
+    SAY_PER_MINUTE = 30
     FOLDER_MAX = 200 * 1024 * 1024
     ALL_SESSIONS_MAX = 1024 * 1024 * 1024
+
+    # The guide's outbox (tools/companion/send.rb writes it). Lines over OUTBOX_LINE_MAX bytes,
+    # counted without the newline, are skipped; at most OUTBOX_BATCH lines go out per request;
+    # only the last OUTBOX_READ_MAX bytes of the file are read. "cmd" is never served in
+    # slice 2: driving is not built.
+    OUTBOX_KINDS = %w[say ask sections handback].freeze
+    OUTBOX_LINE_MAX = 4096
+    OUTBOX_BATCH = 50
+    OUTBOX_READ_MAX = 1024 * 1024
+    SECTION_ID = /\A(aim|task|room|section):[A-Za-z0-9_-]{1,80}\z/
 
     PNG_HEAD = "\x89PNG\r\n\x1A\n".b.freeze
     PNG_TAIL = "IEND\xAEB`\x82".b.freeze
@@ -132,12 +147,12 @@ module BreakEscape
 
       # --- rate ---
 
-      # One bucket per game, 20 items a minute.
-      def rate_ok?(game_id, now: Time.now.to_f)
+      # One bucket per game and kind of request: 20 feedback items, 30 questions a minute.
+      def rate_ok?(game_id, now: Time.now.to_f, bucket: :feedback, limit: RATE_PER_MINUTE)
         RATE_LOCK.synchronize do
-          stamps = (RATE_BUCKETS[game_id] ||= [])
+          stamps = (RATE_BUCKETS[bucket == :feedback ? game_id : [bucket, game_id]] ||= [])
           stamps.reject! { |t| t < now - 60 }
-          return false if stamps.size >= RATE_PER_MINUTE
+          return false if stamps.size >= limit
 
           stamps << now
           true
@@ -208,18 +223,118 @@ module BreakEscape
         raise Refused, 'mode' if private && (stat.mode & 0o022).nonzero?
       end
 
-      # The guide's heartbeat file (tools/companion/watch.sh touches it every 10 s).
-      HEARTBEAT_MAX_AGE = 35
-
       # Whether a guide session touched guide.alive within the last 35 seconds. Creates nothing.
       def listening?(game, now: Time.now)
+        age = guide_age(game, now: now)
+        !age.nil? && age <= HEARTBEAT_MAX_AGE
+      end
+
+      # Whole seconds since the guide last touched guide.alive, or nil when there is no
+      # heartbeat file (or it is not a plain file). A clock skew into the future counts as 0.
+      def guide_age(game, now: Time.now)
         dir = existing_session_dir(game)
-        return false unless dir
+        return nil unless dir
 
         st = File.lstat(dir.join('guide.alive').to_s)
-        st.file? && (now - st.mtime) <= HEARTBEAT_MAX_AGE
+        st.file? ? [(now - st.mtime).floor, 0].max : nil
       rescue SystemCallError, Refused
-        false
+        nil
+      end
+
+      # --- the guide's outbox (slice 2b) ---
+
+      # [lines, last_seq]: the outbox lines with a seq above `after`, oldest first, at most
+      # OUTBOX_BATCH, each checked and cut down to the fields its kind allows (masked by the
+      # caller). last_seq is the highest seq seen in what was read. Creates nothing and follows
+      # no symlink. An unfinished last line (no newline yet) waits for the next request.
+      def outbox_lines(game, after:)
+        text = read_outbox(game)
+        return [[], 0] unless text
+
+        lines = {}
+        last = 0
+        text.split("\n").each do |raw|
+          next if raw.bytesize > OUTBOX_LINE_MAX
+
+          line = parse_outbox_line(raw)
+          next unless line
+
+          last = [last, line['seq']].max
+          lines[line['seq']] ||= line if line['seq'] > after && OUTBOX_KINDS.include?(line['kind'])
+        end
+        picked = lines.keys.sort.first(OUTBOX_BATCH).filter_map { |seq| clean_outbox_line(lines[seq]) }
+        [picked, last]
+      end
+
+      # The highest seq in the outbox (0 when there is none): where a freshly loaded page starts.
+      def outbox_seq(game)
+        outbox_lines(game, after: Float::INFINITY)[1]
+      end
+
+      # The outbox's complete lines (the last OUTBOX_READ_MAX bytes of them) as UTF-8, or nil.
+      def read_outbox(game)
+        dir = existing_session_dir(game)
+        return nil unless dir
+
+        File.open(dir.join('outbox.jsonl').to_s, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |f|
+          return nil unless f.stat.file?
+
+          size = f.stat.size
+          start = [size - OUTBOX_READ_MAX, 0].max
+          f.seek(start)
+          bytes = f.read(OUTBOX_READ_MAX).to_s.b
+          # A cut first line and an unfinished last one are dropped
+          bytes = bytes.sub(/\A[^\n]*\n/n, '') if start.positive?
+          bytes = bytes[0..bytes.rindex("\n")] if bytes.include?("\n")
+          bytes = String.new unless bytes.end_with?("\n")
+          bytes.force_encoding(Encoding::UTF_8)
+        end
+      rescue Errno::ENOENT, Errno::ELOOP, Errno::ENOTDIR, Errno::EACCES, Errno::ENXIO
+        nil
+      end
+
+      def parse_outbox_line(raw)
+        return nil unless raw.valid_encoding?
+
+        parsed = JSON.parse(raw, max_nesting: 4)
+        return nil unless parsed.is_a?(Hash) && parsed['seq'].is_a?(Integer) && parsed['seq'].positive?
+
+        parsed
+      rescue JSON::ParserError, JSON::NestingError, EncodingError
+        nil
+      end
+
+      # Only the fields the kind allows, each of the right shape; nil when a required one is wrong.
+      def clean_outbox_line(line)
+        out = { 'seq' => line['seq'], 'kind' => line['kind'] }
+        out['t'] = line['t'] if line['t'].is_a?(String) && line['t'].length <= 40
+        case line['kind']
+        when 'say', 'ask'
+          return nil unless outbox_text?(line['text'], TEXT_MAX)
+
+          out['text'] = line['text']
+          out['beat'] = line['beat'] if line['kind'] == 'ask' && line['beat'].is_a?(String) && line['beat'].match?(/\A[a-z0-9_:-]{1,80}\z/i)
+        when 'handback'
+          return nil unless outbox_text?(line['why'], TEXT_MAX)
+
+          out['why'] = line['why']
+          out['epoch'] = line['epoch'] if line['epoch'].is_a?(Integer) && !line['epoch'].negative?
+        when 'sections'
+          items = line['items']
+          return nil unless items.is_a?(Array) && items.size.between?(1, 30)
+
+          out['items'] = items.filter_map do |i|
+            next unless i.is_a?(Hash) && i['id'].is_a?(String) && i['id'].match?(SECTION_ID) && outbox_text?(i['label'], 120)
+
+            { 'id' => i['id'], 'label' => i['label'] }
+          end
+          return nil if out['items'].empty?
+        end
+        out
+      end
+
+      def outbox_text?(value, max)
+        value.is_a?(String) && !value.strip.empty? && value.length <= max
       end
 
       # --- files ---
@@ -359,7 +474,9 @@ module BreakEscape
       end
 
       # Saves one feedback item (already masked) and its inbox line. Returns { n:, seq: }.
-      def save_item(game, kind:, text:, ctx:, picture:, driver: 'owner')
+      # via: 'say' marks a question to the guide: its inbox line has kind "say", and the
+      # item keeps the full context for the guide to open.
+      def save_item(game, kind:, text:, ctx:, picture:, driver: 'owner', via: 'feedback')
         dir = session_dir(game)
         with_lock(dir) do
           incoming = text.to_s.bytesize + JSON.generate(ctx || {}).bytesize + (picture ? picture[0].bytesize : 0)
@@ -376,8 +493,11 @@ module BreakEscape
           end
           item = { n: n, kind: kind, text: text, driver: driver, ctx: ctx, picture: pic_name,
                    created_at: Time.now.utc.iso8601, stream: nil, status: 'new' }
+          item[:via] = 'say' if via == 'say'
           write_new(items.join("#{n}.json"), "#{json_line(item)}\n")
-          seq = append_jsonl(dir.join('inbox.jsonl'), inbox_line(n, kind, text, ctx, driver))
+          line = inbox_line(n, kind, text, ctx, driver)
+          line['kind'] = 'say' if via == 'say'
+          seq = append_jsonl(dir.join('inbox.jsonl'), line)
           { n: n, seq: seq }
         end
       end

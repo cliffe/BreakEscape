@@ -118,6 +118,8 @@ BreakEscape::Engine.routes.draw do
         post 'companion/feedback', to: 'companion#feedback', as: 'companion_feedback'
         get  'companion/status',   to: 'companion#status',   as: 'companion_status'
         get  'companion/claim',    to: 'companion#claim',    as: 'companion_claim'
+        post 'companion/say',      to: 'companion#say',      as: 'companion_say'
+        get  'companion/outbox',   to: 'companion#outbox',   as: 'companion_outbox'
       end
     end
   end

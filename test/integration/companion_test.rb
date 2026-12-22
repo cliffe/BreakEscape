@@ -155,7 +155,7 @@ module BreakEscape
     test 'routes drawn, then the process is not development: every request is 404' do
       companion_on do
         claim!
-        assert_equal 3, companion_routes.size
+        assert_equal 5, companion_routes.size
         @dev = false
         get "#{base}/status"
         assert_response :not_found
@@ -177,7 +177,8 @@ module BreakEscape
 
         get "#{base}/status"
         assert_response :ok
-        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0 }, response.parsed_body)
+        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0 },
+                     response.parsed_body)
 
         post_feedback({ kind: 'bug', text: 'door did nothing', context: { room: 'lobby' },
                         picture: "data:image/png;base64,#{Base64.strict_encode64(PNG)}" })
@@ -463,6 +464,196 @@ module BreakEscape
       end
     end
 
+    # --- slice 2b: the guide's outbox and the owner's questions ---
+
+    def session_dir
+      C.session_dir(@game)
+    end
+
+    def write_outbox(lines)
+      File.write(session_dir.join('outbox.jsonl').to_s, lines.map { |l| l.is_a?(String) ? l : JSON.generate(l) }.join("\n") + "\n")
+    end
+
+    def post_say(body, type: 'application/x-be-companion', env: {})
+      post "#{base}/say", params: body.is_a?(String) ? body : body.to_json, headers: { 'CONTENT_TYPE' => type }, env: env
+    end
+
+    test 'outbox and say are 404 with an empty body to everyone but the owner on their own game' do
+      other_game = make_game(@other)
+      companion_on do
+        write_outbox([{ seq: 1, kind: 'say', text: 'hello' }])
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :not_found, 'no cookie'
+        assert_empty response.body
+        claim!
+        get "#{base(other_game)}/outbox", params: { after: 0 }
+        assert_response :not_found, "another player's game"
+        assert_empty response.body
+        get "#{base}/outbox", params: { after: 0 }, env: LAN
+        assert_response :not_found, 'from the LAN'
+        assert_empty response.body
+        post_say({ text: 'hi' }, env: LAN)
+        assert_response :not_found
+        assert_empty response.body
+        @dev = false
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :not_found, 'not development'
+        post_say({ text: 'hi' })
+        assert_response :not_found
+      end
+      companion_on(owner: "DemoUser:#{@other.id}") do
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :not_found, 'another owner'
+        assert_empty response.body
+      end
+      assert_equal 0, File.read(session_dir_path.join('inbox.jsonl').to_s).to_s.count("\n") if File.exist?(session_dir_path.join('inbox.jsonl').to_s)
+    end
+
+    def session_dir_path
+      @root.join("tmp/handover/companion/sessions/#{@game.id}")
+    end
+
+    test 'the outbox serves only allowed kinds after the given seq, never cmd, and 204 when nothing is new' do
+      companion_on do
+        claim!
+        write_outbox([
+          { seq: 1, kind: 'say', text: 'Look by the lift.' },
+          { seq: 2, kind: 'cmd', epoch: 0, steps: [{ op: 'interact', id: 'safe1' }] },
+          { seq: 3, kind: 'script', text: 'x' },
+          'not json at all',
+          JSON.generate({ seq: 4, kind: 'say', text: 'y' * 2000, pad: 'z' * 3000 }),
+          { seq: 5, kind: 'ask', text: 'Did that read clearly?', onclick: 'x' }
+        ])
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :ok
+        assert_equal 'no-store', response.headers['Cache-Control']
+        body = response.parsed_body
+        assert_equal [1, 5], body['lines'].map { |l| l['seq'] }
+        assert_equal 5, body['last_seq']
+        assert_not_includes response.body, 'cmd'
+        assert_not_includes response.body, 'onclick'
+        get "#{base}/outbox", params: { after: 1 }
+        assert_equal [5], response.parsed_body['lines'].map { |l| l['seq'] }
+        get "#{base}/outbox", params: { after: 5 }
+        assert_response :no_content
+        assert_empty response.body
+        get "#{base}/status"
+        assert_equal 5, response.parsed_body['outbox_seq']
+      end
+    end
+
+    test 'no outbox yet is 204; a hostile after is 400' do
+      companion_on do
+        claim!
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :no_content
+        ['-1', 'abc', '1e3', '01', '1.5', '../1', '9' * 19, ''].each do |after|
+          get "#{base}/outbox", params: { after: after }
+          assert_response :bad_request, after.inspect
+          assert_equal({ 'ok' => false, 'error' => 'bad_after' }, response.parsed_body)
+        end
+        get "#{base}/outbox?after[]=1"
+        assert_response :bad_request
+        get "#{base}/outbox"
+        assert_response :no_content, 'no after means from the start'
+      end
+    end
+
+    test 'a symlinked outbox is not followed' do
+      companion_on do
+        claim!
+        planted = @root.join('planted.jsonl').to_s
+        File.write(planted, "#{JSON.generate({ seq: 1, kind: 'say', text: 'planted' })}\n")
+        File.symlink(planted, session_dir.join('outbox.jsonl').to_s)
+        get "#{base}/outbox", params: { after: 0 }
+        assert_response :no_content
+        get "#{base}/status"
+        assert_equal 0, response.parsed_body['outbox_seq']
+      end
+    end
+
+    test 'guide lines that name a game secret or a flag shape are masked on the way out' do
+      companion_on do
+        claim!
+        write_outbox([{ seq: 1, kind: 'say', text: "The safe code is #{PIN}" }, { seq: 2, kind: 'say', text: 'flag{abc}' }])
+        get "#{base}/outbox", params: { after: 0 }
+        assert_not_includes response.body, PIN
+        assert_not_includes response.body, 'flag{abc}'
+        assert_equal 2, response.parsed_body['lines'].size
+      end
+    end
+
+    test 'status and the outbox header report the heartbeat age' do
+      companion_on do
+        claim!
+        get "#{base}/outbox", params: { after: 0 }
+        assert_equal 'none', response.headers['X-Be-Guide-Age']
+        alive = session_dir.join('guide.alive').to_s
+        File.write(alive, '')
+        File.utime(Time.now - 50, Time.now - 50, alive)
+        get "#{base}/status"
+        assert_equal false, response.parsed_body['listening']
+        assert_includes 50..52, response.parsed_body['guide_age']
+        get "#{base}/outbox", params: { after: 0 }
+        assert_includes %w[50 51 52], response.headers['X-Be-Guide-Age']
+        File.utime(Time.now, Time.now, alive)
+        get "#{base}/status"
+        assert_equal true, response.parsed_body['listening']
+      end
+    end
+
+    test 'say saves a masked question with context and an inbox line under 1 KB' do
+      companion_on do
+        claim!
+        post_say({ text: "is #{PIN} the code? <script>x</script>\u2028" + ('long ' * 300), context: { room: 'lobby', minigame: { id: 'notes', text: "PIN #{PIN}" } } })
+        assert_response :created
+        assert_equal({ 'ok' => true, 'n' => 1, 'seq' => 1, 'listening' => false }, response.parsed_body)
+        session_files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
+        inbox = File.read(session_dir_path.join('inbox.jsonl').to_s)
+        assert_operator inbox.bytesize, :<=, 1024
+        assert_equal 1, inbox.count("\n")
+        line = JSON.parse(inbox)
+        assert_equal 'say', line['kind']
+        assert_equal 'lobby', line['room']
+        item = JSON.parse(File.read(session_dir_path.join('items/1.json').to_s))
+        assert_equal 'say', item['via']
+        assert_includes item['text'], '<script>x</script>'
+        assert_equal 'notes', item['ctx']['minigame']['id']
+
+        File.write(session_dir_path.join('guide.alive').to_s, '')
+        post_say({ text: 'and now?' })
+        assert_equal true, response.parsed_body['listening']
+      end
+    end
+
+    test 'say refuses bad input with nothing saved' do
+      companion_on do
+        claim!
+        [[{}, 422, 'bad_text'], [{ text: 5 }, 422, 'bad_text'], [{ text: '   ' }, 422, 'empty'],
+         [{ text: 'x' * 2001 }, 422, 'text_too_long'], [{ text: 'hi', context: [1] }, 422, 'bad_context'],
+         [{ text: 'hi', context: { big: 'x' * 70_000 } }, 413, 'context_too_large'],
+         ['[1,2]', 400, 'bad_json'], ['{"text":', 400, 'bad_json']].each do |body, code, error|
+          post_say(body)
+          assert_response code, body.inspect[0, 60]
+          assert_equal error, response.parsed_body['error']
+        end
+        post_say({ text: 'hi' }, type: 'application/json')
+        assert_response :unsupported_media_type
+        assert_empty session_files.grep(/items|inbox/)
+      end
+    end
+
+    test 'thirty questions a minute, then 429; feedback keeps its own bucket' do
+      companion_on do
+        claim!
+        30.times { post_say({ text: 'q' }); assert_response :created }
+        post_say({ text: 'q' })
+        assert_response :too_many_requests
+        post_feedback({ kind: 'idea' })
+        assert_response :created
+      end
+    end
+
     # --- the page ---
 
     test 'an ordinary game page holds no trace of the companion, import map included' do
@@ -506,6 +697,8 @@ module BreakEscape
         assert_includes tag, 'nonce="n0nceForTest"'
         assert_includes tag, %(data-feedback-url="/break_escape/games/#{@game.id}/companion/feedback")
         assert_includes tag, %(data-status-url="/break_escape/games/#{@game.id}/companion/status")
+        assert_includes tag, %(data-say-url="/break_escape/games/#{@game.id}/companion/say")
+        assert_includes tag, %(data-outbox-url="/break_escape/games/#{@game.id}/companion/outbox")
         assert_equal 1, response.body.scan('js/companion/').size, 'only the tag names js/companion/'
       end
     end

@@ -14,10 +14,8 @@ module BreakEscape
 
     # POST companion/feedback: { kind, text, context, picture }.
     def feedback
-      return render_error('bad_content_type', :unsupported_media_type) unless request.media_type == BODY_TYPE
-
-      body = read_body
-      return render_error('bad_json', :bad_request) unless body
+      body = checked_body
+      return unless body
 
       kind = body['kind'].presence
       return render_error('bad_kind', :unprocessable_entity) unless kind.nil? || Companion::KINDS.include?(kind)
@@ -30,9 +28,7 @@ module BreakEscape
       return render_error('empty', :unprocessable_entity) if text.empty? && kind.nil?
 
       ctx = body['context']
-      return render_error('bad_context', :unprocessable_entity) unless ctx.nil? || ctx.is_a?(Hash)
-
-      return render_error('context_too_large', :payload_too_large) if ctx && JSON.generate(ctx).bytesize > Companion::CONTEXT_MAX
+      return unless context_ok?(ctx)
 
       picture = nil
       if body['picture'].present?
@@ -54,12 +50,61 @@ module BreakEscape
       render_error('folder_refused', :conflict)
     end
 
-    # GET companion/status. listening: a guide touched guide.alive in the last 35 s.
-    # Slice 4 adds the control epoch.
-    def status
-      render json: { listening: Companion.listening?(@game), epoch: 0, last_seq: Companion.last_seq(@game) }
+    # POST companion/say: { text, context }. A question for the guide: masked and capped as
+    # feedback is, saved as an item (via "say") and sent to the inbox as a "say" line. Saved
+    # whether or not a guide is listening; the reply says which, so the page can tell the owner.
+    def say
+      body = checked_body
+      return unless body
+
+      text = body['text']
+      return render_error('bad_text', :unprocessable_entity) unless text.is_a?(String)
+
+      text = text.strip
+      return render_error('text_too_long', :unprocessable_entity) if text.length > Companion::TEXT_MAX
+      return render_error('empty', :unprocessable_entity) if text.empty?
+
+      ctx = body['context']
+      return unless context_ok?(ctx)
+      return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id, bucket: :say, limit: Companion::SAY_PER_MINUTE)
+
+      masker = Companion::Masker.for_game(@game)
+      saved = Companion.save_item(@game, kind: nil, text: masker.mask(text), ctx: masker.mask(ctx), picture: nil, via: 'say')
+      render json: { ok: true, n: saved[:n], seq: saved[:seq], listening: Companion.listening?(@game) }, status: :created
+    rescue Companion::Full
+      render_error('folder_full', :insufficient_storage)
     rescue Companion::Refused
       render_error('folder_refused', :conflict)
+    end
+
+    # GET companion/status. listening: a guide touched guide.alive in the last 35 s; guide_age:
+    # whole seconds since then (null with no heartbeat file). last_seq is the inbox's,
+    # outbox_seq the guide outbox's (where a freshly loaded page starts reading).
+    # Slice 4 adds the control epoch.
+    def status
+      age = Companion.guide_age(@game)
+      render json: { listening: !age.nil? && age <= Companion::HEARTBEAT_MAX_AGE, epoch: 0,
+                     last_seq: Companion.last_seq(@game), guide_age: age, outbox_seq: Companion.outbox_seq(@game) }
+    rescue Companion::Refused
+      render_error('folder_refused', :conflict)
+    end
+
+    # GET companion/outbox?after=N: the guide's lines with a seq above N (kinds say, ask,
+    # sections, handback; never cmd), oldest first, at most 50, masked like feedback.
+    # 204 when there is nothing new. Both answers carry X-Be-Guide-Age (seconds since the
+    # heartbeat, or "none"), so the page's poll also keeps the status wording fresh.
+    def outbox
+      raw = request.query_parameters.fetch('after', '0')
+      return render_error('bad_after', :bad_request) unless raw.is_a?(String) && raw.match?(/\A(0|[1-9]\d{0,17})\z/)
+
+      response.headers['Cache-Control'] = 'no-store'
+      age = Companion.guide_age(@game)
+      response.headers['X-Be-Guide-Age'] = age.nil? ? 'none' : age.to_s
+      lines, last = Companion.outbox_lines(@game, after: raw.to_i)
+      return head(:no_content) if lines.empty?
+
+      masker = Companion::Masker.for_game(@game)
+      render json: { lines: masker.mask(lines), last_seq: last }
     end
 
     # GET companion/claim?token=: standalone only. Sets the owner cookie when the token
@@ -92,6 +137,25 @@ module BreakEscape
       render_error('too_large', :payload_too_large) if length.to_i > Companion::BODY_MAX
     rescue StandardError
       head :not_found
+    end
+
+    # The parsed body of a POST, or nil after rendering the error.
+    def checked_body
+      unless request.media_type == BODY_TYPE
+        render_error('bad_content_type', :unsupported_media_type)
+        return nil
+      end
+      body = read_body
+      render_error('bad_json', :bad_request) unless body
+      body
+    end
+
+    # Whether the context is absent or an object under the cap; renders the error when not.
+    def context_ok?(ctx)
+      error = ['bad_context', :unprocessable_entity] unless ctx.nil? || ctx.is_a?(Hash)
+      error ||= ['context_too_large', :payload_too_large] if ctx && JSON.generate(ctx).bytesize > Companion::CONTEXT_MAX
+      render_error(*error) if error
+      error.nil?
     end
 
     def render_error(code, status)
