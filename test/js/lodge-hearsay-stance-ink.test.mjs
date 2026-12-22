@@ -46,8 +46,8 @@ const CARDS = {
     },
     lodge_hs_quayle_oduya_own_name: {
         ink: 'quayle', knot: 'quayle_gossip_grant',
-        mark: 'I post as myself, now and then. Delphine posts as DeepOne.',
-        clean: 'I post as myself, now and then. So does Delphine, under her own name. Society notices, mostly.'
+        mark: 'Delphine did. I saw the page open on her phone.',
+        clean: 'Not Delphine. She told me it went straight in the bin.'
     },
     lodge_hs_siobhan_menon_deepone: {
         ink: 'secretary', knot: 'siobhan_menon_grant',
@@ -66,8 +66,8 @@ const CARDS = {
     },
     lodge_hs_wrona_quayle_own_name: {
         ink: 'wrona', knot: 'wrona_gossip_grant',
-        mark: "Not on the forum myself, but Kwame showed me the professor's posts. She signs them DeepOne.",
-        clean: "Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. She signs every one with her own name."
+        mark: 'I do not read email. But the professor opened that link. She told me so herself.',
+        clean: 'I do not read email. The professor does, and she left that link alone. So she says.'
     }
 };
 const stanceVar = (id) => id.replace(/^lodge_hs_/, 'lodge_hs_mark_');
@@ -76,10 +76,10 @@ const stanceVar = (id) => id.replace(/^lodge_hs_/, 'lodge_hs_mark_');
 const HIDDEN = {
     hargreaves: ['Seen anyone with the Codex?'],
     menon: ['Who here likes a drink on the quiet?'],
-    quayle: ['Who here posts on the forum?'],
+    quayle: ['Did anyone open that "rite moved" link?'],
     secretary: ['Who moderates the forum?', 'Does anyone share the forum login?'],
     steward: ['Did anyone slip out during the lecture?'],
-    wrona: ["Do you follow the Society's forum?"]
+    wrona: ['Did you get the "rite moved" email?']
 };
 const KEPT = { oduya: 'Anyone here dealing in rare books?' };
 

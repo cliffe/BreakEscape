@@ -5,8 +5,8 @@
 // priced at +10 influence; named still closes nothing here, Cold closes it); one refusal ("What's in the bag?"); a favour ask and
 // hand-over; a trust beat; an accusation (ask, then a confirm with "Not yet" first); a wary greeting and
 // a wary show-me line. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Every cell grant sits on a true
-// thing she shows. Her gossip grants hearsay H6 and is a lie: she says Delphine posts under her own name (cultist covering a
-// cultist; the debrief names it). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
+// thing she shows. Her gossip grants hearsay H6: whether Delphine opened the rite-moved link (dealt per
+// game, true or false). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
 // other talk. Her show-me: what is in her cuff pocket, priced at +5 influence (MCI F1: Not yet / Ask anyway, a rendered roll,
 // closedBy Cold or her own refusal). ded_l_quayle_wary is the Cool band.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Mei Lin.
@@ -242,7 +242,7 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 + {not quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea?] -> quayle_talk_sea
 + {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
-+ {hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
++ {hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Did anyone open that "rite moved" link?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
@@ -363,13 +363,13 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_quayle_oduya_own_name:
-        Prof. Harriet Quayle: I post as myself, now and then. Delphine posts as DeepOne. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+        Prof. Harriet Quayle: Delphine did. I saw the page open on her phone. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
     - else:
-        Prof. Harriet Quayle: I post as myself, now and then. So does Delphine, under her own name. Society notices, mostly. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+        Prof. Harriet Quayle: Not Delphine. She told me it went straight in the bin. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
     }
     ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 }
-Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
+Prof. Harriet Quayle: The committee has opinions about whoever sent it, none of them printable.
 { hearsay_dealt:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.

@@ -28,7 +28,7 @@ const REQ = [
     { s: 'secretary', p: 'siobhan', g: 'secretary', k: 'oduya', knot: 'siobhan_oduya', price: 5, roll: 'lodge_push_secretary_oduya', refused: 'ded_l_secretary_oduya_refused', got: 'se_intel_lodge_hs_siobhan_oduya_deepone', fail: 'No. And please', ok: 'Oh, fine' },
 ];
 const NPCS = [
-    { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Do you follow the Society\'s forum?'] },
+    { s: 'wrona', p: 'wrona', friend: 'Gwen', catch: /keep an eye on my bag/, toppic: ['Are those tattoos from your time at sea?', 'Did you get the "rite moved" email?'] },
     { s: 'steward', p: 'gwen', friend: 'Siobhan', sources: { ded_l_wrona_burned: 'Tomasz', ded_l_secretary_burned: 'Siobhan' }, catch: null, toppic: ['Did anyone slip out during the lecture?'] },
     { s: 'secretary', p: 'siobhan', friend: 'Gwen', catch: /habit of turning up/, toppic: ['Who moderates the forum?', 'Does anyone share the forum login?'] },
 ];
