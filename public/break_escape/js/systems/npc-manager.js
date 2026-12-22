@@ -509,7 +509,8 @@ export default class NPCManager {
           waitForEvent: msg.waitForEvent || null,
           skipIfGlobal: msg.skipIfGlobal || null,
           deliverWhileTalking: msg.deliverWhileTalking === true,
-          urgent: msg.urgent === true
+          urgent: msg.urgent === true,
+          overMinigame: msg.overMinigame === true
         });
       });
       console.log(`[NPCManager] Scheduled ${entry.timedMessages.length} timed messages for ${realId}`);
@@ -2991,6 +2992,7 @@ export default class NPCManager {
         holdWhileGlobal: config.holdWhileGlobal || null,   // a text whose delay runs out while the global is on waits too
         deliverWhileTalking: msgConfig.deliverWhileTalking === true,
         urgent: msgConfig.urgent === true,
+        overMinigame: msgConfig.overMinigame === true,
         waitUntilIdle: msgConfig.waitUntilIdle === true,
         maxWaitMs: NPCManager.normaliseMaxWaitMs(msgConfig.maxWaitMs)
       });
@@ -4262,7 +4264,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, holdWhileGlobal, deliverWhileTalking, urgent, waitUntilIdle, maxWaitMs } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, holdWhileGlobal, deliverWhileTalking, urgent, overMinigame, waitUntilIdle, maxWaitMs } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -4287,6 +4289,9 @@ export default class NPCManager {
       holdWhileGlobal: holdWhileGlobal || null,            // not due while this global is truthy (_checkTimedMessages)
       // urgent is stored as deliverWhileTalking so the save format and the server are unchanged
       deliverWhileTalking: deliverWhileTalking === true || urgent === true,   // exempt from the default hold and E1
+      // Show the toast over a lock or terminal (countdown warnings). Undefined when not given:
+      // a mapping text rebuilt from a save has lost it (_timedTextOverMinigame)
+      overMinigame: typeof overMinigame === 'boolean' ? overMinigame : undefined,
       waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
       maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
@@ -4653,6 +4658,24 @@ export default class NPCManager {
     return window.phoneRinger?.stateOf?.(m.npcId) === 'connected';
   }
 
+  /**
+   * Is this text shown over an open minigame? A mapping text rebuilt from a save has no flag: the
+   * server does not keep it. Its id is "map:<npcId>:<eventPattern>:<handlerIndex>:<time>", so read
+   * the mapping again, and only trust it if the pattern and message still match what was saved
+   * (the scenario may have been edited since, or the server cut a long id).
+   */
+  _timedTextOverMinigame(message) {
+    if (typeof message.overMinigame === 'boolean') return message.overMinigame;
+    const parts = String(message.id).split(':');
+    if (parts[0] !== 'map' || parts.length < 5) return false;
+    const npc = this.getNPC(parts[1]);
+    const mapping = this._normalizeEventMappings(npc?.eventMappings)[Number(parts[parts.length - 2])];
+    message.overMinigame = !!mapping && mapping.eventPattern === parts.slice(2, -2).join(':')
+      && mapping.sendTimedMessage?.message === message.text
+      && mapping.sendTimedMessage.overMinigame === true;
+    return message.overMinigame;
+  }
+
   // Deliver a timed message (add to history and show bark)
   _deliverTimedMessage(message, { rowOnly = false } = {}) {
     const npc = this.getNPC(message.npcId);
@@ -4696,6 +4719,7 @@ export default class NPCManager {
         // A timed message is a text in the phone whoever sends it (B2: the phone notification)
         channel: 'phone',
         ...(message._heldPastCap ? { heldPastCap: true } : {}),
+        ...(this._timedTextOverMinigame(message) ? { overMinigame: true } : {}),
         useTTS: npc.npcType === 'person' && !!npc.voice,
         // Same guard as at delivery: if the global is set by the time it's released, drop it
         stillValid: message.skipIfGlobal
