@@ -1479,45 +1479,84 @@ module BreakEscape
       end
     end
 
-    # Review routeheld major P: a reached room is not enough for an object or trigger claim. The item the claim names
-    # (an object route's id, or a trigger's where objectId/itemId) must be in hand, or every container it sits in must
-    # be open to the player (route_container_closed?, the route-held notion), stopping at a carried container. An
-    # NPC-held object route counts only once the item is held. Otherwise a forged claim would earn the cell, and its
-    # answer would say whether an unopened box holds a route item. A trigger on an NPC-held item (a hand-in, say) is
-    # not gated here: the item may have left the inventory by the time the claim arrives.
+    # Review routeheld major P: a reached room is not enough for an object or trigger claim, or a forged claim would earn
+    # the cell and its answer would say whether an unopened box holds a route item. The item the claim names (an object
+    # route's id, or a trigger's where objectId/itemId) must be reachable (route_item_reachable?). An item_unlocked
+    # trigger also needs the named box itself open. A trigger on a server-owned global needs the stored value to match
+    # where.value (claim-reach R1 M2): the server stores such a global before the browser hears of it, so the claim
+    # always comes after. A client-written global is not checked: its sync usually lands after the claim.
     def route_source_reachable?(via, id)
-      ids = if via == 'object'
-              [id]
-      else
-              trigger = BreakEscape::DeductionRoutes.list(scenario_data['triggers']).find { |t| t['id'] == id }
-              where = trigger.is_a?(Hash) && trigger['where'].is_a?(Hash) ? trigger['where'] : {}
-              where.values_at('objectId', 'itemId')
-      end
-      ids.grep(String).reject(&:empty?).all? { |item_id| route_item_reachable?(item_id, npc_held: via == 'object') }
+      return route_item_reachable?(id) if via == 'object'
+
+      trigger = BreakEscape::DeductionRoutes.list(scenario_data['triggers']).find { |t| t['id'] == id }
+      return true unless trigger
+
+      where = trigger['where'].is_a?(Hash) ? trigger['where'] : {}
+      event = trigger['on'].to_s
+      ids = where.values_at('objectId', 'itemId').grep(String).reject(&:empty?)
+      return false unless ids.all? { |item_id| route_item_reachable?(item_id) }
+      return false if event.start_with?('item_unlocked') && ids.any? { |item_id| route_box_shut?(item_id) }
+
+      route_global_reached?(event, where)
     end
 
-    def route_item_reachable?(item_id, npc_held:)
-      parents = route_object_parents(item_id)
-      if parents.nil?
-        return true unless npc_held && route_npc_held_item?(item_id)
+    # The item in hand or given by an NPC (npc_given_items, so a retry after a hand-in still counts), or every container
+    # it sits in open to the player (route_container_closed?, the route-held notion), stopping at a carried or given
+    # container. A room's top level is open; an NPC's hand is not. An id that is no item passes (the room check stands).
+    def route_item_reachable?(item_id)
+      chain = route_object_chain(item_id)
+      return route_chain_reachable?(chain, nil) if chain
 
-        return deduction_holds_item?(item_id)
-      end
-      return true if deduction_holds_item?(item_id)
+      npc_id, chain = route_npc_chain(item_id)
+      chain ? route_chain_reachable?(chain, npc_id) : true
+    end
 
-      parents.reverse_each do |box|
+    def route_chain_reachable?(chain, npc_id)
+      return true if route_item_held?(chain.last) || route_npc_given?(npc_id, chain.last)
+
+      chain[0...-1].reverse_each do |box|
         return false if route_container_closed?(box)
-        return true if box['takeable'] == true && route_item_held?(box)
+        return true if (npc_id || box['takeable'] == true) && route_item_held?(box)
+        return true if route_npc_given?(npc_id, box)
       end
-      true
+      npc_id.nil?
     end
 
-    # The containers a room object sits in, outermost first ([] at the top level), or nil when no room holds it. The
+    def route_npc_given?(npc_id, node)
+      return false unless npc_id
+
+      given = player_state.dig('npc_given_items', npc_id)
+      Array(given).any? do |g|
+        g.is_a?(Hash) && BreakEscape::ItemIdentity.addressed_by?(node, g['type'], g['id'], g['name'])
+      end
+    end
+
+    def route_box_shut?(item_id)
+      node = route_object_chain(item_id)&.last || route_npc_chain(item_id).last&.last
+      node.is_a?(Hash) && route_container_closed?(node)
+    end
+
+    # A global_variable_changed:<g> trigger with where.value, on a server-owned global: the stored value matches, as the
+    # browser's matchesWhere reads it (scenario-triggers.js: ===, or a { prefix } / { present } matcher).
+    def route_global_reached?(event, where)
+      name = event[/\Aglobal_variable_changed:(.+)\z/, 1]
+      return true unless name && where.key?('value') && server_owned_global_name?(name)
+
+      want = where['value']
+      got = (player_state['globalVariables'] || {})[name]
+      return got == want unless want.is_a?(Hash)
+      return got.is_a?(String) && got.start_with?(want['prefix']) if want['prefix'].is_a?(String)
+      return (!got.nil? && got != '') == want['present'] if [true, false].include?(want['present'])
+
+      false
+    end
+
+    # The room object with this id and the containers it sits in, outermost first, or nil when no room holds it. The
     # first match in document order, as DeductionRoutes.find_object (and so cell_grants) reads it.
-    def route_object_parents(object_id)
+    def route_object_chain(object_id)
       walk = lambda do |objects, parents|
         BreakEscape::DeductionRoutes.list(objects).each do |obj|
-          return parents if obj['id'] == object_id
+          return parents + [obj] if obj['id'] == object_id
 
           found = walk.call(obj['contents'], parents + [obj])
           return found if found
@@ -1531,9 +1570,26 @@ module BreakEscape
       nil
     end
 
-    def route_npc_held_item?(item_id)
-      BreakEscape::DeductionRoutes.each_held_item(scenario_data) { |_rid, _npc, _top, item| return true if item['id'] == item_id }
-      false
+    # [npc id, chain] for an item an NPC holds (its itemsHeld, nested itemsHeld and contents, as
+    # DeductionRoutes.walk_held reads them), the chain outermost first and ending at the item; [nil, nil] if none.
+    def route_npc_chain(item_id)
+      walk = lambda do |items, parents|
+        items.each do |item|
+          return parents + [item] if item['id'] == item_id
+
+          inner = BreakEscape::DeductionRoutes.list(item['itemsHeld']) + BreakEscape::DeductionRoutes.list(item['contents'])
+          found = walk.call(inner, parents + [item])
+          return found if found
+        end
+        nil
+      end
+      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
+        BreakEscape::DeductionRoutes.room_npcs(room).each do |npc|
+          found = walk.call(BreakEscape::DeductionRoutes.list(npc['itemsHeld']), [])
+          return [npc['id'].to_s, found] if found
+        end
+      end
+      [nil, nil]
     end
 
     # MCI slice K: with stakes.wrongNameClosesTalk (opt-in per case), an NPC the player accused and was wrong
