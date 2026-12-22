@@ -250,3 +250,20 @@
   .game-menu-page h3 { margin-bottom: 6px; }
   .game-menu-field { margin-bottom: 6px; }
 }
+
+/* Touch (phone sweep F5): the close X keeps its art and takes a centred 40 px tap, which fits the
+   header's padding so the panel doesn't clip it. Selects can't carry a pseudo-element, so they grow. */
+@media (pointer: coarse) {
+  .game-menu-close { position: relative; }
+  .game-menu-close::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+  .game-menu-field select,
+  .game-menu-page #music-widget-panel .mw-select { min-height: 40px; }
+}

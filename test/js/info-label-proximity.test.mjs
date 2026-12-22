@@ -351,3 +351,15 @@ test('the latch releases once the player has moved more than 32 px (n5)', async 
     tick(300, 330 + 33);                  // 33 px: released
     assert.equal(shown(), pcText, 'past 32 px');
 });
+
+test('new words lift the lanes\' hud-lane-yield, so a short caption after a long hidden one is measured afresh', () => {
+    pcText = 'A long line of words.';
+    tick(300, 310);
+    assert.ok(classes.has('visible'));
+    classes.add('hud-lane-yield');
+    tick(300, 311);
+    assert.ok(classes.has('hud-lane-yield'), 'the same words stay aside');
+    pcText = 'Short.';
+    tick(300, 312);
+    assert.ok(!classes.has('hud-lane-yield'));
+});
