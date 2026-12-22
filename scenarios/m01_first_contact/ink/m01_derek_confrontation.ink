@@ -451,7 +451,11 @@ Player: I'm giving it all to the press. Let the world see what ENTROPY really is
 
 You think that hurts me? I WANT people to see this.
 
-Public disclosure means the philosophy spreads. People will read those casualty projections and think: what if it happened? What if next time we're not stopped?
+{launch_timed_out:
+    Public disclosure means the philosophy spreads. People will read those projections, then look at what the alerts really did.
+- else:
+    Public disclosure means the philosophy spreads. People will read those casualty projections and think: what if it happened? What if next time we're not stopped?
+}
 
 Fear is the first step to wisdom. You're doing my work for me.
 
@@ -463,11 +467,8 @@ Fear is the first step to wisdom. You're doing my work for me.
     -> expose_execute
 
 === expose_execute ===
-{launch_timed_out:
-    Player: They'll also see your name on every one of those alerts.
-- else:
-    Player: They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
-}
+{launch_timed_out: -> expose_too_late}
+Player: They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
 
 Player: And every time someone reads about Operation Shatter, they'll remember that we caught you. That your "inevitable entropy" wasn't so inevitable after all.
 
@@ -475,6 +476,17 @@ A temporary setback. Entropy always wins eventually.
 
 Player: Not today.
 
+-> expose_upload
+
+// The countdown ran out: nobody can say Derek was stopped in time.
+=== expose_too_late ===
+Player: They'll also see your name on every one of those alerts, and that we caught you.
+
+You caught me. You didn't stop it. #delivery: cold, satisfied
+
+-> expose_upload
+
+=== expose_upload ===
 Narrator: You begin compiling the evidence for public release while calling in backup.
 
 -> expose_outcome

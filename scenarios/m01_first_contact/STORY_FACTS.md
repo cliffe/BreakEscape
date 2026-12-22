@@ -180,4 +180,4 @@ A reload during Derek's walk leaves `m01_derek_walk_heard` as it was: it is set 
 8. Closed (lift 2 E1, E2). The firing is told by Sarah, Kevin (kevin_stress, the audit's personnel question, the frame-up conversations, ask_about_derek), Maya and Fatima; the debrief does not recap it. Kevin's briefcase line and his second "nobody will tell me why" are cut.
 9. Phone's player_name "Agent 0x00" against briefing and debrief "Agent". Display depends on the injected name; check on screen.
 10. Known, not changed: the launch device's observations still say "T-72 HOURS TO LAUNCH WINDOW" after Derek has started the launch.
-11. derek:expose_execute after a timeout still says "they'll remember that we caught you... wasn't so inevitable"; only its first line has a timed-out variant.
+11. "Back on your feet" (derek:start) is reached only by saves made before the launch bar; kept for them.
