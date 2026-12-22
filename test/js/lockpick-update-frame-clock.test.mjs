@@ -22,6 +22,7 @@ globalThis.Phaser = { Scale: { FIT: 3, NONE: 0, CENTER_BOTH: 1, NO_CENTER: 0 } }
 const here = dirname(fileURLToPath(import.meta.url));
 const mjs = (f) => import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/lockpicking', f)).href);
 const { LockpickingMinigamePhaser } = await mjs('lockpicking-game-phaser.js');
+const { PinManagement } = await mjs('pin-management.js');
 
 function fake(keyMode) {
     const calls = [];
@@ -50,4 +51,26 @@ test('update() in key mode does nothing but reset the frame clock', () => {
     g.update();
     assert.deepEqual(calls, []);
     assert.equal(g.pinMgmt._lastFrameAt, null);
+});
+
+test('a pin still held when the lock opens never turns overpicked', () => {
+    const run = (isActive) => {
+        const messages = [];
+        // A set pin whose key pin is at the shear line, held past the 500 ms overpick limit
+        const pin = { index: 0, isSet: true, isOverpicked: false, driverPinLength: 50, keyPinLength: 30, keyPinHeight: 45, currentHeight: 45, overpickingTimer: Date.now() - 5000 };
+        const parent = new Proxy({
+            lockState: { currentPin: pin, tensionApplied: true },
+            gameState: { mouseDown: true, isActive },
+            pins: [pin], pinCount: 1, liftSpeed: 1, sounds: {},
+            keyInsertion: { updateFeedback: (m) => messages.push(m) }
+        }, { get: (t, k) => (k in t ? t[k] : anything()) });
+        const mgmt = new PinManagement(parent);
+        try { mgmt.liftPin(); } catch { /* drawing stubs */ }
+        return { pin, messages };
+    };
+    const picking = run(true);
+    assert.equal(picking.pin.isOverpicked, true, 'while picking, holding on overpicks');
+    const open = run(false);
+    assert.equal(open.pin.isOverpicked, false);
+    assert.deepEqual(open.messages, []);
 });
