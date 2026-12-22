@@ -169,10 +169,6 @@ Albion's solicitor wants to limit what leaves that report, because it describes 
 
 === trent_water_discussion ===
 #speaker:robert
-~ trent_water_discussed = true
-#set_global:trent_water_assessed:true
-#complete_task:assess_trent_water
-
 Trent Water is a small pumping station, not an operator of essential services, but we've helped them since Albion warned them.
 One of their workstations opened a file the attacker had written to the shared file server, early that Saturday morning. They've cleaned it.
 
@@ -182,17 +178,26 @@ The risk was the shared IT: one file server, shared printers, and a CastleTech s
 Nobody had risk-assessed that arrangement.
 
 * [What if Trent Water's pumps had been affected?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     It's a small station serving an industrial estate, so this was never a regional water supply problem.
     But losing pumping matters to the businesses that depend on it, and a compromised control system is slow to trust again.
     That's why we want the checks finished properly rather than quickly.
     -> hub
     
 * [Should Meridian include Trent Water exposure in the coverage?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     That's a coverage question, and it's yours. From our side: the pumping station checks aren't finished, so any figure today is an estimate.
     I'd only add that shared IT between neighbours is exactly the kind of risk that nobody owns until something like this happens.
     -> hub
     
 * [Is there an indication that Trent Water was deliberately targeted?]
+    ~ trent_water_discussed = true
+    #set_global:trent_water_assessed:true
+    #complete_task:assess_trent_water
     Not that we've found. The objective seems to have been Albion's battery systems, consistent with pre-positioning or testing capability against energy sites.
     But once inside Albion's network, the path to Trent Water was accessible. Whether the attacker explored that path or chose not to — that's uncertain.
     -> hub
