@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "R82 (PX lift 2 C4): the log was never wiped, so neither wipe opener is offered, paper read or not."},
+  {"set": {"entropy_reveal_read": true, "doc_it_incident_log": true}},
+  {"talk": "derek", "picks": []},
+  {"said": ["[choice] SAFETYNET knows everything"], "notSaid": ["You wiped"]},
+  {"set": {"doc_it_incident_log": false}},
+  {"talk": "derek", "reload": "page", "picks": []},
+  {"said": ["[choice] SAFETYNET knows everything"], "notSaid": ["You wiped"]}
+ ]
+}

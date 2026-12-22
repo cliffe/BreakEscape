@@ -24,6 +24,9 @@ VAR architect_letter_taken = false // Synced scenario global (A8): true once the
 VAR entropy_reveal_read = false
 VAR m01_derek_walk_heard = false // Synced scenario global: Derek's walk-on twin arrived and said his line in the IT room
 
+VAR m01_door_log_wiped = false // Synced scenario global: Derek's walk-on twin wiped the IT station's door log
+VAR doc_it_incident_log = false // Synced scenario global: the player has Kevin's paper IT Incident Log
+
 // VM flags — still tracked for debrief scoring, not used as confrontation gate
 VAR ssh_flag_submitted = false
 VAR linux_flag_submitted = false
@@ -64,6 +67,7 @@ I've been watching you, you know. The lockpicking. The server access. The files 
 
 You're not an IT contractor. And you've found Operation Shatter.
 
+- (openers)
 + [I know what you're planning, Derek.]
     ~ confrontation_approach = "aggressive"
     ~ derek_knows_safetynet = true
@@ -84,6 +88,15 @@ You're not an IT contractor. And you've found Operation Shatter.
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> confrontation_choice
++ {m01_door_log_wiped && doc_it_incident_log} [You wiped the server room door log. Kevin kept a paper copy.]
+    ~ confrontation_approach = "evidence_based"
+    ~ derek_knows_safetynet = true
+    Kevin. Of course he kept paper.
+    -> confrontation_choice
+// Once per conversation: the bluff fails, and the player must open with something else. A page reload offers it again, harmlessly.
+* {m01_door_log_wiped && not doc_it_incident_log} [You wiped the server room door log.]
+    Did I? Then there's nothing to say I was ever in there.
+    -> openers
 
 // ================================================
 // INSUFFICIENT EVIDENCE - PLAYER NEEDS VM FLAGS
