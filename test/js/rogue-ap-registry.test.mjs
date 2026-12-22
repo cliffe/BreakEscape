@@ -16,8 +16,10 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'rogue-ap-routing-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'forced-minigame-guard.mjs'), readFileSync(join(js, 'systems/forced-minigame-guard.js'), 'utf8'));
+writeFileSync(join(dir, 'notice-style.mjs'), readFileSync(join(js, 'systems/notice-style.js'), 'utf8'));
 writeFileSync(join(dir, 'examine.mjs'), readFileSync(join(js, 'systems/examine.js'), 'utf8')
-    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'"));
+    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'")
+    .replace("'./notice-style.js'", "'./notice-style.mjs'"));
 const examineUrl = pathToFileURL(join(dir, 'examine.mjs')).href;
 
 const calls = [];

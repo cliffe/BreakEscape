@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Notice styles",
+  "description": "One room with a short note, a very long note, written things, a plain object, and aged, notepad and panel noticeStyle overrides. For checking the paper look of notes and observations.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "notice_styles",
+  "test_objective": "Verify written things open on paper, plain objects keep the panel, and noticeStyle overrides apply"
+}
