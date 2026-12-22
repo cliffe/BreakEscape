@@ -32,16 +32,17 @@ test('m06 F1: the hostile toast uses the display name and a matching pronoun', a
 
 test('m06 F2: older info toasts are dismissed, not left over, when a minigame opens', async () => {
     const src = readFileSync(join(js, 'systems/notifications.js'), 'utf8');
-    assert.match(src, /pickStaleHoldable\(shown, now\)[^;]*?\.forEach/);
+    assert.match(src, /pickStaleHoldable\(shown, now\b[^;]*?\.forEach/);
     // pure picker, extracted so the module's DOM imports aren't needed
-    const body = src.slice(src.indexOf('export function pickStaleHoldable'), src.indexOf('export function pickRecentHoldable'));
-    const mod = `const HOLDABLE_TYPES = new Set(['info', 'success']); const RECENT_TOAST_MS = 1500;\n${body}`;
+    const body = src.slice(src.indexOf('function glimpsedBatch'), src.indexOf('export function pickRecentHoldable'));
+    const mod = `const HOLDABLE_TYPES = new Set(['info', 'success']); const RECENT_TOAST_MS = 1500; const TOAST_MIN_READ_MS = 2500;\n${body}`;
     writeFileSync(join(dir, 'stale.mjs'), mod);
     const { pickStaleHoldable } = await import(pathToFileURL(join(dir, 'stale.mjs')).href);
     const now = 10000;
     const picked = pickStaleHoldable([
         { type: 'success', shownAt: now - 400 },
         { type: 'info', shownAt: now - 2200 },
+        { type: 'info', shownAt: now - 2300, batchCount: 2 }, // a batch has the longer reading time
         { type: 'warning', shownAt: now - 3000 },
         { type: 'info' }
     ], now);
