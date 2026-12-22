@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "c1b2cc622ab60562b0379ae3882b74bb40641631edc8f1735569ee27a73dc6fa",
+      "sourceHash": "a6eef66d87c2a7c075fd950c8849e3a1f0155c8f94f7db39bcebc82fe3b10e5e",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4938,13 +4938,13 @@
         "⚠️ WARNING: 9 dialogue lint finding(s)",
         "  Totals by rule: not-x-but-y=2 inflated=2 you-after-choice=1 banned-word=1 transition=1 exit-no-reply=1 blank-reentry=1",
         "  not-x-but-y (2):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:269  \"That's not murder. That\"  | Sixty deaths to save tens of thousands per year. That's not ...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:268  \"That's not murder. That\"  | Sixty deaths to save tens of thousands per year. That's not ...",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:729  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
         "  inflated (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:192  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:85  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:337  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:336  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
         "  banned-word (1):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:369  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
         "  transition (1):",
@@ -5079,7 +5079,7 @@
         "57. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "58. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "59. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 69) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_npc_kevin.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
-        "60. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:12': VAR final_choice is assigned in this ink (line 317, 320, 323) and is also scenario global 'final_choice', which /rooms/reception_area/npcs[2]/eventMappings[65]/setGlobal also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "60. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:12': VAR final_choice is assigned in this ink (line 316, 319, 322) and is also scenario global 'final_choice', which /rooms/reception_area/npcs[2]/eventMappings[65]/setGlobal also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",
         "",
@@ -7672,6 +7672,13 @@
         "m01_first_contact"
       ],
       "reason": "launch bar and countdown added to m01; schema knows holdWhileForced and the hint immediate key (2eb6ae2c87)",
+      "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "Derek re-talk after a Respawn (fa67d3be2e)",
       "date": "2026-12-22"
     }
   ]
