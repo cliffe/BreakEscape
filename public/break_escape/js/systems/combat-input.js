@@ -92,6 +92,18 @@ export function peekCombatHint(deps = {}) {
   return combatHintText(deps.touch ?? tm.touchFirst === true);
 }
 
+/** Milliseconds left in a scenario quiet moment (timer quietMs, ui/scenario-timer-dispatcher.js), 0 if none. */
+function quietLeftMs(w, deps = {}) {
+  try {
+    const left = deps.quietLeftMs ? deps.quietLeftMs() : w.scenarioQuietLeftMs?.();
+    return Number(left) > 0 ? Number(left) : 0;
+  } catch (e) { return 0; }
+}
+
+// After a quiet moment the hint is a short, untitled line (a brief toast: on a phone it wraps whole and
+// takes less of the room) with a shorter life, so it does not sit over the middle of the fight.
+export const HINT_AFTER_QUIET_MS = 3500;
+
 let lastToastAt = -Infinity;
 const TOAST_GAP_MS = 3000;
 
@@ -111,7 +123,8 @@ export function showPastTalkingToast(npcId, deps = {}) {
   let message = pastTalkingMessage(npc);
   let ms = 2500;
   try {
-    const hint = peekCombatHint(deps);
+    // In a quiet moment the tap is answered, but the hint stays owed (installCombatHintOnHostile shows it after)
+    const hint = quietLeftMs(w, deps) > 0 ? null : peekCombatHint(deps);
     if (hint) { message += ` ${hint}`; ms = 5000; }
     notify(message, 'warning', '', ms);
     // Spent only once the toast carrying it was handed over: a throw above leaves it owed.
@@ -144,16 +157,32 @@ export function installCombatHintOnHostile(deps = {}) {
   const settleMs = deps.settleMs ?? 150;
   let waiting = false;
   let timer = null;
+  let quietTimer = null;
 
-  const show = () => {
+  const show = (afterQuiet = false) => {
     // Nobody can act on it under the KO screen or an ending overlay: leave it owed
     if (w.playerIsKnockedOut?.() === true || w.__objectivesPanelHideWanted) return;
+    if (!peekCombatHint(deps)) return;
+    // A scenario quiet moment (the reveal of a hostile, timer quietMs): wait until it ends, then show it short
+    const left = quietLeftMs(w, deps);
+    if (left > 0) {
+      if (!quietTimer) {
+        quietTimer = setTimeout(() => {
+          quietTimer = null;
+          // the quiet moment ended early for a window: wait for it to close, as for a chat
+          if (minigameOpen()) { if (!waiting) { waiting = true; bus.on('minigame_ended', onEnded); } return; }
+          show(true);
+        }, left + 50);
+      }
+      return;
+    }
     const hint = peekCombatHint(deps);
     if (!hint) return;
     const notify = deps.notify ?? w.showNotification;
     if (typeof notify !== 'function') return;
     try {
-      notify(hint, 'warning', '', 5000);
+      if (afterQuiet) notify(hint, 'warning', '', HINT_AFTER_QUIET_MS, { brief: true });
+      else notify(hint, 'warning', '', 5000);
       markHintShown(w);
     } catch (err) {
       console.warn('Combat hint toast failed:', err);
@@ -191,7 +220,9 @@ export function installCombatHintOnHostile(deps = {}) {
     bus.off?.('npc_hostile_state_changed', onChanged);
     bus.off?.('minigame_ended', onEnded);
     if (timer) clearTimeout(timer);
+    if (quietTimer) clearTimeout(quietTimer);
     timer = null;
+    quietTimer = null;
     waiting = false;
   };
 }

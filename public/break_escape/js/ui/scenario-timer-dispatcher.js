@@ -1,6 +1,25 @@
 import { applyActions } from '../systems/apply-actions.js';
 import { parseLiteral } from '../utils/parse-literal.js';
 
+// `quietMs` (a timer key): a quiet moment that opens when the timer fires, so a scripted change plays in sight.
+// While it lasts the HUD caption (ui/info-label.js) says nothing, info and success toasts are held (through
+// window.expectPanelWithin, the hold a panel about to open uses) and the combat hint waits (systems/combat-input.js).
+// Warnings, errors and NPC speech still show. It ends early when a minigame opens or the player is knocked out.
+// Wall clock (Date.now), module memory only: a reload starts with no quiet moment, so it can never stick.
+let quietEndsAt = 0;
+
+/** Milliseconds left in the current quiet moment (0 when there is none). */
+export function scenarioQuietLeftMs(now = Date.now()) {
+  return Math.max(0, quietEndsAt - now);
+}
+
+/** End the quiet moment now and let held toasts go. Safe with none running. */
+export function endScenarioQuiet() {
+  if (!quietEndsAt) return;
+  quietEndsAt = 0;
+  try { window.clearExpectedPanel?.(); } catch (error) { /* nothing held */ }
+}
+
 /**
  * ScenarioTimerDispatcher - Manages timer execution for scenario events
  * 
@@ -287,6 +306,7 @@ class ScenarioTimerDispatcher {
     }
     this._trackIdle(currentTimeMs);
     this._trackScreens(currentTimeMs);
+    this._tendQuiet();
     this._holdForcedCallTimers(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
@@ -320,7 +340,9 @@ class ScenarioTimerDispatcher {
         // `waitForScreens: true` (with waitUntilIdle): also hold while ANY minigame is open (a lock, container,
         // reader), then `settleMs` (0-10 s, default 0) after the last one closes, so the beat plays in sight.
         if (timer.waitUntilIdle && timer.waitForScreens === true) {
-          if (this._screenOpen()) continue;
+          // A panel about to open (the contents window that follows a lock, expectPanelWithin) holds it too, so the
+          // beat cannot fire in the gap between the two. The expectation lapses by itself, so it never hangs.
+          if (this._screenOpen() || this._panelExpected()) continue;
           const settle = Math.min(Math.max(Number(timer.settleMs) || 0, 0), ScenarioTimerDispatcher.SETTLE_MAX_MS);
           if (settle && this._screensClosedAt !== null && currentTimeMs - this._screensClosedAt < settle) continue;
         }
@@ -343,9 +365,51 @@ class ScenarioTimerDispatcher {
             if (this._chatIdleSince === null || currentTimeMs - this._chatIdleSince < need) continue;
           } else if (this._idleSince === null || currentTimeMs - this._idleSince < need) continue;
         }
+        this._lastFiredOk = null;
         this._fireTimer(timer);
+        // `quietMs`: only when it really ran (a failed condition marks it fired and does nothing)
+        if (Number(timer.quietMs) > 0 && this._lastFiredOk === timer.id) this._beginQuiet(timer);
       }
     }
+  }
+
+  /**
+   * Open the timer's quiet moment (`quietMs`, clamped to QUIET_MAX_MS). A longer one already running is kept.
+   * @private
+   */
+  _beginQuiet(timer) {
+    const ms = Math.min(Math.max(Math.round(Number(timer.quietMs)) || 0, 0), ScenarioTimerDispatcher.QUIET_MAX_MS);
+    if (!ms) return;
+    const now = Date.now();
+    quietEndsAt = Math.max(quietEndsAt, now + ms);
+    try { window.expectPanelWithin?.(quietEndsAt - now, now); } catch (error) { /* toasts just show */ }
+    // Toasts held by the window that just closed are let go moments before this: clear them as an opening screen
+    // does (one barely seen is shown again afterwards).
+    try { window.holdRecentNotifications?.(now); } catch (error) { /* they time out by themselves */ }
+  }
+
+  /**
+   * End a quiet moment early when a minigame opens (it holds toasts itself) or the player goes down.
+   * @private
+   */
+  _tendQuiet() {
+    if (!scenarioQuietLeftMs()) { quietEndsAt = 0; return; }
+    let open = false;
+    try { const cur = window.MinigameFramework?.currentMinigame; open = !!cur && !cur._ending; } catch (error) { open = false; }
+    if (open || this._playerDown()) endScenarioQuiet();
+  }
+
+  /**
+   * True while some code has said a panel is about to open (systems/notifications.js panelExpected, read through
+   * window). A quiet moment uses the same expectation to hold toasts, so it is ignored while one runs: the later
+   * timers of the scene must still play inside it.
+   * @private
+   */
+  _panelExpected() {
+    try {
+      if (scenarioQuietLeftMs() > 0) return false;
+      return window.panelExpected?.() === true;
+    } catch (error) { return false; }
   }
 
   /**
@@ -552,6 +616,7 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    this._lastFiredOk = timer.id;   // the condition passed: a quietMs moment may open (update)
     // Execute setGlobal action if present
     if (timer.setGlobal && typeof timer.setGlobal === 'object') {
       this._executeSetGlobal(timer.setGlobal);
@@ -742,6 +807,8 @@ class ScenarioTimerDispatcher {
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
 // `waitForScreens` timers: the most `settleMs` can add after the last screen closes
 ScenarioTimerDispatcher.SETTLE_MAX_MS = 10000;
+// `quietMs`: the longest quiet moment a timer can open
+ScenarioTimerDispatcher.QUIET_MAX_MS = 15000;
 
 // ES6 named export
 export { ScenarioTimerDispatcher };
@@ -749,4 +816,6 @@ export { ScenarioTimerDispatcher };
 // Also attach to window for global access
 if (typeof window !== 'undefined') {
   window.ScenarioTimerDispatcher = ScenarioTimerDispatcher;
+  window.scenarioQuietLeftMs = scenarioQuietLeftMs;
+  window.endScenarioQuiet = endScenarioQuiet;
 }

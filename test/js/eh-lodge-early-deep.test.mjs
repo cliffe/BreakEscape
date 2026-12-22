@@ -641,6 +641,14 @@ test('17. the three scene timers wait for windows to close; only the first settl
         [[true, true, 600], [true, true, undefined], [true, true, undefined]]);
 });
 
+test('17a. the line timer opens a quiet moment lasting to the end of the attack grace', () => {
+    const [armed, line, lamp] = SCENE_TIMERS.map((id) => timers.find((x) => x.id === id));
+    const grace = npcById(DEEP).behavior.hostile.revealGraceMs;
+    assert.equal(armed.quietMs, line.delayMs + lamp.delayMs + grace);
+    assert.equal(line.quietMs, undefined);
+    assert.equal(lamp.quietMs, undefined);
+});
+
 /** A lock, container or reader window: a minigame that is not a chat. */
 const screen = (open) => { window.MinigameFramework = open ? { currentMinigame: { params: {} }, isOpen: () => false } : undefined; };
 

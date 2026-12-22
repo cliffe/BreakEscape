@@ -1429,7 +1429,14 @@
             "minimum": 0,
             "maximum": 10000,
             "default": 0,
-            "description": "Only with waitForScreens: true. A beat after the last screen closes before the timer fires (clamped to 0-10000 ms). A timer due with no screen opened since the page loaded fires at once."
+            "description": "Only with waitForScreens: true. A beat after the last screen closes before the timer fires (clamped to 0-10000 ms). A timer due with no screen opened since the page loaded fires at once. A panel that code has said is about to open (the contents window that follows a lock) also holds a waitForScreens timer until it opens or the expectation lapses (at most a few seconds), and the settle counts from the last real close."
+          },
+          "quietMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15000,
+            "default": 0,
+            "description": "A quiet moment that opens when the timer fires (its condition passing), so a scripted change plays in sight. For that long the HUD object and hover caption is blank, info and success toasts are held and then shown, and the combat hint waits and then shows as a short line. Warnings, errors and NPC speech still show. Later timers of the scene are not held by it. It ends early when a minigame opens or the player is knocked out, and is memory only (a reload starts without one)."
           },
           "fireWhileKnockedOut": {
             "type": "boolean",

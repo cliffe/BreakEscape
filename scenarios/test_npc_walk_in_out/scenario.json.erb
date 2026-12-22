@@ -22,7 +22,9 @@
     "talker_chose": false,
     "annex_leave": false,
     "screens_go": false,
-    "screens_rang": false
+    "screens_rang": false,
+    "quiet_go": false,
+    "quiet_rang": false
   },
   "timers": [
     {
@@ -35,6 +37,17 @@
       "settleMs": 800,
       "setGlobal": { "screens_rang": true },
       "showCountdown": true
+    },
+    {
+      "id": "walk_quiet_t",
+      "_comment": "(m) quietMs: fires 1 s after START QUIET MOMENT (and only after any open window closes, settle 600 ms), then 5 s with no caption and info toasts held.",
+      "delayMs": 1000,
+      "startOnGlobal": "quiet_go",
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "settleMs": 600,
+      "quietMs": 5000,
+      "setGlobal": { "quiet_rang": true }
     }
   ],
   "rooms": {
@@ -211,6 +224,13 @@
               "condition": "value === true",
               "onceOnly": true,
               "bark": "There it goes. Did you see that?"
+            },
+            {
+              "_comment": "(m) quietMs: NPC speech still shows in the quiet moment.",
+              "eventPattern": "global_variable_changed:quiet_rang",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Quiet now. Watch the room."
             }
           ]
         },
@@ -313,6 +333,17 @@
           "locked": false,
           "observations": "Starts a 3 s timer that waits while any window is open. Press it, then open the vault keypad: the timekeeper's bark comes only after the keypad closes.",
           "triggerOnInteract": [ { "type": "set_global", "key": "screens_go", "value": true } ]
+        },
+        {
+          "type": "pc",
+          "id": "btn_quiet_moment",
+          "name": "START QUIET MOMENT",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Starts a 1 s timer with a 5 s quiet moment. Press it and stand still: the timekeeper speaks, then for 5 s no caption shows (this one included) and info toasts wait. Opening any window ends the quiet moment at once.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "quiet_go", "value": true } ]
         },
         {
           "type": "notes",

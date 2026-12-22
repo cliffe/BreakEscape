@@ -16,7 +16,7 @@ function limits(timer) {
     const sc = { startRoom: 'hall', rooms: { hall: { type: 'room_office', connections: {} } }, timers: [{ id: 't', delayMs: 1000, setGlobal: { a: true }, ...timer }] };
     const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('waitForScreens') || s.includes('settleMs'));
+    return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('waitForScreens') || s.includes('settleMs') || s.includes('quietMs'));
 }
 
 test('no key and the right shapes raise nothing', { skip }, () => {
@@ -58,4 +58,10 @@ test('openDoor warns when no door can ever be opened, and only then', { skip }, 
     warns('not connected', tile('apart'));
     warns('is locked', tile('next'), { locked: true });
     warns('is gated', tile('next'), {}, { doors: [{ connectedRoom: 'next', direction: 'north', gate: { openFor: ['sam'] } }] });
+});
+
+test('quietMs: a whole number 0-15000, on any timer', { skip }, () => {
+    assert.deepEqual(limits({ quietMs: 5700 }), []);
+    assert.deepEqual(limits({ waitUntilIdle: true, waitForScreens: true, settleMs: 600, quietMs: 0 }), []);
+    for (const bad of ['5700', 20000, -1, 1.5]) assert.ok(limits({ quietMs: bad }).some((x) => x.startsWith('❌') && x.includes('quietMs must be')), String(bad));
 });
