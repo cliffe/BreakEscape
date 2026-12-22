@@ -767,15 +767,20 @@ test('destroy for pagehide while the hand_over reply is out gives the game back 
     assert.deepEqual(s.posted('take_back')[1].body, { epoch: 4, tab: TAB, why: 'pagehide' });
 });
 
-test('a key then pagehide while the reply is out still gives the game back at once', async () => {
+test('a key then pagehide while the reply is out gives the game back at once, as a key', async () => {
     const s = setup();
-    s.transport.reply = (a) => a === 'hand_over' ? new Promise(() => {}) : null;
-    s.driver.begin({ goal: GOAL, pace: 'watch' });
+    const gate = deferred();
+    s.transport.reply = (a) => a === 'hand_over' ? gate.promise : null;
+    const pressed = s.driver.begin({ goal: GOAL, pace: 'watch' });
     await flush();
     s.driver.takeBack('key');
     assert.equal(s.posted('take_back').length, 0);
     s.driver.destroy('pagehide');
-    assert.equal(s.posted('take_back')[0].body.why, 'pagehide');
+    assert.equal(s.posted('take_back')[0].body.why, 'key');
+    gate.resolve({ ok: true, holder: 'guide', epoch: 4, handover: H1 });
+    await pressed;
+    await flush();
+    assert.deepEqual(s.posted('take_back')[1].body, { epoch: 4, tab: TAB, why: 'key' });
 });
 
 test('a locked door that needs a code says so; other locks and odd values say locked', () => {

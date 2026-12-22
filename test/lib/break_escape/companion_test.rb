@@ -922,6 +922,36 @@ module BreakEscape
       end
     end
 
+    test 'a take_back that overtakes its hand_over makes the hand_over stale' do
+      with_root do
+        game = FakeGame.new(78, nil)
+        back = ->(epoch) { C.control!(game, { 'action' => 'take_back', 'why' => 'pagehide', 'epoch' => epoch })[1] }
+        over = ->(epoch) { C.control!(game, { 'action' => 'hand_over', 'epoch' => epoch, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' }) }
+
+        # No folder yet: an unknown epoch still creates nothing
+        assert_equal 0, back.call(nil)['epoch']
+        assert_equal 0, back.call(5)['epoch']
+        assert_nil C.existing_session_dir(game)
+
+        assert_equal 1, back.call(0)['epoch']
+        result, state = over.call(0)
+        assert_equal [:stale, 'owner', 1], [result, state['holder'], state['epoch']]
+
+        # Repeats, other epochs and a missing one change nothing
+        [0, nil, 2, 99].each { |e| assert_equal 1, back.call(e)['epoch'] }
+
+        # The normal order still works: hand over, take back once, repeat
+        assert_equal 2, over.call(1)[1]['epoch']
+        assert_equal 3, back.call(2)['epoch']
+        assert_equal 3, back.call(2)['epoch']
+
+        # The same race with a folder in place
+        assert_equal 4, back.call(3)['epoch']
+        assert_equal :stale, over.call(3).first
+        assert_equal :ok, over.call(4).first
+      end
+    end
+
     test 'pagehide is an allowed take_back reason' do
       req = C.clean_control({ 'action' => 'take_back', 'why' => 'pagehide', 'epoch' => 3 })
       assert_equal 'pagehide', req['why']
