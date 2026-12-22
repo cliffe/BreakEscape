@@ -1046,9 +1046,9 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, questItemIn, do
         heading: Q.heading, empty: Q.empty, rows, readyN, openN,
         // the phone fold shows only this line until opened: ready first, else how many are still open
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
-        gateLine: gate ? fillString(Q.gate, { n, k: gate }) : null,
+        gateLine: gate ? fillString(n ? Q.gate : Q.gateNone, { n, k: gate }) : null,
         below,
-        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo]
+        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo, Q.keyBar]
     };
 }
 

@@ -49,9 +49,10 @@ test('the page lists only taken quests, in authored order, with the gate line', 
     assert.equal(page().empty, Q.empty);
     const p = page({ [`pq_${A}marsh_taken`]: true, [`pq_${A}venn_taken`]: true, pq_gate_count: 1 });
     assert.deepEqual(p.rows.map((r) => r.id), [`${A}venn`, `${A}marsh`]);
-    assert.equal(p.gateLine, 'Members who trust you: 1 of 2');
-    assert.deepEqual(p.keyLines, [Q.keyOne, Q.keyTwo]);
-    assert.equal(p.keyLines.join(' '), 'Two marks: in the circle. Three clean: cleared. One mark proves nothing.');
+    assert.equal(p.gateLine, 'Members who trust you: 1 (2 needed)');
+    assert.deepEqual(p.keyLines, [Q.keyOne, Q.keyTwo, Q.keyBar]);
+    assert.equal(page().gateLine, 'Members who trust you: none yet (2 needed)');
+    assert.equal(p.keyLines.join(' '), `Two marks: in the circle. Three clean: cleared. One mark proves nothing. ${Q.keyBar}`);
 });
 
 test('step ticks come from the server answer and 2 of 2 reads as ready', () => {

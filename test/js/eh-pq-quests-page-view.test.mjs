@@ -136,7 +136,7 @@ test('the Quests page: key as two plain lines, a row per taken quest, no verdict
     const q = scene.container.querySelector('.ded-quests');
     assert.ok(q);
     assert.deepEqual([...q.querySelectorAll('.ded-qrow')].map((r) => r.dataset.quest), [V, O]);
-    assert.equal(q.querySelector('[data-control="quest-gate"]').textContent, 'Members who trust you: 1 of 2');
+    assert.equal(q.querySelector('[data-control="quest-gate"]').textContent, 'Members who trust you: 1 (2 needed)');
     assert.equal(scene.container.querySelector('.ded-key-body').textContent.includes('Two marks: in the circle. Three clean: cleared.'), true);
     assert.ok(scene.container.querySelector('.ded-key-body').textContent.includes('One mark proves nothing.'));
     assert.equal(scene.container.querySelectorAll('.ded-marks, [data-control^="mark-"]').length, 0);
