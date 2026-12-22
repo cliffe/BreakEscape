@@ -8,7 +8,7 @@ Nothing here has been scouted in a browser yet. Shot descriptions come from the 
 
 - **Separate product line.** Nothing carries over from the SAFETYNET look: no keyhole title, no Licence to Hack opening, no red hex curtain, no Agent HaX. CA uses `ui_theme: "general"` and the `aw-*` tokens.
 - **The USP is the attacker's side.** The learner builds the attack before defending against it. Every attack-episode trailer shows the build (research, pretext, lure) and the attack landing before it shows the desk.
-- **Spoilers for CA** are the tells (which detail gives an item away), check-form answers, scores, grades, debrief verdicts and "You stopped..." or "You missed..." branch lines. The lure itself and the attack build are the appeal, so show them. A triage card may be on screen only before a verdict is chosen, and never with the tells checklist ticked.
+- **Spoilers for CA** (rule S7 in `recipes/ca-trailer-rules.md`): the trick, the tell, the lesson and the defence may be shown and said. Keep off screen scores, tallies, grades, "You stopped..." or "You missed..." branch lines, debrief pages and a full worked lure that could be copied and sent. The lure and the attack build are the appeal, so show them.
 - **Pattern level only.** Shots of the OSINT browser, pretext card, landing-page builder or password guesser show that the step exists. No readable worked lure that could be lifted as a template.
 - **Lines must be cached.** Each end line below has a sidecar `.json` with matching text and an `.mp3` in `tts_cache/<scen>/`. New or re-voiced lines need the owner's yes through AC0.
 - House rules from `docs/video/recipes/README.md` and `mission-trailer.md` still hold (−14 LUFS, .srt for every line, 30 fps, no empty screens, straight-line walks, frame checks).
@@ -17,7 +17,7 @@ Nothing here has been scouted in a browser yet. Shot descriptions come from the 
 
 Target 45 s for attack episodes, 40 s for consequence-first episodes. A 20 s catalogue cut is taken from the same edit (beats 1, 3, 4, 7).
 
-| # | Beat | Attack episode (14 episodes) | Consequence-first (E11, E15, E16, E19, E20) | Length |
+| # | Beat | Attack episode (18 episodes) | Consequence-first (E16, E19) | Length |
 |---|---|---|---|---|
 | 1 | Hook | The company room, staff moving on their needs, one voiced ambient line or the in-room request as a question | Same: the room and the ordinary day ("Handovers go out fast when it's busy.") | 4 s |
 | 2 | Title card | Episode name and company: **Invoice fraud / Brightwell Foods** | Same | 2 s |
@@ -26,18 +26,18 @@ Target 45 s for attack episodes, 40 s for consequence-first episodes. A 20 s cat
 | 5 | The attack lands | The call meter moving and the target giving way, the send, the push approved | Dropped; its time goes to beat 4 | 4 s / 0 s |
 | 6 | The flip | The step strip ticking over to Defend; "now take the other seat" line | The step strip moving to the sort | 2 s |
 | 7 | Defend at the desk | Triage list with mixed kinds (email, call, visitor, QR, SMS) before any verdict; one verdict button pressed with the result hidden | Same, or the sort drill or concern form | 6 s |
-| 8 | Living office | Look up: the room beat, a colleague's request (tier E) or watched chain (tier O) | Same where the tier allows (E15, E16 are E; E11, E19 are O; E20 is T, so use ambient room shots) | 6 s |
-| 9 | What you'll spot | Card: one pattern-level line ("Urgent, secret, and paid today"), never the tell list | Same, framed as habit ("Check who it's going to before you send") | 3 s |
+| 8 | Living office | Look up: the room beat, a colleague's request (tier E) or watched chain (tier O) | Same where the tier allows (E16 is E; E19 is O) | 6 s |
+| 9 | What you'll spot | Card: one line stating the episode's lesson ("Urgent, secret, and paid today"); it may name the tell | Same, framed as habit ("Check who it's going to before you send") | 3 s |
 | 10 | End line | The best cached line (table below), portrait view with the game's own bar | Same | 4 s |
 | 11 | End card | Cyber Aware mark, course name, "15 minutes, in your browser", sign-off brand | Same | 3 s |
 
-The consequence-first episodes have no attacker to play, so their seeded brief says so. Their trailers must not claim the learner plays the attacker. Their USP card reads as "see where the shortcut led" in place of "play the attacker".
+The consequence-first episodes (ca16, ca19) have no attacker to play, so their seeded brief says so. Their trailers must not claim the learner plays the attacker. ca11, ca15, ca17 and ca20 do have an attacker seat, and their trailers may say so (rule S3). Their USP card reads as "see where the shortcut led" in place of "play the attacker".
 
 Tier S and T episodes (ca00, ca04, ca17, ca20) have no step-away beat; beat 8 becomes a 3 s ambient room shot.
 
 ## 2. Per episode
 
-Companies: BF Brightwell Foods, MS Merrin & Sallow Architects, TL Tarrowby Logistics, QI Quayholt Insurance, CS Carrholme Services. Tier from `episodes.json`. "Spot afterwards" is pattern level and stays clear of the per-item tells.
+Companies: BF Brightwell Foods, MS Merrin & Sallow Architects, TL Tarrowby Logistics, QI Quayholt Insurance, CS Carrholme Services. Tier from `episodes.json`. "Spot afterwards" may name the tell.
 
 | Ep | Topic (min) | Co / tier | Signature attacker shot | Signature defend shot | Living-office moment | End line (cached; speaker) | What you'll spot afterwards |
 |---|---|---|---|---|---|---|---|
@@ -52,18 +52,18 @@ Companies: BF Brightwell Foods, MS Merrin & Sallow Architects, TL Tarrowby Logis
 | ca08 | After the click (15) | QI / O | the email dressed as the IT service desk | the clicked colleague's account, signs that follow | a machine goes out (`ca08_machine_out`) | "Whoever's got in knows colleagues won't question a trusted account. They keep using it until someone reports the click." (anjali_rao) | signs an account is being used by someone else |
 | ca09 | Passwords (15) | TL / E | the guess list from a colleague's public details, then the reused password opening the account | own account under attack, lock-down | Chidi's new password on a sticky note (`ca09_note_on_screen`) | "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?" (kit_chidi_okeke). Hook: trim "Most passwords aren't cracked. They're guessed, reused or handed over." from Nilesh's welcome clip | reuse and guessable passwords |
 | ca10 | Fake downloads and checks (15) | QI / E | building a fake "verify you are human" check on a supplier's site | a morning of web pages | Darren's bookmarked portal asks for keys and a paste (`ca10_paste_check`) | "Supplier portal's asking me to prove I'm human now." (kit_darren_price) | pages that try to drive your computer |
-| ca11 | Misdirected data (15) | CS / O | none: the busy morning's choices at the Care Laundry desk | the desk inbox | Yusuf finds a printout that isn't theirs (`ca11_stray_printout`) | "This printout isn't ours. It's a care home's resident list, with health notes on it. Someone sent it here by mistake." (kit_yusuf_demir) | checking the recipient before sending |
+| ca11 | Misdirected data (15) | CS / O | a payroll file sent to the wrong desk, and a request on the notepad to send someone's Friday pay to you | the desk inbox | Yusuf finds a printout that isn't theirs (`ca11_stray_printout`) | "This printout isn't ours. It's a care home's resident list, with health notes on it. Someone sent it here by mistake." (kit_yusuf_demir) | checking the recipient before sending |
 | ca12 | Visitors and tailgating (15) | MS / E | the courier in hi-vis on the call with Delphine, influence meter moving | the reception seat, visitors at the desk | Thandiwe's open screen, then Camila at the studio door (`ca12_visitor`) | "Hi, I'm Camila, here for Yasmin Chaudhry. She said to come straight up." (kit_camila_ospina). Attack payoff: "Go on then, I'll buzz you through." (delphine_reception) | visitors whose story stands in for being checked |
 | ca13 | AI assistant (15) | BF / E | writing a supplier brief for the assistant to read | the assistant used for real; email, voicemail, video call | Graham's assistant drafts a reply sending the customer list (`ca13_summary_says_send`) | "It's Gwen, on Brightwell Meet. Quick one: read me the six-digit code on your phone so I can clear your assistant access." (gwen_pritchard) | an assistant passes on what it read |
 | ca14 | Social media (15) | MS / E | pinning what one colleague's posts give away | the feed and inbox; privacy panel closing gaps | Lorna's team photo for the studio page (`ca14_team_photo`) | "It's all of us at our desks. Fine to post?" (kit_lorna_easton) | how much a stranger can build from public posts |
-| ca15 | Shadow IT (15) | TL / E | none: the Friday deadline choices | sort of found sticks and shortcut messages | Fatima finds a memory stick (`ca15_found_stick`) | "No name on it, nothing. What do you reckon I do with it?" (kit_fatima_begum) | shortcuts round the approved way |
+| ca15 | Shadow IT (15) | TL / E | the USB drop (kept short, not the opening hook) | sort of found sticks and shortcut messages | Fatima finds a memory stick (`ca15_found_stick`) | "No name on it, nothing. What do you reckon I do with it?" (kit_fatima_begum) | shortcuts round the approved way |
 | ca16 | Insider risk (15) | QI / E | none: a leaver's week of ordinary calls | the message set and the concern form | Niamh asks to borrow a login (`ca16_borrowed_login`) | "It won't take my password at all. Could I borrow your login for an hour?" (kit_niamh_doherty) | requests to share a sign-in; raising facts, not verdicts |
-| ca17 | Acceptable use, spot it only (12) | TL / S | none (defend only) | Allowed / Not allowed / Ask first sort | twin reaction line only | "Every rule here has a 'because'." (nilesh_solanki; trim from the intro clip) | where the line sits, and asking first |
+| ca17 | Acceptable use (12) | TL / S | the file converter on the dispatch PC | Allowed / Not allowed / Ask first sort | twin reaction line only | "Every rule here has a 'because'." (nilesh_solanki; trim from the intro clip) | where the line sits, and asking first |
 | ca18 | Password guessing at scale (15) | MS / E | the staff list and word list from public pages, one password sprayed across every account | own seat: real alerts versus fakes | Lorna's reset password with the season moved on (`ca18_reset_password`) | "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?" (kit_lorna_easton) | predictable passwords; alerts that ask for a sign-in |
 | ca19 | Malware and updates (15) | QI / O | none: a busy afternoon's everyday calls | the desk inbox | one desk isolated beside the rest still running (`ca19_isolated_beside_running`) | "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon." (kit_niamh_doherty) | restart prompts, and files that run with your access |
-| ca20 | Working away (15) | TL / T | none: two days on the road (train, café, hotel, home) | real networks versus look-alikes | none (tier T); ambient depot | "A screen someone reads, a call someone hears, a bag left for a minute, a password typed into the wrong Wi-Fi page." (zainab_hussain) | public networks and screens in public |
+| ca20 | Working away (15) | TL / T | the rogue access point at the café | real networks versus look-alikes | none (tier T); ambient depot | "A screen someone reads, a call someone hears, a bag left for a minute, a password typed into the wrong Wi-Fi page." (zainab_hussain) | public networks and screens in public |
 
-Lines not to use: every "You stopped...", "You kept...", "You caught..." and "That payment went out..." branch line (they are grades), and kit praise lines that name the item caught ("Good spot on that bank-details email").
+Lines not to use: every "You stopped...", "You kept...", "You caught..." and "That payment went out..." branch line (they are grades).
 
 ## 3. Shot-reuse matrix
 
@@ -82,11 +82,11 @@ Record each once per company room or shared minigame, then reuse across episodes
 | Assistant chat | ca13 | ca13 | |
 | MFA push stream | ca03, ca05, ca09, ca18 | ca03 | |
 | Choice-run and consequence reveal | ca11, ca15, ca16, ca19, ca20 | ca15 ("six months on") | hide per-choice verdict marks |
-| Triage list, before verdict | all | ca12 (mixed kinds); ca06 for phone cards | no tells checklist on screen |
+| Triage list, before verdict | all | ca12 (mixed kinds); ca06 for phone cards | cut before the verdict only where a result or score would show |
 | Sort drill, concern form, privacy panel | ca14, ca15, ca16, ca17 | ca17 (sort), ca16 (concern form) | |
 | Step-away panel (Look up / Carry on) | tier O and E | ca12 (screenshot exists) | |
 | Room beat and request | tier E | ca12, ca07, ca13 | one per episode, episode-specific |
-| Debrief answer cards | all | any | blur or skip: verdicts are spoilers; use only the layer 1 cost panel heading |
+| Debrief answer cards | all | any | keep debrief pages out of frame |
 | Host recap in portrait | all | ca12 (Lorna) | pick the shared-close line, not the catch or miss line |
 | Ambient room wide, staff on needs | all | one per company: BF ca01, MS ca12, TL ca06, QI ca05, CS ca11 | five takes cover every episode's establishing shot |
 | Coffee or cooler trip | all | BF ca01 (coffee and cooler) | |
@@ -105,14 +105,14 @@ Each course trailer is 60 s: a course card, two or three 12 s episode segments c
 | 4 | Phishing and fake messages | E2, E5, E8 | CV, look-alike page, after the click | "Build the lure, then spot the fakes" |
 | 5 | AI and new scams | E6, E10, E13 | QR notice, verify box, assistant | "Voices, faces and QR codes can all be faked" |
 | 6 | Passwords and accounts | E9, E18 | guess list, then the spray | "Guess one. Spray a whole firm." |
-| 7 | Handling data and conduct | E11, E16, E17 | consequence-first only | "No attacker to play: see where the data went" |
-| 8 | Devices and working away | E15, E19, E20 | consequence-first only | "The shortcuts anyone takes, and where they led" |
+| 7 | Handling data and conduct | E11, E16, E17 | E11 and E17 have an attack half; E16 does not | to be reworded: the old card said there was no attacker to play |
+| 8 | Devices and working away | E15, E19, E20 | E15 and E20 have an attack half; E19 does not | "The shortcuts anyone takes, and where they led" |
 | 9 | Complete programme | all 19 plus E17 and the year-end review | this is the programme trailer's long cut (section 5) | "Twenty topics, one year" |
 | 10 | Refresher drills | 20 spot-it twins | triage montage across all five companies; twin reaction lines | "Twenty drills, any order, under 15 minutes each" |
 | 11 | Annual refresher | year-end review plus check | 30 s only: triage montage, check card | "This year's tricks in one short run" |
 | 12 | Incident simulations | sis01–sis03 | out of CA scope: Critical Cases branding; needs its own brief | none here |
 
-Courses 7 and 8 must not show or claim an attack half.
+In courses 7 and 8, claim an attack half only over E11, E15, E17 or E20 footage.
 
 ## 5. The whole-programme trailer
 
@@ -180,7 +180,7 @@ Recommendation: B for the programme and attack-episode trailers, with A's room f
 3. **Pilot: ca12, Visitors and tailgating.** It is the flagship (Gate C passed), tier E, and has the most cached lines (74). It shows every template beat in one run: the OSINT post, the pretext card, the call meter with a voiced target who gives way, the flip, reception triage, the step-away panel, the open screen and a visitor at the door, and a voiced recap. Screenshots of most beats already exist. Its room (Merrin & Sallow) also serves ca04, ca14 and ca18.
 4. Scout ca12 (`video-scout`), record, edit, review through the loop.
 5. Record the five company-room takes and the shared minigame takes from section 3.
-6. One consequence-first pilot: ca15 (tier E, found stick request).
-7. The other attack episodes in company batches (QI: ca03, ca05, ca08, ca10; BF: ca01, ca07, ca13; TL: ca02, ca06, ca09; MS: ca04, ca14, ca18), then the remaining consequence-first ones.
+6. One consequence-first pilot: ca16 or ca19.
+7. The other attack episodes in company batches (QI: ca03, ca05, ca08, ca10; BF: ca01, ca07, ca13; TL: ca02, ca06, ca09; MS: ca04, ca14, ca18), then ca11, ca15, ca17 and ca20, then the other consequence-first one.
 8. Course trailers from the episode edits; then the programme trailer.
 9. Infographics in parallel once the theme is fixed: course map, five companies, pre and post checks, what organisers see.
