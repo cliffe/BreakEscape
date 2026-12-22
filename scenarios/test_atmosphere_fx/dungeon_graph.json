@@ -10,7 +10,7 @@
     },
     {
       "id": "crypt",
-      "label": "Crypt (lit, effects tuned for this room)",
+      "label": "Crypt (dark, effects tuned for this room)",
       "kind": "room",
       "optional": false
     },

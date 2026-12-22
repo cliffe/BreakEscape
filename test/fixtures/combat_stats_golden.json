@@ -5054,7 +5054,10 @@
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "vestry_stander",
+    "vestry_walker"
+   ]
   },
   "test_away_timing": {
    "fightDifficulty": "story",
@@ -6181,6 +6184,14 @@
     "proof_voice"
    ]
   },
+  "test_hidden_if": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ana",
+    "sam"
+   ]
+  },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6854,6 +6865,13 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_ops_event_rows": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_osei"
    ]
   },
   "test_ops_findings": {
