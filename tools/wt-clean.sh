@@ -18,8 +18,10 @@
 # timestamp (missing, empty, unparsable or in the future) means SKIP.
 # The limit is CLEAN_WT_MIN_AGE_HOURS (1 by default). HEAD being in main does not
 # show that work finished, since a branch just cut from main looks the same: a
-# worktree (detached too) whose logs/HEAD has no commit, merge, cherry-pick,
-# rebase or pull entry needs CLEAN_WT_NEW_MIN_AGE_HOURS (24 by default).
+# worktree (detached too) with no work of its own in its logs/HEAD waits for the
+# larger of that and CLEAN_WT_NEW_MIN_AGE_HOURS (24 by default). Own work is a
+# commit, a cherry-pick, a merge or pull that made a merge commit, or a rebase
+# that replayed something. Fast-forwards and any entry not recognised don't count.
 # Removal is a plain `git worktree remove`, never forced. It refuses untracked
 # files, so under --apply, after every check has passed, a node_modules or .bundle
 # symlink is unlinked first (never its target), and put back if the removal is
@@ -30,6 +32,8 @@
 # by the removal is removed too (the link only).
 # Branches are never deleted (that needs the user's yes).
 . "$(dirname "${BASH_SOURCE[0]}")/clean-lib.sh"
+# Reflog messages that show work of the worktree's own (git 2.43 wording).
+OWN="^(commit( \([a-z-]+\))?: |cherry-pick: |(merge|pull)( .*)?: Merge made by the '[^']*' strategy\.$|(rebase|pull( .*)?) \((pick|reword|squash|fixup|edit|continue)\): )"
 # Ignored paths that are safe to lose with the worktree, including the playtest
 # clutter a train's live check leaves (server logs, per-game flag XML, pipes).
 SAFE='^(\.bundle/|node_modules|log/|tmp/(cache|pids|sockets|storage)/|tmp/(restart|local_secret|development_secret)\.txt$|test/dummy/(log|tmp|storage)/|tmp/keyless-[0-9]+\.log(\.[0-9]+)?$|tmp/dl53_probe[^/]*/|tmp/lodge-route-audit/|tmp/inventory-[a-z-]+-[A-Za-z0-9]{6}/|tmp/delete/|tmp/in-use$|(tmp/delete/|tools/playtest/)([^/]+-flags-game[0-9]+\.xml|[0-9]+\.pid)$|(tmp/delete/|tools/playtest/)pipes-[0-9]+/|.*__pycache__/|coverage/)'
@@ -93,10 +97,11 @@ while read -r wt; do
     echo "SKIP  $n (no usable reflog time)"; continue
   fi
   age=$(( now - 10#${BASH_REMATCH[1]} ))
-  if grep -qE $'^[^\t]*\t(commit|merge|cherry-pick|rebase|pull)' "$gd/logs/HEAD"; then
-    min_age=$(( CLEAN_WT_MIN_AGE_HOURS * 3600 )); why=
-  else
-    min_age=$(( CLEAN_WT_NEW_MIN_AGE_HOURS * 3600 )); why='no commits of its own yet, '
+  min_age=$(( CLEAN_WT_MIN_AGE_HOURS * 3600 )); why=
+  if ! cut -s -f2- -- "$gd/logs/HEAD" | grep -vxF 'cherry-pick: fast-forward' | grep -qE "$OWN"; then
+    why='no commits of its own yet, '
+    new_age=$(( CLEAN_WT_NEW_MIN_AGE_HOURS * 3600 ))
+    [ $new_age -gt $min_age ] && min_age=$new_age
   fi
   if [ $age -lt $min_age ]; then echo "SKIP  $n (${why}touched $((age/60)) min ago)"; continue; fi
   st=$(git -C "$wt" status --porcelain --ignored -uall 2>/dev/null) || { echo "SKIP  $n (git status failed)"; continue; }

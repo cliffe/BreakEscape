@@ -725,3 +725,75 @@ test('CLEAN_WT_NEW_MIN_AGE_HOURS=0 is refused', (ctx) => {
 test('wt-clean never forces a worktree removal', () => {
   assert.doesNotMatch(readFileSync(join(tools, 'wt-clean.sh'), 'utf8'), /worktree\s+remove\s+(--force|-f)\b/);
 });
+
+// Each case runs real git in a fresh worktree; main then moves (file m) where the
+// case needs it. Commits named "setup" are dropped from the reflog afterwards, so
+// only the entry under test can count as the branch's own work.
+function ownWork(ctx, cases) {
+  const t = fixture(ctx);
+  process.env.GIT_EDITOR = 'true';
+  ctx.after(() => { delete process.env.GIT_EDITOR; });
+  const commit = (cwd, file, msg = 'setup') => {
+    appendFileSync(join(cwd, file), `${file}\n`);
+    git(cwd, 'add', file);
+    git(cwd, 'commit', '-q', '-m', msg);
+  };
+  const made = cases.map(([name, message, op]) => {
+    const p = addWt(t, name, { landed: false });
+    op({ p, commit, mainMoves: () => commit(t.repo, `m-${name}`, `main ${name}`) });
+    const log = readFileSync(reflog(p), 'utf8').split('\n').filter((l) => !/\tcommit: setup$/.test(l)).join('\n');
+    assert.match(log, message, `${name}: git wrote\n${log}`);
+    writeFileSync(reflog(p), log);
+    git(t.repo, 'merge', '-q', '--no-edit', '--allow-unrelated-histories', git(p, 'rev-parse', 'HEAD'));
+    stamp(p, 2 * 3600);
+    return name;
+  });
+  return { made, out: wtClean(t) };
+}
+
+test('fast-forwards, empty rebases and unrecognised entries are not work of its own', (ctx) => {
+  const { made, out } = ownWork(ctx, [
+    ['ff-merge', /\tmerge main: Fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'merge', '-q', 'main'); }],
+    ['ff-pull', /\tpull -q \. main: Fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'pull', '-q', '.', 'main'); }],
+    ['ff-pull-rebase', /\tpull -q --rebase \. main: Fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'pull', '-q', '--rebase', '.', 'main'); }],
+    ['empty-rebase', /\trebase \(start\): checkout main\n.*\trebase \(finish\)/, ({ p, mainMoves }) => { mainMoves(); git(p, 'rebase', '-q', 'main'); }],
+    ['ff-pick', /\tcherry-pick: fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'cherry-pick', '--ff', 'main'); }],
+    ['unknown', /\trevert: /, ({ p, mainMoves }) => { mainMoves(); git(p, 'merge', '-q', 'main'); git(p, 'revert', '--no-edit', 'HEAD'); }],
+  ]);
+  for (const n of made) assert.match(out, new RegExp(`SKIP  ${n} \\(no commits of its own yet`), out);
+});
+
+test('commits, cherry-picks, replayed rebases and merge commits are work of its own', (ctx) => {
+  const { made, out } = ownWork(ctx, [
+    ['plain', /\tcommit: own$/m, ({ p, commit }) => commit(p, 'o1', 'own')],
+    ['amend', /\tcommit \(amend\): own$/m, ({ p, commit }) => { commit(p, 'o2'); git(p, 'commit', '-q', '--amend', '-m', 'own'); }],
+    ['initial', /\tcommit \(initial\): own$/m, ({ p }) => {
+      git(p, 'checkout', '-q', '--orphan', 'orphan');
+      git(p, 'commit', '-q', '--allow-empty', '-m', 'own');
+    }],
+    ['merge-commit', /\tcommit \(merge\): own$/m, ({ p, mainMoves }) => {
+      mainMoves(); git(p, 'merge', '-q', '--no-ff', '--no-commit', 'main'); git(p, 'commit', '-q', '-m', 'own');
+    }],
+    ['pick', /\tcherry-pick: main pick$/m, ({ p, commit, mainMoves }) => { commit(p, 'o3'); mainMoves(); git(p, 'cherry-pick', 'main'); }],
+    ['made-merge', /\tmerge main: Merge made by the 'ort' strategy\.$/m, ({ p, commit, mainMoves }) => {
+      commit(p, 'o4'); mainMoves(); git(p, 'merge', '-q', '--no-edit', 'main');
+    }],
+    ['made-pull', /\tpull .*: Merge made by the 'ort' strategy\.$/m, ({ p, commit, mainMoves }) => {
+      commit(p, 'o5'); mainMoves(); git(p, 'pull', '-q', '--no-rebase', '--no-edit', '.', 'main');
+    }],
+    ['replay', /\trebase \(pick\): setup$/m, ({ p, commit, mainMoves }) => { commit(p, 'o6'); mainMoves(); git(p, 'rebase', '-q', 'main'); }],
+    ['pull-replay', /\tpull .* \(pick\): setup$/m, ({ p, commit, mainMoves }) => {
+      commit(p, 'o7'); mainMoves(); git(p, 'pull', '-q', '--rebase', '.', 'main');
+    }],
+  ]);
+  for (const n of made) assert.match(out, new RegExp(`WOULD ${n} `), out);
+});
+
+test('a branch with no work of its own waits for the larger of the two ages', (ctx) => {
+  const t = fixture(ctx);
+  addWt(t, 'cut-30h', { landed: false, hours: 30 });
+  addWt(t, 'cut-49h', { landed: false, hours: 49 });
+  const r = run2(t, 'wt-clean.sh', [], { CLEAN_WT_MIN_AGE_HOURS: '48', CLEAN_WT_NEW_MIN_AGE_HOURS: '24' });
+  assert.match(r.stdout, /SKIP  cut-30h \(no commits of its own yet/);
+  assert.match(r.stdout, /WOULD cut-49h /);
+});

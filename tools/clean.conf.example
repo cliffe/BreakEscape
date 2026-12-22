@@ -33,8 +33,8 @@
 #CLEAN_KEEP="p-9-2-h p-train36-live"
 # Hours a worktree must have been idle (time of the last entry in its logs/HEAD).
 #CLEAN_WT_MIN_AGE_HOURS=1
-# The same for a worktree with no commit, merge, cherry-pick, rebase or pull of its
-# own since it was created (a branch just cut from main, or a detached checkout).
+# A worktree with no work of its own since it was created (a branch just cut from
+# main or only fast-forwarded, a detached checkout) waits for the larger of the two.
 #CLEAN_WT_NEW_MIN_AGE_HOURS=24
 # Folders holding symlinks to worktrees; a link left dangling by a removal goes too.
 #CLEAN_SYMLINK_DIRS=
