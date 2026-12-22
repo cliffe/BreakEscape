@@ -1112,7 +1112,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     # influence_increased
 
 * (hint_ssh_2) {hint_ssh_1} [I'm still stuck connecting with SSH]
-    On the Desktop VM, ip a s shows its address. Then on Kali type ssh, the username, an @, and that address.
+    On the Desktop VM, ip a s shows its address and whoami shows your username there. Then on Kali type ssh, the username, an @, and that address.
 
     Type exit to leave again.
 
@@ -1122,7 +1122,9 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     # influence_increased
 
 * (hint_hydra_2) {hint_hydra_1} [I'm still stuck with Hydra]
-    Start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
+    No username yet? On the Desktop VM, ls /home/ lists its users.
+
+    For passwords, start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
 
 * (hint_hydra_3) {hint_hydra_2} [I'm still stuck with Hydra]
     Read Hydra's output for a line with "login:" and "password:". Hydra only finds the password. You still have to SSH in with it.

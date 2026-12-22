@@ -463,7 +463,8 @@ for (const lab of SWEPT) {
                 entries.push({ topic: `${topic} > ${sub}`, intro: [...intro, ...more], state: story.state.ToJson() });
             });
         });
-        if (groups) assert.ok(entries.some(e => e.topic.includes(' > ')), 'no topic reached through a group');
+        // every group menu met on the way must have given at least one topic to check
+        assert.equal(new Set(entries.filter(e => e.topic.includes(' > ')).map(e => e.topic.split(' > ')[0])).size, groups, 'a group menu gave no topic to check');
         for (const { topic, intro, state: submenu } of entries) {
             story.state.LoadJson(submenu);
             const count = story.currentChoices.length;
@@ -497,6 +498,9 @@ for (const lab of SWEPT) {
             if (!atGroup(lab, story)) continue;
             reached.add(knotOf(story));
             for (const exit of ['Back to main menu', "That's all for now"]) assert.ok(texts(story).includes(exit), `${knotOf(story)}: no "${exit}"`);
+            const group = knotOf(story);
+            choose(story, texts(story).indexOf('Back to main menu'));
+            assert.ok(atHub(lab, story), `${group}: "Back to main menu" does not reach the main menu`);
         }
         assert.deepEqual([...reached].sort(), [...lab.groups].sort());
     });
