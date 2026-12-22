@@ -409,3 +409,18 @@ test('reload mid-walk: a visible Torres still fires the arrival, so the forced c
     s.emit('npc_left:david_torres', {});
     assert.equal(count(s.log, 'chat', 'david_torres', 'start', true), 1);
 });
+
+test('a load in the start room clears in_vault, and the fate ring and envelope clear no longer wait on it', { skip }, () => {
+    const s = makeSim({ in_vault: true, final_choice: 'arrest', recruiter_deal_accepted: true });
+    s.emit('game_loaded');
+    assert.equal(s.g.in_vault, false);
+    assert.equal(count(s.log, 'action', 'remove_world_item'), 1, 'envelope cleared on the load');
+    assert.equal(count(s.log, 'chat', 'recruiter'), 1, 'one post-fate ring');
+    for (const m of recruiter().filter(x => x.eventPattern === 'game_loaded' && !x.setGlobal)) {
+        assert.ok(!/in_vault/.test(m.condition), m.condition);
+    }
+    const last = recruiter().at(-1);
+    assert.equal(last.eventPattern, 'game_loaded');
+    assert.equal(last.onceOnly, false);
+    assert.deepEqual(last.setGlobal, { in_vault: false });
+});

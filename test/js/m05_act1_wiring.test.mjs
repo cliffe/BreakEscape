@@ -306,13 +306,17 @@ function findCredits(node, out = []) {
 
 test('m05 lift C2: the Recruiter rings after the fate for a player who answered the early ring, and the leave twin never overlaps it', { skip }, () => {
     const rec = maps('recruiter');
-    const last = rec[rec.length - 1];
+    // The in_vault load-clear row was appended after the two rings.
+    const clear = rec[rec.length - 1];
+    assert.equal(clear.eventPattern, 'game_loaded');
+    assert.deepEqual(clear.setGlobal, { in_vault: false });
+    const last = rec[rec.length - 2];
     assert.equal(last.eventPattern, 'room_entered:server_room');
     assert.equal(last.targetKnot, 'first_call');
     assert.equal(last.onceOnly, true);
     assert.deepEqual(last.ring, { onMissed: 'callback', untilAnswered: true, ringWhile: '!globalVars.mission_complete' });
     assert.ok(!/\|\|/.test(last.condition), 'conditions are && only');
-    const twin = rec[rec.length - 2];
+    const twin = rec[rec.length - 3];
     assert.equal(twin.targetKnot, 'first_call');
     assert.equal(twin.eventPattern, 'room_entered:server_room');
     const answered = { recruiter_contacted_player: true, final_choice: 'arrest', mission_complete: false };

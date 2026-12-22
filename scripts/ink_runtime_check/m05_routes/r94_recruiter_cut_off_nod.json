@@ -1,0 +1,10 @@
+{
+ "steps": [
+  { "note": "R94: the player hangs up on the Recruiter's post-fate call before the offer; the ring-back nods to being cut off instead of replaying her opener. Same on the turn route." },
+  { "set": { "torres_identified": true, "final_choice": "arrest" } },
+  { "talk": "recruiter", "knot": "first_call", "picks": [] },
+  { "said": ["Me again"] },
+  { "talk": "recruiter", "knot": "first_call", "picks": [] },
+  { "said": ["We got cut off. Shall we talk about what's left on his desk?"], "notSaid": ["Me again"] }
+ ]
+}

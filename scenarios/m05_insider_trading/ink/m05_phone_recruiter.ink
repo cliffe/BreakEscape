@@ -37,6 +37,8 @@ VAR call_is_callback = false
 VAR architect_discussed = false
 // Local (m3): true once she is rung back, so recruiter_deal opens "Since you've rung...".
 VAR player_rang = false
+// Local: her post-fate opener has played. A second run of first_call means the call was cut off.
+VAR opener_heard = false
 
 // Phone-calls M5: the call knots now end #exit_conversation then -> DONE. The engine moves the story
 // to the home knot `start` after the call, and the green Call button (the `call` entry, return_contact)
@@ -118,7 +120,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 }
 #speaker:recruiter
 
-{call_is_callback:
+{call_is_callback and not opener_heard:
     You rang back. Manners, or curiosity?
 }
 {call_answer_seconds > 10:
@@ -133,6 +135,8 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 }
 
 {
+- opener_heard:
+    We got cut off. Shall we talk about what's left on his desk?
 - final_choice == "public_exposure":
     Brave. Stupid, but brave.
 
@@ -144,6 +148,7 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 - else:
     Me again. You've settled David, I hear. Shall we talk about what's left on his desk?
 }
+~ opener_heard = true
 
 -> start_choices
 
@@ -151,7 +156,12 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 // lint: call-knot
 #speaker:recruiter
 
-David's sending me something tonight. Good. Whoever you are, you've had a long evening. Go home.
+{opener_heard:
+    We got cut off. Go home, agent.
+- else:
+    David's sending me something tonight. Good. You've had a long evening, agent. Go home.
+}
+~ opener_heard = true
 
 -> envelope_in_post_choices
 

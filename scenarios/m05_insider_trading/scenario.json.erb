@@ -1936,9 +1936,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "callLabel": "TalentStack Executive Recruiting"
             },
             {
-              "_comment": "Story rework S1: game_loaded twin of the post-fate ring; stops once the deal is decided or her line is dead. R2 t8: not while still in the vault.",
+              "_comment": "Story rework S1: game_loaded twin of the post-fate ring; stops once the deal is decided or her line is dead. A load always spawns in the start room, so no in_vault term (the clearing twin is appended last).",
               "eventPattern": "game_loaded",
-              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true && globalVars.in_vault !== true",
+              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true",
               "onceOnly": true,
               "delayMs": 8000,
               "conversationMode": "phone-chat",
@@ -1999,9 +1999,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
             },
             {
-              "_comment": "Slice B3 m20: reload outside the vault after the deal still clears the envelope.",
+              "_comment": "Slice B3 m20: a reload after the deal still clears the envelope.",
               "eventPattern": "game_loaded",
-              "condition": "globalVars.recruiter_deal_accepted === true && globalVars.in_vault !== true",
+              "condition": "globalVars.recruiter_deal_accepted === true",
               "cooldown": 0,
               "onceOnly": true,
               "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
@@ -2027,6 +2027,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "targetKnot": "first_call",
               "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "!globalVars.mission_complete" },
               "callLabel": "TalentStack Executive Recruiting"
+            },
+            {
+              "_comment": "A reload puts the player back in the start room, so clear the vault presence flag (mapping 1 sets it). Recruiter carries it because the recruiter is loaded from the start. Appended last (index rule).",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.in_vault === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": { "in_vault": false }
             }
           ]
         },
@@ -2812,8 +2820,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "type": "set_global",
               "key": "flag2_submitted",
               "value": true,
-              "label": "Foothold on the research portal",
-              "description": "Flag 2: Authenticated Bludit image-upload RCE - shell access confirmed"
+              "label": "Foothold on the research server",
+              "description": "Flag 2: Shell on the research server - access confirmed"
             },
             {
               "type": "set_global",
