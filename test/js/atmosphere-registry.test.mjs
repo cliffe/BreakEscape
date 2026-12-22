@@ -220,6 +220,31 @@ test('the sprite cap is per room, all effects together, and tracked objects are 
     assert.equal(w.textures.size, 0);
 });
 
+test('untrack frees a slot under the cap and leaves the sprite for the caller to destroy', () => {
+    const w = world({ scenario: { atmosphere: { dust: true } } });
+    const made = [];
+    let ctxSeen = null;
+    w.reg.registerEffect('dust', {
+        build: (roomId, cfg, ctx) => {
+            ctxSeen = ctx;
+            for (let i = 0; i < SPRITE_CAP; i++) {
+                const o = { destroyed: false, destroy() { this.destroyed = true; } };
+                made.push(o);
+                ctx.track(o);
+            }
+            return {};
+        },
+    });
+    tick(w.reg);
+    assert.equal(w.reg.spriteCount('a'), SPRITE_CAP);
+    assert.equal(ctxSeen.untrack(made[3]), true);
+    assert.equal(ctxSeen.untrack(made[3]), false, 'a second call finds nothing');
+    assert.equal(made[3].destroyed, false);
+    assert.equal(w.reg.spriteCount('a'), SPRITE_CAP - 1);
+    const extra = { destroyed: false, destroy() { this.destroyed = true; } };
+    assert.equal(ctxSeen.track(extra), true);
+});
+
 test('a build that throws is not retried and does not break the others', () => {
     const log = newLog();
     const w = world({ scenario: { atmosphere: { dust: true, rain: true } } });

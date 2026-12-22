@@ -20,6 +20,14 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_empty check_atmosphere('rooms' => { 'a' => room })
   end
 
+  test 'a vignette with no lighting block warns; with lighting it does not' do
+    assert_match(/vignette is set but the scenario has no lighting block/, check_atmosphere('atmosphere' => { 'vignette' => true }).join)
+    assert_match(/vignette is set but/, check_atmosphere('rooms' => { 'a' => room('lighting' => { 'atmosphere' => { 'vignette' => { 'strength' => 0.4 } } }) }).join)
+    assert_match(/vignette is set but/, check_atmosphere('atmosphere' => { 'vignette' => true }, 'lighting' => { 'enabled' => false }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'vignette' => true }, 'lighting' => { 'enabled' => true })
+    assert_empty check_atmosphere('atmosphere' => { 'vignette' => false })
+  end
+
   test 'the key list is the schema list' do
     schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
     assert_equal schema['definitions']['atmosphere']['properties'].keys.sort, known_atmosphere_keys.sort
