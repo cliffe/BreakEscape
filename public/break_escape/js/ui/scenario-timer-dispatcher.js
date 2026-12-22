@@ -916,6 +916,8 @@ class ScenarioTimerDispatcher {
 
 // Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
+// How long the HUD keeps reading PAUSED after a holdInVmContext timer's VM stint ends (isHeldInVm).
+ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS = 2000;
 // A player hit that landed on an NPC (CombatEvents.NPC_HIT_BY_PLAYER, events/combat-events.js; spelt out here
 // because the node harnesses inline this file and cannot resolve a new import)
 ScenarioTimerDispatcher.PLAYER_HIT_EVENT = 'npc_hit_by_player';
