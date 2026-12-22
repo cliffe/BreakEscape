@@ -411,7 +411,7 @@ You're in a fight. Close this and deal with Hollis.
 === report_progress ===
 // S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
 // until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
-{grid_saved and report_progress_done and endgame_clear and not debrief_requested:
+{grid_saved and report_progress_done and endgame_clear and not debrief_requested and (relay_powered or (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)):
     Nothing new. Finish what's left at the plant, then ask me to bring you in.
     -> hub
 }
@@ -470,6 +470,10 @@ You're in a fight. Close this and deal with Hollis.
     }
 // PASS 5 design r2 (N2b): once the debrief is requested (Bring me in, or the
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
+// Row 11: flags still to submit and the relay dark. Before the two "submit the rest" rows.
+- grid_saved and not relay_powered:
+    The abort's in, but the relay's dead until the feeders are closed. The panel's on the pedestal in the SCADA room, north of the server hall.
+    Close them, then put the rest of what you took through the relay.
 - grid_saved and debrief_requested:
     {breakers_lost and not countdown_expired:
         The abort's in. Twelve substations went dark, the other hundred and thirty-five held.

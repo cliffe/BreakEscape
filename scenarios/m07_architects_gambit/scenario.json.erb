@@ -2182,14 +2182,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true && globalVars.backup_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers, and this building runs on those feeders now. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark and the relay with them.", "urgent": true, "overMinigame": true }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers, and since Park cut the backup, the server hall runs on those feeders. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark and the relay with them.", "urgent": true, "overMinigame": true }
             },
             {
               "_comment": "Row 11 cut: S6-W8 B twin when the backup is cut.",
               "eventPattern": "global_variable_changed:breakers_lost",
               "condition": "value === true && globalVars.backup_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark, and this building with them. The relay's down until you close the feeders." }
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark, and the server hall with them. The relay's down until you close the feeders." }
             },
             {
               "_comment": "Row 11 cut: Park was stopped, so the loss only dips the lights and the backup holds. Action-only; onceOnly is the latch.",

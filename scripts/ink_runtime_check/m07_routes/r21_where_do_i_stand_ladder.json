@@ -5,7 +5,7 @@
  },
  "steps": [
   {
-   "note": "R21 (PASS 5 design r1, D1/D2/D3/m1/m11/m15): the briefing closed uncommitted. 'Where do I stand?' is walked at every step of the mission order: commit, the checkpoint, the badge (Hollis KO'd, then his badge picked up), the server hall (m1 aims open there), the Kali box, flags 1 and 2, the control room door, flag 3 with the redirect line, root with the clock run out (D2 text, clock answer), the console (D3 text on an early click), the abort, Bring me in. The field guides come from one sub-menu (m15)."
+   "note": "R21 (PASS 5 design r1, D1/D2/D3/m1/m11/m15): the briefing closed uncommitted. 'Where do I stand?' is walked at every step of the mission order: commit, the checkpoint, the badge (Hollis KO'd, then his badge picked up), the server hall (m1 aims open there), the Kali box, flags 1 and 2, the control room door, flag 3 with the redirect line, root with the clock run out (D2 text, clock answer), the console (D3 text on an early click), the abort, Bring me in. The field guides come from one sub-menu (m15). park_ko keeps the backup up, so this route covers the Park-stopped ladder; r101 covers the dark relay."
   },
   {
    "talk": "phone",
