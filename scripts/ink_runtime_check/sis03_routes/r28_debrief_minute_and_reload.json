@@ -1,0 +1,17 @@
+{
+ "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true, "eleanor_welcomed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "preserve", "coverage_decision": "A2", "coverage_decision_made": true, "disclosure_position": "restricted"},
+ "steps": [
+  {"note": "'Give me a minute', then back; reload mid-debrief after weak answers starts again at beat 1 with the tally reset"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Give me a minute."]},
+  {"said": ["Shall we go through it now", "Of course. I'll be here."]},
+  {"notSaid": ["Let's go through it the way legal will"]},
+  {"expect": {"debrief_started": true, "debrief_complete": false}},
+  {"talk": "eleanor", "picks": ["I'm ready.", "Go on.", "W-07 caused only part", "signed deferral"], "stopAfterChoice": true},
+  {"said": ["Let's go through it the way legal will", "A signature records the decision"]},
+  {"expect": {"debrief_complete": false, "sis03_calls_asked": 0}},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working compensating controls", "UK Government attribution"], "reload": "page"},
+  {"said": ["Let's go through it the way legal will", "A settlement at about", "I'd put my name to every call on that file."]},
+  {"notSaid": ["Some of those calls need another look"]},
+  {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 3, "sis03_weakest_call": "none", "debrief_complete": true}}
+ ]
+}
