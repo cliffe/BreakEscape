@@ -187,19 +187,19 @@ is_file() {
 # 0 for a word that only leads into the command: env, VAR=value, bash, timeout, then.
 is_leader() {
   case "$1" in
-    env|bash|sh|time|timeout|nice|ionice|nohup|setsid|stdbuf|flock|xargs|exec|command|bundle|if|then|else|do|while|until|!|\{) return 0 ;;
+    env|bash|sh|time|timeout|nice|ionice|nohup|setsid|stdbuf|flock|xargs|exec|eval|command|bundle|ruby|sudo|prlimit|xvfb-run|systemd-run|if|then|else|do|while|until|!|\{) return 0 ;;
   esac
   [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]
 }
 # Sets GUESS to the need of one command, given as words; empty for a command not known here. After a leader the
 # words are searched for a known command, whatever the leader's own options are: a figure too high only waits,
-# one too low is what runs the PC out of memory.
+# one too low is what runs the PC out of memory. A word with a space in it is shell text, for guess_text to read.
 guess_words() {
   local base files=0 w
   GUESS=""
   if [ $# -gt 0 ] && is_leader "${1##*/}"; then
     while [ $# -gt 0 ]; do
-      case "${1##*/}" in run-ink-routes.sh|pre-pr.sh|test-js|rails|rake) break ;; esac
+      [[ "$1" == *[[:space:]]* ]] || case "${1##*/}" in run-ink-routes.sh|pre-pr.sh|test-js|rails|rake) break ;; esac
       shift
     done
   fi
@@ -207,7 +207,7 @@ guess_words() {
   base="${1##*/}"
   shift
   if [ "$base" = rails ] || [ "$base" = rake ]; then
-    case "${1:-}" in t|test|test:*) shift ;; *) return 0 ;; esac
+    case "$base ${1:-}" in *" t"|*" test"|*" test:"*) shift ;; "rake ") ;; *) return 0 ;; esac
     base=rails
   fi
   for w in "$@"; do ! is_file "$w" || files=$((files + 1)); done
@@ -229,7 +229,7 @@ guess_text() {
     [ "${#words[@]}" -gt 0 ] || continue
     guess_words "${words[@]}"
     [ -z "$GUESS" ] || [ "${best:-0}" -ge "$GUESS" ] || best="$GUESS"
-  done < <(printf '%s\n' "$1" | sed -E "s/(^|[[:space:]])#.*//; s/[\"']//g; s/[0-9&]*[<>]+&?[[:space:]]*[^[:space:];&|()]*//g" | tr ';&|()`' '[\n*]')
+  done < <(printf '%s\n' "${1//\\$'\n'/ }" | sed -E "s/(^|[[:space:]])#.*//; s/[\"']//g; s/[0-9&]*[<>]+&?[[:space:]]*[^[:space:];&|()]*//g" | tr ';&|()`' '[\n*]')
   GUESS="$best"
 }
 # Sets GUESS, the need of the command to run. A script that is not known by name is read for known commands.
