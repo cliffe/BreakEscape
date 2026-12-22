@@ -695,7 +695,7 @@
    "name": "items",
    "objects": [
     {
-     "gid": 1768,
+     "gid": 1769,
      "height": 41,
      "id": 27,
      "name": "",
@@ -707,7 +707,7 @@
      "y": 107.0
     },
     {
-     "gid": 1768,
+     "gid": 1769,
      "height": 41,
      "id": 29,
      "name": "",
@@ -755,14 +755,14 @@
      "y": 194.0
     },
     {
-     "gid": 1764,
+     "gid": 1771,
      "height": 28,
      "id": 34,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 26,
+     "width": 28,
      "x": 335.0,
      "y": 200.0
     },
@@ -815,7 +815,7 @@
      "y": 239.0
     },
     {
-     "gid": 1767,
+     "gid": 1768,
      "height": 23,
      "id": 39,
      "name": "",
@@ -827,7 +827,7 @@
      "y": 239.0
     },
     {
-     "gid": 1767,
+     "gid": 1768,
      "height": 23,
      "id": 40,
      "name": "",
@@ -837,6 +837,54 @@
      "width": 26,
      "x": 432.0,
      "y": 239.0
+    },
+    {
+     "gid": 1771,
+     "height": 28,
+     "id": 41,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 604.0,
+     "y": 150.0
+    },
+    {
+     "gid": 1767,
+     "height": 22,
+     "id": 43,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 576.0,
+     "y": 150.0
+    },
+    {
+     "gid": 1772,
+     "height": 45,
+     "id": 45,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 58,
+     "x": 576.0,
+     "y": 233.0
+    },
+    {
+     "gid": 1770,
+     "height": 26,
+     "id": 47,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 21,
+     "x": 550.0,
+     "y": 233.0
     }
    ],
    "opacity": 1,
@@ -992,7 +1040,7 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 24.0,
+     "width": 26.0,
      "x": 336.0,
      "y": 192.0
     },
@@ -1050,6 +1098,50 @@
      "width": 12.0,
      "x": 452.0,
      "y": 99.0
+    },
+    {
+     "height": 8.0,
+     "id": 42,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26.0,
+     "x": 605.0,
+     "y": 142.0
+    },
+    {
+     "height": 6.0,
+     "id": 44,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26.0,
+     "x": 577.0,
+     "y": 144.0
+    },
+    {
+     "height": 12.0,
+     "id": 46,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 54.0,
+     "x": 578.0,
+     "y": 221.0
+    },
+    {
+     "height": 6.0,
+     "id": 48,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 19.0,
+     "x": 551.0,
+     "y": 227.0
     }
    ],
    "opacity": 1,
@@ -1060,7 +1152,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 41,
+ "nextobjectid": 49,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7949,9 +8041,9 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 6,
-   "tileheight": 41,
-   "tilewidth": 47,
+   "tilecount": 10,
+   "tileheight": 45,
+   "tilewidth": 58,
    "tiles": [
     {
      "id": 0,
@@ -7979,15 +8071,39 @@
     },
     {
      "id": 4,
+     "image": "../objects/eh_lodge_pot_stack.png",
+     "imageheight": 22,
+     "imagewidth": 28
+    },
+    {
+     "id": 5,
      "image": "../objects/eh_lodge_rope_coil.png",
      "imageheight": 23,
      "imagewidth": 26
     },
     {
-     "id": 5,
+     "id": 6,
      "image": "../objects/eh_lodge_storm_lantern.png",
      "imageheight": 41,
      "imagewidth": 24
+    },
+    {
+     "id": 7,
+     "image": "../objects/lodge_barrel1.png",
+     "imageheight": 26,
+     "imagewidth": 21
+    },
+    {
+     "id": 8,
+     "image": "../objects/lodge_fish_boxes1.png",
+     "imageheight": 28,
+     "imagewidth": 28
+    },
+    {
+     "id": 9,
+     "image": "../objects/lodge_tarpaulins1.png",
+     "imageheight": 45,
+     "imagewidth": 58
     }
    ]
   }

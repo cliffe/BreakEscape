@@ -648,13 +648,23 @@ QUAY_PROPS = [
     {"key": "eh_lodge_net_stack", "x": 34, "y_top": 124, "layer": "items", "base": 8, "replaces": 12},
     {"key": "eh_lodge_cask", "x": 88, "y_top": 118, "layer": "items", "base": 8, "replaces": 15},
     {"key": "eh_lodge_crate", "x": 301, "y_top": 166, "layer": "items", "base": 8, "replaces": 17},
-    {"key": "eh_lodge_crate", "x": 335, "y_top": 172, "layer": "items", "base": 8, "replaces": 19},
+    # Batch C: the middle three-quarter crate is now a stack of fish boxes (feet kept at 200). lodge_gb_crate1 was
+    # tried for two crates and dropped: pale beige with a face-like latch band, it read as a chest to open.
+    {"key": "lodge_fish_boxes1", "x": 335, "y_top": 172, "layer": "items", "base": 8, "replaces": 19},
     {"key": "eh_lodge_cask", "x": 366, "y_top": 152, "layer": "items", "base": 8, "replaces": 21},
     {"key": "eh_lodge_crate", "x": 397, "y_top": 184, "layer": "items", "base": 8, "replaces": 23},
     {"key": "eh_lodge_iron_bollard", "x": 160, "y_top": 216, "layer": "items", "base": 6, "replaces": 4},
     {"key": "eh_lodge_iron_bollard", "x": 460, "y_top": 216, "layer": "items", "base": 6, "replaces": 8},
     {"key": "eh_lodge_rope_coil", "x": 128, "y_top": 216, "layer": "items", "base": 0},
     {"key": "eh_lodge_rope_coil", "x": 432, "y_top": 216, "layer": "items", "base": 0},
+    # Batch C: the bare east end. Fish boxes and a pot stack against the terrace wall (tops y >= 122, below the
+    # boathouse lane y 64-118), tarpaulins and a weedy barrel lower down. Everything stays 32 px or more outside the
+    # dottle slot (528-540, y 144-151) and its feet stay at y 233 or above: the kerb face starts at y 240 and the
+    # animated water overlay covers y 248-307, so nothing stands on or across the water edge.
+    {"key": "lodge_fish_boxes1", "x": 604, "y_top": 122, "layer": "items", "base": 8},
+    {"key": "eh_lodge_pot_stack", "x": 576, "y_top": 128, "layer": "items", "base": 6},
+    {"key": "lodge_tarpaulins1", "x": 576, "y_top": 188, "layer": "items", "base": 12, "inset": 2},
+    {"key": "lodge_barrel1", "x": 550, "y_top": 207, "layer": "items", "base": 6},
 ]
 PORCH_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 120, "y_top": 21, "layer": "items", "base": 0},
@@ -683,10 +693,10 @@ TERRACE_PROPS = [
     # N1 (batch C): the crates moved west (40 -> 36, 78 -> 63) to clear the seat's stand point (128, 208).
     {"key": "eh_lodge_crate", "x": 36, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
     {"key": "eh_lodge_crate", "x": 63, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
-    # Batch C: dead planters flank the room (W one below the W door mouth, clear of the lane y 64-118), folded
+    # Batch C: dead planters below the W (bar) and E (sea steps) door mouths, clear of both lanes (y 64-118), folded
     # deckchairs against the W wall, a cafe set in the SE quarter (40 px east of the tin), a rope coil by the bollard.
     {"key": "lodge_dead_planter1", "x": 38, "y_top": 124, "layer": "items", "base": 8},
-    {"key": "lodge_dead_planter1", "x": 290, "y_top": 115, "layer": "items", "base": 8},
+    {"key": "lodge_dead_planter1", "x": 290, "y_top": 124, "layer": "items", "base": 8},
     {"key": "lodge_deckchairs1", "x": 40, "y_top": 182, "layer": "items", "base": 8},
     {"key": "lodge_cafe_set1", "x": 250, "y_top": 169, "layer": "items", "base": 10, "inset": 4},
     {"key": "lodge_rope_coil1", "x": 236, "y_top": 236, "layer": "items", "base": 0},
