@@ -864,6 +864,70 @@
         "walkFrameRate": 12
       }
     },
+    "timers": [
+      {
+        "id": "m01_derek_launch",
+        "label": "SENDING",
+        "actions": [
+          {
+            "type": "play_sound",
+            "gapMs": 150,
+            "sound": "keypad_beep",
+            "times": 3
+          },
+          {
+            "tone": "error",
+            "type": "hint",
+            "title": "LAUNCH DEVICE",
+            "message": "LAUNCH CODE ACCEPTED.",
+            "immediate": true
+          }
+        ],
+        "delayMs": 60000,
+        "setGlobal": {
+          "m01_derek_code_in": true
+        },
+        "progressBar": {
+          "npc": "derek_lawson",
+          "revealText": "SHATTER-7Q4K-ENTROPY-0600-GO",
+          "pauseOnHitMs": 4000,
+          "firstPauseGlobal": "m01_derek_send_paused"
+        },
+        "startOnGlobal": "m01_derek_sending",
+        "cancelOnGlobal": "derek_confronted"
+      },
+      {
+        "id": "m01_launch_countdown",
+        "label": "SHATTER LAUNCH",
+        "actions": [
+          {
+            "type": "play_sound",
+            "gapMs": 150,
+            "sound": "keypad_beep",
+            "times": 3
+          },
+          {
+            "tone": "error",
+            "type": "hint",
+            "title": "LAUNCH DEVICE",
+            "message": "OPERATION SHATTER: LAUNCHED",
+            "immediate": true
+          }
+        ],
+        "delayMs": 300000,
+        "condition": "!globalVars.player_aborted_attack && !globalVars.player_launched_attack",
+        "setGlobal": {
+          "launch_timed_out": true,
+          "player_launched_attack": true
+        },
+        "showCountdown": true,
+        "startOnGlobal": "m01_derek_code_in",
+        "waitUntilIdle": true,
+        "cancelOnGlobal": "ready_for_debrief",
+        "holdInVmContext": true,
+        "holdWhileForced": true
+      }
+    ],
     "lighting": {
       "enabled": true,
       "darkAmbient": "#5a6378",
@@ -1239,7 +1303,7 @@
         ],
         "title": "Decide on the Launch",
         "status": "locked",
-        "description": "The launch device is in your hands. Abort Operation Shatter before it's too late.",
+        "description": "The launch device is in your hands. Enter the authorisation code and decide what happens to Operation Shatter.",
         "unlockCondition": {
           "aimCompleted": "disrupt_the_cell"
         }
@@ -1298,7 +1362,8 @@
       "player_launched_attack",
       "maya_ko",
       "kevin_ko",
-      "sarah_ko"
+      "sarah_ko",
+      "launch_timed_out"
     ],
     "formatVersion": 3,
     "roomToneTypes": {
@@ -1346,11 +1411,14 @@
       "derek_confronted": false,
       "derek_notes_read": false,
       "heard_ex_interns": false,
+      "launch_timed_out": false,
       "derek_pc_unlocked": false,
       "derek_surrendered": false,
       "doc_maya_research": false,
       "heard_ex_biscuits": false,
       "m01_audit_offered": false,
+      "m01_derek_code_in": false,
+      "m01_derek_sending": false,
       "m01_floor_cleared": false,
       "m01_main_key_held": false,
       "m01_staff_alarmed": false,
@@ -1397,6 +1465,7 @@
       "found_target_database": false,
       "framing_evidence_seen": false,
       "launch_code_submitted": false,
+      "m01_derek_send_paused": false,
       "m01_kevin_chat_closed": false,
       "m01_player_in_it_room": false,
       "player_aborted_attack": false,

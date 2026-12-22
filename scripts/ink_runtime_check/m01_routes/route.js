@@ -33,7 +33,8 @@
 // engine saves them as npcInkVariables), but visit counts, TURNS() and position reset.
 // "reload": "wipe" is the old, harsher "page": only synced scenario globals survive, ink locals are lost.
 // A talk ends when an #exit_conversation tag has been
-// seen and the story waits at choices, or when picks run out, or at END/DONE.
+// seen and the story waits at choices, or when picks run out, or at END/DONE. The game closes the chat on
+// the exit step, so a knot may divert back to start after it: a second exit with no choice between ends the talk.
 // Conversations the mappings open (phone-chat, person-chat) are reported as "[opens npc @knot]";
 // the route then plays them with a talk step.
 const path = require('path'); const fs = require('fs'); const { execFileSync } = require('child_process');
@@ -240,15 +241,15 @@ for (const step of route.steps) {
     out(step.reload === 'wipe' ? '   (after a wipe: synced globals only, ink locals lost)' : '   (after a reload: variables kept, visit counts and position reset)');
   } else if (!s) { s = load(f); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
-  const picks = (step.picks || []).slice(); let exited = false, pendingCall = null; stats.run = 0;
+  const picks = (step.picks || []).slice(); let exited = false, looped = false, pendingCall = null; stats.run = 0;
   while (true) {
-    while (s.canContinue) {
+    while (s.canContinue && !looped) {
       const t = s.Continue().trim(); const tags = s.currentTags;
       syncOut(s);
       for (const tg of tags) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val, true); syncIn(s); }
         if (tg.startsWith('set_variable:')) { const [k, v] = tg.slice(13).split('='); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_variable ${k}=${v}]`); setGlobal(k, val, true); syncIn(s); }  // as m06's driver; chat-helpers.js set_variable
-        if (tg === 'exit_conversation') exited = true;
+        if (tg === 'exit_conversation') { looped = exited; exited = true; }
         if (tg.startsWith('place_call:')) pendingCall = tg.split(':')[1];  // a hub choice rings a call knot (phone calls plan)
         if (tg === 'hostile' || tg.startsWith('hostile:')) { const hid = tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]; out(`      [engine: ${hid} hostile]`); emit('npc_hostile_state_changed', { isHostile: true, data: { npcId: hid, isHostile: true } }); }
         if (tg.startsWith('complete_task:')) { const id = tg.split(':')[1]; TASKS[id] = 'completed'; out(`      [task: ${id}]`); }
@@ -258,6 +259,7 @@ for (const step of route.steps) {
       if (t) { out('  ' + t); stats.lines++; stats.run++; }
     }
     syncOut(s);
+    if (looped) { out('  [chat closes]'); break; }
     if (stats.run > stats.maxRun) { stats.maxRun = stats.run; stats.maxAt = name; }
     if (stats.run >= 6) stats.runs.push(`${name}:${stats.run}`);
     if (!s.currentChoices.length && pendingCall) { const k = pendingCall; pendingCall = null; out(`  [call placed: ${k}]`); s.ChoosePathString(k); exited = false; continue; }
