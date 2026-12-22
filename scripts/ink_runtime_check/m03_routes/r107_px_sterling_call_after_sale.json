@@ -1,0 +1,23 @@
+{"steps":[
+{"note": "PX C7: first look-in (night_on_call), not alerted, sale ran: line 927 then T7. A second look-in (idle) prints the old idle line, not T7. A page reload keeps the ink-local flag, so T7 does not replay (R3 N1)."},
+{"set": {"clone_call_done": true, "night_confrontation_ready": false, "sterling_alerted": false, "sterling_on_call_seen": false, "victoria_fate": "", "next_site_sold": true, "sterling_gone": false}},
+{"talk": "victoria", "knot": "night_on_call", "picks": []},
+{"said": ["I said I'd deal with it myself", "The buyer gets the notes. If Danny won't send them, I will.", "You ease back out before she turns round."]},
+{"talk": "victoria", "reload": "page", "knot": "night_on_call", "picks": []},
+{"said": ["I said I'd deal with it myself"], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will."]},
+{"set": {"sterling_on_call_seen": true}},
+{"talk": "victoria", "knot": "idle", "picks": []},
+{"said": ["Sterling's still on the phone, her back to the door."], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will."]},
+{"note": "alerted: old lines both times, no T7"},
+{"set": {"sterling_alerted": true, "sterling_on_call_seen": false}},
+{"talk": "victoria", "reload": "wipe", "knot": "night_on_call", "picks": []},
+{"said": ["Keep the car out front. I'll be down when I'm finished here."], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will.", "I said I'd deal with it myself"]},
+{"set": {"sterling_on_call_seen": true}},
+{"talk": "victoria", "knot": "idle", "picks": []},
+{"said": ["Her laptop's gone from the table."], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will."]},
+{"note": "sale false: old line only"},
+{"set": {"sterling_alerted": false, "next_site_sold": false, "sterling_on_call_seen": false}},
+{"talk": "victoria", "reload": "wipe", "knot": "night_on_call", "picks": []},
+{"said": ["I said I'd deal with it myself"], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will."]},
+{"maxRun": 9}
+]}

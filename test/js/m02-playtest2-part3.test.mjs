@@ -114,10 +114,10 @@ const HAS = [
     ["S56 tier 1", "H", "Four digits, and the code isn't in his procedures. It'll be a number that means something to the hospital."],
     ["S56 tier 2", "H", "Probably a year. Look at what the hospital puts up on its walls."],
     ["S56 tier 3", "H", "The founding plaque by the main doors in reception. Try the year on it."],
-    ["S56 re-entry", "H", "The PIN safe in the emergency store, far end of Ward 3. Four digits."],
+    ["S56 re-entry", "H", "Same as before: the safe in the emergency store, far end of Ward 3. Four digits, a number that means something to the hospital."],
     ["S56 other way", "H", "Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere."],
     ["S56 try it", "H", "Then try it."],
-    ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]"],
+    ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made and not pin_hint_plaque_given} [I need the offline backup keys]"],
     ["S57", "H", "No code on file. There's a PIN cracker behind the server rack. Pick the case's lock and take it to the safe in Val's office."],
     ["S58 choice", "H", "[How many flags am I after?]"],
     ["S58 flags", "H", "Four flags on that box. One is in its public files, no login needed. Gary's login gets the next."],
@@ -133,7 +133,7 @@ const HAS = [
     ["S59 general, not cut", "H", "Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station."],
     ["S59 general, cut", "H", "Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2."],
     ["S60 recovery", "H", "You have both key sets. Recovery without paying is on the table."],
-    ["S60 estimates", "H", "The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has."],
+    ["S60 estimates", "H", "They're estimates, and tonight they're the best figures anyone has."],
     ["S60 trade-off", "H", "Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't."],
     ["S61 doors", "H", "They can see which doors you've opened, and they want you to know it."],
     ["S61 pressure", "H", "Mostly that's pressure. Don't assume it's all they can do."],
@@ -216,7 +216,7 @@ test('HaX: PIN ladder knots (S56)', () => {
 test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     const H = FILES.H;
     assert.ok(H.includes('~ keypad_hint_pointed = true'));
-    assert.equal(count(H, "Kim's desk diary has the keypad code."), 2, 'general_advice and doors_nudge');
+    assert.equal(count(H, "Kim's desk diary has the keypad code."), 3, 'general_advice, doors_nudge and the hub question');
     const advice = knot(H, 'general_advice').join('\n');
     const a = advice.indexOf('{not found_boardroom_code:');
     const b = advice.indexOf('{pin_cracker_found:', a);

@@ -266,6 +266,10 @@ export function preload() {
     this.load.tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'); // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'); // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'); // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_reception', 'rooms/room_m01_reception.json'); // m01 Viral Dynamics Media reception: counter, waiting area (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_derek', 'rooms/room_m01_derek.json'); // m01 Derek's office: exec desk, credenza, safe and keypad cabinet (1x1 GU)
+    this.load.tilemapTiledJSON('room_m01_office', 'rooms/room_m01_office.json'); // m01 open-plan office: desk pods, campaign screen, filming corner (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_conference', 'rooms/room_m01_conference.json'); // m01 conference room: meeting table, pitch screen, storyboard, refreshments (2x2 GU)
     this.load.tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'); // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
     this.load.tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'); // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
     this.load.tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'); // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
@@ -433,6 +437,10 @@ export function preload() {
     this.load.image('room_m10_hall_e', 'tiles/rooms/room_m10_hall_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_gallery', 'tiles/rooms/room_m10_gallery.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_core', 'tiles/rooms/room_m10_core.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_m01_reception', 'tiles/rooms/room_m01_reception.png'); // m01 Viral Dynamics Media sheet
+    this.load.image('room_m01_derek', 'tiles/rooms/room_m01_derek.png'); // m01 Derek's office sheet (dimmer walls, darker oak, charcoal rug)
+    this.load.image('room_m01_office', 'tiles/rooms/room_m01_office.png'); // m01 open-plan office sheet
+    this.load.image('room_m01_conference', 'tiles/rooms/room_m01_conference.png'); // m01 conference room sheet (charcoal rug under the table)
     this.load.image('room_lodge_office', 'tiles/rooms/room_lodge_office.png'); // eh_lodge sheet
     this.load.image('room_lodge_terrace', 'tiles/rooms/room_lodge_terrace.png'); // eh_lodge sheet
     this.load.image('room_lodge_library', 'tiles/rooms/room_lodge_library.png'); // eh_lodge sheet
@@ -577,7 +585,51 @@ export function preload() {
     this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
+    this.load.image('m01_reception_counter1', 'objects/m01_reception_counter1.png');
+    this.load.image('m01_signin_stand1', 'objects/m01_signin_stand1.png');
+    this.load.image('m01_vdm_sign1', 'objects/m01_vdm_sign1.png');
+    this.load.image('m01_exec_desk1', 'objects/m01_exec_desk1.png');
+    this.load.image('m01_credenza1', 'objects/m01_credenza1.png');
+    this.load.image('m01_exec_chair1', 'objects/m01_exec_chair1.png');
+    this.load.image('filing_cabinet_locked3', 'objects/filing_cabinet_locked3.png');
+    this.load.image('safe6', 'objects/safe6.png');
+    this.load.image('m01_art_print1', 'objects/m01_art_print1.png');
+    this.load.image('m01_brass_lamp1', 'objects/m01_brass_lamp1.png');
+    this.load.image('m01_visitor_chair1', 'objects/m01_visitor_chair1.png');
+    this.load.image('m01_conf_table1', 'objects/m01_conf_table1.png');
+    this.load.image('m01_conf_side_table1', 'objects/m01_conf_side_table1.png');
+    this.load.image('bin12', 'objects/bin12.png');
+    this.load.image('m01_conf_screen1', 'objects/m01_conf_screen1.png');
+    this.load.image('m01_conf_whiteboard1', 'objects/m01_conf_whiteboard1.png');
+    this.load.image('notes7', 'objects/notes7.png');
+    this.load.image('m01_conf_clock1', 'objects/m01_conf_clock1.png');
+    this.load.image('m01_desk1', 'objects/m01_desk1.png');
+    this.load.image('chalkboard4', 'objects/chalkboard4.png');
+    this.load.image('chalkboard5', 'objects/chalkboard5.png');
+    this.load.image('bookcase2', 'objects/bookcase2.png');
+    this.load.image('m01_ring_light1', 'objects/m01_ring_light1.png');
+    this.load.image('m01_editing_screen1', 'objects/m01_editing_screen1.png');
+    this.load.image('m01_mug1', 'objects/m01_mug1.png');
+    this.load.image('m01_paper_tray1', 'objects/m01_paper_tray1.png');
+    this.load.image('m01_heart_poster1', 'objects/m01_heart_poster1.png');
+    this.load.image('m01_play_poster1', 'objects/m01_play_poster1.png');
+    this.load.image('notes8', 'objects/notes8.png');
+    this.load.image('fire_alarm_point2', 'objects/fire_alarm_point2.png');
     this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
+    this.load.image('hq_task_chair_s1', 'objects/hq_task_chair_s1.png');
+    this.load.image('hq_task_chair_n1', 'objects/hq_task_chair_n1.png');
+    this.load.image('hq_task_chair_e1', 'objects/hq_task_chair_e1.png');
+    this.load.image('hq_task_chair_w1', 'objects/hq_task_chair_w1.png');
+    this.load.image('hq_ops_feed1', 'objects/hq_ops_feed1.png');
+    this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
+    this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
+    this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
+    this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
+    this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
+    this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
+    this.load.image('m10_core_cabinet4', 'objects/m10_core_cabinet4.png');
+    this.load.image('m10_beacon_red1', 'objects/m10_beacon_red1.png');
+    this.load.image('m10_steel_chair_n1', 'objects/m10_steel_chair_n1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
     this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');
@@ -586,6 +638,34 @@ export function preload() {
     this.load.image('lodge_uc_basin1', 'objects/lodge_uc_basin1.png');
     this.load.image('lodge_uc_net1', 'objects/lodge_uc_net1.png');
     this.load.image('lodge_uc_rubble1', 'objects/lodge_uc_rubble1.png');
+    // Lodge room props, Batch 0 (placed by the room batches through *_PROPS)
+    this.load.image('lodge_barometer1', 'objects/lodge_barometer1.png');
+    this.load.image('lodge_gilt_mirror1', 'objects/lodge_gilt_mirror1.png');
+    this.load.image('lodge_aspidistra1', 'objects/lodge_aspidistra1.png');
+    this.load.image('lodge_squid_print1', 'objects/lodge_squid_print1.png');
+    this.load.image('lodge_portrait2', 'objects/lodge_portrait2.png');
+    this.load.image('lodge_wing_chair1', 'objects/lodge_wing_chair1.png');
+    this.load.image('lodge_dead_planter1', 'objects/lodge_dead_planter1.png');
+    this.load.image('lodge_seaweed_frame1', 'objects/lodge_seaweed_frame1.png');
+    this.load.image('lodge_lifebuoy1', 'objects/lodge_lifebuoy1.png');
+    this.load.image('lodge_book_stack1', 'objects/lodge_book_stack1.png');
+    this.load.image('lodge_fish_boxes1', 'objects/lodge_fish_boxes1.png');
+    this.load.image('lodge_tankards1', 'objects/lodge_tankards1.png');
+    this.load.image('lodge_deckchairs1', 'objects/lodge_deckchairs1.png');
+    this.load.image('lodge_idol1', 'objects/lodge_idol1.png');
+    this.load.image('lodge_rope_coil1', 'objects/lodge_rope_coil1.png');
+    this.load.image('lodge_barrel1', 'objects/lodge_barrel1.png');
+    this.load.image('lodge_desk_lamp1', 'objects/lodge_desk_lamp1.png');
+    this.load.image('lodge_wicker_basket1', 'objects/lodge_wicker_basket1.png');
+    this.load.image('lodge_galoshes1', 'objects/lodge_galoshes1.png');
+    this.load.image('lodge_conger_eel1', 'objects/lodge_conger_eel1.png');
+    this.load.image('lodge_chaise1', 'objects/lodge_chaise1.png');
+    this.load.image('lodge_tarpaulins1', 'objects/lodge_tarpaulins1.png');
+    this.load.image('lodge_cafe_set1', 'objects/lodge_cafe_set1.png');
+    this.load.image('lodge_lost_box1', 'objects/lodge_lost_box1.png');
+    this.load.image('lodge_float_net1', 'objects/lodge_float_net1.png');
+    this.load.image('lodge_bowler_shelf1', 'objects/lodge_bowler_shelf1.png');
+    this.load.image('lodge_weed_garland1', 'objects/lodge_weed_garland1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
@@ -1766,6 +1846,15 @@ export function preload() {
     this.load.image('chair-exec-rotate7', 'objects/chair-exec-rotate7.png');
     this.load.image('chair-exec-rotate8', 'objects/chair-exec-rotate8.png');
     
+    // Oak banker's swivel chair rotation images (lodge office), frame 1 south, clockwise
+    this.load.image('chair-oak-rotate1', 'objects/chair-oak-rotate1.png');
+    this.load.image('chair-oak-rotate2', 'objects/chair-oak-rotate2.png');
+    this.load.image('chair-oak-rotate3', 'objects/chair-oak-rotate3.png');
+    this.load.image('chair-oak-rotate4', 'objects/chair-oak-rotate4.png');
+    this.load.image('chair-oak-rotate5', 'objects/chair-oak-rotate5.png');
+    this.load.image('chair-oak-rotate6', 'objects/chair-oak-rotate6.png');
+    this.load.image('chair-oak-rotate7', 'objects/chair-oak-rotate7.png');
+    this.load.image('chair-oak-rotate8', 'objects/chair-oak-rotate8.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
@@ -2609,6 +2698,8 @@ export async function create() {
             }
         }
 
+        // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
+        try { await window.candleSnuff?.preloadRoom?.(startingRoomData); } catch (e) { /* cosmetic */ }
         createRoom(startRoomId, startingRoomData, startingRoomPosition);
         // The start room skips the loader in core/rooms.js, so it gets the same per-room syncs here
         // (UX slice 2a R5 M1: a sign-in PC in the start room had no post-it mark, since

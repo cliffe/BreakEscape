@@ -12,6 +12,25 @@
 #
 # `snuffable` belongs on a scenario object. Tiled decor cannot swap its sprite, so it cannot carry the key.
 # A scenario with no `snuffable` gets no line from this file.
+# True when `id` appears as a token (as BreakEscape::ReferencedObjects reads tokens) anywhere in the scenario except
+# an object's own "id" value and the keys of an `emitters` hash (the candle's own lighting entry).
+def candle_id_named_elsewhere?(data, id)
+  walk = lambda do |v, key_is_emitter_map|
+    case v
+    when String then v.scan(/[A-Za-z0-9_-]+/).include?(id)
+    when Array then v.any? { |x| walk.call(x, false) }
+    when Hash
+      v.any? do |k, x|
+        next false if k == 'id'
+
+        (!key_is_emitter_map && walk.call(k, false)) || walk.call(x, k == 'emitters')
+      end
+    else false
+    end
+  end
+  walk.call(data, false)
+end
+
 def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
   issues = []
   rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
@@ -21,7 +40,7 @@ def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
     next unless room.is_a?(Hash) && room['objects'].is_a?(Array)
 
     room['objects'].each do |obj|
-      next unless obj.is_a?(Hash) && obj.key?('snuffable')
+      next unless obj.is_a?(Hash) && obj['snuffable'] # truthy, as the game reads it: "snuffable": false is ignored
 
       id = obj['id']
       unless id.is_a?(String) && !id.empty?
@@ -29,7 +48,7 @@ def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
         next
       end
       global = "#{id}_snuffed"
-      reads = ->(cond) { cond.is_a?(String) && cond.match?(/globalVars\.#{Regexp.escape(global)}\b/) }
+      reads = ->(cond) { cond.is_a?(String) && cond.match?(/(?<![\w.])globalVars\.#{Regexp.escape(global)}(?!\w)/) } # whole name, as candle-snuff.js readsGlobal
 
       variant = Array(obj['spriteVariants']).find { |v| v.is_a?(Hash) && reads.call(v['condition']) }
       if variant.nil?
@@ -48,6 +67,10 @@ def check_candle_snuff(json_data, repo_root = File.expand_path('..', __dir__))
         lit = list[1].is_a?(Hash) ? list[1] : {}
         issues << "❌ ERROR: snuffable '#{id}' in room '#{room_id}': the first emitter entry must have condition globalVars.#{global}" unless reads.call(first['condition'])
         issues << "❌ ERROR: snuffable '#{id}' in room '#{room_id}': the second emitter entry (the lit pool) needs a colour and a radius" unless lit['color'] && lit['radius']
+      end
+
+      if candle_id_named_elsewhere?(json_data, id)
+        issues << "⚠️ WARNING: snuffable '#{id}' in room '#{room_id}' is named outside lighting.emitters (an objective, trigger, lock or mapping); a lit candle is not a tap target, so the player cannot tap it to act on that"
       end
 
       Array(room.dig('lighting', 'variants')).each_with_index do |var, i|
