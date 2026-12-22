@@ -9,7 +9,7 @@
   },
   "scenario_id": "test_npc_walk_in_out",
   "scenario_name": "Test: NPC Walk-in and Walk-out",
-  "scenario_brief": "NPC WALK-IN / WALK-OUT TEST\n\nSix NPCs come and go in the ward. None of them should pop into view: each walks in from out of sight, or walks off and is hidden once out of sight. A fade is only the fallback for a locked route.\n\n(a) Cleaner: walks in from off-screen in the ward when you first enter it.\n(b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.\n(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.\n(d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.\n(e) Porter: barks, then walks out to the store once porter_leave is set.\n(f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.\n\nThe ward also has a FLAG STATION (a VM context, which freezes NPCs). It has no flag to submit: it only lets you open a station during (e) or (a)-(d) and see that a walk-out finishes while a walk-in stays frozen until you close it. Step list: scenarios/TEST_SCENARIOS_README.md.\n\nThen the chamber (store, north door, then north again):\n(g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.\n(h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.\n(i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.\n\n(j) Far leaver (start the game with --unlock walk_store): stands in the ward's bottom-right corner, far across from the store door. Stay mid-ward and press SEND FAR LEAVER: he walks along the floor to just below the store door, it opens, he goes through into the store and is hidden once out of sight, never through a wall. Without the unlock he walks to the door and fades there. Before the fix he stayed in the corner and faded in place.",
+  "scenario_brief": "NPC WALK-IN / WALK-OUT TEST\n\nSix NPCs come and go in the ward. None of them should pop into view: each walks in from out of sight, or walks off and is hidden once out of sight. A fade is only the fallback for a locked route.\n\n(a) Cleaner: walks in from off-screen in the ward when you first enter it.\n(b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.\n(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.\n(d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.\n(e) Porter: barks, then walks out to the store once porter_leave is set.\n(f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.\n\nThe ward also has a FLAG STATION (a VM context, which freezes NPCs). It has no flag to submit: it only lets you open a station during (e) or (a)-(d) and see that a walk-out finishes while a walk-in stays frozen until you close it. Step list: scenarios/TEST_SCENARIOS_README.md.\n\nThen the chamber (store, north door, then north again):\n(g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.\n(h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.\n(i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.\n\n(j) Far leaver (start the game with --unlock walk_store): stands in the ward's bottom-right corner, far across from the store door. Stay mid-ward and press SEND FAR LEAVER: he walks along the floor to just below the store door, it opens, he goes through into the store and is hidden once out of sight, never through a wall. Without the unlock he walks to the door and fades there. Before the fix he stayed in the corner and faded in place.\n\n(k) Annex leaver (walkOut openDoor): press SEND TO ANNEX without unlocking the annex. She walks to the annex door, it opens, and she walks on to a spot inside and is hidden once out of sight. Without the key she would fade where she stands.\n(l) Screens timer (waitForScreens): press START SCREENS TIMER, then open the vault keypad within 3 s and keep it open. Her bark waits until the keypad closes, then 0.8 s more.",
   "endGoal": "Watch each NPC walk in or out without popping into view.",
   "startRoom": "walk_lobby",
   "globalVariables": {
@@ -19,8 +19,24 @@
     "porter_leave": false,
     "far_leave": false,
     "fate_choice": "",
-    "talker_chose": false
+    "talker_chose": false,
+    "annex_leave": false,
+    "screens_go": false,
+    "screens_rang": false
   },
+  "timers": [
+    {
+      "id": "walk_screens_t",
+      "label": "Screens Timer",
+      "delayMs": 3000,
+      "startOnGlobal": "screens_go",
+      "waitUntilIdle": true,
+      "waitForScreens": true,
+      "settleMs": 800,
+      "setGlobal": { "screens_rang": true },
+      "showCountdown": true
+    }
+  ],
   "rooms": {
     "walk_lobby": {
       "type": "room_office",
@@ -163,6 +179,31 @@
           ]
         },
         {
+          "id": "walk_annex_leaver",
+          "displayName": "Annex Leaver",
+          "npcType": "person",
+          "position": { "x": 8.5, "y": 7.5 },
+          "spriteSheet": "female_office_worker_v2",
+          "storyPath": "<%= ink %>",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "(l) waitForScreens: the bark waits under the vault keypad, then 800 ms after it closes.",
+              "eventPattern": "global_variable_changed:screens_rang",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "There it goes. Did you see that?"
+            },
+            {
+              "_comment": "(k) walkOut openDoor: a tile in the annex, which the server has not opened; she opens its door herself.",
+              "eventPattern": "global_variable_changed:annex_leave",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkOut": { "to": { "room": "walk_annex", "x": 4, "y": 5 }, "openDoor": true }
+            }
+          ]
+        },
+        {
           "id": "walk_inspector",
           "displayName": "Inspector",
           "npcType": "person",
@@ -239,6 +280,28 @@
           "locked": false,
           "observations": "Sends the NPC in the far corner out through the store door.",
           "triggerOnInteract": [ { "type": "set_global", "key": "far_leave", "value": true } ]
+        },
+        {
+          "type": "pc",
+          "id": "btn_send_annex_leaver",
+          "name": "SEND TO ANNEX",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Sends the annex leaver to a spot in the annex. Its door is unlocked, but the annex is not open yet: she opens it herself and walks through.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "annex_leave", "value": true } ]
+        },
+        {
+          "type": "pc",
+          "id": "btn_screens_timer",
+          "name": "START SCREENS TIMER",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Starts a 3 s timer that waits while any window is open. Press it, then open the vault keypad: the annex leaver's bark comes only after the keypad closes.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "screens_go", "value": true } ]
         },
         {
           "type": "notes",
@@ -430,6 +493,8 @@
         { "taskId": "task_walk_g", "title": "(g) Talker walks in, steps out and talks from out of sight", "type": "custom", "status": "active" },
         { "taskId": "task_walk_h", "title": "(h) Hostile talker walks in and chases", "type": "custom", "status": "active" },
         { "taskId": "task_walk_i", "title": "(i) Fate walker steps in, then leaves or is hidden on the next room change", "type": "custom", "status": "active" },
+        { "taskId": "task_walk_k", "title": "(k) Annex leaver opens the unopened annex door and walks in", "type": "custom", "status": "active" },
+        { "taskId": "task_walk_l", "title": "(l) Screens timer waits under the vault keypad, then barks", "type": "custom", "status": "active" },
         { "taskId": "task_walk_j", "title": "(j) Far leaver (needs --unlock walk_store) walks along the floor to the store door, through it, and is hidden", "type": "custom", "status": "active" }
       ]
     }
