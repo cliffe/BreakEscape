@@ -96,7 +96,11 @@ module BreakEscape
     # and the `label` and `hearsay.clue` too, so the board pencils what the card says and the label never carries the
     # authored side. Fails closed: a card with no text for its dealt side, or no clue, raises rather than ship the
     # authored side. The facts themselves are withheld until earned (earned_facts.rb `withhold_unearned_facts!`).
+    # `hearsay.says` (the stance) and `hearsay.markClue` (the slot's mark clue, the same in every deal) let the board settle
+    # a card only once the player holds a tile for that slot. The stance also goes to the card's `saysGlobal` (true when
+    # the card says mark), so the ink speaks the line the card records. The stance is the lead's content, not its truth.
     def rewrite_dealt_hearsay!(data, cards)
+      write_hearsay_globals!(data, cards)
       facts = data.dig('social', 'intelFacts')
       return unless facts.is_a?(Hash)
 
@@ -116,11 +120,28 @@ module BreakEscape
         end
         entry['hearsay'] = {} unless entry['hearsay'].is_a?(Hash)
         entry['hearsay']['clue'] = card['clue']
+        entry['hearsay']['says'] = card['says']
+        if card['markClue'].is_a?(String)
+          entry['hearsay']['markClue'] = card['markClue']
+        else
+          entry['hearsay'].delete('markClue')
+        end
         clue_label = clues[card['clue']].is_a?(Hash) ? clues[card['clue']]['label'] : nil
         raise BreakEscape::DeductionDealer::BadRoleSets, "clue '#{card['clue']}' has no label" unless clue_label.is_a?(String)
 
         prefix = entry['label'].is_a?(String) && entry['label'].include?(': ') ? entry['label'].split(': ', 2).first : nil
         entry['label'] = prefix ? "#{prefix}: #{clue_label}" : clue_label
+      end
+    end
+
+    # Each card's stance into its declared `saysGlobal` (true: says mark). An undeclared name is skipped (R10 reports it).
+    def write_hearsay_globals!(data, cards)
+      globals = data['globalVariables']
+      return unless globals.is_a?(Hash)
+
+      cards.each_value do |card|
+        name = card['saysGlobal']
+        globals[name] = (card['says'] == 'mark') if name.is_a?(String) && globals.key?(name)
       end
     end
 
