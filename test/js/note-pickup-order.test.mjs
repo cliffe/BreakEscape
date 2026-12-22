@@ -86,6 +86,7 @@ for (const rel of ['utils/escape-html.js', 'utils/more-below.js', 'utils/compute
 // npc-manager.js (real)
 put('systems/npc-los.js', readFileSync(join(js, 'systems/npc-los.js'), 'utf8'));
 put('systems/talk-busy.js', readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'));
+put('systems/timed-text-hold.js', readFileSync(join(js, 'systems/timed-text-hold.js'), 'utf8'));
 put('minigames/phone-chat/phone-chat-speaker.js', readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 put('utils/parse-literal.js', readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
 copy('systems/npc-manager.js');

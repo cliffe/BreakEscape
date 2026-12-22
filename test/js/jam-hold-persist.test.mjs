@@ -21,7 +21,8 @@ writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'miniga
 let busyFix = (s) => s;
 if (existsSync(join(sys, 'talk-busy.js'))) {
   writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
-  busyFix = (s) => s.replace("'./talk-busy.js'", "'./talk-busy.mjs'");
+  writeFileSync(join(dir, 'timed-text-hold.mjs'), readFileSync(join(sys, 'timed-text-hold.js'), 'utf8'));
+  busyFix = (s) => s.replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'");
 }
 writeFileSync(join(dir, 'npc-manager.mjs'),
   busyFix(readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")

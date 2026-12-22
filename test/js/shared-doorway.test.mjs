@@ -133,8 +133,8 @@ test('placement: N/S doors never carry shared; a multi-door east wall flags each
 // ---------------------------------------------------------------------------------------------
 test('canonicalDoorway: shared gives cx = x; unshared keeps x +- 16; one doorway after dedup', () => {
     const { canonicalDoorway, addDoorway } = pathDoorways;
-    assert.deepEqual(canonicalDoorway({ x: 336, y: 80, direction: 'east', shared: true }), { axis: 'x', cx: 336, cy: 80 });
-    assert.deepEqual(canonicalDoorway({ x: 336, y: 80, direction: 'west', shared: true }), { axis: 'x', cx: 336, cy: 80 });
+    assert.deepEqual(canonicalDoorway({ x: 336, y: 80, direction: 'east', shared: true }), { axis: 'x', cx: 336, cy: 80, shared: true });
+    assert.deepEqual(canonicalDoorway({ x: 336, y: 80, direction: 'west', shared: true }), { axis: 'x', cx: 336, cy: 80, shared: true });
     assert.equal(canonicalDoorway({ x: 304, y: 80, direction: 'east' }).cx, 320);
     assert.equal(canonicalDoorway({ x: 336, y: 80, direction: 'west' }).cx, 320);
     // unshared east door at 304 and the neighbour's west door at 336 are the same doorway (320)
