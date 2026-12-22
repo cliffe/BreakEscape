@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "R103: on the turn route the Recruiter believes Torres is still hers, so she never calls the player an agent. A hang-up and ring-back gets the short nod."
+  },
+  {
+   "set": {
+    "torres_identified": true,
+    "final_choice": "turn_double_agent"
+   }
+  },
+  {
+   "talk": "recruiter",
+   "knot": "first_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "David's sending me something tonight. Good. You've had a long evening. Go home."
+   ]
+  },
+  {
+   "talk": "recruiter",
+   "knot": "first_call",
+   "picks": []
+  },
+  {
+   "said": [
+    "We got cut off. Go home."
+   ],
+   "notSaid": [
+    "David's sending me something tonight",
+    "agent"
+   ]
+  }
+ ]
+}

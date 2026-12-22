@@ -325,6 +325,8 @@ Places: forward post (two vans, folding table, gate hut), blast tunnel, security
 
 After the gallery shutter is cut, the power room panels stutter (`sc` power_room lighting variant on `gallery_shutter_cut`; `LIGHTING_PLAN.md`).
 
+A red warning lamp sits over the core's service door. It lights as WREN comes through (`wren_entering`), stays lit while she is in the room, and goes dark once an ending is chosen. It never lights if she was caught, held or taken before getting that far. Nobody speaks about it. `wren_stopped` is retired: nothing sets it.
+
 Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social Fabric, HashChain, the Recruiter.
 
 ### Numbers (single source)

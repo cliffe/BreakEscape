@@ -171,8 +171,8 @@ test('with a stub that keeps only the last listener, click with no argument clos
   const el = N.showNotification('careful', 'warning', '', 0);
   const x = el.querySelector('.notification-close');
   assert.equal(x.__last, kept[kept.length - 1][1], 'click is added last');
-  assert.deepEqual(kept.map(([t]) => t), ['keydown', 'keyup', 'click']);
-  assert.doesNotThrow(() => { kept[0][1](); kept[1][1](); });
+  assert.deepEqual(kept.map(([t]) => t), ['mousedown', 'keydown', 'keyup', 'click']);
+  assert.doesNotThrow(() => { kept[0][1](); kept[1][1](); kept[2][1](); });
   assert.ok(!el._toast.closing);
   x.__last();
   assert.ok(el._toast.closing);

@@ -4060,7 +4060,9 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && globalVars.hall_a_engaged === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
 <% end %>
 <%# R11.4 recalled sight row (appended last): the first-sight row is spent or skipped once the guards are recalled, and _final needs warnings above 0, so a recalled guard at warnings 0 gets its own knot. onceOnly (R2 MINOR 1) so closing the chat with X cannot loop it; later sightings go to _final once warnings are above 0. %>
-            { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.closing_done", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= wv %>_recalled", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> }
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.closing_done", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= wv %>_recalled", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> }<% if gid == 'hall_guard_a' %>,
+            <%# The gallery guard's scene rows test player_in_gallery. A reload in the gallery spawns in the start room with it still set, so coming back to the hall clears it. %>
+            { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "player_in_gallery": false } }<% end %>
           ],
           "observations": "<%= look %>"
         },
@@ -4400,10 +4402,21 @@ not_tethered = '!globalVars.nightshade_tethered'
           "behavior": { "hostile": { "chaseSpeed": 130, "attackDamage": 10, "pauseToAttack": true } },
           "eventMappings": [
             <%= after_end_json.('gallery') %>
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "onceOnly": true, "bark": "Camera's dead again. I'll go and look." },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "walkOut": { "to": "server_hall" }, "delayMs": 1500 },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded && !globalVars.core_entered", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.voltage_outcome === 'his_hands' && !globalVars.gallery_camera_blinded && !globalVars.closing_done", "onceOnly": true, "delayMs": 1500, "bark": "Camera had you on the stair. I'm watching you." }
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && !globalVars.zd_guards_recalled", "onceOnly": true, "bark": "Camera's dead again. I'll go and look." },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && !globalVars.monitor_waiting", "walkOut": { "to": "server_hall" }, "delayMs": 1500 },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded && !globalVars.core_entered && !globalVars.monitor_waiting", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.voltage_outcome === 'his_hands' && !globalVars.gallery_camera_blinded && !globalVars.closing_done && !globalVars.monitor_waiting", "onceOnly": true, "delayMs": 1500, "bark": "Camera had you on the stair. I'm watching you." },
+<%# Both hall guards down after the console kill was traced: he waits where he stands, just inside the server hall door, and opens his chat once (monitor_waiting), unless the player has already had his fight (monitor_fought). The kill happens in the server hall, so the scene waits for entry; a second guard can be chased in and KO'd here, so there is a row per KO global too; player_in_gallery keeps those rows from opening it in another room (also cleared by hall_guard_a's row, for a reload). Appended last so no saved once index moves. %>
+<% hall_down = "globalVars.zd_guards_recalled === true && globalVars.hall_a_ko === true && globalVars.hall_b_ko === true && !globalVars.gallery_camera_blinded && !globalVars.closing_done && !globalVars.monitor_waiting && !globalVars.monitor_fought && globalVars.player_in_gallery === true" %>
+            { "eventPattern": "room_entered:gallery", "cooldown": 0, "setGlobal": { "player_in_gallery": true } },
+            { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'gallery'", "setGlobal": { "player_in_gallery": false } },
+            { "eventPattern": "room_entered:gallery", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
+            { "eventPattern": "global_variable_changed:hall_a_ko", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
+            { "eventPattern": "global_variable_changed:hall_b_ko", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
+<%# Camera blinded and recalled: he still walks out, with one line that carries the recall. monitor_left stops it once he has gone. %>
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && globalVars.zd_guards_recalled === true && !globalVars.monitor_left && !globalVars.monitor_waiting && !globalVars.closing_done", "onceOnly": true, "bark": "Camera's dead and the desk wants someone in the hall. I'm going." },
+<%# He has gone, once either line has had time to show. A separate row: a bark whose condition reads a flag its own row sets is dropped. %>
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && !globalVars.monitor_waiting", "onceOnly": true, "delayMs": 8000, "setGlobal": { "monitor_left": true } }
           ],
           "observations": "The monitor post's guard, B. Haugen by the rota, with one eye on a small screen."
         },
@@ -4638,7 +4651,7 @@ not_tethered = '!globalVars.nightshade_tethered'
     "core": {
       "type": "room_m10_core",
       "chatBackground": "assets/backgrounds/rooms/m10_core_blended.png",
-      "lighting": {"mode": "on", "ambient": "#aeb2bc", "panels": false, "lights": [{"x": 2.3, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}, {"x": 6.9, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}], "emitters": {"m10_caged_lamp": {"color": "#ece8dc", "radius": 12, "intensity": 0.7, "above": true, "offsetY": 4}, "m10_key_console": {"color": "#8fb0d0", "radius": 18, "intensity": 0.45, "effect": "screen", "above": true, "offsetX": -10, "offsetY": -10}, "m10_wall_screen": {"color": "#a0c0e0", "radius": 24, "intensity": 0.4, "effect": "screen", "above": true}, "m10_readout": {"color": "#ffb040", "radius": 10, "intensity": 0.5, "above": true}, "vm-launcher": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}, "safetynet_flag_terminal": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}}},
+      "lighting": {"mode": "on", "ambient": "#aeb2bc", "panels": false, "lights": [{"x": 2.3, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}, {"x": 6.9, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}], "emitters": {"m10_caged_lamp": {"color": "#ece8dc", "radius": 12, "intensity": 0.7, "above": true, "offsetY": 4}, "m10_key_console": {"color": "#8fb0d0", "radius": 18, "intensity": 0.45, "effect": "screen", "above": true, "offsetX": -10, "offsetY": -10}, "m10_wall_screen": {"color": "#a0c0e0", "radius": 24, "intensity": 0.4, "effect": "screen", "above": true}, "m10_readout": {"color": "#ffb040", "radius": 10, "intensity": 0.5, "above": true}, "vm-launcher": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}, "safetynet_flag_terminal": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}, "m10_beacon_red": [{"condition": "globalVars.wren_at_core === true && globalVars.wren_entering === true && globalVars.ending === ''", "color": "#ff3020", "radius": 14, "intensity": 0.6, "above": true}, {"condition": "globalVars.wren_entering === true && globalVars.ending === ''", "color": "#ff3020", "radius": 14, "intensity": 0.6, "above": true}]}},
       "door_sign": "Outer Lock",
       "locked": true,
       "lockType": "pin",
@@ -4719,8 +4732,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('core') %>
             { "eventPattern": "global_variable_changed:wren_entering", "condition": "value === true && !globalVars.wren_at_core && !globalVars.closing_done", "setVisible": true },
-            { "eventPattern": "global_variable_changed:wren_stopped", "condition": "value === true", "setVisible": false },
-            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true", "setVisible": false, "delayMs": 500 },
+            { "eventPattern": "global_variable_changed:wren_stopped", "condition": "false", "setVisible": false },
+            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true && !globalVars.wren_down", "setVisible": false, "delayMs": 500 },
             { "eventPattern": "player_ko", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down", "setGlobal": { "wren_fight_lost": true } },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down && !globalVars.wren_fight_lost", "actions": [ { "type": "reveal_hostiles", "npcs": ["kowalczyk_core"] } ] },
             { "eventPattern": "global_variable_changed:wren_fight_lost", "condition": "value === true", "setVisible": false }
@@ -4848,8 +4861,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "name": "Core Access Code",
           "takeable": true,
           "readable": true,
-          "position": { "x": 2.2, "y": 4.8 },
-          "observations": "An envelope on the desk beside the host terminal, stamped CORE. ACCESS. Left out for whoever came down.",
+          "position": { "x": 2.25, "y": 6.2, "elevation": 31.5 },
+          "observations": "An envelope on the desk beside the field console, stamped CORE. ACCESS. Left out for whoever came down.",
           "text": "CORE HOST. HIS BOX.\nHost: <%= json_text(core_host_ip) %>\nFor the agent, from A.T.: <%= core_access_key %>\nNot a login. It opens what I left for you on the box. Nothing else will.",
           "puzzle_graph_role": "key",
           "puzzle_graph_unlocks": "core_host_terminal"
@@ -5139,6 +5152,12 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "zd_counter_trace": false,
     "zd_guards_recalled": false,
     "zd_recall_heard": false,
+    "monitor_waiting": false,
+    "player_in_gallery": false,
+    "monitor_left": false,
+    "monitor_fought": false,
+    "hall_a_wave_refused": false,
+    "hall_b_wave_refused": false,
     "hax_rest_promised": false,
     "cracker_text_sent": false,
 <%# --- The closing scenes' first lines (alignment R1 A7; set in six_oclock, hearing and citadel ink) --- %>

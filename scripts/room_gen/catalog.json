@@ -6991,6 +6991,78 @@
       "w": 16,
       "h": 31,
       "gid": 1566
+    },
+    "chair-oak-rotate1": {
+      "id": 829,
+      "w": 32,
+      "h": 44,
+      "gid": 1630
+    },
+    "chair-oak-rotate2": {
+      "id": 830,
+      "w": 32,
+      "h": 44,
+      "gid": 1631
+    },
+    "chair-oak-rotate3": {
+      "id": 831,
+      "w": 32,
+      "h": 44,
+      "gid": 1632
+    },
+    "chair-oak-rotate4": {
+      "id": 832,
+      "w": 32,
+      "h": 44,
+      "gid": 1633
+    },
+    "chair-oak-rotate5": {
+      "id": 833,
+      "w": 32,
+      "h": 44,
+      "gid": 1634
+    },
+    "chair-oak-rotate6": {
+      "id": 834,
+      "w": 32,
+      "h": 44,
+      "gid": 1635
+    },
+    "chair-oak-rotate7": {
+      "id": 835,
+      "w": 32,
+      "h": 44,
+      "gid": 1636
+    },
+    "chair-oak-rotate8": {
+      "id": 836,
+      "w": 32,
+      "h": 44,
+      "gid": 1637
+    },
+    "lodge_pinned_notice1": {
+      "id": 837,
+      "w": 20,
+      "h": 26,
+      "gid": 1638
+    },
+    "lodge_loose_sheet1": {
+      "id": 838,
+      "w": 25,
+      "h": 21,
+      "gid": 1639
+    },
+    "lodge_notice_board1": {
+      "id": 839,
+      "w": 40,
+      "h": 30,
+      "gid": 1640
+    },
+    "lodge_tide_board1": {
+      "id": 840,
+      "w": 26,
+      "h": 20,
+      "gid": 1641
     }
   }
 }

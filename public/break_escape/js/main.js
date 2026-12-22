@@ -56,6 +56,7 @@ import './systems/color-grade.js';       // window.initColorGrade / setColorGrad
 import './systems/prop-animations.js';   // window.applyPropAnimation etc. (animated candles; scenario propAnimations)
 import './systems/atmosphere/index.js';   // window.atmosphere (EH2 effect registry; off unless the scenario opts in)
 import './systems/wall-tops.js';          // window.WallTops (EH2 wall-top textures; a stub until slice B)
+import './systems/door-caps.js';          // window.DoorCaps (the wall top carried over a flat door's white cap)
 import './systems/candle-snuff.js';       // EH2 candle-out (a stub until slice C)
 
 // Import Music Controller and Widget
@@ -373,6 +374,10 @@ function initializeGame() {
         try { window.npcWorldBubbles?.setDisplayScale?.(window.pixelDisplay); } catch (e) { /* bubbles keep their scale */ }
 
         console.log(`Pixel scale ${scale}x (dpr ${dpr}): game ${gameWidth}x${gameHeight}`);
+
+        // The strip's "more" cue and gutter cover are placed in screen px, and the tray measured
+        // before this zoom applied: place them again (inventory.js; it never rescales the game)
+        window.updateTrayOverflow?.();
     };
 
     let resizeTimer = null;
