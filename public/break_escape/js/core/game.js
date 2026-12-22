@@ -3069,6 +3069,8 @@ export async function create() {
         window.soundManager = soundManager;
     }
     console.log('🔊 Sound Manager initialized');
+    // Lodge loops download only when this scenario's rooms name them (no-op for other missions)
+    window.soundManager.loadLoopsForRooms?.(window.gameScenario?.rooms);
     
     // Show introduction
     introduceScenario();

@@ -6,6 +6,18 @@
  * Provides convenient methods for playing common game sounds.
  */
 
+// Eldritch Hacker lodge loops, fetched on demand (loadLoopsForRooms). OGG, built by
+// tools/lodge_ambience.py: eh_sea_shore, eh_sea_waves, eh_drips and eh_house_tone are
+// synthesised (original work); eh_bar_murmur is a PixelLab sound effect (owner's account, game use)
+// low-passed and re-cut, with synthesised clinks. See docs/achitechture/OFFICE_LIFE_SOUND_CREDITS.md.
+export const LAZY_LOOPS = {
+    eh_sea_shore: 'sounds/eh_sea_shore.ogg',
+    eh_sea_waves: 'sounds/eh_sea_waves.ogg',
+    eh_drips: 'sounds/eh_drips.ogg',
+    eh_bar_murmur: 'sounds/eh_bar_murmur.ogg',
+    eh_house_tone: 'sounds/eh_house_tone.ogg'
+};
+
 class SoundManager {
     constructor(phaserScene) {
         this.scene = phaserScene;
@@ -142,6 +154,61 @@ class SoundManager {
         // PixelLab sound effect, 2.5 s, levelled to the room one-shots (about -25 dB mean): a paper
         // shredder starting, grinding a few sheets and stopping (scenario play_sound action, m09)
         this.scene.load.audio('shredder_run', 'sounds/shredder_run.mp3');
+        // The lodge loops (LAZY_LOOPS) are not queued here: loadLoops fetches the ones a scenario names.
+    }
+
+    /**
+     * Queue the lodge loops a scenario's rooms name (Eldritch Hacker), after create. Other missions
+     * download nothing. The loader runs alongside play: a loop that arrives late starts quietly
+     * through refreshAmbient; a missing or failed file logs one warning and stays silent.
+     * @param {Object} rooms - scenario rooms (id -> room data)
+     */
+    loadLoopsForRooms(rooms) {
+        const keys = new Set();
+        for (const room of Object.values(rooms || {})) {
+            if (room?.ambientSound && LAZY_LOOPS[room.ambientSound]) keys.add(room.ambientSound);
+        }
+        this.loadLoops([...keys]);
+    }
+
+    loadLoops(keys) {
+        const load = this.scene?.load;
+        if (!load) return;
+        this._loopState = this._loopState || {};
+        const queued = [];
+        for (const key of keys) {
+            if (!LAZY_LOOPS[key] || this.sounds[key] || this._loopState[key]) continue;
+            this._loopState[key] = 'loading';
+            queued.push(key);
+            load.audio(key, [LAZY_LOOPS[key]]);
+        }
+        if (!queued.length) return;
+        // 'filecomplete' passes (key, type, data); 'loaderror' passes the file
+        const onDone = (key) => {
+            if (!queued.includes(key) || this._loopState[key] !== 'loading') return;
+            this._loopState[key] = 'ready';
+            try {
+                this.sounds[key] = this.scene.sound.add(key, { volume: this.getVolumeForSound(key) });
+            } catch (error) {
+                this._loopState[key] = 'failed';
+                console.warn(`Failed to initialize sound: ${key}`, error);
+                return;
+            }
+            window.refreshAmbient?.();
+        };
+        const onError = (file) => {
+            const key = file?.key;
+            if (!queued.includes(key) || this._loopState[key] !== 'loading') return;
+            this._loopState[key] = 'failed';
+            console.warn(`Ambient loop failed to load: ${key}`);
+        };
+        load.on('filecomplete', onDone);
+        load.on('loaderror', onError);
+        load.once('complete', () => {
+            load.off('filecomplete', onDone);
+            load.off('loaderror', onError);
+        });
+        load.start();
     }
 
     /**
