@@ -364,8 +364,8 @@
                  "type":"",
                  "visible":true,
                  "width":20,
-                 "x":38,
-                 "y":58.7
+                 "x":141,
+                 "y":239.3
                 }, 
                 {
                  "gid":203,
@@ -427,15 +427,15 @@
          "name":"Object Layer 1",
          "objects":[
                 {
-                 "height":10,
+                 "height":36,
                  "id":5,
                  "name":"collision",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":40,
-                 "x":94,
-                 "y":90
+                 "width":102,
+                 "x":34,
+                 "y":64
                 }, 
                 {
                  "height":34,
