@@ -1527,12 +1527,20 @@ export default class NPCManager {
   }
 
   /**
-   * The checks before a start: dropIf (true drops it), then beforeOpen (false drops it). A throw
-   * from either is a drop too, with a console error and onDrop: beforeOpen may have half run, so it
+   * The checks before a start: npcDown (the NPC is knocked out: dropped with onDrop, a throw
+   * counts as not down), dropIf (true drops it), then beforeOpen (false drops it). A throw
+   * from dropIf or beforeOpen is a drop too, with a console error and onDrop: beforeOpen may have half run, so it
    * is not tried again, and the line is freed for the next conversation.
    * @returns {boolean} true to go on and start it
    */
   _scriptedConversationMayOpen(conv) {
+    let down = false;
+    try { down = conv.npcDown?.() === true; } catch (e) { /* counts as not down */ }
+    if (down) {
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped at open: ${conv.npcId} is knocked out`);
+      try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+      return false;
+    }
     try {
       if (conv.dropIf && conv.dropIf() === true) return false;
       if (conv.beforeOpen && conv.beforeOpen() === false) return false;
@@ -3781,14 +3789,18 @@ export default class NPCManager {
       heldKey: isRing ? null : { npcId, eventPattern, handlerIndex: config.handlerIndex, at: ctx.heldAt || Date.now(), once: !!config.once },
       undoTrigger,
       recheck: () => this._heldMappingStillValid(npcId, eventPattern, config, eventData,
-        { ownKO: ownKOEvent, wasHostile, wasHidden, ownWrites, skipCondition: ctx.resumed === true })
-    };
-    if ((config.conversationMode === 'person-chat' || config.conversationMode === 'video-call') &&
-        npc.npcType === 'person') {
-      if (!ownKOEvent && window.npcHostileSystem?.isNPCKO?.(npcId)) {
-        console.log(`💤 ${npcId} is knocked out - skipping ${config.conversationMode} for ${eventPattern}`);
-        return true;
+        { ownKO: ownKOEvent, wasHostile, wasHidden, ownWrites, skipCondition: ctx.resumed === true }),
+      // A knocked-out NPC can't play a scene: read at the event and again at every start, as the
+      // knock-out can come during the start delay or the wait in the queue (m10 guard)
+      npcDown: () => {
+        if (npc.npcType !== 'person' || ownKOEvent) return false;
+        if (config.conversationMode !== 'person-chat' && config.conversationMode !== 'video-call') return false;
+        try { return !!window.npcHostileSystem?.isNPCKO?.(npcId); } catch (e) { return false; }
       }
+    };
+    if (heldCtx.npcDown()) {
+      console.log(`💤 ${npcId} is knocked out - skipping ${config.conversationMode} for ${eventPattern}`);
+      return true;
     }
 
     // Check if this event should trigger a full person-chat conversation
