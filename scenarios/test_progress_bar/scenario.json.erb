@@ -1,0 +1,173 @@
+{
+  "scenario_id": "test_progress_bar",
+  "scenario_name": "Test: stop the upload",
+  "scenario_brief": "Press the red button and Rook starts sending stolen files. Punch Rook to hold the upload up. Knock Rook out to stop it.",
+  "endGoal": "Stop Rook's upload before the bar fills.",
+  "startRoom": "office",
+  "globalVariables": {
+    "bar_armed": false,
+    "bar_first_pause": false,
+    "bar_full": false,
+    "bar_cancelled": false,
+    "bar_npc_ko": false,
+    "clock_on": false,
+    "clock_done": false
+  },
+  "timers": [
+    {
+      "id": "bar_upload",
+      "label": "UPLOADING",
+      "startOnGlobal": "bar_armed",
+      "cancelOnGlobal": "bar_cancelled",
+      "condition": "!globalVars.bar_cancelled",
+      "delayMs": 30000,
+      "progressBar": { "npc": "bar_npc", "pauseOnHitMs": 4000, "firstPauseGlobal": "bar_first_pause" },
+      "setGlobal": { "bar_full": true }
+    },
+    {
+      "id": "round_clock",
+      "label": "GUARD ROUND",
+      "startOnGlobal": "clock_on",
+      "delayMs": 90000,
+      "showCountdown": true,
+      "setGlobal": { "clock_done": true }
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "bar_npc",
+          "displayName": "Rook",
+          "npcType": "person",
+          "position": { "x": 5, "y": 3 },
+          "spriteSheet": "male_telecom_v2",
+          "spriteTalk": "assets/characters/male_telecom_talk.png",
+          "spriteVisemes": "assets/characters/male_telecom_visemes.png",
+          "storyPath": "scenarios/test_progress_bar/ink/test_progress_bar_rook.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "bar_npc_ko",
+          "behavior": {
+            "hostile": {
+              "chaseSpeed": 80,
+              "aggroDistance": 120,
+              "chaseRange": 200,
+              "attackDamage": 4,
+              "attackCooldown": 2000,
+              "maxHP": 80,
+              "pauseToAttack": true
+            }
+          }
+        },
+        {
+          "id": "bar_colleague",
+          "displayName": "Priya",
+          "npcType": "person",
+          "position": { "x": 5, "y": 6 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_progress_bar/ink/test_progress_bar_priya.json",
+          "currentKnot": "start",
+          "koImmune": true,
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:bar_armed",
+              "condition": "value === true && !globalVars.bar_npc_ko",
+              "onceOnly": true,
+              "completeTask": "start_upload",
+              "bark": "Rook's sending our files! Punch Rook to hold it up."
+            },
+            {
+              "eventPattern": "global_variable_changed:bar_first_pause",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "stall_upload",
+              "bark": "It's stalled! Knock Rook out to stop it."
+            },
+            {
+              "eventPattern": "npc_ko:bar_npc",
+              "condition": "globalVars.bar_armed && !globalVars.bar_full && !globalVars.bar_cancelled",
+              "onceOnly": true,
+              "bark": "Rook's out cold. The upload has stopped."
+            },
+            {
+              "eventPattern": "global_variable_changed:bar_cancelled",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "stop_upload",
+              "bark": "Cable's out. The upload is cancelled."
+            },
+            {
+              "eventPattern": "global_variable_changed:bar_full",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Too late. The files have gone."
+            },
+            {
+              "eventPattern": "global_variable_changed:clock_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "The guard's gone past."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "emergency-button",
+          "id": "arm_switch",
+          "name": "Red button (starts the upload)",
+          "position": { "x": 3, "y": 2 },
+          "takeable": false,
+          "interactable": true,
+          "observations": "Press it and Rook starts the upload.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "bar_armed", "value": true }
+          ]
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "cancel_switch",
+          "name": "Network cable (cancels the upload)",
+          "position": { "x": 7, "y": 2 },
+          "takeable": false,
+          "interactable": true,
+          "observations": "Pull the cable to cancel a running upload.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "bar_cancelled", "value": true, "condition": "globalVars.bar_armed && !globalVars.bar_full && !globalVars.bar_npc_ko" }
+          ]
+        },
+        {
+          "type": "alarm_panel2",
+          "id": "clock_switch",
+          "name": "Wall panel (starts a clock)",
+          "position": { "x": 2, "y": 8 },
+          "takeable": false,
+          "interactable": true,
+          "observations": "Starts the guard's 90 second round.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "clock_on", "value": true }
+          ]
+        }
+      ]
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "aim_stop_upload",
+      "title": "Stop the upload",
+      "description": "Press the red button, then stop Rook before the bar fills.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "start_upload", "title": "Press the red button", "type": "manual", "status": "active" },
+        { "taskId": "stall_upload", "title": "Punch Rook to stall the upload", "type": "manual", "status": "active", "optional": true },
+        { "taskId": "stop_upload", "title": "Knock Rook out, or pull the cable", "type": "manual", "status": "active" }
+      ]
+    }
+  ]
+}
