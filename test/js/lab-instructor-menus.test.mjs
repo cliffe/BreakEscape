@@ -254,3 +254,158 @@ test('feeling blu: 300 random walks of 60 choices never run out', () => walks((r
     jump(story, rand() < 0.5 ? 'start' : 'choose_path');
     return story;
 }));
+
+// ── The other lab instructors and the locksmiths ────────────────────────────
+const inkStory = (lab, npc) => new Story(readFileSync(join(root, 'scenarios', lab, `ink/${npc}.json`), 'utf8').replace(/^﻿/, ''));
+const locksmith = (lab) => ({
+    name: `${lab} locksmith`, hubs: ['hub'], make: () => inkStory(lab, 'locksmith'), locks: true,
+});
+const instructor = (lab, hubs, entry = 'start', before) => ({
+    name: `${lab} ${hubs[0]}`, hubs, make: () => inkStory(lab, 'instructor'), entry, before,
+});
+const SWEPT = [
+    instructor('lab_exploitation', ['exploitation_hub']),
+    instructor('lab_post_exploitation', ['post_exploit_hub']),
+    instructor('lab_scanning', ['scanning_hub']),
+    instructor('lab_vulnerabilities', ['vulnerability_hub']),
+    instructor('lab_vulnerability_analysis', ['vuln_scan_hub']),
+    instructor('lab_encoding_encryption', ['crypto_hub']),
+    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub'], 'choose_path', 'Guided mode - walk me through the techniques'),
+    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
+    locksmith('lab_intro_linux'),
+    locksmith('lab_vulnerabilities'),
+];
+const EXIT = /^That's (all|I need)/;
+
+function open(lab) {
+    const story = lab.make();
+    if (lab.locks) story.variablesState['has_lockpick'] = true;
+    jump(story, lab.entry || 'start');
+    if (lab.before) pick(story, lab.before);
+    return story;
+}
+const atHub = (lab, story) => lab.hubs.some(h => story.state.currentChoices[0]?.sourcePath.split('.')[0] === h);
+function choose(story, i) {
+    story.ChooseChoiceIndex(i);
+    const lines = [];
+    const tags = [];
+    while (story.canContinue) {
+        const line = story.Continue().trim();
+        if (line) lines.push(line);
+        tags.push(...(story.currentTags || []).map(t => t.trim()));
+    }
+    assert.ok(!story.hasError, String(story.currentErrors));
+    return { lines, tags };
+}
+const SCORES = ['instructor_rapport', 'exploitation_mastery', 'post_exploit_mastery', 'scanning_ethics',
+    'exploitation_ethics', 'vuln_scanning_mastery', 'ctf_mastery'];
+const score = (story) => SCORES.reduce((sum, v) => sum + (Number(story.variablesState[v]) || 0), 0);
+
+// Every menu reachable by choosing, keyed by what it offers
+function menus(lab) {
+    const story = open(lab);
+    const seen = new Map();
+    const queue = [story.state.ToJson()];
+    while (queue.length) {
+        const state = queue.shift();
+        story.state.LoadJson(state);
+        const key = JSON.stringify(texts(story));
+        if (seen.has(key) || !story.currentChoices.length) continue;
+        seen.set(key, state);
+        for (let i = 0; i < JSON.parse(key).length; i++) {
+            story.state.LoadJson(state);
+            choose(story, i);
+            queue.push(story.state.ToJson());
+        }
+    }
+    return { story, states: [...seen.values()] };
+}
+
+for (const lab of SWEPT) {
+    test(`${lab.name}: 300 random walks of 60 choices never run out`, () => walks(() => open(lab)));
+
+    test(`${lab.name}: no reward or item tag is earned twice`, () => {
+        const story = open(lab);
+        const taken = new Map();
+        const given = new Map();
+        let settled;
+        for (let step = 0; step < 4000; step++) {
+            assert.ok(story.currentChoices.length, `step ${step}: no choices`);
+            const here = story.state.currentChoices[0].sourcePath.split('.')[0];
+            const keys = texts(story).map(text => `${here}|${text}`);
+            let i = 0;
+            keys.forEach((k, n) => { if ((taken.get(k) || 0) < (taken.get(keys[i]) || 0)) i = n; });
+            taken.set(keys[i], (taken.get(keys[i]) || 0) + 1);
+            const { tags } = choose(story, i);
+            for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t))) {
+                given.set(t, (given.get(t) || 0) + 1);
+                assert.equal(given.get(t), 1, `step ${step}: ${t} again`);
+            }
+            if (step === 3000) settled = score(story);
+            if (step > 3000) {
+                assert.ok(!tags.includes('influence_increased'), `step ${step}: reward repeated by ${keys[i]}`);
+                assert.equal(score(story), settled, `step ${step}: score grew by ${keys[i]}`);
+            }
+        }
+    });
+
+    test(`${lab.name}: every main-menu topic stays after a visit`, () => {
+        const story = open(lab);
+        const hub = lab.hubs[0];
+        const start = story.state.ToJson();
+        const offered = texts(story);
+        const stay = offered.filter(t => !/^(Switch to CTF|I want to switch)/.test(t));
+        offered.forEach((topic, i) => {
+            if (EXIT.test(topic) || !stay.includes(topic)) return;
+            story.state.LoadJson(start);
+            choose(story, i);
+            jump(story, hub);
+            for (const t of stay) assert.ok(texts(story).includes(t), `"${t}" gone after "${topic}"`);
+        });
+    });
+
+    test(`${lab.name}: every submenu has a way back to the main menu`, () => {
+        if (lab.locks) return;
+        const { story, states } = menus(lab);
+        for (const state of states) {
+            story.state.LoadJson(state);
+            if (atHub(lab, story)) continue;
+            const i = texts(story).findIndex(t => /^(Back |Got it$)/.test(t));
+            assert.ok(i >= 0, `no way back from ${JSON.stringify(texts(story))}`);
+            choose(story, i);
+            assert.ok(atHub(lab, story), `Back led to ${JSON.stringify(texts(story))}`);
+        }
+    });
+
+    test(`${lab.name}: an answer does not replay the submenu introduction`, () => {
+        const story = open(lab);
+        const start = story.state.ToJson();
+        const topics = texts(story).length;
+        for (let i = 0; i < topics; i++) {
+            story.state.LoadJson(start);
+            const topic = texts(story)[i];
+            if (EXIT.test(topic)) continue;
+            const intro = choose(story, i).lines.filter(l => l.length > 60);
+            if (atHub(lab, story)) continue;
+            const submenu = story.state.ToJson();
+            const count = story.currentChoices.length;
+            for (let j = 0; j < count; j++) {
+                story.state.LoadJson(submenu);
+                const answer = texts(story)[j];
+                const { lines } = choose(story, j);
+                if (atHub(lab, story)) continue;
+                for (const l of intro) assert.ok(!lines.includes(l), `"${topic}" introduction replayed after "${answer}"`);
+                // One level further down: answers that come back to the topic menu
+                const deeper = story.state.ToJson();
+                const more = story.currentChoices.length;
+                for (let k = 0; k < more; k++) {
+                    story.state.LoadJson(deeper);
+                    const next = texts(story)[k];
+                    const after = choose(story, k).lines;
+                    if (atHub(lab, story)) continue;
+                    for (const l of intro) assert.ok(!after.includes(l), `"${topic}" introduction replayed after "${answer}" then "${next}"`);
+                }
+            }
+        }
+    });
+}
