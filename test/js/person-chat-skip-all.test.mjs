@@ -262,3 +262,64 @@ test('the stop-tag list covers hand-overs, launches, mode changes and the exit',
     assert.equal(hasSkipStopTag(undefined), false);
     assert.ok(Object.isFrozen(SKIP_STOP_TAGS));
 });
+
+test('Skip all stays beside any label but "Close" (a tap-to-continue "Continue" keeps it)', async () => {
+    const { default: PersonChatUI } = await imp('minigames/person-chat/person-chat-ui.js');
+    const cont = document.createElement('button');
+    cont.innerHTML = '<span class="person-chat-continue-label">Skip</span>';
+    const skipAll = document.createElement('button');
+    const ui = { elements: { continueButton: cont, skipAllButton: skipAll } };
+    const set = (text) => PersonChatUI.prototype.setContinueLabel.call(ui, text);
+    set('Continue');
+    assert.equal(cont.textContent, 'Continue');
+    assert.notEqual(skipAll.style.display, 'none', 'shown with "Continue"');
+    set('Close');
+    assert.equal(skipAll.style.display, 'none', 'hidden on the Close line');
+    set('Skip');
+    assert.notEqual(skipAll.style.display, 'none', 'back with "Skip"');
+});
+
+test('click-through mode: Skip all still runs to the next choice, and a stop line waits for a press', withTimers(async () => {
+    world();
+    const a = await chat(inkFrom(FOUR_THEN_CHOICE), 'start', 'sa_ct_choice');
+    a.mg.isClickThroughMode = true;
+    a.mg.showCurrentDialogue();
+    await drain();
+    await tick(20000);
+    assert.match(last(a), /One\./, 'no timer advance in click-through mode');
+    a.mg.skipToNextChoice();
+    await drain();
+    assert.match(last(a), /Four\./);
+    assert.deepEqual(a.choicesShown, [2], 'reached the choice');
+    assert.equal(a.picked, 0);
+
+    world();
+    let flushed = 0, pending = false;
+    window.inkMinigameLaunch = {
+        request: () => { pending = true; return { success: true, message: 'queued' }; },
+        isTriggerTag: (tag) => String(tag).startsWith('trigger_minigame'),
+        isDeferredTag: (tag) => String(tag).startsWith('trigger_minigame'),
+        hasPending: () => pending,
+        flush: () => { flushed++; pending = false; return true; }
+    };
+    const b = await chat(inkFrom([
+        '-> start', '=== start ===', 'Dana Price: One.', 'Dana Price: Two.',
+        'Dana Price: Try the keypad. #trigger_minigame:keypad', 'Dana Price: After the keypad.', '* [Done] -> END'
+    ]), 'start', 'sa_ct_launch');
+    b.mg.isClickThroughMode = true;
+    b.mg.showCurrentDialogue();
+    await drain();
+    await tick(300);
+    b.mg.skipToNextChoice();
+    await drain();
+    assert.match(last(b), /Try the keypad\./, 'stopped on the launching line');
+    await tick(20000);
+    assert.match(last(b), /Try the keypad\./, 'it waits: nothing advances on its own');
+    assert.equal(flushed, 0);
+    b.mg.handleContinueButtonClick();
+    await drain();
+    await tick(20000);
+    b.mg.handleContinueButtonClick();
+    await drain();
+    assert.equal(flushed, 1, 'presses take it on, and the minigame opens');
+}));

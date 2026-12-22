@@ -510,8 +510,9 @@ export default class PersonChatUI {
     setContinueLabel(text) {
         const label = this.elements.continueButton?.querySelector('.person-chat-continue-label');
         if (label) label.textContent = text;
-        // Skip all goes with "Skip": on the "Close" line there is nothing left to skip
-        if (this.elements.skipAllButton) this.elements.skipAllButton.style.display = text === 'Skip' ? '' : 'none';
+        // Hidden only on the "Close" line, where there is nothing left to skip; any other label
+        // ("Skip", a tap-to-continue "Continue") keeps it
+        if (this.elements.skipAllButton) this.elements.skipAllButton.style.display = text === 'Close' ? 'none' : '';
     }
 
     /** Show or hide the Skip / Skip all row (hidden while choices are up, so it leaves no gap). */
