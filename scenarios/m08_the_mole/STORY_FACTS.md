@@ -214,7 +214,7 @@ Tell, for a brisk namer: 45 s after `breach_logged`, if the mole is not named, h
 
 Clean, un-looted route, four minutes run out: the breach tip-off fires (`tipoff_source` "breach"), `route_log_pulled` latches, and HaX texts "That's the four minutes. He'll have read your route by now." The tidy and the locker text follow on the next room entry. If the player already holds something from the locker, the four minutes still pull the log without a tip-off: `route_log_pulled` and "That's the four minutes. Your route has been read, and nothing has moved yet. Keep going."
 
-Locker pick seen while the server-room clock is already running, and the log not yet pulled: HaX texts "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." A locker pick with no server-room clock running still gets "The off-duty agent saw you at the lockers, and it will be round the floor. You've about four minutes before he acts on it."
+Locker pick seen while the server-room clock is already running, and the log not yet pulled: HaX texts "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." A locker pick with no server-room clock running gets "The off-duty agent saw you at the lockers. You've about four minutes before it reaches the mole and he acts on it."
 
 ## 5. World facts
 
