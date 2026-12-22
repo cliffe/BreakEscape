@@ -182,7 +182,7 @@ test('PX C2: Danny\'s Inbox is a third, untakeable file; its mail shows only aft
     assert.equal(text({}), 'No new messages.');
     assert.equal(text({ next_site_sold: false }), 'No new messages.');
     const mail = text({ next_site_sold: true });
-    assert.match(mail, /^From: V\. Sterling\nThe client wants your network notes for the next site\. Send them tonight\.$/);
+    assert.match(mail, /^From: V\. Sterling\nThe client wants your network notes for the next site\. Send them\.$/);
     assert.doesNotMatch(mail, /\d|sold|St\. Catherine|Regional|hospital/i, 'the mail names no hospital, number or sale');
 });
 test('PX C2: the workstation header points at the flagged inbox only after the sale', () => {
