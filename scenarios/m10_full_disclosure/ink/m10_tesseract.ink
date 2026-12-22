@@ -1022,7 +1022,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 {
 - wren_down:
     ~ wren_at_core = true
-    Narrator: Kowalczyk goes down hard by the service door and stays down. The purge key is untouched.
+    Narrator: Kowalczyk goes down hard and stays down. The purge key is untouched.
     -> wren_react ->
 - wren_fight_lost:
     ~ wren_at_core = true
