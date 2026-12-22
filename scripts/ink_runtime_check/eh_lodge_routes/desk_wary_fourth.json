@@ -7,8 +7,8 @@
  {"said":["Give her a minute"]},
  {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
  {"expect":{"lodge_desk_wary_4":true}},
- {"said":["Try again after a walk"]},
+ {"said":["Try again once you've moved on to another room"]},
  {"talk":"secretary_line","knot":"no_answer"},
- {"said":["Try again after a walk"]},
+ {"said":["Try again once you've moved on to another room"]},
  {"maxRun":9}
 ]}

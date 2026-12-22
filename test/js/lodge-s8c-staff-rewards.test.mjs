@@ -125,7 +125,7 @@ test('Kwame: lost property and the terrace are not offered before the reward, ar
     assert.equal(hidden({ pq_ded_l_barman_handed: true }).length, 2, 'offered as soon as the hand-in lands in the same chat');
     const ask = play('barman', 'start');
     assert.match(ask, /lost property/i);
-    assert.match(ask, /who went out at the bell/i);
+    assert.match(ask, /who was on the terrace at the bell/i);
     for (const knot of ['kwame_lost_property', 'kwame_terrace']) {
         const t = play('barman', knot, { pq_ded_l_barman_tool: true });
         assert.ok(!/won't open|that's locked|Open the till/.test(t), `${knot} has no refusal left`);
@@ -148,7 +148,7 @@ test('Oduya: the PIN-locked phone route pays more than the free coat (the audit 
 test('the hand-in lines say what each reward gives', () => {
     const kw = play('barman', 'kwame_hand_over', { pq_ded_l_barman_ready: true });
     assert.match(kw, /Lost property's yours/);
-    assert.match(play('steward', 'gwen_hand_over', { pq_ded_l_steward_ready: true }), /unlocked the cloakroom/);
+    assert.match(play('steward', 'gwen_hand_over', { pq_ded_l_steward_ready: true }), /cloakroom door working again/);
 });
 
 test('Wrona: his tablet case and duffel sit clear of his frame, so a tap on his body is a tap on him', () => {
