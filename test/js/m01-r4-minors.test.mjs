@@ -137,6 +137,7 @@ test('R6 delta m4: walk_heard and the log wipe are set on arrival, only after th
 test('the walk-in beat starts once, on the IT room, and no condition uses ||', () => {
     const maps = npc('derek_lawson_walkon').eventMappings;
     const beat = live(maps).find((m) => m.eventPattern === 'room_entered:it_room' && m.walkIn);
+    assert.deepEqual(beat.walkIn.to, { x: 6, y: 3 }, 'Derek stops behind the station monitor, not inside the chalkboard');
     assert.equal(cond(beat, { globals: { server_room_entered: true } }), true, 'fresh: starts');
     assert.equal(cond(beat, { globals: { server_room_entered: true, m01_derek_walk_seen: true } }), true, 'the bark re-check passes');
     assert.equal(cond(beat, { globals: { server_room_entered: true, m01_derek_walk_done: true } }), false, 'done: never');

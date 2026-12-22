@@ -610,7 +610,7 @@ If you warn him, keep it quiet. If he panics, Derek notices.
     - player_launched_attack:
         I saw. Stay on the line, we'll do the debrief now.
     - else:
-        Good work in there. Ready for the debrief?
+        Good work in there. Let's go through it.
 }
 
 + [Go ahead. #ending_check]

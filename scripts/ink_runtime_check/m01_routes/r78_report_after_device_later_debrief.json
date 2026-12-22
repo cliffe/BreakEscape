@@ -6,7 +6,7 @@
   {"said": ["Their projections say forty-two to eighty-five people", "Debrief's ready when you are", "Take your time. Text me when you're ready."]},
   {"expect": {"operation_shatter_reported": true, "m01_reported_after_device": true}},
   {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief"]},
-  {"said": ["Good work in there. Ready for the debrief?", "[choice] Go ahead"], "notSaid": ["Not yet. I want to finish up first", "Good. Off you go."]},
+  {"said": ["Good work in there. Let's go through it.", "[choice] Go ahead"], "notSaid": ["Not yet. I want to finish up first", "Good. Off you go."]},
   {"expect": {"start_debrief_cutscene": false}},
   {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief", "Go ahead"]},
   {"said": ["Right. From the top."]},

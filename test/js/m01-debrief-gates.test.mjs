@@ -66,7 +66,7 @@ test('F6: the closing call has one choice, the ending check, which offers Keep g
     s.ChoosePathString('closing_debrief');
     const out = [];
     while (s.canContinue) out.push(s.Continue().trim());
-    assert.ok(out.includes('Good work in there. Ready for the debrief?'));
+    assert.ok(out.includes("Good work in there. Let's go through it."));
     const c = s.currentChoices;
     assert.equal(c.length, 1);
     assert.ok(c[0].tags.includes('ending_check'));
