@@ -1328,7 +1328,13 @@ export function initializeRooms(gameInstance) {
         const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
         return seamDepthBias(window.roomDimensions?.[id]?.widthTiles, pos?.x);
     };
-    
+    // A room's tile-layer depths (floor ... other), for the sloped doorway's open threshold
+    window.roomLayerDepthsFor = (id) => {
+        const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
+        const w = window.roomDimensions?.[id]?.widthTiles;
+        return pos && w ? roomLayerDepths(w, pos) : null;
+    };
+
     // Initialize the new system modules
     initializeDoors(gameInstance, rooms);
     initializeObjectPhysics(gameInstance, rooms);
