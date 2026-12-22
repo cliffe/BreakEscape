@@ -622,6 +622,8 @@ export class PinManagement {
 
     liftPin() {
         if (!this.parent.lockState.currentPin || !this.parent.gameState.mouseDown) return;
+        // The lock is open: a pin still held must not go on to overpick and replace the success message
+        if (this.parent.gameState.isActive === false) return;
         
         const pin = this.parent.lockState.currentPin;
         const scale = this.frameScale;

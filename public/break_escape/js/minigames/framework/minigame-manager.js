@@ -231,6 +231,17 @@ export const MinigameFramework = {
     },
 
     /**
+     * True while the open scene also covers a countdown phone text already on screen (one
+     * marked overMinigame): a person-chat, the title screen or a forced scene. New ones are
+     * held there by npc-barks.js _shouldDefer; this keeps one that was already up under it.
+     */
+    coversTexts() {
+        if (!this.holdsBarks()) return false;
+        const m = this.currentMinigame;
+        return m._sceneType === 'person-chat' || m._sceneType === 'title-screen' || m.params?.disableClose === true;
+    },
+
+    /**
      * True while a minigame of this type is open and not already closing.
      * @param {string} sceneType - registered scene name, e.g. 'rfid'
      */
@@ -424,6 +435,7 @@ export const MinigameFramework = {
     _updateBarkLayer() {
         if (typeof document === 'undefined' || !document.body) return;
         document.body.classList.toggle('minigame-holds-barks', this.holdsBarks());
+        document.body.classList.toggle('minigame-covers-texts', this.coversTexts());
     },
 
     /**
@@ -571,6 +583,10 @@ export const MinigameFramework = {
                 // _callFinished off it.
                 if (ending._suspendedForChild !== true) {
                     try { window.phoneRinger?.onMinigameEnded?.(ending); } catch (e) { console.error('phoneRinger end hook failed', e); }
+                }
+                // Again here, so a throwing cleanup or onComplete cannot leave the bark classes on the body
+                if (ending._suspendedForChild !== true) {
+                    try { this._updateBarkLayer(); } catch (e) { /* the next start or close sets them */ }
                 }
                 // Toasts placed over the panel go back to the lane; waiting ones show (toast plan 2.8)
                 try { window.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ }

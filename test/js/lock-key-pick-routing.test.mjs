@@ -249,7 +249,7 @@ test('mode rows round trip pick -> key -> pick -> key without losing a way back'
             lockConfig: { resetPinsToOriginalPositions() {} },
             keyInsertion: { updateFeedback() {} },
             // createKeySelectionUI lives on the KeySelection helper, not on the minigame
-            keySelection: { createKeySelectionUI: () => selections.push('ui') },
+            keySelection: { inShownOrder: (k) => k, createKeySelectionUI: () => selections.push('ui') },
         };
         const tm = new ToolManager(parent);
         doc.strip.appendChild(tm.buildPickButtonRow());
@@ -379,4 +379,17 @@ test('flag (online shape): decoy key with server pins + lockpick: pick with the 
         assert.equal(none.kind, 'pick');
         assert.equal(none.opts.noKeyFits, false);
     } finally { delete window.breakEscapeConfig; }
+});
+
+// ── the lock screen's line for a door with no sign, in a room with no name ───────────
+test('an unnamed room is "this room" on both lock screens, never its id', () => {
+    const src = read('systems/minigame-starters.js');
+    const fn = src.match(/function doorLeadingOutText\(room\) \{[\s\S]*?\n\}/)?.[0];
+    assert.ok(fn, 'doorLeadingOutText exists');
+    const text = new Function(`${fn}; return doorLeadingOutText;`)();
+    assert.equal(text({ name: 'the Mail Room' }), 'A door leading out of the Mail Room');
+    assert.equal(text({}), 'A door leading out of this room');
+    assert.equal(text(undefined), 'A door leading out of this room');
+    assert.equal(src.match(/itemObservations = doorLeadingOutText\(currentRoom\);/g)?.length, 2, 'pick and key screens');
+    assert.doesNotMatch(src, /\|\| currentRoomId/);
 });

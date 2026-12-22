@@ -38,6 +38,15 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_empty check_atmosphere('atmosphere' => { 'dust' => true })
   end
 
+  test 'windowRain is a known key, quiet on a window room and warns where no window shows' do
+    on = { 'lighting' => { 'atmosphere' => { 'windowRain' => true } } }
+    assert_empty check_atmosphere('rooms' => { 'a' => room(on.merge('type' => 'room_eh_lodge_office')) })
+    assert_match(/windowRain on room a: its map places no window with pane data/, check_atmosphere('rooms' => { 'a' => room(on.merge('type' => 'room_lodge_vestry')) }).join)
+    assert_match(/windowRain is on for the scenario but no room places a window/, check_atmosphere('atmosphere' => { 'windowRain' => true }, 'rooms' => { 'a' => room }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'windowRain' => true }, 'rooms' => { 'a' => room('type' => 'room_eh_lodge_office') })
+    assert_empty check_atmosphere('atmosphere' => { 'windowRain' => false }, 'rooms' => { 'a' => room })
+  end
+
   test 'the probe marker warns outside a test_ scenario and is quiet inside one' do
     assert_match(/"probe" on the scenario is the test marker/, check_atmosphere({ 'atmosphere' => { 'probe' => true } }, 'm01_first_contact').join)
     assert_match(/"probe" on room a is the test marker/, check_atmosphere('rooms' => { 'a' => room('lighting' => { 'atmosphere' => { 'probe' => true } }) }).join)
@@ -62,6 +71,82 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_match(/tint "red" on room a is not #rrggbb/, check_wall_tops('rooms' => { 'a' => room('wallTop' => { 'material' => 'plank', 'tint' => 'red' }) }).join)
     assert_match(/"velvet".*uses stone/, check_wall_tops('wallTop' => 'velvet').join)
     assert_empty check_wall_tops('rooms' => { 'a' => room })
+  end
+
+  # room_lodge_quay is 640x320 px (20x10 tiles); one east door puts a lane at x 544-640, y 64-96.
+  def wet_room(water, extra = {})
+    { 'rooms' => { 'q' => room({ 'type' => 'room_lodge_quay', 'connections' => { 'east' => 'b' }, 'lighting' => { 'atmosphere' => { 'waterLap' => water } } }.merge(extra)),
+                   'b' => room('connections' => { 'west' => 'q' }) } }
+  end
+
+  test 'waterLap: a clean config is silent, an unknown loop and bad masks warn' do
+    assert_empty check_atmosphere(wet_room('edges' => [{ 'x' => 2, 'y' => 7.75, 'w' => 8, 'side' => 'n' }], 'masks' => [[1, 1, 2, 2]]))
+    assert_match(/edges 0 in room q names loop "foam"/, check_atmosphere(wet_room('edges' => [{ 'x' => 2, 'y' => 7.75, 'w' => 8, 'side' => 'n', 'loop' => 'foam' }])).join)
+    assert_match(/mask \[1, 1, 0, 2\] in room q must be/, check_atmosphere(wet_room('masks' => [[1, 1, 0, 2]])).join)
+  end
+
+  test 'waterLap: a shape partly or wholly outside the room warns separately' do
+    assert_match(/rect 0 in room q is partly outside the 640x320 px room/, check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 8, 'w' => 4, 'h' => 3 }])).join)
+    assert_match(/rect 0 in room q is wholly outside/, check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 12, 'w' => 4, 'h' => 3 }])).join)
+    assert_empty check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 7, 'w' => 4, 'h' => 3 }]))
+  end
+
+  test 'waterLap: a shape over a door lane warns until a mask covers the overlap' do
+    edge = [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }]
+    assert_match(/edge 0 in room q runs over the east door lane/, check_atmosphere(wet_room('edges' => edge)).join)
+    assert_empty check_atmosphere(wet_room('edges' => edge, 'masks' => [[17, 2, 3, 1]]))
+    assert_match(/east door lane/, check_atmosphere(wet_room('edges' => edge, 'masks' => [[17, 2, 1, 1]])).join)
+  end
+
+  test 'waterLap: the lane is the door bounds plus 64 px each way, as the engine cuts it, and the message asks for no mask' do
+    # the east door is x 608-640, y 64-96, so the cut is x 544-704, y 0-160
+    assert_match(/edge 0 in room q runs over the east door lane/, check_atmosphere(wet_room('edges' => [{ 'x' => 17, 'y' => 4.5, 'w' => 3, 'side' => 'n' }])).join)
+    assert_empty check_atmosphere(wet_room('edges' => [{ 'x' => 17, 'y' => 5, 'w' => 3, 'side' => 'n' }]))
+    assert_empty check_atmosphere(wet_room('edges' => [{ 'x' => 15, 'y' => 2, 'w' => 2, 'side' => 'n' }]))
+    assert_no_match(/add a mask/, check_atmosphere(wet_room('edges' => [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }])).join)
+  end
+
+  test 'waterLap: channel rows clamp to the loop frame height, as the engine does' do
+    run = ->(extra) { check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 2, 'len' => 4, 'dir' => 'e' }.merge(extra)])) }
+    assert_empty run.call('loop' => 'shore', 'rows' => 24)
+    assert_empty run.call('rows' => 40)
+    # at y 304 a 24-row channel runs off the 320 px room; a shore channel stops at 16 rows and fits
+    tall = check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 9.5, 'len' => 4, 'dir' => 'e', 'loop' => 'shore', 'rows' => 24 }]))
+    assert_empty tall
+    assert_match(/channel 0 in room q is partly outside/, check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 9.5, 'len' => 4, 'dir' => 'e', 'rows' => 24 }])).join)
+  end
+
+  test 'waterLap: the font loop is known and is quiet on a 100 x 32 px ellipse; any other size warns in one line' do
+    font = ->(w, h) { check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 2, 'w' => w, 'h' => h, 'shape' => 'ellipse', 'loop' => 'font' }])) }
+    assert_empty font.call(3.125, 1)
+    out = font.call(4, 1)
+    assert_equal 1, out.length
+    assert_match(/rects 0 in room q uses loop "font", drawn for one 100x32 px ellipse rect/, out.first)
+    assert_no_match(/names loop/, out.first)
+    square = check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 2, 'w' => 3.125, 'h' => 1, 'loop' => 'font' }]))
+    assert_match(/drawn for one 100x32 px ellipse rect/, square.join)
+  end
+
+  test 'waterLap: the schema names the same loops as the validator' do
+    schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
+    assert_equal WATER_LOOPS.sort, schema['definitions']['waterLoop']['enum'].sort
+  end
+
+  test 'waterLap: an ellipse over 256 px wide warns, a narrower one and a wide plain rect do not' do
+    ellipse = ->(w, shape) { check_atmosphere(wet_room('rects' => [{ 'x' => 1, 'y' => 1, 'w' => w, 'h' => 4, 'shape' => shape }.compact])) }
+    assert_match(/rect 0 in room q is an ellipse 288 px wide/, ellipse.call(9, 'ellipse').join)
+    assert_empty ellipse.call(8, 'ellipse')
+    assert_empty ellipse.call(9, nil)
+  end
+
+  test 'waterLap: a top-level config applies to every room, and an open join has no lane' do
+    top = { 'atmosphere' => { 'waterLap' => { 'edges' => [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }] } },
+            'rooms' => wet_room({})['rooms'] }
+    assert_match(/in room q runs over the east door lane/, check_atmosphere(top).join)
+    open = { 'outdoor' => { 'openSides' => ['east'] } }
+    top['rooms']['q'].merge!(open)
+    top['rooms']['b'].merge!('outdoor' => { 'openSides' => ['west'] })
+    assert_empty check_atmosphere(top).grep(/door lane/)
   end
 
   test 'wall tops: the built list is read from wall-top-patterns.js; an unbuilt material warns' do
