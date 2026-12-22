@@ -277,3 +277,35 @@ test('l: a warning raised during a run shows at once', async () => {
     T.showNotification('Saving failed', 'warning', 'Server', 3000);
     assert.deepEqual(messages(), [text(1), 'Saving failed']);
 });
+
+// A second chat while the run is unfinished: the fold held from before takes no place under the cap.
+// "none": the first released post is pulled back unread; "two": two posts were already read.
+for (const [already, extra, shown, earlier] of [
+    ['none', 1, [4, 5, 6], 3], ['none', 2, [5, 6, 7], 4],
+    ['two', 1, [5, 6], 2], ['two', 2, [5, 6, 7], 2]
+]) {
+    test(`m: ${already} shown, then ${extra} more in a second chat: one fold line, last`, async () => {
+        await reset();
+        chat();
+        [1, 2, 3, 4, 5].forEach(post);
+        await shut();
+        if (already === 'two') {
+            await close(els()[0]);
+            await wait(T.TOAST_STAGGER_MS + 200);
+            assert.deepEqual(messages(), [text(4)], 'the second post is up');
+        }
+        chat();
+        // the post on screen counts as read ("two"), or was only glimpsed and comes back ("none")
+        T.holdRecentNotifications(Date.now() + (already === 'two' ? 5000 : 0));
+        for (let k = 0; k < extra; k++) post(6 + k);
+        await shut();
+        const run = [];
+        for (let i = 0; i < 40 && (els().length || T.waitingToastCount()); i++) {
+            if (!els().length) { await wait(500); continue; }
+            run.push(els()[0]._toast.message);
+            await close(els()[0]);
+        }
+        assert.deepEqual(run, [...shown.map(text),
+            `+${earlier} earlier posts on Lodgebook. Open the phone to read them.`]);
+    });
+}
