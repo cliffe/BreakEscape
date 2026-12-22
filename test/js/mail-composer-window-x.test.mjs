@@ -18,6 +18,9 @@ test('the X is above the composer and the title clears it', () => {
     const title = rule(css, '\n.mail-composer .mail-compose-title');
     assert.match(title, /position: sticky/);
     assert.match(title, /padding:[^;]* 40px /);
+    // At 1280x720 a shorter band let the X hang over the "To" list.
+    assert.ok(Number(/min-height:\s*(\d+)px/.exec(title)?.[1]) >= 48);
+    assert.match(title, /box-sizing: border-box/);
 });
 
 test('the contacts, create-account and checklist panels still cover the X', () => {
