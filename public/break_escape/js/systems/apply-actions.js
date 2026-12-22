@@ -422,7 +422,10 @@ const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
 // The catch cue (an influence action with reason "caught"): one short warning line, so it
 // does not sit long over the lockpick feedback box.
 export const CATCH_CUE_TITLE = 'Seen';
-export const CATCH_CUE_MS = 4000;
+export const CATCH_CUE_MS = 6000;   // the fallback when window.hintToastMs (utils/locked-hint.js) is missing
+// An NPC who had a cue this recently gets no second cue unless it carries a cost (one sitting, two catch triggers).
+export const CATCH_CUE_REPEAT_MS = 10000;
+const lastCatchCueAt = new Map();
 
 /**
  * "Ravi Menon saw you picking a lock. Influence -20." The cost is worded as the influence
@@ -1065,8 +1068,17 @@ export function applyActions(actions, options = {}) {
                 // applied: none when the catch window or cap skipped it or the value sat at
                 // its floor. Toast only; the "-N" over the NPC is ui/npc-influence-pips.js.
                 if (action.reason === 'caught' && outcome) {
-                    const name = svc.getCharacterConfig?.(action.npc)?.displayName || action.npc;
-                    window.gameAlert?.(catchCueLine(name, action.doing, outcome), 'warning', CATCH_CUE_TITLE, CATCH_CUE_MS, { immediate: true, hint: true });
+                    const cfg = svc.getCharacterConfig?.(action.npc);
+                    let name = window.npcManager?.getNPC?.(action.npc)?.displayName || cfg?.displayName;
+                    // The service falls back to the id when a character has no displayName: never show that
+                    if (!name || name === action.npc || name === cfg?.id) name = 'Someone';
+                    const line = catchCueLine(name, action.doing, outcome);
+                    const now = Date.now();
+                    const costed = outcome.applied === true && outcome.result?.delta < 0;
+                    if (costed || !(now - (lastCatchCueAt.get(action.npc) ?? -Infinity) < CATCH_CUE_REPEAT_MS)) {
+                        lastCatchCueAt.set(action.npc, now);
+                        window.gameAlert?.(line, 'warning', CATCH_CUE_TITLE, window.hintToastMs?.(line) || CATCH_CUE_MS, { immediate: true, hint: true });
+                    }
                 }
                 break;
             }

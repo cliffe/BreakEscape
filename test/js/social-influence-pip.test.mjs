@@ -403,6 +403,7 @@ function markWorld({ reduced = false } = {}) {
     };
     const d = dispatcher();
     let clock = 1000;
+    const cover = { on: false };
     const pips = new NPCInfluencePips(scene, {
         dispatcher: d,
         getScenario: () => world.scenario,
@@ -411,7 +412,8 @@ function markWorld({ reduced = false } = {}) {
         spriteFor: (id) => world.sprites[id] || null,
         isHostile: world.probe.isHostile,
         now: () => clock,
-        reducedMotion: () => reduced
+        reducedMotion: () => reduced,
+        covered: () => cover.on
     });
     const caught = (character, value) => {
         const g = world.scenario.social.characters[character].influence.global;
@@ -419,7 +421,7 @@ function markWorld({ reduced = false } = {}) {
         globals[g] = value;
         d.emit('npc_influence_changed', { character, value, previous, delta: value - previous, reason: 'caught', crossed: [], silent: false });
     };
-    return { pips, texts, globals, d, caught, tick: (ms) => { clock += ms; pips.update(); } };
+    return { pips, texts, globals, d, caught, cover, sprites: world.sprites, tick: (ms) => { clock += ms; pips.update(); } };
 }
 
 test('a catch that costs influence floats "-20" over that pip, then it goes', () => {
@@ -522,4 +524,49 @@ test('_hostile reads the hostile system fields isHostile and isKO', () => {
             assert.equal(p._hostile('x'), want, JSON.stringify(state));
         }
     } finally { globalThis.window = saved; }
+});
+
+test('a catch under an open panel: the mark waits, then runs its whole time once the panel closes', () => {
+    const w = markWorld();
+    w.cover.on = true;
+    w.caught('quinn', -20);
+    w.tick(CATCH_MARK_MS * 3);
+    assert.equal(w.pips.marks.size, 1, 'still waiting after far more than its time');
+    assert.ok(w.texts.every((t) => t.destroyed), 'nothing drawn under the panel');
+    w.cover.on = false;
+    w.tick(100);
+    const live = w.texts.filter((t) => !t.destroyed);
+    assert.equal(live.length, 1);
+    assert.equal(live[0].str, '-20');
+    w.tick(CATCH_MARK_MS / 2);
+    assert.equal(w.pips.marks.size, 1, 'its time runs from the close');
+    w.tick(CATCH_MARK_MS);
+    assert.equal(w.pips.marks.size, 0);
+    w.pips.destroy();
+});
+
+test('two catches on one NPC while covered leave one mark (the latest)', () => {
+    const w = markWorld();
+    w.cover.on = true;
+    w.caught('quinn', -20);
+    w.caught('quinn', -40);
+    assert.equal(w.pips.marks.size, 1);
+    w.cover.on = false;
+    w.tick(10);
+    assert.equal(w.texts.filter((t) => !t.destroyed).length, 1);
+    w.pips.destroy();
+});
+
+test('a catch that brings influence back to its start keeps its mark (no pip, so over the NPC)', () => {
+    const w = markWorld();
+    w.globals.quinn_influence = 20;
+    w.pips.update();
+    assert.equal(w.pips.pips.has('quinn'), true, 'a pip while away from the start value');
+    w.caught('quinn', 0);
+    assert.equal(w.pips.pips.has('quinn'), false, 'no pip at the start value');
+    assert.equal(w.pips.marks.size, 1);
+    const live = w.texts.filter((t) => !t.destroyed);
+    assert.equal(live.length, 1);
+    assert.equal(live[0].str, '-20');
+    w.pips.destroy();
 });

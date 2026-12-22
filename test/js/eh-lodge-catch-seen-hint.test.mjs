@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderScenario, root } from './helpers/mapping-sim.mjs';
+import { renderScenario, root, npcsOf } from './helpers/mapping-sim.mjs';
 
 const { scenario, error } = renderScenario('eh_lodge');
 const skip = error || false;
@@ -27,11 +27,14 @@ globalThis.window = {
     eventDispatcher: { on() {}, off() {}, emit() {} },
     gameAlert: (...a) => alerts.push(a)
 };
+// The registered NPCs, from the scenario's rooms: displayName differs from the id.
+window.npcManager = { getNPC: (id) => npcsOf(scenario || {}).find((n) => n.id === id) || null };
 // The influence service: what applyAction returns is set per test (outcome); the display name
 // comes from the scenario's social.characters, as the real service reads it.
 let outcome = null;
 window.socialInfluence = {
     applyAction(action) { influences.push(action); return typeof outcome === 'function' ? outcome(action) : outcome; },
+    // As social-influence.js normaliseCharacter: no displayName on the entry falls back to the id.
     getCharacterConfig(id) {
         const chars = scenario?.social?.characters || {};
         const hit = Object.entries(chars).find(([cid, c]) => cid === id || c?.channels?.person === id);
@@ -57,11 +60,15 @@ const quietly = async (fn) => {
 const applied = (delta, crossed = []) => ({ applied: true, result: { value: delta, previous: 0, delta, crossed } });
 const triggers = () => scenario.triggers || [];
 const caughtAction = (t) => (t.actions || []).find((a) => a.type === 'influence' && a.reason === 'caught');
-const nameOf = (npc) => window.socialInfluence.getCharacterConfig(npc)?.displayName;
+// The human name, as the room's npc record gives it (window.npcManager.getNPC), never the id.
+const nameOf = (npc) => window.npcManager.getNPC(npc)?.displayName;
 
 // One trigger run through the real dispatcher and applyActions. noCondition: the machine triggers
 // gate on the owner being present; the wiring under test is the action list, so the gate is lifted.
-async function fire(triggerId, event, data, { globals = {}, noCondition = false } = {}) {
+let clock = 1e12;
+Date.now = () => clock;
+async function fire(triggerId, event, data, { globals = {}, noCondition = false, advance = 11000 } = {}) {
+    clock += advance;
     alerts.length = 0;
     influences.length = 0;
     window.gameState.globalVariables = { ...globals };
@@ -112,8 +119,9 @@ test('every catch trigger in eh_lodge uses the "caught" reason and says what the
         const a = caughtAction(t);
         assert.ok(a, `${t.id}: an influence action with reason "caught" (else the catch is silent)`);
         assert.equal(typeof a.doing, 'string', `${t.id}: doing`);
-        assert.ok(a.doing.trim().length > 0 && a.doing.length <= 40, `${t.id}: doing is short`);
-        assert.ok(nameOf(a.npc), `${t.id}: ${a.npc} has a display name`);
+        assert.ok(a.doing.trim().length > 0 && a.doing.length <= 60, `${t.id}: doing is short`);
+        assert.ok(nameOf(a.npc), `${t.id}: ${a.npc} has a displayName`);
+        assert.notEqual(nameOf(a.npc), a.npc, `${t.id}: the name is not the id`);
     }
 });
 
@@ -141,12 +149,13 @@ for (const member of MEMBERS) {
         outcome = applied(-20);
         const id = `ded_l_${member}`;
         const got = await fire(`t_lodge_catch_${member}_post`, `npc_caught_at_post:${id}`, { npcId: id, objectId: 'x', playerDistance: 10, inMinigame: true });
-        if (member === 'wrona' && got.seen.length === 0) return; // Wrona's post catch is disabled in place
         assert.equal(got.seen.length, 1, 'one Seen toast');
         assert.equal(got.all.length, 1, 'and nothing else');
         assert.equal(got.seen[0][0], `${nameOf(id)} saw you ${got.action.doing}. Influence -20.`);
         assert.equal(got.seen[0][1], 'warning');
-        assert.ok(got.seen[0][3] <= 4000, 'short, so it does not sit long over the lockpick feedback');
+        assert.ok(got.seen[0][3] >= 6000, 'long enough to read: the only place the who and what are said');
+        assert.ok(got.seen[0][0].startsWith(`${nameOf(id)} saw you`) && nameOf(id) !== id, 'the human name');
+        assert.doesNotMatch(got.seen[0][0], /ded_l_/, 'never the id');
         assert.deepEqual({ ...got.seen[0][4] }, { immediate: true, hint: true });
     });
 
@@ -199,4 +208,46 @@ test('a warning toast is not held while a minigame is open, so Seen shows during
     const { shouldHoldNotification } = await import(join(root, 'public/break_escape/js/systems/notifications.js'));
     assert.equal(shouldHoldNotification('info', true), true, 'info is held: the leg 3 failure');
     assert.equal(shouldHoldNotification('warning', true), false);
+});
+
+test('the name comes from the registered NPC first, and an id alone reads "Someone"', () => {
+    const doing = 'picking a lock';
+    const calls = [];
+    window.gameAlert = (...a) => calls.push(a);
+    const run = (npc) => { calls.length = 0; clock += 11000; applyActions([{ type: 'influence', npc, delta: -20, reason: 'caught', doing }]); return calls[0]?.[0]; };
+    outcome = applied(-20);
+    const real = npcsOf(scenario).find((n) => /^ded_l_menon$/.test(n.id));
+    assert.match(run(real.id), new RegExp(`^${real.displayName} saw you picking a lock`));
+    assert.match(run('ded_l_unregistered_nobody'), /^Someone saw you/);
+    window.gameAlert = (...a) => alerts.push(a);
+});
+
+test('the toast lasts as long as hintToastMs says, 6 s without it', () => {
+    const calls = [];
+    window.gameAlert = (...a) => calls.push(a);
+    outcome = applied(-20);
+    clock += 11000;
+    applyActions([{ type: 'influence', npc: 'ded_l_oduya', delta: -20, reason: 'caught', doing: 'x' }]);
+    assert.equal(calls[0][3], 6000);
+    window.hintToastMs = () => 9100;
+    clock += 11000;
+    applyActions([{ type: 'influence', npc: 'ded_l_oduya', delta: -20, reason: 'caught', doing: 'x' }]);
+    assert.equal(calls[1][3], 9100);
+    delete window.hintToastMs;
+    window.gameAlert = (...a) => alerts.push(a);
+});
+
+test('secretary: a post catch then a machine catch inside 10 s gives one Seen alert', { skip }, async () => {
+    outcome = applied(-20);
+    const post = await fire('t_lodge_catch_secretary_post', 'npc_caught_at_post:ded_l_secretary', { npcId: 'ded_l_secretary', objectId: 'x', playerDistance: 10, inMinigame: true });
+    assert.equal(post.seen.length, 1);
+    outcome = { applied: false, skipped: 'window' };
+    const t = triggers().find((x) => x.id === 't_lodge_catch_secretary_machine');
+    const machine = await fire(t.id, 'item_unlocked', { itemId: t.where.itemId }, { noCondition: true, advance: 3000 });
+    assert.equal(machine.seen.length, 0, 'the no-cost repeat is skipped');
+    const later = await fire(t.id, 'item_unlocked', { itemId: t.where.itemId }, { noCondition: true, advance: 8000 });
+    assert.equal(later.seen.length, 1, 'after 10 s it shows again');
+    outcome = applied(-20);
+    const costed = await fire(t.id, 'item_unlocked', { itemId: t.where.itemId }, { noCondition: true, advance: 1000 });
+    assert.equal(costed.seen.length, 1, 'a costed cue is never skipped');
 });

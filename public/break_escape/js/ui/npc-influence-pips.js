@@ -109,12 +109,22 @@ export class NPCInfluencePips {
         return typeof this.hooks.reducedMotion === 'function' ? this.hooks.reducedMotion() === true : prefersReducedMotion();
     }
 
-    /** A catch that cost influence: one mark per catch (a newer catch on the same NPC replaces it). */
+    /** A panel (minigame or chat) is open over the canvas: the mark would be drawn under it. */
+    _covered() {
+        if (typeof this.hooks.covered === 'function') return this.hooks.covered() === true;
+        if (typeof window === 'undefined') return false;
+        return !!(window.MinigameFramework?.currentMinigame || window.currentConversationNPCId);
+    }
+
+    /**
+     * A catch that cost influence: one mark per character (a newer catch replaces the older, so
+     * they never queue). Its clock starts once no panel covers the canvas.
+     */
     _noteMark(data) {
         const label = catchMarkLabel(data);
         if (!label || typeof data.character !== 'string') return;
         this._dropMark(data.character);
-        this.marks.set(data.character, { label, start: this._now(), text: null });
+        this.marks.set(data.character, { label, start: null, npcId: data.npcId || data.character, text: null });
     }
 
     _dropMark(characterId) {
@@ -124,16 +134,37 @@ export class NPCInfluencePips {
         this.marks.delete(characterId);
     }
 
-    /** Place each live mark just above its pip; a mark with no pip (no sprite) or past its time goes. */
-    _drawMarks() {
+    /** Where a mark goes: above its pip, or above its NPC when influence is back at its start (no pip). */
+    _markAnchor(characterId, mark) {
         const h = COMBAT_CONFIG.ui.healthBarHeight;
+        const pip = this.pips.get(characterId);
+        let at = pip?.at;
+        if (!at) {
+            const scenario = this.hooks.getScenario?.() ?? (typeof window !== 'undefined' ? window.gameScenario : null);
+            const person = scenario?.social?.characters?.[characterId]?.channels?.person;
+            const sprite = this._spriteFor(mark.npcId) || (typeof person === 'string' ? this._spriteFor(person) : null);
+            if (!sprite || sprite.active === false || sprite.visible === false) return null;
+            at = { x: Math.round(sprite.x), y: Math.round(sprite.y + COMBAT_CONFIG.ui.healthBarOffsetY - overheadLift(sprite)) };
+        }
+        return { x: at.x, y: at.y - Math.round(h / 2) - 4 };
+    }
+
+    /** Place each live mark above its NPC; one with no NPC or past its time goes; under a panel it waits. */
+    _drawMarks() {
         const reduced = this._reduced();
+        const covered = this.marks.size > 0 && this._covered();
         for (const [id, mark] of [...this.marks]) {
-            const pip = this.pips.get(id);
+            if (covered) {
+                mark.start = null;
+                if (mark.text) { try { mark.text.destroy?.(); } catch (e) { /* scene gone */ } mark.text = null; }
+                continue;
+            }
+            if (mark.start === null) mark.start = this._now();
             const rise = catchMarkRise(this._now() - mark.start, reduced);
-            if (!pip?.at || rise === null) { this._dropMark(id); continue; }
-            const x = pip.at.x;
-            const y = pip.at.y - Math.round(h / 2) - 4 - rise;
+            const anchor = rise === null ? null : this._markAnchor(id, mark);
+            if (!anchor) { this._dropMark(id); continue; }
+            const x = anchor.x;
+            const y = anchor.y - rise;
             if (!mark.text) {
                 if (!this.scene?.add) { this._dropMark(id); continue; }
                 mark.text = pixelText(this.scene, x, y, mark.label, { color: CATCH_MARK_COLOUR, outline: true, origin: [0.5, 1], depth: overlayDepth(851) });
@@ -242,7 +273,6 @@ export class NPCInfluencePips {
         if (!pip) return;
         try { pip.graphics?.destroy?.(); } catch (e) { /* scene already shut down */ }
         this.pips.delete(characterId);
-        this._dropMark(characterId);
     }
 
     destroy() {
@@ -253,6 +283,7 @@ export class NPCInfluencePips {
             this._dispatcher.off('npc_influence_changed', this._onInfluence);
         }
         for (const id of [...this.pips.keys()]) this._remove(id);
+        for (const id of [...this.marks.keys()]) this._dropMark(id);
     }
 }
 
