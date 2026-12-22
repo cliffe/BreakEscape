@@ -402,7 +402,18 @@ function buildThreshold(d, squareKey, existing = null) {
     const ctx = tex.context || tex.getContext?.();
     if (tex === existing) ctx.clearRect(0, 0, 32, 64);
     const sq = gameRef.textures.get(squareKey)?.getSourceImage?.();
-    if (sq) ctx.drawImage(sq, 0, 0);
+    if (sq) {
+        ctx.drawImage(sq, 0, 0);
+        // The sprite tint is cleared once open (the floor must not take it), so the style's tint is multiplied into the square's own pixels here
+        if (d.tint && typeof ctx.fillRect === 'function') {
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.fillStyle = d.tint;
+            ctx.fillRect(0, 0, 32, 64);
+            ctx.globalCompositeOperation = 'destination-in';
+            ctx.drawImage(sq, 0, 0);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+    }
     const B = ds.SD2_SQUARE_BLOCK;
     const r0 = B.y0 + 1, r1 = B.y1; // canvas rows [r0, r1): the block without its top and bottom rows
     const frameTop = d.y - 48;

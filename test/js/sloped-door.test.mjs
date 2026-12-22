@@ -171,12 +171,12 @@ test('checkTiledFormat refuses flip bits, offsets, compression, chunks and infin
 
 // ---- doors.js with a fake scene ----
 function fakeScene() {
-    const made = [], images = [], drawn = [], cleared = [], canvases = new Map(), canvasSizes = new Map();
+    const made = [], images = [], drawn = [], cleared = [], filled = [], canvases = new Map(), canvasSizes = new Map();
     const chain = (o) => Object.assign(o, {
         setFrame(f) { this.frame = f; return this; }, setFlipX(v) { this.flipX = v; return this; },
         setOrigin(x, y) { this.origin = [x, y]; return this; }, setDepth(d) { this.depth = d; return this; },
         setAlpha(a) { this.alpha = a; return this; }, setVisible(v) { this.visible = v; return this; },
-        setTint() { return this; }, setActive(v) { this.active = v; return this; }, play(k) { this.played = k; return this; }, once() {},
+        setTint(c) { this.tint = c; return this; }, clearTint() { this.tint = undefined; return this; }, setTexture(k) { this.key = k; return this; }, setActive(v) { this.active = v; return this; }, play(k) { this.played = k; return this; }, once() {},
         destroy() { this.active = false; this.destroyed = true; }
     });
     const sprite = (x, y, key) => { const s = chain({ x, y, key, active: true, visible: true, alpha: 1, flipX: false, frame: 0, depth: 0, scene: {}, body: null }); made.push(s); return s; };
@@ -184,6 +184,7 @@ function fakeScene() {
     const ctxFor = (key, w, h) => ({
         drawImage: (...a) => drawn.push([key, ...a.slice(1)]),
         clearRect: (...a) => cleared.push([key, ...a]),
+        fillRect(...a) { filled.push([key, this.globalCompositeOperation, this.fillStyle, ...a]); },
         getImageData: (x, y, cw, ch) => {
             const data = new Uint8ClampedArray(cw * ch * 4);
             for (let f = 0; f < cw / 32; f++) for (let px = 0; px < 32; px++) for (let r = SLOPE_TOP(px); r <= SLOPE_BOTTOM(px); r++) data[(r * cw + f * 32 + px) * 4 + 3] = 255;
@@ -191,7 +192,7 @@ function fakeScene() {
         }
     });
     return {
-        made, images, drawn, cleared,
+        made, images, drawn, cleared, filled,
         add: { sprite, image, zone: (x, y) => ({ x, y, setInteractive() { return this; }, destroy() {} }), graphics: () => mk() },
         physics: { add: { existing(s) { s.body = { enable: true, setSize() {}, setOffset(x, y) { s.bodyOffset = [x, y]; }, setImmovable() {} }; }, collider() {} } },
         anims: { exists: (k) => k === 'door_sd2_open' || k === 'door_side_open' },
@@ -805,7 +806,8 @@ test('S6b: opening a sloped door (from either room) swings the leaf with door_sd
         assert.equal(leaf.flipX, false);
         assert.ok(Math.abs(leaf.depth - ds.slopedDoorDepths(leaf.y).leaf) < 1e-9);
         assert.equal(leaf.x, s.x); assert.equal(leaf.y, s.y);
-        assert.equal(scene.images.filter(i => i.key === 'door_sd2_square').length, squares, 'the square stands once and stays');
+        // the fake scene's setTexture now works, so the open square shows as its sd2thr_ canvas
+        assert.equal(scene.images.filter(i => i.key === 'door_sd2_square' || String(i.key).startsWith('sd2thr_')).length, squares, 'the square stands once and stays');
         assert.equal(doors.doorwayStyleParts.size, 1);
     }
 });
@@ -1356,4 +1358,25 @@ test('a flat catalogue style whose sheet failed to load draws the default door (
             if (!present) assert.ok(s.every(d => d.texture?.key !== 't_flat_sheet'), 'never the missing sheet');
         }
     } finally { console.warn = savedWarn; delete ds.DOOR_STYLES.t_flat_missing; }
+});
+
+test('the open threshold keeps the style tint at the square rows (multiplied into the canvas, floor untinted); an untinted style multiplies nothing', () => {
+    for (const [tint, want] of [['#b8a890', 1], [null, 0]]) {
+        const { scene } = buildWorld(PAIR, ['a', 'b'], tint ? { style: 'sd2', tint } : 'sd2');
+        doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+        const [parts] = [...doors.doorwayStyleParts.values()];
+        assert.equal(parts.square.tint, tint ? parseInt(tint.slice(1), 16) : undefined, 'shut: the sprite carries the tint');
+        assert.equal(openSides('a').ok, true);
+        assert.ok(parts.thresholdKey?.startsWith('sd2thr_'), 'the square shows the threshold canvas');
+        assert.equal(parts.square.tint, undefined, 'the sprite tint is cleared, so the floor pixels stay untinted');
+        const mult = scene.filled.filter(f => f[0] === parts.thresholdKey);
+        assert.equal(mult.length, want, `tint ${tint}: one multiply fill on the threshold canvas`);
+        if (tint) {
+            assert.deepEqual(mult[0].slice(1), ['multiply', tint, 0, 0, 32, 64]);
+            const ds2 = scene.drawn.filter(x => x[0] === parts.thresholdKey);
+            const iMult = scene.drawn.indexOf(ds2[0]);
+            assert.ok(ds2.length >= 2, 'the square is drawn again with destination-in to restore its alpha, then the floor rows');
+            assert.ok(iMult >= 0);
+        }
+    }
 });
