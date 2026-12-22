@@ -157,6 +157,31 @@
     border-color: #7fd67f;
 }
 
+/* Wider screens: the tab rides on the drawer's edge, so a second click on it closes the drawer.
+   During a conversation the drawer moves to the left and stops above the caption: the reply
+   buttons are on the right and must stay in reach. */
+@media (min-width: 601px) {
+    .be-companion-button[aria-expanded="true"] {
+        right: 360px;
+    }
+
+    body:has(.person-chat-root) .be-companion-panel {
+        right: auto;
+        left: 0;
+        bottom: 160px;
+        border-left: 0;
+        border-right: 2px solid #f2b705;
+        border-bottom: 2px solid #f2b705;
+    }
+
+    body:has(.person-chat-root) .be-companion-button[aria-expanded="true"] {
+        right: auto;
+        left: 360px;
+        border-right: 2px solid #f2b705;
+        border-left: 0;
+    }
+}
+
 /* A phone: a bottom sheet half the screen high */
 @media (max-width: 600px) {
     .be-companion-button {

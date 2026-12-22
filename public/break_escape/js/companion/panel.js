@@ -130,6 +130,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         open = false;
         if (root.contains(doc.activeElement)) doc.activeElement.blur();
         root.hidden = true;
+        if (!sending && !field.value.trim()) showResult('', true); // an old "Saved" must not greet the next open
         button.setAttribute('aria-expanded', 'false');
         const back = prevFocus;
         prevFocus = null;
