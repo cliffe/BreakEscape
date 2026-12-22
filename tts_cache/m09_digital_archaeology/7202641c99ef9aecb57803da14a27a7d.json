@@ -1,0 +1,13 @@
+{
+  "key": "7202641c99ef9aecb57803da14a27a7d",
+  "npc": "narrator",
+  "text": "He kicks the chair away and comes at you.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A records archive burning its own past at night, and the people who were filed in it.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:00:50Z"
+}

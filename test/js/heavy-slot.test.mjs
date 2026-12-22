@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
+import { memoryFixture, plentyOfMemory } from './helpers/slot-memory.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tools', 'heavy-slot.sh');
 // The script as it was before the queue (origin/main at the time), for running old and new copies together.
@@ -15,11 +16,17 @@ const OLD_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'he
 const hasFlock = spawnSync('bash', ['-c', 'command -v flock']).status === 0;
 const opts = { skip: hasFlock ? false : 'flock is not installed', timeout: 60000 };
 
+// Whether a memory-capped scope can be made here. The merge bot's sandbox has the bus variables and the socket,
+// but no bus answers, so ask by making one.
+const canScope = hasFlock && existsSync(join(process.env.XDG_RUNTIME_DIR ?? '/nonexistent', 'bus'))
+    && spawnSync('systemd-run', ['--user', '--scope', '--quiet', '--collect', '-p', 'MemoryMax=8G', '--', 'true'], { timeout: 10000 }).status === 0;
+
 let root;
 let n = 0;
 const started = [];
 const freshDir = () => { const d = join(root, `d${n += 1}`); mkdirSync(d); return d; };
-const env = (dir, extra = {}) => ({ ...trainEnv(), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
+// Where no scope can be made the cap is off, or the script's own "without one" line would land in every stderr check.
+const env = (dir, extra = {}) => ({ ...trainEnv(), ...plentyOfMemory(dir), ...(canScope ? {} : { HEAVY_SLOT_MEM_CAP: 'off' }), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
 
 // Start a command in a slot; .err collects this script's lines, .done resolves with the exit code.
 function start(dir, args, extra = {}) {
@@ -212,13 +219,13 @@ test('--status lists both pools, names the holder and how long it has held its s
     assert.equal(await s.done, 0);
     assert.match(s.out, /^tests slot 1 held by a, pid \d+, .*, since \d\d:\d\d, held \d+ s$/m);
     assert.match(s.out, /^tests slot 2 free$/m);
-    assert.equal(s.out.trim().split('\n').length, 10, s.out);
+    assert.equal(s.out.trim().split('\n').length, 11, s.out);
     assert.match(s.out, /^browser slot 6 free$/m);
     assert.match(s.out, /^tests queue: 0 waiting, 0 give-ups logged$/m);
     assert.match(s.out, /^browser queue: 0 waiting, 0 give-ups logged$/m);
     const b = start(dir, ['--pool', 'browser', '--status']);
     assert.equal(await b.done, 0);
-    assert.equal(b.out.trim().split('\n').length, 7, 'one pool when --pool is given');
+    assert.equal(b.out.trim().split('\n').length, 8, 'one pool when --pool is given');
     go(dir, 'a');
     await a.done;
 });
@@ -246,6 +253,15 @@ test('two worktrees of one repository share the slots', opts, async () => {
     go(dir, 'a');
     assert.equal(await a.done, 0);
     assert.equal(await b.done, 0);
+});
+
+test('a run with no queue marks its command, and a nested call goes straight on', opts, () => {
+    const dir = freshDir();
+    const bad = { HEAVY_SLOT_DIR: '/proc/nonexistent/x', HEAVY_SLOT_MEM_CAP: 'off' };
+    const r = spawnSync('bash', [SCRIPT, 'bash', '-c', 'echo $HEAVY_SLOT_HELD; exec bash "$0" echo inner', SCRIPT], { env: env(dir, bad), encoding: 'utf8', cwd: dir, timeout: 10000 });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'none\ninner\n');
+    assert.equal(r.stderr.match(/no queue here/g).length, 1, r.stderr);
 });
 
 test('without flock it runs straight away and says so', opts, () => {
@@ -576,6 +592,77 @@ test('--hold waiters behind the head do not rescan the queue at the head\'s rate
     assert.equal(await h.done, 0);
 });
 
+// The memory-capped scope. The tests that make one need a user bus, and skip without it.
+const scopeOpts = { ...opts, skip: canScope ? false : 'no user bus that can make a scope' };
+const run = (dir, args, extra = {}, more = {}) => spawnSync('bash', [SCRIPT, ...args], { env: env(dir, extra), encoding: 'utf8', cwd: dir, ...more });
+// The v2 line only: a host may list v1 hierarchies such as net_cls as well.
+const CGROUP = "grep ^0:: /proc/self/cgroup";
+const ownCgroup = () => readFileSync('/proc/self/cgroup', 'utf8').match(/^0::.*\n/m)[0];
+const SCOPED = /\/heavy-(tests|browser)-\d+-\d+\.scope$/m;
+
+test('the command runs in its own capped scope, with status, stdin, arguments and --out unchanged', scopeOpts, () => {
+    const dir = freshDir();
+    const script = `${CGROUP}; cat "/sys/fs/cgroup$(${CGROUP} | cut -d: -f3)/memory.max"; cat; echo "$1"; [ -e /proc/$$/fd/9 ] && echo fd9; exit 7`;
+    const r = run(dir, ['bash', '-c', script, 'x', '$HOME ${USER} $$'], { HEAVY_SLOT_MEM_CAP: '512M' }, { input: 'from stdin\n' });
+    assert.equal(r.status, 7, r.stderr);
+    assert.match(r.stdout, SCOPED);
+    assert.deepEqual(r.stdout.split('\n').slice(1), [String(512 * 1024 * 1024), 'from stdin', '$HOME ${USER} $$', '']);
+    assert.equal(r.stderr, '');
+    const o = run(dir, ['--out', 'o.txt', 'bash', '-c', `${CGROUP}; echo err >&2`]);
+    assert.equal(o.status, 0, o.stderr);
+    assert.equal(o.stdout + o.stderr, '');
+    assert.match(readFileSync(join(dir, 'o.txt'), 'utf8'), SCOPED);
+    assert.match(readFileSync(join(dir, 'o.txt'), 'utf8'), /^err$/m);
+    assert.equal(run(dir, ['no-such-command-here']).status, 127);
+});
+
+test('a skipped queue still gets the scope; cap off and a nested call make no new one', scopeOpts, () => {
+    const dir = freshDir();
+    const skip = run(dir, ['bash', '-c', CGROUP], { HEAVY_SLOT_SKIP: '1' });
+    assert.equal(skip.status, 0, skip.stderr);
+    assert.match(skip.stdout, SCOPED);
+    const off = run(dir, ['bash', '-c', CGROUP], { HEAVY_SLOT_MEM_CAP: 'off' });
+    assert.equal(off.stdout, ownCgroup(), off.stderr);
+    const nested = run(dir, ['bash', '-c', `${CGROUP}; bash '${SCRIPT}' --pool browser bash -c '${CGROUP}'`]);
+    assert.equal(nested.status, 0, nested.stderr);
+    const [outer, inner] = nested.stdout.trim().split('\n');
+    assert.match(outer, SCOPED);
+    assert.equal(inner, outer);
+});
+
+test('exit 137 in a scope names the cap; a process left running is not stopped', scopeOpts, async () => {
+    const dir = freshDir();
+    const k = run(dir, ['bash', '-c', 'kill -9 $$']);
+    assert.equal(k.status, 137);
+    assert.match(k.stderr, /^heavy-slot: bash was killed \(exit 137\).*8G \(HEAVY_SLOT_MEM_CAP\)$/m);
+    const left = run(dir, ['bash', '-c', 'sleep 30 >/dev/null 2>&1 & echo $!']);
+    assert.equal(left.status, 0, left.stderr);
+    const pid = Number(left.stdout);
+    await pause(500);
+    assert.doesNotThrow(() => process.kill(pid, 0), 'the background process was stopped with the scope');
+    process.kill(pid, 'SIGKILL');
+});
+
+test('with no bus, or a scope that cannot be made, the command runs directly and once', opts, () => {
+    const dir = freshDir();
+    const here = ownCgroup();
+    const noBus = run(dir, ['bash', '-c', CGROUP], { XDG_RUNTIME_DIR: dir, HEAVY_SLOT_MEM_CAP: '8G' });
+    assert.equal(noBus.status, 0, noBus.stderr);
+    assert.equal(noBus.stdout, here);
+    assert.equal(noBus.stderr, '');
+    // A socket for a bus and a systemd-run that always fails, noting each call.
+    const bin = join(dir, 'bin'); mkdirSync(bin);
+    writeFileSync(join(bin, 'systemd-run'), `#!/bin/sh\necho "$*" >> '${dir}/calls'\nexit 1\n`, { mode: 0o755 });
+    const sock = spawnSync('python3', ['-c', 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])', 'bus'], { cwd: dir });
+    assert.equal(sock.status, 0);
+    const failed = run(dir, ['bash', '-c', `echo ran >> marks; ${CGROUP}; exit 3`], { XDG_RUNTIME_DIR: dir, HEAVY_SLOT_MEM_CAP: '8G', PATH: `${bin}:${process.env.PATH}` });
+    assert.equal(failed.status, 3, failed.stderr);
+    assert.equal(failed.stdout, here);
+    assert.equal(readFileSync(join(dir, 'marks'), 'utf8'), 'ran\n');
+    assert.match(failed.stderr, /without one/);
+    for (const call of readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n')) assert.match(call, / -- true$/);
+});
+
 test('a give-up drops its ticket, is logged with its pool, and --status counts it', opts, async () => {
     const dir = freshDir();
     const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_BROWSER_COUNT: '1' };
@@ -610,4 +697,192 @@ test('a give-up drops its ticket, is logged with its pool, and --status counts i
     assert.equal(await w.done, 0);
     assert.equal(await a.done, 0);
     assert.deepEqual(tickets(dir), []);
+});
+
+// Memory: the head takes a slot only when the fixture files allow it.
+test('low memory waits, holds no slot, and starts when memory frees; the lines say so', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 2.5 });
+    const extra = { ...mem.env, HEAVY_SLOT_REPEAT: '1' };
+    const a = start(dir, job(dir, 'a'), extra);
+    await until('a waits and repeats', () => /a still waits for memory/.test(a.err));
+    assert.match(a.err, /^heavy-slot: a waits for memory before taking a tests slot: 2\.5 GB free, 8 GB needed /m);
+    assert.match(a.err, /a still waits for memory: 2\.5 GB free, 8 GB needed \(/);
+    assert.doesNotMatch(a.err, /held by/);
+    // One behind it says memory too.
+    const b = start(dir, ['--label', 'b', 'true'], extra);
+    await until('b waits', () => /b waits/.test(b.err));
+    assert.match(b.err, /b waits for memory .*2\.5 GB free, 8 GB needed/);
+    const st = status(dir, extra);
+    assert.match(st, /^tests slot 1 free$/m);
+    assert.match(st, /^tests slot 2 free$/m);
+    assert.match(st, /^memory: 2\.5 GB free, tests needs 8 GB, browser needs 3 GB, pressure 0; could start now: tests no \(2\.5 GB free, 8 GB needed\), browser no \(2\.5 GB free, 3 GB needed\)$/m);
+    assert.equal(on(dir, 'a'), false);
+    mem.set({ gb: 40 });
+    await until('a runs', () => on(dir, 'a'));
+    assert.match(a.err, /a starts after \d+ s/);
+    assert.equal(await b.done, 0);
+    assert.match(status(dir, extra), /could start now: tests yes, browser yes$/m);
+    go(dir, 'a');
+    assert.equal(await a.done, 0);
+});
+
+test('high pressure waits; the limit, the pool needs and off are honoured', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 40, full: 35.2 });
+    const a = start(dir, job(dir, 'a'), mem.env);
+    await until('a waits', () => /a waits for memory .*pressure 35, limit 10/.test(a.err));
+    assert.equal(on(dir, 'a'), false);
+    mem.set({ gb: 40, full: 9.9 });
+    await until('a runs', () => on(dir, 'a'));
+    go(dir, 'a');
+    assert.equal(await a.done, 0);
+    const short = { ...mem.env, HEAVY_SLOT_MAX_WAIT: '1', HEAVY_SLOT_BROWSER_MAX_WAIT: '1' };
+    const said = (args, extra = {}) => spawnSync('bash', [SCRIPT, ...args, 'echo', 'ran'], { env: env(dir, { ...short, ...extra }), encoding: 'utf8', cwd: dir }).stderr;
+    const browser = ['--pool', 'browser'];
+    mem.set({ gb: 4 });
+    assert.equal(said(browser), '', 'browser needs 3');
+    assert.match(said(browser, { HEAVY_SLOT_BROWSER_MEM_NEED: '5' }), /4\.0 GB free, 5 GB needed/);
+    assert.equal(said([], { HEAVY_SLOT_MEM_NEED: '4' }), '');
+    mem.set({ gb: 1, full: 80 });
+    assert.equal(said([], { HEAVY_SLOT_MEM_NEED: 'off' }), '');
+    assert.equal(said(browser, { HEAVY_SLOT_BROWSER_MEM_NEED: 'off' }), '');
+    mem.set({ gb: 40, full: 30 });
+    assert.equal(said([], { HEAVY_SLOT_MEM_PRESSURE: '50' }), '');
+});
+
+test('missing or unreadable memory files do not hold anything up', opts, () => {
+    const dir = freshDir();
+    const none = { HEAVY_SLOT_MEMINFO: join(dir, 'no-meminfo'), HEAVY_SLOT_PRESSURE: dir, HEAVY_SLOT_MAX_WAIT: '2' };
+    const r = spawnSync('bash', [SCRIPT, 'echo', 'ran'], { env: env(dir, none), encoding: 'utf8', cwd: dir });
+    assert.equal(r.stdout, 'ran\n');
+    assert.equal(r.stderr, '');
+    assert.match(status(dir, none), /^memory: \? GB free, .*pressure \?; could start now: tests yes, browser yes$/m);
+});
+
+test('a second run of a pool waits out the gap unless there is memory for both', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 12 });
+    const extra = { ...mem.env, HEAVY_SLOT_MEM_GAP: '600' };
+    const a = start(dir, job(dir, 'a'), extra);
+    await until('a runs', () => on(dir, 'a'));
+    const b = start(dir, job(dir, 'b'), extra);
+    await until('b waits', () => /b waits for memory .*another tests run started under 600 s ago; 12\.0 GB free, 16 GB needed/.test(b.err));
+    // The other pool is not held back.
+    const c = start(dir, ['--pool', 'browser', 'true'], extra);
+    assert.equal(await c.done, 0);
+    assert.equal(c.err, '');
+    await pause(1000);
+    assert.equal(on(dir, 'b'), false);
+    mem.set({ gb: 16 });
+    await until('b runs with twice the need free', () => on(dir, 'b'));
+    go(dir, 'a'); go(dir, 'b');
+    assert.equal(await a.done, 0);
+    assert.equal(await b.done, 0);
+    // A finished run, however recent, holds nothing back.
+    mem.set({ gb: 12 });
+    const d = start(dir, job(dir, 'd'), extra);
+    await until('d runs', () => on(dir, 'd'));
+    assert.equal(d.err, '');
+    // Nor does a gap of 0, and a short gap passes while d is still held.
+    const e = start(dir, ['true'], { ...mem.env, HEAVY_SLOT_MEM_GAP: '0' });
+    assert.equal(await e.done, 0);
+    assert.equal(e.err, '');
+    const f = start(dir, ['true'], { ...mem.env, HEAVY_SLOT_MEM_GAP: '3' });
+    assert.equal(await f.done, 0, f.err);
+    assert.doesNotMatch(f.err, /anyway/);
+    go(dir, 'd');
+    assert.equal(await d.done, 0);
+});
+
+test('after the max wait a run short of memory takes a free slot, with no give-up', opts, () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 1 });
+    const r = spawnSync('bash', [SCRIPT, '--label', 'late', 'bash', '-c', 'echo $HEAVY_SLOT_HELD'], { env: env(dir, { ...mem.env, HEAVY_SLOT_MAX_WAIT: '2' }), encoding: 'utf8', cwd: dir });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, '1\n');
+    assert.match(r.stderr, /late starts after \d+ s/);
+    assert.doesNotMatch(r.stderr, /anyway|No such file/);
+    assert.match(status(dir), /^tests queue: 0 waiting, 0 give-ups logged/m);
+});
+
+test('two waiters short of memory never run together on one slot, however long memory stays low', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 1 });
+    const extra = { ...mem.env, HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_MAX_WAIT: '4' };
+    const run = (name) => start(dir, ['--label', name, 'bash', '-c',
+        'mkdir running || exit 9; echo "$HEAVY_SLOT_HELD"; sleep 1; rmdir running'], extra);
+    const a = run('a');
+    await until('a waits', () => /a waits for memory/.test(a.err));
+    const b = run('b');
+    for (const p of [a, b]) {
+        assert.equal(await p.done, 0, `${p.err}${p.out}`);
+        assert.equal(p.out, '1\n', p.err);
+        assert.doesNotMatch(p.err, /anyway|No such file/);
+    }
+});
+
+test('a run short of memory goes without a slot only when every slot is held at twice the max wait', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir);
+    const one = { ...mem.env, HEAVY_SLOT_COUNT: '1' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    mem.set({ gb: 1 });
+    const t0 = Date.now();
+    const late = start(dir, ['--label', 'late', 'bash', '-c', 'echo $HEAVY_SLOT_HELD'], { ...one, HEAVY_SLOT_MAX_WAIT: '2' });
+    assert.equal(await late.done, 0, late.err);
+    assert.ok(Date.now() - t0 >= 3000, `gave up too soon: ${Date.now() - t0} ms\n${late.err}`);
+    assert.equal(late.out, 'gave-up\n');
+    assert.match(late.err, /no tests slot after 4 s \(waiting for memory: 1\.0 GB free, 8 GB needed\); running late anyway/);
+    assert.match(readFileSync(join(dir, 'slots', 'give-up.log'), 'utf8'), /^\d{4}-\d\d-\d\dT[\d:]+ tests gave up after 4 s waiting for memory \(1\.0 GB free, 8 GB needed\): late, pid \d+, /);
+    assert.match(status(dir), /^tests queue: 0 waiting, 1 give-up logged/m);
+    go(dir, 'a');
+    await a.done;
+});
+
+test('each run started within the gap raises what the next one needs', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 7 });
+    const extra = { ...mem.env, HEAVY_SLOT_MEM_GAP: '600' };
+    const a = hold(dir, 'browser', 'a', extra);
+    await until('a holds', () => a.out !== '');
+    const b = hold(dir, 'browser', 'b', extra);
+    await until('b holds: 6 GB needed', () => b.out !== '');
+    const c = hold(dir, 'browser', 'c', extra);
+    await until('c waits', () => /c waits for memory .*2 browser runs started under 600 s ago; 7\.0 GB free, 9 GB needed/.test(c.err));
+    assert.equal(c.out, '');
+    mem.set({ gb: 9 });
+    await until('c holds', () => c.out !== '');
+    for (const p of [a, b, c]) p.stdin.end();
+    for (const p of [a, b, c]) assert.equal(await p.done, 0, p.err);
+});
+
+test('a need of 0 is off, and a need above the machine\'s memory is cut with one line', opts, () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 1 });
+    const said = (extra) => spawnSync('bash', [SCRIPT, 'echo', 'ran'], { env: env(dir, { ...extra, HEAVY_SLOT_MAX_WAIT: '2' }), encoding: 'utf8', cwd: dir }).stderr;
+    assert.equal(said({ ...mem.env, HEAVY_SLOT_MEM_NEED: '0' }), '');
+    // The fixture's MemTotal is 2000000000 kB, so three quarters of it is 1430 GB.
+    mem.set({ gb: 1500 });
+    const err = said({ ...mem.env, HEAVY_SLOT_MEM_NEED: '5000' });
+    assert.match(err, /^heavy-slot: the tests memory need of 5000 GB is more than this machine's 1907\.3 GB; using 1430 GB\n$/);
+});
+
+test('SKIP and nested calls ignore memory; --hold gives up on stdin close while waiting for it', opts, async () => {
+    const dir = freshDir();
+    const mem = memoryFixture(dir, { gb: 1 });
+    for (const extra of [{ HEAVY_SLOT_SKIP: '1' }, { HEAVY_SLOT_HELD: '1' }, { HEAVY_SLOT_HELD: 'gave-up' }]) {
+        const p = start(dir, ['echo', 'ran'], { ...mem.env, ...extra });
+        assert.equal(await p.done, 0);
+        assert.equal(p.out, 'ran\n');
+        assert.doesNotMatch(p.err, /memory/);
+    }
+    const w = hold(dir, 'browser', 'w', mem.env);
+    await until('w waits', () => /w waits for memory/.test(w.err));
+    w.stdin.end();
+    assert.equal(await w.done, 75);
+    assert.equal(w.out, '');
+    assert.match(w.err, /w gave up: its caller closed stdin/);
+    assert.match(status(dir, mem.env), /^browser slot 1 free$/m);
 });

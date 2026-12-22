@@ -2,9 +2,10 @@
 #
 # session_wait_open DIR TAG PID: wait for the harness (process PID, output in DIR/out and DIR/err) to print its
 # session-open line, print it with SESSION=TAG and return 0. Return 1 when the harness ends first or takes too
-# long. A harness that waits for a browser slot says so in DIR/err: that line is passed on to our stderr and the
-# limit grows by the longest slot wait. On a failure the harness (and its slot and browser) and the holder in
-# DIR/holder.pid are stopped, so nothing is left running that nobody drives.
+# long. A harness that waits for a browser slot, or for memory, says so in DIR/err: that line is passed on to our
+# stderr and the limit grows by the longest wait heavy-slot.sh can make (twice its max wait, after a memory
+# wait). On a failure the harness (and its slot and browser) and the holder in DIR/holder.pid are stopped, so
+# nothing is left running that nobody drives.
 session_wait_open() {
   local dir=$1 tag=$2 pid=$3 limit=${SESSION_OPEN_LIMIT:-220} queued=0 start=$SECONDS slot_wait
   slot_wait=${HEAVY_SLOT_BROWSER_MAX_WAIT:-900}
@@ -15,9 +16,10 @@ session_wait_open() {
       echo "SESSION=$tag"
       return 0
     fi
-    if [ "$queued" = 0 ] && grep -m1 'heavy-slot: .* waits for one of' "$dir/err" >&2; then
+    if [ "$queued" = 0 ] && grep -m1 -E 'heavy-slot: .* waits (for one of|for memory before taking)' "$dir/err" >&2; then
       queued=1
-      limit=$((limit + slot_wait))
+      # A slot waiter can meet a memory shortage later, so both lines get the longer wait.
+      limit=$((limit + 2 * slot_wait))
     fi
     if ! kill -0 "$pid" 2>/dev/null; then
       echo "harness exited during startup:" >&2; cat "$dir/err" >&2
