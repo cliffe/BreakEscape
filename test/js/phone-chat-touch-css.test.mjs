@@ -24,6 +24,8 @@ test('F13: sideways replies are 36px, never squashed, and two fit the 84px box',
     const at = css.search(/@media \(max-height: 500px\) \{\s*@media \(pointer: coarse\)/);
     const m = /:not\(\.phone-call-mode\) \.conversation-view \.choice-button \{ min-height: (\d+)px; flex-shrink: 0; \}/.exec(css.slice(at));
     assert.ok(at >= 0 && m);
-    // 84px border-box less 2px border leaves 82: 4px padding, two rows, 4px gap
-    assert.ok(4 + 2 * Number(m[1]) + 4 <= 82);
+    const pad = /:has\(\.se-chat-header\):has\(\.choices-more-cue\.visible\) \.choices-container \{ padding-top: (\d+)px; padding-bottom: (\d+)px; \}/.exec(css.slice(at));
+    assert.ok(pad);
+    // 84px border-box: 2px border, padding above and below, two rows, 4px gap
+    assert.ok(2 + Number(pad[1]) + 2 * Number(m[1]) + 4 + Number(pad[2]) <= 84);
 });

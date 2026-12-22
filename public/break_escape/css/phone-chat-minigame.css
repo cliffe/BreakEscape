@@ -2440,5 +2440,7 @@
 @media (max-height: 500px) {
     @media (pointer: coarse) {
         .phone-messages-container:not(.phone-call-mode) .conversation-view .choice-button { min-height: 36px; flex-shrink: 0; }
+        /* That box: 84 = 2 border + 3 + 36 + 4 gap + 36 + 3, so its 4px padding gives up 1px a side */
+        .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .choices-container { padding-top: 3px; padding-bottom: 3px; }
     }
 }
