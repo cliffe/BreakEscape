@@ -790,7 +790,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         "disableClose": true,
         "fade": true,
         "closingCard": {
-          "_comment": "Only the first 5 lines that hold are shown (MAX_CARD_LINES), so the three that always show come first.",
+          "_comment": "Only the first 5 lines that hold are shown (MAX_CARD_LINES), so the three that always show come first, and the notice and Tomb Beta share the fifth.",
           "lines": [
             { "text": "The Architect: Dr Adrian Tesseract. Proved." },
             { "text": "The Publication: 06:00 UTC, day 13." },
@@ -799,9 +799,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "text": "WREN: Halina Kowalczyk. She walked off the apron at Helena.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
             { "text": "WREN: one of two names on a dead firm's placement record.", "condition": "!globalVars.sleeper_named && globalVars.sleeper_shortlist" },
             { "text": "WREN: one of Netherton's four agents. Going to Sun River with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
-            { "text": "His vendor notice: sent tonight.", "condition": "globalVars.albion_notified" },
-            { "text": "His vendor notice: held, unsent.", "condition": "!globalVars.albion_notified" },
-            { "text": "Tomb Beta: wiped on his word.", "condition": "globalVars.beta_wiped" }
+            { "text": "His vendor notice: sent tonight.", "condition": "globalVars.albion_notified && !globalVars.beta_wiped" },
+            { "text": "His vendor notice: held, unsent.", "condition": "!globalVars.albion_notified && !globalVars.beta_wiped" },
+            { "text": "His vendor notice: sent tonight. Tomb Beta: wiped on his word.", "condition": "globalVars.albion_notified && globalVars.beta_wiped" },
+            { "text": "His vendor notice: held, unsent. Tomb Beta: wiped on his word.", "condition": "!globalVars.albion_notified && globalVars.beta_wiped" }
           ]
         },
         "credits": [
