@@ -20,6 +20,9 @@
  * a mapping that shows another record of the same character on the same tile (setVisible) in its place. true, or a
  * condition string read on arrival: when it does not hold, the walk goes on to an exit out of view.
  * A walker knocked out mid walk stays on the floor where it fell: the promise settles 'ko', with no event.
+ * One attacked mid walk, so that it turns hostile, stays in the fight where it stands: 'hostile', with no event
+ * (a walk-in never reaches its target). Its home becomes that spot, so the leash and the walk back after the
+ * fight stay in the room it is in.
  *
  * The only import is constants.js (no imports of its own), so node tests load this file
  * straight from the repo.
@@ -603,6 +606,7 @@ export function installNpcWalk(manager, env = {}) {
             timeoutMs: Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : WALK_DEFAULT_TIMEOUT_MS,
             homeRoom: homeRoomOf(id, behavior),
             koAtStart: E.hostile()?.isNPCKO?.(id) === true,
+            hostileAtStart: E.hostile()?.isNPCHostile?.(id) === true,
             farRoom: null, how: 'walked', phase: 'choosing', done: false
         };
         walks.set(id, w);
@@ -945,7 +949,8 @@ export function installNpcWalk(manager, env = {}) {
             return;
         }
         w.behavior.cancelMove?.();
-        E.fade(sprite, 0, WALK_FADE_MS).then(() => hideAndHome(w, how));
+        // The tick runs every 50 ms: a KO or a punch can land after the last tick and before the fade ends
+        E.fade(sprite, 0, WALK_FADE_MS).then(() => { if (!endIfDownOrHostile(w)) hideAndHome(w, how); });
     }
 
     /** Over, or fading out (a hide cut the walk while an async exit search was running): start nothing more. */
@@ -1072,7 +1077,12 @@ export function installNpcWalk(manager, env = {}) {
         const sprite = behavior?.sprite;
         const nm = E.npcManager();
         const cur = walks.get(id);
-        if (cur?.dir === 'out') return cur.promise;
+        if (cur?.dir === 'out') {
+            // Attacked since this walk-out began: mappings run inside the punch, before the tick ends the
+            // walk. Returning it would lose this walkOut, so end it here and take the hostile away below.
+            const turned = !cur.hostileAtStart && E.hostile()?.isNPCHostile?.(id) && !E.hostile()?.isNPCKO?.(id);
+            if (!turned || !endIfDownOrHostile(cur)) return cur.promise;
+        }
         if (cur?.dir === 'in') {
             behavior?.cancelMove?.();
             endWalk(cur, 'cancelled');
@@ -1290,24 +1300,46 @@ export function installNpcWalk(manager, env = {}) {
 
     /**
      * Knocked out mid walk: the walk is over and the body stays where it fell. Without this the
-     * still body reads as a stall, and the walk fades it away and reports npc_left. Not for a walk
-     * authored on an NPC already KO'd, nor once a mapping has asked for the hide.
+     * still body reads as a stall, and the walk fades it away and reports npc_left. The same for a
+     * walker that is attacked and turns on the player: the chase owns it from here, and it must not
+     * fade out of the fight or be placed at a walk-in's target. Not for a walk authored on an NPC
+     * already in that state, nor once a mapping has asked for the hide. A walk already ended (by the
+     * tick, in the frame the fade finished) counts as ended here, so it is not ended twice.
      */
-    function endIfKO(w) {
-        if (w.koAtStart || w.hideAsked || E.hostile()?.isNPCKO?.(w.id) !== true) return false;
+    function endIfDownOrHostile(w) {
+        if (w.done) return true;
+        if (w.koAtStart || w.hideAsked) return false;
+        const hs = E.hostile();
+        const how = hs?.isNPCKO?.(w.id) === true ? 'ko'
+            : (!w.hostileAtStart && hs?.isNPCHostile?.(w.id) === true ? 'hostile' : null);
+        if (!how) return false;
         const { behavior, id } = w;
         const sprite = behavior.sprite;
         if (!sprite?.visible) return false;
-        // No cancelMove: it plays the idle animation over the fall. A KO'd NPC does not move anyway.
-        behavior._moveOnArrive = null;
-        behavior._moveId = null;
+        if (how === 'hostile') {
+            // Drop the walk's move, or the leash is measured from its exit cell and he walks on there
+            // when he gives up. His home is where he stands, in the room he is in, so the leash and the
+            // walk back after the fight stay here. homePosition.roomId is read by _chasePost; any later
+            // home (a walk, an arrival) has none, and the scenario room counts again.
+            behavior.cancelMove?.();
+            const p = bodyPos(behavior);
+            behavior.homePosition = { x: p.x, y: p.y, roomId: behavior.roomId || w.homeRoom };
+            behavior._chaseAnchor = null;
+        } else {
+            // No cancelMove: it plays the idle animation over the fall. A KO'd NPC does not move anyway.
+            behavior._moveOnArrive = null;
+            behavior._moveId = null;
+        }
         E.stopFade?.(sprite);
         sprite.setAlpha?.(1);
-        // A walk-out recorded it hidden at the trigger: a reload must find the body
-        E.npcManager()?.recordNpcVisibility?.(id, true, { persistOnly: true });
-        E.requestSync();
-        log(`${id}: knocked out mid walk-${w.dir}, left where it fell`);
-        endWalk(w, 'ko');
+        // A walk-out recorded it hidden at the trigger: a reload must find the body. A walk-in recorded it
+        // shown already; the KO path records it anyway, as it always has.
+        if (how === 'ko' || w.dir === 'out') {
+            E.npcManager()?.recordNpcVisibility?.(id, true, { persistOnly: true });
+            E.requestSync();
+        }
+        log(`${id}: ${how} mid walk-${w.dir}, the walk ends here`);
+        endWalk(w, how);
         return true;
     }
 
@@ -1320,7 +1352,7 @@ export function installNpcWalk(manager, env = {}) {
         for (const w of [...walks.values()]) {
             if (w.done) continue;
             if (only && !only.has(w.id)) continue;
-            if (endIfKO(w)) continue;
+            if (endIfDownOrHostile(w)) continue;
             // The timeout skips a fading walk (the fade ends it). If the fade never resolves (its
             // sprite or tween went away), end the walk here so it cannot stay in the walks map for good.
             if (w.phase === 'fading') {
