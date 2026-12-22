@@ -61,19 +61,61 @@ test('F5: the report option still completes the task', () => {
     assert.ok(tags.includes('complete_task:inform_safetynet_operation_shatter'));
 });
 
-test('F6: the closing call offers a choice that starts nothing, next to the ending check', () => {
+test('F6: the closing call has one choice, the ending check, which offers Keep going itself', () => {
     const s = story({});
     s.ChoosePathString('closing_debrief');
-    while (s.canContinue) s.Continue();
+    const out = [];
+    while (s.canContinue) out.push(s.Continue().trim());
+    assert.ok(out.includes('Good work in there. Ready for the debrief?'));
     const c = s.currentChoices;
-    assert.equal(c.length, 2);
+    assert.equal(c.length, 1);
     assert.ok(c[0].tags.includes('ending_check'));
-    assert.match(c[1].text, /Not yet/);
-    s.ChooseChoiceIndex(1);
+});
+
+test('F6: after hanging up on the closing call, the hub still offers to ring it again', () => {
+    const v = { entropy_reveal_read: true, player_aborted_attack: true, operation_shatter_reported: true };
+    const s = hub(v);
+    s.ChoosePathString('closing_debrief');
+    while (s.canContinue) s.Continue();
+    s.ChoosePathString('support_hub'); // hanging up resets the phone to its home knot
+    while (s.canContinue) s.Continue();
+    assert.ok(labels(s).some((l) => DEBRIEF.test(l)), 'debrief not offered after a hang-up');
+});
+
+test('after-device report: flags it, and "Give me a minute." gets a reply before the exit', () => {
+    const s = hub({ entropy_reveal_read: true, player_aborted_attack: true, operation_shatter_reported: false });
+    s.ChooseChoiceIndex(labels(s).findIndex((l) => /I discovered what ENTROPY is planning/.test(l)));
     const tags = [];
-    while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
+    const out = [];
+    const drain = () => { while (s.canContinue) { out.push(s.Continue().trim()); tags.push(...(s.currentTags || [])); } };
+    for (let i = 0; i < 20; i++) {
+        drain();
+        if (!s.currentChoices.length || labels(s).includes('Give me a minute.')) break;
+        s.ChooseChoiceIndex(0);
+    }
+    assert.ok(tags.includes('set_global:m01_reported_after_device:true'));
+    assert.ok(out.includes('Their projections say forty-two to eighty-five people. Calculated. Deliberate.'));
+    const before = out.length;
+    s.ChooseChoiceIndex(labels(s).indexOf('Give me a minute.'));
+    drain();
+    assert.ok(out.slice(before).includes("Take your time. Text me when you're ready."));
     assert.ok(tags.includes('exit_conversation'));
-    assert.ok(!tags.some((t) => t.startsWith('set_global:start_debrief_cutscene')));
+});
+
+test('debrief opening: one line after an after-device report, three otherwise', () => {
+    const debrief = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_closing_debrief.json'), 'utf8').replace(/^﻿/, '');
+    const open = (vars) => {
+        const s = new Story(debrief);
+        for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+        const out = [];
+        while (s.canContinue) { const l = s.Continue().trim(); if (l) out.push(l); }
+        return out;
+    };
+    assert.deepEqual(open({ player_aborted_attack: true, m01_reported_after_device: true }),
+        ['Agent HaX: Agent. Forty-two to eighty-five people go home tonight because of you.']);
+    assert.equal(open({ player_aborted_attack: true }).length, 3);
+    const erb = readFileSync(join(root, 'scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
+    assert.match(erb, /"m01_reported_after_device": false/);
 });
 
 test('F6: the ending-check choice still starts the debrief', () => {
@@ -115,16 +157,6 @@ test('F5: finishing the report sets the flag, completes the task and opens the d
     s.ChoosePathString('support_hub');
     while (s.canContinue) s.Continue();
     assert.ok(labels(s).some((l) => DEBRIEF.test(l)), 'debrief offered after the report');
-});
-
-test('F6: the Not yet reply is a line with a cached clip (reuses "Good. Off you go.")', () => {
-    const s = story({});
-    s.ChoosePathString('closing_debrief');
-    while (s.canContinue) s.Continue();
-    s.ChooseChoiceIndex(1);
-    const out = [];
-    while (s.canContinue) out.push(s.Continue().trim());
-    assert.ok(out.includes('Good. Off you go.'));
 });
 
 test('abort-call guard: m01_debrief_offered is declared, set on entering closing_debrief, and gates all abort rings', () => {

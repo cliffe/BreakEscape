@@ -2161,12 +2161,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true,
               "setGlobal": { "m01_derek_walk_heard": true, "m01_door_log_wiped": true } },
-            { "_comment": "S2: the walk. Up from the server room into the IT room, Derek comes in from the main office and stops beside the station (row 3, east of its desk). delayMs 600, not 1500: m01-r3-latches.test.mjs finds Kevin's launch row by that text. !m01_derek_ko covers a KO without the fight choice. A Derek who is confronted, fighting or down before the server room wipes nothing.",
+            { "_comment": "S2: the walk. Up from the server room into the IT room, Derek comes in from the main office and stops directly behind the station's monitor (6,3), clear of the chalkboard. delayMs 600, not 1500: m01-r3-latches.test.mjs finds Kevin's launch row by that text. !m01_derek_ko covers a KO without the fight choice. A Derek who is confronted, fighting or down before the server room wipes nothing.",
               "eventPattern": "room_entered:it_room",
               "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.m01_derek_walk_done",
               "onceOnly": true, "delayMs": 600,
               "setGlobal": { "m01_derek_walk_seen": true },
-              "walkIn": { "from": "main_office_area", "to": { "x": 7, "y": 3 } },
+              "walkIn": { "from": "main_office_area", "to": { "x": 6, "y": 3 } },
               "bark": "You've been in my server room. I'll want to know why." },
             { "_comment": "S2 reload: same as the game_loaded row, for this room (it loads after that event). The beat sets m01_derek_walk_seen only after its delay, so the first entry does not hide the walker.",
               "eventPattern": "room_entered:it_room",
@@ -2912,6 +2912,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "campaign_materials_taken": false,
     "m01_kevin_met": false,
     "m01_debrief_offered": false,
+    "m01_reported_after_device": false,
     "ready_for_debrief": false,
 
     "all_flags_submitted": false

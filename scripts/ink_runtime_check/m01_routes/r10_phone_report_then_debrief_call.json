@@ -9,7 +9,7 @@
   {"tasks": {"inform_safetynet_operation_shatter": "completed"}},
   {"set": {"player_aborted_attack": true}},
   {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief", "Go ahead"]},
-  {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief", "Good work in there", "If you're finished, we'll do the debrief now", "Right. From the top"],
+  {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief", "Good work in there", "Ready for the debrief?", "Right. From the top"],
    "notSaid": ["[choice] I discovered what ENTROPY is planning", "I saw. Stay on the line"]},
   {"expect": {"start_debrief_cutscene": true, "m01_debrief_offered": true}}
  ]

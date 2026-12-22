@@ -4,7 +4,7 @@
  "steps": [
   {"note": "R56 m01 polish items 1 and 5 (launch): the close opens on the failure, not 'First mission complete'; stop_entropy does not say 'went through' before it; the debrief drops the 'answer honestly' preamble, 'That part of the mission succeeded', 'Now, what you recovered', and the two-option fake choice before true_nature."},
   {"talk": "debrief", "picks": ["It was me", "I froze", "Yes. It won't happen again", "I wanted to make sure", "Will the charges stick", "Who is The Architect", "We have to find them"]},
-  {"said": ["Are you still fit for the next operation?", "Now, about Derek Lawson", "We're fighting true believers.",
+  {"said": ["Are you still fit for the next operation?", "Now, about Derek Lawson", "These are people who think killing people is",
             "Every cell we disrupt, every operation we stop, brings us closer.",
             "The attack went through. The people in those casualty projections weren't statistics. We failed them.", "That stays with you. It should.",
             "You did your job, Agent. Shatter went through, and we carry that into the next one."],

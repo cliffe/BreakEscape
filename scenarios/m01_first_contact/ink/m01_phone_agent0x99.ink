@@ -495,7 +495,7 @@ Tell me. What exactly are they planning?
 -> shatter_reaction
 
 === shatter_reaction ===
-Forty-two to eighty-five people. Calculated. Deliberate.
+Their projections say forty-two to eighty-five people. Calculated. Deliberate.
 
 // Reported after the device was used: the briefing below would order a stop that is already over.
 {player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}
@@ -527,6 +527,7 @@ Good work discovering this. Now we know what we're dealing with.
 === shatter_reported_after_device ===
 ~ operation_shatter_reported = true
 #complete_task:inform_safetynet_operation_shatter
+#set_global:m01_reported_after_device:true
 {player_aborted_attack and not player_launched_attack:
     And you stopped it before a single alert went out. This goes straight to the top.
 - else:
@@ -537,6 +538,7 @@ Debrief's ready when you are.
     #place_call:closing_debrief
     -> DONE
 + [Give me a minute.]
+    Take your time. Text me when you're ready.
     #exit_conversation
     -> support_hub
 
@@ -608,7 +610,7 @@ If you warn him, keep it quiet. If he panics, Derek notices.
     - player_launched_attack:
         I saw. Stay on the line, we'll do the debrief now.
     - else:
-        Good work in there. If you're finished, we'll do the debrief now.
+        Good work in there. Ready for the debrief?
 }
 
 + [Go ahead. #ending_check]
@@ -616,10 +618,7 @@ If you warn him, keep it quiet. If he panics, Derek notices.
     Right. From the top.
     #exit_conversation
     -> END
-// "Keep going" on the choice above hangs up the call (the phone must not stay open over the
-// player), which resets it to the home knot. The hub's "ready for debrief" choice (sticky) rings
-// this call again later, so the player can still get the debrief once they have finished up.
-+ [Not yet. I want to finish up first.]
-    Good. Off you go.
-    #exit_conversation
-    -> END
+// The call has only this one choice: the ending check that follows it offers "Keep going", which
+// hangs up (the phone must not stay open over the player) and resets the call to the home knot.
+// The hub's "ready for debrief" choice (sticky) rings this call again later, so the player can
+// still get the debrief once they have finished up.

@@ -1,0 +1,18 @@
+{
+ "steps": [
+  {"note": "R78 (door-log fix): report after the device, 'Give me a minute.' gets a reply; the debrief rung from the hub can be hung up and rung again (one choice only); the debrief opener folds into one line."},
+  {"set": {"entropy_reveal_read": true, "player_aborted_attack": true}},
+  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "Give me a minute."]},
+  {"said": ["Their projections say forty-two to eighty-five people", "Debrief's ready when you are", "Take your time. Text me when you're ready."]},
+  {"expect": {"operation_shatter_reported": true, "m01_reported_after_device": true}},
+  {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief"]},
+  {"said": ["Good work in there. Ready for the debrief?", "[choice] Go ahead"], "notSaid": ["Not yet. I want to finish up first", "Good. Off you go."]},
+  {"expect": {"start_debrief_cutscene": false}},
+  {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief", "Go ahead"]},
+  {"said": ["Right. From the top."]},
+  {"expect": {"start_debrief_cutscene": true}},
+  {"talk": "debrief", "picks": []},
+  {"said": ["Forty-two to eighty-five people go home tonight because of you."],
+   "notSaid": ["First, I need you to understand", "Those casualty projections", "They're going to live"]}
+ ]
+}
