@@ -21,6 +21,10 @@ class ValidateApplyOnShowTest < ActiveSupport::TestCase
     assert_match(/ERROR.*completeTask/, out.first)
   end
 
+  test 'the timing flags for an open minigame are accepted' do
+    assert_empty found(GOOD.merge('delayMs' => 60_000, 'overMinigame' => true, 'fireDuringMinigame' => true))
+  end
+
   test 'actions and addCapture are refused too' do
     assert_match(/actions, addCapture/, found(GOOD.merge('actions' => [], 'addCapture' => {})).first)
   end
