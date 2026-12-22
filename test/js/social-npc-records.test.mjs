@@ -196,6 +196,19 @@ test('an id match is never overridden by the own NPC', () => {
     assert.equal(NPCManager.resolveSpeakerId(c, 'GARY', 'finch', { preferOwn: true }), 'gary', 'returns the id in its own casing');
 });
 
+test("a player whose code name is an NPC's does not take that NPC's lines", () => {
+    for (const code of ['Gary Finch', 'gary finch', 'gary']) {
+        const c = { ...chars(), player: { id: 'player', displayName: code } };
+        for (const opts of [{}, { preferOwn: true }]) {
+            assert.equal(NPCManager.resolveSpeakerId(c, code, 'robert_vance', opts), 'gary');
+            assert.equal(NPCManager.resolveSpeakerId(c, 'player', 'robert_vance', opts), 'player');
+        }
+    }
+    const tie = { ...chars(), player: { id: 'player', displayName: 'Robert Vance' } };
+    assert.equal(NPCManager.resolveSpeakerId(tie, 'Robert Vance', 'robert_vance', { preferOwn: true }), 'robert_vance');
+    assert.equal(NPCManager.resolveSpeakerId(chars(), 'Agent 0x00', 'gary'), 'player', 'their own name still finds the player');
+});
+
 test('unknown, empty and non-string names resolve to null', () => {
     assert.equal(NPCManager.resolveSpeakerId(chars(), 'Nobody', 'gary'), null);
     assert.equal(NPCManager.resolveSpeakerId(chars(), '  ', 'gary'), null);
