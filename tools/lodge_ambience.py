@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Builds the Eldritch Hacker lodge ambience loops (eh/lodge-sound, release review M4).
 
-Sea, waves, drips and the house tone are synthesised here from seeded noise (original work, no
+Sea, waves, drips, rain and the house tone are synthesised here from seeded noise (original work, no
 third-party source). The bar murmur is a PixelLab create_sound_effect clip (pass its WAV with
 --murmur-src), low-passed so no word survives, re-cut into a longer loop from shuffled grains,
-with synthesised glass clinks on top.
+with synthesised glass clinks on top. A room plays one loop, so rain comes as a mix: the *_rain
+keys are the same sea loop with rain over it.
 
 Every loop is made a little longer than its length, then the tail is crossfaded into the head
 (equal power) so the loop point has no click. Output is 44.1 kHz stereo WAV in --out; ffmpeg then
 sets loudness and encodes OGG Vorbis (see --encode).
 
 Usage: python3 tools/lodge_ambience.py --out DIR [--murmur-src clip.wav] [--encode ASSET_DIR]
+       [--only KEY,KEY]
 """
 import argparse
 import json
@@ -30,6 +32,8 @@ LOOPS = {
     'eh_drips': (20.0, -29.0),
     'eh_bar_murmur': (18.0, -29.0),
     'eh_house_tone': (20.0, -33.0),
+    'eh_sea_shore_rain': (24.0, -26.0),
+    'eh_sea_waves_rain': (18.0, -26.0),
 }
 
 
@@ -124,6 +128,39 @@ def sea_waves(rng, n):
         slap[:, i:i + m] += s * rng.uniform(0.5, 1.0)
     slap = band(slap, 150, 1800)
     return base + 0.7 * lap + 0.5 * gurgle + 0.6 * slap
+
+
+def rms(x):
+    return np.sqrt((x ** 2).mean()) + 1e-12
+
+
+def rain(rng, n):
+    # steady rain on stone: a soft hiss, a dense patter of small drops and a few fat ones in puddles
+    hiss = band(noise(rng, n, corr=0.2), 700, 6000) * smooth_env(rng, n, 0.3, 0.8, 1.1)
+
+    def patter(per_s, decay_s, lo, hi, spread):
+        hits = np.zeros((2, n))
+        k = rng.poisson(per_s * n / SR)
+        at = rng.integers(0, n, k)
+        amp = rng.lognormal(0, spread, k) * rng.choice([-1, 1], k)
+        pan = rng.uniform(0.1, 0.9, k)
+        np.add.at(hits[0], at, amp * np.sqrt(1 - pan))
+        np.add.at(hits[1], at, amp * np.sqrt(pan))
+        m = int(decay_s * 8 * SR)
+        tap = rng.standard_normal(m) * np.exp(-np.arange(m) / (decay_s * SR))
+        size = n + m
+        y = np.fft.irfft(np.fft.rfft(hits, n=size) * np.fft.rfft(tap, n=size), n=size)[:, :n]
+        return band(y, lo, hi)
+
+    small = patter(220, 0.0025, 1200, 6500, 0.6)
+    fat = patter(14, 0.008, 350, 2200, 0.5)
+    return hiss / rms(hiss) + 0.9 * small / rms(small) + 0.45 * fat / rms(fat)
+
+
+def with_rain(sea, sea_rng, rng, n):
+    """The sea loop as it is, with rain at a little under its level."""
+    s, r = sea(sea_rng, n), rain(rng, n)
+    return s / rms(s) + 0.6 * r / rms(r)
 
 
 def drip(rng, f0):
@@ -239,18 +276,29 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--murmur-src')
     ap.add_argument('--encode', help='asset dir to write the levelled .ogg files into')
+    ap.add_argument('--only', help='comma-separated keys to build (default: all)')
     ap.add_argument('--seed', type=int, default=2212)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     makers = {'eh_sea_shore': sea_shore, 'eh_sea_waves': sea_waves, 'eh_drips': drips, 'eh_house_tone': house_tone}
+    wet = {'eh_sea_shore_rain': 'eh_sea_shore', 'eh_sea_waves_rain': 'eh_sea_waves'}
+    only = set(a.only.split(',')) if a.only else set(LOOPS)
+    if only - set(LOOPS):
+        raise SystemExit(f'unknown loop: {", ".join(sorted(only - set(LOOPS)))}')
+    keys = list(LOOPS)
     report = {}
     for i, (key, (secs, lufs)) in enumerate(LOOPS.items()):
+        if key not in only:
+            continue
         rng = np.random.default_rng(a.seed + i)
         n = int((secs + XF) * SR)
         if key == 'eh_bar_murmur':
             if not a.murmur_src:
                 continue
             x = bar_murmur(rng, n, read_wav(a.murmur_src))
+        elif key in wet:
+            base = wet[key]
+            x = with_rain(makers[base], np.random.default_rng(a.seed + keys.index(base)), rng, n)
         else:
             x = makers[key](rng, n)
         x = loopify(x, secs)

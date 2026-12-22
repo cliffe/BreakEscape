@@ -2157,6 +2157,9 @@ export function handleObjectInteraction(sprite) {
         // A takeable file is also taken below, so onPickup is its pickup action.
         const readAction = data.onRead || data.onPickup;
         if (!readApplied && readAction?.setVariable && window.gameState?.globalVariables) {
+            // Every key is written before any is announced: jsonb sorts the keys, so a row
+            // on one key must already see the others.
+            const announce = [];
             Object.entries(readAction.setVariable).forEach(([varName, value]) => {
                 const oldValue = window.gameState.globalVariables[varName];
                 window.gameState.globalVariables[varName] = value;
@@ -2165,10 +2168,12 @@ export function handleObjectInteraction(sprite) {
                     window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
                 }
                 if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-                        name: varName, value, oldValue
-                    });
+                    announce.push({ name: varName, value, oldValue });
                 }
+            });
+            // A key a listener has since changed is skipped: that write announced itself.
+            announce.forEach(data => {
+                if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
             });
         }
 
@@ -2256,6 +2261,9 @@ export function handleObjectInteraction(sprite) {
             // Also accept onPickup.setVariable as a fallback (defensive — onRead is canonical)
             const notesReadAction = data.onRead || data.onPickup;
             if (!readApplied && notesReadAction?.setVariable && window.gameState?.globalVariables) {
+                // Every key is written before any is announced: jsonb sorts the keys, so a row
+                // on one key must already see the others.
+                const announce = [];
                 Object.entries(notesReadAction.setVariable).forEach(([varName, value]) => {
                     const oldValue = window.gameState.globalVariables[varName];
                     window.gameState.globalVariables[varName] = value;
@@ -2263,10 +2271,12 @@ export function handleObjectInteraction(sprite) {
                         window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
                     }
                     if (window.eventDispatcher) {
-                        window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-                            name: varName, value, oldValue
-                        });
+                        announce.push({ name: varName, value, oldValue });
                     }
+                });
+                // A key a listener has since changed is skipped: that write announced itself.
+                announce.forEach(data => {
+                    if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
                 });
             }
 
@@ -2384,6 +2394,9 @@ export function handleObjectInteraction(sprite) {
         console.warn('[Interaction] onInteract is DEPRECATED - use triggerOnInteract + observationDisplay instead:', data.name);
         const applyOnInteract = () => {
             if (data.onInteract.setVariable && window.gameState?.globalVariables) {
+                // Every key is written before any is announced: jsonb sorts the keys, so a row
+                // on one key must already see the others.
+                const announce = [];
                 Object.entries(data.onInteract.setVariable).forEach(([varName, value]) => {
                     const oldValue = window.gameState.globalVariables[varName];
                     window.gameState.globalVariables[varName] = value;
@@ -2391,10 +2404,12 @@ export function handleObjectInteraction(sprite) {
                         window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
                     }
                     if (window.eventDispatcher) {
-                        window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-                            name: varName, value, oldValue
-                        });
+                        announce.push({ name: varName, value, oldValue });
                     }
+                });
+                // A key a listener has since changed is skipped: that write announced itself.
+                announce.forEach(data => {
+                    if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
                 });
             }
             if (Array.isArray(data.onInteract.actions)) {
@@ -2433,6 +2448,9 @@ export function handleObjectInteraction(sprite) {
 
     // onRead: generic handler for any item type not already handled by a dedicated branch
     if (!readApplied && data.onRead?.setVariable && window.gameState?.globalVariables) {
+        // Every key is written before any is announced: jsonb sorts the keys, so a row
+        // on one key must already see the others.
+        const announce = [];
         Object.entries(data.onRead.setVariable).forEach(([varName, value]) => {
             const oldValue = window.gameState.globalVariables[varName];
             window.gameState.globalVariables[varName] = value;
@@ -2440,10 +2458,12 @@ export function handleObjectInteraction(sprite) {
                 window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
             }
             if (window.eventDispatcher) {
-                window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-                    name: varName, value, oldValue
-                });
+                announce.push({ name: varName, value, oldValue });
             }
+        });
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
         });
     }
 

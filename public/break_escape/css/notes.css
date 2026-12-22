@@ -691,6 +691,51 @@
         5% 100%, 5% calc(100% - 6px), -20px calc(100% - 6px));
 }
 
+/* The container pager on a phone held sideways (phone sweep F6): the strip beside the notebook is
+   about 170px, too narrow for Prev, counter and Next in one line, so the labels spilled over the
+   counter. The counter takes the first line, Prev and Next share the second. */
+@media (orientation: landscape) and (max-height: 500px) {
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) {
+        grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
+        left: 8px;
+        width: calc(50vw - (100vh - 12px) * 165 / 410 - 16px);
+    }
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) .notes-minigame-counter {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+}
+/* up to 768px wide the notebook is 90vh tall (above), which leaves a little more room */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 768px) {
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) {
+        width: calc(50vw - (90vh - 12px) * 165 / 410 - 16px);
+    }
+}
+
+/* A long place name drops under "N of M" instead of being cut to a letter or two; a name longer
+   than the whole line still ends in an ellipsis */
+@media (max-height: 500px), (max-width: 480px) {
+    .notes-minigame-nav-container--container:not(.notes-pager-row--file) .notes-minigame-counter {
+        flex-wrap: wrap;
+        align-content: center;
+        justify-content: center;
+        line-height: 20px;
+    }
+}
+
+/* Touch: the edit-observations button keeps its art and takes a centred 40px tap */
+@media (pointer: coarse) {
+    .notes-minigame-edit-btn::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 40px;
+        height: 40px;
+        transform: translate(-50%, -50%);
+    }
+}
+
 /* ── Notice paper (noticeStyle 'paper' or 'aged', js/systems/notice-style.js) ─────────────
    The page is a pinned sheet in the style of the porch notice instead of the spiral notepad.
    notes-minigame.js puts .notice-paper or .notice-aged on the minigame container; with

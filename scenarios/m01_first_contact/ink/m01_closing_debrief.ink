@@ -44,6 +44,7 @@ VAR maya_ko = false               // Did player KO Maya?
 VAR framing_evidence_seen = false  // Was Kevin confronted with planted evidence?
 VAR kevin_evidence_shown = false   // A44: Kevin showed the player the inconsistencies (set in m01_npc_kevin.ink)
 VAR kevin_advice = ""              // A7: calm or document, the advice given when warning Kevin
+VAR m01_kevin_warned_after_derek = false   // Kevin was warned once Derek was already dealt with
 VAR architect_letter_taken = false // A8: The Architect's Letter taken from Derek's safe
 VAR campaign_materials_taken = false // A8: Campaign Materials taken
 VAR derek_ko_unprovoked = false    // A10: Derek knocked out without the fight choice
@@ -476,10 +477,17 @@ Agent HaX: You had the authority. The operation succeeded. I'm noting the loss.
 === kevin_warned ===
 Agent HaX: I saw in your report that you warned Kevin about the frame-up.
 
-Agent HaX: That was risky. If he'd panicked, if Derek had noticed...
+{
+- m01_kevin_warned_after_derek:
+    Agent HaX: You got to him before our team got to the logs. He knew what was coming.
+- else:
+    Agent HaX: That was risky. If he'd panicked, if Derek had noticed...
+}
 
 + [He deserved to know]
     {
+    - kevin_advice == "calm" and m01_kevin_warned_after_derek:
+        Agent HaX: He did. He stayed put, and he can take investigators through every forgery.
     - kevin_advice == "calm":
         Agent HaX: He did. He kept his head down, and he can take investigators through every forgery.
     - kevin_advice == "document":
@@ -497,11 +505,9 @@ Agent HaX: That was risky. If he'd panicked, if Derek had noticed...
 === kevin_evidence ===
 Agent HaX: The contingency files you left for investigators: that was smart.
 
-Agent HaX: When the follow-up team found them, they immediately flagged Kevin as a victim, not a suspect.
+Agent HaX: Our team found them as soon as they went in, and they've flagged Kevin as a victim, not a suspect.
 
-Agent HaX: He never even knew he was in danger. Woke up, went to work, found out his company was a front for terrorists, and went home to his family.
-
-Agent HaX: Clean. Professional. And kind.
+Agent HaX: He goes home to his family tonight.
 
 -> kevin_outcome_positive
 
@@ -513,7 +519,7 @@ Agent HaX: You disagreed. That matters.
 -> security_audit_review
 
 === kevin_ignored ===
-Agent HaX: Kevin Park was arrested this morning.
+Agent HaX: They're arresting Kevin Park now.
 
 + [What?]
     -> kevin_arrest_details
@@ -521,18 +527,17 @@ Agent HaX: Kevin Park was arrested this morning.
     -> kevin_arrest_details
 
 === kevin_arrest_details ===
-Agent HaX: Derek's contingency plan activated automatically when Viral Dynamics' systems were seized. Fake logs, forged emails.
+Agent HaX: Our team opened Viral Dynamics' systems and found Derek's fake logs and forged emails. They all name Kevin.
 
-Agent HaX: Kevin spent six hours in interrogation before our team figured out he was being framed.
+Agent HaX: He'll be walked out in handcuffs. His kids will hear about it tonight.
 
-Agent HaX: He's cleared now. But he's traumatised. His neighbours saw him taken away in handcuffs. His kids watched.
+Agent HaX: He'll be questioned for hours before he's cleared.
 
 + [I... I saw the files. I knew.]
     Agent HaX: I know. It's in Derek's computer logs.
-    Agent HaX: You made a choice. Focus on the mission. Let Kevin be collateral damage.
+    Agent HaX: And you let it happen.
     Agent HaX: Sometimes that's the right call. Sometimes the mission really does come first.
-    Agent HaX: But Kevin's going to need therapy. His kids are going to need therapy.
-    Agent HaX: Just... remember that. Next time you're weighing priorities.
+    Agent HaX: Just remember him, next time you're weighing priorities.
     -> security_audit_review
 + [The mission had to come first]
     {player_launched_attack:
@@ -542,7 +547,6 @@ Agent HaX: He's cleared now. But he's traumatised. His neighbours saw him taken 
     }
     Agent HaX: Would five minutes to warn Kevin have changed that?
     Agent HaX: I'm not judging. Field decisions are hard. But consequences are real.
-    Agent HaX: Kevin's kids watched him get arrested. That happened because of a choice you made.
     Agent HaX: Live with it. Learn from it.
     -> security_audit_review
 
@@ -551,7 +555,7 @@ Agent HaX: He's cleared now. But he's traumatised. His neighbours saw him taken 
 // ================================================
 
 === kevin_wrongly_accused_outcome ===
-Agent HaX: Kevin Park was reported as an ENTROPY operative. He was taken in for questioning this morning.
+Agent HaX: Kevin Park was reported as an ENTROPY operative. He's been taken in for questioning.
 
 Agent HaX: He'll be cleared. The forged email had a "HEADER MISMATCH DETECTED" flag: the mail server's own forensic system flagged it as a forgery.
 
@@ -564,7 +568,7 @@ Agent HaX: Any competent investigator will see that in the first hour. Kevin poi
     Agent HaX: That's your call to make. You had the authority. But I want you to sit with that.
 }
 
-Agent HaX: The damage is the process: the questioning, the suspension, neighbours seeing him escorted out. His kids.
+Agent HaX: The damage is the process: the questioning, the suspension, being walked out in handcuffs. His kids.
 
 Agent HaX: He helped you. He gave you his lockpicks. His keycard. His trust.
 
