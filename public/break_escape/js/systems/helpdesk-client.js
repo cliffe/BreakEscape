@@ -60,15 +60,19 @@ function defaultEmit(name, detail) {
     }
 }
 
-function defaultSetGlobal(name, value) {
+// With `pending`, the announcement is pushed there instead of emitted.
+function defaultSetGlobal(name, value, pending = null) {
     const w = win();
     if (!w) return;
     if (typeof w.stateSync?.writeGlobal === 'function') {
-        w.stateSync.writeGlobal(name, value, { openChat: true });
+        const written = w.stateSync.writeGlobal(name, value, { openChat: true, deferEmit: !!pending });
+        pending?.push(...(written?.events || []));
         return;
     }
     if (w.gameState?.globalVariables) w.gameState.globalVariables[name] = value;
-    defaultEmit(`global_variable_changed:${name}`, { name, value });
+    const event = `global_variable_changed:${name}`;
+    if (pending) pending.push({ event, data: { name, value } });
+    else defaultEmit(event, { name, value });
 }
 
 function defaultOnGranted(body) {
@@ -160,8 +164,14 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
     // (onFailGlobal): the server already holds these globals, the browser mirrors them.
     // Done before the events below, so a mapping on helpdesk_answered can read the new global.
     if ((result === 'granted' || result === 'refused') && body && body.globals && typeof body.globals === 'object') {
+        // All written before any is announced: a row on one must see the others.
+        const pending = [];
         for (const [name, value] of Object.entries(body.globals)) {
-            try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
+            try { setGlobal(name, value, pending); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
+        }
+        // A key a listener has since changed is skipped: that write announced itself.
+        for (const { event, data } of pending) {
+            if (Object.is(win()?.gameState?.globalVariables?.[data.name], data.value)) defaultEmit(event, data);
         }
     }
     // A desk with triesLeftGlobal (opt in): a refusal's tries left (per desk and typed username,
