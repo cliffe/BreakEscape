@@ -1,0 +1,105 @@
+{
+  "scenario_id": "test_hidden_if",
+  "scenario_name": "Test: NPC hiddenIf",
+  "scenario_brief": "TEST: NPC hiddenIf\n\nTwo colleagues sit in the annex (east door). Each has hiddenIf: \"globalVars.moved === true\", so once the move switch in the hall has been flipped they are not there when the annex loads, not even for a frame.\n1. Go into the annex first: Sam and Ana are both there.\n2. Back in the hall, flip the move switch, then go to the annex: Sam is gone and Ana is gone. Reload and look again: still gone.\n3. Flip the recall switch (the annex must have been loaded this visit, so walk in and out first): Ana comes back (her setVisible true mapping beats hiddenIf, and a reload keeps her). Sam stays gone.\n4. Reset by starting a new game, flip the recall switch before the move switch and visit the annex: both are still there.",
+  "endGoal": "Demo only: flip the switches and look in the annex.",
+  "startRoom": "hall",
+  "startPosition": { "x": 5, "y": 6 },
+
+  "globalVariables": {
+    "moved": false,
+    "recalled": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "watch_the_annex",
+      "title": "Watch the annex",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "see_annex", "title": "Look in the annex", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": {
+        "east": "annex"
+      },
+      "objects": [
+        {
+          "type": "power_socket_drop1",
+          "id": "move_switch",
+          "name": "Move switch",
+          "position": { "x": 4.90625, "y": 0.5 },
+          "wallMounted": true,
+          "takeable": false,
+          "observations": "A wall switch. The label says: Sam and Ana have moved out of the annex.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "moved", "value": true },
+            { "type": "hint", "title": "Move switch", "message": "Sam and Ana have moved out of the annex." }
+          ]
+        },
+        {
+          "type": "power_socket_drop1",
+          "id": "recall_switch",
+          "name": "Recall switch",
+          "position": { "x": 6.90625, "y": 0.5 },
+          "wallMounted": true,
+          "takeable": false,
+          "observations": "A wall switch. The label says: recall Ana to the annex.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "recalled", "value": true },
+            { "type": "hint", "title": "Recall switch", "message": "Ana is recalled to the annex." }
+          ]
+        }
+      ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": {
+        "west": "hall"
+      },
+      "npcs": [
+        {
+          "id": "sam",
+          "displayName": "Sam Reid",
+          "_comment": "hiddenIf only: gone from the annex once moved is true.",
+          "npcType": "person",
+          "position": { "x": 3, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "hiddenIf": "globalVars.moved === true",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }
+        },
+        {
+          "id": "ana",
+          "displayName": "Ana Costa",
+          "_comment": "hiddenIf plus a setVisible true mapping: the recorded setVisible wins over hiddenIf, also after a reload.",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "female_office_worker",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "hiddenIf": "globalVars.moved === true",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:recalled",
+              "condition": "value === true",
+              "fireOnlyWhenLoaded": true,
+              "setVisible": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

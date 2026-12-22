@@ -8807,6 +8807,7 @@ def check_engine_limits(json_data)
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_lighting_atmosphere(json_data))
   issues.concat(check_action_conditions(json_data))
+  issues.concat(check_npc_hidden_if(json_data))
   issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
@@ -8943,6 +8944,48 @@ end
 # completionActions and conditionalActions[].actions, and flagRewards. An entry of a
 # conditionalActions list is not an action (its own `condition` belongs to the
 # minigame), so only the entries of the keys above are read.
+# An NPC's optional `hiddenIf` (npc-manager.js registerNPC): a condition in the eventMapping
+# grammar, read when the NPC registers; if it holds the sprite is created hidden. The evaluator
+# takes '&&' only, no parentheses, and a term it cannot read does not hold (so the NPC would
+# always show). A global it names that globalVariables does not declare is never set, so it
+# never holds either. A setVisible already recorded for the NPC wins over it.
+def check_npc_hidden_if(json_data)
+  issues = []
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'].keys.map(&:to_s) : []
+  lists = []
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |rid, room|
+    lists << ["rooms/#{rid}/npcs", room['npcs']] if room.is_a?(Hash)
+  end
+  lists << ['npcs', json_data['npcs']] << ['phoneNPCs', json_data['phoneNPCs']]
+  lists.each do |base, list|
+    next unless list.is_a?(Array)
+    list.each_with_index do |npc, i|
+      next unless npc.is_a?(Hash) && npc.key?('hiddenIf')
+      where = "'#{base}[#{i}]' (#{npc['id']}) hiddenIf"
+      cond = npc['hiddenIf']
+      if !cond.is_a?(String) || cond.strip.empty?
+        issues << "❌ ERROR: #{where} must be a non-empty condition string"
+        next
+      end
+      if (bad = unsupported_condition_syntax(cond, allow_includes: true))
+        issues << "❌ ERROR: #{where} uses #{bad}, which the eventMapping condition evaluator does not read, so it would never hide the NPC"
+        next
+      end
+      cond.split('&&').each do |term|
+        t = term.strip
+        unless t.match?(/\A(!\s*)*(true|false|globalVars(\.\w+)+(\.includes\((['"])[^'"]*\5\))?(\s*(===|!==|>=|<=|>|<)\s*\S.*)?)\z/)
+          issues << "⚠️ WARNING: #{where} has the term \"#{t}\", which the condition evaluator may not read"
+        end
+      end
+      cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |g|
+        next if declared.include?(g)
+        issues << "⚠️ WARNING: #{where} reads global '#{g}', which is not in globalVariables, so it is never set and the NPC is never hidden by it"
+      end
+    end
+  end
+  issues
+end
+
 def check_action_conditions(json_data)
   issues = []
   declared = (json_data['globalVariables'] || {}).keys

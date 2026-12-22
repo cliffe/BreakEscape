@@ -6690,6 +6690,10 @@
           "type": "boolean",
           "description": "false: this NPC's sprite sheet is never offered as a player avatar (AvatarUnlocks). Atlases with a large frameSize/feetY (dagon, deep_one) are refused regardless, because the player body is built for 80px."
         },
+        "hiddenIf": {
+          "type": "string",
+          "description": "A condition on the globals, in the eventMapping grammar ('globalVars.x', '!globalVars.x', 'globalVars.x === 'a'', terms joined by &&, no '||' or parentheses). When it holds as the NPC registers (its room loads, or after a reload against the restored globals), the sprite is created hidden. Use it for a second record of an NPC that has moved to another room, so the old copy never shows. A setVisible already recorded for the NPC (this session or saved) wins over it, so a later setVisible true still reveals the NPC. Unlike behavior.initiallyHidden it depends on a global and is not hostile-aware."
+        },
         "ttsChatter": {
           "type": "boolean",
           "description": "Only matters for an NPC with behavior.initiallyHidden. TTS voicing (TtsLineExtractor) counts a hidden NPC's chatter clips as requested only when the scenario can reveal the NPC, which it detects from setVisible and walkIn mappings and from reveal_hostiles. true: count the chatter clips anyway. false: leave them out. Use it only where that detection is wrong. No effect on a visible NPC."
