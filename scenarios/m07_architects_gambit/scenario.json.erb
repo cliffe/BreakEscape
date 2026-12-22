@@ -1952,7 +1952,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "M7: the backup drop is felt even if the player never went south.",
               "eventPattern": "global_variable_changed:backup_cut",
-              "condition": "value === true && !globalVars.backup_cut_told",
+              "condition": "value === true && !globalVars.backup_cut_told && !globalVars.in_server_room",
               "onceOnly": true,
               "setGlobal": { "backup_cut_told": true },
               "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
@@ -2097,6 +2097,31 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "trace_aim_open": true },
               "unlockAim": ["trace_the_intrusion"]
+            },
+            {
+              "_comment": "L2 (MI2 lift): Park's cut with the player in the hall and Elena KO'd. Same text as the plain row, which now skips the hall. Cases are disjoint with this row, HaX C and Elena's bark. Appended LAST.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && globalVars.elena_ko",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "L2: Park's cut with the player in the hall and Elena fled (not KO'd). Same text as HaX B.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome === 'fled'",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "The plant's backup just dropped. Park cut the transfer switch's control run. The grid's still ours to hold." }
+            },
+            {
+              "_comment": "L2: the brownout, in every room and on every route. Actions run at event time, so this one row covers every text case above. Action-only, no setGlobal; onceOnly is the latch.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true",
+              "onceOnly": true,
+              "actions": [
+                { "type": "lighting_dip" }
+              ]
             }
           ],
           "itemsHeld": [
@@ -2870,6 +2895,15 @@ scada_password = "CascadeWindow19"
               "onceOnly": true, "applyOnShow": true,
               "setGlobal": { "red_screen_barked": true },
               "bark": "Every screen out there just went red.",
+              "barkDelay": 1500
+            },
+            {
+              "_comment": "L2 (MI2 lift): Park's cut while the player is in the hall. She reads it off her rack and states the cost; she does not name Park (the T-10 call and HaX's pointer do). backup_cut_told lands at show time (applyOnShow), so a player who leaves inside the delay gets HaX's reload twin once instead. Appended LAST.",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome !== 'fled'",
+              "onceOnly": true, "applyOnShow": true,
+              "setGlobal": { "backup_cut_told": true },
+              "bark": "Backup's gone. My racks are on battery.",
               "barkDelay": 1500
             }
           ],
@@ -3669,6 +3703,7 @@ scada_password = "CascadeWindow19"
     "in_cable_vault": false,
     "in_server_room": false,
     "hollis_fight_tips_pending": false,
-    "rfid_pin_text_sent": false
+    "rfid_pin_text_sent": false,
+    "hollis_told_by_call": false
   }
 }

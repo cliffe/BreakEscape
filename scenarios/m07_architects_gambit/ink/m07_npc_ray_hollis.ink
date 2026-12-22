@@ -40,6 +40,9 @@ VAR hollis_backed_off = false
 VAR hub_quiet = false
 VAR wary_said = false // Phase 4 dialogue C1 (D7-22): the "There you are" sighting plays once
 VAR clone_sight_said = false // Phase 4 dialogue C2 (D7C2-18): the after-clone "Thought you'd gone" sighting plays once (its own latch: wary_said may already be set from before the clone)
+// MI2 lift L3: synced; the Architect's first contact. After it, a backed-off player meets a Hollis who has had a call about them.
+VAR architect_contact = false
+VAR hollis_told_by_call = false // synced scenario global; the call line plays once
 
 === start ===
 {hollis_ko:
@@ -284,9 +287,23 @@ Ray Hollis: {Yeah. Thought so.|Go on, then.|Keep walking.}
 // player, so he isn't searching any more.
 // Phase 4 dialogue C1 (D7-22): after the clone he has just told the player to
 // go; and the sighting plays once, not on every re-talk.
+// MI2 lift L3: a separate block, not a branch below. An ink { - } block is first-match with no
+// fall-through, so a branch would skip the sighting, and a stacked block would play
+// "There you are" on the same visit. This ends -> back, leaving wary_said and
+// clone_sight_said unset, so the sighting plays once on the next visit. Skipped once the
+// badge is cloned or in hand: the bluff no longer matters then.
+{architect_contact and not hollis_told_by_call and not hollis_cloned and not badge_obtained:
+    ~ hollis_told_by_call = true
+    #set_global:hollis_told_by_call:true
+    ~ bluff_burned = true
+    Ray Hollis: Your caller from upstairs rang the desk. Said you're SAFETYNET.
+    -> back
+}
 {
 - hollis_cloned and not clone_sight_said:
     ~ clone_sight_said = true
+    // MI2 lift L3: the call line can take the "There you are" visit, so a cloned player must not meet that sighting later.
+    ~ wary_said = true
     Narrator: He looks up from the desk. His hand stays off his belt this time.
     Ray Hollis: Thought you'd gone. Say it or go.
 - wary_said:

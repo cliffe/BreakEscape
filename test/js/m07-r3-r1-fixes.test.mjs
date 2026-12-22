@@ -13,7 +13,7 @@ const evalCond = (c, g, value = true) => new Function('value', 'globalVars', `re
 
 test('M1: PIN-text delivery latch is second to last on HaX (R4 n5 row is last), delay 9500, and the reader row waits on it', { skip }, () => {
   const maps = npc('agent_0x99').eventMappings;
-  const latch = maps[maps.length - 3];
+  const latch = maps[maps.length - 6];
   assert.equal(latch.eventPattern, 'room_entered:operations_floor');
   assert.equal(latch.delayMs, 9500);
   assert.equal(latch.onceOnly, true);

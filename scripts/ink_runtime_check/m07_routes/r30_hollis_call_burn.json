@@ -1,0 +1,32 @@
+{
+  "globals": {
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "hurt_line_said": true
+  },
+  "steps": [
+    {
+      "note": "MI2 lift L3: a backed-off player returns after the Architect's first contact. Hollis has had a call: the line plays once, the contractor-list bluff is gone, and 'There you are' does not play on the same visit. The sighting still plays on the next visit, and the call line does not come back."
+    },
+    { "set": { "briefing_played": true } },
+    { "event": "player_spotted:ray_hollis" },
+    { "talk": "hollis", "knot": "start", "picks": [] },
+    { "talk": "hollis", "picks": ["Back off"] },
+    { "set": { "architect_contact": true } },
+    { "event": "player_spotted:ray_hollis" },
+    { "talk": "hollis", "knot": "start", "picks": [] },
+    {
+      "said": ["Your caller from upstairs rang the desk. Said you're SAFETYNET."],
+      "notSaid": ["There you are"]
+    },
+    { "talk": "hollis", "picks": ["Back off"] },
+    { "event": "player_spotted:ray_hollis" },
+    { "talk": "hollis", "knot": "start", "picks": [] },
+    {
+      "said": ["There you are. I knew something was in here."],
+      "notSaid": ["Your caller from upstairs", "I'm on the contractor list"]
+    },
+    { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
+    { "maxRun": 9 }
+  ]
+}
