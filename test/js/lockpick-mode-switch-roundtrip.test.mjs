@@ -67,7 +67,7 @@ function minigame(extra = {}) {
         canSwitchToPickMode: true, canSwitchToKeyMode: true,
         lockConfig: { resetPinsToOriginalPositions() {} },
         keyInsertion: { updateFeedback: (t) => feedback.push(t) },
-        keySelection: { createKeySelectionUI: (keys, id) => calls.push({ keys, id }) },
+        keySelection: { inShownOrder: (k) => k, createKeySelectionUI: (keys, id) => calls.push({ keys, id }) },
         // A pick-mode minigame would never see a method on the parent itself
         ...extra,
     };
@@ -211,7 +211,7 @@ function pickFirstParent() {
         lockConfig: { resetPinsToOriginalPositions() {} },
         keyInsertion: { updateFeedback: (t) => log.feedback.push(t), updateKeyPosition() {} },
         keyDataGen: { generateKeyDataFromPins() { parent.keyData = { cuts: [40, 30, 50, 20] }; } },
-        keySelection: { createKeySelectionUI: (k, id) => log.panels.push({ k, id }) },
+        keySelection: { inShownOrder: (k) => k, createKeySelectionUI: (k, id) => log.panels.push({ k, id }) },
         startWithKeySelection: (k, id) => log.retries.push({ k, id }),
         scene: { time: { delayedCall() {} } },
         keyAnim: { startKeyRotationAnimationWithChamberHoles() {} },
@@ -464,7 +464,7 @@ test('m1: a quick switch to picking inside 500 ms still stores the key list; no 
     const calls = [];
     Object.assign(mg, { pinCount: 4, keyData: { cuts: [1] }, canSwitchToPickMode: true, canSwitchToKeyMode: true,
         lockConfig: { resetPinsToOriginalPositions() {} }, keyDataGen: { generateKeyDataFromPins() {} },
-        keyInsertion: { updateFeedback() {} }, keySelection: { createKeySelectionUI: (k) => calls.push(k) } });
+        keyInsertion: { updateFeedback() {} }, keySelection: { inShownOrder: (k) => k, createKeySelectionUI: (k) => calls.push(k) } });
     mg.toolMgr = new ToolManager(mg);
     mg.toolMgr.switchToKeyMode();
     assert.equal(calls.length, 1, 'no "No keys available"');

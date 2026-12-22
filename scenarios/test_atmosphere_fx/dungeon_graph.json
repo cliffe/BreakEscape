@@ -15,6 +15,12 @@
       "optional": false
     },
     {
+      "id": "window_office",
+      "label": "Window office",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "yard_a",
       "label": "Yard A (outdoor, open to Yard B)",
       "kind": "room",
@@ -37,6 +43,11 @@
     {
       "from": "vestry",
       "to": "crypt",
+      "soft": false
+    },
+    {
+      "from": "vestry",
+      "to": "window_office",
       "soft": false
     },
     {
