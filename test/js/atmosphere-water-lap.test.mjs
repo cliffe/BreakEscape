@@ -14,9 +14,9 @@ const { waterLapEffect, LOOPS, FRAMES, EDGE_PX, DOOR_LANE_PX, MAX_PIECES } = W;
 // ---------- fakes ----------
 
 // A TileSprite fake. Its tile texture is the whole loop sheet (FRAMES * fw wide, fh high).
-function fakeTile(scene, x, y, w, h, key) {
+function fakeTile(scene, x, y, w, h, key, frame) {
     const s = {
-        kind: 'tile', x, y, width: w, height: h, key, originX: 0.5, originY: 0.5, angle: 0, flipX: false, flipY: false,
+        kind: 'tile', x, y, width: w, height: h, key, frameName: frame, frameSets: 0, originX: 0.5, originY: 0.5, angle: 0, flipX: false, flipY: false,
         depth: 0, tint: null, destroyed: false, tpxWrites: 0, tpy: 0, _tpx: 0,
     };
     Object.defineProperty(s, 'tilePositionX', { get: () => s._tpx, set: (v) => { s._tpx = v; s.tpxWrites++; } });
@@ -27,6 +27,7 @@ function fakeTile(scene, x, y, w, h, key) {
     s.setFlipY = (v) => { s.flipY = v; return s; };
     s.setTint = (t) => { s.tint = t; return s; };
     s.setTilePosition = (a, b) => { s._tpx = a; s.tpy = b; return s; };
+    s.setFrame = (f) => { s.frameName = f; s.frameSets++; return s; };
     s.destroy = () => { s.destroyed = true; };
     scene.sprites.push(s);
     return s;
@@ -46,17 +47,22 @@ function fakeImage(scene, x, y, key, frame) {
 function fakeScene({ loaded = true } = {}) {
     const textures = new Map();   // key -> { canvas?: {...} }
     const scene = {
-        sprites: [], canvases: [], removed: [], loadCalls: [], started: 0, loading: false,
+        sprites: [], canvases: [], stripCanvases: [], sheetFrames: new Map(), removed: [], loadCalls: [], started: 0, loading: false,
         listeners: new Map(), offCalls: 0,
     };
     scene.textures = {
         exists: (k) => textures.has(k),
-        get: (k) => ({ getSourceImage: () => ({ key: k }) }),
+        get: (k) => ({
+            getSourceImage: () => ({ key: k }),
+            has: (n) => scene.sheetFrames.get(k)?.has(n) || false,
+            add: (n, src, x, y, w, h) => { if (!scene.sheetFrames.has(k)) scene.sheetFrames.set(k, new Map()); scene.sheetFrames.get(k).set(n, { x, y, w, h }); },
+        }),
         remove: (k) => { textures.delete(k); scene.removed.push(k); },
         createCanvas: (k, w, h) => {
             textures.set(k, {});
             const c = { key: k, w, h, draws: [], frames: [], refreshed: 0, filter: null };
-            scene.canvases.push(c);
+            // the reversed copies of the strip sheets are kept, not tracked: the ellipse canvases are the ones tests count
+            (k.endsWith('_rev') ? scene.stripCanvases : scene.canvases).push(c);
             return {
                 getContext: () => ({ drawImage: (...a) => c.draws.push(a) }),
                 add: (...a) => c.frames.push(a), refresh: () => c.refreshed++, setFilter: (f) => { c.filter = f; },
@@ -64,7 +70,7 @@ function fakeScene({ loaded = true } = {}) {
         },
     };
     scene.add = {
-        tileSprite: (x, y, w, h, key) => fakeTile(scene, x, y, w, h, key),
+        tileSprite: (x, y, w, h, key, frame) => fakeTile(scene, x, y, w, h, key, frame),
         image: (x, y, key, frame) => fakeImage(scene, x, y, key, frame),
     };
     scene.load = {
@@ -133,8 +139,13 @@ function texelAt(s, px, py, fh) {
     if (a < 0 || b < 0 || a >= s.width || b >= s.height) return null;
     if (s.flipX) a = s.width - 1 - a;
     if (s.flipY) b = s.height - 1 - b;
-    const sheet = FRAMES * 64;
-    return { col: (((s._tpx + a) % sheet) + sheet) % sheet, row: (((s.tpy + b) % fh) + fh) % fh };
+    // A sea strip is one named frame of the sheet (64 wide); the others tile the reversed copy of the sheet. Either way
+    // the answer is the column of the ORIGINAL sheet: reversed frame j holds sheet frame (-j mod 16).
+    const named = s.frameName !== undefined;
+    const sheet = named ? 64 : FRAMES * 64;
+    const col = (((s._tpx + a) % sheet) + sheet) % sheet;
+    const sheetCol = named ? Number(s.frameName.slice(1)) * 64 + col : ((FRAMES - Math.floor(col / 64)) % FRAMES) * 64 + (col % 64);
+    return { col: sheetCol, row: (((s.tpy + b) % fh) + fh) % fh };
 }
 
 // The strip coordinates (u along the flow, v across) the run asks for at screen pixel (px, py).
@@ -172,7 +183,9 @@ function checkPicture(scene, run, f, holes) {
                 covered++;
                 const t = texelAt(s, px, py, fh);
                 const { u, v } = wanted(run, px, py);
-                const col = (((u - f * 64) % 1024) + 1024) % 1024;
+                // a staggered strip: tile k shows sheet frame (f - k), as make_water_composites.py run(); the sea: frame f everywhere
+                const tile = Math.floor(u / 64);
+                const col = (LOOPS[run.loop].stagger ? ((((f - tile) % FRAMES) + FRAMES) % FRAMES) : f) * 64 + (((u % 64) + 64) % 64);
                 assert.ok(t && t.col === col && t.row === ((v % fh) + fh) % fh, `pixel ${px},${py}: got ${JSON.stringify(t)} want col ${col} row ${((v % fh) + fh) % fh}`);
             }
         }
@@ -276,7 +289,7 @@ test('subtractRects: pieces never overlap and their pixel count is the rect minu
     assert.deepEqual(W.subtractRects(rect, [{ x: 0, y: 0, w: 999, h: 999 }]), []);
 });
 
-test('tileX: tile i shows frame (i - f), so a frame step moves every tile on by one frame and the lap travels along +u', () => {
+test('tileX: tile i shows strip-texture frame (i - f); the staggered strips tile a reversed sheet, so that is sheet frame (f - i)', () => {
     const frameAtU = (u0, u, f) => Math.floor((((W.tileX(u0, f) + (u - u0)) % 1024) + 1024) % 1024 / 64);
     for (const u0 of [0, 64, 40, 700]) {
         for (let f = 0; f < FRAMES; f++) {
@@ -435,10 +448,57 @@ test('update: tilePositionX changes only when the frame does, and every piece st
     scene.sprites.forEach((s, i) => assert.equal(s._tpx, (before[i] - 64 + 1024) % 1024));
 });
 
+test('direction: the shore and channel strips tile a copy of the sheet with its frames reversed, drawn once per loop', () => {
+    const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }], channels: [{ x: 1, y: 2, len: 4, dir: 'e' }, { x: 1, y: 4, len: 4, dir: 'e' }] });
+    assert.equal(scene.stripCanvases.length, 2, 'one reversed copy for shore, one for channel');
+    for (const c of scene.stripCanvases) {
+        const loop = Object.values(LOOPS).find(l => l.reversedKey === c.key);
+        assert.equal(c.w, loop.fw * FRAMES);
+        assert.equal(c.h, loop.fh);
+        assert.equal(c.draws.length, FRAMES);
+        c.draws.forEach((d, j) => {
+            assert.equal(d[1], ((FRAMES - j) % FRAMES) * loop.fw, `reversed frame ${j} is sheet frame ${(FRAMES - j) % FRAMES}`);
+            assert.equal(d[5], j * loop.fw);
+        });
+        assert.equal(c.refreshed, 1);
+    }
+    assert.ok(scene.sprites.every(s => s.key.endsWith('_rev')));
+    assert.deepEqual(scene.removed, []);
+    // a recut and a second room reuse the copy
+    waterLapEffect.update(10, 33, new Map([['quay', { state, ctx: ctxFor(scene) }]]));
+    assert.equal(scene.stripCanvases.length, 2);
+    assert.ok(LOOPS.shore.stagger && LOOPS.channel.stagger);
+});
+
+test('sea: not staggered, one frame at a time: every tile of every piece is on the same named frame', () => {
+    const { scene, state } = buildRoom({ rects: [{ x: 1, y: 2, w: 6, h: 3 }, { x: 9, y: 2, w: 4, h: 2 }] });
+    assert.equal(LOOPS.sea.stagger, false);
+    assert.equal(scene.stripCanvases.length, 0, 'the sea needs no reversed copy');
+    assert.equal(scene.sheetFrames.get(LOOPS.sea.key).size, FRAMES, 'f0..f15 defined on the sheet once');
+    assert.deepEqual(scene.sprites.map(s => s.frameName), ['f0', 'f0']);
+    const rooms = new Map([['quay', { state }]]);
+    waterLapEffect.update(3 * 125 + 1, 33, rooms);
+    assert.deepEqual(scene.sprites.map(s => s.frameName), ['f3', 'f3']);
+    const sets = scene.sprites.map(s => s.frameSets);
+    waterLapEffect.update(3 * 125 + 60, 33, rooms);
+    assert.deepEqual(scene.sprites.map(s => s.frameSets), sets, 'no change inside a frame');
+    assert.equal(scene.sprites.reduce((n, s) => n + s.tpxWrites, 0), 0, 'tilePositionX is never moved for the sea');
+});
+
+test('ellipse: wider than MAX_ELLIPSE_W (so 16 frames pass 4096 px) draws nothing; at the limit it is drawn', () => {
+    assert.equal(W.MAX_ELLIPSE_W * FRAMES, 4096);
+    const wide = buildRoom({ rects: [{ x: 1, y: 2, w: 8.5, h: 4, shape: 'ellipse' }] }, {});
+    assert.equal(wide.scene.canvases.length, 0);
+    assert.equal(wide.scene.sprites.length, 0);
+    const ok = buildRoom({ rects: [{ x: 1, y: 2, w: 8, h: 4, shape: 'ellipse' }] }, {});
+    assert.equal(ok.scene.canvases.length, 1);
+    assert.ok(ok.scene.canvases[0].w <= 4096 && ok.scene.canvases[0].h <= 4096);
+});
+
 test('shore strips are made after the open water they sit on, so they draw on top', () => {
     const { scene } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }], rects: [{ x: 1, y: 7.75, w: 19, h: 1.875 }] });
     const keys = scene.sprites.map(s => s.key);
-    assert.ok(keys.lastIndexOf(LOOPS.sea.key) < keys.indexOf(LOOPS.shore.key));
+    assert.ok(keys.lastIndexOf(LOOPS.sea.key) < keys.indexOf(LOOPS.shore.reversedKey));
 });
 
 test('update: each loop runs at its own rate (shore 6 fps, sea and channel 8 fps)', () => {

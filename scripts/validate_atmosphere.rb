@@ -22,7 +22,10 @@ ATMOSPHERE_KEYS_JS = File.expand_path('../public/break_escape/js/systems/atmosph
 ATMOSPHERE_GAME_JS = File.expand_path('../public/break_escape/js/core/game.js', __dir__)
 ATMOSPHERE_ROOMS_DIR = File.expand_path('../public/break_escape/assets/rooms', __dir__)
 WATER_LOOPS = %w[sea shore channel].freeze
+WATER_LOOP_ROWS = { 'sea' => 64, 'shore' => 16, 'channel' => 24 }.freeze # frame heights, as LOOPS fh in water-lap.js
 WATER_EDGE_PX = 16
+WATER_DOOR_LANE_PX = 64 # kept clear round every door sprite (DOOR_LANE_PX in water-lap.js)
+WATER_ELLIPSE_MAX_W = 4096 / 16 # an ellipse draws its 16 frames side by side: the canvas stays within 4096 px
 WATER_TILE = 32
 WATER_OPP = { 'north' => 'south', 'south' => 'north', 'east' => 'west', 'west' => 'east' }.freeze
 
@@ -120,7 +123,8 @@ def water_shapes(cfg)
   Array(cfg['channels']).each_with_index do |c, i|
     next unless c.is_a?(Hash) && num.call(c['x']) && num.call(c['y']) && num.call(c['len']) && c['len'].positive? && %w[e w n s].include?(c['dir'])
 
-    rows = num.call(c['rows']) ? c['rows'].round.clamp(1, 24) : 24
+    max_rows = WATER_LOOP_ROWS.fetch(c['loop'] || 'channel', 24)
+    rows = num.call(c['rows']) ? c['rows'].round.clamp(1, max_rows) : max_rows
     len = px.call(c['len'])
     horizontal = %w[e w].include?(c['dir'])
     shapes << ["channel #{i}", { x: px.call(c['x']), y: px.call(c['y']), w: horizontal ? len : rows, h: horizontal ? rows : len }]
@@ -180,13 +184,16 @@ def water_door_lanes(rooms, id, w, h)
       end
     centres.each do |c|
       c = c.to_i
-      rect = case side
-      when 'north' then { x: c - 16, y: 0, w: 32, h: 128 }
-      when 'south' then { x: c - 16, y: h - 96, w: 32, h: 96 }
-      when 'east' then { x: w - 96, y: c - 16, w: 96, h: 32 }
-      else { x: 0, y: c - 16, w: 96, h: 32 }
+      # the door sprite's bounds (doors.js: N/S 32x64 flush with the wall, E/W 32x32 centred 2.5 tiles down), grown
+      # by the lane on every side as water-lap.js doorHoles does
+      door = case side
+      when 'north' then { x: c - 16, y: 0, w: 32, h: 64 }
+      when 'south' then { x: c - 16, y: h - 64, w: 32, h: 64 }
+      when 'east' then { x: w - 32, y: c - 16, w: 32, h: 32 }
+      else { x: 0, y: c - 16, w: 32, h: 32 }
       end
-      lanes << ["#{side} door lane", rect]
+      g = WATER_DOOR_LANE_PX
+      lanes << ["#{side} door lane", { x: door[:x] - g, y: door[:y] - g, w: door[:w] + g * 2, h: door[:h] + g * 2 }]
     end
   end
   lanes
@@ -224,6 +231,12 @@ def check_water_lap(json_data)
       end
     end
 
+    Array(cfg['rects']).each_with_index do |r, i|
+      next unless r.is_a?(Hash) && r['shape'] == 'ellipse' && r['w'].is_a?(Numeric) && r['w'] * WATER_TILE > WATER_ELLIPSE_MAX_W
+
+      issues << "⚠️ WARNING: waterLap rect #{i} in room #{id} is an ellipse #{(r['w'] * WATER_TILE).round} px wide; over #{WATER_ELLIPSE_MAX_W} px the engine draws no ellipse (its canvas would pass 4096 px), so the painted water stays"
+    end
+
     size = atmosphere_room_size(room['type'])
     shapes = water_shapes(cfg)
     next if shapes.empty?
@@ -246,7 +259,7 @@ def check_water_lap(json_data)
           common = { x: ix0, y: iy0, w: [r[:x] + r[:w], lane[:x] + lane[:w]].min - ix0, h: [r[:y] + r[:h], lane[:y] + lane[:h]].min - iy0 }
           next if water_subtract(common, masks).empty?
 
-          issues << "⚠️ WARNING: waterLap #{label} in room #{id} runs over the #{lane_label} (the engine cuts loaded doors only; add a mask to keep it clear)"
+          issues << "⚠️ WARNING: waterLap #{label} in room #{id} runs over the #{lane_label} (the engine cuts a gap there, the door plus #{WATER_DOOR_LANE_PX} px each way, so that water is not drawn)"
         end
       end
     end

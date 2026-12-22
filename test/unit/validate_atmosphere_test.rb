@@ -89,6 +89,31 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_match(/east door lane/, check_atmosphere(wet_room('edges' => edge, 'masks' => [[17, 2, 1, 1]])).join)
   end
 
+  test 'waterLap: the lane is the door bounds plus 64 px each way, as the engine cuts it, and the message asks for no mask' do
+    # the east door is x 608-640, y 64-96, so the cut is x 544-704, y 0-160
+    assert_match(/edge 0 in room q runs over the east door lane/, check_atmosphere(wet_room('edges' => [{ 'x' => 17, 'y' => 4.5, 'w' => 3, 'side' => 'n' }])).join)
+    assert_empty check_atmosphere(wet_room('edges' => [{ 'x' => 17, 'y' => 5, 'w' => 3, 'side' => 'n' }]))
+    assert_empty check_atmosphere(wet_room('edges' => [{ 'x' => 15, 'y' => 2, 'w' => 2, 'side' => 'n' }]))
+    assert_no_match(/add a mask/, check_atmosphere(wet_room('edges' => [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }])).join)
+  end
+
+  test 'waterLap: channel rows clamp to the loop frame height, as the engine does' do
+    run = ->(extra) { check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 2, 'len' => 4, 'dir' => 'e' }.merge(extra)])) }
+    assert_empty run.call('loop' => 'shore', 'rows' => 24)
+    assert_empty run.call('rows' => 40)
+    # at y 304 a 24-row channel runs off the 320 px room; a shore channel stops at 16 rows and fits
+    tall = check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 9.5, 'len' => 4, 'dir' => 'e', 'loop' => 'shore', 'rows' => 24 }]))
+    assert_empty tall
+    assert_match(/channel 0 in room q is partly outside/, check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 9.5, 'len' => 4, 'dir' => 'e', 'rows' => 24 }])).join)
+  end
+
+  test 'waterLap: an ellipse over 256 px wide warns, a narrower one and a wide plain rect do not' do
+    ellipse = ->(w, shape) { check_atmosphere(wet_room('rects' => [{ 'x' => 1, 'y' => 1, 'w' => w, 'h' => 4, 'shape' => shape }.compact])) }
+    assert_match(/rect 0 in room q is an ellipse 288 px wide/, ellipse.call(9, 'ellipse').join)
+    assert_empty ellipse.call(8, 'ellipse')
+    assert_empty ellipse.call(9, nil)
+  end
+
   test 'waterLap: a top-level config applies to every room, and an open join has no lane' do
     top = { 'atmosphere' => { 'waterLap' => { 'edges' => [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }] } },
             'rooms' => wet_room({})['rooms'] }

@@ -15,9 +15,11 @@
  * neighbour's doors can load after this room builds, so update() watches the count of loaded door sprites and
  * rebuilds the pieces (cutting the new lanes too) whenever it changes.
  *
- * Each loop sheet is 16 frames of one row (shore 6 fps, sea and channel 8 fps). A strip is one TileSprite showing the whole sheet: the
- * 64 px tile under room x shows frame (tile - f), so neighbouring tiles are a frame apart and the lap travels
- * along the strip. Sheets load on first use, so only missions that set the key fetch them. The overlay sits just
+ * Each loop sheet is 16 frames of one row (shore 6 fps, sea and channel 8 fps). A shore or channel strip is one
+ * TileSprite showing a reversed copy of the sheet: the 64 px tile k at time f shows sheet frame (f - k), so
+ * neighbouring tiles are a frame apart and the lap travels along the strip (as make_water_composites.py draws it).
+ * A sea strip is a TileSprite of one frame at a time, so every tile shows the same frame. An ellipse over
+ * MAX_ELLIPSE_W px wide is not drawn (its canvas would pass MAX_TEXTURE_PX). Sheets load on first use, so only missions that set the key fetch them. The overlay sits just
  * above the room's 'room' tile layer, under people and under the light map. update() allocates nothing.
  */
 import { registerEffect } from './registry.js';
@@ -32,11 +34,20 @@ export const DOOR_LANE_PX = 64;            // kept clear round every door sprite
 export const MAX_PIECES = 48;              // sprites one room's water may use (the registry's room cap still applies)
 export const DEPTH_ABOVE_ROOM = 0.05;      // over the 'room' tile layer (layerDepth.other), far under feet-y depths
 
+export const MAX_TEXTURE_PX = 4096;       // the most a canvas texture may span either way (many phones stop there)
+export const MAX_ELLIPSE_W = MAX_TEXTURE_PX / FRAMES;   // an ellipse's canvas holds its 16 frames side by side
+
+// stagger: tile k of a strip shows frame (t - k) (tools/eh_art/make_water_composites.py run()); the sea is not
+// staggered, every tile shows frame t
 export const LOOPS = {
-    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64, fps: 8 },
-    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6 },
-    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8 },
+    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64, fps: 8, stagger: false },
+    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6, stagger: true },
+    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8, stagger: true },
 };
+for (const l of Object.values(LOOPS)) {
+    l.reversedKey = `${l.key}_rev`;
+    l.frameNames = Array.from({ length: FRAMES }, (_, f) => `f${f}`);
+}
 const DEFAULT_LOOP = { edge: 'shore', rect: 'sea', channel: 'channel' };
 
 const px = (t) => Math.round(Number(t) * TILE);
@@ -147,7 +158,11 @@ export function pieceGeometry(run, p) {
     return g;
 }
 
-/** tilePositionX for a strip piece at frame f: tile i under the strip shows frame (i - f). */
+/**
+ * tilePositionX for a strip piece at frame f, on the strip texture stripTexture() returns: tile i under the strip
+ * shows that texture's frame (i - f). A staggered loop's texture holds the sheet's frames in reverse order, so the
+ * tile shows sheet frame (f - i): forward in time, and the lap travels along +u, as in make_water_composites.py.
+ */
 export function tileX(u0, f, fw = 64) {
     const sheet = fw * FRAMES;
     return (((u0 - f * fw) % sheet) + sheet) % sheet;
@@ -190,6 +205,32 @@ export function doorCount(rooms) {
         if (Array.isArray(doors)) n += doors.length;
     }
     return n;
+}
+
+/**
+ * The texture a strip of `loop` is a TileSprite of, made once per loop and kept (like the sheet). A staggered loop
+ * gets a copy of the sheet with frame j holding sheet frame (-j mod 16), so a tile wide strip plays forward in time
+ * and the lap travels along +u. The sea gets one named frame per sheet frame (f0..f15) and swaps the whole strip
+ * from frame to frame, so it is not staggered. Returns { key, frame } for the first frame (frame undefined if none).
+ */
+function stripTexture(scene, loop) {
+    if (!loop.stagger) {
+        const tex = scene.textures.get(loop.key);
+        if (tex && !tex.has?.(loop.frameNames[0])) {
+            loop.frameNames.forEach((name, f) => tex.add(name, 0, f * loop.fw, 0, loop.fw, loop.fh));
+        }
+        return { key: loop.key, frame: loop.frameNames[0] };
+    }
+    if (!scene.textures.exists(loop.reversedKey)) {
+        const src = scene.textures.get(loop.key)?.getSourceImage?.();
+        if (!src) return { key: loop.key };
+        const tex = scene.textures.createCanvas(loop.reversedKey, loop.fw * FRAMES, loop.fh);
+        const g = tex.getContext();
+        g.imageSmoothingEnabled = false;
+        for (let j = 0; j < FRAMES; j++) g.drawImage(src, ((FRAMES - j) % FRAMES) * loop.fw, 0, loop.fw, loop.fh, j * loop.fw, 0, loop.fw, loop.fh);
+        tex.refresh();
+    }
+    return { key: loop.reversedKey };
 }
 
 /** Draw an ellipse run's 16 frames side by side into a canvas texture, leaving out the holes. */
@@ -245,6 +286,8 @@ function makeSprites(s, scene, ctx) {
         const loop = LOOPS[run.loop];
         if (s.pieces.length >= MAX_PIECES) return;
         if (run.ellipse) {
+            // A canvas wider than MAX_TEXTURE_PX fails to upload on many phones: draw no font, the painted one stays
+            if (run.rect.w > MAX_ELLIPSE_W || run.rect.h > MAX_TEXTURE_PX) return;
             const src = scene.textures.get(loop.key)?.getSourceImage?.();
             if (!src) return;
             const key = ctx.trackTexture(`atmo_water_ellipse_${ctx.roomId}_${i}`);
@@ -256,10 +299,11 @@ function makeSprites(s, scene, ctx) {
             s.pieces.push({ spr, ellipse: true, u0: 0, fw: loop.fw, fps: loop.fps, key, frame: -1 });
             return;
         }
+        const strip = stripTexture(scene, loop);
         for (const p of subtractRects(run.rect, holes)) {
             if (s.pieces.length >= MAX_PIECES) break;
             const g = pieceGeometry(run, p);
-            const spr = scene.add.tileSprite(s.origin.x + g.x, s.origin.y + g.y, g.along, g.across, loop.key)
+            const spr = scene.add.tileSprite(s.origin.x + g.x, s.origin.y + g.y, g.along, g.across, strip.key, strip.frame)
                 .setOrigin(0, 0).setDepth(s.depth);
             if (g.angle) spr.setAngle(g.angle);
             if (g.flipX) spr.setFlipX(true);
@@ -267,7 +311,7 @@ function makeSprites(s, scene, ctx) {
             if (run.tint !== null) spr.setTint(run.tint);
             spr.setTilePosition(tileX(g.u0, 0, loop.fw), g.v0);
             if (!ctx.track(spr)) return;
-            s.pieces.push({ spr, ellipse: false, u0: g.u0, v0: g.v0, fw: loop.fw, fps: loop.fps, frame: -1 });
+            s.pieces.push({ spr, ellipse: false, names: loop.stagger ? null : loop.frameNames, u0: g.u0, v0: g.v0, fw: loop.fw, fps: loop.fps, frame: -1 });
         }
     });
     s.ready = true;
@@ -335,6 +379,7 @@ export const waterLapEffect = {
                 if (p.frame === f) continue;
                 p.frame = f;
                 if (p.ellipse) p.spr.setFrame(f);
+                else if (p.names) p.spr.setFrame(p.names[f]);   // the sea: the whole strip shows frame f
                 else p.spr.tilePositionX = tileX(p.u0, f, p.fw);
             }
         }
