@@ -178,7 +178,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         // This allows subsequent tags and choices to be processed
                         window.NPCGameBridge.unlockDoor(param).then(unlockResult => {
                             if (unlockResult.success) {
-                                if (ui) ui.showNotification(`🔓 Door unlocked: ${getRoomDisplayName(param)}`, 'success');
+                                if (ui) ui.showNotification(`Door unlocked: ${getRoomDisplayName(param)}`, 'success');
                                 console.log('✅ Door unlock successful:', unlockResult);
                             } else if (unlockResult.secondStepCancelled) {
                                 // The second step was cancelled: nothing to show
@@ -220,11 +220,11 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const giveResult = await window.NPCGameBridge.giveItem(npcId, itemType, itemSelector || null);
                         if (giveResult.success) {
                             console.log('✅ Item given and server inventory synced:', giveResult);
-                            if (ui) ui.showNotification(`📦 Received: ${giveResult.item.name}`, 'success');
+                            if (ui) ui.showNotification(`Received: ${giveResult.item.name}`, 'success');
                         } else {
                             console.warn('⚠️ Item give failed:', giveResult);
                             // A refused repeat ask: the first give's own toast covers it
-                            if (ui && !giveResult.inFlight) ui.showNotification(`⚠️ ${giveResult.error}`, 'warning');
+                            if (ui && !giveResult.inFlight) ui.showNotification(`${giveResult.error}`, 'warning');
                         }
                         result.success = giveResult.success;
                         if (giveResult.notDelivered) result.notDelivered = true;
