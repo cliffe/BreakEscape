@@ -390,10 +390,10 @@ Aim unlocks (F3 audit, 16 Dec): until that lands, have the validator warn when a
 
 m03 game 24449: Zainab, knocked out next to her seat in reception, reloaded about 60 px north (sprite y 241 to 180). KO position is recorded once (`npc-hostile.js` :626-636) and the server places the NPC on room fetch (`game.rb` :3619-3633, decision D5 in `docs/achitechture/KO_POSITION_ON_RELOAD.md`). Unconfirmed whether the capture or the placement is wrong (a seated NPC may be involved): compare `npcHostileSystem.exportHostility()` koX/koY with the sprite x,y before and after a reload. Note: `npcPos` reads a disabled body for a KO'd NPC and can be stale; use sprite x,y.
 
-## Test bridge: move the scenario clock (sis02 Slice 3 proof, 12 Dec)
+## ~~Test bridge: move the scenario clock (sis02 Slice 3 proof, 12 Dec)~~ DONE 22 Dec on bl1/proof-speed: `window.__test.advanceScenarioClock(ms)` (systems/test-bridge/scenario-clock.js; test/js/test-bridge-advance-scenario-clock.test.mjs; docs/test-bridge.md). Live proof pending. Original entry:
 Add `window.__test.advanceScenarioClock(ms)` in `systems/test-bridge/`. It would move `ScenarioTimerDispatcher`'s own clock (`ui/scenario-timer-dispatcher.js`) by `ms` and run the timed radios and messages that fall due. Shifting `gameClock` alone does not reach the dispatcher, so a live proof cannot get to a timed radio (sis02's Helen trace and "taking my hold off" texts) without a real wait. Needs a unit test, a line in the test-bridge docs, and a check that timers fire once and in order after a large jump.
 
-## Playtest driver: opt-in flag to skip the tutorial prompt (sis02 Slice 3 proof, 12 Dec)
+## ~~Playtest driver: opt-in flag to skip the tutorial prompt (sis02 Slice 3 proof, 12 Dec)~~ DONE 22 Dec on bl1/proof-speed: `--skip-tutorial` on playtest-session.js presets localStorage `tutorial_declined` (noted in the playtest-scenario skill). Proof run pending. Original entry:
 `tutorial:"decline"` in the playtest driver answers the tutorial modal but does not stop it appearing (`playtest-session.js:364`, `:557`), so every live proof spends steps on it. Add an opt-in driver flag that presets localStorage `tutorial_declined` before the first page load, as `tools/overlap_survey.mjs:106` already does. Default stays as now, so runs that test the tutorial itself are unchanged. Needs a note in the playtest-scenario skill and one proof run with the flag on.
 
 ## Inventory: identical items take one slot each (EH lodge, rule F proof, 16 Dec)

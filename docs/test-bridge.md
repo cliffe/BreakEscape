@@ -489,6 +489,28 @@ something to say, so a view with no discovery and no services answers the keys i
 which sets Phaser's `_limitRate` and checks the real step rate over `opts.windowMs`, default 600) and
 `window.__test.unthrottleFps(opts)` undoes it. The `test_ops_scan` playtest calls it with 20 before driving. It refuses when physics fixed steps are off.
 
+`await window.__test.advanceScenarioClock(ms, { sync })` stands in for a real wait (`systems/test-bridge/scenario-clock.js`).
+It cuts the jump into steps that end where the next thing falls due, and after each step runs the dispatcher's
+update and the NPC manager's timed check, so each due timer fires once and in due order, and a timer, text or call
+that a fired timer starts counts only the rest of the jump.
+
+- **Moves:** the ScenarioTimerDispatcher (game-start timers, started `startOnGlobal` timers, idle marks), the HUD's
+  own copy in `ui/scenario-timer.js`, the GameClock (in-game time, message stamps, saved `scenarioClock.elapsedMs`),
+  NPC `timedMessages` and `timedConversation` (and the text pacing gap), and mail job deadlines.
+- **Does not move:** NPC routines, needs and bark cooldowns, Phaser scene time and tweens, the mail client's authored
+  scene time (a fixed HH:MM), the server's doom drift (server time) and anything read from the wall clock.
+- **As in play:** a dormant `startOnGlobal` timer stays dormant, a cancelled one stays cancelled, a `holdWhileForced`
+  timer does not run while a forced call plays, and a `waitUntilIdle` timer due while the player is busy is listed
+  in `waiting` and fires once they are free.
+- **Refuses** (`{ ok: false, reason }`): `not-a-number`, `not-finite`, `negative`, `no-dispatcher`, `load-overlay`
+  (Resume dialog or title screen up), `game-paused`.
+- **Returns** `{ ok, advancedMs, fired, cancelled, texts, conversations, waiting, steps, truncated }`; `fired` is in
+  firing order (a timer skipped by its condition counts). Over 500 due points the rest is applied at once (`truncated`).
+- **Save and reload:** the saved clock grows by the jump and fired ids are saved, so a reload neither refires nor
+  undoes it. The server keeps the larger elapsed value and caps it at 7 days total; it has no rate check against
+  real time. A clock-only change is sent on the next timed clock sync or the pagehide flush (a reload forces it);
+  `{ sync: true }` runs a state sync straight away (`synced` in the reply).
+
 ---
 
 ## Network view (`window.__test.network`)
