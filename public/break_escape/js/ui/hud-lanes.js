@@ -262,32 +262,40 @@ export function stackMembers(heights, laneMax, gap = LANE_GAP) {
  *   4. lane     the right-hand end of the notify lane
  * `reading` (the person-chat dialogue line, measureMinigame) blocks like titles and controls.
  * With none clear, the top centre where it always sat: a covered title costs less than a covered key.
+ * `avoid` (the person-chat speaker) is a preference: the spots above, then the top centre and the
+ * top left, are first tried clear of it as well; with none, it is ignored.
  * With no minigame boxes at all it stays top centre. Boxes are grown by `margin` (default 4px).
  * @param {{vw:number, vh:number, size:{width:number,height:number},
  *          titles?:Array<{left,top,right,bottom}>, controls?:Array<{left,top,right,bottom}>,
  *          reading?:Array<{left,top,right,bottom}>, frame?:{left,top,right,bottom}|null,
+ *          avoid?:Array<{left,top,right,bottom}>,
  *          lane?:{top:number,left:number,width:number}, top?:number, edge?:number, margin?:number}} a
- * @returns {{name:'default'|'bottom'|'below'|'lane', top:number, left:number}}
+ * @returns {{name:'default'|'bottom'|'below'|'lane'|'top-left', top:number, left:number}}
  */
-export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], frame = null, lane,
+export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], reading = [], avoid = [], frame = null, lane,
   top = 12, edge = SIDE_GUTTER, margin = 4 } = {}) {
   const w = Math.max(0, size?.width || 0);
   const h = Math.max(0, size?.height || 0);
   const centre = Math.round((vw - w) / 2);
   const blockers = [...titles, ...controls, ...reading];
-  if (!blockers.length) return { name: 'default', top, left: centre };
-  const hits = (l, tp) => blockers.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
-  const tryAt = (name, l, tp) => (hits(l, tp) ? null : { name, top: tp, left: l });
+  if (!blockers.length && !avoid.length) return { name: 'default', top, left: centre };
+  const hits = (l, tp, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && tp < r.bottom + margin && r.top < tp + h + margin);
   const fit = (y) => Math.round(vh > 0 ? Math.max(0, Math.min(y, vh - h - edge)) : y);
   const bottom = fit(vh - h - edge);
   const right = Math.round(Math.max(0, vw - w - edge));
-  const spots = [tryAt('bottom', centre, bottom), tryAt('bottom', right, bottom)];
-  if (frame) spots.push(tryAt('below', centre, fit(frame.bottom + margin + 4)));
+  const spots = [['bottom', centre, bottom], ['bottom', right, bottom]];
+  if (frame) spots.push(['below', centre, fit(frame.bottom + margin + 4)]);
   if (lane) {
     const laneLeft = Math.round(Math.max(lane.left, lane.left + lane.width - w));
-    spots.push(tryAt('lane', laneLeft, lane.top));
+    spots.push(['lane', laneLeft, lane.top]);
   }
-  return spots.find(Boolean) || { name: 'default', top, left: centre };
+  const first = (list, all) => {
+    const s = all.find(([, l, tp]) => !hits(l, tp, list));
+    return s ? { name: s[0], left: s[1], top: s[2] } : null;
+  };
+  return (avoid.length && first([...blockers, ...avoid], [...spots, ['default', centre, top], ['top-left', edge, top]]))
+    || first(blockers, spots)
+    || { name: 'default', top, left: centre };
 }
 
 /**
@@ -804,6 +812,7 @@ export function measureMinigame(doc, win, cursor = null) {
   const xs = [];
   const controls = [];
   const canvases = [];
+  const figures = [];
   let frame = null;
   const area = (win.innerWidth || 0) * (win.innerHeight || 0);
   const grow = (fr) => {
@@ -864,9 +873,16 @@ export function measureMinigame(doc, win, cursor = null) {
     mg.querySelectorAll('#phone-skip-hint, .phone-skip-hint').forEach((el) => { if (!el.hidden) add(el); });
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
-      if (c.classList.contains('person-chat-portrait')) continue;
       const r = shownRect(c);
-      if (r) canvases.push(boxOf(r));
+      if (!r) continue;
+      if (!c.classList.contains('person-chat-portrait')) { canvases.push(boxOf(r)); continue; }
+      // Where the speaker is drawn on it (PersonChatPortraits._noteFigure), cut to the canvas
+      const [x, y, w, h] = (c.dataset?.figure || '').split(',').map(Number);
+      if (!(w > 0 && h > 0 && c.width > 0 && c.height > 0)) continue;
+      const sx = r.width / c.width, sy = r.height / c.height;
+      const box = { left: Math.max(r.left, r.left + x * sx), top: Math.max(r.top, r.top + y * sy),
+        right: Math.min(r.right, r.left + (x + w) * sx), bottom: Math.min(r.bottom, r.top + (y + h) * sy) };
+      if (box.right > box.left && box.bottom > box.top) figures.push(box);
     }
     if (fr) grow(fr);
   }
@@ -891,7 +907,7 @@ export function measureMinigame(doc, win, cursor = null) {
       if (r) { titles.push(boxOf(r)); xs.push(boxOf(r)); }
     }
   }
-  return { titles, texts, reading, xs, controls, canvases, frame };
+  return { titles, texts, reading, xs, controls, canvases, figures, frame };
 }
 
 /**
@@ -1047,7 +1063,7 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   clear();                                   // measure the banner where the CSS puts it
   const box = layer.getBoundingClientRect();
   const spot = ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, frame: mg.frame, lane: lanes.notify });
+    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, avoid: mg.figures, frame: mg.frame, lane: lanes.notify });
   // The banner's box once placed, for the toasts to keep clear of
   spot.box = spot.name === 'default' ? boxOf(box)
     : { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height };
@@ -1599,6 +1615,30 @@ function toastLook(doc) {
   }).join(';');
 }
 
+// The objectives pill on a phone may use the width up to the menu buttons (review R1 M2). Held
+// sideways, the call banner sits over its end: while it does, the pill stops 8 px short of it.
+function sizePill(doc, m, ringSpot) {
+  const pill = doc.querySelector('.objectives-panel');
+  if (!pill || !m.compact) return;
+  const pr = shownRect(pill);
+  if (!pr) return;
+  const menu = Number.isFinite(m.menuLeft) && m.menuLeft < m.vw ? m.menuLeft : null;
+  const card = m.vw > m.vh && ringSpot?.box && ringSpot.box.left > pr.left
+    && ringSpot.box.top < pr.bottom && ringSpot.box.bottom > pr.top ? ringSpot.box.left : null;
+  const root = doc.documentElement.style;
+  if (menu === null && card === null) {
+    // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
+    if (root.getPropertyValue('--hud-pill-room')) root.removeProperty('--hud-pill-room');
+    return;
+  }
+  const z = zoomOf(pill);
+  let px = menu === null ? Infinity : Math.max(120, Math.floor((menu - 8 - pr.left) / z));
+  // The card is a hard edge: no 120 px floor past it, only enough for the icon
+  if (card !== null) px = Math.min(px, Math.max(44, Math.floor((card - 8 - pr.left) / z)));
+  const room = `${px}px`;
+  if (root.getPropertyValue('--hud-pill-room') !== room) root.setProperty('--hud-pill-room', room);
+}
+
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
   // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
@@ -1765,20 +1805,6 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       lanes = computeLanes(m);
     }
   }
-  // The objectives pill on a phone may use the width up to the menu buttons (review R1 M2)
-  const pill = doc.querySelector('.objectives-panel');
-  if (pill && m.compact) {
-    const pr = shownRect(pill);
-    if (pr && Number.isFinite(m.menuLeft) && m.menuLeft < m.vw) {
-      const room = `${Math.max(120, Math.floor((m.menuLeft - 8 - pr.left) / zoomOf(pill)))}px`;
-      if (doc.documentElement.style.getPropertyValue('--hud-pill-room') !== room) {
-        doc.documentElement.style.setProperty('--hud-pill-room', room);
-      }
-    } else if (pr && doc.documentElement.style.getPropertyValue('--hud-pill-room')) {
-      // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
-      doc.documentElement.style.removeProperty('--hud-pill-room');
-    }
-  }
   const body = doc.body;
   if (body) {
     body.classList.toggle('hud-compact', m.compact);
@@ -1846,6 +1872,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.dataset.lane = 'message';
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
+  sizePill(doc, m, ringSpot);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
