@@ -394,6 +394,8 @@ module BreakEscape
       facts = node['routeFacts']
       return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
       return false if node['routeKeepsText'] == true
+      # An unopened locked box never gets the line: either answer would tell whether there is something inside
+      return false if node['locked'] == true && !object_unlocked?(node['id'].to_s)
       # T4 1a: "nothing here you don't already have" is false while a takeable item is still inside
       return false if route_untaken_item?(node)
 

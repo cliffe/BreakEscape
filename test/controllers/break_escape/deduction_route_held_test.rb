@@ -180,23 +180,36 @@ module BreakEscape
     end
 
     # T4 1a: the held line ("nothing here you don't already have") must not show while a takeable item is still inside
-    def lockbox_game(inventory)
+    def lockbox_game(inventory, unlocked: [], contents: nil)
       s = scenario_with_routes
       s.dig('rooms', 'lobby', 'objects') << {
         'id' => 'lockbox', 'type' => 'safe', 'name' => 'Lockbox', 'locked' => true, 'lockType' => 'key', 'routeFacts' => %w[c_a_motive],
-        'contents' => [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true },
-                       { 'id' => 'pinned', 'type' => 'notes', 'name' => 'Pinned note', 'takeable' => false }]
+        'contents' => contents || [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true },
+                                   { 'id' => 'pinned', 'type' => 'notes', 'name' => 'Pinned note', 'takeable' => false }]
       }
-      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s,
-                                                                                state: { 'deduction' => { 'v' => 1, 'earned' => %w[c_a_motive] }, 'inventory' => inventory })
+      state = { 'deduction' => { 'v' => 1, 'earned' => %w[c_a_motive] }, 'inventory' => inventory, 'unlockedObjects' => unlocked }
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s, state: state)
     end
 
     test 'a route object holding a takeable item the player has not taken is not flagged held' do
-      assert_not lobby_objects(lockbox_game([]))['lockbox'].key?('routeHeld'), 'the keepsake is still inside (contents stripped from the locked copy)'
+      opened = %w[lockbox]
+      assert_not lobby_objects(lockbox_game([], unlocked: opened))['lockbox'].key?('routeHeld'), 'the keepsake is still inside'
       held = [{ 'type' => 'notes', 'id' => 'keepsake', 'name' => 'Keepsake' }]
-      assert_equal true, lobby_objects(lockbox_game(held))['lockbox']['routeHeld'], 'taken: nothing left there; an untakeable note does not count'
+      assert_equal true, lobby_objects(lockbox_game(held, unlocked: opened))['lockbox']['routeHeld'],
+                   'taken: nothing left there; an untakeable note does not count'
       body = claim(route_game_with_lockbox_unheld, via: 'object', id: 'desk', n: 0)
       assert_not_includes body['routeHeld'], 'lockbox', 'a claim does not list it either'
+    end
+
+    test 'a locked, unopened container is never flagged held, whether or not something takeable is inside' do
+      full = [{ 'id' => 'keepsake', 'type' => 'notes', 'name' => 'Keepsake', 'takeable' => true }]
+      bare = [{ 'id' => 'pinned', 'type' => 'notes', 'name' => 'Pinned note', 'takeable' => false }]
+      assert_not lobby_objects(lockbox_game([], contents: full))['lockbox'].key?('routeHeld'), 'locked, item inside'
+      assert_not lobby_objects(lockbox_game([], contents: bare))['lockbox'].key?('routeHeld'), 'locked, nothing to take'
+      assert_not lobby_objects(lockbox_game([], unlocked: %w[lockbox], contents: full))['lockbox'].key?('routeHeld'),
+                 'opened, item still inside'
+      assert_equal true, lobby_objects(lockbox_game([], unlocked: %w[lockbox], contents: bare))['lockbox']['routeHeld'],
+                   'opened, nothing to take'
     end
 
     def route_game_with_lockbox_unheld
