@@ -185,7 +185,8 @@ test('PX leg 9: Maya naming Shatter does not offer the report before the archive
 
 // ---- the launch countdown ran out (launch_timed_out) ----
 const lines = (s) => { const out = []; while (s.canContinue) out.push(s.Continue().trim()); return out.filter(Boolean); };
-const LOOSE = "It went out, and Derek's still loose. Deal with him.";
+const LOOSE = "Derek's still loose. Deal with him.";
+const WHO_LOOSE = "It went out, and Derek's still loose. Deal with him.";
 const TIMED_OUT = { entropy_reveal_read: true, player_launched_attack: true, launch_timed_out: true };
 
 test('timed out: no debrief choice until ready_for_debrief, even once reported', () => {
@@ -203,7 +204,7 @@ test('timed out: what_now and Who is ENTROPY send the player to Derek, then to t
     s.ChoosePathString('general_advice');
     lines(s);
     s.ChooseChoiceIndex(labels(s).findIndex((l) => l === "Who's ENTROPY?"));
-    assert.ok(lines(s).join(' ').includes(LOOSE));
+    assert.ok(lines(s).join(' ').includes(WHO_LOOSE));
 });
 
 test('timed out: a late report does not offer the debrief', () => {
@@ -211,6 +212,7 @@ test('timed out: a late report does not offer the debrief', () => {
     s.ChoosePathString('shatter_reported_after_device');
     const out = lines(s).join(' ');
     assert.ok(out.includes(LOOSE) && !out.includes("Debrief's ready"), out);
+    assert.equal(out.match(/went out/g)?.length, 1, `"went out" said once only: ${out}`);
     assert.ok(!labels(s).some((l) => /ready now/.test(l)));
 });
 
@@ -227,4 +229,45 @@ test('timed out: the debrief opens on the clock, not on a launch the player pres
     s.ChooseChoiceIndex(0);
     const after = lines(s).join(' ');
     assert.ok(after.includes('It went out on your watch') && !after.includes('You made that call'), after);
+});
+
+// ---- review R1 (M1, m3, m6): lines that must know the clock and the bar ----
+const debriefAt = (knot, vars = {}) => {
+    const src = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_closing_debrief.json'), 'utf8').replace(/^\uFEFF/, '');
+    const s = new Story(src);
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    s.ChoosePathString(knot);
+    return s;
+};
+
+test('clock running, Derek up: what_now sends the player after the device', () => {
+    const ask = (vars) => { const s = story({ entropy_reveal_read: true, ...vars }); s.ChoosePathString('what_now'); return lines(s).join(' '); };
+    const running = "The clock's running. Get that device off Derek.";
+    assert.ok(ask({ m01_derek_code_in: true }).includes(running));
+    assert.ok(!ask({ m01_derek_code_in: true }).includes('Report what the archive showed'), 'no report-first advice on the clock');
+    assert.ok(!ask({}).includes(running), 'no code in, no clock');
+    assert.ok(!ask({ m01_derek_code_in: true, derek_confronted: true }).includes(running), 'Derek dealt with');
+});
+
+test('debrief close_call: minutes if the code was in, 72 hours if not', () => {
+    const say = (vars) => lines(debriefAt('close_call', vars))[0];
+    assert.equal(say({ m01_derek_code_in: true }), "Agent HaX: Minutes. Derek's code was already in, and you stopped it with the clock running.");
+    assert.equal(say({}), "Agent HaX: 72 hours. That's how close we cut it.");
+});
+
+test('debrief consequence_fight: "He reached for something" agrees with whether Derek was sending', () => {
+    const reply = (vars) => {
+        const s = debriefAt('consequence_fight', vars);
+        lines(s);
+        const i = labels(s).indexOf('He reached for something. Threat assessment.');
+        assert.ok(i >= 0, labels(s).join(' | '));
+        s.ChooseChoiceIndex(i);
+        return lines(s).join(' ');
+    };
+    const sending = reply({ m01_derek_sending: true });
+    assert.ok(sending.includes('He reached for the device after you went for him'), sending);
+    assert.ok(!sending.includes('standing still'), sending);
+    const still = reply({});
+    assert.ok(still.includes('The footage shows him standing still'), still);
+    assert.ok(!still.includes('reached for the device'), still);
 });
