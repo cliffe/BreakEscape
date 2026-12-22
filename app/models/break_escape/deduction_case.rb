@@ -397,6 +397,8 @@ module BreakEscape
             next unless obj.is_a?(Hash)
 
             out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
+            next if route_container_closed?(obj) # naming an item inside would say what the box holds
+
             Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
           end
         end
@@ -425,27 +427,49 @@ module BreakEscape
       facts = node['routeFacts']
       return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
       return false if node['routeKeepsText'] == true
-      # An unopened locked box never gets the line: either answer would tell whether there is something inside
-      return false if node['locked'] == true && !object_unlocked?(node['id'].to_s)
+      # An unopened box never gets the line: either answer would tell whether there is something inside. A sign-in PC
+      # never gets it at all: its profiles and shares hold files the untaken check does not read.
+      return false if BreakEscape::Game.login_pc?(node) || route_container_closed?(node)
       # T4 1a: "nothing here you don't already have" is false while a takeable item is still inside
       return false if route_untaken_item?(node)
 
       facts.all? { |f| route_fact_held?(f) }
     end
 
-    # True when the object (or a container inside it) still holds a takeable item the player does not hold. A shipped
-    # copy may have lost its contents (a locked container's are stripped), so the stored object is read by id then. An
-    # item that was taken and has since left the inventory (handed in) reads as untaken again, which only shows the
-    # object's own text, never a false line.
+    # A container the player cannot see into: a sign-in PC with no live session, a closed second step, or locked and
+    # not opened. Nothing sent to the client may depend on what is inside one.
+    def route_container_closed?(node)
+      id = (node['id'] || node['name']).to_s
+      return session_access(id).nil? if BreakEscape::Game.login_pc?(node)
+
+      step_closed_gated?(node) || (node['locked'] == true && !object_unlocked?(id))
+    end
+
+    # True when the object (or a container inside it) may still hold a takeable item the player does not hold. A shipped
+    # copy may have lost its contents (a locked container's are stripped), so the stored object is read by id then, and
+    # contents that cannot be read count as maybe. A container inside that is closed (or a sign-in PC) counts too,
+    # empty or not. An item that was taken and has since left the inventory (handed in) reads as untaken again, which
+    # only shows the object's own text, never a false line.
     def route_untaken_item?(node)
       contents = node['contents'].is_a?(Array) && node['contents'].any? ? node['contents'] : route_stored_contents(node['id'])
+      return true if contents.nil? && node['hasContents'] == true
+
       Array(contents).any? do |item|
         next false unless item.is_a?(Hash)
+        next true if item['takeable'] == true && !route_item_held?(item)
 
-        untaken = item['takeable'] == true && item['id'].is_a?(String) && !item['id'].empty? &&
-                  !deduction_holds_item?(item['id'])
-        untaken || route_untaken_item?(item.merge('id' => nil))
+        box = item.key?('contents') || item['hasContents'] == true
+        next true if box && (BreakEscape::Game.login_pc?(item) || route_container_closed?(item))
+
+        route_untaken_item?(item)
       end
+    end
+
+    # An item with no id is matched by type and name, as the inventory matches it
+    def route_item_held?(item)
+      return deduction_holds_item?(item['id']) if item['id'].is_a?(String) && !item['id'].empty?
+
+      BreakEscape::ItemIdentity.held_in?(item, Array(player_state['inventory']))
     end
 
     # The authored contents of the room object (or nested item) with this id, or nil.
