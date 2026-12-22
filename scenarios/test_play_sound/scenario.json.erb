@@ -1,6 +1,6 @@
 {
-  "scenario_brief": "TEST: play_sound action\n\nTwo rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press its button: it plays the klaxon only while you stand in the plant room (inRooms), so you hear nothing. Press the hall's second button for the same klaxon with no room limit. Press the plant room's mapping button: it sets a global, and an eventMapping plays the klaxon (the path m04 will use). Turn the game's sound off in settings and the klaxon stays silent.",
-  "endGoal": "Test only: press each button and listen.",
+  "scenario_brief": "TEST: play_sound and screen_shake actions\n\nTwo rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press its button: it plays the klaxon only while you stand in the plant room (inRooms), so you hear nothing. Press the hall's second button for the same klaxon with no room limit. Press the plant room's mapping button: it sets a global, and an eventMapping plays the klaxon (the path m04 will use). Turn the game's sound off in settings and the klaxon stays silent.\n\nScreen shake: the mapping button also shakes the screen with the klaxon (the m04 pattern). The plant room's shake button gives the default shake; the hall's strong shake button asks for more than the caps and gets the capped shake (strength 8, 1.5 s). The hall's plant-only button neither sounds nor shakes while you stand in the hall. With reduced motion on in your system settings nothing shakes.",
+  "endGoal": "Test only: press each button, listen and watch.",
   "startRoom": "plant",
   "startPosition": { "x": 5, "y": 5 },
   "needsDebugOverlay": true,
@@ -30,7 +30,8 @@
               "eventPattern": "global_variable_changed:mapping_klaxon",
               "condition": "value === true",
               "actions": [
-                { "type": "play_sound", "sound": "klaxon", "times": 2, "gapMs": 300 }
+                { "type": "play_sound", "sound": "klaxon", "times": 2, "gapMs": 300 },
+                { "type": "screen_shake", "strength": 6, "durationMs": 900 }
               ]
             }
           ]
@@ -60,9 +61,23 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A red button. Pressing it sets a global; the plant operator's event mapping then sounds the klaxon twice.",
+          "observations": "A red button. Pressing it sets a global; the plant operator's event mapping then sounds the klaxon twice and shakes the screen.",
           "triggerOnInteract": [
             { "type": "set_global", "key": "mapping_klaxon", "value": true }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "plant_shake_button",
+          "name": "Shake button (plant room)",
+          "position": { "x": 9, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A grey button. Pressing it shakes the screen once, at the default strength and length.",
+          "triggerOnInteract": [
+            { "type": "screen_shake" }
           ]
         }
       ]
@@ -82,9 +97,10 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A red button. Its klaxon is limited to the plant room, so you hear nothing from here.",
+          "observations": "A red button. Its klaxon and shake are limited to the plant room, so from here you hear and feel nothing.",
           "triggerOnInteract": [
-            { "type": "play_sound", "sound": "klaxon", "inRooms": ["plant"] }
+            { "type": "play_sound", "sound": "klaxon", "inRooms": ["plant"] },
+            { "type": "screen_shake", "inRooms": ["plant"] }
           ]
         },
         {
@@ -99,6 +115,20 @@
           "observations": "A red button. It sounds the klaxon once, at half volume, wherever you stand.",
           "triggerOnInteract": [
             { "type": "play_sound", "sound": "klaxon", "volume": 0.5 }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "hall_strong_shake_button",
+          "name": "Shake button (strong)",
+          "position": { "x": 9, "y": 4 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A grey button marked MAX. It asks for a huge, long shake; the engine caps it at strength 8 for 1.5 seconds.",
+          "triggerOnInteract": [
+            { "type": "screen_shake", "strength": 8, "durationMs": 1500 }
           ]
         }
       ]
