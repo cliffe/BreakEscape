@@ -49,7 +49,7 @@ Three: the lab sheet leads you to flags. A flag is a secret code word hidden on 
 
 Type each flag into the Flag Submission Terminal in the VM Lab Room.
 
-Your objectives list always shows the next step. Ask me about any topic whenever you like.
+Your objectives list always shows the next step. Ask me about any topic whenever you like, or ask for a hint if you get stuck.
 
 -> crypto_hub
 
@@ -80,6 +80,8 @@ What would you like to explore?
     -> gpg_intro
 + [Give me a command reference card]
     -> commands_reference
++ [I'd like a hint]
+    -> challenge_tips
 + [I'm ready for the practical challenges]
     -> ready_for_practice
 + [That's all for now]
@@ -218,7 +220,7 @@ Base64: Uses A-Z, a-z, 0-9, + and /. Every four characters carry three bytes. Wh
     You get "Valhalla" back. Nothing was lost, because encoding is always reversible. The exact commands are on the command reference card.
 * [How do I recognise Base64?]
     You: How can I identify Base64 when I see it?
-    Only A-Z, a-z, 0-9, + and /. The length is a multiple of four.
+    Check the length first: it's always a multiple of four.
 
     One or two = signs at the very end are a strong hint. They're only there when the input length isn't a multiple of three, so plenty of Base64 has no = at all.
 
@@ -286,7 +288,7 @@ Its key is only 56 bits. That was broken by brute force in the late 1990s.
 
 Never use single DES for real data. Use AES. You'll still meet DES in old files and old systems.
 
-OpenSSL 3 won't even run DES unless you add "-provider legacy -provider default" to the command. The second part keeps the normal algorithms loaded.
+OpenSSL 3 or later may refuse DES as unsupported. The command reference card has the extra options for that.
 
 -> des_explanation_menu
 
@@ -307,9 +309,9 @@ OpenSSL 3 won't even run DES unless you add "-provider legacy -provider default"
     You: How do I decrypt DES-encrypted data?
     Use the same command you encrypted with, plus -d for decrypt. You'll be asked for the password.
 
-    Keep the same options. If the file was encrypted with -pbkdf2, decrypt with -pbkdf2 too, or it fails with "bad decrypt".
+    The options have to match the ones used to encrypt. On "bad decrypt", check the password, then try with and without -pbkdf2.
 
-    That's because the password isn't the key. With -pbkdf2, OpenSSL runs the password through PBKDF2 to make the key, and both ends must make it the same way.
+    That's because the password isn't the key. OpenSSL makes the key from it, -pbkdf2 changes how, and both ends must make it the same way.
 
     The exact commands are on the command reference card.
 + [Back to symmetric encryption]
@@ -342,7 +344,7 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
         ~ instructor_rapport += 10
         #influence_increased
     }
-    You: Quantify the security improvement over DES.
+    You: How much stronger is it?
     DES: 2^56 keyspace. AES-128: 2^128. AES-256: 2^256.
 
     AES-128 has 2^72 times more keys than DES. AES-256 has 2^128 times more keys than AES-128.
@@ -352,9 +354,9 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     Practical attacks on AES focus on implementation flaws, side channels, or compromising the key - not brute forcing.
 * [Show me AES commands]
     You: Walk me through AES encryption.
-    "openssl enc" with -aes-256-cbc encrypts a file. Add -pbkdf2 so your password is turned into a key properly.
+    "openssl enc" with -aes-256-cbc encrypts a file. For your own files, add -pbkdf2 so the password is turned into a key properly.
 
-    To decrypt, run the same command with -d added. Keep -pbkdf2.
+    To decrypt, add -d and use the same options. If someone else made the file, you may need to try with and without -pbkdf2.
 
     You can use -aes-128-cbc, -aes-192-cbc, or -aes-256-cbc depending on key size. The exact commands are on the command reference card.
 * (asked_7) [What's CBC mode?]
@@ -428,10 +430,6 @@ Solves the key distribution problem. You can publish your public key openly - do
     Hybrid approach gets security of asymmetric with performance of symmetric.
 + [Tell me about GPG]
     You: How does GPG fit into this?
-    GPG - GNU Privacy Guard. A free implementation of OpenPGP, the standard behind PGP (Pretty Good Privacy).
-
-    Provides public-key crypto for email encryption, file encryption, digital signatures.
-
     -> gpg_intro
 + [Back to main menu]
     -> crypto_hub
@@ -483,9 +481,9 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
     You: How do I know what version I'm running?
     "openssl version -a" shows version and build details.
 
-    Heartbleed was fixed in 1.0.1g. Everything before 3.0 is now out of support, so you want a 3.x version.
+    Heartbleed was fixed in 1.0.1g. Everything before 3.0 is now out of support, so you want a supported 3.x release or newer.
 
-    3.x is also why DES needs the legacy provider.
+    From 3.0 on, DES may also need the legacy provider.
 + [Back to main menu]
     -> crypto_hub
 + [That's all for now]
@@ -525,7 +523,7 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
 
     Recipients import it with "gpg --import". Now they can encrypt messages only you can read.
 * [Encrypting and decrypting]
-    You: Show me the encryption workflow.
+    You: How do I encrypt a file for someone?
     Encrypt with "gpg -e -r" and the recipient's name. You get a new file ending in .gpg.
 
     Decrypt with "gpg -d".
@@ -573,35 +571,77 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     -> crypto_menu
 
 // ===========================================
+// HINTS (a nudge first, more only on request)
+// ===========================================
+
+=== challenge_tips ===
+{ challenge_tips == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
+
+What kind of challenge is it? I'll start with a nudge. Ask again if you need more.
+
+-> challenge_tips_menu
+
+=== challenge_tips_menu ===
+* (hint_encoded_1) [Something encoded]
+    Look at which characters appear and how long it is. That tells you the encoding.
+    ~ instructor_rapport += 5
+    #influence_increased
+
+* (hint_encoded_2) {hint_encoded_1} [I'm still stuck on the encoding]
+    Only 0-9 and a-f suggests hex. Only 0 and 1 is binary. Letters, digits, + and /, in a multiple of four, suggests Base64.
+
+    For anything stranger, such as dots and dashes or a shifted alphabet, check the lab sheet.
+
+* (hint_encoded_3) {hint_encoded_2} [I'm still stuck on the encoding]
+    Decode it with CyberChef, or with the commands on the command reference card. If the result still looks encoded, decode it again.
+
+* (hint_password_1) [A file encrypted with a password]
+    Work out what you have first: the file command names a file's type. Then you need the cipher and the password.
+    ~ instructor_rapport += 5
+    #influence_increased
+
+* (hint_password_2) {hint_password_1} [I'm still stuck on the password file]
+    Try AES decryption from the command reference card, then DES. Start with obvious passwords, because weak ones are common.
+
+* (hint_password_3) {hint_password_2} [I'm still stuck on the password file]
+    Bad decrypt? The file may have been made with other options: try with and without -pbkdf2.
+
+    If OpenSSL 3 or later says the cipher is unsupported, the card has the options to add.
+
+* (hint_gpg_1) [A GPG file]
+    GPG decrypts with a private key in your keyring. Which keys do you have?
+    ~ instructor_rapport += 5
+    #influence_increased
+
+* (hint_gpg_2) {hint_gpg_1} [I'm still stuck on the GPG file]
+    If you have a key file, add it with "gpg --import". Then "gpg -d" decrypts, and asks for a passphrase if it needs one.
+
+* (hint_zip_1) [A zip that wants a password]
+    A zip with a password is encryption with a password. Which passwords have you found or tried?
+    ~ instructor_rapport += 5
+    #influence_increased
+
+* (hint_zip_2) {hint_zip_1} [I'm still stuck on the zip]
+    "unzip" asks for it. Try the ones from other challenges, then obvious weak ones. Keep a list.
+
++ [Back to main menu]
+    -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
+- -> challenge_tips_menu
+
+// ===========================================
 // READY FOR PRACTICE
 // ===========================================
 
 === ready_for_practice ===
-Excellent. You've covered the fundamentals.
+The challenges are in your home directory on the Desktop VM.
 
-In your VM's home directory, you'll find CTF challenges testing these skills: Decoding various encoded data, decrypting symmetrically-encrypted files, using GPG for secure communication, and breaking weak encryption.
-
-Practical tips:
-
-Recognise encodings on sight. Hex is only 0-9 and a-f. Binary is only 0 and 1. Base64 is letters, digits, + and /, in a length that's a multiple of four. An = or two at the end is a strong hint, but plenty of Base64 has none.
-
-Try obvious passwords first: "password", "admin", "123456". Weak keys are common.
-
-Check file types: the file command reads a file's contents to name its type, even when the extension is wrong.
-
-Encoded data is still readable characters. Encrypted data is random bytes, though it's often shown as Base64 or hex so it can be copied.
-
-Use CyberChef for quick analysis: Web tool that chains encoding/decoding operations. Great for CTFs.
-
-Document what you try: When attempting decryption, track what keys/methods you've tested. Easy to lose track.
-
-{instructor_rapport >= 50:
-    You've asked excellent questions and engaged deeply with the material. You're well-prepared.
-}
-
-Remember: encoding is reversible with no secret. Encryption requires keys. Symmetric uses same key for both. Asymmetric uses key pairs.
-
-Now go break some crypto challenges. Good luck, Agent.
+If one stops you, come back and ask for a hint. Good luck, Agent.
 
 #exit_conversation
 -> crypto_menu

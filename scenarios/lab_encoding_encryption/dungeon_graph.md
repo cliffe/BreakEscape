@@ -2,7 +2,7 @@
 
 # lab_encoding_encryption — Scenario Graph Reference
 
-Welcome to the Encoding and Encryption Lab! Your Crypto Instructor will guide you through encoding schemes, symmetric and asymmetric encryption, OpenSSL, and GPG. Complete the instruction and then practice your skills in the VM lab environment.
+Welcome to the Encoding and Encryption Lab. Your Crypto Instructor will guide you through encoding schemes, symmetric and asymmetric encryption, OpenSSL, and GPG. Complete the instruction and then practice your skills in the VM lab environment.
 
 ## Scenario Statistics
 
