@@ -66,3 +66,12 @@ test('an explicit position at or below the back wall floor line warns; on the wa
   assert.equal(edge.length, 1);
   assert.match(edge[0], /WARNING.*'edge'.*position\.y 2/);
 });
+
+test('a notice the author placed on the back wall is quiet; the same one on the floor or unplaced warns', { skip }, () => {
+  const notice = { type: 'notes', sprite: 'framed_notice1', id: 'n', wallMounted: true, interactable: true };
+  assert.deepEqual(check({ objects: [
+    { ...notice, position: { x: 4, y: 0.5 } },
+    { ...notice, id: 'as', position: 'as-type:smartscreen' }] }), []);
+  assert.equal(check({ objects: [{ ...notice, position: { x: 4, y: 4 } }] }).length, 1);
+  assert.equal(check({ objects: [notice] }).length, 1);
+});
