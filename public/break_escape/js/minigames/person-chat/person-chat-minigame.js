@@ -371,7 +371,16 @@ export class PersonChatMinigame extends MinigameScene {
             }
             
             // Don't trigger if user is typing in an input field
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+            // (or on a select, such as the menu's Dialogue row: its Space opens the list)
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+                return;
+            }
+
+            // A held Enter is one press, like a held Space: the browser clicks a focused button again on
+            // every repeat, which ran through unread lines and closed the chat
+            if (e.key === 'Enter' && e.repeat) {
+                e.preventDefault();
+                e.stopPropagation();
                 return;
             }
             
@@ -442,6 +451,8 @@ export class PersonChatMinigame extends MinigameScene {
             this.addEventListener(this.ui.elements.skipAllButton, 'click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                // Pressed from the keyboard, the button keeps focus and the next plain Space would skip again
+                if (document.activeElement === this.ui.elements.skipAllButton) this.ui.elements.skipAllButton.blur();
                 this.skipToNextChoice();
             });
         }
