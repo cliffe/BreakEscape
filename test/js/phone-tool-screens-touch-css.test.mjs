@@ -78,3 +78,12 @@ test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar i
     assert.match(rule(side, '.sh-toolbar'), /overflow-x:\s*auto/);
     assert.match(rule(side, '.sh-toolbar-group'), /flex:\s*0 0 auto/);
 });
+
+test('RFID copier: menu rows, Back and footer buttons are 40px; on its side the frame spacing gives way to the screen (3)', () => {
+    atLeast40('rfid-minigame.css', ['.flipper-menu-item', '.flipper-button', '.flipper-button-back']);
+    const side = media(read('rfid-minigame.css'), COARSE_SHORT);
+    assert.ok(px(rule(side, '.flipper-zero-frame'), 'padding') < 20);
+    assert.ok(px(rule(side, '.flipper-header'), 'margin-bottom') < 15);
+    // the orange body layer sits 4px in: 12px of padding still clears it and the steps
+    assert.ok(px(rule(side, '.flipper-zero-frame'), 'padding') >= 10);
+});
