@@ -1679,7 +1679,7 @@ export class DustingMinigame extends MinigameScene {
             const q = this._currentQuality(tc);
             this._setDyn('estimate', el => { el.textContent = `Lift would score about ${Math.round(q * 100)}% (${ratingFor(q)}).`; });
             this._setDyn('feedback', el => {
-                el.textContent = tc < 0.6 ? 'Bubbles left under the tape leave holes in the lift. Rub over the pale blisters.' : 'Good. Peel and mount when you are ready.';
+                el.textContent = tc < 0.6 ? 'Bubbles left under the tape leave holes in the lift. Rub over the pale blisters.' : `Good. ${this.root?.classList?.contains('dusting-short') ? 'Mount' : 'Peel and mount'} when you are ready.`;
             });
         }
     }

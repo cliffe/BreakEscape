@@ -235,7 +235,7 @@ test('touch class follows the pointer, and every key letter is inside a .dusting
     const visible = el => { const c = el.cloneNode(true); c.querySelectorAll('.dusting-keyhint').forEach(x => x.remove()); return c.textContent; };
     const check = label => {
         assert.doesNotMatch(visible(g.panel).replace(/\s+/g, ' '), /\([A-Z]\)|\bSpace\b|\barrow|\bEnter\b|\bH:/, label);
-        for (const b of g.panel.querySelectorAll('button[aria-label]')) assert.ok(b.getAttribute('aria-label').startsWith(visible(b).trim()) || !b.classList.contains('dusting-view'), label);
+        for (const b of g.panel.querySelectorAll('button.dusting-view[aria-label]')) assert.ok(b.getAttribute('aria-label').startsWith(visible(b).trim()), label);
     };
     g._notePointer({ pointerType: 'touch' });
     assert.ok(g.root.classList.contains('dusting-touch'));
