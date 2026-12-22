@@ -10,6 +10,8 @@ import { fitContext } from './context.js';
 export const BODY_MAX = 2 * 1024 * 1024;
 export const CONTEXT_MAX = 64 * 1024;
 export const TEXT_MAX = 2000;
+/** Not application/json: Rails would parse that and write the whole body to the server log. */
+export const BODY_TYPE = 'application/x-be-companion';
 export const KINDS = ['bug', 'confusing', 'boring', 'looks_wrong', 'great', 'idea'];
 
 function csrfToken(doc) {
@@ -56,7 +58,7 @@ export function createTransport({ feedbackUrl, statusUrl, fetchImpl, doc } = {})
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: {
-                        'Content-Type': 'application/json',
+                        'Content-Type': BODY_TYPE,
                         Accept: 'application/json',
                         'X-CSRF-Token': csrfToken(d)
                     },

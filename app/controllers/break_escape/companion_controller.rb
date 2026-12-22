@@ -4,11 +4,21 @@ module BreakEscape
   # companion_gate! first, ahead of the CSRF check (review G4), so anyone but the owner on
   # their own game gets an empty 404, never a 422 that shows the route is there.
   class CompanionController < ApplicationController
+    # The page's own type for the feedback body. Rails has no parser for it, so the text, context
+    # and picture never reach request.params or the "Parameters:" log line (review L-a, G-a):
+    # they are read from raw_post here, after the gate and its size check.
+    BODY_TYPE = 'application/x-be-companion'.freeze
+    BODY_NESTING_MAX = 32
+
     prepend_before_action :companion_gate!
 
     # POST companion/feedback: { kind, text, context, picture }.
     def feedback
-      body = request.request_parameters
+      return render_error('bad_content_type', :unsupported_media_type) unless request.media_type == BODY_TYPE
+
+      body = read_body
+      return render_error('bad_json', :bad_request) unless body
+
       kind = body['kind'].presence
       return render_error('bad_kind', :unprocessable_entity) unless kind.nil? || Companion::KINDS.include?(kind)
 
@@ -22,7 +32,6 @@ module BreakEscape
       ctx = body['context']
       return render_error('bad_context', :unprocessable_entity) unless ctx.nil? || ctx.is_a?(Hash)
 
-      ctx = plain(ctx)
       return render_error('context_too_large', :payload_too_large) if ctx && JSON.generate(ctx).bytesize > Companion::CONTEXT_MAX
 
       picture = nil
@@ -89,9 +98,25 @@ module BreakEscape
       render json: { ok: false, error: code }, status: status
     end
 
-    # Request params as plain JSON data (string keys, no Parameters objects).
-    def plain(value)
-      value.nil? ? nil : JSON.parse(JSON.generate(value.respond_to?(:to_unsafe_h) ? value.to_unsafe_h : value))
+    # The body as a Hash, or nil when it is not one JSON object in UTF-8.
+    def read_body
+      raw = request.raw_post.to_s.dup.force_encoding(Encoding::UTF_8)
+      return nil unless raw.valid_encoding?
+
+      parsed = JSON.parse(raw, max_nesting: BODY_NESTING_MAX)
+      parsed.is_a?(Hash) ? scrubbed(parsed) : nil
+    rescue JSON::ParserError, JSON::NestingError
+      nil
+    end
+
+    # A lone surrogate escape (text the page cut inside an emoji) parses to invalid UTF-8.
+    def scrubbed(value)
+      case value
+      when String then value.valid_encoding? ? value : value.scrub('?')
+      when Array then value.map { |v| scrubbed(v) }
+      when Hash then value.to_h { |k, v| [scrubbed(k), scrubbed(v)] }
+      else value
+      end
     end
   end
 end

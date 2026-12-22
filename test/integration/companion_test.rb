@@ -95,8 +95,27 @@ module BreakEscape
     end
 
     def post_feedback(body, headers: {}, env: {})
-      post "#{base}/feedback", params: body.to_json,
-                               headers: { 'CONTENT_TYPE' => 'application/json' }.merge(headers), env: env
+      post_raw(body.to_json, headers: headers, env: env)
+    end
+
+    def post_raw(raw, type: 'application/x-be-companion', headers: {}, env: {})
+      post "#{base}/feedback", params: raw, headers: { 'CONTENT_TYPE' => type }.merge(headers), env: env
+    end
+
+    # Everything the app, its controllers and models log while the block runs.
+    def captured_log
+      io = StringIO.new
+      logger = ActiveSupport::TaggedLogging.new(ActiveSupport::Logger.new(io))
+      owners = [Rails, ActionController::Base, ActiveRecord::Base]
+      old = owners.map(&:logger)
+      old_env = Rails.application.env_config['action_dispatch.logger']
+      owners.each { |o| o.logger = logger }
+      Rails.application.env_config['action_dispatch.logger'] = logger
+      yield
+      io.string
+    ensure
+      owners&.zip(old)&.each { |o, l| o.logger = l }
+      Rails.application.env_config['action_dispatch.logger'] = old_env if owners
     end
 
     def session_files
@@ -359,6 +378,63 @@ module BreakEscape
         assert_not_empty files
         files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
         assert_includes File.read(files.grep(%r{items/1\.json}).first), '[masked]'
+      end
+    end
+
+    # --- the body and the log (review L-a, G-a) ---
+
+    test 'the log never holds the text, context or picture' do
+      picture = Base64.strict_encode64(PNG)
+      log = nil
+      companion_on do
+        claim!
+        log = captured_log do
+          post_feedback({ kind: 'bug', text: "marker-in-text #{PIN}", context: { room: 'marker-in-context' },
+                          picture: "data:image/png;base64,#{picture}" })
+          assert_response :created
+        end
+      end
+      assert_includes log, 'CompanionController#feedback', 'the capture sees the request log'
+      ['marker-in-text', PIN + '"', 'marker-in-context', picture, 'iVBORw0KGgo'].each do |needle|
+        assert_not log.include?(needle), 'the body reached the log'
+      end
+    end
+
+    test 'bad JSON is 400 for the owner and 404 for anyone else, as is any body' do
+      bodies = [['{"text":', 'application/x-be-companion'], ['{"text":', 'application/json'],
+                ['[1]', 'application/x-be-companion'], ['{"text":"x"}', 'text/plain']]
+      companion_on(owner: "DemoUser:#{@other.id}") do
+        bodies.each do |raw, type|
+          post_raw(raw, type: type)
+          assert_response :not_found, "#{type} #{raw}"
+          assert_equal '', response.body
+        end
+      end
+      companion_on do
+        claim!
+        ['{"text":', '[1]', '"x"', '', "{\"text\":\"\xff\"}".b, "{\"context\":#{'[' * 40}#{']' * 40}}"].each do |raw|
+          post_raw(raw)
+          assert_response :bad_request
+          assert_equal({ 'ok' => false, 'error' => 'bad_json' }, response.parsed_body)
+        end
+        post_raw('{"text":"x"}', type: 'application/json')
+        assert_response :unsupported_media_type
+        assert_empty session_files.grep(/items/)
+        post_raw('{"text":"cut \ud83d","context":{"room":"\udc00"}}')
+        assert_response :created, 'a lone surrogate is replaced, not an error'
+      end
+    end
+
+    test 'the CSRF token in the header is still accepted' do
+      with_csrf do
+        companion_on do
+          claim!
+          get "/break_escape/games/#{@game.id}"
+          token = response.body[/<meta name="csrf-token" content="([^"]+)"/, 1]
+          assert token, 'the page carries a CSRF token'
+          post_feedback({ text: 'hello' }, headers: { 'X-CSRF-Token' => token })
+          assert_response :created
+        end
       end
     end
 

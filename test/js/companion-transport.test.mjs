@@ -45,7 +45,7 @@ test('POST: JSON body, CSRF header, same-origin credentials; 201 gives n and seq
     assert.equal(opts.method, 'POST');
     assert.equal(opts.credentials, 'same-origin');
     assert.equal(opts.headers['X-CSRF-Token'], 'tok-abc');
-    assert.equal(opts.headers['Content-Type'], 'application/json');
+    assert.equal(opts.headers['Content-Type'], 'application/x-be-companion');
     assert.equal(typeof opts.body, 'string', 'a string body, so Content-Length is set');
     assert.deepEqual(JSON.parse(opts.body), { kind: 'bug', text: 'door text odd', context: { room: 'reception' }, picture: 'data:image/png;base64,AAAA' });
 });
