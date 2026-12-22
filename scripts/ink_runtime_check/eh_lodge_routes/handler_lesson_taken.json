@@ -45,11 +45,11 @@
   },
   {
    "said": [
-    "That's Prof. Harriet Quayle's Bag tile",
-    "A line through the picture means no",
+    "New on Prof. Harriet Quayle's row in your casebook: the Bag tile",
+    "Open \"What the icons mean\" in your casebook",
     "Does it show the sign?",
-    "Find the same picture in the key",
-    "that's one. One proves nothing",
+    "Find the same picture under \"What the icons mean\"",
+    "add it to any others on their row. One proves nothing",
     "Next, Mei Lin Hargreaves"
    ],
    "notSaid": [
@@ -84,12 +84,12 @@
   },
   {
    "said": [
-    "That's Mei Lin Hargreaves's Bag tile",
+    "New on Mei Lin Hargreaves's row in your casebook: the Bag tile",
     "Three ruled out, and they can't reach two any more",
     "Next, try a bag or a phone"
    ],
    "notSaid": [
-    "A line through the picture means no"
+    "Open \"What the icons mean\" in your casebook"
    ]
   },
   {
@@ -114,9 +114,9 @@
   },
   {
    "said": [
-    "That's Ravi Menon's Online tile",
+    "New on Ravi Menon's row in your casebook: the Online tile",
     "that counts toward two",
-    "Quests page says it short: two marks, in the circle; three clean, cleared",
+    "Short version: two signs, in the circle. Three ruled out, cleared",
     "That's the lot"
    ]
   },

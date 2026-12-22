@@ -87,7 +87,7 @@ function game(extra = {}) {
     return g;
 }
 const optIn = (g) => g.talk('brief_call', ['Go on', 'Talk me through']);
-const lessonLine = (text) => (text.match(/That's (.+?)'s (\w+) tile\./) || []).slice(1);
+const lessonLine = (text) => (text.match(/New on (.+?)'s row in your casebook: the (\w+) tile\./) || []).slice(1);
 
 // ---- structure --------------------------------------------------------------------------------------------------
 test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones, last on the handler, no cell reads', () => {
@@ -105,7 +105,7 @@ test('lesson mappings: repeatable, set only waiting, one short nudge that waits 
     for (const m of [...lessonMaps, ...hearsayMaps]) {
         const t = m.sendTimedMessage;
         assert.ok(t, 'sends a timed text');
-        // the nudge is under 90 characters; R1's hearsay text is 92 (R1 counted 88), kept word for word
+        // the nudge is under 90 characters; R1's hearsay text is 98
         assert.ok(t.message.length < (lessonMaps.includes(m) ? 90 : 100), t.message);
         assert.equal(t.waitUntilIdle, true);
         assert.equal(t.skipIfGlobal, 'lodge_lesson_off');
@@ -203,7 +203,7 @@ test('clue earned before opting in: no nudge then; the opt-in points at the thre
     assert.equal(g.nudges.length, 0, 'lesson not on yet');
     const call = optIn(g);
     assert.match(call.text, /You've found something already\. Open my thread after this call/);
-    assert.doesNotMatch(call.text, /Find Professor Quayle|I'll text you/);
+    assert.doesNotMatch(call.text, /find Professor Quayle|I'll text you/);
     assert.equal(g.G.lodge_lesson_waiting, true);
     assert.deepEqual(lessonLine(g.talk('hub').text), [nameOf('menon'), 'Online']);
     // and the next cell after that lesson still nudges
@@ -215,7 +215,7 @@ test('clue earned before opting in: no nudge then; the opt-in points at the thre
 test('nothing earned at the opt-in: the first step names Quayle and promises a text', () => {
     const g = game();
     const call = optIn(g);
-    assert.match(call.text, /Find Professor Quayle in the library/);
+    assert.match(call.text, /find Professor Quayle in the library/);
     assert.match(call.text, /When you've found something, I'll text you\./);
     assert.equal(g.G.lodge_lesson_waiting, false);
 });

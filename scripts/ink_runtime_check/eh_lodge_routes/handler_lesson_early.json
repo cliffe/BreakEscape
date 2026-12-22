@@ -25,8 +25,8 @@
     "You've found something already. Open my thread after this call"
    ],
    "notSaid": [
-    "Find Professor Quayle in the library",
-    "Find Mei Lin Hargreaves in the library",
+    "find Professor Quayle in the library",
+    "find Mei Lin Hargreaves in the library",
     "I'll text you"
    ]
   },
@@ -47,8 +47,8 @@
   },
   {
    "said": [
-    "That's Ravi Menon's Online tile",
-    "that's one. One proves nothing",
+    "New on Ravi Menon's row in your casebook: the Online tile",
+    "add it to any others on their row. One proves nothing",
     "Next, Mei Lin Hargreaves"
    ]
   },
@@ -84,7 +84,7 @@
   },
   {
    "said": [
-    "That's Delphine Oduya's Mail tile",
+    "New on Delphine Oduya's row in your casebook: the Mail tile",
     "Three ruled out"
    ],
    "notSaid": [

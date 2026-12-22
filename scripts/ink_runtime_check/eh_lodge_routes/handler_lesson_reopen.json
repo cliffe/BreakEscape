@@ -29,7 +29,7 @@
   },
   {
    "said": [
-    "That's Delphine Oduya's Where tile",
+    "New on Delphine Oduya's row in your casebook: the Where tile",
     "[choice] It shows the sign."
    ]
   },
@@ -45,7 +45,7 @@
   },
   {
    "said": [
-    "That's Delphine Oduya's Where tile"
+    "New on Delphine Oduya's row in your casebook: the Where tile"
    ]
   },
   {
@@ -66,8 +66,8 @@
   },
   {
    "said": [
-    "That's Delphine Oduya's Where tile",
-    "that's one"
+    "New on Delphine Oduya's row in your casebook: the Where tile",
+    "add it to any others on their row"
    ]
   },
   {
@@ -85,7 +85,7 @@
   },
   {
    "notSaid": [
-    "Delphine Oduya's Where tile"
+    "New on Delphine Oduya's row"
    ]
   },
   {
@@ -108,7 +108,7 @@
   },
   {
    "said": [
-    "That's Ravi Menon's Mail tile",
+    "New on Ravi Menon's row in your casebook: the Mail tile",
     "Three ruled out"
    ]
   },
@@ -128,7 +128,7 @@
   },
   {
    "said": [
-    "That's Tomasz Wrona's Bag tile"
+    "New on Tomasz Wrona's row in your casebook: the Bag tile"
    ]
   },
   {

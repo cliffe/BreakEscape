@@ -21,13 +21,13 @@
     "same minute",
     "Nobody's badge was used",
     "The staff aren't. Leave them out of it",
-    "Any two of the four signs",
+    "Any two signs, and they're a cultist",
     "the tide comes in fast",
     "High water calls up Dagon",
     "[choice] Talk me through the first few clues",
     "[choice] I'll work it out myself",
     "Yes, this is the tutorial",
-    "Find Professor Quayle in the library",
+    "find Professor Quayle in the library",
     "I'll text you"
    ],
    "notSaid": [
@@ -103,7 +103,7 @@
   {
    "said": [
     "You called back",
-    "Find Mei Lin Hargreaves in the library"
+    "find Mei Lin Hargreaves in the library"
    ],
    "notSaid": [
     "Find Professor Quayle"
