@@ -1011,7 +1011,7 @@ module BreakEscape
       end
     end
 
-    # R11 (static) An authored log row never names a suspect: a hand-written row holds in every deal, so a member's name on
+    # R11 (static) An authored log row (seed or event row) never names a suspect: a hand-written row holds in every deal, so a member's name on
     # it would state or imply a mark across deals. Rows that carry a member are the dealer's own (`{member}` rows). The
     # whole row is read (`as` in every form the log takes: a string id or username, or a one-key hash of npc, account, card
     # or typed; and `detail`, `where` and the rest), against every way a member is spelled: id, username and its aliases,
@@ -1020,7 +1020,7 @@ module BreakEscape
       sources = scenario.is_a?(Hash) && scenario['logSources'].is_a?(Hash) ? scenario['logSources'] : {}
       idents = r11_identities(scenario, m)
       sources.flat_map do |id, src|
-        rows = src.is_a?(Hash) && src['seedRows'].is_a?(Array) ? src['seedRows'] : []
+        rows = %w[seedRows eventRows].flat_map { |key| src.is_a?(Hash) && src[key].is_a?(Array) ? src[key] : [] }
         rows.filter_map do |row|
           next unless row.is_a?(Hash)
 

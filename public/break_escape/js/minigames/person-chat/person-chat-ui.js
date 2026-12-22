@@ -54,7 +54,9 @@ export default class PersonChatUI {
             dialogueBox: null,
             dialogueText: null,
             choicesContainer: null,
-            continueButton: null
+            continueButton: null,
+            skipAllButton: null,
+            skipRow: null
         };
         
         // Portrait renderer
@@ -183,8 +185,25 @@ export default class PersonChatUI {
         `;
         continueButton.id = 'continue-button';
         continueButton.style.display = 'inline-block'; // Always visible (hidden only when choices shown)
-        
-        controlsArea.appendChild(continueButton);
+
+        // Skip all: the rest of the reply in one press, up to the next choice (skipToNextChoice).
+        // Beside Skip, so a plain tap on Skip stays one line.
+        const skipAllButton = document.createElement('button');
+        skipAllButton.type = 'button';
+        skipAllButton.className = 'person-chat-skipall-button';
+        skipAllButton.id = 'skip-all-button';
+        skipAllButton.setAttribute('aria-label', 'Skip to the next choice');
+        skipAllButton.title = 'Skip to the next choice';
+        skipAllButton.innerHTML = `
+          <span class="person-chat-continue-label">Skip all</span>
+          <span class="person-chat-continue-hint">[SHIFT+SPACE]</span>
+        `;
+
+        const skipRow = document.createElement('div');
+        skipRow.className = 'person-chat-skip-row';
+        skipRow.appendChild(continueButton);
+        skipRow.appendChild(skipAllButton);
+        controlsArea.appendChild(skipRow);
         
         // Choices container (in controls area, below continue button)
         const choicesContainer = document.createElement('div');
@@ -241,6 +260,8 @@ export default class PersonChatUI {
         this.elements.dialogueText = dialogueText;
         this.elements.controlsArea = controlsArea;
         this.elements.continueButton = continueButton;
+        this.elements.skipAllButton = skipAllButton;
+        this.elements.skipRow = skipRow;
         this.elements.choicesContainer = choicesContainer;
         
         this.elements.root.appendChild(mainContent);
@@ -480,6 +501,7 @@ export default class PersonChatUI {
         // Reset continue button state
         this.hasContinued = false;
         this.setContinueLabel('Skip');
+        this.setSkipAllVisible(true);
     }
 
     /**
@@ -489,6 +511,16 @@ export default class PersonChatUI {
     setContinueLabel(text) {
         const label = this.elements.continueButton?.querySelector('.person-chat-continue-label');
         if (label) label.textContent = text;
+    }
+
+    /** Show or hide Skip all. The caller decides (the "Close" line hides it); the label text does not. */
+    setSkipAllVisible(visible) {
+        if (this.elements.skipAllButton) this.elements.skipAllButton.style.display = visible ? '' : 'none';
+    }
+
+    /** Show or hide the Skip / Skip all row (hidden while choices are up, so it leaves no gap). */
+    setSkipRowVisible(visible) {
+        if (this.elements.skipRow) this.elements.skipRow.style.display = visible ? '' : 'none';
     }
     
     /**
@@ -636,11 +668,13 @@ export default class PersonChatUI {
         if (!choices || choices.length === 0) {
             this.elements.choicesContainer.style.display = 'none';
             this.elements.continueButton.style.display = 'inline-block';
+            this.setSkipRowVisible(true);
             return;
         }
         
         // Hide continue button and show choices
         this.elements.continueButton.style.display = 'none';
+        this.setSkipRowVisible(false);
         this.elements.choicesContainer.style.display = 'flex';
         
         // Create button for each choice (up to 9 choices can have number shortcuts)
@@ -672,6 +706,7 @@ export default class PersonChatUI {
             this.elements.choicesContainer.innerHTML = '';
             this.elements.choicesContainer.style.display = 'none';
             this.elements.continueButton.style.display = 'inline-block';
+            this.setSkipRowVisible(true);
         }
     }
     
@@ -696,6 +731,7 @@ export default class PersonChatUI {
         }
         
         this.elements.continueButton.style.display = 'inline-block';
+        this.setSkipRowVisible(true);
         
         // Remove any existing listeners
         const newButton = this.elements.continueButton.cloneNode(true);
@@ -715,6 +751,7 @@ export default class PersonChatUI {
         if (this.elements.continueButton) {
             this.elements.continueButton.style.display = 'none';
         }
+        this.setSkipRowVisible(false);
     }
     
     reset() {

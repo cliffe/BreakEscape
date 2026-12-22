@@ -1,0 +1,14 @@
+{
+"steps": [
+{ "note": "R95 (PX lift R5 B1/B4, fix R1 m1/m2): the closet reader says 'Still in' from the start, only while Tran is still in, and only for a player who has never entered the closet. Entering latches server_closet_entered. The fact is shown once (text only; no observation variant). The bark has no runner assertion (the runner prints nothing for a bark); the unit test and the live proof cover it." },
+{ "set": { "tran_outcome": "left" } },
+{ "look": "closet_reader", "field": "text", "has": "Still in" },
+{ "look": "closet_reader", "field": "observations", "lacks": "never swiped out" },
+{ "enter": "server_closet" },
+{ "expect": { "server_closet_entered": true } },
+{ "look": "closet_reader", "field": "text", "has": "Authorised contractors only", "lacks": "Still in" },
+{ "note": "Second pass: Tran is no longer in (knocked out). The reader shows its plain text." },
+{ "set": { "server_closet_entered": false, "tran_outcome": "ko" } },
+{ "look": "closet_reader", "field": "text", "has": "Authorised contractors only", "lacks": "Still in" }
+]
+}

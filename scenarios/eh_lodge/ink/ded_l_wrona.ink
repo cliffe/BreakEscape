@@ -125,7 +125,8 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 ~ pq_ded_l_wrona_taken = true
-Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
+Tomasz Wrona: While you are here, a hand? My tablet has locked me out, case and all, and the code is in my other coat.
+Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
 { ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
@@ -166,7 +167,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
     ~ wrona_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Tomasz Wrona: Gwen told me about you. I will keep this short. #delivery: guarded
 - ded_l_wrona_cold:
@@ -272,7 +273,7 @@ Tomasz Wrona: My tin is in my coat pocket, and the coat stays on my back. Cloakr
 -> wrona_show_grant
 
 === wrona_show_grant ===
-Narrator: He pushed up a sleeve. Among the faded anchors curled a blue wave.
+Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave.
 ~ se_intel_lodge_wrona_have_1 = true
 Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
 -> wrona_push_close
@@ -319,7 +320,7 @@ Narrator: He opens his tide log at tonight's page and holds it out. #grant_fact:
 === wrona_trick_price ===
 Tomasz Wrona: Plenty of people use the office's name. I do not know you yet. #delivery: wary
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> wrona_trick_push
++ [Try anyway (risk: refused for the night, trust drops, and he warns Gwen).] -> wrona_trick_push
 
 === wrona_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -347,7 +348,7 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 -> wrona_gossip_grant
 
 === wrona_gossip_grant ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. She signs every one with her own name. #grant_fact:lodge_hs_wrona_quayle_own_name
 ~ se_intel_lodge_hs_wrona_quayle_own_name = true
 Tomasz Wrona: A pilot reads everything twice. Habit.
 { not lodge_nar_hs_heard:
@@ -460,9 +461,9 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === wrona_reveal ===
 Tomasz Wrona: Thank you. Now I will know the minute the water comes.
-Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be at the harbour to meet him.
+Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be on the sea steps to meet him.
 Tomasz Wrona: Stay ashore, if you are wise.
-Narrator: He pockets the note and goes. #set_global:pq_ded_l_wrona_seen:true
+Narrator: He pockets the tide table and goes. #set_global:pq_ded_l_wrona_seen:true
 -> END
 
 // A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
@@ -647,7 +648,7 @@ Narrator: Tomasz has decided he's said enough. Mei Lin will hear that you were a
 
 === wrona_ask_after ===
 { wrona_ask_count == 1:
-    Tomasz Wrona: That is one. Ask about another, and I may stop.
+    Tomasz Wrona: That is one.
 }
 -> hub.topics
 

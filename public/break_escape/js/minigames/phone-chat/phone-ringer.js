@@ -118,6 +118,12 @@ export const AUTO_ANSWER_MS = 6000;
 export const RERING_AFTER_LOAD_MS = 3000;
 /** At most this many queued onceOnly offers per contact go into the save slot (synced state stays bounded). */
 export const ONCE_SAVE_MAX = 8;
+// A saved ringWhile string the server keeps (Game#clean_phone_call_record, PHONE_CALL_CONDITION_FORMAT and
+// PHONE_CALL_CONDITION_MAX: keep these two in step with it). The value is never rendered, so angle brackets
+// are allowed for the comparison grammar. A condition outside this is not saved: the ring takes main's
+// missed-on-reload path, because the server would strip the condition and the ring would re-ring for ever.
+export const RING_CONDITION_MAX = 400;
+export const RING_CONDITION_FORMAT = /^[A-Za-z0-9_$.!&|=<>'" ()-]+$/;
 /** R3 m1: once callbacks kept per contact (the head one included). */
 export const CALLBACK_ONCE_MAX = 8;
 export const HIT_QUIET_MS = 4000;
@@ -297,9 +303,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     }
 
     function record(o) {
+        // A non-forced ringWhile ring nobody has picked up is saved as one to ring again, not to miss: a reload
+        // re-queues it (npc-manager liveQueuedOnce) and the run loop drops it quietly once ringWhile is false.
+        const ringAgain = !o.keep && typeof o.ringCondition === 'string' && o.ringCondition.length <= RING_CONDITION_MAX
+            && RING_CONDITION_FORMAT.test(o.ringCondition) && ['ringing', 'queued'].includes(o.saveAs || o.state);
         return {
             knot: o.knot,
-            state: o.saveAs || o.state,
+            state: ringAgain ? 'queued' : (o.saveAs || o.state),
+            // Only for the ring-again case: a forced, held, connected or missed record keeps main's shape, so a
+            // reload never gives it a condition that could drop it quietly (a hit-held call is restored as non-forced)
+            ringCondition: ringAgain ? o.ringCondition : undefined,
+            // { name: { wrote, prev } } plain data, so a quiet drop after the reload puts the mapping's latch
+            // back as it does without one. Only for a ring saved to ring again; a ring that is missed on
+            // load keeps its latch, as today. An unset prev comes back as null after a reload, which every
+            // condition reads the same as undefined. A setGlobal that writes null, or a string over 200
+            // characters, loses its entry at the server (clean_phone_ring_restore), so its latch is not restored.
+            ringSetGlobalRestore: ringAgain && o.ringSetGlobalRestore ? o.ringSetGlobalRestore : undefined,
             disableClose: o.disableClose,
             resume: o.resume,
             onMissed: o.onMissed,
@@ -312,8 +331,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             opening: o.opening,   // kept on the saved record; no runtime reader since hasOpeningOffer went
             answerSeconds: o.answerSeconds,
             once: o.once || undefined,
-            // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it
-            fresh: !o.once && !o.started && o.state === 'queued' ? true : undefined,
+            // A repeatable that never rang: a reload keeps it queued (npc-manager liveQueuedOnce) instead of missing it.
+            // For a ringAgain repeatable, fresh likewise means "re-queue on load, do not miss".
+            fresh: (!o.once && !o.started && o.state === 'queued') || (ringAgain && !o.once) ? true : undefined,
             // A call that never rang has not applied this yet; a restored one must (R5 M2).
             setGlobalOnStart: o.started ? undefined : o.setGlobalOnStart || undefined,
             // A call on the line (row 27 after a reload): its id, after any cut attempts it replays, so the
@@ -337,7 +357,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      * `forced` holds every forced (`keep`) offer of the contact in play order (the active one,
      * then the queue), so nothing is lost across a reload with two forced calls queued. `live` is
      * the contact's single most live non-forced offer (connected, then ringing or held, then
-     * queued) and is left out when there is none. `queuedOnce` holds the contact's other non-forced
+     * queued) and is left out when there is none. A non-forced ringWhile ring that is ringing or queued is saved
+     * as queued with `ringCondition` (its ringWhile string) and, when the mapping has a setGlobal,
+     * `ringSetGlobalRestore` ({ name: { wrote, prev } }), so a reload rings it again and a quiet drop puts the
+     * latch back. `queuedOnce` holds the contact's other non-forced
      * onceOnly offers (a second one waiting behind the first, row 4), in play order and capped at
      * ONCE_SAVE_MAX: their trigger is already persisted, so a reload must not lose them; an old save
      * without it loads as before. The whole slot is null when the contact has
@@ -1274,7 +1297,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             voicemailKnot: typeof raw.voicemailKnot === 'string' ? raw.voicemailKnot : null,
             callbackWhen: typeof raw.callbackWhen === 'string' && raw.callbackWhen ? raw.callbackWhen : null,
             ringCondition: typeof raw.ringCondition === 'string' && raw.ringCondition ? raw.ringCondition : null,
-            // R1 m2: in memory only (not saved). Per key, { wrote, prev } for the mapping's own
+            // R1 m2: saved only with a ring saved to ring again (record(): ringCondition and
+            // ringSetGlobalRestore), otherwise in memory only. Per key, { wrote, prev } for the mapping's own
             // setGlobal, put back if the `ringWhile` re-check drops this ring quietly, so its latch
             // does not block a twin for a ring that never happened.
             ringSetGlobalRestore: raw.ringSetGlobalRestore && typeof raw.ringSetGlobalRestore === 'object'
