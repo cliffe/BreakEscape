@@ -1740,6 +1740,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ghost_key_material_obtained",
               "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
+              "holdWhileGlobal": "bed2_crisis_live",
               "sendTimedMessage": { "delay": 1500, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
             },
             {

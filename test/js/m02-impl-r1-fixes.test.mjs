@@ -132,6 +132,7 @@ test('key drive: the pairing text is sent only before the restore decision (roun
     assert.equal(text.condition, 'value === true && !globalVars.ransom_decision_made');
     assert.match(text.sendTimedMessage.message, /Pair it with the offline keys/);
     assert.ok(!text.setGlobal && text.onceOnly === true);
+    assert.equal(text.holdWhileGlobal, 'bed2_crisis_live', 'waits out the Ward 3 strike (live proof run 3)');
     assert.equal(hax.eventMappings.indexOf(text), 120, 'appended right after the two flag-4 texts; part B mappings follow it');
 });
 test('strike: HaX\'s Ward 3 text lands 1 to 2 s after Ghost\'s (R4 M1)', () => {

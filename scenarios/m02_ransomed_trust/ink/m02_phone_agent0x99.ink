@@ -1044,7 +1044,7 @@ That's the last decision tonight.
     Without it the incident record stays incomplete.
     -> support_hub
 }
-{not dr_kim_met and not keycard_held:
+{not dr_kim_met and not keycard_held and not flag_ssh_submitted and not ransom_decision_made:
     Gary in IT holds the only server-room keycard. Get it from him.
     -> support_hub
 }
