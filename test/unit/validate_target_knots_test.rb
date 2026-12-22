@@ -4,7 +4,7 @@ require 'fileutils'
 require_relative '../../scripts/validate_scenario'
 
 # check_target_knots_exist: a timedConversation or eventMapping targetKnot must name a knot in the NPC's
-# compiled ink, or the chat it opens is empty and closes itself ("Conversation ended.").
+# compiled ink, or the chat it opens is empty and stays open until the player closes it.
 class ValidateTargetKnotsTest < ActiveSupport::TestCase
   # inklecate output for: start (with a labelled gather 'top_label'), and hub with a stitch 'part'.
   STORY = '{"inkVersion":21,"root":[[{"->":"start"},["done",{"#n":"g-0"}],null],"done",' \

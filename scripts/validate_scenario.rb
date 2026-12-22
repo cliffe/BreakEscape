@@ -4783,7 +4783,7 @@ end
 
 # A targetKnot that is not in the NPC's compiled ink. npc-manager.js sets npc.currentKnot to it, and a
 # person-chat or timedConversation opens a chat at it: inkjs ChoosePathString throws on an unknown path,
-# so the chat opens empty, prints "Conversation ended." and closes. Checked: each NPC's
+# so the chat opens empty and stays open, blocking movement, until the player closes it. Checked: each NPC's
 # timedConversation.targetKnot and eventMappings[].targetKnot (Array or Hash form; rooms[*].npcs, npcs,
 # phoneNPCs), against the storyPath the NPC has when the mapping fires: a mapping's own changeStoryPath,
 # else the NPC's storyPath. "knot.stitch" needs a stitch or labelled gather/choice of that name inside the
@@ -4814,11 +4814,11 @@ def check_target_knots_exist(json_data, base_dir)
     stitch = parts.length == 2 ? parts[1] : nil
     if !knots.key?(name)
       issues << "⚠️ WARNING: '#{where}' #{what} '#{knot}' is not a knot in '#{rel}'. When it fires, the chat " \
-                "opens at a missing path (inkjs throws), shows no line, prints \"Conversation ended.\" and closes. " \
+                "opens at a missing path (inkjs throws), shows no line and stays open until the player closes it. " \
                 "Add the knot to the ink, or point #{what} at a knot that exists."
     elsif stitch && !knots[name].include?(stitch)
       issues << "⚠️ WARNING: '#{where}' #{what} '#{knot}': knot '#{name}' in '#{rel}' has no stitch or label '#{stitch}'. " \
-                "When it fires, the chat opens at a missing path and closes empty. Add the stitch, or fix the name."
+                "When it fires, the chat opens empty and stays open until the player closes it. Add the stitch, or fix the name."
     end
   end
 

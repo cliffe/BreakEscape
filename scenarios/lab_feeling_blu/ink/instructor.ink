@@ -100,6 +100,8 @@ Tools available: Nmap, Dirb, Nikto, Metasploit, OWASP ZAP, and more.
     ~ instructor_rapport += 5
     #influence_increased
 
+    -> ctf_mode_hub
+
 + [I'm stuck - give me a hint about reconnaissance]
     -> ctf_recon_hints
 
@@ -261,7 +263,7 @@ OWASP ZAP is an intercepting proxy that lets you capture, modify, and replay HTT
     ~ instructor_rapport += 5
     #influence_increased
 
-{challenge_mode == "ctf": -> ctf_mode_hub | -> guided_mode_hub}
+- {challenge_mode == "ctf": -> ctf_mode_hub | -> guided_mode_hub}
 
 === phase_1_recon ===
 Phase 1 is all about information gathering - discovering what you're dealing with before launching attacks.
