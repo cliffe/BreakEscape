@@ -99,3 +99,15 @@ All through `scratchpad/run.sh` with `MISSION=m08` on :3025 / display :113. Avat
 - t12_nightshade walk re-take with `--hide-hud --zoom-step 1` (optional) not run.
 - t27 could be re-taken to avoid the analyst crossing the player.
 - Real hacking and VM shots still need VM; not filmed.
+
+## Dec 22 takes
+
+Times are trimmed seconds. "End" is the voice mark; the figure in brackets is where the audio falls silent (silencedetect, -38 dB; none found for t13b and t12b). Footage in `~/video-takes-local/m08/takes`. `marcus_hale` and `mei_lin_chow` can no longer be pinned (new-game.rb stops with AVATAR FAIL: offered for the mission but not in the pin catalogue), so t13b and t22b use starter avatars.
+
+| id | new-game flags / record flags | avatar | length | drop % | A/V ms | target line start to end | usable source | problems |
+|---|---|---|---|---|---|---|---|---|
+| t10b_athena_badged_out | `--imports=none --set briefing_played=true` / `--hide-hud --zoom-step 1` | ngozi_adeyemi | 22.07 | 0.41 | -68,-77 | 13.53 to 20.38; sentence 1 ends 15.89 | 13.40 to 22.00 | first try failed on drops (4.96%) |
+| t13b_vector_audit | `--imports=none --start-room operations_floor --set briefing_played=true --set brief_taken=true --set vector_interviewed=true --set found_badge_audit=true` / `--hide-hud --zoom-step 1` | male_spy_v2 (was marcus_hale) | 25.40 | 0.12 | -50,-62 | 17.97 to 23.31 | 17.40 to 24.70 | avatar changed |
+| t14b_phantom_accuse | `--imports=none --start-room intel_analysis --set briefing_played=true --set brief_taken=true --set phantom_interviewed=true --set found_badge_audit=true` / `--hide-hud --zoom-step 1` | frank_callahan | 29.84 | 0.31 | -68,-43 | 17.02 to 24.64; sentence 2 22.17 to 24.30 | 17.00 to 26.00; strike 27.58 | none |
+| t22b_ops_faces | `--imports=none --unlock security_archives --start-room operations_floor --set briefing_played=true --set brief_taken=true` / `--hide-hud --zoom-step 1` | female_scientist_v2 (was mei_lin_chow) | 18.84 | 0.48 | -77,-82 | face windows: analyst 3.59 to 6.52, Sallow 8.85 to 11.79, Duda 14.33 to 17.27 | the three windows | avatar changed |
+| t12b_nightshade | `--imports=none --start-room cryptography_lab --set briefing_played=true --set brief_taken=true` / `--hide-hud --zoom-step 1` | harjit_singh | 20.80 | 0.14 | -58,-45 | 15.41 to 18.71 | 15.30 to 20.10 | "ROT13" lettering on the whiteboard behind him (cipher name, no code) |
