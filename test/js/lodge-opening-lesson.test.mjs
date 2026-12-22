@@ -414,3 +414,31 @@ function optInGame() {
     assert.equal(g.G.lodge_lesson_on, true);
     return g;
 }
+
+test('the next step never names a member who has refused, gone cold or been knocked out', () => {
+    const next = (extra) => {
+        const g = optInGame();
+        Object.assign(g.G, extra);
+        g.earn('lodge_oduya_m');
+        return g.talk('hub', ['It shows something else']).text;
+    };
+    assert.match(next({}), /Next, Mei Lin Hargreaves/);
+    for (const why of ['ded_l_hargreaves_show_refused', 'ded_l_hargreaves_cold', 'pq_ded_l_hargreaves_beaten']) {
+        assert.ok(why in sc.globalVariables, why);
+        assert.match(next({ [why]: true }), /Next, Professor Quayle/, why);
+        for (const both of ['ded_l_quayle_show_refused', 'ded_l_quayle_cold', 'pq_ded_l_quayle_beaten']) {
+            assert.ok(both in sc.globalVariables, both);
+            const text = next({ [why]: true, [both]: true });
+            assert.match(text, /Next, get another member/, `${why} ${both}`);
+            assert.doesNotMatch(text, /Next, (Mei|Prof)/);
+        }
+    }
+});
+
+test('a call answered inside the lodge does not send the player in from the porch', () => {
+    assert.match(optIn(game()).text, /go north through the porch/);
+    const inside = optIn(game({ lodge_inside: true }));
+    assert.doesNotMatch(inside.text, /go north|porch/);
+    assert.match(inside.text, /Call me when you're ready/);
+    assert.equal('lodge_inside' in sc.globalVariables, true);
+});
