@@ -95,21 +95,21 @@ Encryption transforms data into a format readable only with a key or password. W
 
 Think of it this way: encoding is like translating a book to a different language. Anyone with the right dictionary can read it. Encryption is like using a secret cipher - only those with the key can decode it.
 
-* [Why use encoding if it's not secure?]
++ [Why use encoding if it's not secure?]
     ~ instructor_rapport += 8
     #influence_increased
     You: If encoding doesn't provide security, why use it?
     Compatibility and efficiency. Base64, for instance, lets you safely transmit binary data over text-only protocols like email. Hexadecimal makes binary data human-readable for debugging.
 
     Encoding solves technical problems. Encryption solves security problems. Different tools for different jobs.
-* [Can you give examples of each?]
++ [Can you give examples of each?]
     You: What are common examples of encoding and encryption?
     Encoding: Base64, hexadecimal, ASCII, URL encoding. Used for data representation.
 
     Encryption: AES, RSA, DES. Used for data protection.
 
     If you find Base64 data, don't assume it's encrypted - it's just encoded. Trivial to reverse.
-* [Got it]
++ [Got it]
     You: Clear distinction.
 - -> crypto_hub
 
@@ -127,21 +127,21 @@ ASCII - American Standard Code for Information Interchange. Maps characters to n
 
 All the same data, just different representations.
 
-* [Why multiple representations?]
++ [Why multiple representations?]
     ~ instructor_rapport += 8
     #influence_increased
     You: Why do we need so many ways to represent the same thing?
     Context. Humans read decimal. Computers process binary. Hex is compact for humans to read binary - two hex digits per byte.
 
     Choose the representation that fits your needs. Debugging network traffic? Hex. Mathematical operations? Decimal. Actual processing? Binary.
-* [Tell me about Unicode]
++ [Tell me about Unicode]
     You: How does Unicode fit in?
     ASCII is 7-bit, covers English characters. Unicode extends this to support every language, emoji, symbols.
 
     UTF-8 is the dominant Unicode encoding - backward-compatible with ASCII, supports international characters efficiently.
 
     Most modern systems use UTF-8 by default.
-* [Show me practical commands]
++ [Show me practical commands]
     You: What commands convert between these formats?
     `xxd` is your friend. Try: `echo hello!` piped to `xxd` for hex output, `echo hello!` piped to `xxd -b` for binary, `echo 68656c6c6f21` piped to `xxd -r -p` to convert hex back to text.
 
@@ -162,7 +162,7 @@ Hexadecimal: Base-16. Uses 0-9 and a-f. Two hex characters per byte. Compact, hu
 
 Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for transmitting binary data. Four characters represent three bytes.
 
-* [When do I use Base64 vs hex?]
++ [When do I use Base64 vs hex?]
     ~ instructor_rapport += 10
     #influence_increased
     You: How do I choose between Base64 and hex?
@@ -171,14 +171,14 @@ Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for
     Hex when human readability and debugging matter. Easier to spot patterns, map directly to bytes.
 
     In CTFs and forensics? You'll see both constantly. Learn to recognize them on sight.
-* [Show me Base64 commands]
++ [Show me Base64 commands]
     You: Walk me through Base64 encoding.
     Simple: `echo "text"` piped to `base64` encodes. `echo "encoded"` piped to `base64 -d` decodes.
 
     Try this chain: `echo "Valhalla"` piped to `base64` piped to `xxd -p` piped to `xxd -r -p` piped to `base64 -d`
 
     You're encoding to Base64, converting to hex, converting back, decoding Base64. Should get "Valhalla" back. Demonstrates reversibility.
-* [How do I recognize Base64?]
++ [How do I recognize Base64?]
     You: How can I identify Base64 when I see it?
     Look for: alphanumeric characters, sometimes with + and /, often ending in = or ==.
 
@@ -201,13 +201,13 @@ Symmetric encryption - the same key encrypts and decrypts. Fast, efficient, but 
 
 Two main algorithms you'll use: DES and AES.
 
-* [Tell me about DES]
++ [Tell me about DES]
     You: What's DES?
     -> des_explanation
-* [Tell me about AES]
++ [Tell me about AES]
     You: What's AES?
     -> aes_explanation
-* [What's the key distribution problem?]
++ [What's the key distribution problem?]
     ~ instructor_rapport += 10
     #influence_increased
     You: You mentioned a key distribution problem?
@@ -217,7 +217,7 @@ Two main algorithms you'll use: DES and AES.
 
     This is where public key crypto comes in - or secure key exchange protocols like Diffie-Hellman.
     -> symmetric_encryption
-* [Back to main menu]
++ [Back to main menu]
     -> crypto_hub
 
 === des_explanation ===
@@ -232,7 +232,7 @@ Historical importance, but don't use it for real security anymore. Superseded by
 
 OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
 
-* [Why is 56-bit insufficient?]
++ [Why is 56-bit insufficient?]
     ~ instructor_rapport += 8
     #influence_increased
     You: Why is 56 bits too small?
@@ -241,7 +241,7 @@ OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
     DES was cracked in less than 24 hours in 1999. Hardware has only improved since then.
 
     Compare to AES-256: 2^256 keys. Astronomically larger. Not brute-forceable with current or foreseeable technology.
-* [Show me the decryption command]
++ [Show me the decryption command]
     You: How do I decrypt DES-encrypted data?
     `openssl enc -des-cbc -d -in file.enc -out decrypted.txt`
 
@@ -260,7 +260,7 @@ AES - Advanced Encryption Standard. The modern symmetric encryption standard.
 
 Fast, secure, widely supported. This is what you should be using for symmetric encryption.
 
-* [How much stronger is AES than DES?]
++ [How much stronger is AES than DES?]
     ~ instructor_rapport += 10
     #influence_increased
     You: Quantify the security improvement over DES.
@@ -271,7 +271,7 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     To put it in perspective: if you could test a trillion trillion keys per second, AES-256 would still take longer than the age of the universe to brute force.
 
     Practical attacks on AES focus on implementation flaws, side channels, or compromising the key - not brute forcing.
-* [Show me AES commands]
++ [Show me AES commands]
     You: Walk me through AES encryption.
     Encrypt: `openssl enc -aes-256-cbc -pbkdf2 -in file.txt -out file.enc`
 
@@ -280,7 +280,7 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     You can use -aes-128-cbc, -aes-192-cbc, or -aes-256-cbc depending on key size.
 
     CBC mode is Cipher Block Chaining. ECB mode also available but has security weaknesses - avoid for real use.
-* [What's CBC mode?]
++ [What's CBC mode?]
     ~ instructor_rapport += 8
     #influence_increased
     You: Explain CBC mode.
@@ -309,7 +309,7 @@ Private key: kept secret. Only you can decrypt messages encrypted with your publ
 
 Solves the key distribution problem. You can publish your public key openly - doesn't compromise security.
 
-* [How does this actually work?]
++ [How does this actually work?]
     ~ instructor_rapport += 10
     #influence_increased
     You: What's the underlying mechanism?
@@ -320,7 +320,7 @@ Solves the key distribution problem. You can publish your public key openly - do
     Your private key contains the primes. Your public key contains their product. Encryption uses the product, decryption needs the primes.
 
     Full math is beyond this course, but that's the essence. One-way mathematical trap doors.
-* [What's the downside?]
++ [What's the downside?]
     ~ instructor_rapport += 8
     #influence_increased
     You: This sounds perfect. What's the catch?
@@ -331,7 +331,7 @@ Solves the key distribution problem. You can publish your public key openly - do
     TLS/SSL does exactly this - RSA or ECDH to agree on a session key, then AES to encrypt the connection.
 
     Hybrid approach gets security of asymmetric with performance of symmetric.
-* [Tell me about GPG]
++ [Tell me about GPG]
     You: How does GPG fit into this?
     GPG - GNU Privacy Guard. Open source implementation of PGP (Pretty Good Privacy).
 
@@ -356,7 +356,7 @@ It's a toolkit implementing SSL/TLS protocols and providing cryptographic functi
 
 Can do: key generation, encryption, decryption, hashing, certificate management, SSL/TLS testing, and much more.
 
-* [Show me useful commands]
++ [Show me useful commands]
     You: What are the most useful OpenSSL commands?
     List available ciphers: `openssl list -cipher-algorithms`
 
@@ -369,7 +369,7 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
     Test SSL connection: `openssl s_client -connect example.com:443`
 
     Generate random bytes: `openssl rand -hex 32`
-* [Tell me about the 2014 vulnerability]
++ [Tell me about the 2014 vulnerability]
     ~ instructor_rapport += 15
     #influence_increased
     You: You mentioned a major OpenSSL vulnerability in 2014?
@@ -382,7 +382,7 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
     Important lesson: even cryptographic implementations can have bugs. The algorithms (AES, RSA) were fine - the implementation was flawed.
 
     This is why: keep software updated, use well-audited libraries, implement defense in depth.
-* [How do I check OpenSSL version?]
++ [How do I check OpenSSL version?]
     You: How do I know what version I'm running?
     `openssl version -a` shows version and build details.
 
@@ -403,14 +403,14 @@ GPG - GNU Privacy Guard. Open-source public-key cryptography and signing tool.
 
 Core concepts: key pairs (public and private), encryption, decryption, signing, verification.
 
-* [Walk me through key generation]
++ [Walk me through key generation]
     You: How do I create GPG keys?
     `gpg --gen-key` starts the process. You'll provide name, email, passphrase.
 
     This creates a key pair. Public key you share, private key you protect.
 
     The passphrase protects your private key - don't forget it! Without it, your private key is useless.
-* [How do I share my public key?]
++ [How do I share my public key?]
     You: How do others get my public key?
     Export it: `gpg --export -a "Your Name" > public.key`
 
@@ -419,7 +419,7 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     Recipients import it: `gpg --import public.key`
 
     Now they can encrypt messages only you can read.
-* [Encrypting and decrypting]
++ [Encrypting and decrypting]
     You: Show me the encryption workflow.
     Encrypt: `gpg -e -r "Recipient Name" file.txt` creates file.txt.gpg
 
@@ -428,7 +428,7 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     Recipient's public key must be in your keyring to encrypt for them.
 
     Your private key must be available to decrypt messages to you.
-* [What about digital signatures?]
++ [What about digital signatures?]
     ~ instructor_rapport += 10
     #influence_increased
     You: How do signatures work?
