@@ -66,6 +66,7 @@ VAR park_ko = false
 // S5: Park finished the cut (synced scenario global).
 VAR backup_cut = false
 VAR breakers_lost = false // S7: the feeder clock ran out (set by the scenario timer)
+VAR mercer_sabotage_reversed = false // The player pressed Reclose; with breakers_lost it was too late to stop the loss
 VAR vault_entered = false
 
 // Lore
@@ -191,7 +192,10 @@ Director Magnus Netherton: I will need an explanation in writing. Not tonight.
 === revision_payoff ===
 
 {grid_saved and not countdown_expired:
-    {breakers_lost:
+    {
+    - breakers_lost and mercer_sabotage_reversed:
+        Director Magnus Netherton: Back to your side of it. One hundred and thirty-five substations are carrying load. Twelve south of the city went dark before you closed the feeders.
+    - breakers_lost:
         Director Magnus Netherton: Back to your side of it. One hundred and thirty-five substations are carrying load. Twelve south of the city are dark until crews reclose them by hand.
     - else:
         Director Magnus Netherton: Back to your side of it. One hundred and forty-seven substations are carrying load.
@@ -500,7 +504,11 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
 
 // S7-I8: the feeders Mercer opened were not reclosed in time.
 {breakers_lost and not (grid_saved and not countdown_expired):
-    Director Magnus Netherton: Twelve substations south of the city are dark until crews reclose them by hand.
+    {mercer_sabotage_reversed:
+        Director Magnus Netherton: Twelve substations south of the city went dark before you closed the feeders.
+    - else:
+        Director Magnus Netherton: Twelve substations south of the city are dark until crews reclose them by hand.
+    }
 }
 
 -> the_coda
@@ -696,11 +704,11 @@ Director Magnus Netherton: Report to headquarters when you can, in a room withou
 
 // Fix round 6: the lost-breakers state gets its own closing line (12 substations dark).
 {
-- countdown_expired and breakers_lost:
+- countdown_expired and breakers_lost and not mercer_sabotage_reversed:
     Narrator: Outside, Seattle and twelve substations are dark. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - countdown_expired:
     Narrator: Outside, Seattle is dark in places. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
-- breakers_lost:
+- breakers_lost and not mercer_sabotage_reversed:
     Narrator: Outside, twelve substations wait in the dark for crews. Across three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - else:
     Narrator: Outside, across three states, people are asleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.

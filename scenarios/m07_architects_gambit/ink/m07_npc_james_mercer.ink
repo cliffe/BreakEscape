@@ -466,7 +466,7 @@ Dr. James Mercer: I'm sorry? #delivery: after a long pause
 Narrator: He takes his jacket from the chair, careful with the sleeves. At the door he stops.
 
 {
-- breakers_lost:
+- breakers_lost and not mercer_sabotage_reversed:
     Dr. James Mercer: Twelve substations are dark and crews are walking out to reclose them. That part was mine.
 - mercer_sabotage_reversed:
     Dr. James Mercer: You closed them. Fine. That doesn't change why they were opened.
