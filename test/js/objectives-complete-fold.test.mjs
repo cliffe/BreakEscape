@@ -1,7 +1,7 @@
 // Objectives (S2, CA shared engine pass, R1205): in a cyber awareness episode a task that closes its
 // aim in the same tick is ONE toast (one chime, one phone fold line), not "Task Complete" then
 // "Objective Complete!". Completions and unlocks flush in one microtask, in the order raised.
-// Every other mission (no social.awarenessEpisode) keeps its synchronous toasts exactly.
+// Every other mission (no social.awarenessEpisode) batches the toasts one run raises (P); its phone fold lines are unchanged.
 // Run with: node --test test/js/objectives-complete-fold.test.mjs
 // OBJ_MANAGER_SRC=<path> runs the same tests against another copy (to show they fail on main).
 import test from 'node:test';
@@ -145,34 +145,45 @@ test('CA: unlocks raised in a row still merge into one toast', async () => {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('non-CA (m01-m10): the first toast is synchronous, the rest follow in raise order, two chimes', async () => {
+// P (R3 M2): outside episodes every objective toast waits one microtask, and the toasts one run
+// raises show as one batch (completions first, then new aims, then new tasks; one chime). t1 is
+// raised in its own run so the queue is busy when t2's run comes.
+test('non-CA (m01-m10): a run waits behind a busy queue, then shows as one batch with one chime', async () => {
     const m = manager({ ca: false });
     m._doneToastGapMs = 5;
-    server(m, ['t1']); toasts.length = 0; sounds.length = 0;
+    server(m, ['t1']); await tick();
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete'], 't1 shows on its own');
+    toasts.length = 0; sounds.length = 0;
     server(m, ['t2']);
     assert.deepEqual(toasts.map((t) => t.title), [], 'the queue is busy with t1, so t2 waits its turn');
     await wait(60);
-    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!', 'Mission Updated'], 'raise order, never the aim before its task');
-    assert.equal(toasts[0].message, '✓ Do t2');
-    assert.equal(toasts[1].message, '🏆 Aim A');
-    assert.equal(sounds.length, 2, 'a chime when each completion toast shows');
+    assert.deepEqual(toasts.map((t) => t.title), ['3 updates'], 'one toast for the run');
+    assert.equal(toasts[0].message, '✓ Do t2\n🏆 Aim A\nNew Objective: Aim B', 'never the aim before its task');
+    assert.equal(toasts[0].type, 'success');
+    assert.equal(toasts[0].opts.completes, true);
+    assert.equal(sounds.length, 1, 'one chime for the batch');
 });
 
-test('non-CA: an idle queue shows the first toast at once', () => {
+test('non-CA: an idle queue shows the first toast one microtask later, as before', async () => {
     const m = manager({ ca: false });
     server(m, ['t1']);
+    assert.deepEqual(toasts.map((t) => t.title), [], 'waits for the rest of the run');
+    await tick();
     assert.deepEqual(toasts.map((t) => t.title), ['Task Complete']);
+    assert.equal(toasts[0].message, '✓ Do t1');
     assert.equal(sounds.length, 1);
 });
 
-test('non-CA: a waiting task toast keeps the aim completion behind it, chimes as each shows', async () => {
+test('non-CA: a waiting task toast keeps a later aim toast behind it, chimes as each shows', async () => {
     const m = manager({ ca: false, aims: [
         { aimId: 'a', title: 'Aim A', status: 'active', order: 0, tasks: [task('t1'), task('t2')] },
     ] });
     m._doneToastGapMs = 30;
-    server(m, ['t1']);                       // shows now, queue busy for 30 ms
+    server(m, ['t1']); await tick();         // shows now, queue busy for 30 ms
     toasts.length = 0; sounds.length = 0;
-    server(m, ['t2']);                       // t2 waits; its aim completion must queue behind it
+    // Task and aim toasts raised in separate runs (one run would be one batch): the aim must queue behind
+    m.showTaskCompleteNotification(m.taskIndex.t2); await tick();
+    m.showAimCompleteNotification(m.aimIndex.a); await tick();
     assert.deepEqual(toasts.map((t) => t.title), []);
     assert.equal(sounds.length, 0, 'no chime until the toast shows');
     await wait(45);
@@ -181,6 +192,22 @@ test('non-CA: a waiting task toast keeps the aim completion behind it, chimes as
     await wait(40);
     assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!']);
     assert.equal(sounds.length, 2);
+});
+
+test('non-CA: the last task and its aim in one run are one batch behind a busy queue', async () => {
+    const m = manager({ ca: false, aims: [
+        { aimId: 'a', title: 'Aim A', status: 'active', order: 0, tasks: [task('t1'), task('t2')] },
+    ] });
+    m._doneToastGapMs = 30;
+    server(m, ['t1']); await tick();
+    toasts.length = 0; sounds.length = 0;
+    server(m, ['t2']);
+    await wait(45);
+    assert.deepEqual(toasts.map((t) => t.title), ['2 updates']);
+    assert.equal(toasts[0].message, '✓ Do t2\n🏆 Aim A');
+    assert.equal(sounds.length, 1);
+    await wait(40);
+    assert.equal(toasts.length, 1, 'nothing else follows');
 });
 
 test('non-CA phone: two fold lines as before', async () => {

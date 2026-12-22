@@ -81,7 +81,9 @@ test('completing a task in a later aim shows that aim while an earlier aim is un
 
     assert.deepEqual(shown(m), ['assess', 'investigate']);
     assert.equal(m.getAim('investigate').status, 'active');
-    assert.ok(alerts.includes('Mission Updated: New Objective: Investigate the Attack'));
+    // P (R3 M2, m4): the task and the aim it revealed are raised in one run, so they show as one batch,
+    // the completion first
+    assert.deepEqual(alerts, ['2 updates: ✓ meet_ravi\nNew Objective: Investigate the Attack']);
     assert.equal(m.getTask('access_siem').status, 'locked', 'locked tasks are not opened by the reveal');
 });
 

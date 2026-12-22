@@ -65,19 +65,26 @@ function fresh(options) {
     return { d, m };
 }
 
-test('live: the aim opens when its global turns true, with its first task', () => {
+// P (R3 M2): objective toasts outside episodes wait one microtask for the rest of their run (the batch).
+const batchFlush = () => new Promise((r) => setImmediate(r));
+
+test('live: the aim opens when its global turns true, with its first task', async () => {
     const { d, m } = fresh({ liveGlobalUnlock: true });
     assert.equal(m.aimIndex.defend.status, 'locked');
     setGlobal(d, 'soc_key_given', true);
     assert.equal(m.aimIndex.defend.status, 'active');
     assert.equal(m.taskIndex.triage.status, 'active');
+    await batchFlush();
     assert.equal(alerts.filter(a => a.includes('Defend')).length, 1);
 });
 
-test('live: a later unlockAim from a mapping does not notify twice', () => {
+test('live: a later unlockAim from a mapping does not notify twice', async () => {
     const { d, m } = fresh({ liveGlobalUnlock: true });
     setGlobal(d, 'soc_key_given', true);
+    await batchFlush();
+    assert.equal(alerts.filter(a => a.includes('Defend')).length, 1);
     m.unlockAim('defend');
+    await batchFlush();
     assert.equal(alerts.filter(a => a.includes('Defend')).length, 1);
 });
 
