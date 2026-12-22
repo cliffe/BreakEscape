@@ -1700,6 +1700,17 @@ export function handleObjectInteraction(sprite) {
         sprite.scenarioData.type === "flag_station" ||
         sprite.scenarioData.type === "launch-device") {
         console.log('Flag Station interaction:', sprite.scenarioData);
+        // Optional stage gate, the same check as the generic requiresGlobal gate further down
+        // (that one is never reached for this type). Inert unless minigameData.requiresGlobal is set.
+        {
+            const md = sprite.scenarioData.minigameData;
+            const gate = md && md.requiresGlobal;
+            if (typeof gate === 'string' && gate &&
+                !(window.gameState && window.gameState.globalVariables && window.gameState.globalVariables[gate] === true)) {
+                window.gameAlert(md.lockedMessage || 'This is not available yet.', 'info', sprite.scenarioData.name || 'Locked', 3500);
+                return;
+            }
+        }
         if (window.MinigameFramework) {
             window.MinigameFramework.startMinigame('flag-station', null, {
                 title:             sprite.scenarioData.name || 'Flag Submission Terminal',

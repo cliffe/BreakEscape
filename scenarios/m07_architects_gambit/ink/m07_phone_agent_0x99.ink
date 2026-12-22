@@ -43,6 +43,7 @@ VAR casualty_projection_found = false
 VAR park_ko = false
 VAR park_resolved = ""
 VAR backup_cut = false // Synced scenario global: Park opened the transfer switch
+VAR relay_powered = true // Synced scenario global: false while the plant is dark and the relay down
 // PASS 4 round 3: synced. Set by HaX's "let it hurt" text (scenario mapping on
 // the commit, or on first ops-floor entry); also set by "How do you carry that?".
 VAR hurt_line_said = false
@@ -496,6 +497,8 @@ You're in a fight. Close this and deal with Hollis.
         The server hall reader wants a zone badge. Hollis wears one, and the cloner copies it if you stand close.
         Or print one at the badge station behind his desk.
     }
+- not relay_powered:
+    The relay's dead until the feeders are closed. The panel's on the pedestal in the SCADA room, north of the server hall.
 - not vm_terminal_used and not flag1_submitted:
     The Kali box in the server hall is your way onto their network. Start there.
 - not flag1_submitted:

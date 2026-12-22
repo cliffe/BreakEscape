@@ -801,7 +801,7 @@ scada_password = "CascadeWindow19"
     {
       "_comment": "S3-W7: Park's cut. Starts when the Architect releases him (park_cut_started, set by the T-10 mapping), eight minutes later opens the transfer switch unless Park is down, talked round, or the grid is already held. waitUntilIdle: never fires over an open VM, chat or notes.",
       "id": "park_cut",
-      "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && !globalVars.grid_saved",
+      "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && !globalVars.grid_saved && !globalVars.backup_cut",
       "label": "Backup power cut",
       "delayMs": 480000,
       "startOnGlobal": "park_cut_started",
@@ -1603,14 +1603,14 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "S6-W8 A: Mercer starts opening breakers.",
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.backup_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through.", "urgent": true, "overMinigame": true }
             },
             {
               "_comment": "S6-W8 B: the clock ran out.",
               "eventPattern": "global_variable_changed:breakers_lost",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.backup_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand." }
             },
@@ -1747,7 +1747,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "Breaker clock warning (appended last, index rule): the breaker clock is nearly out (30 s left on the normal path; on the first non-busy frame if a chat was open at that mark, with the 15 s idleForMs grace still ahead), so the text gives no number. The timer is cancelled by the reclose, so this never plays once they are closed.",
               "eventPattern": "global_variable_changed:breakers_warned",
-              "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
+              "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost && !globalVars.backup_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "Root first. The feeders are a bonus if you have the seconds.", "urgent": true }
             },
@@ -1945,7 +1945,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "M7: after T-10, if the vault is still unvisited, name Park and where he is.",
               "eventPattern": "global_variable_changed:park_cut_started",
-              "condition": "value === true && !globalVars.vault_entered && !globalVars.park_cut_hint_sent",
+              "condition": "value === true && !globalVars.vault_entered && !globalVars.park_cut_hint_sent && !globalVars.backup_cut",
               "onceOnly": true,
               "setGlobal": { "park_cut_hint_sent": true },
               "sendTimedMessage": { "delay": 2500, "message": "Park. Plant contractor on the June visitor log. He's in the cable vault, south of the server hall.", "urgent": true }
@@ -2148,6 +2148,57 @@ scada_password = "CascadeWindow19"
               "onceOnly": true,
               "setGlobal": { "cascade_armed": true },
               "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. A user shell can't kill it. Get root. Privesc guide's yours if you want it." }
+            },
+            {
+              "_comment": "Row 11 cut A: the arming is ENTROPY's signal. Park's cut lands now unless he was stopped first. The park_cut timer stays as the fallback for a Restart.",
+              "eventPattern": "global_variable_changed:cascade_armed",
+              "condition": "value === true && !globalVars.backup_cut && !globalVars.park_ko && globalVars.park_resolved !== 'talked' && !globalVars.grid_saved",
+              "onceOnly": true,
+              "setGlobal": { "backup_cut": true }
+            },
+            {
+              "_comment": "Row 11 cut B1: the feeders went with the backup already cut, so the plant goes dark and the relay with it.",
+              "eventPattern": "global_variable_changed:breakers_lost",
+              "condition": "value === true && globalVars.backup_cut && !globalVars.mercer_sabotage_reversed",
+              "onceOnly": true,
+              "setGlobal": { "relay_powered": false }
+            },
+            {
+              "_comment": "Row 11 cut B2: the same, other order (backup cut after the loss; only after a Restart).",
+              "eventPattern": "global_variable_changed:backup_cut",
+              "condition": "value === true && globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed",
+              "onceOnly": true,
+              "setGlobal": { "relay_powered": false }
+            },
+            {
+              "_comment": "Row 11 cut C: the reclose brings the power back. The existing D text says the feeders are closed; the lights say the rest.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
+              "condition": "value === true && globalVars.relay_powered === false",
+              "onceOnly": true,
+              "setGlobal": { "relay_powered": true }
+            },
+            {
+              "_comment": "Row 11 cut: S6-W8 A twin when the backup is cut. Replaces 'The abort still goes through', which is false while the relay is dark.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_started",
+              "condition": "value === true && globalVars.backup_cut",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers, and this building runs on those feeders now. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark and the relay with them.", "urgent": true, "overMinigame": true }
+            },
+            {
+              "_comment": "Row 11 cut: S6-W8 B twin when the backup is cut.",
+              "eventPattern": "global_variable_changed:breakers_lost",
+              "condition": "value === true && globalVars.backup_cut",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark, and this building with them. The relay's down until you close the feeders." }
+            },
+            {
+              "_comment": "Row 11 cut: Park was stopped, so the loss only dips the lights and the backup holds. Action-only; onceOnly is the latch.",
+              "eventPattern": "global_variable_changed:breakers_lost",
+              "condition": "value === true && !globalVars.backup_cut",
+              "onceOnly": true,
+              "actions": [
+                { "type": "lighting_dip" }
+              ]
             }
           ],
           "itemsHeld": [
@@ -2886,6 +2937,7 @@ scada_password = "CascadeWindow19"
         "ambient": "#a0b0c0",
         "darkAmbient": "#0a0f1c",
         "variants": [
+          { "condition": "globalVars.relay_powered === false", "mode": "dark", "ambient": "#0a0f1c" },
           { "condition": "globalVars.architect_t20_played && !globalVars.grid_saved", "mode": "on", "ambient": "#6a2a30", "flicker": true }
         ],
         "emitters": {
@@ -2998,6 +3050,7 @@ scada_password = "CascadeWindow19"
           "sprite": "safetynet_flag_terminal1",
           "id": "flag_station_safetynet_relay",
           "name": "SAFETYNET Relay Terminal",
+          "minigameData": { "requiresGlobal": "relay_powered", "lockedMessage": "No power to the relay. Close the feeders at the panel in the SCADA room." },
           "takeable": false,
           "observations": "Secure relay for submitting recovered intelligence back to SAFETYNET. Everything you pull off the attack host goes through here, and this is the only place it goes through.",
 <%# WP9 -- graph edge for the SCADA control room door. Flag 2 is the netcat C2
@@ -3374,6 +3427,7 @@ scada_password = "CascadeWindow19"
         "ambient": "#bcc0b8",
         "darkAmbient": "#121828",
         "variants": [
+          { "condition": "globalVars.relay_powered === false", "mode": "dark", "ambient": "#0a0f1c" },
           { "condition": "globalVars.architect_t20_played && !globalVars.grid_saved", "mode": "on", "ambient": "#6a2a30", "flicker": true }
         ],
         "emitters": {
@@ -3683,6 +3737,7 @@ scada_password = "CascadeWindow19"
     "mercer_sabotage_started": false,
     "mercer_sabotage_reversed": false,
     "breakers_lost": false,
+    "relay_powered": true,
     "breakers_warned": false,
     "countdown_expired": false,
     "cascade_armed": false,
