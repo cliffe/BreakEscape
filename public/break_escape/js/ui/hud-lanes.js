@@ -588,6 +588,7 @@ const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-butto
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
 const DOOM_CARD = '.doom-card.doom-card--on';
+const DOOM_DELTA = '#doom-bar:not(.doom-bar--rail) .doom-delta.doom-delta--show';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
 // measured at its last position and creep down by LANE_GAP on every relayout. It is placed by arithmetic
 // below the measured top bar instead (foldBossBar), from its fixed CSS height times the HUD zoom.
@@ -633,6 +634,10 @@ export function measureHud(doc = document, win = window) {
     if (!compact && sel === '.objectives-panel') { leftPanelRight = r.right; continue; }
     topBarBottom = Math.max(topBarBottom, r.bottom);
   }
+  // The bar's "+N" change chip hangs under a horizontal bar, where the first toast would cover it: the
+  // lanes start below it for as long as it shows (ui/doom-bar-ui.js relayouts when it comes and goes)
+  const delta = shownRect(doc.querySelector(DOOM_DELTA));
+  if (delta && delta.top < vh / 2) topBarBottom = Math.max(topBarBottom, delta.bottom);
   let dockTop = vh;
   for (const sel of DOCK) {
     const r = shownRect(doc.querySelector(sel));
