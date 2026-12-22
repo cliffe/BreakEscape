@@ -1,5 +1,5 @@
-// m05 R2 delta M-A: the guard and Halloran each have their own escort latch, so one entry to the
-// reception lobby (accused from Patricia's office) sends both on their walk, and only once.
+// m05 R2 delta M-A: the guard and Halloran each have their own escort latch, and each walks once.
+// Halloran goes when the player is out of Patricia's office; the guard when they can see him, in the corridor.
 // Drives the real NPCManager mapping handler through a real event dispatcher.
 // Run with: node --test test/js/m05_escort_latches.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -70,20 +70,47 @@ function setup(globals) {
     return { d, walks, g: window.gameState.globalVariables };
 }
 
-test('accused from Patricia\'s office: one entry to reception sends both, a second does nothing', { skip }, () => {
+const enter = (t, to, from = null) => {
+    t.d.emit(`room_entered:${to}`, { roomId: to, previousRoom: from });
+    if (from) t.d.emit('room_exited', { roomId: from, nextRoom: to });
+};
+
+test('accused from Patricia\'s office: Halloran goes at reception, the guard once the player is in the corridor', { skip }, (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
     const t = setup({ halloran_accused: true, in_patricia_office: false });
-    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
-    assert.deepEqual([...t.walks].sort(), ['dr_halloran:out', 'qdc_corridor_guard:in']);
-    assert.equal(t.g.guard_escort_started, true);
+    enter(t, 'reception_lobby', 'patricia_office');
+    ctx.mock.timers.tick(5000);
+    assert.deepEqual(t.walks, ['dr_halloran:out'], 'nobody sees the corridor from reception, so the guard waits');
     assert.equal(t.g.halloran_walked_out, true);
     assert.equal(t.g.halloran_escort_started, true, 'the shared flag the reload twins read');
-    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
-    assert.equal(t.walks.length, 2);
+    enter(t, 'main_corridor', 'reception_lobby');
+    assert.equal(t.walks.length, 1, 'the player clears the doorway first');
+    ctx.mock.timers.tick(900);
+    assert.deepEqual(t.walks, ['dr_halloran:out', 'qdc_corridor_guard:in']);
+    assert.equal(t.g.guard_escort_started, true);
+    enter(t, 'reception_lobby', 'main_corridor');
+    enter(t, 'main_corridor', 'reception_lobby');
+    ctx.mock.timers.tick(5000);
+    assert.equal(t.walks.length, 2, 'one walk each');
 });
 
-test('accused by phone: both wait for the phone to close, walk once and latch, so reception adds nothing', { skip }, (ctx) => {
+test('passing straight through the corridor leaves the guard for the next visit', { skip }, (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
+    const t = setup({ halloran_accused: true, halloran_walked_out: true });
+    enter(t, 'main_corridor', 'reception_lobby');
+    ctx.mock.timers.tick(300);
+    enter(t, 'open_office_area', 'main_corridor');
+    ctx.mock.timers.tick(5000);
+    assert.equal(t.walks.length, 0);
+    enter(t, 'main_corridor', 'open_office_area');
+    ctx.mock.timers.tick(900);
+    assert.deepEqual(t.walks, ['qdc_corridor_guard:in']);
+});
+
+test('accused by phone in the corridor: both wait for the phone to close, walk once and latch', { skip }, (ctx) => {
     ctx.mock.timers.enable({ apis: ['setTimeout'] });
     const t = setup({ in_patricia_office: false });
+    enter(t, 'main_corridor', 'reception_lobby');
     window.MinigameFramework = { currentMinigame: {} };
     t.g.halloran_accused = true;
     t.d.emit('global_variable_changed:halloran_accused', { name: 'halloran_accused', value: true });
@@ -95,23 +122,32 @@ test('accused by phone: both wait for the phone to close, walk once and latch, s
     assert.deepEqual([...t.walks].sort(), ['dr_halloran:out', 'qdc_corridor_guard:in']);
     assert.equal(t.g.guard_escort_started, true);
     assert.equal(t.g.halloran_walked_out, true);
-    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
-    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
+    enter(t, 'reception_lobby', 'main_corridor');
+    enter(t, 'main_corridor', 'reception_lobby');
     ctx.mock.timers.tick(5000);
     assert.equal(t.walks.length, 2, 'no second walk for either');
     delete window.MinigameFramework;
 });
 
-test('accused by phone, then into reception inside the delay: still one walk each', { skip }, (ctx) => {
+test('accused by phone in another room: the guard waits for the corridor, Halloran does not', { skip }, (ctx) => {
     ctx.mock.timers.enable({ apis: ['setTimeout'] });
     const t = setup({ in_patricia_office: false });
+    enter(t, 'reception_lobby');
     t.g.halloran_accused = true;
     t.d.emit('global_variable_changed:halloran_accused', { name: 'halloran_accused', value: true });
-    ctx.mock.timers.tick(300);
-    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
-    assert.equal(t.walks.length, 2);
     ctx.mock.timers.tick(5000);
-    assert.equal(t.walks.length, 2, 'the delayed rows see the latches');
+    assert.deepEqual(t.walks, ['dr_halloran:out']);
+    enter(t, 'main_corridor', 'reception_lobby');
+    ctx.mock.timers.tick(900);
+    assert.deepEqual(t.walks, ['dr_halloran:out', 'qdc_corridor_guard:in']);
+});
+
+test('entering the corridor mid-walk does not hide the guard; after his walk it does', { skip }, () => {
+    const guard = Object.values(scenario.rooms).flatMap(r => r.npcs || []).find(n => n.id === 'qdc_corridor_guard');
+    const hide = guard.eventMappings.find(m => m.eventPattern === 'room_entered:main_corridor' && m.setVisible === false);
+    assert.match(hide.condition, /guard_escort_done === true/);
+    const left = guard.eventMappings.find(m => m.eventPattern === 'npc_left:qdc_corridor_guard');
+    assert.equal(left.setGlobal.guard_escort_done, true);
 });
 
 test('accused in Patricia\'s office: nobody walks and no latch is set until reception', { skip }, () => {
@@ -124,7 +160,7 @@ test('accused in Patricia\'s office: nobody walks and no latch is set until rece
 });
 
 test('the latches are declared and the reload twins still read the shared flag', { skip }, () => {
-    for (const k of ['guard_escort_started', 'halloran_walked_out', 'halloran_escort_started']) {
+    for (const k of ['guard_escort_started', 'guard_escort_done', 'in_main_corridor', 'halloran_walked_out', 'halloran_escort_started']) {
         assert.equal(scenario.globalVariables[k], false, k);
     }
 });

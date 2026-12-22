@@ -920,6 +920,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "in_patricia_office": false,
     "halloran_escort_started": false,
     "guard_escort_started": false,
+    "guard_escort_done": false,
+    "in_main_corridor": false,
     "halloran_walked_out": false
   },
 
@@ -2298,9 +2300,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "behavior": { "initiallyHidden": true },
           "eventMappings": [
             {
-              "_comment": "Accused: Security comes up from reception toward the open office and the lab. R2 m30: wait until the player is out of Patricia's office. The accusation can be made on a phone call: the delay waits for the phone or any other panel to close, so the walk is seen. The latch stops a second walk if the reception row fires first.",
+              "_comment": "Accused: Security comes up from reception toward the open office and the lab. R2 m30: wait until the player is out of Patricia's office. The accusation can be made on a phone call: the delay waits for the phone or any other panel to close, so the walk is seen. Only for a player standing in the corridor: from any other room the last row waits for them to come in.",
               "eventPattern": "global_variable_changed:halloran_accused",
-              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true && globalVars.guard_escort_started !== true",
+              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_main_corridor === true && globalVars.guard_escort_started !== true",
               "cooldown": 0,
               "onceOnly": true,
               "delayMs": 600,
@@ -2318,12 +2320,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "npc_left:qdc_corridor_guard",
               "cooldown": 0,
               "onceOnly": false,
-              "setVisible": false
+              "setVisible": false,
+              "setGlobal": { "guard_escort_done": true }
             },
             {
-              "_comment": "Reload twin: hide the corridor guard after the accusation.",
+              "_comment": "Reload twin: hide the corridor guard after his walk. Not before it is done: he comes in behind the player, and a hide on entry would cut him off.",
               "eventPattern": "room_entered:main_corridor",
-              "condition": "globalVars.halloran_accused === true",
+              "condition": "globalVars.halloran_accused === true && globalVars.guard_escort_done === true",
               "cooldown": 0,
               "onceOnly": false,
               "setVisible": false
@@ -2337,11 +2340,35 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "setVisible": false
             },
             {
-              "_comment": "R2 m30: start the corridor walk once the player leaves Patricia's office.",
+              "_comment": "R2 m30: the player is out of Patricia's office. Halloran's own row starts her walk; the guard waits for the player to reach the corridor (last row), because from reception nobody sees him.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.halloran_escort_done !== true && globalVars.guard_escort_started !== true",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.guard_escort_started !== true",
               "cooldown": 0,
               "onceOnly": true,
+              "setGlobal": { "halloran_escort_started": true }
+            },
+            {
+              "_comment": "Is the player in the corridor? Read by the first row (a phone accusation made here) and the last.",
+              "eventPattern": "room_entered:main_corridor",
+              "condition": "globalVars.in_main_corridor !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": { "in_main_corridor": true }
+            },
+            {
+              "eventPattern": "room_exited",
+              "condition": "data.roomId === 'main_corridor' && globalVars.in_main_corridor === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": { "in_main_corridor": false }
+            },
+            {
+              "_comment": "Accused anywhere else: Security comes through the first time the player is in the corridor afterwards, so they see the name they gave being acted on. The delay lets them clear the doorway.",
+              "eventPattern": "room_entered:main_corridor",
+              "condition": "globalVars.halloran_accused === true && globalVars.halloran_ko !== true && globalVars.in_main_corridor === true && globalVars.guard_escort_started !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "delayMs": 900,
               "walkIn": { "from": "reception_lobby" },
               "setGlobal": { "guard_escort_started": true, "halloran_escort_started": true }
             }
