@@ -425,7 +425,8 @@
                 "onceOnly": true,
                 "sendTimedMessage": {
                   "delay": 1500,
-                  "message": "They've gone to put it away. Their things are on their own until they're back."
+                  "message": "They've gone to put it away. Their things are on their own until they're back.",
+                  "urgent": true
                 }
               },
               {
@@ -435,7 +436,8 @@
                 "onceOnly": true,
                 "sendTimedMessage": {
                   "delay": 4000,
-                  "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below."
+                  "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below.",
+                  "urgent": true
                 }
               },
               {
@@ -23532,6 +23534,7 @@
                     "eventPattern": "npc_picked_up:*",
                     "sendTimedMessage": {
                       "delay": 1500,
+                      "urgent": true,
                       "message": "They've gone to put it away. Their things are on their own until they're back."
                     }
                   },
@@ -23541,6 +23544,7 @@
                     "eventPattern": "global_variable_changed:pq_seal",
                     "sendTimedMessage": {
                       "delay": 4000,
+                      "urgent": true,
                       "message": "One honest member trusts you now. The rite is opening. Finish up here, then go below."
                     }
                   },

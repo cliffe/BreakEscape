@@ -1165,7 +1165,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted && globalVars.team_assigned === true",
               "onceOnly": true,
               "setGlobal": { "redirect_window_closed": true, "cascade_armed": true },
-              "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. The window to move the team just shut. A user shell can't kill it. Get root. Privesc guide's yours if you want it." }
+              "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. The window to move the team just shut. A user shell can't kill it. Get root. Privesc guide's yours if you want it.", "skipIfGlobal": "redirect_closed_discussed" }
             },
             {
               "_comment": "Blind m07 minor 6: the first time the player opens the attack terminal, say plainly that going live on the host as the operator locks the team assignment. Fires while the window is open and the team is not already on Trojan Horse; the flag 2 and reuse nudges still follow. Latched on live_warning_sent.",
@@ -1406,7 +1406,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_ko:james_mercer",
               "condition": "globalVars.grid_saved === true && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. The grid held without him, and it'll hold with him asleep. The police can carry him down." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. He can't undo the abort from there. The police can carry him down." }
             },
 <%# WP6 -- field-guide exposure gates. Each sets a *_guide_offered global the
       first time the player hits the obstacle the guide explains; the hub then
@@ -1474,14 +1474,14 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
               "setGlobal": { "plant_nudge_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 round 2 (re-review F6): the same for a player who already has the intercept; disjoint on found_mole_evidence.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you on the link. In nine minutes he comes on the link either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 (design review fix 1): the fallback timer (debrief_fallback) fired before the player asked. Request the debrief and warn them; it opens on the next room entry or closed screen.",
@@ -1707,7 +1707,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:elena_struck",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Elena wasn't going to fight you. Whatever she knows, she isn't telling you now." }
+              "sendTimedMessage": { "delay": 2500, "message": "Elena wasn't going to fight you. Whatever she knows, she isn't telling you now.", "skipIfGlobal": "elena_ko" }
             },
             {
               "_comment": "Office-life delta 4.1: one text when an operator is hit. Written, not voiced.",
@@ -1770,7 +1770,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "npc_ko:james_mercer",
               "condition": "globalVars.grid_saved === true && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. Twelve substations went dark, but the other hundred and thirty-five held. The police can carry him down." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's on the floor. He can't undo the abort from there. The police can carry him down." }
             },
 <% [1, 2, 3].each do |n| %>
             {
@@ -1795,14 +1795,14 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== '' && !globalVars.plant_nudge_sent",
               "onceOnly": true,
               "setGlobal": { "plant_nudge_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link." }
+              "sendTimedMessage": { "delay": 2500, "message": "Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, intercept already found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Netherton wants you on the link. In nine minutes he comes on the link either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "Blind m07 minor m2 (2026-12-18): the optional trace aim no longer opens on server-hall entry, where it put about ten tasks on the panel beside the one main step. It opens when flag 1 goes through the relay, once the player has the first step done. m07 t7: only once the server hall is reached too (the last row on this list is the twin for flag 1 first); the aim gates on trace_aim_open. Appended LAST (server keys mappings by index). The server re-derives the unlock from the saved trace_aim_open global on reload.",
@@ -1919,28 +1919,28 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders held, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && !globalVars.breakers_lost && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
+              "sendTimedMessage": { "delay": 2500, "message": "Mercer's still at the console in the control room. Netherton comes on in nine minutes either way." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, no intercept.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
+              "sendTimedMessage": { "delay": 2500, "message": "Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M4: Mercer still unmet after sign-off, feeders lost, intercept found.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true && globalVars.breakers_lost === true && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held, all but twelve substations. Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
+              "sendTimedMessage": { "delay": 2500, "message": "Mercer's still at the console in the control room. Netherton comes on in nine minutes." }
             },
             {
               "_comment": "M7: after T-10, if the vault is still unvisited, name Park and where he is.",
@@ -2132,6 +2132,22 @@ scada_password = "CascadeWindow19"
               "actions": [
                 { "type": "lighting_dip" }
               ]
+            },
+            {
+              "_comment": "Row 11 Q4: the redirect window shut from the clock side with the correction known and the team not moved; say so once. Appended LAST (server keys mappings by index).",
+              "eventPattern": "global_variable_changed:redirect_window_closed",
+              "condition": "value === true && !globalVars.flag3_submitted && !globalVars.flag4_submitted && globalVars.projection_revised && !globalVars.team_redirected && !globalVars.redirect_declined && globalVars.team_assignment !== 'trojan_horse' && !globalVars.grid_saved && !globalVars.redirect_closed_discussed",
+              "onceOnly": true,
+              "setGlobal": { "redirect_closed_discussed": true },
+              "sendTimedMessage": { "delay": 1500, "message": "The window's shut. The team stays where it is." }
+            },
+            {
+              "_comment": "Row 11 Q4: twin of the flag-3 operator-login row once the shut window has been discussed (that row's text is skipped then). redirect_window_closed is already true. Appended LAST.",
+              "eventPattern": "global_variable_changed:flag3_submitted",
+              "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted && globalVars.team_assigned === true && globalVars.redirect_closed_discussed === true",
+              "onceOnly": true,
+              "setGlobal": { "cascade_armed": true },
+              "sendTimedMessage": { "delay": 1500, "message": "They saw you. Sequence armed: fifteen minutes. A user shell can't kill it. Get root. Privesc guide's yours if you want it." }
             }
           ],
           "itemsHeld": [
@@ -3203,11 +3219,11 @@ scada_password = "CascadeWindow19"
               "setVisible": false
             },
             {
-              "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). If the player sits in a minigame past 90 s, the tell and the vanish can land in the same tick. Appended LAST.",
+              "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). The tell fires and shows over an open minigame (a VM console); the leave row still waits for it to close. Appended LAST.",
               "eventPattern": "room_exited",
               "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.mercer_tell_told && !globalVars.debrief_requested",
               "delayMs": 60000,
-              "applyOnShow": true,
+              "applyOnShow": true, "fireDuringMinigame": true, "overMinigame": true,
               "bark": "I'm not waiting here to be arrested.",
               "setGlobal": { "mercer_tell_told": true }
             }
@@ -3236,6 +3252,18 @@ scada_password = "CascadeWindow19"
               "observationDisplay": "gameDisplay",
               "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nHOLDING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay.",
               "textVariants": [
+                {
+                  "condition": "globalVars.countdown_expired && globalVars.breakers_lost && globalVars.mercer_sabotage_reversed",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nBREAKER STATE\n12 SUBSTATIONS WENT DARK\nFEEDERS RECLOSED FROM THE CONTROL ROOM, SUPPLY RETURNING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
+                },
+                {
+                  "condition": "globalVars.countdown_expired && globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nBREAKER STATE\n12 SUBSTATIONS OPEN (FEEDERS NOT RECLOSED)\nDARK ABOUT 2 HOURS, CREWS RECLOSING BY HAND\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
+                },
+                {
+                  "condition": "globalVars.countdown_expired && globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nBREAKER STATE\nFEEDERS OPENED BY MERCER: NOT RECLOSED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
+                },
                 {
                   "condition": "globalVars.countdown_expired",
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."

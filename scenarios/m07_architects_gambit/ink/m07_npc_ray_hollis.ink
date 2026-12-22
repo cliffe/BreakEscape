@@ -289,11 +289,12 @@ Ray Hollis: {Yeah. Thought so.|Go on, then.|Keep walking.}
 // go; and the sighting plays once, not on every re-talk.
 // MI2 lift L3: a separate block, not a branch below. An ink { - } block is first-match with no
 // fall-through, so a branch would skip the sighting, and a stacked block would play
-// "There you are" on the same visit. This ends -> back, leaving wary_said and
-// clone_sight_said unset, so the sighting plays once on the next visit. Skipped once the
+// "There you are" on the same visit. This ends -> back and sets wary_said, so the
+// next visit plays "Still here" instead of the sighting. Skipped once the
 // badge is cloned or in hand: the bluff no longer matters then.
 {architect_contact and not hollis_told_by_call and not hollis_cloned and not badge_obtained:
     ~ hollis_told_by_call = true
+    ~ wary_said = true
     #set_global:hollis_told_by_call:true
     ~ bluff_burned = true
     Ray Hollis: Desk phone rang. No number. Voice said you're SAFETYNET.
@@ -311,7 +312,7 @@ Ray Hollis: {Yeah. Thought so.|Go on, then.|Keep walking.}
     Ray Hollis: {Still here. Say it or go.|Say it or go.}
 - else:
     ~ wary_said = true
-    Narrator: He is jumpier now. The flashlight comes up fast, and this time it finds you.
+    Narrator: He is jumpier now. The flashlight comes up fast.
     Ray Hollis: There you are. I knew something was in here.
 }
 
