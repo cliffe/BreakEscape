@@ -477,7 +477,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     {
       "aimId": "deactivate_the_launch",
       "title": "Decide on the Launch",
-      "description": "The launch device is in your hands. Abort Operation Shatter before it's too late.",
+      "description": "The launch device is in your hands. Enter the authorisation code and decide what happens to Operation Shatter.",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "disrupt_the_cell" },
       "order": 8,
@@ -1105,7 +1105,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "item_picked_up:launch-device",
-              "condition": "!globalVars.player_aborted_attack && !globalVars.launch_code_submitted",
+              "condition": "!globalVars.player_aborted_attack && !globalVars.launch_code_submitted && !globalVars.launch_timed_out",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -1188,8 +1188,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "global_variable_changed:derek_confronted",
-              "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it.",
-              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true",
+              "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it. Only when the code is already in: otherwise the launch-device pickup text above has just said what to do with it.",
+              "condition": "value === true && globalVars.launch_code_submitted === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -1199,7 +1199,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "global_variable_changed:derek_confronted",
               "_comment": "R3 minor: 6000 ms, not 1000: see the mapping above.",
-              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true",
+              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -1319,11 +1319,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "Retired (lift 2, C3): repeated what the fight outcome chat had just said. Replaced by the two rows at the end of this list. Kept in place so saved-game indices hold.",
               "eventPattern": "npc_ko:derek_lawson", "condition": "false", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
+              "sendTimedMessage": { "delay": 2000, "skipIfGlobal": "launch_timed_out", "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
             { "_comment": "A10/A42: Derek KO'd before the archive was read.",
               "eventPattern": "npc_ko:derek_lawson", "condition": "!globalVars.entropy_reveal_read", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Derek's down before you'd read the archive. He dropped the launch device: pick it up. The rest of the picture is still in that archive in the server room." } },
+              "sendTimedMessage": { "delay": 2000, "skipIfGlobal": "launch_timed_out", "message": "Derek's down before you'd read the archive. He dropped the launch device: pick it up. The rest of the picture is still in that archive in the server room." } },
             { "_comment": "A12: expose shows its cost when chosen, not only in the debrief.",
               "eventPattern": "global_variable_changed:final_choice", "condition": "value === 'expose'", "onceOnly": true,
               "sendTimedMessage": { "delay": 3500, "message": "You've put SAFETYNET's methods on the front page. Netherton wants a word when this is over." } },
@@ -1388,21 +1388,61 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "Lift 2 C3: KO'd in the fight, archive read. The fight outcome chat has already said backup is coming and where the device fell, so wait for it to close. Appended so saved-game indices hold.",
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered === true", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
-              "sendTimedMessage": { "delay": 2000, "waitUntilIdle": true, "message": "Good work. Pick up that device before anyone else does." } },
+              "sendTimedMessage": { "delay": 2000, "skipIfGlobal": "launch_timed_out", "waitUntilIdle": true, "message": "Good work. Pick up that device before anyone else does." } },
             { "_comment": "Lift 2 C3: KO'd without the fight choice, archive read: the device and backup are news. Appended so saved-game indices hold.",
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
-            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. This row clears presence ('heard' is kept: it is set on npc_arrived, as his line shows, so the player has heard him); the next one sets walk_done, which the wipe rows key on. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
+              "sendTimedMessage": { "delay": 2000, "skipIfGlobal": "launch_timed_out", "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
+            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. This row clears presence and wipes the log (a reload before he arrives must not lose the wipe; 'heard' is left as it was: it is set on npc_arrived, as his line shows); the next one sets walk_done, which the wipe rows key on. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_player_in_it_room": false } },
+              "setGlobal": { "m01_player_in_it_room": false, "m01_door_log_wiped": true } },
             { "_comment": "Lift 2 E24, second half: runs after the row above on the same event, so presence is already cleared when the wipe rows hear walk_done.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_derek_walk_done": true } }
+              "setGlobal": { "m01_derek_walk_done": true } },
+            { "_comment": "A1: the fight choice starts Derek's send (m01_derek_launch timer). Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:derek_fight_triggered", "condition": "value === true && !globalVars.derek_confronted && !globalVars.m01_derek_sending", "onceOnly": true,
+              "setGlobal": {"m01_derek_sending": true} },
+            { "_comment": "A2: an unprovoked hit after the archive is read starts it too. delayMs 100 on purpose: npc_attacked fires before NPC_HIT_BY_PLAYER on the same punch, so arming at once would count the arming punch as the first pause.",
+              "eventPattern": "npc_attacked:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true && !globalVars.derek_confronted && !globalVars.m01_derek_sending", "onceOnly": true, "delayMs": 100,
+              "setGlobal": {"m01_derek_sending": true},
+              "sendTimedMessage": {"delay": 1500, "message": "He's typing in the launch code. Hit him and he has to stop."} },
+            { "_comment": "A3: Derek down before the bar filled.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && globalVars.m01_derek_sending === true && globalVars.m01_derek_code_in !== true", "onceOnly": true,
+              "actions": [{"type": "hint", "title": "SEND STOPPED", "message": "He never finished typing it in."}] },
+            { "_comment": "A4: the code is in and the countdown is running.",
+              "eventPattern": "global_variable_changed:m01_derek_code_in", "condition": "value === true && !globalVars.derek_confronted", "onceOnly": true,
+              "sendTimedMessage": {"delay": 2500, "skipIfGlobal": "derek_confronted", "message": "You've got five minutes. That device can still stop it. Get it off him."} },
+            { "_comment": "A5: zero, Derek still up.",
+              "eventPattern": "global_variable_changed:launch_timed_out", "condition": "value === true && !globalVars.derek_confronted", "onceOnly": true,
+              "sendTimedMessage": {"delay": 2500, "message": "I'm seeing reports. Hospital switchboards, emergency lines. Derek's still loose: deal with him."} },
+            { "_comment": "A6: zero, Derek down, code not in.",
+              "eventPattern": "global_variable_changed:launch_timed_out", "condition": "value === true && globalVars.derek_confronted === true && globalVars.launch_code_submitted !== true", "onceOnly": true,
+              "sendTimedMessage": {"delay": 2500, "message": "I'm seeing reports. Hospital switchboards, emergency lines. Enter the authorisation code on the device anyway: the prosecution needs its logs. Then report to me."} },
+            { "_comment": "A7: zero, Derek down, code in.",
+              "eventPattern": "global_variable_changed:launch_timed_out", "condition": "value === true && globalVars.derek_confronted === true && globalVars.launch_code_submitted === true", "onceOnly": true,
+              "sendTimedMessage": {"delay": 2500, "message": "I'm seeing reports. Hospital switchboards, emergency lines. Open this thread and report to me."} },
+            { "_comment": "A8: nothing left to deactivate after zero.",
+              "eventPattern": "global_variable_changed:launch_timed_out", "condition": "value === true", "onceOnly": true,
+              "skipTask": "deactivate_launch" },
+            { "_comment": "A9: Derek dealt with after zero.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && globalVars.launch_timed_out === true", "onceOnly": true,
+              "sendTimedMessage": {"delay": 4500, "waitUntilIdle": true, "message": "Now get the authorisation code from the shatter account into that device. The prosecution needs its logs. Then report to me."} },
+            { "_comment": "A10: the timeout route reaches the debrief once Derek is down and the code is in (this trigger: already so at zero).",
+              "eventPattern": "global_variable_changed:launch_timed_out", "condition": "value === true && globalVars.derek_confronted === true && globalVars.launch_code_submitted === true", "onceOnly": true,
+              "setGlobal": {"ready_for_debrief": true} },
+            { "_comment": "A11: as A10, the code going in after zero.",
+              "eventPattern": "global_variable_changed:launch_code_submitted", "condition": "value === true && globalVars.launch_timed_out === true && globalVars.derek_confronted === true", "onceOnly": true,
+              "setGlobal": {"ready_for_debrief": true} },
+            { "_comment": "Arrest twin of the 'dealt with' text, archive read: backup has just taken him out in cuffs. Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody, and ENTROPY's full picture is in your hands. Use the launch device, then call me for debrief."} },
+            { "_comment": "Arrest twin, archive not read yet.",
+              "eventPattern": "global_variable_changed:derek_confronted", "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice === 'arrest'", "onceOnly": true,
+              "sendTimedMessage": {"delay": 4000, "message": "Derek's in custody. You still need to access the ENTROPY encrypted archive in the server room: the full picture is in there. Finish that, then call me."} }
           ]
         },
         {
@@ -1458,13 +1498,13 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "eventMappings": [
             { "_comment": "Lift 2 C2: reported after the walk-on.",
               "eventPattern": "conversation_closed:agent_0x99",
-              "condition": "globalVars.m01_derek_walk_done === true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true",
+              "condition": "globalVars.m01_derek_walk_done === true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true && !globalVars.m01_derek_sending",
               "onceOnly": true,
               "setGlobal": { "m01_derek_summoned": true },
               "sendTimedMessage": { "delay": 1000, "skipIfGlobal": "m01_derek_talk_started", "message": "I know what you opened. Break room. We'll talk." } },
             { "_comment": "Lift 2 C2: reported before the walk-on (from inside the server room), so it follows the walk-out.",
               "eventPattern": "global_variable_changed:m01_derek_walk_done",
-              "condition": "value === true && data.oldValue !== true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true",
+              "condition": "value === true && data.oldValue !== true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true && !globalVars.m01_derek_sending",
               "onceOnly": true,
               "setGlobal": { "m01_derek_summoned": true },
               "sendTimedMessage": { "delay": 3000, "skipIfGlobal": "m01_derek_talk_started", "message": "I know what you opened. Break room. We'll talk." } }
@@ -1727,7 +1767,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "type": "bookcase",
           "name": "Office Bookshelf",
           "takeable": false,
-          "position": { "x": 3.96, "y": 0.5 }
+          "position": { "x": 3.96, "y": 0.5 },
+          "observations": "Marketing textbooks and old award brochures. Most of the spines have never been cracked."
         },
         {
           "type": "bin",
@@ -1849,9 +1890,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "completeTask": "confront_derek"
             },
-            { "_comment": "A9 (c) arrest: he walks himself out towards reception to meet backup. Waits for the chat to close (delayMs, no fireDuringMinigame). No bark: the confrontation's narrator line says where he is going.",
+            { "_comment": "A9 (c) arrest, retired: he used to walk himself out. Backup now takes him out in cuffs and arrest_outcome's #remove_npc hides him as the chat closes. Condition never true; kept so saved-game indices hold.",
               "eventPattern": "global_variable_changed:derek_confronted",
-              "condition": "value === true && globalVars.final_choice === 'arrest'",
+              "condition": "false",
               "onceOnly": true, "delayMs": 600,
               "walkOut": { "to": "main_office_area" } },
             { "_comment": "A9 (c) recruit: he refused. He stays put, arms folded, until the player leaves the room (next mapping hides him).",
@@ -1888,7 +1929,19 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "npc_ko:derek_lawson",
               "condition": "globalVars.derek_ko_unprovoked === true",
               "onceOnly": true, "delayMs": 4000,
-              "setVisible": false }
+              "setVisible": false },
+            { "_comment": "D1: unprovoked send.",
+              "eventPattern": "global_variable_changed:m01_derek_sending", "condition": "value === true && globalVars.derek_fight_triggered !== true", "onceOnly": true,
+              "bark": "Right. I'm sending it now." },
+            { "_comment": "D2: the first hit that pauses the send.",
+              "eventPattern": "global_variable_changed:m01_derek_send_paused", "condition": "value === true && !globalVars.derek_confronted && globalVars.m01_derek_code_in !== true", "onceOnly": true,
+              "bark": "Get off. You made me lose my place." },
+            { "_comment": "D3: the code is in.",
+              "eventPattern": "global_variable_changed:m01_derek_code_in", "condition": "value === true && !globalVars.derek_confronted", "onceOnly": true, "delayMs": 800, "whenPerceivable": true,
+              "bark": "Done. Nothing you can do now." },
+            { "_comment": "D4: zero. If a KO reload put the player in another room, Derek is not registered until his room loads and this line is lost; HaX's A5 text covers it.",
+              "eventPattern": "global_variable_changed:launch_timed_out", "condition": "value === true && !globalVars.derek_confronted", "onceOnly": true, "delayMs": 1000, "whenPerceivable": true, "fireOnlyWhenLoaded": true,
+              "bark": "There it goes." }
           ],
           "behavior": {
             "hostile": {
@@ -1909,8 +1962,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "name": "ENTROPY Launch Device",
               "operationName": "OPERATION SHATTER",
               "takeable": true,
-              "observations": "A ruggedised tactical device. Screen: OPERATION SHATTER: ARMED. T-72 HOURS TO LAUNCH WINDOW.",
+              "observations": "A ruggedised tactical device. The screen reads OPERATION SHATTER.",
               "promptText": "This device is armed. The authorisation code is held on the ENTROPY attack server. Submit it here once you have it.",
+              "armedTextWhenGlobal": { "global": "m01_derek_code_in", "text": "ARMED: LAUNCH SEQUENCE RUNNING" },
+              "launchedByGlobal": "launch_timed_out",
+              "launchedPromptText": "The launch has gone out. Enter the authorisation code to unlock the device logs.",
               "acceptsVms": ["shatter_server"],
               "acceptsVmLabels": { "shatter_server": "ENTROPY attack server (172.16.0.2)" },
               "flags": ["shatter_server:flag_3"],
@@ -1929,7 +1985,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               },
               "abortConfirmText": "ABORT OPERATION SHATTER?\n\nThis will terminate all active attack vectors. The attack will not proceed.",
               "abortedText": "Abort confirmed. No fake emergency messages will be sent.",
-              "launchedText": "Launch confirmed. The fake emergency messages are going out.",
+              "launchedText": "The fake emergency messages are going out.",
               "launchConfirmText": "EXECUTE OPERATION SHATTER?\n\n2,347,832 people will receive simultaneous coordinated emergency disinformation.\n\nProjected casualties among vulnerable populations.\n\nThis cannot be undone."
             }
           ]
@@ -2220,11 +2276,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true,
               "setGlobal": { "m01_derek_walk_done": true } },
-            { "_comment": "R6 Proof 2 (Cvar) / S2: once the player is out of the IT room before his walk has ended, he is hidden. Before arrival that means no line and no wipe; after it the log is already wiped and HaX reports it.",
+            { "_comment": "R6 Proof 2 (Cvar) / S2: once the player is out of the IT room before his walk has ended, he is hidden and the log is wiped, whether or not he had arrived (before arrival: no line, so m01_derek_walk_heard stays unset). The last row on this list then marks the walk done, so the wipe is set before the wipe rows hear walk_done.",
               "eventPattern": "room_entered",
               "condition": "data.roomId !== 'it_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_derek_walk_done": true },
+              "setGlobal": { "m01_door_log_wiped": true },
               "setVisible": false },
             { "_comment": "R6 delta m4 / S2: set on arrival (where the engine releases his line). m01_derek_walk_heard is what the confrontation's 'I said I'd want to know' line keys on; m01_door_log_wiped is the wipe itself, with Derek at the screen.",
               "eventPattern": "npc_arrived:derek_lawson_walkon",
@@ -2248,7 +2304,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "room_entered:it_room",
               "condition": "globalVars.m01_derek_walk_done === true",
               "cooldown": 0, "onceOnly": false,
-              "setVisible": false }
+              "setVisible": false },
+            { "_comment": "Second half of the 'player is out of the IT room' row above: same event and condition, runs after it in list order. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'it_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_derek_walk_done": true } }
           ]
         }
       ],
@@ -2256,6 +2317,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         {
           "type": "pc",
           "name": "IT Monitoring Station",
+          "position": { "x": 5.469, "y": 2.587 },
           "host": "IT-MON-01",
           "desktopUser": {"name": "Kevin Park", "character": "kevin_park"},
           "takeable": false,
@@ -2734,6 +2796,18 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "readable": true,
           "text": "DEREK LAWSON - PERSONAL CALENDAR\n\nToday: Client meeting (cover for this operation)\nTomorrow: Final coordination call with ZDS\nSunday: LAUNCH DAY - Operation Shatter goes live\n\nNote to self: Kevin's fingerprints are already on the fake logs.",
           "observations": "Derek's calendar showing Operation Shatter launches Sunday"
+        },
+        {
+          "type": "m01_art_print",
+          "name": "Art Print",
+          "takeable": false,
+          "observations": "An abstract print, a coral disc over charcoal. Signed by nobody."
+        },
+        {
+          "type": "m01_brass_lamp",
+          "name": "Brass Lamp",
+          "takeable": false,
+          "observations": "A heavy brass lamp. He's left it on."
         }
       ]
     },
@@ -2867,7 +2941,38 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
       mission; the validator says which. %>
   "exportGlobals": ["final_choice", "kevin_choice", "found_casualty_projections",
                     "player_aborted_attack", "player_launched_attack",
-                    "maya_ko", "kevin_ko", "sarah_ko"],
+                    "maya_ko", "kevin_ko", "sarah_ko", "launch_timed_out"],
+
+  <%# Derek's send and the launch countdown. The bar fills over derek_send_ms; a landed
+      hit freezes it for derek_hit_pause_ms; then launch_countdown_ms on the HUD clock. %>
+  "timers": [
+    <% derek_send_ms = 60_000; derek_hit_pause_ms = 4_000; launch_countdown_ms = 300_000 %>
+    { "id": "m01_derek_launch", "label": "SENDING", "startOnGlobal": "m01_derek_sending", "cancelOnGlobal": "derek_confronted",
+      "delayMs": <%= derek_send_ms %>, "progressBar": { "npc": "derek_lawson", "pauseOnHitMs": <%= derek_hit_pause_ms %>,
+      "firstPauseGlobal": "m01_derek_send_paused", "revealText": "SHATTER-7Q4K-ENTROPY-0600-GO" },
+      "setGlobal": { "m01_derek_code_in": true },
+      "actions": [ { "type": "play_sound", "sound": "keypad_beep", "times": 3, "gapMs": 150 },
+                   { "type": "hint", "tone": "error", "immediate": true, "title": "LAUNCH DEVICE", "message": "LAUNCH CODE ACCEPTED." } ] },
+    { "id": "m01_launch_countdown", "label": "SHATTER LAUNCH", "showCountdown": true, "startOnGlobal": "m01_derek_code_in",
+      "cancelOnGlobal": "ready_for_debrief", "delayMs": <%= launch_countdown_ms %>, "waitUntilIdle": true, "holdWhileForced": true, "holdInVmContext": true,
+      "condition": "!globalVars.player_aborted_attack && !globalVars.player_launched_attack",
+      "setGlobal": { "launch_timed_out": true, "player_launched_attack": true },
+      "actions": [ { "type": "play_sound", "sound": "keypad_beep", "times": 3, "gapMs": 150 },
+                   { "type": "hint", "tone": "error", "immediate": true, "title": "LAUNCH DEVICE", "message": "OPERATION SHATTER: LAUNCHED" } ] }
+  ],
+
+  <%# The folded objectives line names the step HaX would name (her "What now?" in
+      m01_phone_agent0x99.ink), even while optional evidence from earlier is still open.
+      First rule that holds wins, latest stage first; a rule whose aim is not active is
+      passed over. Plain JSON on purpose: test/js/objectives-focus.test.mjs reads it. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.ready_for_debrief && globalVars.operation_shatter_reported", "aimId": "close_the_case" },
+    { "condition": "globalVars.ready_for_debrief && globalVars.entropy_reveal_read", "aimId": "return_intel" },
+    { "condition": "globalVars.derek_confronted && globalVars.entropy_reveal_read && !globalVars.ready_for_debrief", "aimId": "deactivate_the_launch" },
+    { "condition": "!globalVars.derek_confronted && globalVars.operation_shatter_reported", "aimId": "disrupt_the_cell" },
+    { "condition": "!globalVars.derek_confronted && globalVars.m01_derek_sending", "aimId": "disrupt_the_cell" },
+    { "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read", "aimId": "return_intel" }
+  ],
 
   "globalVariables": {
     "player_name": "Agent Zero",
@@ -2991,6 +3096,10 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "architect_letter_taken": false,
     "derek_ko_unprovoked": false,
     "m01_derek_ko": false,
+    "m01_derek_sending": false,
+    "m01_derek_send_paused": false,
+    "m01_derek_code_in": false,
+    "launch_timed_out": false,
     "m01_floor_cleared": false,
     "m01_main_key_held": false,
     "kevin_advice": "",

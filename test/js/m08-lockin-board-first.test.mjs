@@ -128,3 +128,25 @@ test('engine evaluator: nothing starts the debrief before the fate, or after it 
         }
     }
 });
+
+test('a reload mid-debrief: every room entry reopens it at `resume`, until it has finished', { skip }, () => {
+    const s = render();
+    const all = debriefNpc(s).eventMappings;
+    const reopen = all.slice(-ROOMS.length);
+    assert.deepEqual(reopen.map((m) => m.eventPattern), ROOMS.map((r) => `room_entered:${r}`), 'last in the list (index rule)');
+    for (const m of reopen) {
+        assert.equal(m.targetKnot, 'resume');
+        assert.equal(m.conversationMode, 'person-chat');
+        assert.equal(m.disableClose, true);
+        assert.ok(!m.onceOnly, 'a second reload is covered too');
+        assert.ok(!m.setGlobal && !m.completeTask, 'reopens the scene, never completes it');
+        lockedIn({ start_debrief_cutscene: true, debrief_played: true, mission_complete: false });
+        assert.equal(fires(m, {}), true, `${m.eventPattern} after a reload`);
+        lockedIn({ start_debrief_cutscene: true, debrief_played: true, mission_complete: true });
+        assert.equal(fires(m, {}), false, `${m.eventPattern} after the last line`);
+        lockedIn();
+        assert.equal(fires(m, {}), false, `${m.eventPattern} before the debrief`);
+    }
+    // Nothing in the scenario finishes the debrief for the player: only the ink's last line does
+    assert.ok(!JSON.stringify(s).includes('"completeTask":"take_the_debrief"'));
+});

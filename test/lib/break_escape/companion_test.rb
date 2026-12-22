@@ -864,5 +864,168 @@ module BreakEscape
       plain = M.for_game(FakeGame.new({}, nil))
       assert_equal 'hello 4826 [masked]', plain.mask('hello 4826 flag{x}')
     end
+
+    # --- slice 4: the shared cmd fixture (Ruby half of the parity test) ---
+
+    test 'server and send.rb agree with every line of the shared cmd fixture' do
+      require BreakEscape::Engine.root.join('tools/companion/send.rb').to_s unless defined?(CompanionSend)
+      c = BreakEscape::Companion
+      lines = JSON.parse(File.read(BreakEscape::Engine.root.join('test/fixtures/companion_cmd_lines.json').to_s))
+      assert_operator lines.size, :>, 10
+      rules = c.rules
+      assert rules, 'rules.json loads'
+      lines.each do |entry|
+        line = entry['line']
+        assert_equal entry['accept'], c.cmd_shape_ok?(line, rules), "server: #{entry['name']}"
+        control = { 'holder' => 'guide', 'epoch' => line['epoch'], 'handover' => line['handover'] }
+        assert_equal entry['accept'], !c.clean_cmd(line.merge('seq' => 1), control).nil?, "served: #{entry['name']}"
+        send_ok = begin
+          CompanionSend.validate(line)
+          true
+        rescue CompanionSend::Refused
+          false
+        end
+        want = entry['accept'] && !Array(entry['refuse_in']).include?('send')
+        assert_equal want, send_ok, "send.rb: #{entry['name']}"
+      end
+    end
+  end
+
+  # Slice 4: control.json under the lock, and send.rb's cmd refusals.
+  class CompanionControlTest < ActiveSupport::TestCase
+    CTAB = '0f8fad5b-d9cb-469f-a165-70867728950e'.freeze
+    C = BreakEscape::Companion
+    FakeGame = CompanionTest::FakeGame
+
+    def with_root(&block)
+      Dir.mktmpdir('companion-s4') do |dir|
+        @root = Pathname.new(dir)
+        C.stub(:root_base, @root, &block)
+      end
+    end
+
+    test 'two hand-overs at once, or a hand-over racing a take-back, leave exactly one holder' do
+      with_root do
+        20.times do |i|
+          game = FakeGame.new(300 + i, nil)
+          over = { 'action' => 'hand_over', 'epoch' => 0, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' }
+          other = i.even? ? over : { 'action' => 'take_back', 'why' => 'key', 'epoch' => nil }
+          results = [over, other].map { |req| Thread.new { C.control!(game, req) } }.map(&:value)
+          state = JSON.parse(File.read(C.session_dir(game).join('control.json').to_s))
+          if i.even?
+            assert_equal %i[ok stale], results.map(&:first).sort
+            assert_equal %w[guide 1], [state['holder'], state['epoch'].to_s]
+          else
+            assert_includes [%w[guide 1], %w[owner 2]], [state['holder'], state['epoch'].to_s]
+          end
+        end
+      end
+    end
+
+    test 'a take_back that overtakes its hand_over makes the hand_over stale' do
+      with_root do
+        game = FakeGame.new(78, nil)
+        back = ->(epoch) { C.control!(game, { 'action' => 'take_back', 'why' => 'pagehide', 'epoch' => epoch })[1] }
+        over = ->(epoch) { C.control!(game, { 'action' => 'hand_over', 'epoch' => epoch, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' }) }
+
+        # No folder yet: an unknown epoch still creates nothing
+        assert_equal 0, back.call(nil)['epoch']
+        assert_equal 0, back.call(5)['epoch']
+        assert_nil C.existing_session_dir(game)
+
+        assert_equal 1, back.call(0)['epoch']
+        result, state = over.call(0)
+        assert_equal [:stale, 'owner', 1], [result, state['holder'], state['epoch']]
+
+        # Repeats, other epochs and a missing one change nothing
+        [0, nil, 2, 99].each { |e| assert_equal 1, back.call(e)['epoch'] }
+
+        # The normal order still works: hand over, take back once, repeat
+        assert_equal 2, over.call(1)[1]['epoch']
+        assert_equal 3, back.call(2)['epoch']
+        assert_equal 3, back.call(2)['epoch']
+
+        # The same race with a folder in place
+        assert_equal 4, back.call(3)['epoch']
+        assert_equal :stale, over.call(3).first
+        assert_equal :ok, over.call(4).first
+      end
+    end
+
+    test 'take_backs while the owner holds move the epoch on without adding inbox lines' do
+      with_root do
+        game = FakeGame.new(79, nil)
+        back = ->(epoch) { C.control!(game, { 'action' => 'take_back', 'why' => 'key', 'epoch' => epoch })[1] }
+        C.control!(game, { 'action' => 'hand_over', 'epoch' => 0, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' })
+        back.call(1)
+        inbox = C.existing_session_dir(game).join('inbox.jsonl')
+        lines = File.readlines(inbox.to_s)
+        assert_equal %w[guide owner], lines.map { |l| JSON.parse(l)['holder'] }
+
+        epoch = 2
+        50.times { epoch = back.call(epoch)['epoch'] }
+        assert_equal 52, epoch
+        assert_equal 52, C.control_state(game)['epoch']
+        assert_equal lines, File.readlines(inbox.to_s)
+      end
+    end
+
+    test 'a take_back with an epoch of the wrong kind creates no session folder' do
+      with_root do
+        game = FakeGame.new(80, nil)
+        ['0', -1, 0.0, 10**19].each do |epoch|
+          req = C.clean_control({ 'action' => 'take_back', 'why' => 'key', 'epoch' => epoch })
+          assert_equal 0, C.control!(game, req)[1]['epoch'], epoch.inspect
+          assert_nil C.existing_session_dir(game), epoch.inspect
+        end
+      end
+    end
+
+    test 'pagehide is an allowed take_back reason' do
+      req = C.clean_control({ 'action' => 'take_back', 'why' => 'pagehide', 'epoch' => 3 })
+      assert_equal 'pagehide', req['why']
+    end
+
+    test 'a take_back reason that is not on the list is logged as unknown, never as sent' do
+      ["pagehide\nforged log line", 'PAGEHIDE', 'x' * 5000, ['pagehide'], { 'why' => 'pagehide' }, 1, nil].each do |why|
+        req = C.clean_control({ 'action' => 'take_back', 'why' => why, 'epoch' => 3 })
+        assert_equal 'unknown', req['why']
+      end
+    end
+
+    test 'send.rb refuses a cmd while the owner holds, at a stale epoch, with a bad step, or with no watcher' do
+      require BreakEscape::Engine.root.join('tools/companion/send.rb').to_s unless defined?(CompanionSend)
+      with_root do
+        game = FakeGame.new(77, nil)
+        dir = C.session_dir(game)
+        run = lambda do |msg|
+          err = StringIO.new
+          code = CompanionSend.run(['77'], input: StringIO.new(JSON.generate(msg)), out: StringIO.new, err: err, root: @root.to_s)
+          [code, err.string]
+        end
+        step = [{ 'op' => 'moveToNear', 'id' => 'safe1' }]
+        File.open(dir.join('watch.lock').to_s, File::RDWR | File::CREAT, 0o600) do |watch|
+          watch.flock(File::LOCK_EX)
+          code, err = run.call({ 'kind' => 'cmd', 'epoch' => 0, 'handover' => '0123456789abcdef', 'steps' => step })
+          assert_equal [1, true], [code, err.include?('owner holds')]
+          req = { 'action' => 'hand_over', 'epoch' => 0, 'tab' => CTAB, 'goal' => { 'type' => 'next_conversation' }, 'pace' => 'watch' }
+          handover = C.control!(game, req)[1]['handover']
+          good = { 'kind' => 'cmd', 'epoch' => 1, 'handover' => handover, 'steps' => step }
+          assert_match(/stale/, run.call(good.merge('epoch' => 0))[1])
+          assert_match(/stale/, run.call(good.merge('handover' => 'f' * 16))[1])
+          assert_match(/unknown op/, run.call(good.merge('steps' => [{ 'op' => 'eval' }]))[1])
+          assert_match(/steps must be/, run.call(good.merge('steps' => step * 13))[1])
+          assert_match(/flag shape/, run.call(good.merge('note' => 'flag{x}'))[1])
+          assert_equal 0, run.call(good).first
+          C.control!(game, { 'action' => 'take_back', 'why' => 'key', 'epoch' => nil })
+          assert_match(/owner holds/, run.call(good)[1])
+          C.control!(game, req.merge('epoch' => 2))
+        end
+        state = JSON.parse(File.read(dir.join('control.json').to_s))
+        code, err = run.call({ 'kind' => 'cmd', 'epoch' => 3, 'handover' => state['handover'], 'steps' => step })
+        assert_equal [1, true], [code, err.include?('no guide is watching')]
+        assert_equal 1, File.readlines(dir.join('outbox.jsonl').to_s).size
+      end
+    end
   end
 end

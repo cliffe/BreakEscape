@@ -46,7 +46,7 @@
     },
     {
       "id": "vmch_submit_all_flags",
-      "label": "Submit all required flags from desktop",
+      "label": "Find the flags (secret code words) on the Desktop VM and enter them at the Flag Submission Terminal",
       "kind": "vm",
       "optional": false
     },

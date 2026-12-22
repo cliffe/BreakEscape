@@ -8,7 +8,10 @@
 #   {"kind":"say","text":"Try the noticeboard by the lift."}
 #   JSON
 #
-# Kinds: say, ask, sections, handback. "cmd" is refused until driving is built.
+# Kinds: say, ask, sections, handback, cmd. A "cmd" (steps for the owner's page
+# to run) is refused unless control.json says the guide holds control at the
+# line's epoch and hand-over, and a guide is watching (watch.sh holds
+# watch.lock); its steps are checked against companion/rules.json.
 # Text with a flag shape is refused, so no hint can put a flag in the session
 # folder. The folder comes from the integer game id only, and no symlink is
 # followed. An "ask" is refused while the owner has guide questions off
@@ -33,8 +36,12 @@ module CompanionSend
     'say' => { required: %w[text], optional: [] },
     'ask' => { required: %w[text], optional: %w[beat] },
     'sections' => { required: %w[items], optional: [] },
-    'handback' => { required: %w[epoch why], optional: [] }
+    'handback' => { required: %w[epoch why], optional: [] },
+    'cmd' => { required: %w[epoch handover steps], optional: %w[note goal] }
   }.freeze
+  RULES = File.expand_path('../../public/break_escape/js/companion/rules.json', __dir__)
+  HANDOVER = /\A[0-9a-f]{16}\z/
+  SECTION_ID = /\A(aim|task|room|section):[A-Za-z0-9_-]{1,80}\z/
 
   module_function
 
@@ -81,18 +88,151 @@ module CompanionSend
     raise Refused, 'message must be a JSON object' unless message.is_a?(Hash)
 
     kind = message['kind']
-    raise Refused, 'cmd lines are not allowed: driving is not built yet' if kind == 'cmd'
-
     spec = FIELDS[kind] if kind.is_a?(String)
     raise Refused, "unknown kind (use #{FIELDS.keys.join(', ')})" unless spec
 
     keys = message.keys - ['kind']
     missing = spec[:required] - keys
-    raise Refused, "missing #{missing.join(', ')}" if missing.any?
+    raise Refused, "missing #{missing.join(', ')} for #{kind}" if missing.any?
     raise Refused, "unknown field for #{kind}" if (keys - spec[:required] - spec[:optional]).any?
 
-    check_fields(message)
+    kind == 'cmd' ? check_cmd(message, rules) : check_fields(message)
     message.slice('kind', *spec[:required], *spec[:optional])
+  end
+
+  # --- cmd ---
+
+  # The rules table the page and the server use. Read beside this script, never
+  # under the root its tests override.
+  def rules
+    @rules ||= begin
+      parsed = JSON.parse(File.open(RULES, File::RDONLY | File::NOFOLLOW, &:read))
+      raise Refused, 'cmd: rules.json is not a rules table' unless parsed.is_a?(Hash) && parsed['ops'].is_a?(Hash)
+
+      parsed
+    end
+  rescue SystemCallError, JSON::ParserError
+    raise Refused, 'cmd: cannot read rules.json'
+  end
+
+  def check_cmd(message, rules)
+    epoch = message['epoch']
+    raise Refused, 'cmd: epoch must be a whole number' unless epoch.is_a?(Integer) && !epoch.negative? && epoch.to_s.length <= 18
+    raise Refused, 'cmd: handover must be 16 hex characters' unless message['handover'].is_a?(String) && message['handover'].match?(HANDOVER)
+
+    steps = message['steps']
+    unless steps.is_a?(Array) && steps.size.between?(1, rules['max_steps'].to_i)
+      raise Refused, "cmd: steps must be a list of 1 to #{rules['max_steps']}"
+    end
+
+    steps.each_with_index { |step, i| check_step(step, i + 1, rules) }
+    check_note(message['note'], rules) if message.key?('note')
+    check_goal(message['goal'], rules) if message.key?('goal')
+  end
+
+  def check_step(step, number, rules)
+    fields = step.is_a?(Hash) && step['op'].is_a?(String) ? rules['ops'][step['op']] : nil
+    raise Refused, "cmd: step #{number} has an unknown op (use #{rules['ops'].keys.join(', ')})" unless fields.is_a?(Hash)
+    raise Refused, "cmd: step #{number} has a field #{step['op']} does not take" unless (step.keys - ['op'] - fields.keys.map { |k| k.delete_suffix('?') }).empty?
+
+    fields.each do |name, type|
+      key = name.delete_suffix('?')
+      next if !step.key?(key) && name.end_with?('?')
+      raise Refused, "cmd: step #{number} (#{step['op']}) needs #{key}" unless step.key?(key)
+      raise Refused, "cmd: step #{number} (#{step['op']}) has a bad #{key}" unless value_ok?(rules, type, step[key])
+    end
+  end
+
+  def value_ok?(rules, type, value)
+    case type
+    when 'id' then value.is_a?(String) && value.match?(/\A(?:#{rules['id_pattern']})\z/)
+    when 'target' then value_ok?(rules, 'id', value) || door_id?(rules, value)
+    when 'dir' then value.is_a?(String) && Array(rules['dirs']).include?(value)
+    when 'key' then value.is_a?(String) && Array(rules['keys']).include?(value)
+    else
+      spec = rules[type]
+      if spec.is_a?(Array) && spec.size == 2 && spec.all?(Integer)
+        value.is_a?(Integer) && value.between?(*spec)
+      else
+        spec.is_a?(Array) && value.is_a?(String) && spec.include?(value)
+      end
+    end
+  end
+
+  # A door's id (door:<room>-><room>), the one id that holds ">".
+  def door_id?(rules, value)
+    pattern = rules['door_id_pattern']
+    pattern.is_a?(String) && value.is_a?(String) && value.match?(/\A(?:#{pattern})\z/)
+  end
+
+  def check_note(note, rules)
+    raise Refused, 'cmd: note must be a string' unless note.is_a?(String) && note.valid_encoding?
+    raise Refused, "cmd: note is over #{rules['note_max']} characters" if note.length > rules['note_max'].to_i
+    raise Refused, 'cmd: note holds control characters' if note.match?(CONTROL_CHARS)
+    raise Refused, 'cmd: note holds a flag shape' if flag_shape?(note)
+  end
+
+  def check_goal(goal, rules)
+    ok = goal.is_a?(Hash) && (goal.keys - %w[type id]).empty? && Array(rules['goal_types']).include?(goal['type'])
+    ok &&= !goal.key?('id') || (goal['id'].is_a?(String) && goal['id'].match?(SECTION_ID) && goal['id'].start_with?("#{goal['type']}:"))
+    raise Refused, "cmd: goal must be {type, id?} with type in #{Array(rules['goal_types']).join(', ')}" unless ok
+  end
+
+  # Opens the folder's .lock (the server's with_lock file) and holds it for the block.
+  def with_folder_lock(dir)
+    path = File.join(dir, '.lock')
+    stat = lstat(path)
+    raise Refused, 'refusing .lock: not a plain file' if stat && !stat.file?
+
+    File.open(path, File::RDWR | File::CREAT | File::NOFOLLOW | File::NONBLOCK, 0o600) do |file|
+      raise Refused, 'refusing .lock: not a plain file' unless file.stat.file?
+
+      file.flock(File::LOCK_EX)
+      yield
+    end
+  rescue Errno::ELOOP
+    raise Refused, 'refusing .lock: symlink'
+  end
+
+  # Refused unless control.json says the guide holds control at this epoch and hand-over.
+  # Read only: a lapse that is due is the server's to write.
+  def check_control(dir, fields)
+    flags = File::RDONLY | File::NOFOLLOW | File::NONBLOCK
+    raw = File.open(File.join(dir, 'control.json'), flags) { |f| f.stat.file? ? f.read(4096) : nil }
+    control = raw && JSON.parse(raw)
+    raise Refused, 'cmd: control.json is not readable' unless control.is_a?(Hash)
+    raise Refused, 'cmd: the owner holds control; wait for a hand-over' unless control['holder'] == 'guide'
+    unless control['epoch'] == fields['epoch'] && control['handover'] == fields['handover']
+      raise Refused, "cmd: stale epoch or hand-over (control is at epoch #{control['epoch'].to_i})"
+    end
+  rescue Errno::ENOENT
+    raise Refused, 'cmd: the owner holds control; wait for a hand-over'
+  rescue SystemCallError, JSON::ParserError, EncodingError
+    raise Refused, 'cmd: control.json is not readable'
+  end
+
+  # A guide is watching when watch.sh holds watch.lock: a non-blocking lock on it fails.
+  def check_watcher(dir)
+    path = File.join(dir, 'watch.lock')
+    File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+      raise Refused, 'cmd: watch.lock is not a plain file' unless file.stat.file?
+
+      if file.flock(File::LOCK_EX | File::LOCK_NB)
+        file.flock(File::LOCK_UN)
+        raise Refused, 'cmd: no guide is watching this game (start watch.sh)'
+      end
+    end
+  rescue Errno::ENOENT, Errno::ELOOP
+    raise Refused, 'cmd: no guide is watching this game (start watch.sh)'
+  end
+
+  # Checks control and appends under the folder lock, so no take-back lands in between.
+  def send_cmd(dir, fields)
+    check_watcher(dir)
+    with_folder_lock(dir) do
+      check_control(dir, fields)
+      append(dir, fields)
+    end
   end
 
   def check_fields(message)
@@ -181,7 +321,7 @@ module CompanionSend
       raise Refused, 'the owner turned guide questions off; send no "ask" lines (answers go as "say")'
     end
 
-    seq = append(dir, fields)
+    seq = fields['kind'] == 'cmd' ? send_cmd(dir, fields) : append(dir, fields)
     out.puts "sent seq #{seq}"
     0
   rescue JSON::ParserError

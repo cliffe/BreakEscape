@@ -11,15 +11,16 @@ The panel is for one person, the repo owner. Playtesters, other agents and other
 
 ## What works today
 
-| Part | Needs | Until then |
-|---|---|---|
-| `digest.rb`, `send.rb`, `watch.sh` | nothing | |
-| Panel, saved feedback, picture, `status`, `feedback_md.rb`, standalone claim | slice 1 | No panel. Take feedback in the terminal and file it yourself (see "Filing") |
-| Owner's lines reaching the inbox, your lines showing in the panel, "No guide listening" | slice 2b | Answer in the terminal. `send.rb` writes the outbox but nothing reads it yet |
-| Opening "since you last played" (`changed.rb`), beats in the inbox, questions at story beats, Quiet and Off, guide lines held while a voice plays or a minigame is open | slice 3 | Don't do these. Without slice 3 no beats arrive and the panel has no Quiet or Off |
-| Guide plays the game, take-back, `cmd` lines | slice 4 | Refuse to drive. `send.rb` rejects `cmd` |
+All four parts (slices) are in.
 
-Check which have landed before you start: `ls tools/companion`, and `grep -n companion config/routes.rb` (slice 3 adds `companion/beat` and `companion/setting`). Tell the owner in one line what will and won't work.
+| Part | What works |
+|---|---|
+| Tools and filing (`digest.rb`, `send.rb`, `watch.sh`, `claim.rb`, `feedback_md.rb`) | Read the mission, write to the game, watch the inbox, claim a standalone panel, file the feedback |
+| Panel (slices 1 and 2b) | The owner saves feedback (with a picture when allowed) and asks you things; your lines show in the panel; "No guide listening" when you aren't watching |
+| Story (slice 3) | The "since you last played" opening (`changed.rb`), beats in the inbox, questions at story beats, Quiet and Off, your lines held while a voice plays or a minigame is open |
+| Driving (slice 4) | "Hand over", `cmd` lines and take-back, for one goal: walk to the next conversation. You don't talk, type, choose, use items or close screens (see "Driving") |
+
+In an older checkout some of this is missing: `grep -n companion config/routes.rb` should show `companion/beat`, `companion/setting` and `companion/control`. If one is absent, tell the owner in one line what won't work.
 
 ## Start
 
@@ -148,7 +149,7 @@ ruby tools/companion/send.rb <id> <<'JSON'
 JSON
 ```
 
-Always use the quoted heredoc, so nothing in the text is run by the shell. Kinds: `say`; `ask` (with an optional `beat`); later `sections` and `handback`. A refused line prints why; fix the text rather than working round it.
+Always use the quoted heredoc, so nothing in the text is run by the shell. Kinds: `say`; `ask` (with an optional `beat`); `handback` and `cmd` (see "Driving"); later `sections`. A refused line prints why; fix the text rather than working round it.
 
 For the full text behind a short inbox line, read `tmp/handover/companion/sessions/<id>/items/<n>.json`, and its picture only when the words don't make sense without it.
 
@@ -166,14 +167,62 @@ Give one layer, and go further only when they ask again about the same thing.
 
 **Say where a value is and how to get it, never the value.** No PIN, password, code, flag or decoded text, at any layer, even if you know it or they ask outright: what you send is saved to disk. For VM steps give the digest's lab sheet link and stop there.
 
-**Typing a secret is the owner's job.** When the next step is entering a PIN, password, code or flag, say "over to you" (later, send a `handback`). If they type a value to you in chat, never repeat it, confirm it or correct it: say where to check it instead.
+**Typing a secret is the owner's job.** When the next step is entering a PIN, password, code or flag, say "over to you" (while you are driving, send a `handback`). If they type a value to you in chat, never repeat it, confirm it or correct it: say where to check it instead.
 
 Don't offer clues they have not asked for, and don't say which moral choice is right.
 
 ### While they play
 
-- Don't change game state or edit code. A remark that needs a fix is an item, to deal with afterwards.
+- Don't change game state or edit code (driving is only the walking above, when they hand over). A remark that needs a fix is an item, to deal with afterwards.
 - One guide, one game. Don't run a playtest against the owner's game, and never point a `playtest-session` at it.
+
+## Driving
+
+The owner can let you play their tab: they press "Hand over" in the panel. Nothing else starts it, and any real key or tap of theirs takes the game back. You may offer with an `ask` ("Want me to play to the back office?"), never push.
+
+For now there is one goal, "Next conversation", at a walking pace. You walk there and leave the conversation or screen open for them. You do not talk, type, choose, use items or close screens.
+
+**Before you send anything**, check no scripted playtest is on this game. From the server's checkout:
+
+```bash
+pid=$(cat tools/playtest/<id>.pid 2>/dev/null) && kill -0 "$pid" 2>/dev/null && echo "playtest running: do not drive"
+```
+
+If it prints, send a `say` that you can't drive while a playtest is on the game, then a `handback`. One game has one driver: never drive it from a second browser.
+
+**What starts and ends a run** arrives in the inbox:
+
+| Line | Meaning |
+|---|---|
+| `{"kind":"control","holder":"guide","epoch","handover","goal","pace"}` | They handed over. Keep `epoch` and `handover` |
+| `{"kind":"control","holder":"owner","epoch","why"}` | They took it back (or the run lapsed). Stop planning |
+| `{"kind":"goal","why","epoch"}` | The run ended and the game is theirs again |
+| `{"kind":"step","ok":false,"op","reason","why","epoch"}` | A step failed; the run has ended |
+
+**Plan from the digest.** Take room ids from `digest.rb`, and NPC or object ids from `ruby tools/scenario_grep.rb 'pattern' scenarios/<mission> --ids`. A door's id is `door:<room you are in>-><room beyond>` (for `moveToNear` and `interact`; `enterRoom` takes the room id). Use the beats and the owner's last lines to work out where they are now. If you can't tell, ask; don't guess a route.
+
+**Send small queues**: two to four steps, then see what happens. The limit is 12. A run also ends when your queue is used up short of the goal, so put the whole walk to the next conversation in one queue where you know it.
+
+```bash
+ruby tools/companion/send.rb <id> <<'JSON'
+{"kind":"cmd","epoch":3,"handover":"0123456789abcdef","note":"Off to see Sam in the back office.","steps":[{"op":"enterRoom","room":"lobby"},{"op":"enterRoom","room":"far_office"},{"op":"moveToNear","id":"sam"},{"op":"interact","id":"sam"}]}
+JSON
+```
+
+| `op` | Fields |
+|---|---|
+| `moveToNear` | `id` |
+| `enterRoom` | `room` |
+| `interact` | `id` |
+| `walk` | `dir` (`up`, `down`, `left`, `right`), `ms` 60 to 1500 |
+| `pressKey` | `key` (`ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `e`) |
+| `wait` | `for` (`movement`, `minigame`, `dialogue`), optional `ms` 60 to 10000 |
+
+Nothing else is accepted. `send.rb` also refuses `cmd` once the run is over, with an old `epoch` or `handover`, or with no watcher running. Don't retry a refused line with the old values.
+
+**Secrets.** Never put a PIN, password, code, flag or decoded text in a `cmd`, its `note` or a message. A locked door or keypad is the owner's: hand back and say "over to you".
+
+**Hand back honestly.** To stop early, send `{"kind":"handback","epoch":<the run's epoch>,"why":"I can't see a way past the guard room."}`. Say what really happened: if a step failed or you did not get there, say so, and never claim you reached something the inbox does not show. The page already tells the owner why it stopped, so don't repeat it; add one line only if it helps.
 
 ## Filing
 

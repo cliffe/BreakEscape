@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_play_companion",
   "scenario_name": "Play Companion Test",
-  "scenario_brief": "A small test room for the feedback panel. Talk to Robin, read the note and open the store room.",
+  "scenario_brief": "A small test office for the play companion. Talk to Robin and Sam, read the note and open the store room.",
   "endGoal": "Open the store room",
   "version": "1",
   "show_scenario_brief": "never",
@@ -12,6 +12,10 @@
   "player": { "id": "player", "displayName": "Tester", "spriteSheet": "male_hacker_hood" },
 
   "globalVariables": { "talked_to_robin": false },
+
+  "startItemsInInventory": [
+    { "type": "phone", "name": "Your Phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["jo"], "observations": "Your phone." }
+  ],
 
   "objectives": [
     {
@@ -40,7 +44,7 @@
     "front_office": {
       "type": "room_office",
       "door_sign": "Front office",
-      "connections": { "north": "store_room" },
+      "connections": { "north": "store_room", "south": "lobby", "east": "guard_room", "west": "kitchen" },
       "npcs": [
         {
           "id": "robin",
@@ -53,6 +57,31 @@
           "storyPath": "scenarios/test_play_companion/ink/robin.json",
           "currentKnot": "start",
           "behavior": { "facePlayer": true }
+        },
+        {
+          "id": "jo",
+          "displayName": "Jo",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_play_companion/ink/jo.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "voice": {
+            "name": "Kore",
+            "style": "A calm colleague on the phone. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:kitchen",
+              "conversationMode": "phone-chat",
+              "targetKnot": "ring_call",
+              "ring": true,
+              "delayMs": 1000,
+              "onceOnly": true,
+              "callLabel": "Jo"
+            }
+          ]
         }
       ],
       "objects": [
@@ -65,6 +94,18 @@
           "position": { "x": 7, "y": 5 },
           "text": "Store room keypad: 5927. Please shut the door after you.",
           "observations": "A yellow note stuck to the desk."
+        },
+        {
+          "type": "bag1",
+          "id": "kit_bag",
+          "name": "Kit bag",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 2, "y": 7 },
+          "observations": "Somebody's kit bag.",
+          "contents": [
+            { "type": "notes", "id": "kit_list", "name": "Kit list", "takeable": true, "readable": true, "text": "Two cables and a torch.", "observations": "A short list." }
+          ]
         }
       ]
     },
@@ -75,6 +116,56 @@
       "lockType": "pin",
       "requires": "5927",
       "connections": { "south": "front_office" },
+      "objects": []
+    },
+    "lobby": {
+      "type": "room_office",
+      "door_sign": "Lobby",
+      "connections": { "north": "front_office", "south": "far_office" },
+      "objects": []
+    },
+    "far_office": {
+      "type": "room_office",
+      "door_sign": "Back office",
+      "connections": { "north": "lobby" },
+      "npcs": [
+        {
+          "id": "sam",
+          "displayName": "Sam",
+          "npcType": "person",
+          "position": { "x": 4, "y": 5 },
+          "spriteSheet": "tomasz",
+          "spriteTalk": "assets/characters/tomasz_talk.png",
+          "spriteVisemes": "assets/characters/tomasz_visemes.png",
+          "storyPath": "scenarios/test_play_companion/ink/sam.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true }
+        }
+      ],
+      "objects": []
+    },
+    "guard_room": {
+      "type": "room_office",
+      "door_sign": "Guard room",
+      "connections": { "west": "front_office" },
+      "npcs": [
+        {
+          "id": "guard",
+          "displayName": "Guard",
+          "npcType": "person",
+          "position": { "x": 6, "y": 5 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "behavior": { "hostile": { "startHostile": true, "chaseSpeed": 50, "attackDamage": 0 } }
+        }
+      ],
+      "objects": []
+    },
+    "kitchen": {
+      "type": "room_office",
+      "door_sign": "Kitchen",
+      "connections": { "east": "front_office" },
       "objects": []
     }
   }

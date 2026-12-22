@@ -1,0 +1,13 @@
+{
+  "key": "7802ede29474ddac0ed7bc250a019c39",
+  "npc": "director_netherton",
+  "text": "Quintero, the service tunnel. Take someone you trust.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T21:29:45Z"
+}

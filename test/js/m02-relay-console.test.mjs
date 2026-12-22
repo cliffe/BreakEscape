@@ -165,7 +165,7 @@ test('5b. each confirm prints its full warning once; a re-run on the same confir
 // 6
 test('6. the HaX texts that say the relay is the last thing are 25 words or fewer, on the right triggers', () => {
     const ms = HAX.eventMappings.filter(m => /last thing you do here/.test(m.sendTimedMessage?.message || ''));
-    assert.equal(ms.length, 8);
+    assert.equal(ms.length, 12);
     for (const m of ms) assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message);
     const by = p => ms.filter(m => m.eventPattern === p);
     assert.equal(by('objective_task_completed:make_ransom_decision').length, 2);
@@ -173,6 +173,8 @@ test('6. the HaX texts that say the relay is the last thing are 25 words or fewe
     assert.equal(by('global_variable_changed:bed4_manually_stabilised').length, 2);
     assert.equal(by('global_variable_changed:patient_bed4_deceased').length, 2);
     assert.equal(by('global_variable_changed:ransom_decision_made').length, 2, 'both naming nudges carry the clause');
+    assert.equal(by('objective_task_completed:submit_ghost_log_flag').length, 3, 'the late nudge, one per no-strike case');
+    assert.equal(by('global_variable_changed:bed2_pump_reset').length, 1, 'the late nudge after the strike');
 });
 
 // 7

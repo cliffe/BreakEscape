@@ -39,10 +39,12 @@ module BreakEscape
         return render_error('picture_too_large', :payload_too_large) if picture[0].bytesize > Companion::PICTURE_MAX
       end
 
+      driven = driven_by(body)
+      return unless driven
       return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id)
 
       masker = Companion::Masker.for_game(@game)
-      saved = Companion.save_item(@game, kind: kind, text: masker.mask(text), ctx: masker.mask(ctx), picture: picture)
+      saved = Companion.save_item(@game, kind: kind, text: masker.mask(text), ctx: masker.mask(ctx), picture: picture, **driven)
       render json: { ok: true, n: saved[:n], seq: saved[:seq] }, status: :created
     rescue Companion::Full
       render_error('folder_full', :insufficient_storage)
@@ -67,11 +69,14 @@ module BreakEscape
 
       ctx = body['context']
       return unless context_ok?(ctx)
+
+      driven = driven_by(body)
+      return unless driven
       return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id, bucket: :say, limit: Companion::SAY_PER_MINUTE)
 
       masker = Companion::Masker.for_game(@game)
       masked = masker.mask(text)
-      saved = Companion.save_item(@game, kind: nil, text: masked, ctx: masker.mask(ctx), picture: nil, via: 'say')
+      saved = Companion.save_item(@game, kind: nil, text: masked, ctx: masker.mask(ctx), picture: nil, via: 'say', **driven)
       render json: { ok: true, n: saved[:n], seq: saved[:seq], listening: Companion.listening?(@game), text: masked },
              status: :created
     rescue Companion::Full
@@ -126,14 +131,48 @@ module BreakEscape
       render_error('folder_refused', :conflict)
     end
 
-    # GET companion/status. listening: a guide touched guide.alive in the last 35 s; guide_age:
-    # whole seconds since then (null with no heartbeat file). last_seq is the inbox's,
-    # outbox_seq the guide outbox's (where a freshly loaded page starts reading).
-    # proactive is the owner's setting for the guide's questions (slice 3). Slice 4 adds the
-    # control epoch.
+    # POST companion/control: { action, ... } (slice 4, S1_CONTRACT.md "POST companion/control").
+    # hand_over gives the guide control, take_back returns it to the owner from any tab and is
+    # never refused for its body, hand_back is the driving tab returning it. 200 on success.
+    def control
+      return render_error('too_large', :payload_too_large) if request.content_length.to_i > Companion::CONTROL_BODY_MAX
+
+      body = checked_body
+      return unless body
+
+      req = Companion.clean_control(body)
+      return render_error('bad_control', :unprocessable_entity) unless req
+
+      if req['action'] == 'hand_over' && !Companion.rate_ok?(@game.id, bucket: :hand_over, limit: Companion::HAND_OVER_PER_MINUTE)
+        return render_error('rate', :too_many_requests)
+      end
+
+      req['step'] = req['step'].merge('reason' => Companion::Masker.for_game(@game).mask(req['step']['reason'])) if req['step']
+      Rails.logger.info("[companion] take_back epoch=#{req['epoch'].inspect} why=#{req['why']}") if req['action'] == 'take_back'
+      result, state = Companion.control!(@game, req)
+      if result == :stale
+        render json: { ok: false, error: 'stale', epoch: state['epoch'] }, status: :conflict
+      else
+        render json: { ok: true, holder: state['holder'], epoch: state['epoch'], handover: state['handover'] }
+      end
+    rescue Companion::Full
+      render_error('folder_full', :insufficient_storage)
+    rescue Companion::Refused
+      render_error('folder_refused', :conflict)
+    end
+
+    # GET companion/status?tab=. listening: a guide touched guide.alive in the last 35 s;
+    # guide_age: whole seconds since then (null with no heartbeat file). last_seq is the inbox's,
+    # outbox_seq the guide outbox's (where a freshly loaded page starts reading). proactive is the
+    # owner's setting for the guide's questions (slice 3). holder, epoch, handover and goal come
+    # from control.json after any lapse; tab (the driving tab only) refreshes the holder's seen.
     def status
       age = Companion.guide_age(@game)
-      render json: { listening: !age.nil? && age <= Companion::HEARTBEAT_MAX_AGE, epoch: 0,
+      tab = request.query_parameters['tab']
+      control = Companion.control_state(@game, tab: Companion.tab_ok?(tab) ? tab : nil)
+      guide = control['holder'] == 'guide'
+      render json: { listening: !age.nil? && age <= Companion::HEARTBEAT_MAX_AGE, epoch: control['epoch'],
+                     holder: control['holder'], handover: guide ? control['handover'] : nil, goal: guide ? control['goal'] : nil,
                      last_seq: Companion.last_seq(@game), guide_age: age, outbox_seq: Companion.outbox_seq(@game),
                      proactive: Companion.proactive(@game) }
     rescue Companion::Refused
@@ -141,10 +180,12 @@ module BreakEscape
     end
 
     # GET companion/outbox?after=N: the guide's lines with a seq above N (kinds say, ask,
-    # sections, handback; never cmd), oldest first, at most 50, masked like feedback.
+    # sections, handback, and cmd only for the current hand-over while the guide holds control),
+    # oldest first, at most 50, masked like feedback.
     # 204 when there is nothing new. Both answers carry X-Be-Guide-Age (seconds since the
-    # heartbeat, or "none"), so the page's poll also keeps the status wording fresh, and
-    # X-Be-Outbox-Seq (the outbox's highest seq, 0 with no file), so the page sees it start again.
+    # heartbeat, or "none"), so the page's poll also keeps the status wording fresh,
+    # X-Be-Outbox-Seq (the outbox's highest seq, 0 with no file), so the page sees it start again,
+    # and X-Be-Holder and X-Be-Epoch from control.json (after any lapse).
     def outbox
       raw = request.query_parameters.fetch('after', '0')
       return render_error('bad_after', :bad_request) unless raw.is_a?(String) && raw.match?(/\A(0|[1-9]\d{0,17})\z/)
@@ -152,12 +193,17 @@ module BreakEscape
       response.headers['Cache-Control'] = 'no-store'
       age = Companion.guide_age(@game)
       response.headers['X-Be-Guide-Age'] = age.nil? ? 'none' : age.to_s
-      lines, last = Companion.outbox_lines(@game, after: raw.to_i)
+      control = Companion.control_state(@game)
+      response.headers['X-Be-Holder'] = control['holder']
+      response.headers['X-Be-Epoch'] = control['epoch'].to_s
+      lines, last = Companion.outbox_lines(@game, after: raw.to_i, control: control)
       response.headers['X-Be-Outbox-Seq'] = last.to_s
       return head(:no_content) if lines.empty?
 
       masker = Companion::Masker.for_game(@game)
       render json: { lines: masker.mask(lines), last_seq: last }
+    rescue Companion::Refused
+      render_error('folder_refused', :conflict)
     end
 
     # GET companion/claim?token=: standalone only. Sets the owner cookie when the token
@@ -203,6 +249,18 @@ module BreakEscape
       body = read_body
       render_error('bad_json', :bad_request) unless body
       body
+    end
+
+    # { driver:, step: } for save_item from a feedback or say body (slice 4): driver "guide" or
+    # absent, step an op name from rules.json or absent. nil after rendering the error.
+    def driven_by(body)
+      driver = body['driver']
+      step = body['step']
+      rules = Companion.rules
+      error = 'bad_driver' unless driver.nil? || driver == 'guide'
+      error ||= 'bad_step' unless step.nil? || (step.is_a?(String) && rules && rules['ops'].key?(step))
+      render_error(error, :unprocessable_entity) if error
+      error ? nil : { driver: driver || 'owner', step: step }
     end
 
     # Whether the context is absent or an object under the cap; renders the error when not.

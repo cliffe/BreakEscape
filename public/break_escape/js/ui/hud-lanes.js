@@ -299,6 +299,30 @@ export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], re
 }
 
 /**
+ * Where the call banner or pill goes with no panel open: its CSS home, or, when the scenario
+ * countdown or the boss bar is there, just under them, so the time (and a progress bar's label and
+ * typed text) stays readable. `blocks` are the boxes to clear; null when home is already clear or
+ * there is no room below.
+ * @returns {{name:'under', top:number, left:number}|null}
+ */
+export function ringUnderTopBar({ vh = 0, size, home, blocks = [], margin = 4 } = {}) {
+  const w = Math.max(0, size?.width || 0);
+  const h = Math.max(0, size?.height || 0);
+  const left = Math.round(home?.left ?? 0);
+  let top = Math.round(home?.top ?? 0);
+  let moved = false;
+  // Top to bottom, so clearing one box is checked against the next
+  for (const b of blocks.filter(Boolean).sort((x, y) => x.top - y.top)) {
+    if (left < b.right + margin && b.left < left + w + margin && top < b.bottom + margin && b.top < top + h + margin) {
+      top = Math.round(b.bottom + margin + 4);
+      moved = true;
+    }
+  }
+  if (!moved || (vh > 0 && top + h > vh)) return null;
+  return { name: 'under', top, left };
+}
+
+/**
  * Where the scenario countdown (#scenario-timer-display) goes while a panel is open. Pure; screen px.
  * The timer stays above the chat container on purpose (the stakes stay visible), so it must not
  * sit on the panel's header, a button or the X. `home` is the box where the CSS puts it. Tried in
@@ -1036,7 +1060,7 @@ function placeWaitingPill(doc, pill) {
   if (pill.style.top !== want) pill.style.top = want;
 }
 
-function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
+function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen = true, bossBox = null } = {}) {
   const layer = doc.getElementById('phone-ring-layer');
   if (!layer) { setWaitingPill(doc, null); return null; }
   const clear = () => { for (const k of ['top', 'left', 'transform']) if (layer.style[k]) layer.style[k] = ''; };
@@ -1068,8 +1092,10 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const mg = measure();
   clear();                                   // measure the banner where the CSS puts it
   const box = layer.getBoundingClientRect();
-  const spot = ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, avoid: mg.figures, frame: mg.frame, lane: lanes.notify });
+  const size = { width: box.width, height: box.height };
+  const under = panelOpen ? null : ringUnderTopBar({ vh: win.innerHeight, size, home: box, blocks: [timerBox, bossBox] });
+  const spot = under || ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size,
+    titles: mg.titles, controls: panelOpen && timerBox ? [...mg.controls, timerBox] : mg.controls, reading: mg.reading, avoid: mg.figures, frame: mg.frame, lane: lanes.notify });
   // The banner's box once placed, for the toasts to keep clear of
   spot.box = spot.name === 'default' ? boxOf(box)
     : { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height };
@@ -1908,7 +1934,8 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen,
+    bossBox: boss ? { left: boss.left, top: boss.top, right: boss.left + boss.width, bottom: boss.top + boss.height } : null });
   sizePill(doc, m, ringSpot);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };

@@ -108,7 +108,7 @@ User decision 2026-10-02: commit each mission as it completes.
 
 - Person chat, short landscape (844x390): the "More below" strip now sits under the caption column, and Skip stays on screen while a long line scrolls.
 - Pretext card, small screens: shows "More below" while the card runs under the fold.
-- Tide bar (missions that have one): toasts keep off the open tide card, and start below the "+N" change chip while it shows under a horizontal bar.
+- Tide bar (missions that have one): toasts keep off the open tide card, and start below the "+N" change chip while it shows under a horizontal bar, or left of it beside the upright bar.
 - Phone held sideways: the caption naming a nearby or tapped thing is a column at the left, clear of the player.
 - Terminal-look phone, ringer call: a greeting the call says is no longer kept a second time as an unread copy, so the badge clears after the call is heard.
 - A second call over a person chat: the call-waiting card keeps off the speaker when another clear spot exists. Phone held sideways: the objectives pill stops short of the ringing card and gets its width back afterwards.
@@ -116,8 +116,15 @@ User decision 2026-10-02: commit each mission as it completes.
 
 ## Small-screen apps and fights (fix/small-screen-apps-fights), all missions
 
-- Mail: the window's X stays above the composer on small and touch screens and in the phone layout; the composer's title is a fixed band beside it.
+- Mail: the window's X stays above the composer, and can be pressed, at every screen size; the composer's title is a fixed band beside it.
 - Activity logs with no `flaggedNote`: after a right flag, a second line names the row ("Row flagged: ...").
 - Info line: a door's sign (the room name) is hidden while a fight is on.
 - Combat: a punch at air with a standing hostile in sight but out of reach shows "Too far away", at most once every 4 s. No timing or damage change.
 - Containers: a bag type (bag, briefcase, suitcase, handbag, backpack) never opens in the computer frame for a word in its name or sprite; a sign-in lock is unchanged. This affects Wrona's tablet case and Menon's laptop bag in eh_lodge.
+
+## Play companion slice 4 (feat/play-companion-drive)
+- Engine, for approval: `core/player.js` gains a read-only getter, `getPlayerPathRequestId()`. The test bridge uses it to show that a pending walk was dropped. No behaviour change.
+- Test bridge, for approval: its synthetic input can be put on hold, so nothing more is sent once the player takes the game back. The hold is off on a fresh page, so existing proofs run as before. The bridge does not load in production.
+
+## Call header keeps a third party when choices come up (vl1/call-header)
+- Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.

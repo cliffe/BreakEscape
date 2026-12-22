@@ -1,0 +1,73 @@
+{
+  "scenario_brief": "TEST: Phone reload\n\nOpen the phone, open Kit Osei and pick 'Send me the delivery details.'. Kit's reply is five lines that take some seconds to type: reload the page while it is still typing, then open the thread again. Every line arrives once, the delivery note is in your inventory once, the task 'Get the delivery details' is complete and the globals kit_line_one and kit_line_five are true. 'Quick question: are you still on shift?' is a one-line reply for a reload within 5 seconds of a short exchange. 'That's all, thanks.' completes 'Sign off with Kit'.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "globalVariables": { "kit_line_one": false, "kit_line_five": false },
+
+  "objectives": [
+    {
+      "aimId": "delivery",
+      "title": "Sort the Delivery",
+      "description": "Text Kit Osei about the delivery, then sign off.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "get_delivery_details", "title": "Get the delivery details", "type": "custom", "status": "active" },
+        { "taskId": "sign_off", "title": "Sign off with Kit", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["kit"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "kit",
+          "displayName": "Kit Osei",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_reload/ink/kit.json",
+          "avatar": "assets/characters/male_office_worker_v2_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "kit_delivery_note",
+              "name": "Delivery note",
+              "takeable": true,
+              "readable": true,
+              "observations": "The delivery note Kit sent over.",
+              "text": "DELIVERY NOTE (test)\n\nTwo boxes of network cables.\nDue Thursday morning at the side entrance."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: open the phone, open Kit Osei and ask for the delivery details. Reload the page while the reply is typing, then check that each line, the note, the task and both globals arrive once.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}

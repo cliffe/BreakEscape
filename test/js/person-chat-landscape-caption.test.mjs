@@ -72,12 +72,12 @@ test('landscape dialogue text is the phone block size (24px, GNF crisp) on a 30p
     const phone = mediaBlock('@media (max-width: 600px)');
     assert.match(bodyOf(parse(phone.block), '.person-chat-dialogue-text'), /font-size:\s*24px/);
 });
-test('the More below cue: base rule lies over the foot at any width, ignores taps; landscape narrows it; phone keeps it in flow', () => {
+test('the More below cue: base rule lies over the foot at any width, takes its own taps; landscape narrows it; phone keeps it in flow', () => {
     const b = B('.person-chat-more:not([hidden])');
     assert.match(b, /display:\s*flex/);
     assert.match(b, /position:\s*absolute/);
     assert.match(b, /bottom:\s*0/);
-    assert.match(b, /pointer-events:\s*none/);
+    assert.doesNotMatch(b, /pointer-events:\s*none/); // BL1: a tap on the strip used to pick the hidden choice
     // stops short of the caption's 14px scrollbar gutter so the track stays visible
     assert.match(b, /left:\s*14px/);
     assert.match(b, /right:\s*14px/);

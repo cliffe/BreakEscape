@@ -1,5 +1,6 @@
 {
   "scenario_brief": "Welcome to the Information Gathering: Scanning Lab! Your reconnaissance specialist instructor will guide you through network scanning techniques, Nmap usage, and information gathering. Complete the instruction and then practice your skills in the VM lab environment.",
+  "show_scenario_brief": "on_resume",
   "endGoal": "Complete the lab instruction with the reconnaissance specialist instructor, launch the VMs, and capture all available flags from the Linux victim server to demonstrate your understanding of network scanning techniques.",
   "startRoom": "instruction_room",
   "startItemsInInventory": [],
@@ -11,15 +12,31 @@
   },
   "objectives": [
     {
+      "aimId": "lab_get_started",
+      "title": "Get started",
+      "description": "Meet the instructor, open the lab sheet and start the VMs",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "talk_to_instructor", "title": "Talk to the Reconnaissance Specialist", "type": "npc_conversation",
+          "targetNPC": "reconnaissance_specialist", "status": "active", "scored": false },
+        { "taskId": "open_lab_sheet", "title": "Pick up the Lab Sheet Workstation, then open it from your inventory",
+          "type": "collect_items", "targetItemIds": ["lab_workstation"], "targetCount": 1, "currentCount": 0,
+          "status": "active", "scored": false },
+        { "taskId": "start_vm", "title": "Start the VMs at the VM terminals in the VM Lab Room (through the north door)",
+          "type": "custom", "status": "active", "scored": false }
+      ]
+    },
+    {
       "aimId": "complete_vm_lab",
       "title": "Complete VM Lab Exercises",
       "description": "Capture all flags from the Linux victim server",
       "status": "active",
-      "order": 0,
+      "order": 1,
       "tasks": [
         {
           "taskId": "submit_all_flags",
-          "title": "Submit all required flags from Linux victim server",
+          "title": "Find the flags (secret code words) on the Linux victim server and enter them at the Flag Submission Terminal in the VM Lab Room",
           "type": "submit_flags",
           "targetFlags": ["linux_victim_server-flag1", "linux_victim_server-flag2", "linux_victim_server-flag3", "linux_victim_server-flag4"],
           "targetCount": 4,
@@ -61,6 +78,7 @@
           },
           "storyPath": "scenarios/lab_scanning/ink/instructor.json",
           "currentKnot": "start",
+          "taskOnKO": "talk_to_instructor",
           "timedConversation": {
             "delay": 5000,
             "targetKnot": "intro_timed"
@@ -72,9 +90,14 @@
               "conversationMode": "person-chat",
               "autoTrigger": true,
               "cooldown": 0
-            }
+            },
+            { "eventPattern": "vm_launched", "completeTask": "start_vm" },
+            { "eventPattern": "flag_submitted", "completeTask": "start_vm" },
+            { "eventPattern": "objective_aim_completed:complete_vm_lab", "skipTask": ["talk_to_instructor", "open_lab_sheet", "start_vm"] }
           ],
-          "itemsHeld": []
+          "itemsHeld": [
+            {"type": "notes", "id": "scanning_commands_card", "name": "Scanning Command Card", "takeable": true, "readable": true, "text": "SCANNING COMMAND CARD\nWords in capitals are what you fill in.\n\nYOUR ADDRESS\nip a - show your network addresses\nhostname -I - show just your IP addresses\n\nPING\nping TARGET - send pings until you press Ctrl-C\nping -c 3 TARGET - send three pings\nping -c 1 -W 1 TARGET - one ping, wait one second\n\nPING SWEEP SCRIPT (save as pingsweep.sh)\n#!/bin/bash\nfor i in {1..254}; do\n  ping -c 1 -W 1 $1.$i | grep 'from'\ndone\n\nvi pingsweep.sh - write the script\nchmod +x pingsweep.sh - make it runnable\n./pingsweep.sh NET - NET is the first three numbers of your network\n\nFINDING HOSTS\nnmap -sn -PE NET.1-254 - ping sweep\nsudo nmap -sn NET.1-254 - default host discovery\nnmap -sL NET.1-254 - list names without scanning\n\nCHECKING ONE PORT\ntelnet TARGET PORT - try to connect\nnc TARGET PORT - try to connect with netcat\necho > /dev/tcp/TARGET/PORT - test a port from bash\necho $? - 0 means the last command worked\n\nPORT SCANNER SCRIPT (save as portscanner.sh)\n#!/bin/bash\nfor port in {1..65535}; do\n  if timeout 1 bash -c \"echo > /dev/tcp/$1/$port\" 2>/dev/null; then\n    echo \"port $port is open\" >> \"$1.open_ports\"\n  fi\ndone\n\nchmod +x portscanner.sh - make it runnable\n./portscanner.sh TARGET - run it\nless TARGET.open_ports - read the results\n\nPORT SCANS\nnmap TARGET - the 1000 most common ports\nsudo nmap -sS TARGET - SYN scan\nnmap -sT TARGET - connect scan\nsudo nmap -sU TARGET - UDP scan\nsudo nmap -sN TARGET - NULL scan (-sF is FIN, -sX is Xmas)\nnmap -p 80,443 TARGET - chosen ports\nnmap -p 1-1000 TARGET - a range of ports\nnmap -p- TARGET - all ports\nnmap -F TARGET - the 100 most common ports\n\nSERVICES AND OS\nnc TARGET 21 - read a banner\nnc TARGET 1-2000 -w 1 - banners across many ports\namap -A TARGET PORT - protocol analysis\nnmap -sV TARGET - service versions\nnmap -sV -p 80 TARGET - version on one port\nsudo nmap -O TARGET - guess the operating system\nsudo nmap -O -sV TARGET - both\n\nTIMING\nnmap -T0 TARGET - slowest; -T1 sneaky, -T2 polite\nnmap -T3 TARGET - normal (default)\nnmap -T4 TARGET - faster; -T5 fastest, may miss ports\n\nSAVING RESULTS\nnmap -oN FILE TARGET - ordinary text\nnmap -oX FILE TARGET - XML\nnmap -oG FILE TARGET - grepable\nnmap -oA NAME TARGET - all three\nless FILE - read a saved file\nman nmap - the manual", "observations": "Every command from the instructor's lessons, on one card."}
+          ]
         }
       ],
       "objects": [
@@ -92,7 +115,7 @@
           "name": "Lab Welcome Guide",
           "takeable": true,
           "readable": true,
-          "text": "Welcome to the Information Gathering: Scanning Lab!\n\nOBJECTIVES:\n1. Use the Lab Sheet Workstation to access detailed lab instructions\n2. Complete the lab sheet exercises\n3. Launch the VMs and practice scanning techniques\n4. Capture all flags from the Linux victim server\n\nThe reconnaissance specialist instructor is available if you need guidance.\n\nGood luck!",
+          "text": "Welcome to the Information Gathering: Scanning Lab!\n\nSTEPS:\n1. Talk to the Reconnaissance Specialist\n2. Pick up the Lab Sheet Workstation, then open it from your inventory\n3. Go through the north door to the VM Lab Room and start the VMs at the terminals there\n4. Find the flags (secret code words) on the Linux victim server and enter them at the Flag Submission Terminal in the VM Lab Room\n\nYour objectives list always shows the next step. Good luck!",
           "observations": "A guide to the lab structure and objectives"
         },
         {
@@ -100,7 +123,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Launch the VMs in the VM Lab Room:\n   - Kali VM Terminal: Your attacker machine with Nmap and scanning tools\n   - Linux Victim Server Terminal: Target for scanning exercises\n\n2. Your objectives:\n   - Use Nmap to discover live hosts and scan ports\n   - Identify services and grab banners\n   - Find flags hidden in banners, netcat messages, and via exploitation\n   - Capture all flags from the Linux victim server\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nFlags to capture from linux_victim_server:\n- flag1 - Found via banner grabbing or netcat\n- flag2 - Found via banner grabbing or netcat\n- flag3 - Found via banner grabbing (may be base64 encoded)\n- flag4 - Found via exploitation of familiar vulnerability (Distcc)\n\nRemember what the instructor taught you about scanning techniques!",
+          "text": "VM Lab Practice Instructions:\n\n1. Start the VMs at the terminals in the VM Lab Room:\n   - Kali VM Terminal: your attacker machine, with the scanning tools\n   - Linux Victim Server Terminal: your target\n\n2. On the target, look for four flags (secret code words). Scanning and looking closely at what the services tell you will get you there.\n\n3. Enter each flag at the Flag Submission Terminal in the VM Lab Room.\n\nStuck? Ask the instructor for a hint.",
           "observations": "Instructions for the VM lab exercises"
         }
       ]
@@ -146,7 +169,7 @@
           "type": "flag-station",
           "id": "flag_station_lab",
           "position": { "x": 6.56, "y": 5.09, "elevation": 30 },
-          "name": "Lab Flag Submission Terminal",
+          "name": "Flag Submission Terminal",
           "takeable": false,
           "observations": "Submit flags captured from the Linux victim server here",
           "acceptsVms": ["linux_victim_server"],

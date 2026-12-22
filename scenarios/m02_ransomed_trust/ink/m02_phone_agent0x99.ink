@@ -991,7 +991,7 @@ That's the last decision tonight.
     Then the only question is whether you honour it.
     -> support_hub
 
-+ [Got it. Boardroom.]
++ [{in_conference_room:Got it.|Got it. Boardroom.}]
     -> support_hub
 
 // ===========================================
@@ -1081,7 +1081,8 @@ That's the last decision tonight.
 // Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
 // With the badge in hand the restore choice comes first, and after it the lines at the end of this knot name the step.
 // The graded hints stay under "I'm not sure yet." for a player who wants the badge sooner.
-{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not flag_ghost_log_submitted and not ransom_decision_made:
+// From the server room on, the server step below is the one answer (one next step).
+{cover_burned and not scanning_guide_offered and not insider_identified and not mission_complete and not relay_decision_sent and not flag_ghost_log_submitted and not ransom_decision_made:
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
