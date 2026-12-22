@@ -269,7 +269,7 @@ const SWEPT = [
     instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
     instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu', 'scanning_topics', 'exploit_topics', 'armitage_topics']),
     instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu', 'foothold_topics', 'escalation_topics', 'meterpreter_topics']),
-    instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
+    instructor('lab_scanning', ['scanning_hub', 'scanning_menu', 'live_host_topics', 'port_topics', 'service_topics', 'nmap_topics']),
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
     instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),
