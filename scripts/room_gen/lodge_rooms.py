@@ -245,7 +245,7 @@ def room_lodge_bar():
     # back bar: credenza (kettle), drinks cabinets, the fridge
     cred = _table(r, "lw_credenza1", 92, 64, depth=24)
     del cred
-    _slot(r, "kettle1", 3.0, 2.2 if _LEGACY else 1.6875, table=True)                    # Kettle
+    _slot(r, "kettle1", 3.0 if _LEGACY else 3.09375, 2.2 if _LEGACY else 1.6875, table=True)                    # Kettle
     _solid(r, "drinks_cabinet1", 160, 54, inset=2, depth=8)
     _slot(r, "undercounter_fridge1", 6.44, 2.22)                 # Bar fridge
     # the counter (G8) and what is on it (conditional TABLE slots)
