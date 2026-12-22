@@ -591,9 +591,9 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
     #influence_increased
 
 * (hint_encoded_2) {hint_encoded_1} [I'm still stuck on the encoding]
-    Only 0-9 and a-f suggests hex. Only 0 and 1 is binary. Letters, digits, + and /, in a multiple of four, suggests Base64.
+    Only 0-9 and a-f suggests hex. Only 0 and 1 is binary. Digits alone could also be decimal or octal. Letters, digits, + and /, in a multiple of four, suggests Base64.
 
-    For anything stranger, such as dots and dashes or a shifted alphabet, check the lab sheet.
+    For anything stranger, such as dots and dashes or a shifted alphabet, try the recipes in CyberChef.
 
 * (hint_encoded_3) {hint_encoded_2} [I'm still stuck on the encoding]
     Decode it with CyberChef, or with the commands on the command reference card. If the result still looks encoded, decode it again.
@@ -612,7 +612,7 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
     If OpenSSL 3 or later says the cipher is unsupported, the card has the options to add.
 
 * (hint_gpg_1) [A GPG file]
-    GPG decrypts with a private key in your keyring. Which keys do you have?
+    Most GPG files need a private key in your keyring. Which keys do you have?
     ~ instructor_rapport += 5
     #influence_increased
 
@@ -620,12 +620,12 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
     If you have a key file, add it with "gpg --import". Then "gpg -d" decrypts, and asks for a passphrase if it needs one.
 
 * (hint_zip_1) [A zip that wants a password]
-    A zip with a password is encryption with a password. Which passwords have you found or tried?
+    A zip with a password is encryption with a password. Have you looked under /srv as well as in your home directory?
     ~ instructor_rapport += 5
     #influence_increased
 
 * (hint_zip_2) {hint_zip_1} [I'm still stuck on the zip]
-    "unzip" asks for it. Try the ones from other challenges, then obvious weak ones. Keep a list.
+    You'll need sudo to open files under /srv, and "unzip" asks for the zip's password. Try the ones from other challenges, then obvious weak ones.
 
 + [Back to main menu]
     -> crypto_hub
@@ -639,7 +639,7 @@ What kind of challenge is it? I'll start with a nudge. Ask again if you need mor
 // ===========================================
 
 === ready_for_practice ===
-The challenges are in your home directory on the Desktop VM.
+The challenges are on the Desktop VM, in your home directory and under /srv.
 
 If one stops you, come back and ask for a hint. Good luck, Agent.
 
