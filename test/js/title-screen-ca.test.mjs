@@ -67,6 +67,25 @@ test('the CA DOM has bands, seam, tabs, mark, title, company, tagline, bar and s
     assert.equal(q('.title-screen-logo, .title-screen-typed-text, .title-screen-cursor, .title-screen-prompt').length, 0);
 });
 
+test('an episode with no attack half gets its own line and no tabs; the rest of the screen is the same', () => {
+    const { container } = build({ ...cfg, missionAttackHalf: false }, m.titleScreenArt(cfg));
+    const q = (s) => container.querySelectorAll(s);
+    assert.equal(q('.ca-ts-tab').length, 0);
+    assert.equal(q('.ca-ts-tag')[0].textContent, m.CA_TAG_NO_ATTACK.join(' · '));
+    assert.ok(!/attack/i.test(container.textContent));
+    assert.equal(q('.ca-ts-band').length, 6);
+    assert.equal(q('.ca-ts-seam').length, 3);
+    assert.equal(q('.ca-ts-title')[0].textContent, 'Invoice fraud');
+});
+
+test('only an exact false drops the attack half', () => {
+    for (const v of [undefined, null, true, 'false', 0]) {
+        const { container } = build({ ...cfg, missionAttackHalf: v }, '');
+        assert.equal(container.querySelectorAll('.ca-ts-tab').length, 2, String(v));
+        assert.equal(container.querySelector('.ca-ts-tag').textContent, 'Play the attack · Learn to stop it', String(v));
+    }
+});
+
 test('no art url, no art layer; no company, no company line', () => {
     const { container } = build({ missionDisplayName: 'Starting check', missionTitleStyle: 'ca' }, '');
     assert.equal(container.querySelectorAll('.ca-ts-art').length, 0);
