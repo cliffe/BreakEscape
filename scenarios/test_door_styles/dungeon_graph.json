@@ -3,6 +3,18 @@
   "start_room": "hall",
   "nodes": [
     {
+      "id": "door_cellar",
+      "label": "Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "cellar",
+      "label": "Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "hall",
       "label": "Hall",
       "kind": "room",
@@ -27,14 +39,14 @@
       "optional": false
     },
     {
-      "id": "cellar",
-      "label": "Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)",
+      "id": "culvert",
+      "label": "Culvert (the sloped iron gate)",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "culvert",
-      "label": "Culvert (the sloped iron gate)",
+      "id": "sluice",
+      "label": "Sluice",
       "kind": "room",
       "optional": false
     },
@@ -43,9 +55,20 @@
       "label": "Far (tints its west door, a gate)",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
+    {
+      "from": "door_cellar",
+      "to": "cellar",
+      "soft": false
+    },
     {
       "from": "hall",
       "to": "oak",
@@ -62,13 +85,8 @@
       "soft": false
     },
     {
-      "from": "oak",
-      "to": "cellar",
-      "soft": false
-    },
-    {
-      "from": "cellar",
-      "to": "culvert",
+      "from": "culvert",
+      "to": "sluice",
       "soft": false
     },
     {
@@ -79,6 +97,11 @@
     {
       "from": "rust",
       "to": "far",
+      "soft": false
+    },
+    {
+      "from": "far",
+      "to": "store",
       "soft": false
     }
   ]

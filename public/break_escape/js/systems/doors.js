@@ -43,6 +43,7 @@ function withLoadedTextures(spec) {
                 warnedMissingStyle.add(spec.style);
                 console.warn(`Door style '${spec.style}': texture '${absent}' is not loaded; using the default door`);
             }
+            // The tint is dropped on purpose: a stone-room grey on the white default door looks odd.
             return { style: 'default', tint: null };
         }
     }

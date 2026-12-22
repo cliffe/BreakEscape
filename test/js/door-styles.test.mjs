@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 globalThis.window = {};
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const src = readFileSync(join(js, 'systems/door-styles.js'), 'utf8');
-const { resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations, DOOR_STYLES, TINT_RE, queueDoorStyleLoads, catalogueTextures } =
+const { resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations, DOOR_STYLES, TINT_RE, queueDoorStyleLoads, catalogueTextures, GAME_JS_DOOR_KEYS } =
     await import('../../public/break_escape/js/systems/door-styles.js');
 
 const DEF = { style: 'default', tint: null };
@@ -147,7 +147,7 @@ test('createAnimations builds the three default animations with unchanged names 
         create: (cfg) => made.push(cfg)
     } };
     createAnimations(scene);
-    // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once; eh_lodge_light (doors b) adds its own pair; eh_lodge_light_sd2 shares that pair and adds its light sloped swing. The stone, iron and plank doors add a pair each; their sloped twins reuse them and add a stone and an iron swing (plank_sd2 uses sd2's own leaf, so door_sd2_open).
+    // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once; eh_lodge_light (doors b) adds its own pair; eh_lodge_light_sd2 shares that pair and adds its light sloped swing. The stone, iron and plank doors add a pair each; their sloped twins reuse them and add a stone and an iron swing (plank_sd2 uses the stone-mapped leaf, so door_sd2_stone_open).
     assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top', 'door_eh_lodge_light_open', 'door_eh_lodge_light_top', 'door_sd2_light_open',
         'door_eh_lodge_stone_open', 'door_eh_lodge_stone_top', 'door_eh_lodge_iron_open', 'door_eh_lodge_iron_top', 'door_eh_lodge_plank_open', 'door_eh_lodge_plank_top', 'door_sd2_stone_open', 'door_sd2_iron_open']);
     assert.deepEqual(made[8], { key: 'door_sd2_light_open', frames: { gen: 'door_sd2_leaf_light', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
@@ -251,6 +251,10 @@ test('every sheet path the catalogue names exists on disk and is loaded by game.
             }
         }
     }
+    // preload must call the hook after the last older door load, or the new styles never load and fall back to default
+    const lastLoad = game.lastIndexOf("this.load.spritesheet('door_eh_lodge_light_ns'");
+    assert.ok(lastLoad > 0, 'the last older door load line is in game.js');
+    assert.match(game.slice(lastLoad), /^[^\n]*\n\s*window\.queueDoorStyleLoads\?\.\(this\);/, 'game.js calls queueDoorStyleLoads right after the older door loads');
 });
 
 test('createAnimations registers each shared openAnim once, even with two styles that use it', () => {
@@ -304,7 +308,7 @@ test('eh_lodge_light_sd2.side is a literal one-line object at four-space style i
 // ---- stone, iron and plank lodge doors (Slice B) ----
 import { readPng, alphaOf } from './helpers/read-png.mjs';
 const NEW_NS = { eh_lodge_stone: 'stone', eh_lodge_iron: 'iron', eh_lodge_plank: 'plank' };
-const NEW_SD2 = { eh_lodge_stone_sd2: ['stone', 'door_sd2_leaf_stone', 'door_sd2_stone_open'], eh_lodge_iron_sd2: ['iron', 'door_sd2_leaf_iron', 'door_sd2_iron_open'], eh_lodge_plank_sd2: ['plank', 'door_sd2_leaf', 'door_sd2_open'] };
+const NEW_SD2 = { eh_lodge_stone_sd2: ['stone', 'door_sd2_leaf_stone', 'door_sd2_stone_open'], eh_lodge_iron_sd2: ['iron', 'door_sd2_leaf_iron', 'door_sd2_iron_open'], eh_lodge_plank_sd2: ['plank', 'door_sd2_leaf_stone', 'door_sd2_stone_open'] };
 
 test('the stone, iron and plank N/S styles are N/S-only, each on its own sheet with its own open and top animations', () => {
     for (const [id, m] of Object.entries(NEW_NS)) {
@@ -361,9 +365,7 @@ function fakeLoadScene(loaded = []) {
 }
 
 test('queueDoorStyleLoads queues only the keys not yet loaded, with the 32x64 frame size, and a second call queues nothing', () => {
-    const everything = catalogueTextures().map(t => t.key);
-    const present = everything.filter(k => !/_(stone|iron|plank)/.test(k)); // the older styles, loaded by game.js
-    const scene = fakeLoadScene(present);
+    const scene = fakeLoadScene();
     const first = queueDoorStyleLoads(scene);
     assert.deepEqual(first.sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone']);
     assert.equal(scene.calls.length, 6);
@@ -372,6 +374,20 @@ test('queueDoorStyleLoads queues only the keys not yet loaded, with the 32x64 fr
     assert.deepEqual(scene.calls.find(c => c.key === 'door_sd2_square_stone'), { type: 'image', key: 'door_sd2_square_stone', url: 'tiles/door_sd2_square_stone.png' });
     assert.deepEqual(queueDoorStyleLoads(scene), []);
     assert.equal(scene.calls.length, 6, 'the second call queued nothing');
+});
+
+test('real preload: older keys pending in the loader (not yet textures) are never queued again, only the six new ones are', () => {
+    const older = ['door_sheet', 'door_side_sheet_32', 'door_sd2_leaf', 'door_sd2_square', 'door_sd2_leaf_light', 'door_sd2_square_light', 'door_eh_lodge_ns', 'door_eh_lodge_light_ns'];
+    const scene = fakeLoadScene();
+    scene.load.list = { entries: older.map(key => ({ key })) };
+    assert.deepEqual(queueDoorStyleLoads(scene).sort(), ['door_eh_lodge_iron_ns', 'door_eh_lodge_plank_ns', 'door_eh_lodge_stone_ns', 'door_sd2_leaf_iron', 'door_sd2_leaf_stone', 'door_sd2_square_stone']);
+    assert.ok(!scene.calls.some(c => older.includes(c.key)), 'no older key was queued');
+});
+
+test('catalogueTextures leaves out the keys game.js loads itself (GAME_JS_DOOR_KEYS), even with nothing pending', () => {
+    const keys = catalogueTextures().map(t => t.key);
+    for (const k of GAME_JS_DOOR_KEYS) assert.ok(!keys.includes(k), `${k} is game.js's`);
+    assert.equal(keys.length, 6);
 });
 
 test('queueDoorStyleLoads skips a key already waiting in the loader list, and does nothing for a scene without a loader', () => {

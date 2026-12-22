@@ -11,10 +11,10 @@ TEST: door tints. The hall north door (to the oak room) uses the eh_lodge style,
 | Story aims | 1 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 7 |
-| Puzzle graph nodes / edges | 7 / 7 |
+| Rooms | 9 |
+| Puzzle graph nodes / edges | 10 / 8 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -69,23 +69,28 @@ flowchart TD
   node_start(("▶"))
   node_start --> hall
 
+  door_cellar["Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)<br/>Key lock"]
+  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
   hall("Hall")
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
   culvert("Culvert (the sloped iron gate)")
+  sluice("Sluice")
   far("Far (tints its west door, a gate)")
+  store("Store")
 
+  door_cellar --> cellar
   hall --> oak
   hall --> plum
   hall --> rust
-  oak --> cellar
-  cellar --> culvert
+  culvert --> sluice
   plum --> far
   rust --> far
+  far --> store
 
-  class hall,oak,plum,rust,cellar,culvert,far room
+  class door_cellar lock
+  class cellar,hall,oak,plum,rust,culvert,sluice,far,store room
   class node_start start
 ```
 
@@ -142,25 +147,30 @@ flowchart TD
   node_start(("▶"))
   node_start --> hall
 
+  door_cellar["Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)<br/>Key lock"]
+  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
   hall("Hall")
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
   culvert("Culvert (the sloped iron gate)")
+  sluice("Sluice")
   far("Far (tints its west door, a gate)")
+  store("Store")
   aim_test{{"Look at the doors"}}
 
+  door_cellar --> cellar
   hall --> oak
   hall --> plum
   hall --> rust
-  oak --> cellar
-  cellar --> culvert
+  culvert --> sluice
   plum --> far
   rust --> far
+  far --> store
   far -.-> aim_test
 
-  class hall,oak,plum,rust,cellar,culvert,far room
+  class door_cellar lock
+  class cellar,hall,oak,plum,rust,culvert,sluice,far,store room
   class aim_test aim
   class node_start start
 ```
@@ -192,21 +202,26 @@ flowchart TD
 
   hall("Hall")
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
-  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
+  cellar["Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)<br/>(locked)"]
   culvert("Culvert (the sloped iron gate)")
+  sluice("Sluice")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
+  store("Store")
 
   hall --> oak
   hall --> plum
   hall --> rust
   oak --> cellar
   cellar --> culvert
+  culvert --> sluice
   plum --> far
   rust --> far
+  far --> store
 
-  class hall,oak,cellar,culvert,plum,rust,far room
+  class hall,oak,culvert,sluice,plum,rust,far,store room
+  class cellar lock
   class node_start start
 ```
 
@@ -237,20 +252,28 @@ flowchart TD
 
   hall("Hall")
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
-  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
+  cellar["Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)<br/>(locked)"]
   culvert("Culvert (the sloped iron gate)")
+  sluice("Sluice")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
+  store("Store")
+  rc_obj1_1{"Cellar key"}
 
   hall --> oak
   hall --> plum
   hall --> rust
   oak --> cellar
   cellar --> culvert
+  culvert --> sluice
   plum --> far
   rust --> far
+  far --> store
+  hall --> rc_obj1_1
 
-  class hall,oak,cellar,culvert,plum,rust,far room
+  class hall,oak,culvert,sluice,plum,rust,far,store room
+  class cellar lock
+  class rc_obj1_1 item
   class node_start start
 ```

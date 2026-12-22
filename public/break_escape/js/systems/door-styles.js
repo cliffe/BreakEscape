@@ -87,11 +87,11 @@ export const DOOR_STYLES = {
         ns: { closed: 'door_eh_lodge_iron_ns', sheet: 'door_eh_lodge_iron_ns', openAnim: 'door_eh_lodge_iron_open', topAnim: 'door_eh_lodge_iron_top', staticOpenFrame: 5, staticTopFrame: 4 },
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_iron', leaf: 'door_sd2_leaf_iron', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_iron_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
-    // Plank hatch N/S arch with the sloped side on sd2's own oak leaf (no plank twin was made) and the stone square, so
-    // it shares door_sd2_open with sd2.
+    // Plank hatch N/S arch with the sloped side on the stone-mapped oak leaf, as the stone twin (no plank leaf was made),
+    // and the stone square, so it shares door_sd2_stone_open with eh_lodge_stone_sd2.
     eh_lodge_plank_sd2: {
         ns: { closed: 'door_eh_lodge_plank_ns', sheet: 'door_eh_lodge_plank_ns', openAnim: 'door_eh_lodge_plank_open', topAnim: 'door_eh_lodge_plank_top', staticOpenFrame: 5, staticTopFrame: 4 },
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_stone', leaf: 'door_sd2_leaf_stone', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_stone_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     }
 };
 
@@ -404,15 +404,21 @@ export function sd2CutKeepCols() {
     return DOOR_STYLES.sd2.side.cutKeepCols || [];
 }
 
-/** The files of the catalogue: { key, kind: 'sheet' | 'image' } for every texture key a style names, once each. */
+// Keys game.js loads itself (with its own file names and frame sizes), so the catalogue never queues them.
+export const GAME_JS_DOOR_KEYS = new Set([
+    'door_32', 'door_sheet', 'door_side_sheet_32', 'door_sd2_leaf', 'door_sd2_square', 'door_sd2_leaf_light',
+    'door_sd2_square_light', 'door_eh_lodge_ns', 'door_eh_lodge_light_ns'
+]);
+
+/** The files of the catalogue: { key, kind: 'sheet' | 'image' } for every texture key a style names that game.js does not load, once each. */
 export function catalogueTextures() {
     const out = new Map();
     for (const entry of Object.values(DOOR_STYLES)) {
         for (const p of [entry.ns, entry.side]) {
             if (!p) continue;
             // `closed` is a still image only on the default door (door_32), loaded by game.js; elsewhere it equals `sheet`
-            for (const key of [p.sheet, p.leaf]) if (key) out.set(key, 'sheet');
-            if (p.square) out.set(p.square, 'image');
+            for (const key of [p.sheet, p.leaf]) if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, 'sheet');
+            if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, 'image');
         }
     }
     return [...out].map(([key, kind]) => ({ key, kind }));
