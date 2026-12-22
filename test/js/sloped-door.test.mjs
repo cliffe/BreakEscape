@@ -85,9 +85,9 @@ function layout(spec, style = 'sd2') {
 }
 const doorsOf = (L, id) => doors.calculateDoorPositionsForRoom(id, L.positions[id], L.dims[id], L.sc.rooms[id].connections || {}, L.positions, L.dims, L.sc);
 
-test('slopedDoorDepths: leaf below the square and cut; a lone door and two placed doors keep their own depths', () => {
+test('slopedDoorDepths: the square lies at the leaf depth (floor of the gap), below the cut; a lone door and two placed doors keep their own depths', () => {
     const d = ds.slopedDoorDepths(80);
-    assert.ok(Math.abs(d.leaf - 64.45) < 1e-9 && d.square === 107.5 && d.cut === 107.5);
+    assert.ok(Math.abs(d.leaf - 64.45) < 1e-9 && d.square === d.leaf && d.cut === 107.5);
     const L = layout({ a: [11, { east: ['b', 'c'] }], b: [10, { west: 'a' }], c: [10, { west: 'a' }] });
     const ys = doorsOf(L, 'a').filter(x => x.direction === 'east').map(x => x.y).sort((p, q) => p - q);
     assert.equal(ys.length, 2);
@@ -287,14 +287,14 @@ test('either load order builds the same wall cut, from the painter (west) room m
     };
     const ab = run(['a', 'b']), ba = run(['b', 'a']);
     assert.deepEqual(ab, ba);
-    assert.ok(ab.n === 2, 'one square and one cut');
+    assert.ok(ab.n === 3, 'one square, one cut and one wall-top strip');
 });
 
 const SQ = ds.SD2_SQUARE_BLOCK;
 
 test('wall cut: tiles drawn from the painter map column, then rows at or above the union profile cleared (canvas from the constants)', () => {
     const { scene, } = buildWorld(PAIR, ['a', 'b']);
-    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    doors.buildDoorStyleParts('b'); // one build, no repaint, so the clears below are one paint's
     const cutDraws = scene.drawn.filter(d => String(d[0]).startsWith('sd2cut_'));
     assert.ok(cutDraws.length >= 2, 'tiles were drawn');
     assert.ok(cutDraws.every(d => d[1] === 2 && d[2] === 35 && d[3] === 32), 'margin and spacing applied');
@@ -304,17 +304,17 @@ test('wall cut: tiles drawn from the painter map column, then rows at or above t
     assert.deepEqual(clears[0].slice(1), [0, 0, 1, T + 64], 'x=0: canvas rows 0 down to the bottom slope, so nothing above the leaf is cut (B1)');
     assert.deepEqual(clears[10].slice(1), [10, 0, 1, T + 54]);
     assert.deepEqual(clears[19].slice(1), [19, 0, 1, T + 45]);
-    assert.deepEqual(clears[25].slice(1), [25, SQ.y0 + T, 1, SQ.y1 - SQ.y0 + 1], 'x=25 is a cap column (cutKeepCols): only the square block is cleared');
+    assert.deepEqual(clears[25].slice(1), [25, 0, 1, ds.SD2_CUT_ROWS], 'x=25 is a cap column (cutKeepCols): cleared whole, the wall-top strip draws it');
     assert.equal(scene.canvasSizes.get([...scene.canvases.keys()].find(k => k.startsWith('sd2cut_')))?.join('x'), `32x${ds.SD2_CUT_ROWS}`);
 });
 
-test('wall cut: the cap stripe (x 20-31) is kept over the whole canvas, the seam columns included; the square block is cleared so the square shows', () => {
+test('wall cut: the cap stripe (x 20-31) is cleared whole from the cut (the strip owns it); the wedge columns keep wall pixels below the door', () => {
     const { scene } = buildWorld(PAIR, ['a', 'b']);
-    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    doors.buildDoorStyleParts('b');
     const clears = scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_'));
-    for (const x of [20, 21, 30, 31]) assert.deepEqual(clears[x].slice(1), [x, 0, 1, 0], `column ${x}: nothing cleared, the cap shows at every height`);
+    assert.equal(clears.length, 32, 'one rect per column, nothing more (no room stacked below)');
+    for (let x = 20; x <= 31; x++) assert.deepEqual(clears[x].slice(1), [x, 0, 1, ds.SD2_CUT_ROWS], `column ${x}: cleared whole`);
     for (const x of [0, 19]) assert.ok(clears[x][4] < ds.SD2_CUT_ROWS, `column ${x} keeps wall pixels below the door`);
-    for (let x = SQ.x0; x <= SQ.x1; x++) assert.deepEqual(clears[x].slice(1), [x, ds.SD2_CUT_ART_TOP + SQ.y0, 1, 32], `column ${x}: only rows 12-43 of the frame are cleared`);
 });
 
 test('cut constants derive from one number: canvas rows, art top, origin y', () => {
@@ -325,7 +325,7 @@ test('cut constants derive from one number: canvas rows, art top, origin y', () 
     assert.equal(window.DoorStyles.SD2_CUT_ROWS_ABOVE, ds.SD2_CUT_ROWS_ABOVE);
 });
 
-test('the cut image: origin from the constants, bounds door.y - ROWS_ABOVE to door.y + 48, bottom edge unchanged, added before the square at equal depth', () => {
+test('the cut image: origin from the constants, bounds door.y - ROWS_ABOVE to door.y + 48, bottom edge unchanged, over the square (which lies at the leaf depth)', () => {
     const { scene } = buildWorld(PAIR, ['a', 'b']);
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     const [parts] = [...doors.doorwayStyleParts.values()];
@@ -334,9 +334,10 @@ test('the cut image: origin from the constants, bounds door.y - ROWS_ABOVE to do
     const top = parts.cut.y - parts.cut.origin[1] * h, bottom = top + h;
     assert.equal(top, parts.cut.y - ds.SD2_CUT_ROWS_ABOVE);
     assert.equal(bottom, parts.cut.y + 48, 'bottom edge as before (door.y + 48)');
-    assert.equal(parts.cut.depth, parts.square.depth);
     assert.equal(parts.cut.depth, ds.slopedDoorDepths(parts.cut.y).cut);
-    assert.ok(scene.images.indexOf(parts.cut) < scene.images.indexOf(parts.square), 'the square wins the depth tie');
+    assert.equal(parts.square.depth, ds.slopedDoorDepths(parts.square.y).leaf, 'the square is floor: leaf depth');
+    assert.ok(parts.square.depth < parts.cut.depth);
+    assert.ok(scene.images.includes(parts.top), 'the strip is an image of the scene');
 });
 
 test('cutClearCols is empty and cutKeepCols is [[20,31]] on the six sloped styles; no other style has either; sd2 is never drawn flipped', () => {
@@ -354,44 +355,46 @@ test('cutClearCols is empty and cutKeepCols is [[20,31]] on the six sloped style
     assert.match(src, /flipX = \(direction === 'east'\) && !sloped;/, 'a sloped door is never flipped');
 });
 
-test('wall cut reads the resolved style side.cutKeepCols: changing or removing it changes the cut; eh_lodge_sd2 uses its own value; cutClearCols stays an opt-in', () => {
+test('the wall-top strip reads the resolved style side.cutKeepCols: changing or removing it changes the strip; eh_lodge_sd2 uses its own value; the cut clears those columns whole; cutClearCols stays an opt-in on the cut', () => {
     const T = ds.SD2_CUT_ART_TOP, R = ds.SD2_CUT_ROWS;
-    const cutClears = (style, mutate) => {
+    const paint = (style, mutate) => {
         const side = ds.DOOR_STYLES[style].side;
         const saved = { keep: side.cutKeepCols, clear: side.cutClearCols };
         try {
             if (mutate) mutate(side);
             const { scene } = buildWorld(PAIR, ['a', 'b'], style);
-            doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
-            return scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_')).map(c => c.slice(1));
+            doors.buildDoorStyleParts('b');
+            const of = (p) => scene.cleared.filter(c => String(c[0]).startsWith(p)).map(c => c.slice(1));
+            const h = scene.canvasSizes.get([...scene.canvases.keys()].find(k => k.startsWith('sd2top_')))?.[1];
+            return { cut: of('sd2cut_'), top: of('sd2top_'), h };
         } finally {
             side.cutKeepCols = saved.keep; side.cutClearCols = saved.clear;
         }
     };
-    const sqRect = (x) => [x, T + SQ.y0, 1, SQ.y1 - SQ.y0 + 1];
-    // eh_lodge_sd2 resolves to its own side, whose value is [[20, 31]]: the cap columns are kept
-    const base = cutClears('eh_lodge_sd2');
-    for (let x = 22; x <= 29; x++) assert.deepEqual(base[x], sqRect(x), `eh_lodge_sd2 column ${x}`);
-    // Changing the eh_lodge_sd2 value changes its cut: only 22-23 are kept, the rest falls back to the profile rule
-    const changed = cutClears('eh_lodge_sd2', (side) => { side.cutKeepCols = [[22, 23]]; });
-    assert.notDeepEqual(changed, base, 'a changed value changes the cut');
-    assert.deepEqual(changed[22], sqRect(22));
-    assert.deepEqual(changed[23], sqRect(23));
-    for (let x = 24; x <= 29; x++) assert.deepEqual(changed[x], [x, 0, 1, T + 44], `column ${x} falls back to the profile rule`);
-    for (const x of [20, 21, 30, 31]) assert.deepEqual(changed[x], [x, 0, 1, R], `seam column ${x} is no longer kept: cleared whole`);
+    const wholeCols = (p) => p.top.filter(r => r[1] === 0 && r[2] === 1 && r[3] === p.h).map(r => r[0]);
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    // eh_lodge_sd2 resolves to its own side, whose value is [[20, 31]]: the strip keeps 20-31, the cut clears them
+    const base = paint('eh_lodge_sd2');
+    assert.ok(base.h > 0);
+    assert.deepEqual(wholeCols(base), range(0, 19), 'the strip is the cap columns only');
+    for (let x = 20; x <= 31; x++) assert.deepEqual(base.cut[x], [x, 0, 1, R], `the cut clears cap column ${x} whole`);
+    // Changing the eh_lodge_sd2 value changes its strip: only 22-23 are kept
+    const changed = paint('eh_lodge_sd2', (side) => { side.cutKeepCols = [[22, 23]]; });
+    assert.notDeepEqual(changed.top, base.top, 'a changed value changes the strip');
+    assert.deepEqual(wholeCols(changed), range(0, 31).filter(x => x !== 22 && x !== 23));
+    for (let x = 24; x <= 29; x++) assert.deepEqual(changed.cut[x], [x, 0, 1, T + 44], `cut column ${x} falls back to the profile rule`);
     // sd2 itself: removing its value keeps nothing (the fallback reads sd2, which now has none)
-    const removed = cutClears('sd2', (side) => { delete side.cutKeepCols; });
-    assert.notDeepEqual(removed, cutClears('sd2'), 'removing the value changes the cut');
-    for (let x = 22; x <= 29; x++) assert.deepEqual(removed[x], [x, 0, 1, T + 44]);
+    const removed = paint('sd2', (side) => { delete side.cutKeepCols; });
+    assert.deepEqual(wholeCols(removed), range(0, 31), 'no kept columns: the strip draws nothing');
     // the other style's own value is what counts: an emptied eh_lodge_sd2 is not refilled from sd2
-    const emptied = cutClears('eh_lodge_sd2', (side) => { side.cutKeepCols = []; });
-    for (let x = 22; x <= 29; x++) assert.deepEqual(emptied[x], [x, 0, 1, T + 44]);
-    // the opt-in cutClearCols still clears whole, and cutKeepCols wins over it
-    const cleared = cutClears('eh_lodge_sd2', (side) => { side.cutKeepCols = []; side.cutClearCols = [[22, 23]]; });
-    assert.deepEqual(cleared[22], [22, 0, 1, R]); assert.deepEqual(cleared[23], [23, 0, 1, R]);
-    assert.deepEqual(cleared[24], [24, 0, 1, T + 44]);
-    const both = cutClears('eh_lodge_sd2', (side) => { side.cutClearCols = [[22, 23]]; });
-    assert.deepEqual(both[22], sqRect(22), 'keep has priority over clear');
+    const emptied = paint('eh_lodge_sd2', (side) => { side.cutKeepCols = []; });
+    assert.deepEqual(wholeCols(emptied), range(0, 31));
+    for (let x = 22; x <= 29; x++) assert.deepEqual(emptied.cut[x], [x, 0, 1, T + 44]);
+    // the opt-in cutClearCols still clears whole on the cut
+    const cleared = paint('eh_lodge_sd2', (side) => { side.cutKeepCols = []; side.cutClearCols = [[22, 23]]; });
+    assert.deepEqual(cleared.cut[22], [22, 0, 1, R]); assert.deepEqual(cleared.cut[23], [23, 0, 1, R]);
+    assert.deepEqual(cleared.cut[24], [24, 0, 1, T + 44]);
+    assert.deepEqual(wholeCols(cleared), range(0, 31), 'cutClearCols does not touch the strip');
     // restored: the shipped values are untouched
     assert.deepEqual(ds.DOOR_STYLES.sd2.side.cutKeepCols, [[20, 31]]);
     assert.deepEqual(ds.DOOR_STYLES.eh_lodge_sd2.side.cutKeepCols, [[20, 31]]);
@@ -616,18 +619,27 @@ test('M1: the cut shows only while the painter room is loaded and paired (east o
         doors.buildDoorStyleParts('b');
         const [parts] = [...doors.doorwayStyleParts.values()];
         assert.equal(parts.cut.visible, false, 'east only: hidden');
+        const mark = () => [w.scene.drawn.length, w.scene.cleared.length];
+        let m = mark();
         w.add('a'); doors.buildDoorStyleParts('a');
         assert.equal(parts.cut.visible, true, 'both loaded and paired: shown'); assert.equal(parts.cut.alpha, 1);
-        const pixels = JSON.stringify(w.scene.drawn) + JSON.stringify(w.scene.cleared);
+        assert.equal(parts.top.visible, true, 'the strip shows with the cut'); assert.equal(parts.top.alpha, 1);
+        // a load repaints in place: the pixels of one repaint
+        const pixels = JSON.stringify(w.scene.drawn.slice(m[0])) + JSON.stringify(w.scene.cleared.slice(m[1]));
         // the west room is given back (restoreSeamHiding hook), so its column no longer paints
         doors.hideSlopedCutsFor('a');
         assert.equal(parts.cut.visible, false, 'west given back: hidden'); assert.equal(parts.cut.alpha, 0);
+        assert.equal(parts.top.visible, false, 'the strip hides with the cut'); assert.equal(parts.top.alpha, 0);
         doors.buildDoorStyleParts('b'); // another room load does not bring it back
         assert.equal(parts.cut.visible, false, 'still hidden after an unrelated load');
-        const n = w.scene.images.length;
+        assert.equal(parts.top.visible, false);
+        const n = w.scene.images.length, canvases = [...w.scene.canvases.keys()].sort().join();
+        m = mark();
         doors.buildDoorStyleParts('a'); // the west room loads again
         assert.equal(parts.cut.visible, true, 'reload: shown'); assert.equal(w.scene.images.length, n, 'parts are not rebuilt');
-        assert.equal(JSON.stringify(w.scene.drawn) + JSON.stringify(w.scene.cleared), pixels, 'same pixels');
+        assert.equal(parts.top.visible, true);
+        assert.equal(JSON.stringify(w.scene.drawn.slice(m[0])) + JSON.stringify(w.scene.cleared.slice(m[1])), pixels, 'same pixels');
+        assert.equal([...w.scene.canvases.keys()].sort().join(), canvases, 'the same canvases, repainted in place');
         // the west room removed from window.rooms: not paired, so the next refresh hides it
         delete window.rooms.a;
         doors.hideSlopedCutsFor('a');
@@ -733,7 +745,7 @@ test('a failed wall cut leaves no stray square and no canvas, and a retry builds
     fail = false;
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     assert.equal(doors.doorwayStyleParts.size, 1);
-    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 2, 'one square and one cut, no key clash');
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 3, 'one square, one cut and one strip, no key clash');
 });
 
 test('a failure after the cut is built (the second image throws) destroys the square and removes the canvas, then a retry is clean', () => {
@@ -748,7 +760,23 @@ test('a failure after the cut is built (the second image throws) destroys the sq
     fail = false;
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     assert.equal(doors.doorwayStyleParts.size, 1);
-    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 2);
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 3);
+});
+
+test('a failure at the strip image (the third image throws) destroys square and cut and removes both canvases, then a retry is clean', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    const realImage = w.scene.add.image;
+    let calls = 0, fail = true;
+    w.scene.add.image = (...a) => { if (fail && calls++ === 2) throw new Error('boom'); return realImage(...a); };
+    doors.buildDoorStyleParts('b');
+    assert.equal(doors.doorwayStyleParts.size, 0);
+    assert.ok(w.scene.images.length === 2 && w.scene.images.every(i => i.destroyed), 'cut and square destroyed');
+    assert.equal(w.scene.canvases.size, 0, 'the cut and strip canvases were removed');
+    fail = false;
+    doors.buildDoorStyleParts('b');
+    assert.equal(doors.doorwayStyleParts.size, 1);
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 3);
+    assert.deepEqual([...w.scene.canvases.keys()].map(k => k.split('_')[0]).sort(), ['sd2cut', 'sd2top']);
 });
 
 // ---- S6b: the animated leaf ----
