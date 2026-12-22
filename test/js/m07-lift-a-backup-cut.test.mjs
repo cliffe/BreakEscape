@@ -33,7 +33,7 @@ test('L2: Elena\'s bark shape and the dip row', { skip }, () => {
   const el = npc('elena_rodriguez').eventMappings;
   const bark = el[el.length - 1];
   assert.equal(bark.eventPattern, EVT);
-  assert.equal(bark.bark, "Backup's gone. Lose the mains now and these racks go dark.");
+  assert.equal(bark.bark, "Backup's gone. If the power drops now, these racks go dark.");
   assert.equal(bark.onceOnly, true);
   assert.equal(bark.applyOnShow, true);
   assert.equal(bark.barkDelay, 1500);
