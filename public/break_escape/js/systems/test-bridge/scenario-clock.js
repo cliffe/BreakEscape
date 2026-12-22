@@ -18,7 +18,8 @@
  * What moves (every start time goes back by the step, so "now minus start" grows):
  *   - ScenarioTimerDispatcher (ui/scenario-timer-dispatcher.js): startTime, the started
  *     startOnGlobal timers, and the idle-run marks for waitUntilIdle / idleForMs timers.
- *     A holdWhileForced timer does not move while a forced call holds it, as in play.
+ *     A holdWhileForced timer does not move while a forced call holds it, nor a
+ *     holdInVmContext timer while the player is in the VM view, as in play.
  *   - ScenarioTimerUI (ui/scenario-timer.js): its own startTime and started timers. It reads
  *     the dispatcher when there is one; its own copy is kept in step for the fallback.
  *   - GameClock (systems/game-clock.js): startTime, so message stamps, the in-game time and
@@ -42,6 +43,15 @@ function finite(n) { return typeof n === 'number' && Number.isFinite(n); }
 /** True while a holdWhileForced timer is held (a forced call playing its lines). */
 function forcedHold(d) {
     try { return !!(d._forcedMinigameOpen?.() && !d._forcedCallAwaitingChoice?.()); } catch (e) { return false; }
+}
+
+/** True while the player is in the VM view, where holdInVmContext timers stand still. */
+function vmHold() {
+    try { return !!window.isVmContextActive?.(); } catch (e) { return false; }
+}
+
+function isVmHoldTimer(t) {
+    return t.holdInVmContext === true && !!t.startOnGlobal && !t.progressBar;
 }
 
 /**
@@ -82,7 +92,9 @@ function offerHoldCaps(m, elapsed, npc, offer) {
 function shiftAll(step, deps) {
     const { dispatcher: d, timerUI: ui, gameClock, npcManager: npc, mailScheduler: mail } = deps;
     const held = forcedHold(d);
-    const skip = (timers, id) => held && timers.some(t => t.id === id && t.holdWhileForced && t.startOnGlobal);
+    const vm = vmHold();
+    const skip = (timers, id) => (held && timers.some(t => t.id === id && t.holdWhileForced && t.startOnGlobal))
+        || (vm && timers.some(t => t.id === id && isVmHoldTimer(t)));
     if (finite(d.startTime)) d.startTime -= step;
     if (finite(d._idleSince)) d._idleSince -= step;
     if (finite(d._chatIdleSince)) d._chatIdleSince -= step;
@@ -124,6 +136,7 @@ function nextDueIn(now, deps) {
             start = d._timerStartTimes.get(t.id);
             if (!finite(start)) continue; // dormant
             if (held && t.holdWhileForced) continue;
+            if (vmHold() && isVmHoldTimer(t)) continue;
         } else start = d.startTime;
         const elapsed = now - start;
         const delay = Number(t.delayMs) || 0;

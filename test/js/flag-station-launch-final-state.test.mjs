@@ -183,3 +183,94 @@ test('a refused flag keeps the code prompt', async () => {
     assert.equal(q('#abort-btn'), null);
     assert.ok(shown(q('#flag-result')));
 });
+
+// Live state (optional item keys): the launch can go out without the player
+const TIMEOUT = {
+    launchedByGlobal: 'launch_timed_out',
+    launchedPromptText: 'The launch has gone out. Enter the code to unlock the logs.',
+    armedTextWhenGlobal: { global: 'code_in', text: 'ARMED: SEQUENCE RUNNING' },
+};
+const SUNDAY = 'ARMED: LAUNCH WINDOW SUNDAY 06:00 UTC';
+const noChoice = () => assert.equal(q('#abort-btn') || q('#launch-btn'), null, 'no ABORT/EXECUTE');
+const acceptFlag = () => {
+    globalThis.fetch = window.fetch = async () => ({
+        ok: true, status: 200,
+        json: async () => ({ success: true, message: 'Flag accepted!', flagId: 'x-flag3', rewards: REWARDS }),
+    });
+};
+async function submit(s) {
+    q('#flag-input').value = 'flag{x}';
+    await s.submitFlag();
+}
+const wait = () => new Promise(r => setTimeout(r, 900));
+
+test('timed out, then the code: LAUNCHED prompt, then LAUNCHED; no reward label, no choice', async () => {
+    acceptFlag();
+    const s = build({ launch_timed_out: true }, TIMEOUT);
+    assert.equal(heading(), 'OPERATION TEST: LAUNCHED');
+    assert.equal(status(), TIMEOUT.launchedPromptText);
+    assert.ok(q('#flag-input'), 'the code can still be entered');
+    assert.equal(q('.launch-abort-icon').style.display, 'none');
+    await submit(s);
+    assert.equal(heading(), 'OPERATION TEST: LAUNCHED');
+    assert.ok(!panelText().includes('yours to abort'), 'no false reward line');
+    await wait();
+    noChoice();
+    assert.equal(panelText(), `OPERATION TEST: LAUNCHED ${LAUNCHED_TEXT}`);
+    assert.equal(s.choiceMade, true);
+});
+
+test('code first, timeout before the 800 ms arming timer fires: LAUNCHED, not the choice', async () => {
+    acceptFlag();
+    const s = build({}, TIMEOUT);
+    await submit(s);
+    window.gameState.globalVariables.launch_timed_out = true;
+    await wait();
+    noChoice();
+    assert.equal(panelText(), `OPERATION TEST: LAUNCHED ${LAUNCHED_TEXT}`);
+});
+
+test('timeout while the panel is armed: a confirmed ABORT or EXECUTE applies nothing', () => {
+    for (const btn of ['#abort-btn', '#launch-btn']) {
+        armedAfterSubmit(TIMEOUT);
+        window.gameState.globalVariables.launch_timed_out = true;
+        q(btn).click();
+        assert.equal(window.gameState.globalVariables.player_aborted_attack, undefined);
+        assert.equal(window.gameState.globalVariables.player_launched_attack, undefined);
+        assert.equal(window.gameState.globalVariables.ready_for_debrief, undefined);
+        assert.equal(heading(), 'OPERATION TEST: LAUNCHED');
+        noChoice();
+    }
+});
+
+test('reopen after a timeout with the code in: LAUNCHED; an applied abort still wins', () => {
+    build({ launch_code_submitted: true, launch_timed_out: true }, TIMEOUT);
+    assert.equal(heading(), 'OPERATION TEST: LAUNCHED');
+    noChoice();
+    build({ launch_timed_out: true, ...ABORT.setGlobal }, TIMEOUT);
+    assert.equal(heading(), 'OPERATION TEST: ABORTED');
+});
+
+test('armedTextWhenGlobal replaces the armed line only while its global is true, as plain text', () => {
+    build({ launch_code_submitted: true, code_in: true }, TIMEOUT);
+    assert.ok(panelText().includes(TIMEOUT.armedTextWhenGlobal.text));
+    assert.ok(!panelText().includes(SUNDAY));
+    build({ launch_code_submitted: true }, TIMEOUT);
+    assert.ok(panelText().includes(SUNDAY));
+    build({ launch_code_submitted: true, code_in: true },
+        { armedTextWhenGlobal: { global: 'code_in', text: '<b>RUNNING</b>' } });
+    assert.equal(q('.launch-abort-armed-line b'), null);
+    assert.ok(panelText().includes('<b>RUNNING</b>'));
+});
+
+test('keys absent: the globals change nothing (Sunday line, choice, reward label)', async () => {
+    acceptFlag();
+    const s = build({ launch_timed_out: true, code_in: true });
+    assert.equal(heading(), PROMPT_HEADING);
+    assert.equal(status(), PROMPT_STATUS);
+    await submit(s);
+    assert.ok(panelText().includes('yours to abort'));
+    await wait();
+    assert.ok(q('#abort-btn') && q('#launch-btn'));
+    assert.ok(panelText().includes(SUNDAY));
+});
