@@ -824,3 +824,26 @@ test('a stale tap past a door (failed open, no cancel) does not mark a later pla
         s.glue.cancel();
     }
 });
+
+test('heading: the tapped thing while the door opens and he walks through; not after a newer move or a failed open', () => {
+    const fresh = () => { const s = onwardWorld({ clock: true }, OBJ_SPOT); s.glue.begin(s.door, OBJ_SPOT); return s; };
+    let s = fresh();
+    assert.equal(s.glue.heading()?.target, BOOK, 'door opening');
+    s.glue.opened(s.door);
+    assert.equal(s.glue.heading()?.target, BOOK, 'walking through');
+    s.serial++;
+    assert.equal(s.glue.heading(), null, 'a move since');
+    s = fresh();
+    s.serial++;
+    assert.equal(s.glue.heading(), null, 'a move before the open');
+    s = fresh();
+    s.glue.opening(s.door);
+    s.clock.t += walkIn.AFTER_MINIGAME_MS;
+    assert.equal(s.glue.heading(), null, 'the open failed');
+    s = fresh();
+    s.glue.cancel();
+    assert.equal(s.glue.heading(), null, 'refused');
+    s = onwardWorld({ clock: true });
+    s.glue.begin(s.door, SPOT);
+    assert.equal(s.glue.heading(), null, 'a bare spot is not a thing');
+});

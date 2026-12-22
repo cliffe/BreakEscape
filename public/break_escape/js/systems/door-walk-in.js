@@ -267,6 +267,15 @@ export function createDoorWalkIn(deps) {
         get() { return pending; },
         /** The onward leg still waiting for the walk through to end, or null. */
         carrying() { return carry; },
+        /**
+         * The onward spot of a tapped thing still on its way (door opening, or walking through), or null. A newer
+         * move, or an opening older than AFTER_MINIGAME_MS (it failed), is not on its way: that tap counts afresh.
+         */
+        heading() {
+            if (carry) return carry.to.target && serial() === carry.ref ? carry.to : null;
+            const p = pending;
+            return p?.onward?.target && serial() === p.ref && now() - p.t < AFTER_MINIGAME_MS ? p.onward : null;
+        },
         /** Why the last walk did or did not start: 'through', 'onward', 'moved', 'busy', 'out-of-reach', ... */
         last() { return last; },
         /** This door has started to open for a player (the far room may still be loading): no age drop now. */

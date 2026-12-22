@@ -2781,7 +2781,9 @@ export async function create() {
         document.addEventListener('click', notePanelPress, true);
     }
     this.input.on('pointerdown', (pointer) => {
-        pendingGateWalk.clear(); // any new click replaces a far click on a gate
+        // A repeat tap on the far thing already on its way through a door leaves the walk and the use alone
+        if (repeatsFarTap(pointer, this)) return;
+        pendingGateWalk.clear();// any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
@@ -3700,6 +3702,7 @@ if (typeof window !== 'undefined') {
     window.doorWalkCancel = () => doorWalkIn.cancel();
     window.doorWalkRetarget = (door, onward) => doorWalkIn.retarget(door, onward, REPEAT_WINDOW_MS);
     window.doorWalkDropOnward = () => doorWalkIn.dropOnward();
+    window.doorWalkHeading = () => doorWalkIn.heading();
     window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
@@ -4640,6 +4643,24 @@ function roomRectAnyState(id) {
     const w = dim?.widthPx ?? room?.map?.widthInPixels;
     const h = dim?.heightPx ?? room?.map?.heightInPixels;
     return pos && w > 0 && h > 0 ? { x: pos.x, y: pos.y, w, h } : null;
+}
+
+// Whether this tap is on the thing a tap through a shut door is still on its way to (walking to the door, the door
+// opening, walking through). Not when something else under it is in reach, or, away from the first tap, is drawn
+// above it or has the tap on its own pixels while the thing does not (the empty part of a person's frame)
+function repeatsFarTap(pointer, scene) {
+    const to = pendingDoorUse.get()?.onward || window.doorWalkHeading?.();
+    const t = to?.target;
+    if (!t || window.MinigameFramework?.currentMinigame || pointer.rightButtonDown() || isInteractionMenuOpen()) return false;
+    const { x, y } = tapWorldPoint(pointer, scene.cameras.main);
+    const hits = [...findObjectsAtPosition(x, y).filter(o => o.interactable), ...findNPCsAtPosition(x, y)];
+    if (!hits.includes(t)) return false;
+    const samePlace = Math.hypot(x - to.x, y - to.y) <= TILE_SIZE / 2;
+    const alphaAt = tapAlphaAt(scene);
+    const onFigure = (s) => opaqueNear(s, x, y, alphaAt);
+    const offThing = !onFigure(t);
+    return !hits.some(h => h !== t && (isObjectInInteractionRange(h)
+        || (!samePlace && ((h.depth || 0) > (t.depth || 0) || (offThing && onFigure(h))))));
 }
 
 // A tap on a spot in the next room, past a shut door that is not locked and not a gate (door-tap-through.js):
