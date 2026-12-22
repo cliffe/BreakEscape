@@ -34,7 +34,7 @@ copy('minigames/person-chat/person-chat-pending-reply.js', 'pending-reply.mjs');
 
 const { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory } =
     await import(pathToFileURL(join(dir, 'chat-helpers.mjs')).href);
-const { splitReplyTags, partitionSlowTags } = await import(pathToFileURL(join(dir, 'pending-reply.mjs')).href);
+const { splitReplyTags, partitionSlowTags, tagAction } = await import(pathToFileURL(join(dir, 'pending-reply.mjs')).href);
 
 const inkjs = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
 const fixture = readFileSync(join(here, 'fixtures/global_sync.json'), 'utf8').replace(/^\uFEFF/, '');
@@ -83,7 +83,7 @@ function sequentialHarness(story) {
     const choicesShown = [];
     const deps = {
         processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory,
-        splitReplyTags, partitionSlowTags, window,
+        splitReplyTags, partitionSlowTags, tagAction, window,
         npcConversationStateManager: window.npcConversationStateManager,
         isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {},
         whenSessionOverlayClosed: async () => {},
