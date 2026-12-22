@@ -1,5 +1,5 @@
-// Lab instructors: lab_malware_metasploit topic menus never run out, and lab_intro_linux gives the
-// lockpicking room key by either route, at most once. Runs the real compiled ink through inkjs.
+// Lab instructors: lab_malware_metasploit, lab_intro_linux and lab_feeling_blu menus never run out or
+// lose a topic, and lab_intro_linux gives the lockpicking room key by either route, at most once. Runs the real compiled ink through inkjs.
 // Run with: node test/js/lab-instructor-menus.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -169,3 +169,88 @@ test('linux lab: finishing the flags aim sets vm_lab_flags_done', () => {
     assert.match(erb, /"eventPattern": "objective_aim_completed:complete_vm_lab",\s*"setGlobal": \{ "vm_lab_flags_done": true \}/);
     assert.match(erb, /"vm_lab_flags_done": false/);
 });
+
+const TOPICS = ['Learn about Linux basics and why it matters', 'Essential command-line skills', 'Learn the vi editor',
+    'Piping between programs', 'Redirecting input and output', 'Basic Linux networking', 'Introduction to Kali Linux',
+    'Remote shell access with SSH', 'Attacking SSH with Hydra'];
+
+test('linux lab: every main-menu topic stays after a visit', () => {
+    for (const topic of TOPICS) {
+        const story = linux(false);
+        pick(story, topic);
+        jump(story, 'linux_training_hub');
+        for (const t of TOPICS) assert.ok(texts(story).includes(t), `"${t}" gone after "${topic}"`);
+    }
+});
+
+// Always take the least-used choice offered; after plenty of laps no reward may still be firing.
+function assertNoRepeatReward(story) {
+    const taken = new Map();
+    for (let step = 0; step < 4000; step++) {
+        const here = story.state.currentChoices[0].sourcePath.split('.')[0];
+        const keys = texts(story).map(text => `${here}|${text}`);
+        let i = 0;
+        keys.forEach((k, n) => { if ((taken.get(k) || 0) < (taken.get(keys[i]) || 0)) i = n; });
+        taken.set(keys[i], (taken.get(keys[i]) || 0) + 1);
+        story.ChooseChoiceIndex(i);
+        const tags = run(story);
+        if (step >= 3000) assert.ok(!tags.some(t => t === 'influence_increased'), `step ${step}: reward repeated by ${keys[i]}`);
+    }
+}
+
+test('linux lab: topics can be revisited without repeating a reward', () => assertNoRepeatReward(linux(false)));
+
+function walks(make) {
+    for (let seed = 1; seed <= 300; seed++) {
+        const rand = seeded(seed * 7919);
+        const story = make(rand);
+        for (let step = 0; step < 60; step++) {
+            assert.ok(story.currentChoices.length > 0, `seed ${seed} step ${step}: no choices`);
+            story.ChooseChoiceIndex(Math.floor(rand() * story.currentChoices.length));
+            run(story);
+        }
+    }
+}
+
+test('linux lab: 300 random walks of 60 choices never run out', () => walks(() => linux(false)));
+
+function ctf() {
+    const story = load('lab_feeling_blu');
+    jump(story, 'choose_path');
+    pick(story, 'Pure CTF mode - minimal guidance, maximum challenge');
+    return story;
+}
+const said = (story, knot) => {
+    story.ChoosePathString(knot);
+    const lines = [];
+    while (story.canContinue) { const l = story.Continue().trim(); if (l) lines.push(l); }
+    return lines;
+};
+
+test('feeling blu: the CTF introduction is said once, and a return is not bare', () => {
+    const story = ctf();
+    assert.deepEqual(said(story, 'ctf_mode_hub'), ['Target: A web server running on your victim VM.']);
+});
+
+test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', () => {
+    const story = ctf();
+    pick(story, "That's all for now");
+    assert.ok(texts(story).includes('What tools should I start with?'));
+});
+
+test('feeling blu: the web tools submenu goes back to whichever menu it came from', () => {
+    const story = ctf();
+    pick(story, 'Tell me about the web security tools');
+    pick(story, 'Back to the challenge menu');
+    assert.ok(texts(story).includes('What tools should I start with?'));
+    pick(story, 'I want to switch to guided mode');
+    pick(story, 'Tell me about web security tools first');
+    pick(story, 'Back to the challenge menu');
+    assert.ok(texts(story).includes('Show me the complete solution'));
+});
+
+test('feeling blu: 300 random walks of 60 choices never run out', () => walks((rand) => {
+    const story = load('lab_feeling_blu');
+    jump(story, rand() < 0.5 ? 'start' : 'choose_path');
+    return story;
+}));
