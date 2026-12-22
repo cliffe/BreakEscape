@@ -4,7 +4,7 @@
 // See docs/agents/FINALE_ENGINE_VOICED_CALLS.md.
 // Run with: node --test test/js/finale-voiced-calls.test.mjs
 //
-// phone-call-voice.js imports only phone-chat-speaker.js (no imports), so both are copied
+// phone-call-voice.js and its imports are copied
 // to a temp dir. The minigame's _showStoryLine/_speakCallLine are lifted out of the source
 // and run against a fake minigame, as the full class pulls in the whole game.
 
@@ -24,9 +24,11 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 const dir = mkdtempSync(join(tmpdir(), 'voiced-call-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('minigames/phone-chat/phone-chat-speaker.js'));
 writeFileSync(join(dir, 'dialogue-pacing.mjs'), read('minigames/person-chat/dialogue-pacing.js'));
+writeFileSync(join(dir, 'tts-delivery.mjs'), read('systems/tts-delivery.js'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), read('minigames/phone-chat/phone-call-voice.js')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'")
+    .replace("'../../systems/tts-delivery.js'", "'./tts-delivery.mjs'"));
 const speaker = await import(pathToFileURL(join(dir, 'phone-chat-speaker.mjs')).href);
 const voice = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 const { isVoicedCall, phoneLineVoice, PhoneCallVoice, voicedCallKnots, callStartKnots, callHomeKnot } = voice;
@@ -367,8 +369,9 @@ test('npc-manager passes voiced from a mapping and a timedConversation to phone-
     { skip: plumbed ? false : 'npc-manager.js voiced plumbing not applied yet (see FINALE_ENGINE_VOICED_CALLS.md)' }, async () => {
     writeFileSync(join(dir, 'npc-los.mjs'), read('systems/npc-los.js'));
     writeFileSync(join(dir, 'talk-busy.mjs'), read('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'timed-text-hold.mjs'), read('systems/timed-text-hold.js'));
     writeFileSync(join(dir, 'parse-literal.mjs'), read('utils/parse-literal.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     const quiet = console.log;
@@ -414,8 +417,9 @@ test('npc-manager passes voiced from a mapping and a timedConversation to phone-
 test('a delivered timed voiced call is not preloaded and its first line is requested', async () => {
     writeFileSync(join(dir, 'npc-los.mjs'), read('systems/npc-los.js'));
     writeFileSync(join(dir, 'talk-busy.mjs'), read('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'timed-text-hold.mjs'), read('systems/timed-text-hold.js'));
     writeFileSync(join(dir, 'parse-literal.mjs'), read('utils/parse-literal.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     globalThis.inkjs = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));

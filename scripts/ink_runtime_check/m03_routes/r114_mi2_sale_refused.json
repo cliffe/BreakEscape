@@ -1,0 +1,16 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": true, "next_site_sold": true, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": false, "lore_directive_found": false},
+"steps":[
+{"note": "MI2 sale choice: no drive, refused. Finding the drive later brings the question back; no line about a trade never offered."},
+{"talk": "victoria", "picks": ["That payment"]},
+{"said": ["For free? You've nothing I'd trade it for."]},
+{"talk": "victoria", "picks": []},
+{"said": ["[choice] You're not walking out"], "notSaid": ["[choice] That payment"]},
+{"expect": {"sterling_sale_asked": false, "sterling_site_traded": false}},
+{"set": {"usb_seen": true}},
+{"talk": "victoria", "picks": []},
+{"said": ["[choice] That payment", "[choice] Work for us from inside"]},
+{"talk": "victoria", "picks": ["not walking out"]},
+{"expect": {"victoria_fate": "arrested"}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["we don't know which"], "notSaid": ["could have told us which one", "Sterling named", "transaction records"]}
+]}

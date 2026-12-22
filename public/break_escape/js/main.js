@@ -5,6 +5,7 @@ import { GAME_CONFIG } from './utils/constants.js';
 import { preload, create, update } from './core/game.js';
 import { initializeNotifications } from './systems/notifications.js';
 import { loadCanvasFonts } from './utils/canvas-fonts.js';
+import { autoPixelScale } from './utils/pixel-scale.js';
 // Bluetooth scanner is now handled as a minigame
 // Biometrics is now handled as a minigame
 import { startLockpickingMinigame } from './systems/minigame-starters.js';
@@ -319,9 +320,6 @@ function initializeGame() {
     // size the game to cover the container at that scale (the visible world flexes a
     // little with the window rather than being stretched), and lay the canvas out on
     // device-pixel boundaries.
-    const BASE_WIDTH = 640;
-    const BASE_HEIGHT = 480;
-
     const applyPixelPerfectScale = () => {
         const container = document.getElementById('game-container');
         // core/game.js later sets window.game to the main scene; its .game is the
@@ -335,12 +333,11 @@ function initializeGame() {
         const deviceHeight = Math.round(container.clientHeight * dpr);
         if (!deviceWidth || !deviceHeight) return;
 
-        // Integer scale closest to fitting a 640x480 view. Fitting (the smaller
-        // ratio) rather than covering keeps wide screens from zooming in on width
-        // alone: a 2560x1080 window ran at 4x and showed only 270 game pixels of
-        // height. The player can step it up or down in the menu's Display page.
+        // Integer scale closest to fitting a 640x480 view, never below round(dpr) on
+        // a touch screen (utils/pixel-scale.js says why). The player can step it up or down in the
+        // menu's Display page.
         const { zoomStep, hudStep } = getDisplaySettings();
-        const autoScale = Math.max(1, Math.round(Math.min(deviceWidth / BASE_WIDTH, deviceHeight / BASE_HEIGHT)));
+        const autoScale = autoPixelScale({ deviceWidth, deviceHeight, dpr, touch: !!window.matchMedia?.('(pointer: coarse)').matches });
         const scale = Math.max(1, autoScale + zoomStep);
         const gameWidth = Math.ceil(deviceWidth / scale);
         const gameHeight = Math.ceil(deviceHeight / scale);
@@ -374,6 +371,10 @@ function initializeGame() {
         try { window.npcWorldBubbles?.setDisplayScale?.(window.pixelDisplay); } catch (e) { /* bubbles keep their scale */ }
 
         console.log(`Pixel scale ${scale}x (dpr ${dpr}): game ${gameWidth}x${gameHeight}`);
+
+        // The strip's "more" cue and gutter cover are placed in screen px, and the tray measured
+        // before this zoom applied: place them again (inventory.js; it never rescales the game)
+        window.updateTrayOverflow?.();
     };
 
     let resizeTimer = null;

@@ -23,7 +23,7 @@ const holds = (c, value, G) => new Function('value', 'globalVars', 'data', `retu
 test('M1: the badge text for a strike route waits for the pump reset and follows the console pointer', () => {
     const m = HAX.find(x => x.eventPattern === 'global_variable_changed:bed2_pump_reset');
     assert.ok(m);
-    assert.equal(HAX.indexOf(m), HAX.length - 10, 'appended last: then the two nurse/patient no-strike badge texts, the M3 mapping, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule left_lobby setter');
+    assert.equal(HAX.indexOf(m), HAX.length - 23, 'appended last: then the offline-keys twin, the ten PX lift rows, the two nurse/patient no-strike badge texts, the M3 mapping, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule left_lobby setter');
     assert.ok(holds(m.condition, true, { flag_ghost_log_submitted: true }));
     assert.ok(!holds(m.condition, true, {}), 'not before flag 4');
     assert.ok(m.sendTimedMessage.delay > 4000, 'after the outcome (2 s) and the console pointer (4 s)');
@@ -37,10 +37,10 @@ test('M1: the badge text for a strike route waits for the pump reset and follows
     for (const g of ['paid_ransom', 'ghost_keys_used', 'ward_nurse_ko', 'patient_bed2_ko']) {
         assert.equal(onFlag.filter(x => holds(x.condition, undefined, { [g]: true })).length, 1, g);
     }
-    // R1 SF2: held until the player is idle, off the console pointer, and skipped once the insider is named
+    // R1 SF2: held until the player is idle, off the console pointer, and skipped once the boardroom post log is read
     assert.ok(m.sendTimedMessage.delay >= 30000);
     assert.equal(m.sendTimedMessage.waitUntilIdle, true);
-    assert.equal(m.sendTimedMessage.skipIfGlobal, 'insider_identified');
+    assert.equal(m.sendTimedMessage.skipIfGlobal, 'inspected_asset_post');
 });
 
 test('M1 (R1 SF1): over every combination of the four no-strike states, at most one badge text fires, exactly one when any is set', () => {
@@ -70,7 +70,7 @@ test('t2: the conditional key-drive text stays and is gated off once the route i
 test('M3: the SSH foothold flag closes both HUD tasks, once, appended last', () => {
     const m = HAX.find(x => x.eventPattern === 'global_variable_changed:flag_ssh_submitted');
     assert.ok(m);
-    assert.equal(HAX.indexOf(m), HAX.length - 7); // then the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule setter
+    assert.equal(HAX.indexOf(m), HAX.length - 20); // then the offline-keys twin, the ten PX lift rows, the R4 m2 cabinet mapping, the three R4 m7 left_lobby setters, the B2 cabinet-opened flag and the vestibule setter
     assert.equal(m.onceOnly, true);
     assert.deepEqual(m.completeTask, ['obtain_password_hints', 'decode_ransomware_note']);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));
@@ -81,7 +81,8 @@ test('M3: the SSH foothold flag closes both HUD tasks, once, appended last', () 
 });
 
 test('M2: the rota-only player gets the same nudge as a no-document player; the S9 twin is retired', () => {
-    const nudges = HAX.filter(x => x.eventPattern === 'global_variable_changed:ransom_decision_made' && /Before the comms relay/.test(x.sendTimedMessage?.message || ''));
+    const nudges = HAX.filter(x => x.eventPattern === 'global_variable_changed:ransom_decision_made' && x.sendTimedMessage?.delay === 30000 && x.condition !== 'false');
+    assert.equal(nudges.length, 2);
     const open = { insider_badge_id_found: true };
     const fired = (g) => nudges.filter(x => holds(x.condition, true, { ...open, ...g })).length;
     assert.equal(fired({}), 1);

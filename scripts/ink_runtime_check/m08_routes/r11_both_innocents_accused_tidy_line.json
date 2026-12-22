@@ -13,7 +13,7 @@
 { "expect": { "accused_phantom": true } },
 { "notSaid": ["You've said it to someone's face"] },
 { "ko": "agent_phantom" },
-{ "said": ["You put Phantom on the floor. Whatever he is, he isn't answering questions tonight"], "notSaid": ["only other person", "not your mole", "interrogation room"] },
+{ "said": ["You put Phantom on the floor. Whatever he is, he won't be answering questions for a while"], "notSaid": ["only other person", "not your mole", "interrogation room"] },
 { "talk": "nightshade", "picks": ["Where were you", "We're done"] },
 { "talk": "netherton", "picks": ["I have a name forming"] },
 { "said": ["Who is your instinct pointing at"] },

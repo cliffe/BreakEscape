@@ -289,6 +289,106 @@ export function trayHiddenUnderGroup(lefts, pinnedRight) {
     return hidden;
 }
 
+// Strip px of slop above and below the slot row: a thumb just over a slot's edge must not walk.
+export const TRAY_ROW_SLOP = 4;
+
+/**
+ * The slot row's box, gaps included (pure; strip px, in the strip's scroll-content coordinates,
+ * which is what an absolute ::before in the scroller is placed in). The strip itself lets taps
+ * through to the game (hud.css); this band takes them back over the row, so a near miss between
+ * two slots does nothing rather than walk, and a swipe or wheel there still scrolls the strip.
+ * Its top is TRAY_ROW_SLOP above the slots; the strip above that stays open.
+ * While the tray fits it starts at the portrait group's stuck right edge (scrollLeft + groupRight),
+ * ends at the last slot's far margin and reaches TRAY_ROW_SLOP below the slots.
+ * While it overflows it covers the whole visible width (scrollLeft to scrollLeft + clientWidth),
+ * behind the portrait group too, down to the strip's bottom. It never passes the content's own end
+ * (last slot's margin plus paddingRight), so it cannot widen scrollWidth.
+ * `slots` are { left, top, width, height, marginRight } from offsetLeft/Top/Width/Height.
+ * Returns { left, top, width, height }, or null when no slot is laid out.
+ */
+export function trayRowBand({ slots, scrollLeft = 0, groupRight = 0, overflow = false, clientWidth = 0, clientHeight = Infinity, paddingRight = 0 }) {
+    const laid = (slots || []).filter(s => s && s.width > 0 && s.height > 0);
+    if (!laid.length) return null;
+    const rowRight = Math.max(...laid.map(s => s.left + s.width + Math.max(0, s.marginRight || 0)));
+    const left = Math.max(0, overflow ? scrollLeft : scrollLeft + groupRight);
+    const right = overflow ? Math.min(scrollLeft + clientWidth, rowRight + paddingRight) : rowRight;
+    const top = Math.max(0, Math.min(...laid.map(s => s.top)) - TRAY_ROW_SLOP);
+    const rowBottom = Math.max(...laid.map(s => s.top + s.height));
+    const bottom = overflow && Number.isFinite(clientHeight)
+        ? clientHeight : Math.min(clientHeight, rowBottom + TRAY_ROW_SLOP);
+    if (!(right > left) || !(bottom > top)) return null;
+    return { left, top, width: right - left, height: bottom - top };
+}
+
+/**
+ * True when a screen point is on the strip's classic (desktop) scrollbar: the bottom `barPx`
+ * (screen px) of the strip's box. Pure. The strip takes no pointer events (hud.css), so the
+ * scrollbar could not be dragged; while the mouse is over it the strip takes them again.
+ */
+export function pointOnTrayScrollbar(rect, barPx, x, y) {
+    if (!rect || !(barPx > 0)) return false;
+    return x >= rect.left && x <= rect.right && y <= rect.bottom && y >= rect.bottom - barPx;
+}
+
+export const TRAY_BAR_HOVER_CLASS = 'tray-bar-hover';
+
+/** Place the slot-row band (the strip's ::before, hud.css) from the live layout. */
+function trayPlaceRowBand(container) {
+    if (typeof getComputedStyle !== 'function' || !container?.style?.setProperty) return null;
+    const els = [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
+    const slots = els.map(el => ({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight }));
+    // only the row's far end needs a margin: one style read, not one per slot, on each scroll
+    const end = slots.reduce((m, s, i) => (m < 0 || s.left + s.width > slots[m].left + slots[m].width ? i : m), -1);
+    if (end >= 0) slots[end].marginRight = parseFloat(getComputedStyle(els[end]).marginRight) || 0;
+    const overflow = container.classList.contains(TRAY_OVERFLOW_CLASS);
+    const band = trayRowBand({
+        slots, overflow,
+        scrollLeft: container.scrollLeft || 0,
+        groupRight: trayGroupRight(container),
+        clientWidth: container.clientWidth,
+        clientHeight: container.clientHeight || Infinity,
+        paddingRight: parseFloat(getComputedStyle(container).paddingRight) || 0,
+    });
+    const set = (name, v) => {
+        const px = `${Math.round(v * 100) / 100}px`;
+        if (container.style.getPropertyValue(name) !== px) container.style.setProperty(name, px);
+    };
+    set('--tray-row-left', band ? band.left : 0);
+    set('--tray-row-top', band ? band.top : 0);
+    set('--tray-row-width', band ? band.width : 0);
+    set('--tray-row-height', band ? band.height : 0);
+    return band;
+}
+
+const TRAY_GUTTER_ID = 'inventory-gutter';
+
+/**
+ * Cover the cue's gutter (the strip's right border while the tray overflows) from the band's top
+ * to the strip's bottom. The band cannot: a border is outside the scrollport.
+ */
+function trayPlaceGutter(container, band) {
+    let el = document.getElementById(TRAY_GUTTER_ID);
+    const gutter = band ? trayGutter(container) : 0;
+    if (!(gutter > 0)) {
+        if (el) el.hidden = true;
+        return;
+    }
+    if (!el) {
+        if (!container.parentNode) return;
+        el = document.createElement('div');
+        el.id = TRAY_GUTTER_ID;
+        container.parentNode.insertBefore(el, container.nextSibling);
+    }
+    const r = container.getBoundingClientRect();
+    const z = r.width && container.offsetWidth ? r.width / container.offsetWidth : 1;
+    const top = r.top + band.top * z;
+    el.style.left = `${r.right - gutter * z}px`;
+    el.style.top = `${top}px`;
+    el.style.width = `${gutter * z}px`;
+    el.style.height = `${Math.max(0, r.bottom - top)}px`;
+    el.hidden = false;
+}
+
 export const TRAY_UNDER_CLASS = 'tray-under-hud';
 export const TRAY_NOTEPAD_PIN_CLASS = 'tray-notepad-pinned';
 export const TRAY_PHONE_PIN_CLASS = 'tray-phone-pinned';
@@ -512,10 +612,16 @@ export function updateTrayOverflow() {
     trayApplyClip(container, layout);
     // A classic scrollbar takes height from the strip; the CSS adds it back
     const bar = Math.max(0, container.offsetHeight - container.clientHeight);
+    trayBarHeight = bar;
+    // no scrollbar to drag: the strip lets every tap through again (guarded: the observer watches class)
+    if ((!bar || !side) && container.classList.contains(TRAY_BAR_HOVER_CLASS)) container.classList.remove(TRAY_BAR_HOVER_CLASS);
     const barPx = `${bar}px`;
     if (document.documentElement.style.getPropertyValue('--tray-scrollbar') !== barPx) {
         document.documentElement.style.setProperty('--tray-scrollbar', barPx);
     }
+    // after --tray-scrollbar: the strip's height (and so the band's) includes the bar
+    const band = trayPlaceRowBand(container);
+    trayPlaceGutter(container, side ? band : null);
     const btn = trayMoreButton(container);
     if (!btn) return side;
     btn.hidden = !side;
@@ -567,11 +673,40 @@ export function revealTraySlot(slot) {
     updateTrayOverflow();
 }
 
+// The classic scrollbar's height in strip px (0 on touch screens and overlay scrollbars)
+let trayBarHeight = 0;
+
+/**
+ * A mouse over the strip's classic scrollbar turns the strip's pointer events back on (the class
+ * in hud.css), so the bar can be dragged; moving off it turns them off again. A held button keeps
+ * the state, so a drag that leaves the bar is not cut off. Touch and pen never change it.
+ */
+export function trayBarHoverMove(container, e) {
+    if (!container?.classList || !e || e.pointerType !== 'mouse' || e.buttons) return;
+    let on = false;
+    if (trayBarHeight > 0 && container.classList.contains(TRAY_OVERFLOW_CLASS)) {
+        const rect = container.getBoundingClientRect();
+        const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+        on = pointOnTrayScrollbar(rect, trayBarHeight * z, e.clientX, e.clientY);
+    }
+    if (container.classList.contains(TRAY_BAR_HOVER_CLASS) !== on) container.classList.toggle(TRAY_BAR_HOVER_CLASS, on);
+}
+
 let trayOverflowWatched = null;
 export function watchTrayOverflow(container) {
     if (!container || trayOverflowWatched === container) return;
     trayOverflowWatched = container;
     container.addEventListener('scroll', () => updateTrayOverflow(), { passive: true });
+    window.addEventListener?.('pointermove', (e) => trayBarHoverMove(container, e), { passive: true });
+    // No pointermove follows a mouse that left the window, and a finger or pen on a hybrid laptop
+    // sends no mouse move: either would leave the whole strip taking taps
+    const dropBarHover = () => {
+        if (container.classList.contains(TRAY_BAR_HOVER_CLASS)) container.classList.remove(TRAY_BAR_HOVER_CLASS);
+    };
+    document.addEventListener?.('mouseout', (e) => { if (!e.relatedTarget && !e.buttons) dropBarHover(); }, { passive: true });
+    document.addEventListener?.('pointerdown', (e) => { if (e.pointerType !== 'mouse') dropBarHover(); }, { capture: true, passive: true });
+    // A health style or theme switch changes the group's width and sends no resize
+    window.addEventListener?.('be:display-settings-changed', () => requestAnimationFrame(() => updateTrayOverflow()));
     if (typeof MutationObserver !== 'undefined') {
         new MutationObserver(() => updateTrayOverflow()).observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
@@ -937,11 +1072,18 @@ function receiveRewardNote(item, { kept = false } = {}) {
 
     const readAction = item.onRead || item.onPickup;
     if (!deferred && readAction?.setVariable && window.gameState?.globalVariables) {
+        // Every key is written before any is announced: jsonb sorts the keys, so a row
+        // on one key must already see the others.
+        const announce = [];
         Object.entries(readAction.setVariable).forEach(([varName, value]) => {
             const oldValue = window.gameState.globalVariables[varName];
             window.gameState.globalVariables[varName] = value;
             window.npcConversationStateManager?.broadcastGlobalVariableChange(varName, value, null);
-            window.eventDispatcher?.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
+            announce.push({ name: varName, value, oldValue });
+        });
+        // A key a listener has since changed is skipped: that write announced itself.
+        announce.forEach(data => {
+            if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
         });
     }
 
@@ -970,13 +1112,20 @@ export function applyPickupAction(sprite) {
     if (!setVariable || sprite._restoredFromSave) return;
     const globals = window.gameState?.globalVariables;
     if (!globals) return;
+    // Every key is written before any is announced: jsonb sorts the keys, so a row
+    // on one key must already see the others.
+    const announce = [];
     Object.entries(setVariable).forEach(([varName, value]) => {
         const oldValue = globals[varName];
         if (oldValue === value) return;
         globals[varName] = value;
         console.log(`🎒 onPickup.setVariable: ${varName} = ${value}`);
         window.npcConversationStateManager?.broadcastGlobalVariableChange(varName, value, null);
-        window.eventDispatcher?.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
+        announce.push({ name: varName, value, oldValue });
+    });
+    // A key a listener has since changed is skipped: that write announced itself.
+    announce.forEach(data => {
+        if (Object.is(globals[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
     });
 }
 

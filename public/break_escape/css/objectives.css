@@ -588,7 +588,8 @@
   /* The sheet's frame stays on screen: its border is inside the width (review R1 M3) */
   .objectives-panel.objectives-sheet {
     box-sizing: border-box;
-    width: calc(100vw / var(--hud-zoom, 1) - 32px);
+    /* Sideways, hud-lanes.js sets --sheet-clock-room so the countdown can stand beside the sheet */
+    width: calc(100vw / var(--hud-zoom, 1) - 32px - var(--sheet-clock-room, 0px));
     left: 16px;
     max-height: 50vh;
   }
@@ -641,6 +642,28 @@
     line-height: 18px;
     max-height: 36px;
     overflow-wrap: break-word;
+  }
+}
+
+/* Touch screens (phone sweep F3): the open panel's X and each aim header take a 44 px high tap,
+   from invisible pseudo-elements, so nothing moves and desktop is unchanged. The folded pill keeps
+   its whole-pill target (its inset: 0 rule is more specific). The aim header's area reaches 8 px
+   into the 12 px gap above it and over the top of its own first task, which takes no taps. */
+@media (pointer: coarse) {
+  .objectives-toggle::before {
+    width: 44px;
+    height: 44px;
+  }
+  .aim-header {
+    position: relative;
+  }
+  .aim-header::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -8px;
+    bottom: -8px;
   }
 }
 

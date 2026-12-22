@@ -1893,7 +1893,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "operative_relay": {
+    "relay_hunter": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1901,7 +1901,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": false,
+     "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,
@@ -1920,7 +1920,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "relay_hunter": {
+    "operative_relay": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1928,7 +1928,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": true,
+     "startHostile": false,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,
@@ -2631,6 +2631,33 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
+    "nightshade_lobby": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "director_netherton": {
      "chaseSpeed": 75,
      "fleeSpeed": 180,
@@ -2865,6 +2892,33 @@
      "attackRange": 32,
      "attackCooldown": 2000,
      "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "nightshade_clearout": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
      "bystander": false,
      "poise": 25,
      "staggerMs": 700,
@@ -6398,6 +6452,14 @@
     "agent_0x99"
    ]
   },
+  "test_keeps_tap": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kt_keeper",
+    "kt_twin"
+   ]
+  },
   "test_key_first_lock": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6439,6 +6501,13 @@
     "ko_phone",
     "ko_timer",
     "ko_video"
+   ]
+  },
+  "test_ko_clock": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_guard"
    ]
   },
   "test_ko_countdown": {
@@ -6984,6 +7053,149 @@
     "walk_far_leaver",
     "walk_inspector",
     "walk_porter"
+   ]
+  },
+  "test_ns_move": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "receptionist_ai": {
+     "chaseSpeed": 70,
+     "fleeSpeed": 180,
+     "aggroDistance": 1,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "nightshade_lobby": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "agent_nightshade": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "agent_0x99_person": {
+     "chaseSpeed": 70,
+     "fleeSpeed": 180,
+     "aggroDistance": 1,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "nightshade_clearout": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "agent_0x99"
    ]
   },
   "test_objectives": {
@@ -7974,6 +8186,11 @@
     "west_guard"
    ]
   },
+  "test_slot_keep": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_social_board_indicators": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8247,6 +8464,15 @@
     "tp_kwame",
     "tp_oduya",
     "tp_wrona"
+   ]
+  },
+  "test_timed_text_default_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk",
+    "manager",
+    "ops"
    ]
   },
   "test_timed_text_hold": {

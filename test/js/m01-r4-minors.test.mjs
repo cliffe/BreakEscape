@@ -150,10 +150,10 @@ test('door log wipe: exactly one of Kevin or HaX reports it, whatever Kevin and 
     const all = Object.values(scenario.rooms).flatMap((r) => r.npcs || []).concat(scenario.npcs || []);
     const rows = all.flatMap((x) => (x.eventMappings || []).filter((m) => m.eventPattern === 'global_variable_changed:m01_derek_walk_done'
         && (m.condition || '').includes('m01_door_log_wiped')));
-    assert.equal(rows.length, 3, 'Kevin, HaX (Kevin KO), HaX (player away)');
+    assert.equal(rows.length, 4, 'Kevin (log unread, log read), HaX (Kevin KO), HaX (player away)');
     const speaking = (globals, oldValue = false) => rows.filter((m) => cond(m, { value: true, data: { oldValue }, globals }));
-    for (const kevin_ko of [false, true]) for (const m01_player_in_it_room of [false, true]) {
-        const g = { m01_door_log_wiped: true, kevin_ko, m01_player_in_it_room };
+    for (const kevin_ko of [false, true]) for (const m01_player_in_it_room of [false, true]) for (const doc_it_incident_log of [false, true]) {
+        const g = { m01_door_log_wiped: true, kevin_ko, m01_player_in_it_room, doc_it_incident_log };
         assert.equal(speaking(g).length, 1, `one speaker: ko=${kevin_ko} present=${m01_player_in_it_room}`);
         assert.equal(!!speaking(g)[0].bark, !kevin_ko && m01_player_in_it_room, 'Kevin only when up and watched');
         assert.equal(speaking({ ...g, m01_door_log_wiped: false }).length, 0, 'no wipe: silent');

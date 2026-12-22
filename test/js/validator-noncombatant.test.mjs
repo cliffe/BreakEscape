@@ -168,3 +168,14 @@ test('a #hostile:<id> tag in another NPC\'s ink naming a nonCombatant is a WARNI
     assert.deepEqual(inkIssues(s, '{"root":[[{"#":"hostile:nurse"}]]}'), []);
     assert.deepEqual(inkIssues(s, '{"root":[[{"#":"hostile"}]]}'), []);
 });
+
+// keepsTap (tap-pick.js keepsTapNpc): only true is read; anything but a Boolean is a WARNING
+test('keepsTap: true or false pass; another value is a WARNING, never an ERROR', { skip }, () => {
+    for (const v of [true, false]) {
+        const out = check(scenarioWith({ keepsTap: v }));
+        assert.ok(!out.some(l => l.includes('keepsTap')), out.join('\n'));
+    }
+    const out = check(scenarioWith({ keepsTap: 'yes' }));
+    assert.ok(has(out, '⚠️', 'keepsTap must be true or false'), out.join('\n'));
+    assert.ok(!has(out, '❌', 'keepsTap'), out.join('\n'));
+});

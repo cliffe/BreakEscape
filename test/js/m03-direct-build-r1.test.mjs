@@ -22,10 +22,11 @@ const inkDir = join(root, 'scenarios/m03_ghost_in_the_machine/ink');
 const dir = mkdtempSync(join(tmpdir(), 'm03-r1-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
 writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
+writeFileSync(join(dir, 'timed-text-hold.mjs'), readFileSync(join(sys, 'timed-text-hold.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'),
     readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
         .replace("'../utils/parse-literal.js'", `'${pathToFileURL(join(sys, '../utils/parse-literal.js')).href}'`));
 
@@ -118,7 +119,7 @@ const PINNED = {
     agent_0x99: [
         "global_variable_changed:cloner_explained |  | staff_badge_task_shown | -",
         "door_unlock_attempt |  | conference_reader_tried+staff_badge_task_shown | msg",
-        "room_entered:executive_wing_hallway |  | lockpicking_guide_offered+exec_wing_entered | msg",
+        "room_entered:executive_wing_hallway |  | lockpicking_guide_offered+exec_wing_entered+wing_warning_sent | msg",
         "room_entered:server_room |  | netexploit_guide_offered | msg",
         "card_cloned |  | victoria_card_cloned | -",
         "card_emulated |  |  | msg",

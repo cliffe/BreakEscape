@@ -1,0 +1,53 @@
+{
+  "scenario_id": "test_ko_clock",
+  "scenario_name": "Test: clock held while knocked out",
+  "scenario_brief": "Engine check. A ten-minute clock runs from the start. If it comes due while you are knocked out, its hint, klaxon and the guard's call wait until you are back up and the brief is closed.",
+  "endGoal": "Watch the test clock fire where you can see it.",
+  "startRoom": "lobby",
+  "globalVariables": {
+    "ko_clock_on": false,
+    "ko_clock_done": false
+  },
+  "timers": [
+    {
+      "id": "ko_clock",
+      "label": "Test clock",
+      "startOnGlobal": "ko_clock_on",
+      "delayMs": 600000,
+      "showCountdown": true,
+      "setGlobal": { "ko_clock_done": true },
+      "actions": [
+        { "type": "hint", "title": "Clock", "message": "The test clock ran out." },
+        { "type": "play_sound", "sound": "klaxon", "times": 1 }
+      ]
+    }
+  ],
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "door_sign": "Lobby",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "test_guard",
+          "displayName": "Guard",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_ko_clock/ink/test_ko_clock_guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "_comment": "The clock's global: plays only once the timer fires, so after a knockout it is seen after Respawn",
+              "eventPattern": "global_variable_changed:ko_clock_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "That's the clock. Time's up."
+            }
+          ]
+        }
+      ],
+      "objects": []
+    }
+  }
+}

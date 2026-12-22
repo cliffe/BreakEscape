@@ -603,9 +603,10 @@ export function measureHud(doc = document, win = window) {
     const el = doc.querySelector(sel);
     // A countdown placed away from its CSS spot (placeTimer) no longer pushes the lanes down
     // beside the panel (right or left, at home's top) it still sits in the top band, so it still counts (R1 m2)
-    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
+    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left', 'sheet'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
     const r = shownRect(el);
-    if (!r || r.top > vh / 2) continue;
+    // Under an open objectives sheet it may start below half height; the lanes still go under it
+    if (!r || (r.top > vh / 2 && el?.getAttribute?.(TIMER_AWAY_ATTR) !== 'sheet')) continue;
     // Wide screens: the objectives panel is a column at the left, beside the notify lane, not above it
     if (!compact && sel === '.objectives-panel') { leftPanelRight = r.right; continue; }
     topBarBottom = Math.max(topBarBottom, r.bottom);
@@ -1039,13 +1040,17 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
  */
 function placeTimer(doc, win, measure, panelOpen) {
   const el = doc.querySelector(TIMER);
-  if (!el) return null;
+  const panel = doc.querySelector('.objectives-panel');
+  if (!el) { setSheetClockRoom(panel, ''); return null; }
   const home = () => {
-    for (const k of ['top', 'left', 'transform']) if (el.style[k]) el.style[k] = '';
+    for (const k of ['top', 'left', 'transform', 'maxWidth', 'pointerEvents']) if (el.style[k]) el.style[k] = '';
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
-  if (!panelOpen || el.classList.contains('hidden') || !shownRect(el)) return null;
+  const hidden = el.classList.contains('hidden') || !shownRect(el);
+  if (!hidden && !panelOpen) return placeTimerBySheet(win, el, panel);
+  setSheetClockRoom(panel, '');
+  if (hidden) return null;
   const mg = measure();
   const box = el.getBoundingClientRect();
   // The phone's game container fills the screen; the phone itself is the box to stand beside.
@@ -1060,6 +1065,58 @@ function placeTimer(doc, win, measure, panelOpen) {
   setPx(el, 'left', spot.left);
   el.setAttribute(TIMER_AWAY_ATTR, spot.name);
   return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
+}
+
+// The narrowest (screen px) the objectives sheet may get to make room for the countdown beside it
+export const SHEET_MIN_WIDTH = 320;
+const SHEET_CLOCK_MAX_WIDTH = 240;   // beside the sheet a longer label wraps (screen px)
+const SHEET_CLOCK_MIN_WIDTH = 170;   // a short label and the digits in a themed frame
+const SHEET_CLOCK_ROOM = '--sheet-clock-room';   // read by .objectives-sheet's width (css/objectives.css)
+
+/** Set or remove the room the sheet leaves for the countdown, only on a change: the sheet's size is observed. */
+function setSheetClockRoom(panel, value) {
+  if (!panel || panel.style.getPropertyValue(SHEET_CLOCK_ROOM) === value) return;
+  if (value) panel.style.setProperty(SHEET_CLOCK_ROOM, value);
+  else panel.style.removeProperty(SHEET_CLOCK_ROOM);
+}
+
+/**
+ * A phone's open objectives sheet (.objectives-sheet, compact layouts only): neither it nor the
+ * countdown covers the other's text (phone sweep F10). Held sideways (short and wide), the countdown
+ * stands to the sheet's right, tops level, and the sheet narrows for it: under the sheet it left the
+ * lanes no height. Otherwise, or when the sheet would get narrower than SHEET_MIN_WIDTH, it goes
+ * below, centred as the CSS has it; a sheet too tall for that leaves it at the bottom edge.
+ */
+function placeTimerBySheet(win, el, panel) {
+  const sheet = panel?.classList.contains('objectives-sheet') ? shownRect(panel) : null;
+  if (!sheet) { setSheetClockRoom(panel, ''); return null; }
+  const vw = win.innerWidth;
+  const vh = win.innerHeight;
+  // The sheet's 16px margins are inside its zoom, so the countdown keeps the same one
+  const margin = SIDE_GUTTER * zoomOf(panel);
+  const most = Math.min(SHEET_CLOCK_MAX_WIDTH, vw - 2 * margin - LANE_GAP - SHEET_MIN_WIDTH);
+  const beside = vh <= COMPACT_MAX_HEIGHT && vw > vh && most >= SHEET_CLOCK_MIN_WIDTH;
+  if (beside) setPx(el, 'maxWidth', most);        // measured with its label wrapped
+  const box = el.getBoundingClientRect();
+  if (beside && box.width <= most + 1) {
+    setSheetClockRoom(panel, `${Math.ceil((box.width + LANE_GAP) / zoomOf(panel))}px`);
+    const top = Math.round(sheet.top);
+    const left = Math.round(vw - margin - box.width);
+    el.style.transform = 'none';
+    el.style.pointerEvents = 'auto';   // it covers the music and menu buttons: no tap through to them
+    setPx(el, 'top', top);
+    setPx(el, 'left', left);
+    el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
+    return { name: 'sheet', top, left, box: { left, top, right: left + box.width, bottom: top + box.height } };
+  }
+  if (el.style.maxWidth) el.style.maxWidth = '';
+  setSheetClockRoom(panel, '');
+  const under = el.getBoundingClientRect();
+  const top = Math.round(Math.min(sheet.bottom + 4, vh - under.height));
+  if (top <= under.top) return null;
+  setPx(el, 'top', top);
+  el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
+  return { name: 'sheet', top, left: under.left, box: { left: under.left, top, right: under.right, bottom: top + under.height } };
 }
 
 // ------------------------------------------------- the toast block over an open panel
@@ -1090,6 +1147,17 @@ function yieldingMinigameOnly(doc, win) {
 
 function phoneOpenIn(doc) {
   return !!shownRect(doc.querySelector('[data-minigame="phone-chat"]'));
+}
+
+/**
+ * A countdown text (`.npc-bark--over-minigame`, not leaving) is up over an open minigame, so the
+ * phone texts are placed with the toast block. False while a person-chat, title screen or forced
+ * scene covers texts (`minigame-covers-texts`): the text is under that scene.
+ */
+function barkOverMinigame(doc, win) {
+  const cl = doc.body?.classList;
+  if (!cl?.contains('minigame-holds-barks') || cl.contains('minigame-covers-texts') || !panelOpenIn(doc, win)) return false;
+  return Array.from(doc.querySelectorAll('#npc-bark-container .npc-bark--over-minigame')).some(b => !b._removing);
 }
 
 /**
@@ -1233,7 +1301,9 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     const shownEls = all.filter(t => !t.classList.contains('toast-pending') && !t._toast?.closing && !t.classList.contains('hud-lane-yield'));
     const pendingEls = all.filter(t => t.classList.contains('toast-pending') && !t._toast?.closing);
     const panelOpen = panelOpenIn(doc, win);
-    const phoneOpen = panelOpen && phoneOpenIn(doc) && !!phoneEl;
+    // "Phone texts ride with the block": the phone is open, or a countdown text is over a minigame
+    const overMg = barkOverMinigame(doc, win);
+    const phoneOpen = panelOpen && !!phoneEl && (phoneOpenIn(doc) || overMg);
     const z = zoomOf(el);
     const gapOf = (t) => { const mb = parseFloat(gcs(t).marginBottom); return (Number.isFinite(mb) ? mb : 10) * z; };
     const texts = phoneOpen ? Array.from(phoneEl.querySelectorAll('.npc-bark')).filter(b => !b._removing && !b.classList.contains('hud-lane-yield')) : [];
@@ -1375,7 +1445,11 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
         const atLane = Math.round(spot.left) === Math.round(n.left) && Math.round(spot.top) === Math.round(n.top) && Math.round(spot.width) === Math.round(n.width);
         res = { away: !atLane, spot };
         placed = true;
-      } else res.spot = spot;
+      } else {
+        res.spot = spot;
+        // In the lane, a clue card above must not clip the countdown text
+        if (overMg && phoneEl) phoneEl.style.maxHeight = 'none';
+      }
     }
     // No panel: a toast too tall for the room above the dock (a landscape phone, the lane starting
     // under the countdown, the clue card above the toasts) would be cut off at the dock. Move the
@@ -1521,13 +1595,23 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // The toast block placed away from the lane over a panel counts as 0 in the lane sums (toast
   // plan 2.7); the sums run before it is placed, so they read the last pass's answer
   const prevBlock = { away: !!win.__hudLanes?.notifyAway, spot: win.__hudLanes?.notifySpot || null };
-  const awayPhone = prevBlock.away && phoneOpenIn(doc);
+  const overMg = barkOverMinigame(doc, win);
+  const awayPhone = prevBlock.away && (phoneOpenIn(doc) || overMg);
   const toastsEl = doc.getElementById('notification-container');
   const phoneEl = doc.getElementById('npc-bark-container');
   const captionEl = doc.getElementById('hud-info-label');
   const speechEl = doc.getElementById('npc-speech-container');
   const contentOf = (el) => (el ? el.scrollHeight * zoomOf(el) : 0);
-  const capOf = (el) => (el && el.classList.contains('visible') ? heightOf(el) : 0);
+  // The caption's own height, not the box the lane clipped it to on the last pass: measured
+  // clipped, a caption squeezed once stayed squeezed (phone sweep F2: a 10 px strip under the
+  // open objectives sideways). Its frame (border) counts; scrollHeight leaves it out.
+  const capOf = (el) => {
+    if (!el || !el.classList.contains('visible')) return 0;
+    const shown = heightOf(el);
+    if (!shown) return 0;
+    const frame = Math.max(0, (el.offsetHeight || 0) - (el.clientHeight || 0));
+    return Math.max(shown, ((el.scrollHeight || 0) + frame) * zoomOf(el));
+  };
   const sum = (hs) => hs.filter(h => h > 0).reduce((a, h) => a + h + LANE_GAP, 0);
   // A member that has stepped aside counts at the height it had when it last showed. Classes
   // are only written when they change, so placing the lanes never sets off another placing.
@@ -1541,7 +1625,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const cap = yieldable(captionEl, visibleCap ? capOf(captionEl) : 0);
   if (!visibleCap) cap.h = 0;
   // Phone texts step aside one at a time, oldest first (review R1 m1): each is measured on its own
-  const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark')).filter(el => !el._removing) : [];
+  // Under a countdown text the older ones are hidden by CSS: left out, so one that had stepped aside stays paused
+  const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
+    .filter(el => !el._removing && (!overMg || el.classList.contains('npc-bark--over-minigame'))) : [];
   const textH = texts.map(el => yieldable(el, heightOf(el)).h);
   const clearAllEl = phoneEl?.querySelector('.npc-bark-clear-all');
   // Its height as last seen: CSS hides it while fewer than two texts show, and a height that
@@ -1572,7 +1658,13 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // One at a time when space is short (H1 option A): see laneYields for the order
   const free = Math.max(0, (m.vh - lanes.message.bottom) - lanes.notify.top);
   const budget = Math.floor(free * laneBudgetShare(m));
-  const y = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: awayPhone ? [] : textH, phoneExtra: awayPhone ? 0 : clearAllH }, budget);
+  // A countdown text over a minigame never steps aside, away yet or not: on the pass it arrives the
+  // block's answer is still the old one, and a hidden text's countdown would be paused
+  const phoneStays = awayPhone || overMg;
+  const y = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
+  // A caption taller than the whole message lane steps aside too, alone or not: readable or not
+  // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
+  if (!y.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) y.caption = true;
   if (captionEl && y.caption !== cap.was) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;
@@ -1796,7 +1888,8 @@ export function startHudLanes(doc = document, win = window) {
     // The element is always in the page and is hidden by display:none, so it must be shown (R1 M1)
     const tEl = doc.querySelector(TIMER);
     const timerUp = !!tEl && !tEl.classList.contains('hidden') && !!shownRect(tEl) && panelOpenIn(doc, win);
-    const up = timerUp || ((!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification'))
+    const up = timerUp || ((!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification')
+      || barkOverMinigame(doc, win))
       && (panelOpenIn(doc, win) || !!doc.querySelector('#phone-ring-layer .incoming-call')));
     const want = up ? [...doc.querySelectorAll('.minigame-container'),
       ...POPUP_ROOTS.map(sel => doc.querySelector(sel)).filter(el => el && shownRect(el))] : [];

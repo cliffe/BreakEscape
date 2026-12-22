@@ -253,7 +253,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         },
         {
           "taskId": "talk_to_maya",
-          "title": "Talk to the informant",
+          "title": "Find whoever tipped off SAFETYNET",
           "type": "npc_conversation",
           "targetNPC": "maya_chen",
           "status": "locked",
@@ -738,14 +738,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "observations": "Field guide to pin tumbler lock picking, tension application, pin setting, and technique for security testing"
             }
           ],
-          "timedMessages": [
-            {
-              "delay": 3000,
-              "message": "Agent, I'm your handler for this op. Message me if you need any guidance.",
-              "type": "text",
-              "waitForEvent": "conversation_closed:briefing_cutscene"
-            }
-          ],
+          "timedMessages": [],
           "eventMappings": [
             {
               "eventPattern": "npc_attacked:sarah_obrien",
@@ -813,7 +806,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "setGlobal": { "derek_office_locked_seen": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "That door's locked. A lockpick or a spare key would get you in."
+                "message": "That door's locked. A lockpick or a spare key would get you in.", "skipIfGlobal": "derek_office_entered"
               }
             },
             {
@@ -994,8 +987,9 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               }
             },
             {
+              "_comment": "Retired (E13): the note captions, HaX's opt-in topic and the guide already say this.",
               "eventPattern": "global_variable_changed:whiteboard_cipher_seen",
-              "condition": "value === true",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4500,
@@ -1300,7 +1294,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "Patricia kept her things in the manager's office, so start there."
+                "message": "Patricia kept her things in the manager's office, so start there.", "skipIfGlobal": "manager_office_seen"
               }
             },
             {
@@ -1322,8 +1316,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A10: a KO without the fight choice still ends Derek's part as a fight (m02 imports final_choice; no new value).",
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.derek_fight_triggered !== true", "onceOnly": true,
               "setGlobal": { "final_choice": "fight", "derek_ko_unprovoked": true } },
-            { "_comment": "A10/A42: Derek KO'd after the archive was read (fight or not). Says where the device is.",
-              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true", "onceOnly": true,
+            { "_comment": "Retired (lift 2, C3): repeated what the fight outcome chat had just said. Replaced by the two rows at the end of this list. Kept in place so saved-game indices hold.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "false", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
               "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
             { "_comment": "A10/A42: Derek KO'd before the archive was read.",
@@ -1337,8 +1331,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "objective_task_completed:meet_kevin", "onceOnly": true,
               "unlockTask": ["talk_to_maya", "find_derek_access"],
               "setGlobal": { "m01_kevin_met": true } },
-            { "_comment": "A29: Maya already talked to before Kevin: complete her task once it is open.",
-              "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.talked_to_maya === true", "onceOnly": true, "delayMs": 800,
+            { "_comment": "A29: Maya already revealed herself before Kevin: complete her task once it is open.",
+              "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.revealed_informant === true", "onceOnly": true, "delayMs": 800,
               "completeTask": "talk_to_maya" },
             { "_comment": "A29: Derek's office already open before Kevin: complete the access task once it is open.",
               "eventPattern": "objective_task_completed:meet_kevin", "condition": "globalVars.derek_office_entered === true", "onceOnly": true, "delayMs": 800,
@@ -1390,7 +1384,25 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "global_variable_changed:m01_derek_walk_done",
               "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "Derek's just wiped the server room door log." } }
+              "sendTimedMessage": { "delay": 3000, "message": "Derek's just wiped the server room door log." } },
+            { "_comment": "Lift 2 C3: KO'd in the fight, archive read. The fight outcome chat has already said backup is coming and where the device fell, so wait for it to close. Appended so saved-game indices hold.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered === true", "onceOnly": true,
+              "setGlobal": { "m01_derek_ko": true },
+              "sendTimedMessage": { "delay": 2000, "waitUntilIdle": true, "message": "Good work. Pick up that device before anyone else does." } },
+            { "_comment": "Lift 2 C3: KO'd without the fight choice, archive read: the device and backup are news. Appended so saved-game indices hold.",
+              "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true", "onceOnly": true,
+              "setGlobal": { "m01_derek_ko": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
+            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. This row clears presence and 'heard'; the next one sets walk_done, which the wipe rows key on. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_player_in_it_room": false, "m01_derek_walk_heard": false } },
+            { "_comment": "Lift 2 E24, second half: runs after the row above on the same event, so presence is already cleared when the wipe rows hear walk_done.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_derek_walk_done": true } }
           ]
         },
         {
@@ -1543,9 +1555,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "A5 (b): Derek clears the floor once the server room has been entered. Fatima says why and both staff walk out to reception. delayMs 11000: a beat after the player is back on the floor. S2: Derek's walk-on twin now plays in the IT room, not across this floor, so on nearly every route the player has already seen him before this. whenPerceivable: a brisk player who walks into the break room within 11 s does not hear this in front of the real Derek; the mapping waits until Fatima is perceivable, then re-checks the condition. R3 N3: perceivable includes on camera through the break-room doorway, so !m01_player_in_break_room (latch mappings appended at the end of this list) holds it until the player is back out. Condition stays on m01_staff_hostile_alarm (not m01_staff_alarmed, which a chained mapping sets).",
               "eventPattern": "room_entered:main_office_area", "onceOnly": true, "delayMs": 11000, "whenPerceivable": true,
               "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm && !globalVars.m01_player_in_break_room",
-              "setGlobal": { "m01_floor_cleared": true },
-              "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
-              "walkOut": { "to": "reception_area" } },
+              "setGlobal": { "m01_floor_cleared": true }, "applyOnShow": true,
+              "bark": "Derek's sending us home. Says the auditors want the floor to themselves." },
             { "_comment": "A5 (b) reload: keep her hidden once the floor was cleared.",
               "eventPattern": "room_entered:main_office_area", "condition": "globalVars.m01_floor_cleared === true", "setVisible": false },
             { "_comment": "A5 (b): m01_staff_alarmed follows m01_floor_cleared here, not in the floor-clear mapping itself: the engine re-runs a bark's condition just before it shows, after the mapping's own setGlobal, and that condition reads !m01_staff_alarmed (validator V3b). Appended so saved-game indices hold.",
@@ -1554,7 +1565,10 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             { "_comment": "R3 N3: player presence for the floor-clear mapping. whenPerceivable alone let her line play in the break room in front of the real Derek (she is visible through the doorway, proof A). Mapping conditions cannot read the player's room, so this latch holds it; a false condition at fire does not use up onceOnly, and the next main-office entry reschedules it. Break room connects only to main office and conference room. Appended so saved-game indices hold.",
               "eventPattern": "room_entered:break_room", "cooldown": 0, "setGlobal": { "m01_player_in_break_room": true } },
             { "_comment": "R3 N3: back in the main office clears the presence latch. Generic room_entered is emitted before room_entered:main_office_area, so the latch is clear when the floor-clear mapping checks its condition at schedule time (proof C: on the specific event the latch was still set and the line never scheduled). cooldown 0: a quick in-out inside the default 5 s cooldown must still set and clear. Appended so saved-game indices hold.",
-              "eventPattern": "room_entered", "condition": "data.roomId === 'main_office_area'", "cooldown": 0, "setGlobal": { "m01_player_in_break_room": false } }
+              "eventPattern": "room_entered", "condition": "data.roomId === 'main_office_area'", "cooldown": 0, "setGlobal": { "m01_player_in_break_room": false } },
+            { "_comment": "Lift 2 E25: she walks out as her line shows (the floor-clear row sets the global then, applyOnShow). On that row itself the walk started as it fired, ahead of a line still waiting to be seen. Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:m01_floor_cleared", "condition": "value === true", "onceOnly": true,
+              "walkOut": { "to": "reception_area" } }
           ]
         },
         {
@@ -1635,7 +1649,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         {
           "type": "safe",
           "sprite": "filing_cabinet_locked2",
-          "position": { "x": 5.49, "y": 0.72 },
+          "position": { "x": 5.30, "y": 0.72 },
           "name": "Main Filing Cabinet",
           "takeable": false,
           "locked": true,
@@ -1675,21 +1689,21 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "type": "chalkboard",
           "name": "Campaign Screen",
           "takeable": false,
-          "position": { "x": 6.49, "y": 0.4 },
-          "observations": "A wall screen cycling through campaign schedules and meeting reminders."
+          "position": { "x": 6.30, "y": 0.4 },
+          "observations": "A screen on a floor stand. This month's campaign calendar sits beside a chart that climbs steeply at the end."
         },
         {
           "type": "chalkboard",
           "name": "Office Whiteboard",
           "takeable": false,
           "position": { "x": 2.29, "y": 0.4 },
-          "observations": "A shared whiteboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
+          "observations": "A shared whiteboard. Someone has drawn how one post spreads from account to account, with sticky notes down the side. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
         },
         {
           "type": "bookcase",
           "name": "Office Bookshelf",
           "takeable": false,
-          "position": { "x": 3.99, "y": 0.5 }
+          "position": { "x": 3.96, "y": 0.5 }
         },
         {
           "type": "bin",
@@ -2066,11 +2080,26 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "room_entered", "condition": "data.roomId === 'it_room'", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": true } },
             { "_comment": "R4: leaving the IT room clears the presence latch.",
               "eventPattern": "room_entered", "condition": "data.roomId !== 'it_room'", "cooldown": 0, "setGlobal": { "m01_player_in_it_room": false } },
-            { "_comment": "S3: Derek's walk is over and the door log is wiped, with the player here and Kevin up. Keyed on m01_derek_walk_done turning true, not npc_left: a player who leaves while Derek is standing hides him with no walk, and no npc_left follows. HaX has the two other cases (Kevin KO'd; player gone), so exactly one speaks. data.oldValue stops a second write of the same global counting again. Appended so saved-game indices hold.",
+            { "_comment": "Retired (lift 2, C1): replaced by the two rows at the end of this list, which say what the wipe costs. Kept in place so saved-game indices hold.",
               "eventPattern": "global_variable_changed:m01_derek_walk_done",
-              "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true",
+              "condition": "false",
               "onceOnly": true, "delayMs": 600, "whenPerceivable": true,
-              "bark": "He's just wiped the server room door log. My flagged entries, the lot. Right in front of me." }
+              "bark": "He's just wiped the server room door log. My flagged entries, the lot. Right in front of me." },
+            { "_comment": "Lift 2 C1: Derek's walk is over and the door log is wiped, player here, Kevin up, paper log not read. Keyed on m01_derek_walk_done turning true, not npc_left (a player who leaves while Derek is standing hides him with no walk). HaX has the cases where Kevin is KO'd or the player is gone. E12: m01_kevin_wipe_said is set only when the line shows. Appended so saved-game indices hold.",
+              "eventPattern": "global_variable_changed:m01_derek_walk_done",
+              "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true && globalVars.doc_it_incident_log !== true && globalVars.m01_kevin_wipe_greeted !== true",
+              "onceOnly": true, "delayMs": 600, "whenPerceivable": true,
+              "setGlobal": { "m01_kevin_wipe_said": true }, "applyOnShow": true,
+              "bark": "He's just wiped the server room door log. My paper log on the desk is the only copy left." },
+            { "_comment": "Lift 2 C1: as the row above, for a player who has already read the paper log.",
+              "eventPattern": "global_variable_changed:m01_derek_walk_done",
+              "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true && globalVars.doc_it_incident_log === true && globalVars.m01_kevin_wipe_greeted !== true",
+              "onceOnly": true, "delayMs": 600, "whenPerceivable": true,
+              "setGlobal": { "m01_kevin_wipe_said": true }, "applyOnShow": true,
+              "bark": "He's just wiped the server room door log. Hang on to my paper log. It's the only copy left." },
+            { "_comment": "Lift 2 E15: the audit quiz is offered from his second chat. The event covers the goodbye and the X. Appended so saved-game indices hold.",
+              "eventPattern": "conversation_closed:kevin_park", "onceOnly": true,
+              "setGlobal": { "m01_kevin_chat_closed": true } }
           ],
           "behavior": {
             "hostile": {
@@ -2137,11 +2166,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true, "delayMs": 5400,
               "walkOut": { "to": "main_office_area" } },
-            { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again; m01_derek_walk_done is set so nothing replays.",
+            { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again. HaX's game_loaded rows set m01_derek_walk_done, so nothing replays.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_derek_walk_done": true },
+              "setGlobal": { "m01_player_in_it_room": false, "m01_derek_walk_heard": false },
               "setVisible": false },
             { "_comment": "Retired (S2): main-office reload guard; the it_room copy is appended below. Condition never true; kept so saved-game indices hold.",
               "eventPattern": "room_entered:main_office_area",
@@ -2876,6 +2905,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "decoded_whiteboard": false,
 
     "talked_to_maya": false,
+    "revealed_informant": false,
     "talked_to_kevin": false,
     "maya_identity_protected": true,
     "discussed_operation": false,
@@ -2907,6 +2937,10 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "m01_derek_walk_done": false,
     "m01_derek_walk_heard": false,
     "m01_door_log_wiped": false,
+    "m01_kevin_wipe_said": false,
+    "m01_kevin_wipe_greeted": false,
+    "m01_kevin_chat_closed": false,
+    "m01_kevin_warned_after_derek": false,
     "m01_break_room_visited": false,
     "m01_kevin_launch_barked": false,
     "m01_kevin_launch_room_barked": false,

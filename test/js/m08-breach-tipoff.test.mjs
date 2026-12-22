@@ -31,7 +31,7 @@ const owner = () => npcs.filter((n) => n.eventMappings.some((m) => (m.setGlobal 
 
 // The office-life delta (office_life/DELTA_PLAN.md 4.1, 4.2) appended fourteen mappings after the
 // locker-breach timer (new mappings go last, so no index shifts). "The tail" below means the list without them.
-const DELTA_TAIL = 33; // fourteen delta mappings, the two usb_decoded texts (m08-friction), the two blind-fix HaX texts (flag4 pointer, go-bag note), five PX fix 1 mappings (M3 tidy text, M4 route-log text, three M5 KO texts), two PX R1 n4 next-step texts, three PX R2 mappings (45 s tell latch, clean-route clock-out text, same-clock locker text), one PX R3 mapping (same-clock server-room text), four R2 slice 2 texts (m5 way-in x2, m23 safe x2)
+const DELTA_TAIL = 46; // fourteen delta mappings, the two usb_decoded texts (m08-friction), the two blind-fix HaX texts (flag4 pointer, go-bag note), five PX fix 1 mappings (M3 tidy text, M4 route-log text, three M5 KO texts), two PX R1 n4 next-step texts, three PX R2 mappings (45 s tell latch, clean-route clock-out text, same-clock locker text), one PX R3 mapping (same-clock server-room text), four R2 slice 2 texts (m5 way-in x2, m23 safe x2), twelve PX lift texts
 const tailless = (m) => m.slice(0, m.length - DELTA_TAIL);
 
 test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer sit just before the locker-breach timer (the last pre-delta mapping)', { skip }, () => {
@@ -94,15 +94,19 @@ test('asked_recruit is a declared synced global', { skip }, () => {
 test('the tidy the breach feeds is still wired: every tidy room latch needs nightshade_tipped_off', { skip }, () => {
     const athena = npcs.find((n) => n.id === 'receptionist_ai');
     const tidy = athena.eventMappings.filter((x) => x.setGlobal?.nightshade_tidied === true);
-    assert.ok(tidy.length >= 7);
-    for (const t of tidy) assert.ok(t.condition.includes('nightshade_tipped_off === true'));
+    // Seven latch on a tip-off; seven more are the 15 s tidy once he is at the locker (PX lift), which needs none.
+    const tipped = tidy.filter((t) => t.condition.includes('nightshade_tipped_off === true'));
+    const atLocker = tidy.filter((t) => t.condition.includes("ns_move === 'locker' && globalVars.clearout_met !== true"));
+    assert.equal(tipped.length, 7);
+    assert.equal(atLocker.length, 7);
+    assert.equal(tidy.length, 14);
 });
 
 test('PX R3 m1: locker first, then the server room, keeps one clock', { skip }, () => {
     const list = owner()[0].eventMappings;
     const warn = tailless(list).at(-3);
     assert.ok(warn.condition.includes('locker_breach_logged !== true'), 'no second four-minute warning after a locker breach');
-    const same = list.at(-5); // the four R2 slice 2 texts follow it
+    const same = list.at(-18); // the four R2 slice 2 texts, twelve PX lift texts and the locker text follow it
     assert.equal(same.eventPattern, 'global_variable_changed:server_room_entered');
     assert.ok(same.condition.includes('locker_breach_logged === true'));
     assert.ok(!same.setGlobal, 'no latch, so no second clock');

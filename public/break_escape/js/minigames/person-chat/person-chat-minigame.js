@@ -2686,7 +2686,7 @@ export class PersonChatMinigame extends MinigameScene {
                 parsedSpeaker.displayName === this.npc.displayName;
             const ttsSpeakerId = block.isNarrator
                 ? 'narrator'
-                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && (parsedSpeaker?.voice || parsedSpeaker?.voiced)
+                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker && speakerHasVoice(block.speaker, this.npc, this.characters)
                     ? block.speaker
                     : this.npcId);
             // The line's #delivery: note goes to the voice, never on screen. One ink line
@@ -2725,7 +2725,7 @@ export class PersonChatMinigame extends MinigameScene {
                 const nextParsed = this.parseDialogueLine(lines[nextLineIndex]);
                 const nextSpeakerId = nextParsed && !nextParsed.isNarrator
                     && nextParsed.speaker && nextParsed.speaker !== 'player'
-                    && (this.characters[nextParsed.speaker]?.voice || this.characters[nextParsed.speaker]?.voiced)
+                    && this.characters[nextParsed.speaker] && speakerHasVoice(nextParsed.speaker, this.npc, this.characters)
                     && this.characters[nextParsed.speaker].displayName !== this.npc?.displayName
                     ? nextParsed.speaker
                     : this.npcId;

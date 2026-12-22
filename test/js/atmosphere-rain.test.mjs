@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 // rain.js imports registry.js, which reads window lazily; the stubs below are set per test.
-const { rainEffect, isOutdoorRoom, streakCount, waterRects, setRainRandom, STREAK_POOL, SPLASH_POOL, STREAK_W, STREAK_H } =
+const { rainEffect, isOutdoorRoom, streakCount, waterRects, rainRect, setRainRandom, STREAK_POOL, SPLASH_POOL, STREAK_W, STREAK_H } =
     await import('../../public/break_escape/js/systems/atmosphere/rain.js');
 
 function fakeSprite(x, y, key) {
@@ -95,17 +95,37 @@ test('pool cap: intensity sets the streak count, never above the pool; spray add
 test('every streak stays inside the room rect through many frames, and positions are integers', () => {
     seeded();
     const { state } = setup();
-    const r = rects.quay;
+    const r = rainRect(scenario, 'quay', rects.quay);
     const rooms = new Map([['quay', { state }]]);
     for (let f = 0; f < 600; f++) {
         rainEffect.update(f * 33, 33, rooms);
         for (const s of state.sprites) {
             assert.ok(Number.isInteger(s.x) && Number.isInteger(s.y));
-            if (!s.visible) continue;   // a streak still past the right edge is hidden until it drifts in
+            if (!s.visible) continue;   // a streak still above the top or past the right edge is hidden until it falls in
             assert.ok(s.x >= r.x && s.x + STREAK_W <= r.x + r.w, `x ${s.x} outside`);
             assert.ok(s.y >= r.y && s.y + STREAK_H <= r.y + r.h, `y ${s.y} outside`);
         }
     }
+});
+
+test('rainRect: wall strips stay dry, open joins and an open foot do not', () => {
+    const rect = { x: 100, y: 200, w: 352, h: 320 };
+    const at = (room, extra = {}) => rainRect({ rooms: { a: room, ...extra } }, 'a', rect);
+    // open foot, nothing beyond it: only the side columns stay dry
+    assert.deepEqual(at({ outdoor: { openSides: ['south'] } }), { x: 132, y: 200, w: 288, h: 320 });
+    // closed foot, no room there: its wall row stays dry
+    assert.deepEqual(at({ outdoor: { openSides: ['north'] } }), { x: 132, y: 200, w: 288, h: 288 });
+    // a room to the south with an ordinary door is drawn over the last two rows, open side or not
+    for (const openSides of [['north'], ['south']]) {
+        assert.deepEqual(at({ outdoor: { openSides }, connections: { south: ['b', 'c'] } }), { x: 132, y: 200, w: 288, h: 256 });
+    }
+    // an open side with no join is still an edge; an open join rains right across
+    const open = { outdoor: { openSides: ['east', 'south'] }, connections: { east: 'b', south: 'c' } };
+    assert.deepEqual(at(open), { x: 132, y: 200, w: 288, h: 256 });
+    assert.deepEqual(at(open, {
+        b: { outdoor: { openSides: ['west'] }, connections: { west: 'a' } },
+        c: { outdoor: { openSides: ['north'] }, connections: { north: 'a' } },
+    }), { x: 132, y: 200, w: 320, h: 320 });
 });
 
 test('no streak or splash lies inside a neighbouring indoor room rect (open join)', () => {
@@ -136,10 +156,20 @@ test('spray splashes sit inside the water rect and nowhere else', () => {
     }
 });
 
+test('waterRects: w and e edges are a one-tile column h tiles long; n and s stay a tile-deep row', () => {
+    const room = rects.quay;
+    assert.deepEqual(waterRects({ edges: [{ x: 2, y: 8, w: 4, side: 'n' }] }, room), [{ x: 704, y: 256, w: 128, h: 32 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 2, y: 8, w: 4, side: 's' }] }, room), [{ x: 704, y: 256, w: 128, h: 32 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 4, w: 1, h: 3, side: 'w' }] }, room), [{ x: 640 + 160, y: 128, w: 32, h: 96 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 4, w: 2, h: 3, side: 'e' }] }, room), [{ x: 640 + 192, y: 128, w: 32, h: 96 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 4, w: 1, side: 'w' }] }, room), [{ x: 640 + 160, y: 128, w: 32, h: 32 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 14, w: 1, h: 3, side: 'w' }] }, room), [{ x: 640 + 160, y: 448, w: 32, h: 32 }]);
+});
+
 test('density is even left to right: the leftward drift does not thin the bottom-left', () => {
     seeded();
     const { state } = setup('quay', { intensity: 1 });
-    const r = rects.quay;
+    const r = rainRect(scenario, 'quay', rects.quay);
     const rooms = new Map([['quay', { state }]]);
     const bins = [0, 0, 0, 0];
     for (let f = 0; f < 3000; f++) {
@@ -147,6 +177,21 @@ test('density is even left to right: the leftward drift does not thin the bottom
         for (const s of state.sprites) if (s.visible) bins[Math.min(3, Math.floor((s.x - r.x) / (r.w / 4)))]++;
     }
     assert.ok(Math.min(...bins) / Math.max(...bins) > 0.6, `bins ${bins}`);
+});
+
+test('density is even top to bottom: the foot of the room gets as much rain as the top', () => {
+    seeded();
+    const { state } = setup('quay', { intensity: 1 });
+    const r = rainRect(scenario, 'quay', rects.quay);
+    const rooms = new Map([['quay', { state }]]);
+    const bins = [0, 0, 0, 0, 0, 0];
+    let shown = 0;
+    for (let f = 0; f < 3000; f++) {
+        rainEffect.update(f * 33, 33, rooms);
+        for (const s of state.sprites) if (s.visible) { bins[Math.min(5, Math.floor((s.y - r.y) / (r.h / 6)))]++; shown++; }
+    }
+    assert.ok(Math.min(...bins) / Math.max(...bins) > 0.75, `bins ${bins}`);
+    assert.ok(shown / 3000 > STREAK_POOL * 0.5, `only ${shown / 3000} streaks on show`);
 });
 
 test('seeded generator gives the same drops twice', () => {

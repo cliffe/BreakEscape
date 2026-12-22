@@ -219,9 +219,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "DANNY FOSTER: SEEN, NO DECISION, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate && globalVars.danny_scene_opened === true" },
           { "text": "DANNY FOSTER: NOT SEEN, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate && globalVars.danny_scene_opened !== true" },
           { "text": "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold !== true" },
-          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Foster named the sites", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold === true" },
-          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, still unpatched, somewhere on the 214-site survey", "style": "warning", "condition": "globalVars.next_site_sold === true && globalVars.danny_named_sites !== true" },
-          { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Foster named the sites", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold === true && globalVars.sterling_site_traded !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, still unpatched, somewhere on the 214-site survey", "style": "warning", "condition": "globalVars.next_site_sold === true && globalVars.danny_named_sites !== true && globalVars.sterling_site_traded !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Sterling named it", "style": "entry", "condition": "globalVars.next_site_sold === true && globalVars.sterling_site_traded === true" },
+          { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.sale_offer_closed !== true" },
+          { "text": "THE NEXT HOSPITAL: SALE STOPPED, Sterling's phone seized with the offer unanswered; the site is still unpatched", "style": "warning", "condition": "globalVars.sale_offer_closed === true && globalVars.next_site_sold !== true && globalVars.danny_named_sites !== true" },
           { "text": "TERRY MOTT, NIGHT GUARD: KNOCKED OUT ON SHIFT", "style": "warning", "condition": "globalVars.guard_knocked_out === true" },
           { "text": "FFION REES, WHITEHAT RECEPTION: KNOCKED OUT AT HER OWN DESK", "style": "warning", "condition": "globalVars.receptionist_ko === true" },
           { "text": "FFION REES, WHITEHAT RECEPTION: STRUCK AT HER OWN DESK", "style": "warning", "condition": "globalVars.receptionist_attacked === true && globalVars.receptionist_ko !== true" },
@@ -1092,14 +1094,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass.", "skipIfGlobal": "reception_badge_cloned" }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern. R4 m27: skipped once Terry has already stopped the player (guard_challenged), because the warning then lands after the stop; the silent twin appended last sets the same two globals.",
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged !== true",
               "onceOnly": true,
-              "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
+              "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true, "wing_warning_sent": true },
               "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed, and a guard works this corridor. If he sees you picking, he won't stop at talking. I've a lockpicking guide if you want it." }
             },
             {
@@ -1503,17 +1505,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               },
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Danny's already with us."
+                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. Danny's already with us."
               }
             },
             {
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.3: the sale clock ran out (timer next_site_sale sets next_site_sold). Not shown after the debrief. PX lift: not when Danny has left (the left twin, appended last, drops the list promise).",
               "eventPattern": "global_variable_changed:next_site_sold",
-              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true && globalVars.danny_fate !== 'left'",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true && globalVars.danny_fate !== 'left' && globalVars.sale_offer_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "Too late. The next hospital's just been sold. The ZD-S-214 site list can still get it patched before they use it."
+                "message": "Too late. The next hospital's just been sold. The ZD-S-214 site list can still get it patched before they use it.",
+                "skipIfGlobal": "sale_offer_closed"
               }
             },
             {
@@ -1533,7 +1536,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. I think it's for Sterling."
+                "message": "A car's pulled up at the front, engine running. I think it's for Sterling.", "urgent": true, "overMinigame": true
               }
             },
             {
@@ -1544,7 +1547,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "car_warning_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
+                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true
               }
             },
             {
@@ -1603,7 +1606,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Phase 2 R1 fixes (7 Dec), review m6: Danny knocked out after the FTP flag. The sale goes ahead on the 20-minute timer, so HaX says what that means. Not after the list is out, the sale has run out or the debrief has played.",
               "eventPattern": "global_variable_changed:danny_ko",
-              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true && globalVars.danny_fate !== 'exposed' && globalVars.danny_fate !== 'left'",
+              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.sale_offer_closed !== true && globalVars.debrief_played !== true && globalVars.danny_fate !== 'exposed' && globalVars.danny_fate !== 'left'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -1623,11 +1626,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Phase 2 slice 3 (m03 story rework, 7 Dec), R2 m1: the sale goes ahead after a Danny KO (the timer no longer tests danny_ko). HaX 69 keeps the no-KO text; this is its KO twin, so the sold text never promises a list that cannot exist. Appended last (index rule).",
               "eventPattern": "global_variable_changed:next_site_sold",
-              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko === true",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko === true && globalVars.sale_offer_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1000,
-                "message": "Too late. The next hospital's just been sold."
+                "message": "Too late. The next hospital's just been sold.",
+                "skipIfGlobal": "sale_offer_closed"
               }
             },
             {
@@ -1637,7 +1641,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 500,
-                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now."
+                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now.", "urgent": true, "overMinigame": true
               }
             },
             {
@@ -1674,7 +1678,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true && globalVars.victoria_night_started !== true",
               "onceOnly": true,
               "setGlobal": { "car_warning_sent": true },
-              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M2: first night entry to Sterling's office names the paper trail. The revelation call no longer lists cabinet, roster or drive. Appended last.",
@@ -1686,14 +1690,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "M5: after Danny is exposed, the sale is still live. Delay 6 s sits 4 s after the 2 s exposed text, and ahead of the Sterling last-move pointer (8 s). Appended last.",
               "eventPattern": "global_variable_changed:danny_fate",
-              "condition": "value === 'exposed' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "condition": "value === 'exposed' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.sale_offer_closed !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live.", "skipIfGlobal": "next_site_sold" }
+              "sendTimedMessage": { "delay": 6000, "message": "No list from him yet. That sale's still live.", "skipIfGlobal": "next_site_sold" }
             },
             {
               "_comment": "M5: same when Danny is left to decide. Same 6 s delay as the exposed row.",
               "eventPattern": "global_variable_changed:danny_fate",
-              "condition": "value === 'left' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "condition": "value === 'left' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.sale_offer_closed !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live.", "skipIfGlobal": "next_site_sold" }
             },
@@ -1702,7 +1706,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M8: mark the car warning sent after the Danny-fate text, so a later wing entry does not repeat it.",
@@ -1716,7 +1720,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M8: mark the car warning sent after the wing-entry text.",
@@ -1836,9 +1840,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 8000, "message": "She's your last move." }
             },
             {
-              "_comment": "R4 m27 / PX m03 leg 3: twin of the wing-entry warning for a player Terry has already stopped (guard_challenged). Same two globals and the same one-sentence guide offer. Disjoint from the unchallenged row on guard_challenged, so the text cannot double up.",
+              "_comment": "R4 m27 / PX m03 leg 3: twin of the wing-entry warning for a player Terry has already stopped (guard_challenged). Same two globals and the same one-sentence guide offer. Disjoint from the unchallenged row on guard_challenged, so the text cannot double up. wing_warning_sent (set by either row) also stops it after a later challenge.",
               "eventPattern": "room_entered:executive_wing_hallway",
-              "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged === true",
+              "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true && globalVars.guard_challenged === true && globalVars.wing_warning_sent !== true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
               "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed. Terry works this corridor. If he catches you picking, he won't just talk. Want a lockpicking guide?" }
@@ -1919,9 +1923,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "PX C1: left twin of the sale text. Danny has walked out, so no list promise. Same text as the KO twin. Not after the debrief; a left Danny who is also KO'd falls to the KO twin. Appended last (index rule).",
               "eventPattern": "global_variable_changed:next_site_sold",
-              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true && globalVars.danny_fate === 'left'",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true && globalVars.danny_fate === 'left' && globalVars.sale_offer_closed !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Too late. The next hospital's just been sold." }
+              "sendTimedMessage": { "delay": 1000, "message": "Too late. The next hospital's just been sold.", "skipIfGlobal": "sale_offer_closed" }
             }
           ]
         },
@@ -2425,7 +2429,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "text": "Zero Day marketplace. Next lot: healthcare package, FTP build matched. Reserve met soon.",
           "textVariants": [
             { "condition": "globalVars.next_site_sold === true", "value": "SOLD. Healthcare package, FTP build matched. Delivery to the buyer in progress." },
-            { "condition": "globalVars.danny_named_sites === true", "value": "LOT WITHDRAWN. Healthcare package, FTP build matched. Seller unavailable." }
+            { "condition": "globalVars.danny_named_sites === true", "value": "LOT WITHDRAWN. Healthcare package, FTP build matched. Seller unavailable." },
+            { "condition": "globalVars.sale_offer_closed === true && globalVars.next_site_sold !== true", "value": "LOT WITHDRAWN. Healthcare package, FTP build matched. Seller unavailable." }
           ]
         },
         {
@@ -3150,7 +3155,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "delayMs": 1200000,
       "startOnGlobal": "flag_ftp_submitted",
       "cancelOnGlobal": "danny_named_sites",
-      "condition": "globalVars.danny_fate !== 'protected' && globalVars.danny_named_sites !== true && globalVars.debrief_played !== true",
+      "condition": "globalVars.danny_fate !== 'protected' && globalVars.danny_named_sites !== true && globalVars.debrief_played !== true && globalVars.sale_offer_closed !== true",
       "waitUntilIdle": true,
       "showCountdown": true,
       "setGlobal": { "next_site_sold": true }
@@ -3298,6 +3303,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "sterling_gone": false,
     "sterling_time_short": false,
     "next_site_sold": false,
+    "sale_offer_closed": false,
+    "sterling_sale_asked": false,
+    "sterling_site_traded": false,
+    "wing_warning_sent": false,
     "sites_phoned": false,
     "bag_seen": false,
     "victoria_night_started": false,

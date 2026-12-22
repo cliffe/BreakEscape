@@ -251,7 +251,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "ROBERT VANCE: brought in, ran the desk while you ran the halls", "style": "entry", "condition": "globalVars.vance_is_ally" },
           <%# Blind m04: the debrief says he had the alarm on his desk when he was told and it was never sounded; the credits agree. %>
           { "text": "ROBERT VANCE: told the truth, but the evacuation alarm stayed on his desk", "style": "entry", "condition": "globalVars.vance_is_ally && !globalVars.crew_warned && !globalVars.crew_lost && !globalVars.robert_vance_ko && globalVars.attack_prevented" },
-          { "text": "ROBERT VANCE: never told, the cover held all night", "style": "entry", "condition": "globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
+          { "text": "ROBERT VANCE: told nothing until it was over, the cover held all night", "style": "entry", "condition": "globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
           { "text": "ROBERT VANCE: never met, you went round him", "style": "entry", "condition": "!globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
           { "text": "ROBERT VANCE: knocked down in his own office, by us", "style": "warning", "condition": "globalVars.robert_vance_ko" },
           { "text": "ROBERT VANCE: struck in his own office, by us", "style": "warning", "condition": "globalVars.robert_vance_attacked && !globalVars.robert_vance_ko" },
@@ -362,7 +362,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "tasks": [
         {
           "taskId": "neutralize_operative_relay",
-          "title": "Get Relay's Level 2 card: she is in Battery Hall 2",
+          "title": "Get Relay's Level 2 card: her post is Battery Hall 2",
           "type": "custom",
           "status": "active"
         },
@@ -1097,25 +1097,25 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman rang the ops desk. The crew behind the inverter wall can smell it. Vance can still sound the evacuation. Then Relay's card, then the workshop.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman rang the ops desk. The crew can smell it. Vance can still sound the evacuation. Relay's card opens the workshop. The print kit is in there.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally !== true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman just rang the ops desk. The crew is behind the inverter wall, and they can smell it. Relay's card first, then the workshop.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. Relay's card opens the workshop. The print kit is in there.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko === true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman just rang the ops desk. The crew is behind the inverter wall, and they can smell it. Relay's card first, then the workshop.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. Relay's card opens the workshop. The print kit is in there.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned === true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Relay's card first, then the workshop.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Relay's card opens the workshop. The print kit is in there.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" }
             },
             <%# Pass 5 decision 1: the night crew can be warned. Vance sounds the
                 evacuation (his hub or his phone, #set_global:crew_warned).
@@ -1389,7 +1389,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "data.npcId === '<%= hostile_id %>' && data.isHostile === true && data.restored !== true && globalVars.fight_phone_texted !== true",
               "onceOnly": true,
               "setGlobal": { "fight_phone_texted": true },
-              "sendTimedMessage": { "delay": 5500, "message": "They keep swinging while you're on this phone. Get clear first, or fight: F or E punches. Hold Q to block." }
+              "sendTimedMessage": { "delay": 5500, "message": "They won't stop while you read this. Get clear, or fight back: F or E punches. Hold Q to block.", "urgent": true }
             },
 <% end %>
             <%# Playtest D7: the three optional methodology tasks never ticked.
@@ -1514,21 +1514,21 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "value === true && globalVars.anomaly_detected === true && globalVars.attack_mechanism_known === true && globalVars.voltage_escaped !== true",
               "onceOnly": true,
               "setGlobal": { "esd_authorized": true },
-              "sendTimedMessage": { "delay": 1200, "message": "The sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way." }
+              "sendTimedMessage": { "delay": 1200, "message": "The sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way.", "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:anomaly_detected",
               "condition": "value === true && globalVars.voltage_neutralised === true && globalVars.attack_mechanism_known === true && globalVars.voltage_escaped !== true",
               "onceOnly": true,
               "setGlobal": { "esd_authorized": true },
-              "sendTimedMessage": { "delay": 1200, "message": "The sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way." }
+              "sendTimedMessage": { "delay": 1200, "message": "The sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way.", "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:attack_mechanism_known",
               "condition": "value === true && globalVars.anomaly_detected === true && globalVars.voltage_neutralised === true && globalVars.voltage_escaped !== true",
               "onceOnly": true,
               "setGlobal": { "esd_authorized": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way." }
+              "sendTimedMessage": { "delay": 2500, "message": "The sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way.", "skipIfGlobal": "attack_prevented" }
             },
             <%# find_infiltration_evidence has four sources (lesson 8): the
                 unscheduled work order, the workshop access log, the camera tampering
@@ -1588,7 +1588,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true }, "actions": [ { "type": "play_sound", "sound": "klaxon", "times": 2 } ] },
             { "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true } },
             <%# Blind m04: Static is a live threat all the way to the button once he turns hostile, and the one-off fight text above is spent on an earlier fight. Appended last so no saved onceOnly index moves. %>
-            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'operative_static' && data.isHostile === true && data.restored !== true && globalVars.plant_door_warned !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Static's turned on you, and he'll chase you to the button. Put him down first: F or E punches.", "skipIfGlobal": "operative_static_defeated" } },
+            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'operative_static' && data.isHostile === true && data.restored !== true && globalVars.plant_door_warned !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Static's turned on you, and he'll chase you to the button. Put him down first: F or E punches.", "urgent": true, "skipIfGlobal": "operative_static_defeated" } },
             { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_workshop_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
             { "_comment": "S9 recheck (review M2): clears the synced relay_card_sent latch on the next room change, once the give has landed (pickup sets relay_card_received) or failed (the re-ask returns). Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_card_sent === true && globalVars.relay_card_received !== true", "setGlobal": { "relay_card_sent": false } },
             <%# Blind m04 leg 2 (F3), appended last (index rule). A KO in the endgame respawns the player at the entrance with the HUD clock gone (it fired). The KO event marks it; the first room_entered after the respawn reload is the start room, so HaX restates the stakes there. %>
@@ -1599,8 +1599,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-02 (a): an operative radioed out.", "eventPattern": "global_variable_changed:cell_alerted", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true } },
             { "_comment": "m04 S1-02 (b): Relay's ink says she warned the team.", "eventPattern": "global_variable_changed:relay_alerted_team", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true } },
             { "_comment": "m04 S1-02 (d): Vance passed the lie to OptiGrid.", "eventPattern": "global_variable_changed:vance_lied_escort", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true }, "sendTimedMessage": { "delay": 3000, "message": "Vance has passed you to OptiGrid. Their cameras have you in Hall 1." } },
-            { "_comment": "m04 S1-03: Voltage kills the hall lights when the attack is mapped. Alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 S1-03: not alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 !== true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, nobody's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 S1-03: Voltage kills the hall lights when the attack is mapped. Alerted text. PX N1: 4.5 s, so it lands before the hunter is revealed at 8 s.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 4500, "message": "Lights are gone, Voltage has the trigger, Relay's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 S1-03: not alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 !== true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, nobody's hunting you. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 S1-04: the hunt flag (the bay Relay mapping hides her and reveals the hunter).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.cell_alert_1 === true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true } },
             { "_comment": "m04 S1-13: the dock shutter opens through the server when Voltage is dealt with (F19 form, as m09).", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true", "onceOnly": true, "unlockDoor": "loading_dock" },
             { "_comment": "m04 S1-13: in-session retry if the player reaches the shutter first.", "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'loading_dock' && globalVars.voltage_neutralised === true", "unlockDoor": "loading_dock", "cooldown": 0 },
@@ -1608,14 +1608,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-15: crew lost, nobody hurt (nine).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Nine of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } },
             { "_comment": "m04 S2-05c: Dee swap, HaX text (not voiced, 19 words).", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Gareth's on the ops line. One of his crew, Dee, went to find the lights and didn't come back." } },
             { "_comment": "m04 S3-46: how the player can sound the alarm (not voiced, 21 words); follows the crew hint text.", "eventPattern": "global_variable_changed:crew_hint_texted", "condition": "value === true && globalVars.crew_warned !== true && globalVars.robert_vance_ko !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true", "onceOnly": true },
-            { "_comment": "m04 S7-24: alerted, but Relay is already down: the blackout text without the hunt (not voiced, 20 words).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's down. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "Post-rework playtest F1: warn before the plant door opens onto a two-on-one. Appended last (index rule). Static is always inside; Relay is only a threat while she is up and the cell is alerted. Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage, and Relay's still on her feet. Hold Q to block." } },
-            { "_comment": "Post-rework playtest F1: the same warning for the unalerted case. Static only. Appended last (index rule).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button. Hold Q to block." } },
-            { "_comment": "Post-rework playtest F1: alerted, but Relay is already down. Static only. Appended last (index rule). No parentheses in conditions.", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button. Hold Q to block." } },
+            { "_comment": "m04 S7-24: alerted, but Relay is already down: the blackout text without the hunt (not voiced, 20 words).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.racks_vented !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone, Voltage has the trigger, Relay's down. The clock: Bank B's hydrogen alarm. At zero it sounds, six minutes on it vents. It waits while you talk.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "Post-rework playtest F1: warn before the plant door opens onto a two-on-one. Appended last (index rule). Static is always inside; Relay is only a threat while she is up and the cell is alerted. Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true && globalVars.fight_phone_texted !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage, and Relay's still on her feet. Hold Q to block.", "urgent": true } },
+            { "_comment": "Post-rework playtest F1: the same warning for the unalerted case. Static only. Appended last (index rule).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true && globalVars.fight_phone_texted !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button. Hold Q to block.", "urgent": true } },
+            { "_comment": "Post-rework playtest F1: alerted, but Relay is already down. Static only. Appended last (index rule). No parentheses in conditions.", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.fight_phone_texted !== true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button. Hold Q to block.", "urgent": true } },
             <%# m04 office delta 4.1 to 4.3, appended last (index rule). A hit short of a KO on the off-rota pair, on Vance, and a punch on the koImmune night crew each set one global and send one HaX text (phone texts, not voiced). %>
             { "_comment": "m04 office delta 4.1: a hit on the off-rota pair, short of a KO, is recorded.", "eventPattern": "npc_attacked:ibrahim_diallo", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
             { "_comment": "m04 office delta 4.1", "eventPattern": "npc_attacked:joanne_pell", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
-            { "_comment": "m04 office delta 4.1: one text, whoever was hit first.", "eventPattern": "global_variable_changed:office_staff_attacked", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those two aren't on tonight's rota and they aren't ENTROPY. Leave them be. Walk out of the room and they'll stop swinging." } },
+            { "_comment": "m04 office delta 4.1: one text, whoever was hit first.", "eventPattern": "global_variable_changed:office_staff_attacked", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those two aren't on tonight's rota and they aren't ENTROPY. Leave them be. Walk out of the room and they'll stop swinging.", "urgent": true } },
             { "_comment": "m04 office delta 4.2: a hit on Vance, short of a KO, is recorded.", "eventPattern": "npc_attacked:robert_vance", "onceOnly": true, "setGlobal": { "robert_vance_attacked": true }, "sendTimedMessage": { "delay": 2500, "message": "Hands off Vance. We need the facility manager on our side, not on the floor." } },
             { "_comment": "m04 office delta 4.3: the crew are koImmune; a punch on any of them is recorded.", "eventPattern": "npc_shrugged_off:gareth_price", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
             { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_bay", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
@@ -1637,19 +1637,19 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 story m17/t4: Voltage KO text when the player did not promise him alive. Appended last (index rule).", "eventPattern": "npc_ko:voltage", "condition": "globalVars.voltage_escaped !== true && globalVars.promised_voltage_alive !== true", "onceOnly": true, "sendTimedMessage": { "delay": 400, "message": "Voltage is down. Leave him on the floor. Our people will collect him once the site's safe." } },
             { "_comment": "m04 story m18: Voltage KO text when the player promised him alive. Appended last (index rule).", "eventPattern": "npc_ko:voltage", "condition": "globalVars.voltage_escaped !== true && globalVars.promised_voltage_alive === true", "onceOnly": true, "sendTimedMessage": { "delay": 400, "message": "Voltage is down, and breathing. That's what I asked for. Leave him on the floor. Our people will collect him once the site's safe." } },
             { "_comment": "m04 story M6: once-only narrator hint on next Hall 2 entry after crew_lost. Appended last (index rule).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_lost === true", "onceOnly": true, "actions": [ { "type": "hint", "title": "Hall 2", "message": "The inverter wall is black. Nobody answers." } ] },
-            { "_comment": "m04 PX R2 m1: early hydrogen alarm before the attack is mapped. Appended last (index rule).", "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. The button won't arm till grid control sees the attack. Finish the jump server. It vents in about six minutes.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 PX R2 m1: early hydrogen alarm before the attack is mapped. Appended last (index rule).", "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. The button won't arm till grid control sees the attack. Finish the jump server. It vents in about six minutes.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 PX R2 m3: the plant-room reader has been tried (drives the duty-panel variant). Appended last (index rule).", "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'plant_room'", "onceOnly": true, "setGlobal": { "plant_reader_tried": true } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman rang the ops desk. The crew can smell it. Vance can still sound the evacuation. After that, the plant-room reader wants his finger.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman rang the ops desk. The crew behind the inverter wall can smell it. Vance can still sound the evacuation. Then the button.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. The button's behind the plant-room reader, and that wants Vance's finger.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman just rang the ops desk. The crew is behind the inverter wall, and they can smell it. Get to that button.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. The button's behind the plant-room reader, and that wants Vance's finger.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman just rang the ops desk. The crew is behind the inverter wall, and they can smell it. Get to that button.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. The button's behind the plant-room reader, and that wants Vance's finger.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Now get to that button.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R4 m6: Voltage ran for the dock; HaX does not mention the shutter he used. Appended last (index rule).", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true && globalVars.anomaly_detected === true && globalVars.attack_mechanism_known === true && globalVars.voltage_escaped === true", "onceOnly": true, "setGlobal": { "esd_authorized": true }, "sendTimedMessage": { "delay": 1200, "message": "He's out through the dock. Let him go; the button first. Press the ESD now." } },
-            { "_comment": "m04 R4 m6: Voltage ran for the dock; HaX does not mention the shutter he used. Appended last (index rule).", "eventPattern": "global_variable_changed:anomaly_detected", "condition": "value === true && globalVars.voltage_neutralised === true && globalVars.attack_mechanism_known === true && globalVars.voltage_escaped === true", "onceOnly": true, "setGlobal": { "esd_authorized": true }, "sendTimedMessage": { "delay": 1200, "message": "He's out through the dock. Let him go; the button first. Press the ESD now." } },
-            { "_comment": "m04 R4 m6: Voltage ran for the dock; HaX does not mention the shutter he used. Appended last (index rule).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.anomaly_detected === true && globalVars.voltage_neutralised === true && globalVars.voltage_escaped === true", "onceOnly": true, "setGlobal": { "esd_authorized": true }, "sendTimedMessage": { "delay": 2500, "message": "He's out through the dock. Let him go; the button first. Press the ESD now." } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman rang the ops desk. The crew can smell it. Vance can still sound the evacuation. After that, the plant-room reader wants his finger.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman rang the ops desk. The crew behind the inverter wall can smell it. Vance can still sound the evacuation. Then the button.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. The button's behind the plant-room reader, and that wants Vance's finger.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally !== true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman just rang the ops desk. The crew is behind the inverter wall, and they can smell it. Get to that button.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. The button's behind the plant-room reader, and that wants Vance's finger.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Hall 2's night foreman just rang the ops desk. The crew is behind the inverter wall, and they can smell it. Get to that button.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, no print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. The button's behind the plant-room reader, and that wants Vance's finger.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 M2: twin of the hydrogen-alarm text, card and print. Appended last (index rule)." , "eventPattern": "global_variable_changed:hydrogen_alarm", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned === true && globalVars.has_l2_card === true && globalVars.vance_print_lifted === true", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Now get to that button.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 m6: Voltage ran for the dock; HaX does not mention the shutter he used. Appended last (index rule).", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true && globalVars.anomaly_detected === true && globalVars.attack_mechanism_known === true && globalVars.voltage_escaped === true", "onceOnly": true, "setGlobal": { "esd_authorized": true }, "sendTimedMessage": { "delay": 1200, "message": "He's out through the dock. Let him go; the button first. Press the ESD now.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 m6: Voltage ran for the dock; HaX does not mention the shutter he used. Appended last (index rule).", "eventPattern": "global_variable_changed:anomaly_detected", "condition": "value === true && globalVars.voltage_neutralised === true && globalVars.attack_mechanism_known === true && globalVars.voltage_escaped === true", "onceOnly": true, "setGlobal": { "esd_authorized": true }, "sendTimedMessage": { "delay": 1200, "message": "He's out through the dock. Let him go; the button first. Press the ESD now.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R4 m6: Voltage ran for the dock; HaX does not mention the shutter he used. Appended last (index rule).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.anomaly_detected === true && globalVars.voltage_neutralised === true && globalVars.voltage_escaped === true", "onceOnly": true, "setGlobal": { "esd_authorized": true }, "sendTimedMessage": { "delay": 2500, "message": "He's out through the dock. Let him go; the button first. Press the ESD now.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R4 M2: latch for 'holds a Level 2 card' (no single global existed). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_card_received", "condition": "value === true", "onceOnly": true, "setGlobal": { "has_l2_card": true } },
             { "_comment": "m04 R4 M2: latch for 'holds a Level 2 card' (no single global existed). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_card_cloned", "condition": "value === true", "onceOnly": true, "setGlobal": { "has_l2_card": true } },
             { "_comment": "m04 R4 M2: latch for 'holds a Level 2 card' (no single global existed). Appended last (index rule).", "eventPattern": "global_variable_changed:server_room_reached", "condition": "value === true", "onceOnly": true, "setGlobal": { "has_l2_card": true } },
@@ -1661,12 +1661,20 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 R4 m17: freed Dee is a visible result. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office. She was shouting for help, so Relay heard it too.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R5 n3: freed Dee with Relay already down; no Relay clause. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R5 n3: freed Dee with Relay calmed (and not down); no Relay clause. Split from the one above: conditions take no '||'. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.relay_calmed === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R6 hunt twin: the alarm came after the mechanism was known, so S1-04 (on attack_mechanism_known) had already passed. R7 (PX #488): not when the alarm is Relay herself turning hostile (relay_engaged is set by the mapping before S1-02 c); she is already fighting the player, so no hunter and no text. Appended last (index rule).", "eventPattern": "global_variable_changed:cell_alert_1", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.relay_engaged !== true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R6 hunt twin: both flags already true when the page loaded, so neither change event fires. Same idea as the PX M1 room_entered backstop. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.cell_alert_1 === true && globalVars.attack_mechanism_known === true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R7: the hunter appears whenever the hunt starts (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
+            { "_comment": "m04 R6 hunt twin: the alarm came after the mechanism was known, so S1-04 (on attack_mechanism_known) had already passed. R7 (PX #488): not when the alarm is Relay herself turning hostile (relay_engaged is set by the mapping before S1-02 c); she is already fighting the player, so no hunter and no text. Proof A5: nor when she raises it herself in the bay chat (relay_alerted_team), since the player is standing in front of her. Appended last (index rule).", "eventPattern": "global_variable_changed:cell_alert_1", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.relay_engaged !== true && globalVars.relay_alerted_team !== true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R6 hunt twin: both flags already true when the page loaded, so neither change event fires. Same idea as the PX M1 room_entered backstop. Proof A5: not after a face-to-face alarm or mid-fight, or leaving Hall 2 would start the hunt. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.cell_alert_1 === true && globalVars.attack_mechanism_known === true && globalVars.relay_engaged !== true && globalVars.relay_alerted_team !== true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "urgent": true, "overMinigame": true, "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R7: the hunter appears 8 s after the hunt starts, so HaX's text (2 s) comes first (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true && globalVars.relay_hunter_out !== true", "onceOnly": true, "delayMs": 8000, "setGlobal": { "relay_hunter_out": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
             { "_comment": "m04 R8 (PX P04e): the kit text waits for the case (or whatever minigame is open) to close, so it is not lost behind it. minigame_ended fires for every minigame: kit_text_sent keeps it to one text across both twins. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" } },
             { "_comment": "m04 R8: the same, once the clock is running. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known === true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" } },
-            { "_comment": "m04 VM wording M4: layered nudge for the web flag (page source), once, only while flag 1 is unsubmitted. Appended last (index rule). Not voiced (phone text).", "eventPattern": "global_variable_changed:server_room_reached", "condition": "value === true && globalVars.flag_network_scan_submitted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 240000, "message": "If their status page looks harmless, check what it sends your browser, not only what it shows.", "skipIfGlobal": "flag_network_scan_submitted" } }
+            { "_comment": "m04 VM wording M4: layered nudge for the web flag (page source), once, only while flag 1 is unsubmitted. Appended last (index rule). Not voiced (phone text).", "eventPattern": "global_variable_changed:server_room_reached", "condition": "value === true && globalVars.flag_network_scan_submitted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 240000, "message": "If their status page looks harmless, check what it sends your browser, not only what it shows.", "skipIfGlobal": "flag_network_scan_submitted" } },
+            { "_comment": "m04 PX X1: the first-fight text for the hunter. The loop above covers four NPCs, not her. Keyed on her sight line, not her reveal (a reveal turns her hostile wherever she is, before anything swings). Same text and flag as the loop. Appended last (index rule). Not voiced (phone text, a copy).", "eventPattern": "player_spotted:relay_hunter", "condition": "globalVars.fight_phone_texted !== true", "onceOnly": true, "setGlobal": { "fight_phone_texted": true }, "sendTimedMessage": { "delay": 5500, "message": "They won't stop while you read this. Get clear, or fight back: F or E punches. Hold Q to block.", "urgent": true } },
+            { "_comment": "m04 PX t10: plant-door warning without 'Hold Q' for a player who has already had the first-fight text. Twin of the first plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage, and Relay's still on her feet.", "urgent": true } },
+            { "_comment": "m04 PX t10: twin of the unalerted plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button.", "urgent": true } },
+            { "_comment": "m04 PX t10: twin of the alerted, Relay-down plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button.", "urgent": true } },
+            { "_comment": "m04 proof A: backup for the hunter's delayed reveal. A reload inside the 8 s loses the pending timer, so the next room she could be met from brings her out. It waits the same 8 s, so a room change just after the hunt starts does not bring her out ahead of HaX's text. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_hunting === true && globalVars.relay_hunter_out !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "delayMs": 8000, "setGlobal": { "relay_hunter_out": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
+            { "_comment": "m04: the card task ticks when the card is held (pickup or clone), not at the KO. Appended last (index rule).", "eventPattern": "global_variable_changed:has_l2_card", "condition": "value === true", "onceOnly": true, "completeTask": "neutralize_operative_relay" },
+            { "_comment": "m04 PX F2: backing off from Voltage gets a next step. Static still up. Appended last (index rule). Not voiced (phone text).", "eventPattern": "global_variable_changed:voltage_backed_off", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.attack_prevented !== true && globalVars.operative_static_defeated !== true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The button won't arm while Voltage has that laptop. Talk to him again or fight him. He won't come quietly with Static still standing.", "skipIfGlobal": "voltage_neutralised" } },
+            { "_comment": "m04 PX F2: backing off from Voltage gets a next step. Static down. Appended last (index rule). Not voiced (phone text).", "eventPattern": "global_variable_changed:voltage_backed_off", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.attack_prevented !== true && globalVars.operative_static_defeated === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The button won't arm while Voltage has that laptop. Talk to him again or fight him. With Static down, he might come quietly.", "skipIfGlobal": "voltage_neutralised" } }
           ]
         },
         {
@@ -2512,6 +2520,93 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "observations": "Bank B is the primary overcharge, with A and C as backups. Cipher is to hold Hall 1."
             }
           ]
+        },
+        {
+          "id": "relay_hunter",
+          "displayName": "ENTROPY Operative 'Relay'",
+          "npcType": "person",
+          "gender": "female",
+          "voice": {
+            "name": "Pulcherrima",
+            "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
+            "language": "en-GB"
+          },
+          "position": { "x": 17, "y": 3 },
+          "spriteSheet": "operative_relay",
+          "spriteTalk": "assets/characters/operative_relay_talk.png",
+          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
+          "avatar": "assets/characters/operative_relay_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_operative_relay.json",
+          "currentKnot": "start",
+          <%# m04 S1-05: the hunter twin. The bay Relay hides when the hunt starts and this
+              record, hidden until then, walks Hall 1. startHostile with
+              initiallyHidden turns her hostile on the first reveal.
+              PX X1: she lives in Hall 1, last in its npcs, because a record only registers
+              when its room loads, and Hall 2 is locked and unloaded at the start of the
+              hunt (live probe). Proof A: she starts at the Hall 2 door (HaX says she is out
+              of Hall 2), not at (13,3), which put her on top of a player talking to Cipher.
+              Her loop stays in Hall 1: with a Hall 2 leg she stood still at (12,7) for as
+              long as Hall 2 was unloaded.
+              Her start and first waypoint are (17,3): (18,2) is blocked, seen in proof A2.
+              Leashed (blind fix 1): she gives up when the player changes room, so she does
+              not follow into the plant room and hold up Static's chat. No calmAfterLeashMs:
+              with the player not yet in her room the timer calmed her about 8 s into the
+              hunt, and she then walked past non-hostile and set relay_calmed as if talked
+              down. Once leashed she stays hostile.
+              PX X10: she carries a copy of the bay Relay's Level 2 card (rfidCard for the
+              cloner, itemsHeld for a KO drop), because the hunt can start before anyone
+              holds one and the bay Relay is hidden once the hunt is on. A duplicate card is
+              harmless (one match opens the lock). No operations log. Her KO sets
+              operative_relay_defeated. %>
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "startHostile": true, "leash": true },
+            "patrol": {
+              "enabled": true,
+              "waypointMode": "sequential",
+              "pauseForPlayer": false,
+              "speed": 70,
+              "startWhen": "globalVars.relay_hunting === true",
+              "waypoints": [ { "x": 17, "y": 3 }, { "x": 13, "y": 3 }, { "x": 12, "y": 8 }, { "x": 2, "y": 8 }, { "x": 2, "y": 4 } ],
+              "loop": true
+            }
+          },
+          "los": {
+            "enabled": true,
+            "range": 150,
+            "angle": 120,
+            "challengeOnSight": {
+              "cooldown": 20000,
+              "requireGlobal": "relay_hunting",
+              "skipIfGlobal": ["operative_relay_defeated", "attack_prevented"]
+            }
+          },
+          "globalVarOnKO": "operative_relay_defeated",
+          "rfidCard": {
+            "card_id": "server_room_keycard",
+            "rfid_protocol": "EM4100",
+            "name": "Workshop Card Level 2"
+          },
+          "itemsHeld": [
+            {
+              "type": "keycard",
+              "name": "Workshop Keycard (Level 2)",
+              "takeable": true,
+              "onPickup": { "setVariable": { "relay_card_received": true } },
+              "opens_lock": "server_room_keycard",
+              "observations": "High-level access keycard for the engineering workshop",
+              "puzzle_graph_role": "key",
+              "puzzle_graph_unlocks": "engineering_workshop"
+            }
+          ],
+          "eventMappings": [
+            { "_comment": "m04 S1-05: the hunter's sight line (voiced, 3 words).", "eventPattern": "player_spotted:relay_hunter", "bark": "There you are.", "onceOnly": false, "cooldown": 0 },
+            { "_comment": "m04 S1-06: hunter KO counters, copied from the bay Relay's two npc_ko mappings (agent_0x99 list), plus the hunt ends.", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated !== true", "onceOnly": true, "setGlobal": { "operatives_defeated": 1, "relay_hunting": false } },
+            { "_comment": "m04 S1-06", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated === true", "onceOnly": true, "setGlobal": { "operatives_defeated": 2, "relay_hunting": false } },
+            { "_comment": "m04 fix round 3: same calm flag as the bay record. PX X1: she has no calm timer now, so the leash no longer calms her and this should not fire; kept for the index rule. Appended last (index rule).", "eventPattern": "npc_calmed:relay_hunter", "onceOnly": false, "cooldown": 0, "setGlobal": { "relay_calmed": true } },
+            { "_comment": "m04 PX X10: a hunter KO is a card source, so the bay Relay hides (her own KO also sets operative_relay_defeated, so a separate flag). Appended last (index rule).", "eventPattern": "npc_ko:relay_hunter", "onceOnly": true, "setGlobal": { "relay_hunter_ko": true } }
+          ]
         }
       ],
       "objects": [
@@ -2566,11 +2661,33 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "takeable": false,
           "readable": true,
           "observationDisplay": "gameDisplay",
+          <%# PX X6: a live display. readDisplay gameDisplay plus addToNotes false is the field
+              set that stops a stale reading being filed as a note (interactions.js: the
+              addToNotes check sits on the readDisplay path only). %>
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
           "observations": "A wall-mounted hydrogen gas detection panel near the ventilation outlet. An amber indicator is lit.",
           "observationVariants": [
             {
               "condition": "globalVars.attack_prevented",
               "value": "The hydrogen panel is trending down after the Emergency Shutdown. Vent fans are running at maximum."
+            },
+            {
+              "condition": "globalVars.hydrogen_alarm === true",
+              "value": "A wall-mounted hydrogen gas detection panel near the ventilation outlet. The amber indicator is flashing and the reading has climbed."
+            }
+          ],
+          <%# PX X6 (first match): on the quiet route Voltage has cut the local horn, which
+              is a physical act (the panel is hardwired, not on SCADA). 1.6% is Hall 1, below
+              the evacuation line; the leak is Bank B behind Hall 2's inverter wall. %>
+          "textVariants": [
+            {
+              "condition": "globalVars.hydrogen_alarm === true && globalVars.attack_prevented !== true && globalVars.cell_alert_1 !== true && globalVars.crew_warned !== true",
+              "value": "HYDROGEN GAS MONITOR — BATTERY HALL 1\nThis sensor is hardwired to the ventilation control system. It is NOT connected to SCADA.\n\nCurrent reading: 1.6% H₂ by volume (40% of LEL; LEL = 4.0%)\nAdvisory threshold: 1.0% H₂ (25% LEL) [AMBER]\nEvacuation threshold: 2.0% H₂ (50% LEL) [RED — EVACUATE]\n\nStatus: ELEVATED [above advisory], rising\nLocal horn: OFF (circuit open)"
+            },
+            {
+              "condition": "globalVars.hydrogen_alarm === true && globalVars.attack_prevented !== true",
+              "value": "HYDROGEN GAS MONITOR — BATTERY HALL 1\nThis sensor is hardwired to the ventilation control system. It is NOT connected to SCADA.\n\nCurrent reading: 1.6% H₂ by volume (40% of LEL; LEL = 4.0%)\nAdvisory threshold: 1.0% H₂ (25% LEL) [AMBER]\nEvacuation threshold: 2.0% H₂ (50% LEL) [RED — EVACUATE]\n\nStatus: ELEVATED [above advisory], rising"
             }
           ],
           "text": "HYDROGEN GAS MONITOR — BATTERY HALL 1\nThis sensor is hardwired to the ventilation control system. It is NOT connected to SCADA.\n\nCurrent reading: 1.1% H₂ by volume (28% of LEL; LEL = 4.0%)\nAdvisory threshold: 1.0% H₂ (25% LEL) [AMBER]\nEvacuation threshold: 2.0% H₂ (50% LEL) [RED — EVACUATE]\n\nStatus: ELEVATED [above advisory], rising\nNote: elevated H₂ is consistent with battery thermal stress.",
@@ -2689,6 +2806,10 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "id": "operative_relay",
           "displayName": "ENTROPY Operative 'Relay'",
           "npcType": "person",
+          <%# m04 proof A3: her hide rows below only fire on events, so opening Hall 2 mid-hunt
+              showed her beside the hunter for a moment. relay_hunter_out is set as the hunter
+              appears and stays set after a KO, so it is read when Hall 2 loads. %>
+          "hiddenIf": "globalVars.relay_hunter_out === true",
           "gender": "female",
           "voice": {
             "name": "Pulcherrima",
@@ -2716,7 +2837,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
                 loop except her west dwell. Damage 5 (was 15): see the round-2 notes in
                 DESIGN_REVIEW.md. Blind fix round 2: the bay "hard way" and "Walk away"
                 routes turn this record hostile (the hunter only appears after the attack is
-                mapped), so it carries the same leash and calm-down as relay_hunter. %>
+                mapped), so it carries the same leash as relay_hunter. The calm-down is
+                this record's own: relay_hunter has none, on purpose (m04-blind-1218). %>
             "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "leash": true, "calmAfterLeashMs": 8000 },
             <%# PASS 2 (playtest D9): this used patrol.route, which the engine only reads for multiRoom {room, waypoints} segments (npc-behavior.js:321,353). With no waypoints or bounds the patrol fell back to a random walk, so Relay wandered into the gaps between the rack rows and dropped the Master card there. In-room patrols use waypoints (tiles, room-relative). These keep her on the clear service aisle (rows 7-8 of the 20x10 hall), clear of the west and south doorways, so a KO while patrolling drops the card on open floor. %>
             "patrol": {
@@ -2731,7 +2853,6 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             }
           },
           "globalVarOnKO": "operative_relay_defeated",
-          "taskOnKO": "neutralize_operative_relay",
           <%# PASS 4 fix 6 (quiet route): her card is the same old prox as Vance's,
               so the cloner can copy it mid-conversation (#clone_keycard in her ink).
               card_id matches the workshop lock's requires. %>
@@ -2748,7 +2869,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "eventMappings": [
             {
               "eventPattern": "room_entered:battery_hall_2",
-              "condition": "globalVars.operative_relay_defeated !== true",
+              "condition": "globalVars.operative_relay_defeated !== true && globalVars.relay_hunting !== true && globalVars.relay_hunter_out !== true",
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
@@ -2765,16 +2886,18 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "setGlobal": { "relay_engaged": true }
             },
             { "_comment": "m04 S1-02 (c): the cell knows an agent is on site once Relay turns hostile. Appended last (index rule).", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'operative_relay' && data.isHostile === true", "onceOnly": false, "cooldown": 0, "setGlobal": { "cell_alert_1": true } },
-            { "_comment": "m04 S1-04: the hunt. When the attack is mapped and the cell is alerted, the bay Relay leaves her loop (hidden). R7: the hunter's reveal moved to HaX (always registered); the R7 twins below hide her on the other hunt paths.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.cell_alert_1 === true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "m04 S1-04: the hunt. When the attack is mapped and the cell is alerted, the bay Relay leaves her loop (hidden). R7: the hunter's reveal moved to HaX (always registered); the R7 twins below hide her on the other hunt paths. Loaded only: the room_entered catch-up hides her if Hall 2 loads later.", "eventPattern": "global_variable_changed:attack_mechanism_known", "fireOnlyWhenLoaded": true, "condition": "value === true && globalVars.cell_alert_1 === true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setVisible": false },
             { "_comment": "m04 fix round 3: the leash calmed her after a fight; her ink reads relay_calmed so a re-talk acknowledges it. Appended last (index rule).", "eventPattern": "npc_calmed:operative_relay", "onceOnly": false, "cooldown": 0, "setGlobal": { "relay_calmed": true } },
             { "_comment": "m04 R7: the hunt started by an R6 twin (late alarm or at load). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true", "onceOnly": true, "setVisible": false },
-            { "_comment": "m04 R7: the hunt started before Hall 2 loaded, so the change above fired before she was registered. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_hunting === true", "onceOnly": true, "setVisible": false }
+            { "_comment": "m04 R7: the hunt started before Hall 2 loaded, so the change above fired before she was registered. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_hunting === true", "onceOnly": true, "setVisible": false },
+            { "_comment": "m04 PX X10: the hunter went down, and her body holds the card. Hide the bay Relay if nothing hid her yet (the backstop above needs relay_hunting, which a hunter KO clears). Appended last (index rule).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.relay_hunter_ko === true", "onceOnly": true, "setVisible": false }
           ],
           "itemsHeld": [
             {
               "type": "keycard",
               "name": "Workshop Keycard (Level 2)",
               "takeable": true,
+              "onPickup": { "setVariable": { "relay_card_received": true } },
               "opens_lock": "server_room_keycard",
               "observations": "High-level access keycard for the engineering workshop",
               "puzzle_graph_role": "key",
@@ -2788,68 +2911,6 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "text": "OPTIGRID SOLUTIONS - REGIONAL OPERATIONS LOG\n\nFacilities Accessed (Phase 2):\n- Albion Energy Storage (THIS FACILITY) - STATUS: READY\n- Cascade Valley Power Station - STATUS: COMPROMISED\n- Metro Transit Control Centre - STATUS: IN PROGRESS\n\nCoordination: Critical Mass (infrastructure) + Social Fabric (public chaos)\n\nThe Architect approves Phase 3 advancement upon successful execution.",
               "observations": "Albion is marked ready. Cascade Valley is compromised. Metro Transit is in progress."
             }
-          ]
-        },
-        {
-          "id": "relay_hunter",
-          "displayName": "ENTROPY Operative 'Relay'",
-          "npcType": "person",
-          "gender": "female",
-          "voice": {
-            "name": "Pulcherrima",
-            "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
-            "language": "en-GB"
-          },
-          "position": { "x": 15, "y": 7 },
-          "spriteSheet": "operative_relay",
-          "spriteTalk": "assets/characters/operative_relay_talk.png",
-          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
-          "avatar": "assets/characters/operative_relay_headshot.png",
-          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
-          "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_operative_relay.json",
-          "currentKnot": "start",
-          <%# m04 blind fix 1: the hunter is leashed (leash plus calmAfterLeashMs). Unleashed she
-              followed the player through the plant-room door and landed 4-8 hits (20-40 HP)
-              before Static's chat, which waits for combat to end, could open. Now she gives
-              up when the player changes room, so the plant room opens on Static first.
-              m04 S1-05: the hunter twin. The bay Relay hides when the hunt starts and this
-              record, hidden until then, walks Halls 2 and 1. startHostile with
-              initiallyHidden turns her hostile on the first reveal. No card, no items:
-              the blackout can only fire in the workshop, which needs her Level 2 card,
-              so the player already holds a copy. Her KO sets operative_relay_defeated. %>
-          "behavior": {
-            "initiallyHidden": true,
-            "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "startHostile": true, "leash": true, "calmAfterLeashMs": 8000 },
-            "patrol": {
-              "enabled": true,
-              "multiRoom": true,
-              "waypointMode": "sequential",
-              "pauseForPlayer": false,
-              "speed": 70,
-              "startWhen": "globalVars.relay_hunting === true",
-              "route": [
-                { "room": "battery_hall_2", "waypoints": [ { "x": 15, "y": 7 }, { "x": 10, "y": 7 }, { "x": 3, "y": 3 } ] },
-                { "room": "battery_hall_1", "waypoints": [ { "x": 13, "y": 3 }, { "x": 12, "y": 7 } ] }
-              ]
-            }
-          },
-          "los": {
-            "enabled": true,
-            "range": 150,
-            "angle": 120,
-            "challengeOnSight": {
-              "cooldown": 20000,
-              "requireGlobal": "relay_hunting",
-              "skipIfGlobal": ["operative_relay_defeated", "attack_prevented"]
-            }
-          },
-          "globalVarOnKO": "operative_relay_defeated",
-          "taskOnKO": "neutralize_operative_relay",
-          "eventMappings": [
-            { "_comment": "m04 S1-05: the hunter's sight line (voiced, 3 words).", "eventPattern": "player_spotted:relay_hunter", "bark": "There you are.", "onceOnly": false, "cooldown": 0 },
-            { "_comment": "m04 S1-06: hunter KO counters, copied from the bay Relay's two npc_ko mappings (agent_0x99 list), plus the hunt ends.", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated !== true", "onceOnly": true, "setGlobal": { "operatives_defeated": 1, "relay_hunting": false } },
-            { "_comment": "m04 S1-06", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated === true", "onceOnly": true, "setGlobal": { "operatives_defeated": 2, "relay_hunting": false } },
-            { "_comment": "m04 fix round 3: same calm flag as the bay record. Appended last (index rule).", "eventPattern": "npc_calmed:relay_hunter", "onceOnly": false, "cooldown": 0, "setGlobal": { "relay_calmed": true } }
           ]
         },
         {
@@ -2944,7 +3005,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S2-06b: crew warned, he walks out with the rest.", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
             { "_comment": "m04 S2-07b: unwarned vent.", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true", "onceOnly": true, "setVisible": false },
             { "_comment": "m04 S2 catch-up: the crew_warned mapping above only exists once this room has loaded; a warn before that is read here.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned === true", "setVisible": false },
-            { "_comment": "m04 S2 catch-up: unwarned vent read on entry (see above).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.racks_vented === true && globalVars.crew_warned !== true", "setVisible": false }
+            { "_comment": "m04 S2 catch-up: unwarned vent read on entry (see above).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.racks_vented === true && globalVars.crew_warned !== true", "setVisible": false },
+            { "_comment": "m04 PX X6: quiet route, alarm on, the crew trust the falsified board (voiced, 8 words). A presence bark in his own room, after his two entry barks (2500, 7000). Appended last (index rule).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.hydrogen_alarm === true && globalVars.cell_alert_1 !== true && globalVars.crew_warned !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true", "onceOnly": true, "cooldown": 60000, "barkDelay": 9000, "bark": "Board says all green. So we're fine, yeah?" }
           ]
         }
       ],
@@ -3426,6 +3488,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         },
         { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
         { "type": "play_sound", "sound": "klaxon", "times": 2 },
+        { "type": "screen_shake", "strength": 8, "durationMs": 900 },
         {
           "type": "hint",
           "title": "HE REACHED THE LAPTOP",
@@ -3522,6 +3585,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         },
         { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
         { "type": "play_sound", "sound": "klaxon", "times": 2 },
+        { "type": "screen_shake", "strength": 8, "durationMs": 900 },
         {
           "type": "hint",
           "tone": "warning",
@@ -3558,6 +3622,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         },
         { "type": "lighting_dip", "level": 0.35, "ms": 2400 },
         { "type": "play_sound", "sound": "klaxon", "times": 2 },
+        { "type": "screen_shake", "strength": 8, "durationMs": 900 },
         {
           "type": "hint",
           "tone": "warning",
@@ -3780,6 +3845,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "cell_alert_1": false,
     "blackout_on": false,
     "relay_hunting": false,
+    "relay_hunter_ko": false,
+    "relay_hunter_out": false,
     "dee_window_over": false,
     "crew_hurt": false,
     "night_crew_struck": false,
@@ -3793,6 +3860,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "mercer_signature_found": false,
     "marked_layout_read": false,
     "relay_alerted_team": false,
-    "relay_calmed": false
+    "relay_calmed": false,
+    "voltage_backed_off": false
   }
 }

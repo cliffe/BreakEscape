@@ -214,7 +214,7 @@ Tell, for a brisk namer: 45 s after `breach_logged`, if the mole is not named, h
 
 Clean, un-looted route, four minutes run out: the breach tip-off fires (`tipoff_source` "breach"), `route_log_pulled` latches, and HaX texts "That's the four minutes. He'll have read your route by now." The tidy and the locker text follow on the next room entry. If the player already holds something from the locker, the four minutes still pull the log without a tip-off: `route_log_pulled` and "That's the four minutes. Your route has been read, and nothing has moved yet. Keep going."
 
-Locker pick seen while the server-room clock is already running, and the log not yet pulled: HaX texts "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." A locker pick with no server-room clock running still gets "The off-duty agent saw you at the lockers, and it will be round the floor. You've about four minutes before he acts on it."
+Locker pick seen while the server-room clock is already running, and the log not yet pulled: HaX texts "The off-duty agent saw you at the lockers, and it will be round the floor. Same clock, it hasn't reset." A locker pick with no server-room clock running gets "The off-duty agent saw you at the lockers. You've about four minutes before it reaches the mole and he acts on it."
 
 ## 5. World facts
 
@@ -385,3 +385,9 @@ Struck-and-left-standing lines (office-life delta), each printed when the NPC's 
 - M8-6 (a): the Leak Timeline is HaX's pad. Her phone text does not state the 47 minutes; the pad carries the times.
 - Locker-pick breach: one rule with the server-room breach (warning, then 240 s window).
 - M8-2: `scenario_brief` and the first objective no longer say "three names"; the brief names no rooms and no count.
+
+## PX lift (22 Dec): Nightshade moves
+
+- Once the door audit is read and the server-room clock is known, he leaves his bench, waits at ATHENA's desk in the lobby and has her read him the player's door log. If nothing has been taken from locker 0x47, he goes there next to clear it out; otherwise back to the bench.
+- At the locker the player gets one choice (`clearout_outcome`): "stopped" (he puts the papers back and sends one message on the way out) or "let" (he empties the holdall into his coat). Closing the chat counts as "let". The chat opens only when he is at the locker.
+- Back at the bench he remembers it: one line on the first talk afterwards, and a different exchange when asked for the locker key. The suite opening, the debrief and the go-bag credit follow the same outcome, with one go-bag credit per outcome. ENTROPY is warned if he was stopped, or if he was let go and accused out loud (before or after). When he goes to the locker HaX, just asked out of the break room, texts the player where he is, unless they are already there.

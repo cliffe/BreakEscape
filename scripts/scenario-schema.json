@@ -72,7 +72,12 @@
     "holdTimedTextsWhileTalking": {
       "type": "boolean",
       "default": false,
-      "description": "E1 (opt-in): a timed phone text that comes due while the player has a person-chat, phone-chat or notes minigame open waits, and is delivered in trigger order (phoneTextGapMs apart) once it closes. A text whose sendTimedMessage or timedMessages entry sets deliverWhileTalking: true is exempt. Absent: texts arrive on time whatever is open."
+      "description": "Legacy (E1 opt-in), now a no-op: holding timed texts while the player talks is the default (see holdTimedTexts). Kept so existing scenarios stay valid."
+    },
+    "holdTimedTexts": {
+      "type": "boolean",
+      "default": true,
+      "description": "A timed phone text that comes due while the player is talking waits until the chat closes; one due while the player is otherwise busy (a minigame, a modal) waits too, for at most 120 s of busy time. A connected call holds every non-urgent text until it ends. A text from the contact whose phone thread is open lands at once when that thread is at rest (only choices showing). Held texts arrive in trigger order (phoneTextGapMs apart) once the player has been free for 1.5 s. A text with urgent: true is exempt. false: texts arrive on time whatever is open, unless a per-text option holds them."
     },
     "showTitleScreen": {
       "type": "boolean",
@@ -1331,6 +1336,21 @@
         "additionalProperties": false
       }
     },
+    "objectivesFocus": {
+      "type": "array",
+      "description": "Opt-in. What the folded objectives pill names while a condition holds, so it agrees with what the player has just been told (objectives-panel.js focusRule). The first rule that holds wins; with none, the pill names the first active aim as usual. It changes the pill only: the list, tasks, toasts, ending check and score are untouched.",
+      "items": {
+        "type": "object",
+        "required": ["condition"],
+        "properties": {
+          "condition": { "type": "string", "description": "Globals only, the strict action-condition grammar." },
+          "title": { "type": "string", "description": "The words the pill shows. Give this or aimId, not both." },
+          "aimId": { "type": "string", "x-ref": "aim", "description": "The aim the pill names ahead of an earlier one. Passed over while that aim is locked or completed." }
+        },
+        "patternProperties": {"^_": {}},
+        "additionalProperties": false
+      }
+    },
     "timerHud": {
       "type": "object",
       "description": "Optional on-screen timer countdown settings (scenario-timer.js). maxClocks 2 shows the two soonest pending visible timers; the default, 1, shows the first pending one in list order.",
@@ -1400,6 +1420,11 @@
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           },
+          "fireWhileKnockedOut": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt out of the knockout hold. By default a timer that comes due while the player is knocked out (or Respawn is under way) waits, its clock reading 00:00, and fires once the player is up, the Mission Brief has closed and no chat, notes screen, modal or VM view is open (a timer restored overdue by a reload waits the same way). True fires on time under the KO card, as before (a timer that must end the run while the player is down)."
+          },
           "idleForMs": {
             "type": "integer",
             "minimum": 1,
@@ -1432,10 +1457,10 @@
       "properties": {
         "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" } }, "additionalProperties": false } ] },
         "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }, "additionalProperties": false } ] },
-        "ditherFalloff": { "type": "boolean" },
+        "ditherFalloff": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "steps": { "type": "integer", "minimum": 4, "maximum": 6 } }, "additionalProperties": false } ], "description": "Light pools fade in a pixel dither instead of a smooth gradient (systems/lighting.js). steps is the number of brightness steps, 5 when left out." },
         "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
         "dust": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "rects": { "$ref": "#/definitions/lightingRects" }, "count": { "type": "integer", "minimum": 4, "maximum": 24 } }, "additionalProperties": false } ] },
-        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } } }, "additionalProperties": false } ] },
+        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] }, "loop": { "$ref": "#/definitions/waterLoop" } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } }, "rects": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "loop": { "$ref": "#/definitions/waterLoop" }, "shape": { "type": "string", "enum": ["ellipse"] }, "tint": { "$ref": "#/definitions/hexColour" } }, "required": ["x", "y", "w", "h"], "additionalProperties": false } }, "channels": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "len": { "type": "number", "exclusiveMinimum": 0 }, "dir": { "type": "string", "enum": ["e", "w", "n", "s"] }, "rows": { "type": "integer", "minimum": 1, "maximum": 64 }, "loop": { "$ref": "#/definitions/waterLoop" }, "tint": { "$ref": "#/definitions/hexColour" } }, "required": ["x", "y", "len", "dir"], "additionalProperties": false } }, "masks": { "type": "array", "maxItems": 16, "items": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 } }, "tint": { "$ref": "#/definitions/hexColour" } }, "additionalProperties": false } ] },
         "rain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 }, "spray": { "type": "boolean" } }, "additionalProperties": false } ] },
         "lightning": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "gapS": { "type": "array", "items": { "type": "number", "minimum": 8 }, "minItems": 2, "maxItems": 2 }, "strength": { "type": "number", "minimum": 0, "maximum": 0.2 } }, "additionalProperties": false } ] },
         "windowRain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false } ], "description": "Drops and trickles on the glass of window sprites that have pane data (systems/atmosphere/window-panes.js). Full level only." },
@@ -1715,6 +1740,15 @@
         }
       }
     },
+    "waterLoop": {
+      "description": "A waterLap loop sheet (systems/atmosphere/water-lap.js LOOPS): sea (64x64 open water), shore (64x16 lap strip), channel (64x24 flow) or font (one 100x32 px ellipse rect, the lodge font). Edges default to shore, rects to sea, channels to channel.",
+      "type": "string",
+      "enum": ["sea", "shore", "channel", "font"]
+    },
+    "hexColour": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
     "lightingRects": {
       "type": "array",
       "description": "Rects in tiles from the room's top-left: [x, y, w, h].",
@@ -1835,7 +1869,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "play_sound", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "log_row", "start_patrol", "resume_patrol", "open_rite"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "play_sound", "screen_shake", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "log_row", "start_patrol", "resume_patrol", "open_rite"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1906,7 +1940,9 @@
         "volume": { "type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns." },
         "times": { "type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)." },
         "gapMs": { "type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)." },
-        "inRooms": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "play_sound: play only while the player stands in one of these rooms." },
+        "inRooms": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "play_sound: play only while the player stands in one of these rooms. screen_shake: shake only while the player stands in one of them (checked when asked and again when it plays)." },
+        "strength": { "type": "number", "description": "screen_shake: 1 to 8 (default 4; combat uses 3 for an NPC hit, 6 for a player hit); out of range is clamped, and the validator warns." },
+        "durationMs": { "type": "number", "description": "screen_shake: 100 to 1500 ms (default 500); out of range is clamped, and the validator warns." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},
         "costume": {"type": "string", "description": "set_costume: the costume id (apply-actions.js; falls back to id, then value)."},
@@ -2384,6 +2420,7 @@
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
             "routeFaded": {"type": "string", "minLength": 1, "description": "The examine line of a route object whose every missing intel cell was destroyed by a tamper (default: The trace here has been destroyed.)"},
+            "toastFinishHeld": {"type": "string", "minLength": 1, "description": "The line said when Finish is refused because the mission still holds the debrief (holdDebriefUntil; default: Not yet. There's something to settle first.)"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
             "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},
@@ -6760,6 +6797,10 @@
           "type": "boolean",
           "description": "true: the player can't fight or knock out this NPC. Punches pass over it without turning it hostile."
         },
+        "keepsTap": {
+          "type": ["boolean", "string", "number", "null"],
+          "description": "true: a tap on an opaque pixel of this NPC's figure, where the NPC is drawn in front of an object, goes to the NPC (talk in reach, walk over out of reach), not the object's (tap-pick.js keepsTapNpc). Default off: the object behind keeps the tap. Ignored while hostile or knocked out. The uncovered part of the object still takes its taps. Strings and numbers are allowed here only so the validator can warn on them by name."
+        },
         "nonCombatant": {
           "type": "boolean",
           "description": "true: this NPC is not a punch target at all (a bed-bound patient, a child). The swing passes through it with no damage, no hostility, no npc_attacked and no shrug event, and it takes no cleave share and blocks no one behind it. setNPCHostile on it is refused. The server never records a KO for it. Stronger than koImmune. Never combine with behavior.hostile, koDrop on its items or an npcKo gate on it (the validator errors)."
@@ -6818,7 +6859,9 @@
                 "description": "Event pattern to wait for before sending this timed message"
               },
               "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."},
-              "deliverWhileTalking": {"type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes. Also exempts the text from the call hold: a text for a contact on a connected call otherwise waits until the call ends (at most 120 s past its due time)."}
+              "overMinigame": {"type": "boolean", "default": false, "description": "Show this text's toast over an open minigame (lock, keypad, terminal, container), with no Open button. For countdown warnings only; set urgent too. Person-chats, calls, dialogs, the CyberChef and lab-sheet popups, the title screen and forced scenes still hold it."},
+              "urgent": {"type": "boolean", "default": false, "description": "Do not hold this text while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Its row and the phone badge land on time; its toast still waits while a chat or minigame is open and is dropped if that lasts over 8 s more. Absent: the text is held; a connected call holds every non-urgent text until the call ends."},
+              "deliverWhileTalking": {"type": "boolean", "description": "Alias of urgent, kept for existing scenarios."}
             }
           }
         },
@@ -7076,7 +7119,7 @@
         },
         "overMinigame": {
           "type": "boolean",
-          "description": "With bark: show the line over an open minigame (lockpicking, a container) instead of holding it until the minigame closes. For a warning the player has to see in time, such as an owner about to come back (npc_return_warning). Absent: held, as for every other bark."
+          "description": "With bark: show the line over an open minigame (lockpicking, a container) instead of holding it until the minigame closes. For a warning the player has to see in time, such as an owner about to come back (npc_return_warning). Absent: held, as for every other bark. For a phone text, set overMinigame inside sendTimedMessage instead."
         },
         "applyOnShow": {
           "type": "boolean",
@@ -7145,7 +7188,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound: play only while the player stands in one of these rooms."}, "logSource": {"type": "string", "minLength": 1, "description": "log_row: the declared logSources id the row belongs to."}, "row": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "log_row: the id of one of that source's eventRows."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound / screen_shake: only while the player stands in one of these rooms."}, "strength": {"type": "number", "description": "screen_shake: 1 to 8 (default 4)."}, "durationMs": {"type": "number", "description": "screen_shake: 100 to 1500 ms (default 500)."}, "logSource": {"type": "string", "minLength": 1, "description": "log_row: the declared logSources id the row belongs to."}, "row": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "log_row: the id of one of that source's eventRows."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -7199,7 +7242,8 @@
               "properties": {
                 "to": {"oneOf": [{"type": "string", "description": "A connected room id, or \"offscreen\""}, {"type": "object", "required": ["room", "x", "y"], "properties": {"room": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}}, "additionalProperties": false}]},
                 "speed": { "type": "number", "exclusiveMinimum": 0 },
-                "timeoutMs": { "type": "number", "exclusiveMinimum": 0 }
+                "timeoutMs": { "type": "number", "exclusiveMinimum": 0 },
+                "endInView": {"oneOf": [{"type": "boolean", "enum": [true]}, {"type": "string"}], "description": "With `to` a tile: the walk ends on that tile even on camera (npc_left how \"handover\"), for a mapping that shows another record of the same character there. A condition string is read on arrival; when it does not hold, the NPC walks on out of view."}
               },
               "additionalProperties": false
             }
@@ -7227,9 +7271,11 @@
             "message": { "type": "string" },
             "targetKnot": { "type": "string" },
             "skipIfGlobal": { "type": "string" },
-            "deliverWhileTalking": { "type": "boolean", "description": "E1: with the root holdTimedTextsWhileTalking, deliver this text even while a chat is open (countdowns, fail-state warnings). Absent: the text is held until the chat closes. Also exempts the text from the call hold: a text for a contact on a connected call otherwise waits until the call ends (at most 120 s past its due time)." },
-            "waitUntilIdle": { "type": "boolean", "default": false, "description": "Opt in: hold this text while the player is busy (any open minigame, a chat, notes, the VM context, a modal) and deliver it on the first check after they are idle. Absent: delivered on time as before." },
-            "maxWaitMs": { "type": "integer", "minimum": 1, "default": 120000, "description": "With waitUntilIdle: hard cap. Once the text has been due this long it is delivered even if the player is still busy (default 120000). It does not override holdTimedTextsWhileTalking." }
+            "overMinigame": {"type": "boolean", "default": false, "description": "Show this text's toast over an open minigame (lock, keypad, terminal, container), with no Open button. For countdown warnings only; set urgent too. Person-chats, calls, dialogs, the CyberChef and lab-sheet popups, the title screen and forced scenes still hold it."},
+            "urgent": {"type": "boolean", "default": false, "description": "Do not hold this text while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Its row and the phone badge land on time; its toast still waits while a chat or minigame is open and is dropped if that lasts over 8 s more. Absent: the text is held; a connected call holds every non-urgent text until the call ends."},
+            "deliverWhileTalking": {"type": "boolean", "description": "Alias of urgent, kept for existing scenarios."},
+            "waitUntilIdle": { "type": "boolean", "default": false, "description": "Hold this text while the player is busy (any open minigame, a chat, notes, the VM context, a modal), even if it is urgent or holdTimedTexts is false. Non-urgent texts are held this way by default." },
+            "maxWaitMs": { "type": "integer", "minimum": 1, "default": 120000, "description": "Only read together with waitUntilIdle: true (ignored without it): hard cap. Once the player has been busy with it this long it is delivered anyway (default 120000; counted from when the busy hold first takes the text, or from its due time if it is urgent or holdTimedTexts is false). It does not end the hold while the player is talking." }
           }
         },
         "sendEmail": {

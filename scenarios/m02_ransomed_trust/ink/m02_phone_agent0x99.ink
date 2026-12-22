@@ -60,6 +60,7 @@ VAR ghost_contacted_player = false
 VAR mission_complete = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
 VAR relay_closed = false // Synced scenario global: the relay is closed and the ending is under way
+VAR log_pointer_moot = false // Synced scenario global: the player has been told that Ghost's log and the lockbox come next
 VAR relay_pointer_moot = false // Synced scenario global: the player has been told, or has seen, that the relay is the last step
 VAR cover_burned = false
 VAR cover_restored = false
@@ -81,6 +82,7 @@ VAR ghost_keys_used = false
 VAR read_handover_board = false
 VAR read_night_rota = false
 VAR reeves_known = false
+VAR night_security_supervisor_ko = false // Synced scenario global: Reeves knocked out
 VAR val_named_reeves = false // Synced scenario global: Val has told the player about Reeves (set in m02_npc_security_guard)
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
@@ -97,8 +99,10 @@ VAR guard_knocked_out = false
 VAR bed2_crisis_live = false
 VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
 VAR ghost_clinical_cut = false
+VAR bed2_pump_isolated = false // synced: Bed 2's pump is off the network and Doyle has it
 VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
+VAR in_conference_room = false // synced global: the player is standing in the boardroom
 
 // Local
 VAR cover_advice_given = false
@@ -162,7 +166,7 @@ Front desk first. Then Gary in IT.
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
 
-+ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
++ {bed2_crisis_live and not bed2_pump_isolated} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
     -> crisis_nudge
 
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
@@ -610,7 +614,7 @@ Go on. Whose is it?
 {insider_identified:
     -> support_hub
 }
-+ [They're on nobody's rota.]
++ {read_night_rota or val_named_reeves} [They're on nobody's rota.]
     {named_suspect == "reeves":
         That makes him odd. It doesn't make him SC-4471. What ties the badge to him?
     - else:
@@ -646,8 +650,17 @@ Go on. Whose is it?
 #set_global:insider_identified:true
 #complete_task:unmask_identify
 That's how I read it.
-Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
-He's still there. Your call how you handle him.
+{read_night_rota or val_named_reeves:
+    Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. {night_security_supervisor_ko:There's one beside him.|He's stood next to one.}
+- else:
+    Badge SC-4471, the boardroom comms post. And an internal phone pulled your booking. {night_security_supervisor_ko:There's one beside him.|He's stood next to one.}
+}
+{
+- night_security_supervisor_ko:
+    He's out cold, so he'll keep.{ransom_decision_made and not relay_decision_sent: The comms relay's next.}
+- else:
+    He's still there. {ransom_decision_made and not relay_decision_sent:Talk to him, or go straight to the relay. Your call.|Your call how you handle him.}
+}
 -> support_hub
 
 === request_ssh_guide ===
@@ -670,7 +683,7 @@ Confirm the port's open, test a sensible username against a focused wordlist wit
 
 Privilege escalation guide uploaded.
 
-Enumerate with sudo -l first, then take the smallest step that reaches the files you need. Read with sudo cat where you can.
+Gary's login won't take you to root. Look for another weak service on that server, then read only the files you need.
 
 + [Understood]
     Least intrusive path that works. Don't kick down doors you can walk through.
@@ -841,7 +854,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ignore the casualty figures on Ghost's machine. The Hospital Recovery Console in the server room prints expected deaths for every route.
+{lore_ghosts_manifesto_found:Ignore the casualty figures in Ghost's paper manifesto. }The Hospital Recovery Console in the server room prints expected deaths for every route.
 
 They're estimates, and tonight they're the best figures anyone has.
 
@@ -929,7 +942,34 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
     The relay's still open. Go back to the boardroom and close it. That ends the night.
     -> support_hub
 }
-Boardroom. The emergency comms relay.
+// The relay refuses until flags 2 and 4 are in, so what is left starts there.
+{not flag_ghost_log_submitted:
+    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    #set_global:log_pointer_moot:true
+    -> support_hub
+}
+{not flag_proftpd_submitted:
+    Ghost's Deployment Log is still unfiled. Submit it at the drop-site. Then the boardroom's comms relay, and that's the last step.
+    -> support_hub
+}
+// Naming the badge is still an open task on the player's list: say so before the relay.
+{insider_badge_id_found and not insider_identified:
+    {in_conference_room:
+        SC-4471's post is in there with you. Put a name to it, then use the emergency comms relay.
+    - else:
+        {inspected_asset_post:
+            You've read the boardroom post log. Put a name to SC-4471. Then the emergency comms relay, in the boardroom.
+        - else:
+            The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+        }
+    }
+- else:
+    {in_conference_room:
+        The emergency comms relay, in there with you.
+    - else:
+        Boardroom. The emergency comms relay.
+    }
+}
 
 The board liability email. Gary's six months of warnings. The full budget record.
 
@@ -963,7 +1003,8 @@ That's the last decision tonight.
 === doors_nudge ===
 ~ temp tier = 5
 {
-- not insider_badge_id_found and not read_handover_board:
+// Ghost's Deployment Log (flag 2) tells the drill story too, so the board is no longer the next step.
+- not insider_badge_id_found and not read_handover_board and not flag_proftpd_submitted:
     ~ tier = 1
 - not insider_badge_id_found:
     ~ tier = 2
@@ -971,6 +1012,8 @@ That's the last decision tonight.
     ~ tier = 3
 - not inspected_asset_post:
     ~ tier = 4
+- not reeves_known:
+    ~ tier = 6
 }
 {tier != doors_tier:
     ~ doors_tier = tier
@@ -983,12 +1026,14 @@ That's the last decision tonight.
 - tier == 2:
     {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
 - tier == 3:
-    {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
+    {doors_asks > 1:The boardroom post keeps a log, badge number and all.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
-    {doors_asks > 1:
+    {doors_asks > 1 and not in_conference_room:
         ~ keypad_hint_pointed = true
     }
-    {doors_asks > 1:Every post keeps a log. The boardroom is a post too. Kim's desk diary has the keypad code.|The rota accounts for Val and her number. It isn't 4471.}
+    {doors_asks > 1:Every post keeps a log. {in_conference_room:The boardroom's is in there with you.|The boardroom is a post too. Kim's desk diary has the keypad code.}|The rota accounts for Val and her number. It isn't 4471.}
+- tier == 6:
+    {doors_asks > 1:The night rota's in the security office.{not night_security_supervisor_ko: Or go and ask the man on the post.}|You've read Ghost's log and the post log. What you haven't got is a name for whoever stands that post.}
 - else:
     {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put the badge number from Ghost's log next to the boardroom post log.}
 }
@@ -998,7 +1043,10 @@ That's the last decision tonight.
 #speaker:agent_0x99
 
 {bed2_crisis_live:
-    {ghost_clinical_cut:
+    {
+    - bed2_pump_isolated:
+        Bed 2's pump is out of Ghost's hands. Doyle's resetting it now.
+    - ghost_clinical_cut:
         Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
     - else:
         Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station.
@@ -1030,7 +1078,10 @@ That's the last decision tonight.
     Server room's through Val's Security Office, west end of the main corridor. Gary's card opens the door at the back.
     -> support_hub
 }
-{cover_burned and not insider_identified and not mission_complete:
+// Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
+// With the badge in hand the restore choice comes first, and after it the lines at the end of this knot name the step.
+// The graded hints stay under "I'm not sure yet." for a player who wants the badge sooner.
+{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not flag_ghost_log_submitted and not ransom_decision_made:
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
@@ -1047,7 +1098,7 @@ That's the last decision tonight.
     Without it the incident record stays incomplete.
     -> support_hub
 }
-{not dr_kim_met and not keycard_held:
+{not dr_kim_met and not keycard_held and not flag_ssh_submitted and not ransom_decision_made:
     Gary in IT holds the only server-room keycard. Get it from him.
     -> support_hub
 }
@@ -1058,6 +1109,10 @@ That's the last decision tonight.
 {flag_ssh_submitted and not restore_manifest_obtained:
     Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
     And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    -> support_hub
+}
+{restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered and flag_ghost_log_submitted and not ghost_key_material_obtained:
+    Ghost's key drive first, from the server room lockbox. Then the offline keys, in the emergency store safe. With both, wards back in four hours.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
@@ -1086,10 +1141,32 @@ That's the last decision tonight.
     The relay's still open. Go back to the boardroom and close it. That ends the night.
     -> support_hub
 }
+{ransom_decision_made and not flag_ghost_log_submitted:
+    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    #set_global:log_pointer_moot:true
+    -> support_hub
+}
+// The badge is still to be named: the same order as "what's left?". His post is in the boardroom.
 {ransom_decision_made:
-    Boardroom. The comms relay. That's the last step.
+    {insider_badge_id_found and not insider_identified:
+        {in_conference_room:
+            SC-4471's post is in there with you. Put a name to it, then use the emergency comms relay.
+        - else:
+            {inspected_asset_post:
+                You've read the boardroom post log. Put a name to SC-4471. Then the emergency comms relay, in the boardroom.
+            - else:
+                The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+            }
+        }
+    - else:
+        {in_conference_room:
+            The emergency comms relay, in there with you. That's the last step.
+        - else:
+            Boardroom. The comms relay. That's the last step.
+        }
+    }
     #set_global:relay_pointer_moot:true
-    {not found_boardroom_code:
+    {not found_boardroom_code and not in_conference_room and not inspected_asset_post:
         {keypad_hint_pointed or keypad_nudge_sent:
             Kim's desk diary has the keypad code.
         - else:

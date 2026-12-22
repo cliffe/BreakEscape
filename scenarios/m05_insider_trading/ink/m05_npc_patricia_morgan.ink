@@ -785,7 +785,7 @@ Patricia Morgan: ...Damn.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-{not torres_print_collected and not vault_reader_seen:
+{not torres_print_collected and not vault_reader_seen and (not server_password_obtained or owen_ko):
     Patricia Morgan: Right. Your call from here. The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
 - else:
     Patricia Morgan: Right. Your call from here. The data centre door just logged his print. He's at the upload terminal.

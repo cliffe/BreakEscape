@@ -43,6 +43,7 @@ require_relative 'validate_area_attack'
 require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
+require_relative 'validate_unplaced_objects'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
@@ -1567,12 +1568,16 @@ def check_unknown_fields(json_data)
             warnings << "❌ ERROR: '#{mapping_path}/unlockDoor' names room #{rid.inspect}, which is not a room in this scenario."
           end
           # overMinigame lifts a speech bark over an open minigame. A phone contact's toast takes taps
-          # (it opens the thread), so it would steal input from the minigame; without a bark there is nothing to lift
+          # (it opens the thread), so it would steal input from the minigame; without a bark there is nothing to lift.
+          # A phone text is allowed over a minigame, set inside sendTimedMessage: its Open button is hidden there
           if mapping['overMinigame'] == true
-            if npc['npcType'] == 'phone'
+            if mapping['sendTimedMessage'] && !(mapping['bark'].is_a?(String) && !mapping['bark'].empty?)
+              level = npc['npcType'] == 'phone' ? '❌ ERROR' : '⚠️ WARNING'
+              warnings << "#{level}: '#{mapping_path}/overMinigame' has no bark. For the timed text, put overMinigame inside sendTimedMessage (with urgent: true)."
+            elsif npc['npcType'] == 'phone'
               warnings << "❌ ERROR: '#{mapping_path}/overMinigame' is on a phone NPC. Its toast takes taps meant for the minigame; use a person NPC."
             end
-            unless mapping['bark'].is_a?(String) && !mapping['bark'].empty?
+            unless mapping['sendTimedMessage'] || (mapping['bark'].is_a?(String) && !mapping['bark'].empty?)
               warnings << "⚠️ WARNING: '#{mapping_path}/overMinigame' has no bark, so there is nothing to show over the minigame."
             end
           end
@@ -1587,7 +1592,7 @@ def check_unknown_fields(json_data)
             end
             if mapping['applyOnShow'] == true
               allowed = %w[applyOnShow eventPattern condition onceOnly once maxTriggers cooldown delayMs barkDelay whenPerceivable whenInView
-                           overMinigame barkOffRoom bark knot setGlobal]
+                           overMinigame fireDuringMinigame barkOffRoom bark knot setGlobal]
               extra = mapping.keys.reject { |k| allowed.include?(k) || k.to_s.start_with?('_') }
               unless extra.empty?
                 warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' allows only a bark or knot and a setGlobal (plus trigger limits and timing); remove #{extra.join(', ')}. An effect that must run when the event fires goes in a second mapping on the same event."
@@ -4162,6 +4167,8 @@ def preloaded_sound_keys
   @preloaded_sound_keys = block ? block.scan(/'([^']+)'/).flatten.uniq : []
 end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
+# screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
+SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
 
 def check_action_keys(json_data)
   issues = []
@@ -4236,6 +4243,26 @@ def check_action_keys(json_data)
           issues << "#{sev}: '#{ap}' (remove_world_item) names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
         end
       end
+      if type == 'screen_shake'
+        SCREEN_SHAKE_RANGES.each do |k, (lo, hi)|
+          next unless a.key?(k)
+          v = a[k]
+          if !v.is_a?(Numeric)
+            issues << "#{sev}: '#{ap}' (screen_shake) '#{k}' must be a number."
+          elsif v < lo || v > hi
+            issues << "⚠️ WARNING: '#{ap}' (screen_shake) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+          end
+        end
+        if a.key?('inRooms')
+          if !a['inRooms'].is_a?(Array)
+            issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' must be an array of room ids."
+          else
+            a['inRooms'].each do |rid|
+              issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
+            end
+          end
+        end
+      end
       if type == 'play_sound'
         if a.key?('sound')
           keys = preloaded_sound_keys
@@ -4287,6 +4314,12 @@ def check_action_keys(json_data)
   walk = lambda do |node, path|
     case node
     when Hash
+      if path =~ /eventMappings\[\d+\]\z/ && node['eventPattern'] == 'game_loaded' && node['actions'].is_a?(Array)
+        node['actions'].each_with_index do |a, i|
+          next unless a.is_a?(Hash) && a['type'] == 'screen_shake'
+          issues << "⚠️ WARNING: '#{path}/actions[#{i}]' (screen_shake) is on a game_loaded mapping; the engine drops a shake in the first 3 s after load, so it never plays."
+        end
+      end
       node.each do |k, v|
         next if k == 'minigameData' || k == 'flagRewards'
         child = path.empty? ? k.to_s : "#{path}/#{k}"
@@ -4406,11 +4439,11 @@ end
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
 #   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
-#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs }
+#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs, endInView }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
 WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4523,6 +4556,17 @@ def check_npc_walk(json_data, repo_root = nil)
           end
           if cfg.key?('timeoutMs') && (!cfg['timeoutMs'].is_a?(Numeric) || cfg['timeoutMs'] <= 0)
             issues << "❌ ERROR: '#{fp}/timeoutMs' must be a positive number (milliseconds)."
+          end
+
+          if field == 'walkOut' && cfg.key?('endInView')
+            ends = cfg['endInView']
+            unless ends == true || (ends.is_a?(String) && !ends.strip.empty?)
+              issues << "❌ ERROR: '#{fp}/endInView' must be true or a condition string."
+            end
+            issues << "❌ ERROR: '#{fp}/endInView' needs 'to' as {room, x, y}: the walk ends on that tile." unless cfg['to'].is_a?(Hash)
+            if (bad = unsupported_condition_syntax(ends, allow_includes: true))
+              issues << "❌ ERROR: '#{fp}/endInView' condition uses #{bad}; join plain terms with &&."
+            end
           end
 
           # The walk's own-room destination tile (walkIn only)
@@ -4989,6 +5033,64 @@ def noncombatant_hostile_tag_issues(json_data, base_dir)
       next unless seen.add?([path, who])
       issues << "⚠️ WARNING: '#{story}' (#{path}) has a #hostile tag#{target ? ":#{target}" : ''} that targets '#{who}', which is nonCombatant, so it never turns hostile (the engine refuses and shows nothing). Drop the tag, or drop nonCombatant."
     end
+  end
+  issues
+end
+
+# Timed phone texts are held by default while the player is talking or busy. `urgent` (alias
+# deliverWhileTalking) skips that hold, so flag the settings that cannot do what they look like.
+def timed_text_delivery_issues(node, issues = [])
+  case node
+  when Array
+    node.each { |child| timed_text_delivery_issues(child, issues) }
+  when Hash
+    who = node['id'] || 'anon'
+    Array(node['timedMessages']).each_with_index do |msg, i|
+      next unless msg.is_a?(Hash)
+
+      path = "#{who}/timedMessages[#{i}]"
+      issues.concat(urgent_wait_idle_issues(msg, path))
+      issues.concat(over_minigame_text_issues(msg, path))
+      if msg.key?('maxWaitMs')
+        issues << "⚠️ WARNING: '#{path}' has maxWaitMs, which timedMessages entries do not pass on. It has no effect; remove it."
+      end
+    end
+    mappings = node['eventMappings']
+    mappings = [mappings] if mappings.is_a?(Hash)
+    Array(mappings).each_with_index do |mapping, i|
+      text = mapping.is_a?(Hash) && mapping['sendTimedMessage']
+      next unless text.is_a?(Hash)
+
+      path = "#{who}/eventMappings[#{i}]/sendTimedMessage"
+      issues.concat(urgent_wait_idle_issues(text, path))
+      issues.concat(over_minigame_text_issues(text, path))
+      if text.key?('maxWaitMs') && text['waitUntilIdle'] != true
+        issues << "⚠️ WARNING: '#{path}' has maxWaitMs without waitUntilIdle: true. It has no effect; add waitUntilIdle or remove maxWaitMs."
+      end
+    end
+    node.each_value { |child| timed_text_delivery_issues(child, issues) }
+  end
+  issues
+end
+
+def urgent_wait_idle_issues(text, path)
+  urgent = %w[urgent deliverWhileTalking].find { |key| text[key] == true }
+  return [] unless urgent && text['waitUntilIdle'] == true
+
+  ["⚠️ WARNING: '#{path}' has #{urgent} and waitUntilIdle. The text still waits while the player is busy, so it is not urgent then. Remove one of them."]
+end
+
+# overMinigame shows a countdown text over an open lock or terminal. It only works on a text that is
+# delivered on time, so it needs urgent and cannot be combined with waitUntilIdle.
+def over_minigame_text_issues(text, path)
+  return [] unless text['overMinigame'] == true
+
+  issues = []
+  unless text['urgent'] == true || text['deliverWhileTalking'] == true
+    issues << "⚠️ WARNING: '#{path}' has overMinigame without urgent. The text is held while a minigame is open, so add urgent: true."
+  end
+  if text['waitUntilIdle'] == true
+    issues << "⚠️ WARNING: '#{path}' has overMinigame and waitUntilIdle. The text waits until the minigame closes, so it never shows over one. Remove one of them."
   end
   issues
 end
@@ -5642,6 +5744,12 @@ def check_common_issues(json_data, valid_item_types = nil)
                 issues << "⚠️ WARNING: '#{path}' has koImmune: true and behavior.hostile: it would attack the player and can't be hit back. Drop one of them."
               end
             end
+          end
+
+          # keepsTap: a tap on this NPC's figure where she stands in front of an object is hers (tap-pick.js keepsTapNpc)
+          if npc.key?('keepsTap') && npc['keepsTap'] != true && npc['keepsTap'] != false
+            issues << "⚠️ WARNING: '#{path}' keepsTap must be true or false (got #{npc['keepsTap'].inspect}); " \
+                      'the engine only reads true, so this NPC keeps the default (an object behind her takes the tap).'
           end
 
           # nonCombatant: not a punch target at all (npc-hostile.js isNPCNonCombatant)
@@ -8847,6 +8955,26 @@ def check_engine_limits(json_data)
       next unless obj.is_a?(Hash)
       check_mappings.call("rooms/#{room_id}/objects(#{obj['id'] || obj['name']})", obj['eventMappings']) if obj['eventMappings']
     end
+  end
+
+  # objectivesFocus (objectives-panel.js focusRule): an unparsable condition never holds, and a
+  # misspelt global reads as false, so either would leave the pill naming the wrong thing unseen.
+  focus_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  Array(json_data['objectivesFocus']).each_with_index do |rule, i|
+    next unless rule.is_a?(Hash)
+
+    if (problem = action_condition_problem(rule['condition']))
+      issues << "❌ ERROR: 'objectivesFocus[#{i}]/condition' #{problem}. The rule would never apply."
+    else
+      rule['condition'].scan(/globalVars\.(\w+)/).flatten.uniq.each do |name|
+        next if focus_globals.key?(name)
+
+        issues << "❌ ERROR: 'objectivesFocus[#{i}]/condition' reads globalVars.#{name}, which is not a declared global."
+      end
+    end
+    next if [rule['title'], rule['aimId']].one? { |v| v.is_a?(String) && !v.strip.empty? }
+
+    issues << "❌ ERROR: 'objectivesFocus[#{i}]' needs exactly one of 'title' (the words the pill shows) or 'aimId' (the aim it names)."
   end
 
   # Timer conditions and text/sprite/observation variants use the &&-only
@@ -12331,6 +12459,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   common_issues = []
   run = ->(name, &blk) { common_issues.concat(report.run_check('common', name, &blk)) }
   run.call('check_common_issues') { check_common_issues(json_data, valid_item_types) }
+  run.call('timed_text_delivery') { timed_text_delivery_issues(json_data) }
   run.call('check_npc_walk') { check_npc_walk(json_data, repo_root) }
   run.call('check_walk_target_rooms_reachable') { check_walk_target_rooms_reachable(json_data) }
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
@@ -12378,6 +12507,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
+  run.call('check_unplaced_objects') { check_unplaced_objects(json_data, repo_root) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
   run.call('check_room_preload') { check_room_preload(json_data) }
   habits_copy = nil

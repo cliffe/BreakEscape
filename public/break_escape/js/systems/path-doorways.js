@@ -19,7 +19,8 @@
 /**
  * Distance of the near and far points from the opening's centre.
  * E/W: the opening is both rooms' wall columns (64px deep, centred on the
- * boundary), so 44 = 32 + 12 puts the 18px-wide body 3px clear of it.
+ * boundary), so 44 = 32 + 12 puts the 18px-wide body 3px clear of it. A
+ * `shared` side door's opening is one column, 32px deep.
  * N/S: the opening is the two-tile doorway (64px deep), so 42 = 32 + 10 puts
  * the 10px-tall body 5px clear of it.
  */
@@ -41,7 +42,8 @@ export function canonicalDoorway(door) {
     const { x, y, direction, shared } = door;
     // A shared doorway stands in one wall column that belongs to both rooms (an 11/16/21 wide sheet's
     // last column): its centre is the door's own x, so the two rooms' doors give the same doorway.
-    if (shared && (direction === 'east' || direction === 'west')) return { axis: 'x', cx: x, cy: y };
+    // `shared` is kept on the doorway: its opening is one wall column deep (openHalf), not two.
+    if (shared && (direction === 'east' || direction === 'west')) return { axis: 'x', cx: x, cy: y, shared: true };
     if (direction === 'east') return { axis: 'x', cx: x + 16, cy: y };
     if (direction === 'west') return { axis: 'x', cx: x - 16, cy: y };
     if (direction === 'north' || direction === 'south') return { axis: 'y', cx: x, cy: y };
@@ -80,6 +82,12 @@ export function crossingPoints(doorway, sign) {
  * cell or two off the centre line.
  */
 const FOOT_ALONG = 40;
+/** Half the depth of the walls an opening cuts: both rooms' wall columns (32), or one shared column (16). */
+export function openHalf(d) { return d.shared ? 16 : 32; }
+/** The feet are lined up on an opening when the body fits its gap with 1 px to spare (gap half 12 E/W, 16 N/S, minus body half). */
+const LINED_UP = { x: 12 - 5 - 1, y: 16 - 9 - 1 };
+/** A line-up pin keeps the body at least this far from the wall face before the opening (half body 9 plus 1). */
+const LINE_UP_CLEAR = 10;
 const FOOT_ACROSS = 24;
 function inOpening(p, d) {
     const along = d.axis === 'x' ? Math.abs(p.x - d.cx) : Math.abs(p.y - d.cy);
@@ -124,6 +132,19 @@ export function insertDoorwayWaypoints(start, path, doorways) {
             const along = d.axis === 'x' ? 'x' : 'y';
             const [near, centre, far] = crossingPoints(d, sign);
             if ((near[along] - start[along]) * sign > 0) out.push(near);
+            else if (d.axis === 'x') {
+                // Side doors only. Already closer to the opening than the near pin, but off its centre line: a shared side door's wall
+                // face is only 16 px from the line, so feet up to 19 px past the near pin still stand in the room. Going
+                // straight for the centre pin from there drove the body into the corner of the frame and the bar, where
+                // it wedged (EH1 side door stick, eh_lodge vestry). Line up first, square to the opening, without
+                // stepping back more than to LINE_UP_CLEAR off the wall face.
+                const dist = (d.cx - start.x) * sign;
+                const half = openHalf(d);
+                if (dist > half && Math.abs(start.y - near.y) > LINED_UP.x) {
+                    const k = Math.min(Math.abs(near.x - centre.x), Math.max(dist, half + LINE_UP_CLEAR));
+                    out.push({ ...near, x: centre.x - sign * k });
+                }
+            }
             if ((centre[along] - start[along]) * sign > 0) out.push(centre);
             if (goalInside) {
                 out.push(all[j - 1]); // the destination itself, inside the opening
@@ -141,6 +162,14 @@ export function insertDoorwayWaypoints(start, path, doorways) {
 export const THROUGH_PX = { x: 48, y: 64 };
 const TAP_ALONG = 32;
 const TAP_ACROSS = { x: 12, y: 16 };
+
+/** Whether a world point lies in a doorway's tap zone (the opening itself). */
+export function inDoorwayTapZone(d, point) {
+    const ew = d.axis === 'x';
+    const along = ew ? point.x - d.cx : point.y - d.cy;
+    const across = ew ? point.y - d.cy : point.x - d.cx;
+    return Math.abs(along) <= TAP_ALONG && Math.abs(across) <= TAP_ACROSS[d.axis];
+}
 
 /**
  * Tap on an open doorway (tap-to-walk). An open ordinary doorway has no sprite (opening destroys it), so
@@ -161,9 +190,7 @@ export function openDoorwayWalkThrough(doorways, tap, feet) {
     for (const d of doorways) {
         if (d.shut) continue;
         const ew = d.axis === 'x';
-        const along = ew ? tap.x - d.cx : tap.y - d.cy;
-        const across = ew ? tap.y - d.cy : tap.x - d.cx;
-        if (Math.abs(along) > TAP_ALONG || Math.abs(across) > TAP_ACROSS[d.axis]) continue;
+        if (!inDoorwayTapZone(d, tap)) continue;
         const from = ew ? feet.x - d.cx : feet.y - d.cy;
         if (Math.abs(from) < 4) return null;
         const sign = from < 0 ? 1 : -1;
@@ -351,7 +378,8 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt
         if (!hit && d !== latch) continue;
         // At the wall itself: distance of the line ahead, in the push direction
         const ahead = (ew ? d.cx - body.x : d.cy - body.y) * Math.sign(vAlong);
-        const contact = ew ? dc.x : (vAlong < 0 ? dc.up : dc.down);
+        // A shared side door's wall face is 16 px from the line, not 32 (one wall column)
+        const contact = ew ? dc.x - 32 + openHalf(d) : (vAlong < 0 ? dc.up : dc.down);
         if (Math.abs(ahead - contact) > DOOR_CONTACT_TOL) continue;
         const across = ew ? d.cy - body.y : d.cx - body.x;
         const half = ew ? body.halfH : body.halfW;
@@ -442,6 +470,11 @@ export function personAgainst(playerBody, sprites, down = () => false, margin = 
 
 /** No progress for this long (wall time) on a route through people ends the walk: someone holds the gap. */
 export const THROUGH_PEOPLE_STALL_MS = 1000;
+/** After that stall the walk stands and waits this long (performance.now(), each gap capped) for a way round, asking every PEOPLE_WAIT_RETRY_MS. */
+export const THROUGH_PEOPLE_WAIT_MS = 2500;
+export const PEOPLE_WAIT_RETRY_MS = 250;
+/** A stall within this of where the last wait began (one tile) is the same block, not a new one. */
+export const PEOPLE_SAME_BLOCK_PX = 32;
 /** A nudge that moves the body at a sixth of walking speed or more is still working (a long push dips below a quarter, R1 m5). */
 export const THROUGH_PEOPLE_STALL_SHARE = 1 / 6;
 /** More than this between two samples of the stall watch means the walk was not updated (a dialog, KO, seating): the history starts again. */

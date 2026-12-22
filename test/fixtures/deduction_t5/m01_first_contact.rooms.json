@@ -750,9 +750,40 @@
                   "bark": "He's just wiped the server room door log. My flagged entries, the lot. Right in front of me.",
                   "delayMs": 600,
                   "onceOnly": true,
-                  "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true",
+                  "condition": "false",
                   "eventPattern": "global_variable_changed:m01_derek_walk_done",
                   "whenPerceivable": true
+                },
+                {
+                  "bark": "He's just wiped the server room door log. My paper log on the desk is the only copy left.",
+                  "delayMs": 600,
+                  "onceOnly": true,
+                  "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true && globalVars.doc_it_incident_log !== true && globalVars.m01_kevin_wipe_greeted !== true",
+                  "setGlobal": {
+                    "m01_kevin_wipe_said": true
+                  },
+                  "applyOnShow": true,
+                  "eventPattern": "global_variable_changed:m01_derek_walk_done",
+                  "whenPerceivable": true
+                },
+                {
+                  "bark": "He's just wiped the server room door log. Hang on to my paper log. It's the only copy left.",
+                  "delayMs": 600,
+                  "onceOnly": true,
+                  "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true && globalVars.doc_it_incident_log === true && globalVars.m01_kevin_wipe_greeted !== true",
+                  "setGlobal": {
+                    "m01_kevin_wipe_said": true
+                  },
+                  "applyOnShow": true,
+                  "eventPattern": "global_variable_changed:m01_derek_walk_done",
+                  "whenPerceivable": true
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_kevin_chat_closed": true
+                  },
+                  "eventPattern": "conversation_closed:kevin_park"
                 }
               ],
               "globalVarOnKO": "kevin_ko",
@@ -806,7 +837,8 @@
                   "onceOnly": false,
                   "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
                   "setGlobal": {
-                    "m01_derek_walk_done": true
+                    "m01_derek_walk_heard": false,
+                    "m01_player_in_it_room": false
                   },
                   "setVisible": false,
                   "eventPattern": "game_loaded"
@@ -1196,14 +1228,12 @@
                 {
                   "bark": "Derek's sending us home. Says the auditors want the floor to themselves.",
                   "delayMs": 11000,
-                  "walkOut": {
-                    "to": "reception_area"
-                  },
                   "onceOnly": true,
                   "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted && !globalVars.fatima_ko && !globalVars.m01_staff_hostile_alarm && !globalVars.m01_player_in_break_room",
                   "setGlobal": {
                     "m01_floor_cleared": true
                   },
+                  "applyOnShow": true,
                   "eventPattern": "room_entered:main_office_area",
                   "whenPerceivable": true
                 },
@@ -1234,6 +1264,14 @@
                     "m01_player_in_break_room": false
                   },
                   "eventPattern": "room_entered"
+                },
+                {
+                  "walkOut": {
+                    "to": "reception_area"
+                  },
+                  "onceOnly": true,
+                  "condition": "value === true",
+                  "eventPattern": "global_variable_changed:m01_floor_cleared"
                 }
               ],
               "globalVarOnKO": "fatima_ko",
@@ -1467,7 +1505,7 @@
               ],
               "lockType": "pin",
               "position": {
-                "x": 5.49,
+                "x": 5.3,
                 "y": 0.72
               },
               "takeable": false,
@@ -1479,11 +1517,11 @@
               "name": "Campaign Screen",
               "type": "chalkboard",
               "position": {
-                "x": 6.49,
+                "x": 6.3,
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A wall screen cycling through campaign schedules and meeting reminders."
+              "observations": "A screen on a floor stand. This month's campaign calendar sits beside a chart that climbs steeply at the end."
             },
             {
               "id": "main_office_area_chalkboard_5",
@@ -1494,14 +1532,14 @@
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared whiteboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
+              "observations": "A shared whiteboard. Someone has drawn how one post spreads from account to account, with sticky notes down the side. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
             },
             {
               "id": "main_office_area_bookcase_6",
               "name": "Office Bookshelf",
               "type": "bookcase",
               "position": {
-                "x": 3.99,
+                "x": 3.96,
                 "y": 0.5
               },
               "takeable": false
@@ -2130,7 +2168,8 @@
                   "eventPattern": "door_unlock_attempt",
                   "sendTimedMessage": {
                     "delay": 1500,
-                    "message": "That door's locked. A lockpick or a spare key would get you in."
+                    "message": "That door's locked. A lockpick or a spare key would get you in.",
+                    "skipIfGlobal": "derek_office_entered"
                   }
                 },
                 {
@@ -2336,7 +2375,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true",
+                  "condition": "false",
                   "eventPattern": "global_variable_changed:whiteboard_cipher_seen",
                   "sendTimedMessage": {
                     "delay": 4500,
@@ -2664,7 +2703,8 @@
                   "eventPattern": "door_unlock_attempt",
                   "sendTimedMessage": {
                     "delay": 6000,
-                    "message": "Patricia kept her things in the manager's office, so start there."
+                    "message": "Patricia kept her things in the manager's office, so start there.",
+                    "skipIfGlobal": "manager_office_seen"
                   }
                 },
                 {
@@ -2704,7 +2744,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "globalVars.entropy_reveal_read === true",
+                  "condition": "false",
                   "setGlobal": {
                     "m01_derek_ko": true
                   },
@@ -2749,7 +2789,7 @@
                 {
                   "delayMs": 800,
                   "onceOnly": true,
-                  "condition": "globalVars.talked_to_maya === true",
+                  "condition": "globalVars.revealed_informant === true",
                   "completeTask": "talk_to_maya",
                   "eventPattern": "objective_task_completed:meet_kevin"
                 },
@@ -2857,16 +2897,53 @@
                     "delay": 3000,
                     "message": "Derek's just wiped the server room door log."
                   }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered === true",
+                  "setGlobal": {
+                    "m01_derek_ko": true
+                  },
+                  "eventPattern": "npc_ko:derek_lawson",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Good work. Pick up that device before anyone else does.",
+                    "waitUntilIdle": true
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true",
+                  "setGlobal": {
+                    "m01_derek_ko": true
+                  },
+                  "eventPattern": "npc_ko:derek_lawson",
+                  "sendTimedMessage": {
+                    "delay": 2000,
+                    "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way."
+                  }
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_heard": false,
+                    "m01_player_in_it_room": false
+                  },
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "eventPattern": "game_loaded"
                 }
               ],
-              "timedMessages": [
-                {
-                  "type": "text",
-                  "delay": 3000,
-                  "message": "Agent, I'm your handler for this op. Message me if you need any guidance.",
-                  "waitForEvent": "conversation_closed:briefing_cutscene"
-                }
-              ]
+              "timedMessages": []
             },
             {
               "id": "closing_debrief_person",

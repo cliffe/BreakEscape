@@ -22,6 +22,7 @@
 EXTERNAL player_name()
 
 // Synced from globalVars by engine at call-open
+VAR ransom_decision_made = false // Synced scenario global
 VAR insider_identified = false
 VAR insider_confronted = false
 VAR cover_burned = false
@@ -134,7 +135,11 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
     -> cover_hub
 
 + [Nothing for now.]
-    Graham Reeves: Do get those wards back, won't you. People are relying on it.
+    {ransom_decision_made:
+        Graham Reeves: The wards are coming back, I hear. Good.
+    - else:
+        Graham Reeves: Do get those wards back, won't you. People are relying on it.
+    }
     #exit_conversation
     -> DONE
 
@@ -404,6 +409,6 @@ Narrator: You move half a second too late. He's through the door, and by the tim
 // ===========================================
 
 === already_resolved ===
-Narrator: Reeves sits with his hands folded. He has nothing more to say to you.
+Narrator: Reeves waits with his hands folded. He has nothing more to say to you.
 #exit_conversation
 -> DONE

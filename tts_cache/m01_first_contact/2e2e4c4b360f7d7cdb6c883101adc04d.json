@@ -1,0 +1,13 @@
+{
+  "key": "2e2e4c4b360f7d7cdb6c883101adc04d",
+  "npc": "sarah_obrien",
+  "text": "No idea.",
+  "voice": "Kore",
+  "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:16:40Z"
+}

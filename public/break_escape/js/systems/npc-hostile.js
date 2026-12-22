@@ -549,6 +549,9 @@ function setNPCHostile(npcId, isHostile, config) {
   // (setNPCVisible) announces it again. Re-arm the pending start so the reveal shows its hostile health bar and
   // gives exactly one cue. A visible NPC is unchanged.
   if (isHostile && wasHostile !== isHostile) {
+    // Attacked while walking out: he is on screen though already recorded hidden. End the walk
+    // first (it records him shown again), so his turn is announced now.
+    window.npcBehaviorManager?.endWalkOutIfHostile?.(npcId);
     const hiding = window.npcBehaviorManager?.getBehavior?.(npcId);
     if (window.npcManager?.isHiddenByMapping?.(npcId) || hiding?.sprite?.visible === false) {
       if (hiding) hiding._startHostileOnReveal = true;
@@ -671,6 +674,15 @@ function damageNPC(npcId, amount) {
     const sprite = npc?._sprite || npc?.sprite;
     // The facing playNPCDeathAnimation reads below, saved with the KO
     if (sprite) {
+      // A seated NPC gets off its seat now, before the position is read and before the death
+      // animation lowers the origin. Left to the next behaviour tick, the unseat could come after
+      // the first origin shift (its feet then read low, so the live body lies higher than the
+      // reload puts it) or never (a frozen tick until the death animation turns the body off: the
+      // body stays in the seated pose). isKO is already set, so unseatNPC stops the NPC where it sat.
+      try {
+        const koBehavior = window.npcBehaviorManager?.getBehavior?.(npcId);
+        if (koBehavior?._seat || koBehavior?._seatMove) window.seating?.unseatNPC?.(koBehavior);
+      } catch (e) { /* stays seated; the next tick unseats it */ }
       try { state.koFacing = getNPCDirection(npcId, sprite); } catch (e) { /* no facing */ }
       // Where it fell: the room it is physically standing in (not its home room, so
       // a cross-room KO comes back in the right room) and its world x,y (D5). First
@@ -681,9 +693,7 @@ function damageNPC(npcId, amount) {
       // centre too, so the drop path (which uses body.center) and this capture now
       // resolve the same room and the body lands where it fell instead
       // of the sprite-anchor-to-body-centre offset higher (the 30 px cross-room gap).
-      const koBc = sprite.body?.center;
-      const koFx = Number.isFinite(koBc?.x) ? koBc.x : sprite.x;
-      const koFy = Number.isFinite(koBc?.y) ? koBc.y : sprite.y;
+      const { x: koFx, y: koFy } = koFeet(sprite);
       if (state.koRoom === undefined && Number.isFinite(koFx) && Number.isFinite(koFy)) {
         try {
           const fellIn = roomIdAtFeet(koFx, koFy) || npc?.roomId || null;
@@ -822,6 +832,31 @@ function crossPhases(npcId, state, oldHP) {
     window.eventDispatcher?.emit?.(`npc_phase:${npcId}:${p}`, { npcId, phase: p });
   }
   lastCrossing.set(npcId, after);
+}
+
+/**
+ * The KO capture point: the body-collider centre (the feet), worked out from the sprite's
+ * transform and the body's offset and size, the frame npc-sprites.js restores x,y in. Not
+ * body.center read raw: Phaser 3.60's body.reset() (a nudge onto a walkable cell, the snap home)
+ * leaves it at the sprite's top-left plus half the body until the next physics step, about 66 px
+ * above the feet of a stock 80 px NPC, and a KO in that window would be stored that far north.
+ * Falls back to body.center, then the sprite anchor, when the transform fields are missing.
+ */
+export function koFeet(sprite) {
+  const b = sprite?.body;
+  if (b && b.offset && Number.isFinite(b.offset.x) && Number.isFinite(b.offset.y) &&
+      Number.isFinite(b.width) && Number.isFinite(b.height) &&
+      Number.isFinite(sprite.displayOriginX) && Number.isFinite(sprite.displayOriginY)) {
+    const sx = Number.isFinite(sprite.scaleX) ? sprite.scaleX : 1;
+    const sy = Number.isFinite(sprite.scaleY) ? sprite.scaleY : 1;
+    return {
+      x: sprite.x + (b.offset.x - sprite.displayOriginX) * sx + b.width / 2,
+      y: sprite.y + (b.offset.y - sprite.displayOriginY) * sy + b.height / 2
+    };
+  }
+  const c = b?.center;
+  if (Number.isFinite(c?.x) && Number.isFinite(c?.y)) return { x: c.x, y: c.y };
+  return { x: sprite?.x, y: sprite?.y };
 }
 
 /**
