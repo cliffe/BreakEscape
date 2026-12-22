@@ -386,7 +386,7 @@ Graham Reeves: On nights since July. Overtime nobody paid, on a post the rota do
 // Round 2: one reply for the player before he goes. Every answer ends the same way. R3 n3 cut the "You won't get far." reply choice.
 * [Go for the door.]
     Graham Reeves: You'd have to be quicker than I planned for. #delivery: dry, flat
-    Narrator: He's closer to it than you are. He planned it that way.
+    Narrator: He's closer to it than you are.
 * [Say nothing.]
     Graham Reeves: That's fair. I'd have nothing to say to me either.
 -

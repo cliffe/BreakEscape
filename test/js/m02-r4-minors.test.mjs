@@ -42,7 +42,7 @@ test('m4: Ghost texts after the send on the refused-then-paid route, and the deb
     const m = maps('ghost').at(-1);
     assert.equal(m.eventPattern, 'global_variable_changed:exposed_hospital');
     assert.equal(m.onceOnly, true);
-    assert.equal(m.sendTimedMessage.message, 'You paid, and you sent it. I asked for one.');
+    assert.equal(m.sendTimedMessage.message, 'You paid me, and you sent it out as well. I only needed one of those.');
     assert.ok(holds(m.condition, true, { paid_ransom: true, ghost_deal_refused: true }));
     assert.ok(!holds(m.condition, true, { paid_ransom: false, ghost_deal_refused: true }));
     assert.ok(!holds(m.condition, true, { paid_ransom: true, ghost_deal_refused: false }));

@@ -560,6 +560,10 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 
 {insider_method_confirmed:
     Agent HaX: ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
+- else:
+    {insider_confronted:
+        Agent HaX: That was Reeves. One phone call, and the whole building turned on you.
+    }
 }
 
 * [It worked because there was no system left to correct the record in.]

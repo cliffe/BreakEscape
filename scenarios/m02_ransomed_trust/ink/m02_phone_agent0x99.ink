@@ -770,7 +770,7 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 #speaker:agent_0x99
 {hint_pin_given:
     // R4 m8: a repeat is one line and a pointer to the same clue; the ladder below still holds the steps not yet asked for.
-    Same as before: the emergency store safe, four digits, and a number that means something to the hospital.
+    Same as before: the safe in the emergency store, far end of Ward 3. Four digits, a number that means something to the hospital.
     -> hint_pin_safe_choices
 }
 ~ hint_pin_given = true

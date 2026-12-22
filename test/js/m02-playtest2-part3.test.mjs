@@ -114,7 +114,7 @@ const HAS = [
     ["S56 tier 1", "H", "Four digits, and the code isn't in his procedures. It'll be a number that means something to the hospital."],
     ["S56 tier 2", "H", "Probably a year. Look at what the hospital puts up on its walls."],
     ["S56 tier 3", "H", "The founding plaque by the main doors in reception. Try the year on it."],
-    ["S56 re-entry", "H", "Same as before: the emergency store safe, four digits, and a number that means something to the hospital."],
+    ["S56 re-entry", "H", "Same as before: the safe in the emergency store, far end of Ward 3. Four digits, a number that means something to the hospital."],
     ["S56 other way", "H", "Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere."],
     ["S56 try it", "H", "Then try it."],
     ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made and not pin_hint_plaque_given} [I need the offline backup keys]"],
