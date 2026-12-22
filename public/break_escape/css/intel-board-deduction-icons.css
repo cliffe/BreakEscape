@@ -477,7 +477,8 @@
     background: #f4ecd8;
     box-sizing: border-box;
 }
-.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-close { display: inline-flex; margin-top: 8px; }
+/* the sheet holds the legend too, so its X stays pinned at the foot */
+.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-close { display: inline-flex; justify-content: center; align-items: center; margin-top: 8px; position: sticky; bottom: 0; min-width: 44px; min-height: 44px; }
 .ded-root .ded-icons.ded-narrow .ded-key-supply { display: block; }
 /* a tapped header icon's caption: under the column heads off a phone, under the sheet's icons on one (the heads are hidden there) */
 .ded-root .ded-supplypop-key { display: none; }
