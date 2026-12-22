@@ -969,9 +969,7 @@ Agent HaX: That was either the cleanest possible resolution, or he's playing a l
 
 Agent HaX: Get some rest. Next briefing is in 48 hours.
 
-{player_launched_attack:
-    Agent HaX: You did your job, Agent. Shatter went through, and we carry that into the next one.
-- else:
+{not player_launched_attack:
     Agent HaX: The people you saved will never know your name. That's what SAFETYNET is for.
 }
 
