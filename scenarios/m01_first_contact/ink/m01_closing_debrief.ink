@@ -190,7 +190,7 @@ Agent HaX: Are you still fit for the next operation?
 // ================================================
 
 === evidence_review ===
-Agent HaX: How you got there counts. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
+Agent HaX: How you did it counts. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
 
 {player_launched_attack:
     Agent HaX: That chain is what will convict him.
