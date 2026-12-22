@@ -14,6 +14,11 @@ VAR maya_away = false
 VAR maya_settled = false
 // Saved flag: choice visit counts reset on reload, VARs do not
 VAR maya_evidence_asked = false
+// Local: a choice already answered this, so it is not asked or said again
+VAR maya_launch_told = false
+VAR maya_tip_named = false
+// Synced global: set when Patricia's notes are taken
+VAR doc_patricia_notes = false
 
 // Global variable synced from scenario: set once the launch device is aborted or fired
 VAR ready_for_debrief = false
@@ -28,9 +33,6 @@ VAR m01_kevin_met = false
 
 === start ===
 #set_variable:talked_to_maya=true
-{talked_to_kevin or m01_kevin_met:
-    #complete_task:talk_to_maya
-}
 {not met_maya:
     Maya Chen: Oh! You startled me. You're the... IT contractor, right? The security auditor?
     -> first_meeting
@@ -83,22 +85,32 @@ Maya Chen: Is it safe to talk? #delivery: low and wary
 
 === reveal_check ===
 + [What message?]
+    ~ maya_tip_named = true
     Maya Chen: The tip. To SAFETYNET. About Operation Shatter.
     Maya Chen: If you don't know what I'm talking about, forget I said anything. #delivery: guarded, backing off
     + + [I'm from SAFETYNET]
         ~ revealed_informant = true
+        {talked_to_kevin or m01_kevin_met:
+            #complete_task:talk_to_maya
+        }
         ~ influence += 5
         # influence_increased
         Maya Chen: Thank god. I was starting to think no one would come. #delivery: relieved
         -> informant_reveal
     + + [I'm here to stop it.]
         ~ revealed_informant = true
+        {talked_to_kevin or m01_kevin_met:
+            #complete_task:talk_to_maya
+        }
         ~ influence += 5
         # influence_increased
         Maya Chen: Then listen. We don't have long. #delivery: urgent, low
         -> informant_reveal
 + [SAFETYNET sent me]
     ~ revealed_informant = true
+    {talked_to_kevin or m01_kevin_met:
+        #complete_task:talk_to_maya
+    }
     ~ influence += 5
     # influence_increased
     Maya Chen: Finally. I've been waiting for weeks. #delivery: with a long exhale, relieved
@@ -109,7 +121,9 @@ Maya Chen: Is it safe to talk? #delivery: low and wary
 // ================================================
 
 === informant_reveal ===
-Maya Chen: I'm the one who contacted you. The anonymous tip.
+{not maya_tip_named:
+    Maya Chen: I'm the one who contacted you. The anonymous tip.
+}
 
 Maya Chen: I was hired as a content analyst. I thought we were doing marketing. Then I started seeing the target lists. The psychological profiles. The projected casualties.
 
@@ -145,6 +159,7 @@ Maya Chen: The panic will swamp real emergency capacity and cause deaths: delaye
     Maya Chen: Says the deaths will teach people not to trust digital communications. He's insane. But he believes every word.
     -> hub
 + [When does it launch?]
+    ~ maya_launch_told = true
     Maya Chen: Sunday. 6 AM. That's when the messages go out.
     Maya Chen: You have three days to stop it.
     -> hub
@@ -207,6 +222,9 @@ Maya Chen: Derek's the operations lead. He built the target lists, wrote the fak
 
 Maya Chen: Patricia Wells, our old manager. Derek got her fired. I saw his emails to HR the week before she went.
 
+// Her notes already taken: don't send the player to the briefcase.
+{doc_patricia_notes: -> hub}
+
 Maya Chen: They didn't even let her take her briefcase. It's still in her office.
 
 + [What's in the briefcase?]
@@ -227,7 +245,7 @@ Maya Chen: They didn't even let her take her briefcase. It's still in her office
 }
 Maya Chen: Derek notices who goes where, so don't hang around.
 
-+ [How long have we got?]
++ {not maya_launch_told} [How long have we got?]
     Maya Chen: Operation Shatter launches Sunday. We don't have much time.
     -> hub
 + [I'll get started]

@@ -577,6 +577,102 @@ h1 {
   }
 }
 
+/* Touch (phone sweep F5): the close X keeps its art and takes a centred 40 px tap, which fits the
+   header's padding so the frame doesn't clip it. */
+@media (pointer: coarse) {
+  .modal-close-button {
+    position: relative;
+  }
+  .modal-close-button::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Phones held sideways (500 px tall or less, the HUD's compact height): the fixed header and
+   footer took most of a 375 px screen and left the scrolling body a 112 px strip with every
+   character below it (phone sweep F4). The frame, header and footer tighten so the body gets most
+   of the height; the footer's buttons stay in view and keep a 40 px tap. */
+@media (max-height: 500px) {
+  #player-preferences-modal {
+    padding: 4px;
+  }
+  html #player-preferences-modal .player-preferences-modal-content {
+    max-height: calc(100vh / var(--hud-zoom, 1) - 8px);
+    max-height: calc(100dvh / var(--hud-zoom, 1) - 8px);
+    padding: 6px 12px;
+  }
+  .player-preferences-modal-content .modal-header {
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+  }
+  .player-preferences-modal-content .modal-header h2 {
+    font-size: 16px;
+  }
+  .player-preferences-modal-content .modal-footer {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+  .player-preferences-modal-content .btn {
+    min-height: 40px;
+    padding: 6px 14px;
+  }
+  .player-preferences-modal-body .form-group {
+    margin-bottom: 12px;
+  }
+}
+
+/* "More below" (phone sweep F4): while the body scrolls on past its bottom edge, a pixel bar with a
+   down arrow sits on that edge (sprite-grid.js watchModalMoreBelow toggles .has-more-below). The
+   holder is sticky and 0 px tall, so it never changes the scroll height. Touch and short screens
+   only: a desktop with a mouse looks as it did. */
+.pp-more-below {
+  display: none;
+}
+@media (max-height: 500px), (pointer: coarse) {
+  .player-preferences-modal-body.has-more-below .pp-more-below {
+    display: block;
+    position: sticky;
+    bottom: 0;
+    height: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .pp-more-below span {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 2px 8px 2px 24px;
+    border: 2px solid #ffffff;
+    background: #000000;
+    color: #ffffff;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  /* a 7x4 down arrow of 2 px pixels, left of the words */
+  .pp-more-below span::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    width: 2px;
+    height: 2px;
+    margin-top: 2px;
+    background: #ffffff;
+    box-shadow:
+      -6px -6px #fff, -4px -6px #fff, -2px -6px #fff, 0 -6px #fff, 2px -6px #fff, 4px -6px #fff, 6px -6px #fff,
+      -4px -4px #fff, -2px -4px #fff, 0 -4px #fff, 2px -4px #fff, 4px -4px #fff,
+      -2px -2px #fff, 0 -2px #fff, 2px -2px #fff;
+  }
+}
+
 /* ===== OPENED FROM A HOST GAME SHELL (no game: configuration?return_to=...) =====
    The page takes the shell's skin: <html data-ui-theme> and ui-themes.css give the --ui-*
    variables, the host's title art is the backdrop (dimmed), and the picker sits in a framed

@@ -2235,6 +2235,8 @@ export class ObjectivesManager {
     }
 
     if (task.onComplete.setGlobal && window.gameState?.globalVariables) {
+      // Write every key, then announce: the live game keeps no key order in one setGlobal (jsonb)
+      const announce = [];
       Object.entries(task.onComplete.setGlobal).forEach(([varName, value]) => {
         const oldValue = window.gameState.globalVariables[varName];
         window.gameState.globalVariables[varName] = value;
@@ -2243,9 +2245,11 @@ export class ObjectivesManager {
         }
         // An unchanged value was already announced (a server credit wrote it through the shared
         // writer first), so listeners do not hear it a second time
-        if (window.eventDispatcher && oldValue !== value) {
-          window.eventDispatcher.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
-        }
+        if (oldValue !== value) announce.push({ name: varName, value, oldValue });
+      });
+      // A key a listener has since changed is skipped: that write announced itself.
+      announce.forEach(data => {
+          if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
       });
     }
   }

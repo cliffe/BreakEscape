@@ -2,6 +2,8 @@
 // - Grid of static headshot images (HTML)
 // - 160x160 Phaser canvas showing breathing-idle of selected sprite
 
+import { MORE_BELOW_TEXT } from '../utils/more-below.js';
+
 const PREVIEW_SIZE = 160;
 // The sprite frames are 80px, so the preview is drawn at a whole-number scale of them. The default
 // is 2x in a 160px canvas; a host page can ask for a bigger one with the CSS custom property
@@ -23,6 +25,66 @@ let phaserGame = null;
 let currentPreviewSprite = null;
 let initialSelectedSprite = null;
 
+let stopMoreBelow = null;
+
+/**
+ * The preferences modal's "More below" cue: .has-more-below on the scrolling body while it goes on
+ * past its bottom edge. Safe to call on every open: it drops the last watcher first, and it drops
+ * itself when the modal is hidden.
+ * @returns {() => void} stop watching
+ */
+export function watchModalMoreBelow(doc = document) {
+  if (stopMoreBelow) stopMoreBelow();
+  const modal = doc.getElementById('player-preferences-modal');
+  const body = modal?.querySelector('.player-preferences-modal-body');
+  if (!body) return () => {};
+  const win = doc.defaultView;
+
+  let cue = body.querySelector('.pp-more-below');
+  if (!cue) {
+    cue = doc.createElement('div');
+    cue.className = 'pp-more-below';
+    cue.setAttribute('aria-hidden', 'true');
+    const words = doc.createElement('span');
+    words.textContent = MORE_BELOW_TEXT;
+    cue.appendChild(words);
+    body.appendChild(cue);
+  }
+
+  const update = () => {
+    body.classList.toggle('has-more-below', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
+  };
+  body.classList.remove('has-more-below');
+  body.addEventListener('scroll', update, { passive: true });
+  // load doesn't bubble: capture it, so late headshots are counted
+  body.addEventListener('load', update, true);
+  win.addEventListener('resize', update);
+  // the body resizes with the window; its groups resize when their own content changes
+  const sizes = win.ResizeObserver ? new win.ResizeObserver(update) : null;
+  if (sizes) [body, ...body.children].forEach(el => sizes.observe(el));
+  let frame = null;
+  const hidden = new win.MutationObserver(() => {
+    if (modal.style.display === 'none') stop();
+    else update();
+  });
+  hidden.observe(modal, { attributes: true, attributeFilter: ['style'] });
+
+  const stop = () => {
+    body.removeEventListener('scroll', update);
+    body.removeEventListener('load', update, true);
+    win.removeEventListener('resize', update);
+    sizes?.disconnect();
+    hidden.disconnect();
+    if (frame !== null) win.cancelAnimationFrame?.(frame);
+    body.classList.remove('has-more-below');
+    if (stopMoreBelow === stop) stopMoreBelow = null;
+  };
+  stopMoreBelow = stop;
+  // the modal is shown after this call returns, so measure on the next frame
+  frame = win.requestAnimationFrame ? win.requestAnimationFrame(update) : null;
+  return stop;
+}
+
 export function initializeSpritePreview(sprites, selectedSprite, containerIdOverride = null) {
   console.log('🎨 Initializing sprite preview...', { sprites: sprites.length, selectedSprite, containerIdOverride });
   initialSelectedSprite = selectedSprite || null;
@@ -37,6 +99,7 @@ export function initializeSpritePreview(sprites, selectedSprite, containerIdOver
   // Use custom container ID if provided, otherwise use default
   const containerId = containerIdOverride || 'sprite-preview-canvas-container';
   previewSize = previewSizeFor(containerId);
+  if (containerIdOverride === 'sprite-preview-canvas-container-modal') watchModalMoreBelow(document);
   const formId = containerIdOverride === 'sprite-preview-canvas-container-modal'
     ? 'preference-form-modal'
     : 'preference-form';

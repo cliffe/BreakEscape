@@ -1405,6 +1405,11 @@
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           },
+          "fireWhileKnockedOut": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt out of the knockout hold. By default a timer that comes due while the player is knocked out (or Respawn is under way) waits, its clock reading 00:00, and fires once the player is up, the Mission Brief has closed and no chat, notes screen, modal or VM view is open (a timer restored overdue by a reload waits the same way). True fires on time under the KO card, as before (a timer that must end the run while the player is down)."
+          },
           "idleForMs": {
             "type": "integer",
             "minimum": 1,
