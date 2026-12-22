@@ -15,6 +15,32 @@ import { overlayDepth, overheadLift } from '../utils/constants.js';
 import { healthBarColours } from './theme-colours.js';
 import { readBarConfig } from './influence-bar.js';
 import { resolveInfluenceDisplay } from '../systems/social-influence.js';
+import { pixelText, placePixelText } from '../utils/pixel-text.js';
+
+// The catch mark: a "-N" over the pip when a catch (an influence change with reason
+// "caught") costs influence, so a toast that is dropped or covered still leaves the
+// loss visible where the NPC is. It rises a few whole pixels and goes; with reduced
+// motion it stays still for the same time.
+export const CATCH_MARK_MS = 1500;
+export const CATCH_MARK_RISE_PX = 8;
+export const CATCH_MARK_COLOUR = 0xff4444;   // damage-numbers.js DAMAGE_COLOURS.damage: a loss
+
+/** The mark's label for an npc_influence_changed event, or null (not a catch, or no loss). */
+export function catchMarkLabel(data) {
+    if (!data || data.reason !== 'caught' || data.silent === true) return null;
+    const d = Number(data.delta);
+    return Number.isFinite(d) && d < 0 ? String(Math.round(d)) : null;
+}
+
+/** Whole pixels the mark has risen at `elapsed` ms (0 under reduced motion), or null once gone. */
+export function catchMarkRise(elapsed, reduced) {
+    if (!(elapsed >= 0) || elapsed >= CATCH_MARK_MS) return null;
+    return reduced ? 0 : Math.floor(CATCH_MARK_RISE_PX * elapsed / CATCH_MARK_MS);
+}
+
+function prefersReducedMotion() {
+    try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
+}
 
 /**
  * Who should show a pip right now. Pure: the caller says whether each NPC
@@ -59,6 +85,7 @@ export class NPCInfluencePips {
         this.scene = scene;
         this.hooks = hooks;
         this.pips = new Map(); // characterId -> { graphics, sprite, drawn, plan }
+        this.marks = new Map(); // characterId -> { label, start, text }
         this.colours = healthBarColours();
         this._onTheme = () => {
             this.colours = healthBarColours();
@@ -68,9 +95,51 @@ export class NPCInfluencePips {
             window.addEventListener('be:display-settings-changed', this._onTheme);
         }
         this._dispatcher = hooks.dispatcher || (typeof window !== 'undefined' ? window.eventDispatcher : null);
-        this._onInfluence = () => this.update();
+        this._onInfluence = (data) => { this._noteMark(data); this.update(); };
         if (this._dispatcher && typeof this._dispatcher.on === 'function') {
             this._dispatcher.on('npc_influence_changed', this._onInfluence);
+        }
+    }
+
+    _now() {
+        return typeof this.hooks.now === 'function' ? this.hooks.now() : Date.now();
+    }
+
+    _reduced() {
+        return typeof this.hooks.reducedMotion === 'function' ? this.hooks.reducedMotion() === true : prefersReducedMotion();
+    }
+
+    /** A catch that cost influence: one mark per catch (a newer catch on the same NPC replaces it). */
+    _noteMark(data) {
+        const label = catchMarkLabel(data);
+        if (!label || typeof data.character !== 'string') return;
+        this._dropMark(data.character);
+        this.marks.set(data.character, { label, start: this._now(), text: null });
+    }
+
+    _dropMark(characterId) {
+        const mark = this.marks.get(characterId);
+        if (!mark) return;
+        try { mark.text?.destroy?.(); } catch (e) { /* scene already shut down */ }
+        this.marks.delete(characterId);
+    }
+
+    /** Place each live mark just above its pip; a mark with no pip (no sprite) or past its time goes. */
+    _drawMarks() {
+        const h = COMBAT_CONFIG.ui.healthBarHeight;
+        const reduced = this._reduced();
+        for (const [id, mark] of [...this.marks]) {
+            const pip = this.pips.get(id);
+            const rise = catchMarkRise(this._now() - mark.start, reduced);
+            if (!pip?.at || rise === null) { this._dropMark(id); continue; }
+            const x = pip.at.x;
+            const y = pip.at.y - Math.round(h / 2) - 4 - rise;
+            if (!mark.text) {
+                if (!this.scene?.add) { this._dropMark(id); continue; }
+                mark.text = pixelText(this.scene, x, y, mark.label, { color: CATCH_MARK_COLOUR, outline: true, origin: [0.5, 1], depth: overlayDepth(851) });
+            } else {
+                placePixelText(mark.text, x, y);
+            }
         }
     }
 
@@ -126,12 +195,14 @@ export class NPCInfluencePips {
             }
             pip.sprite = sprite;
             pip.plan = plan;
-            pip.graphics.setPosition?.(Math.round(sprite.x), Math.round(sprite.y + offset - overheadLift(sprite)));
+            pip.at = { x: Math.round(sprite.x), y: Math.round(sprite.y + offset - overheadLift(sprite)) };
+            pip.graphics.setPosition?.(pip.at.x, pip.at.y);
             if (pip.drawn !== plan.value) {
                 pip.drawn = plan.value;
                 NPCInfluencePips.drawGauge(pip.graphics, plan, this.colours);
             }
         }
+        this._drawMarks();
     }
 
     /**
@@ -171,6 +242,7 @@ export class NPCInfluencePips {
         if (!pip) return;
         try { pip.graphics?.destroy?.(); } catch (e) { /* scene already shut down */ }
         this.pips.delete(characterId);
+        this._dropMark(characterId);
     }
 
     destroy() {

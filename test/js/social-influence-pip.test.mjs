@@ -25,7 +25,7 @@ const dir = mkdtempSync(join(tmpdir(), 'social-influence-pip-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'ui/pretext-chrome.js', 'ui/influence-bar.js', 'ui/npc-influence-pips.js', 'ui/theme-colours.js',
-    'utils/constants.js', 'config/combat-config.js',
+    'utils/constants.js', 'utils/pixel-text.js', 'config/combat-config.js',
     'systems/social-influence.js', 'systems/global-writer.js',
     'minigames/intel-board/board-model.js'
 ]) {
