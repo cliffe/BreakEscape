@@ -3670,7 +3670,10 @@ if (typeof window !== 'undefined') {
             const d = doorwayOf(door);
             return !!d && inDoorwayTapZone(d, point);
         },
-        moveTo: (x, y) => movePlayerToPoint(x, y),
+        moveTo: (x, y, onBlocked) => movePlayerToPoint(x, y, { onPersonBlocks: () => {
+            window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
+            onBlocked?.();
+        } }),
         feet: (p) => playerFeet(p),
         range: DOOR_INTERACTION_RANGE,
         busy: () => tapWalkBusy(),
@@ -3678,6 +3681,7 @@ if (typeof window !== 'undefined') {
         serial: () => getMoveSerial(),
         walkingTo: (x, y) => isWalkingTo(x, y),
         isMoving: () => playerIsMoving,   // the onward leg waits for the walk through to end
+        isWaiting: () => !!window.isWalkWaiting?.(),
         disabled: () => window.__doorWalkInOff === true   // only window.__test.doors.walkIn(false) sets it
     });
     // A tap in the next room (tapThroughShutDoor) passes its spot for the door interaction it starts
