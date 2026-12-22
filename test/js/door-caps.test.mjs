@@ -133,15 +133,17 @@ test('binding the same placement again makes nothing new', () => {
     assert.strictEqual(again.s.texture.key, first.s.texture.key);
 });
 
-test('the style tint cancels out', () => {
-    const tint = '#c0d0e0', t = [0xc0, 0xd0, 0xe0];
-    const plain = bindAs(makeWorld(), NS.n, 'door_32', undefined, 'ns');
-    const tinted = bindAs(makeWorld(), NS.n, 'door_32', undefined, 'ns', tint);
-    for (const p of caps(plain.before)) {
-        for (let k = 0; k < 3; k++) {
-            const want = plain.after.data[p * 4 + k];
-            if (want * 255 / t[k] > 255) continue;
-            assert.ok(Math.abs(tinted.after.data[p * 4 + k] * t[k] / 255 - want) <= 1, `pixel ${p} channel ${k}`);
+test('the style tint cancels out, up to the tint itself', () => {
+    // A multiply cannot lift a channel above the tint's, so a band brighter than a dark tint shows at the tint
+    for (const tint of ['#c0d0e0', '#6a7a7a']) {
+        const t = [1, 3, 5].map(i => parseInt(tint.slice(i, i + 2), 16));
+        const plain = bindAs(makeWorld(), NS.n, 'door_32', undefined, 'ns');
+        const tinted = bindAs(makeWorld(), NS.n, 'door_32', undefined, 'ns', tint);
+        for (const p of caps(plain.before)) {
+            for (let k = 0; k < 3; k++) {
+                const want = Math.min(plain.after.data[p * 4 + k], t[k]);
+                assert.ok(Math.abs(tinted.after.data[p * 4 + k] * t[k] / 255 - want) <= 1, `${tint} pixel ${p} channel ${k}`);
+            }
         }
     }
 });

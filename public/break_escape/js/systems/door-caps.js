@@ -20,7 +20,10 @@
  * Styled N/S sheets (door_eh_lodge_*_ns) paint their own header with no near-white pixel, so they come out
  * unchanged and no copy is kept. Only near-white (min channel >= 240), fully opaque pixels change; the leaf
  * (200-239), frame and outline never do. With a style tint the cap colour is divided by the tint, so the
- * multiply gives the band's colour back.
+ * multiply gives the band's colour back, but only up to the tint: where a band channel is above the tint's, the
+ * cap shows the tint's value (darker than the band by the difference; band maxima are about 182, 159, 140, so
+ * tints at or above #b09986 stay within 6/255). Painting the tint into the copy would need the sprite untinted,
+ * and doors.js, door-gates.js and the interactions.js door highlight all set door tints.
  *
  * Animation: the sprite's own anims.setCurrentFrame (every play, playReverse and frame step goes through it)
  * and setTexture (door-gates.js's closing swap) are wrapped per sprite to land on the painted copy of the same
