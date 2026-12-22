@@ -82,6 +82,22 @@ class AccessLeakScannerLogRowsTest < ActiveSupport::TestCase
     assert_equal [%w[log_row log:secret]], owners(scan(answer(good_row('detail' => "code: #{spaced}")), secrets: [spaced]))
   end
 
+  test 'own: true is the one extra row key accepted, on both row shapes' do
+    seed = good_row('at' => '09:00').except('elapsedMs')
+    assert_empty scan(answer(good_row('own' => true), seed.merge('own' => true)))
+  end
+
+  test 'own with any other value, another extra key, or the stored me mark is still a finding' do
+    [false, 'true', 1, nil].each do |value|
+      assert_equal [%w[log_row log:row_keys]], owners(scan(answer(good_row('own' => value)))), value.inspect
+    end
+    assert_equal [%w[log_row log:row_keys]], owners(scan(answer(good_row('own' => true, 'extra' => 1))))
+    assert_equal [%w[log_row log:row_keys]], owners(scan(answer(good_row('extra' => true))))
+    findings = owners(scan(answer(good_row('own' => true, 'me' => 1))))
+    assert_includes findings, %w[log_row log:stored_key:me]
+    assert_includes findings, %w[log_row log:row_keys]
+  end
+
   test 'a row with a stored-only key or a missing key is a finding, whatever the key' do
     %w[seq serverMs flagged p by].each do |key|
       findings = scan(answer(good_row(key => 1)))

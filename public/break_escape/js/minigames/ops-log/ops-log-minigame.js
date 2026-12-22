@@ -446,8 +446,11 @@ export class OpsLogMinigame extends MinigameScene {
         });
         for (const col of COLUMNS) {
             const td = this._el('td', 'ol-cell', { 'data-col': col.key, role: 'gridcell' });
-            td.textContent = cellText(row, col.key, this._clock);
-            if (own && col.key === 'as') {
+            const text = cellText(row, col.key, this._clock);
+            const tagged = own && col.key === 'as';
+            // The space keeps the name and the tag two words for a screen reader.
+            td.textContent = tagged ? `${text} ` : text;
+            if (tagged) {
                 const tag = this._el('span', 'ol-own-tag', { 'data-ops-log': 'own-tag' });
                 tag.textContent = OWN_TAG;
                 td.appendChild(tag);

@@ -277,12 +277,21 @@ module BreakEscape
     end
 
     test 'own rows: an authored event row or another reader never carries own, and no flag state is stored' do
-      build(security_open: true)
+      data = scenario
+      data['logSources']['signin_review']['eventRows'] = [{ 'id' => 'e1', 'event' => 'signin_fail', 'as' => 'dana',
+                                                           'where' => { 'kind' => 'pc', 'id' => 'office_pc' }, 'result' => 'fail' }]
+      build(security_open: true, scenario: data)
       login('wrong-guess')
+      game = fresh
+      assert_equal :stored, game.fire_event_row!('signin_review', 'e1')
+      game.save!
+      review = read('review_log_pc')
+      assert_response :success, review.inspect
+      played = review['rows'].reject { |r| r.key?('at') }
+      assert_equal [true, nil], played.map { |r| r['own'] }, 'the player\'s failure, then the authored event row'
       %w[door_log_pc night_log_pc].each do |id|
         body = read(id)
-        next unless response.successful?
-
+        assert_response :success, "#{id}: #{body.inspect}"
         assert(body['rows'].none? { |r| r.key?('own') }, id)
       end
       assert_nil fresh.player_state.dig('globalVariables', 'found_odd_signin')

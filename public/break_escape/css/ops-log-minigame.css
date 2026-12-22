@@ -107,8 +107,8 @@
 .ol-flag-burned { color: #ddaa88; }
 .ol-flag-hint { color: #7777aa; }
 /* The player's own sign-in row (own: true from the server): a word tag, not a tint, so it reads without colour.
-   #ccaa44 on the #12121e panel and the #1e2244 selected row is above 7:1. */
-.ol-own-tag { display: inline-block; margin-left: 6px; padding: 0 3px; border: 2px solid #ccaa44; border-radius: 0; color: #ccaa44; letter-spacing: 0.05em; }
+   #ccaa44 is about 8.3:1 on the #12121e panel and 6.9:1 on the #1e2244 selected row (both pass AA). */
+.ol-own-tag { display: inline-block; margin-left: 2px; padding: 0 3px; border: 2px solid #ccaa44; border-radius: 0; color: #ccaa44; letter-spacing: 0.05em; }
 .ol-own-note { color: #ccaa44; margin-top: 6px; }
 .ol-flag-own { color: #ccaa44; }
 .ol-btn[disabled] { opacity: 0.5; cursor: default; }

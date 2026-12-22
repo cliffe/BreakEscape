@@ -220,7 +220,7 @@ test('hostile text in an own row reaches the page as text only', async () => {
     const m = await open({ rows: [row] });
     const tr = bodyRows(m)[0];
     const who = tr.all('td')[2];
-    assert.equal(who.textContent, `${evil('as')}YOU`);
+    assert.equal(who.textContent, `${evil('as')} YOU`);
     assert.equal(who.children.length, 1, 'only the tag element');
     assert.equal(who.children[0].textContent, 'YOU');
     tr.click();

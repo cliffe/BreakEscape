@@ -46,6 +46,19 @@ module BreakEscape
       end
     end
 
+    def with_row_limit(bytes)
+      was = OpsLog::MAX_ROW_BYTES
+      set_row_limit(bytes)
+      yield
+    ensure
+      set_row_limit(was)
+    end
+
+    def set_row_limit(bytes)
+      OpsLog.send(:remove_const, :MAX_ROW_BYTES)
+      OpsLog.const_set(:MAX_ROW_BYTES, bytes)
+    end
+
     def stored(game, source)
       game.player_state.dig('opsLog', source) || []
     end
@@ -87,6 +100,23 @@ module BreakEscape
         signin(game, own: true)
         assert_not stored(game, 'marked').first.key?('me'), mark.inspect
         assert_nil game.log_rows_for_client('marked')[:rows].last[:own], mark.inspect
+      end
+    end
+
+    test 'the server-only mark does not count towards the row size limit: at the limit both sources keep the row' do
+      first = make_game
+      signin(first, own: true)
+      size = stored(first, 'plain').first.to_json.bytesize
+
+      with_row_limit(size) do
+        game = make_game
+        assert signin(game, own: true).stored?
+        assert_equal [1], stored(game, 'marked').map { |r| r['me'] }
+        assert_equal 1, stored(game, 'plain').size
+      end
+      with_row_limit(size - 1) do
+        game = make_game
+        assert_raises(OpsLog::Malformed) { signin(game, own: true) }
       end
     end
 

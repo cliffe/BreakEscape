@@ -130,6 +130,7 @@ A map of source id to a source. A source says which events it records and, optio
 | `where.objects` | array of object ids | optional; the row's place must be one of these |
 | `where.places` | array of `"kind:id"` | optional; for places with no room (a host, network or share) |
 | `showCardHolder` | boolean, default `false` | section 7: whether a badge row opened by a copied card names the card's holder |
+| `markOwnRows` | boolean, default `false` | a sign-in row (`signin_*`) the player's own attempt wrote is answered with `own: true` (the reader tags it YOU, and flagging it costs nothing); MFA and help-desk rows are not marked |
 | `maxRows` | integer 10 to 150, default 50 | this source's cap on stored play rows; the sum over all sources is at most 300. A stored snapshot is not re-validated when a game starts, so the helper also clamps, once, when it reads the block: each source to 10..150, then in declaration order each to at most 300 less the caps before it and 10 for each source after it. The validator refuses more than 30 sources |
 | `seedRows` | array, at most 100 | L2b, section 4.2 |
 

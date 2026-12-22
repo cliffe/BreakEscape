@@ -364,6 +364,10 @@ BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/access-leak-check.r
 
 It must say `VERDICT: no leaks found`. It judges the `/log_rows` answers as before and, in a `SHARE_OPEN` row, allows the name of a share this run opened earlier (a successful `GET /container/<the share or an item in it>`) in the LOCATION cell, and nothing else. The capture files must therefore include the `/container` answers of beat 22 (they do when every file is named). In the report: each beat's rows as the page showed them, the exact count wording, the capture-file list in the order given, and both exit statuses.
 
+### 28. Own rows in the sign-in review log
+
+Needs beats 4 and 5 played in this game. In the security office `moveToNear` and `interact` `review_log_pc` ("Sign-in review PC"). Expect the two authored sign-ins first, with no tag, then your own sign-in rows (the merged `FAIL x2` and the `OK` among them), each with a `YOU` tag in IDENTITY (`[data-ops-log="own-tag"]`). Select your `FAIL` row: the detail says "This is your own sign-in attempt."; press the flag button: one line, "That's your own sign-in. Flagging it costs nothing.", no confirm step, and the log is not locked. Close it and open `signin_log_pc`: the same attempts with no tag.
+
 ## L3 gotchas
 
 - Beats 1 to 19 are unchanged: the new objects are in the lobby (the box at the east table, the access point, the card) and in a new room north of it; no beat of the earlier stages uses them, and the `network_log` source only takes `jack:`, `ap:` and `share:` places, so no earlier action writes to it.

@@ -878,9 +878,10 @@ module BreakEscape
       touched
     end
 
-    # Step 7: a built row over 400 bytes is not written (the malformed-call rule).
+    # Step 7: a built row over 400 bytes is not written (the malformed-call rule). The server-only
+    # `me` mark is not counted, so a markOwnRows source takes exactly the rows any other source takes.
     def ops_log_check_size!(call, row)
-      return row if row.to_json.bytesize <= OpsLog::MAX_ROW_BYTES
+      return row if row.except('me').to_json.bytesize <= OpsLog::MAX_ROW_BYTES
 
       raise OpsLog::Malformed, "ops log #{call[:event]}: row is over #{OpsLog::MAX_ROW_BYTES} bytes" if OpsLog.guard_enabled?
 
