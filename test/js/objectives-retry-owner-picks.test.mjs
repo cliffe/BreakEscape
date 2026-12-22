@@ -218,7 +218,9 @@ test('P16 an end_screen the player closes: held notices show and queued saves to
   assert.equal(h.m.taskIndex.d._noToast, undefined, 'no-toast mark undone');
   mode = 'ok';
   await h.m.drainRetryQueue();
-  assert.ok(h.alerts.some((a) => /Task Complete/.test(a[1] || '') || /Task Complete/.test(a[2] || '') || /Task Complete/.test(a[0])), 'Task Complete toast shows after resume: ' + JSON.stringify(h.alerts));
+  // P (R3 M2): a's tick and the unlock it chains are raised in one run, so they show as one batch
+  // ("2 updates"); the done toast is found by its "✓ a" line, whichever toast carries it.
+  assert.ok(h.alerts.some((a) => a[1] === 'success' && String(a[0]).split('\n').includes('✓ a')), 'Task Complete toast shows after resume: ' + JSON.stringify(h.alerts));
   assert.equal(h.eventCount('objective_task_completed:a'), 1, 'held event replayed once a completes');
 });
 

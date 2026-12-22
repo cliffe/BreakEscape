@@ -1134,3 +1134,12 @@ html .game-display-dialog {
 .rite-btn:hover:not(:disabled), .rite-btn:focus-visible { background: #1d3a22; outline: none; }
 .rite-btn:disabled { opacity: 0.5; cursor: default; }
 .rite-restart { border-color: #5a5a6a; color: #9a9aaa; font-size: 8px; }
+/* Narrow screens: the card fills the middle, and phone texts and speech lines (z 9999) sat on top of it. While the
+   rite is up they wait behind it, as system toasts (z 2001) already do; a tap on one would open the thread under the
+   rite anyway. 'html' and [id] outrank the over-minigame lifts in npc-barks.css. */
+@media (max-width: 899.98px), (max-height: 500px) {
+    html body:has(> .rite-overlay) #npc-bark-container[id],
+    html body:has(> .rite-overlay) #npc-speech-container[id] {
+        z-index: 2800 !important;
+    }
+}
