@@ -1,0 +1,72 @@
+// Lodge sound config: the 'eh' and 'eh_threat' playlists, every other playlist unchanged,
+// and every music and ambience file they or the lodge loop registry name exists.
+// Run with: node test/js/eh-lodge-sound-config.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+globalThis.window = {};
+const tmp = mkdtempSync(join(tmpdir(), 'eh-lodge-sound-test-'));
+writeFileSync(join(tmp, 'music-config.mjs'), readFileSync(join(root, 'public/break_escape/js/music/music-config.js'), 'utf8'));
+const { MUSIC_CONFIG } = await import(pathToFileURL(join(tmp, 'music-config.mjs')).href);
+const musicDir = join(root, 'public/break_escape/assets/music');
+const soundsDir = join(root, 'public/break_escape/assets/sounds');
+const smSrc = readFileSync(join(root, 'public/break_escape/js/systems/sound-manager.js'), 'utf8');
+
+const NEW = ['eh', 'eh_threat'];
+// sha256 of JSON.stringify of the playlists that existed before the lodge ones (origin/main, 22 Dec)
+const OTHERS_SHA = '699867642b7a204f50d514d5ce8dd4087bb461fdfbe13d1fcf72e35145c0bdc1';
+
+test('every playlist except eh and eh_threat is unchanged', () => {
+    const others = {};
+    for (const [k, v] of Object.entries(MUSIC_CONFIG.playlists)) if (!NEW.includes(k)) others[k] = v;
+    assert.deepEqual(Object.keys(others), ['noir', 'threat', 'spy-action', 'cutscene', 'vocals', 'end', 'victory', 'peacefolk', 'silence']);
+    assert.equal(createHash('sha256').update(JSON.stringify(others)).digest('hex'), OTHERS_SHA);
+    assert.equal(MUSIC_CONFIG.defaultPlaylist, 'noir');
+});
+
+test('eh is the five PeaceFolk tracks, shuffled', () => {
+    const eh = MUSIC_CONFIG.playlists.eh;
+    assert.equal(eh.shuffle, 'shuffle');
+    assert.deepEqual(eh.tracks.map(t => t.file), MUSIC_CONFIG.playlists.peacefolk.tracks.map(t => t.file));
+    assert.equal(eh.tracks.length, 5);
+});
+
+test('eh_threat is Shadow Code 1 then Shadow Code 0, in order', () => {
+    const t = MUSIC_CONFIG.playlists.eh_threat;
+    assert.equal(t.shuffle, 'sequential');
+    assert.deepEqual(t.tracks.map(x => x.file), ['CutScene/Shadow Code 1.mp3', 'CutScene/Shadow Code 0.mp3']);
+});
+
+test('the end playlist still carries the credits track Shadow Code 2', () => {
+    assert.ok(MUSIC_CONFIG.playlists.end.tracks.some(t => t.title === 'Shadow Code 2'));
+});
+
+test('every track of every playlist exists on disk', () => {
+    for (const [name, pl] of Object.entries(MUSIC_CONFIG.playlists)) {
+        for (const tr of pl.tracks) assert.ok(existsSync(join(musicDir, tr.file)), `${name}: ${tr.file}`);
+    }
+});
+
+test('every lodge loop in the sound manager registry exists, and is OGG', () => {
+    const block = smSrc.match(/export const LAZY_LOOPS = \{([\s\S]*?)\};/)[1];
+    const files = [...block.matchAll(/(\w+):\s*'([^']+)'/g)];
+    assert.equal(files.length, 5);
+    for (const [, key, file] of files) {
+        assert.match(file, /^sounds\/.*\.ogg$/, key);
+        assert.ok(existsSync(join(root, 'public/break_escape/assets', file)), file);
+    }
+    assert.ok(existsSync(soundsDir));
+});
+
+test('lodge loops are not in the eager preload list', () => {
+    const preload = smSrc.slice(smSrc.indexOf('preloadSounds() {'), smSrc.indexOf('loadLoopsForRooms('));
+    assert.ok(!/load\.audio\('eh_/.test(preload));
+    const init = smSrc.slice(smSrc.indexOf('initializeSounds() {'), smSrc.indexOf('getVolumeForSound'));
+    assert.ok(!/'eh_/.test(init));
+});

@@ -1,0 +1,13 @@
+{
+  "key": "40ecb83765c6c1286b0c69ccc96a3638",
+  "npc": "tunnel_guard",
+  "text": "Desk says you were on that console.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:21Z"
+}
