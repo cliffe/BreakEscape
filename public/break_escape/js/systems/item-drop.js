@@ -235,14 +235,18 @@ export function dropRingOffsets(facing = null) {
  * a first pass and taken only when no other candidate is clear (UX slice 15 R2, M1): an
  * item dropped there is drawn on a door gap or over the next room's wall.
  *
+ * A candidate whose box covers a rectangle in `opts.items` (the other interactable objects) is
+ * also passed over while one is free; when none is, the least covering one wins. Doorways rank
+ * below this.
+ *
  * A candidate that `opts.reachable` refuses (pickupReachable: no walkable feet point in the
  * drop's own room has it within pick-up range) is never taken (UX slice 15 R2 final, M1): in
  * the strip where a room's floor overlaps the next room's back wall, the cell below the feet
  * is in reach only from the other room, where the pick-up is refused. The final fallback
  * (the feet cell) is not checked: the player stands there.
  *
- * `opts`: { size: {w, h}, roomRect, bodies, props, avoid, facing, reachable } (dropClearance
- * gathers the middle five; `facing` is the player's direction, e.g. 'left', 'down-right').
+ * `opts`: { size: {w, h}, roomRect, bodies, props, avoid, items, facing, reachable } (dropClearance
+ * gathers roomRect to items; `facing` is the player's direction, e.g. 'left', 'down-right').
  * With no pathfinder, candidates count as walkable.
  */
 export function dropPoint(playerFeet, pathfindingManager, opts = {}) {
@@ -250,6 +254,7 @@ export function dropPoint(playerFeet, pathfindingManager, opts = {}) {
     const size = opts.size || { w: 16, h: 16 };
     const roomRect = opts.roomRect || null;
     const avoid = Array.isArray(opts.avoid) ? opts.avoid : [];
+    const items = Array.isArray(opts.items) ? opts.items : [];
     const reachable = typeof opts.reachable === 'function' ? opts.reachable : () => true;
     const step = pm?.worldGridBounds?.step || DROP_AHEAD_PX;
     const feet = { x: playerFeet.x, y: playerFeet.y };
@@ -263,18 +268,25 @@ export function dropPoint(playerFeet, pathfindingManager, opts = {}) {
     const snap = typeof pm?.findNearestWalkableWorldCell === 'function'
         ? (p, r) => pm.findNearestWalkableWorldCell(p.x, p.y, r)
         : (p) => ({ x: p.x, y: p.y });
-    // Each candidate's cell is looked up once, however many passes read it
-    const clear = [];
+    // Best clear cell so far off the doorways, and in one: the least item area under the box
+    let open = null, doorway = null;
     for (const c of candidates) {
         const cell = snap(c, 0);
         const ok = !!cell && insideRect(cell, roomRect) && dropSpotClear(cell, size, { ...opts, roomRect }) && reachable(cell);
         if (!ok) continue;
-        if (!avoid.length) return { x: cell.x, y: cell.y };
         const box = dropBox(cell, size);
-        if (!avoid.some(r => overlapArea(box, r) > 0)) return { x: cell.x, y: cell.y };
-        clear.push(cell);
+        const covered = items.reduce((sum, r) => sum + overlapArea(box, r), 0);
+        const found = { x: cell.x, y: cell.y, covered };
+        if (avoid.some(r => overlapArea(box, r) > 0)) {
+            if (!doorway || covered < doorway.covered) doorway = found;
+        } else if (!covered) {
+            return { x: cell.x, y: cell.y };
+        } else if (!open || covered < open.covered) {
+            open = found;
+        }
     }
-    if (clear.length) return { x: clear[0].x, y: clear[0].y };
+    const best = open || doorway;
+    if (best) return { x: best.x, y: best.y };
     const near = snap(feet, 2);
     return clampIntoRoom(near && insideRect(near, roomRect) ? { x: near.x, y: near.y } : feet, size, roomRect);
 }
@@ -336,11 +348,12 @@ export function clampIntoRoom(p, size, roomRect) {
  * What a drop in `room` must keep clear of, for dropPoint: the room's rectangle, the
  * static and immovable physics bodies near the room (not the player's or an NPC's), and
  * the shown non-takeable room objects other than `except` (the drop itself), with their
- * depths. `avoid` (ranked last, not refused): the door sprites of the loaded rooms and the
+ * depths. `items` (ranked behind free spots): every shown interactable object but tables and
+ * `except`. `avoid` (ranked last, not refused): the door sprites of the loaded rooms and the
  * other loaded rooms' rectangles that touch this room (`rooms`, default window.rooms).
  */
 export function dropClearance(scene, room, except = null, player = null, rooms = (typeof window !== 'undefined' ? window.rooms : null)) {
-    const out = { roomRect: null, bodies: [], props: [], avoid: [] };
+    const out = { roomRect: null, bodies: [], props: [], avoid: [], items: [] };
     const rectOf = r => {
         const pos = r?.position;
         const wpx = r?.map?.widthInPixels, hpx = r?.map?.heightInPixels;
@@ -372,9 +385,11 @@ export function dropClearance(scene, room, except = null, player = null, rooms =
     world?.bodies?.iterate?.(body => { if (keep(body) && body.immovable) add(body); });
     for (const sp of Object.values(room?.objects || {})) {
         if (!sp || sp === except || isGone(sp) || sp.active === false || sp.visible === false) continue;
-        if (sp.scenarioData?.takeable === true || sp.takeable === true) continue;
         const r = spriteRect(sp);
-        if (r.w > 0 && r.h > 0 && Number.isFinite(sp.depth)) out.props.push({ ...r, depth: sp.depth });
+        if (!(r.w > 0 && r.h > 0)) continue;
+        if (sp.interactable === true && sp.scenarioData?.type !== 'table') out.items.push(r);
+        if (sp.scenarioData?.takeable === true || sp.takeable === true) continue;
+        if (Number.isFinite(sp.depth)) out.props.push({ ...r, depth: sp.depth });
     }
     return out;
 }
