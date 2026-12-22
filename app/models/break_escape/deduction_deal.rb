@@ -97,10 +97,10 @@ module BreakEscape
     # authored side. Fails closed: a card with no text for its dealt side, or no clue, raises rather than ship the
     # authored side. The facts themselves are withheld until earned (earned_facts.rb `withhold_unearned_facts!`).
     # `hearsay.says` (the stance) and `hearsay.markClue` (the slot's mark clue, the same in every deal) let the board settle
-    # a card only once the player holds a tile for that slot. The stance also goes to the card's `saysGlobal` (true when
-    # the card says mark), so the ink speaks the line the card records. The stance is the lead's content, not its truth.
+    # a card only once the player holds a tile for that slot. The stance is never written to a scenario global: it would
+    # ship in the bootstrap for cards not yet heard. GET /ink sends it, recomputed from the stored deal, to the card's own
+    # NPC once met (EarnedFacts#hearsay_stances_for). The stance is the lead's content, not its truth.
     def rewrite_dealt_hearsay!(data, cards)
-      write_hearsay_globals!(data, cards)
       facts = data.dig('social', 'intelFacts')
       return unless facts.is_a?(Hash)
 
@@ -142,17 +142,6 @@ module BreakEscape
       slots = data.dig('social', 'deduction', 'slots')
       found = slots.is_a?(Array) ? slots.find { |y| y.is_a?(Hash) && y['id'] == slot } : nil
       found && found['label'].is_a?(String) && !found['label'].empty? ? found['label'] : nil
-    end
-
-    # Each card's stance into its declared `saysGlobal` (true: says mark). An undeclared name is skipped (R10 reports it).
-    def write_hearsay_globals!(data, cards)
-      globals = data['globalVariables']
-      return unless globals.is_a?(Hash)
-
-      cards.each_value do |card|
-        name = card['saysGlobal']
-        globals[name] = (card['says'] == 'mark') if name.is_a?(String) && globals.key?(name)
-      end
     end
 
     # Appends each document's dealt rows to the log source of the same id. A template variant gives a row through its

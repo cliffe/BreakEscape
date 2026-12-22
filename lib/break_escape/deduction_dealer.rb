@@ -477,8 +477,8 @@ module BreakEscape
 
     # { card id => { 'text' =>, 'truth' =>, 'says' =>, 'clue' =>, 'markClue' =>, 'saysGlobal' =>, 'debriefText' => } }: a
     # true card states the cell's real value, a false one the opposite. `says` is the stance the card speaks ('mark' or
-    # 'clean'); the deal writes it to the card's `saysGlobal` so the ink speaks the matching line. A false card keeps its
-    # debriefText for the final report.
+    # 'clean'); GET /ink sends it as the card's `saysGlobal` ink VAR once the source NPC is met (EarnedFacts
+    # #hearsay_stances_for), so the ink speaks the matching line. A false card keeps its debriefText for the final report.
     def render_hearsay(scenario, deal)
       m = model(scenario)
       hearsay_cards(m).to_h do |c|
@@ -544,6 +544,7 @@ module BreakEscape
       f.concat(r9_static(m))
       f.concat(r10_static(m))
       f.concat(r10_globals(scenario, m))
+      f.concat(r10_mark_clue(m))
       f.concat(r11_static(m))
       f.concat(r11_logs(scenario, m))
       f.concat(r13_static(scenario, m))
@@ -990,7 +991,9 @@ module BreakEscape
       f
     end
 
-    # R10 (static) a card's `saysGlobal`, the global its dealt stance is written to, is declared in globalVariables.
+    # R10 (static) a card's `saysGlobal` names the ink VAR its source NPC's story branches on. It must NOT be declared in
+    # globalVariables: a scenario global ships in the bootstrap and syncs into every story, so a dealt value there would
+    # tell an unmet NPC's stance, and its default would be synced over the dealt one. GET /ink sets it instead.
     def r10_globals(scenario, m)
       globals = scenario['globalVariables'].is_a?(Hash) ? scenario['globalVariables'] : {}
       hearsay_cards(m).filter_map do |c|
@@ -998,7 +1001,22 @@ module BreakEscape
         next if g.nil?
         next fail_('R10', "card #{c['id']} saysGlobal must be a name") unless g.is_a?(String) && !g.empty?
 
-        fail_('R10', "card #{c['id']} saysGlobal #{g} is not declared in globalVariables") unless globals.key?(g)
+        fail_('R10', "card #{c['id']} saysGlobal #{g} is declared in globalVariables; it must be an ink VAR only") if globals.key?(g)
+      end
+    end
+
+    # R10 (static) every mark variant of a slot a hearsay card names carries the same clue: the board settles a dealt
+    # claim against one markClue per slot (social-deduction.js hearsayState), so a second mark clue would strike a true
+    # mark claim.
+    def r10_mark_clue(m)
+      slots = hearsay_cards(m).filter_map { |c| c.dig('dealFrom', 'slot') if c['dealFrom'].is_a?(Hash) }.uniq
+      slots.filter_map do |slot|
+        t = (m.rs['templates'] || {})[slot]
+        next unless t.is_a?(Hash)
+
+        variants = t['mark'].is_a?(Array) ? t['mark'] : [t['mark']]
+        clues = variants.filter_map { |v| v['clue'] if v.is_a?(Hash) }.uniq
+        fail_('R10', "slot #{slot} mark variants carry #{clues.size} clues (#{clues.join(', ')}); hearsay needs one") if clues.size > 1
       end
     end
 
