@@ -1072,7 +1072,8 @@ html .game-display-dialog {
 #scenario-timer-display .scenario-timer-bar-state:empty {
     display: none;
 }
-/* progressBar.revealText: one line, never wrapped (32 characters at most, 8px pixel font). pre keeps its spaces. */
+/* progressBar.revealText: one line, never wrapped (28 printable ASCII characters at most, 8px pixel font).
+   pre keeps its spaces. */
 #scenario-timer-display .scenario-timer-bar-reveal {
     font-size: 8px;
     line-height: 8px;

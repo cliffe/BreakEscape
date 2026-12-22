@@ -1432,7 +1432,7 @@
               "npc": {"type": "string", "description": "Id of the NPC (in some room) doing the preparing."},
               "pauseOnHitMs": {"type": "integer", "minimum": 0, "description": "How long a landed hit on the NPC stops the fill. A further hit restarts the pause. The pause left is not saved."},
               "firstPauseGlobal": {"type": "string", "description": "Global set to true the first time a hit pauses the bar. Declare it in globalVariables."},
-              "revealText": {"type": "string", "minLength": 1, "maxLength": 32, "description": "A second line under the label that is uncovered as the bar fills; the rest shows as dots. It reaches the browser from the start, so it must be a prop: never a VM flag or anything the player has to work out."}
+              "revealText": {"type": "string", "minLength": 1, "maxLength": 28, "pattern": "^[ -~]+$", "description": "A second line under the label (up to 28 printable ASCII characters) that is uncovered as the bar fills; the rest shows as dots. It reaches the browser from the start, so it must be a prop: never a VM flag or anything the player has to work out."}
             },
             "required": ["npc"],
             "additionalProperties": false

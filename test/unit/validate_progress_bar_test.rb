@@ -66,7 +66,8 @@ class ValidateProgressBarTest < ActiveSupport::TestCase
     assert_equal (BAR.keys + ['revealText']).sort, bar['properties'].keys.sort
     assert_equal ['npc'], bar['required']
     assert_equal false, bar['additionalProperties']
-    assert_equal 32, bar.dig('properties', 'revealText', 'maxLength')
+    assert_equal 28, bar.dig('properties', 'revealText', 'maxLength')
+    assert_equal '^[ -~]+$', bar.dig('properties', 'revealText', 'pattern')
   end
 
   test 'an undeclared firstPauseGlobal is an error' do
@@ -85,12 +86,18 @@ class ValidateProgressBarTest < ActiveSupport::TestCase
     end
   end
 
-  test 'revealText must be a non-empty string of at most 32 characters' do
-    ['', '   ', 7, nil, ['a'], 'x' * 33].each do |v|
+  test 'revealText must be a non-empty string of at most 28 characters' do
+    ['', '   ', 7, nil, ['a'], 'x' * 29].each do |v|
       assert_one 'ERROR', /revealText/, issues(bar: BAR.merge('revealText' => v))
     end
-    ['x' * 32, "\u{1F511}" * 32, '<b>hi</b> & "x"'].each do |v|
+    ['x' * 28, ' ~', '<b>hi</b> & "x"'].each do |v|
       assert_empty issues(bar: BAR.merge('revealText' => v)), v
+    end
+  end
+
+  test 'revealText outside printable ASCII is an error' do
+    ["caf\u00E9", "\u{1F511}", "a\tb", "a\nb", "a\u007F"].each do |v|
+      assert_one 'ERROR', /printable ASCII/, issues(bar: BAR.merge('revealText' => v))
     end
   end
 
