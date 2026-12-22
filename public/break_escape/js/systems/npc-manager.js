@@ -1291,8 +1291,9 @@ export default class NPCManager {
     if (!this._scriptedCallBusy() && this._scriptedCallQueue.length === 0) {
       this._scriptedCallTaken++;
       this._scriptedCall = this._startingScriptedCall(conv);
+      // A refused or failed start goes to the head of the queue (_attemptScriptedStart)
       if (!conv.startDelayMs) {
-        this._openScriptedConversation(conv);
+        this._attemptScriptedStart(conv, (c) => this._openScriptedConversation(c));
         return;
       }
       if (framework.currentMinigame) {
@@ -1355,7 +1356,7 @@ export default class NPCManager {
           // first, so a decision made inside the delay still drops the call and the
           // minigame is left alone.
           if (conv.interrupt && !conv.dropIfBusy) {
-            this._interruptAndOpen(conv, 'the minigame the player opened during the start delay');
+            this._attemptScriptedStart(conv, (c) => this._interruptAndOpen(c, 'the minigame the player opened during the start delay'));
             return;
           }
           this._scriptedCall = null;
@@ -1370,7 +1371,7 @@ export default class NPCManager {
           this._pumpScriptedCallQueue();
           return;
         }
-        this._openScriptedConversation(conv);
+        this._attemptScriptedStart(conv, (c) => this._openScriptedConversation(c));
       }, conv.startDelayMs);
       return;
     }
@@ -1461,6 +1462,58 @@ export default class NPCManager {
   _endingInProgress() {
     const ec = window.endingCheck;
     return !!(ec?.isCa?.() && ec.caEnded?.());
+  }
+
+  /**
+   * One start of a scripted conversation, from the queue pump or straight from
+   * _queueScriptedConversation (at once, or after the start delay). run(c) opens it
+   * (_openScriptedConversation or _interruptAndOpen) with an onStart wrapped here.
+   * A start that comes back null is a refusal. One in the instant of a KO, or from another minigame
+   * winning the race, is transient: onStart is held back and the conversation goes back to its place
+   * (at, the head for a direct start) for the next pump tick. A KO-time refusal is not counted; any
+   * other counts, and the third failed start drops the conversation (onDrop), so a broken one never
+   * blocks the queue behind it. A start that throws is caught by _openScriptedConversation and comes
+   * back null. A beforeOpen drop never reaches onStart, so it stays dropped. The put-back keeps only
+   * the validity recheck: the rest of beforeOpen (latches, globals) has already run for this
+   * conversation. An auto-challenge (dropIfBusy) is not put back: it is stale, so it is dropped with
+   * onDrop as when busy, and re-fires on the next sighting.
+   * @param {object} c the conversation (the queued object itself: its fail count and beforeOpen live on it)
+   * @param {Function} run opens a copy of c
+   * @param {{ at?: number, wasHeld?: boolean }} [opts] at: the queue index it goes back to;
+   *   wasHeld: its combatHeld before it left the queue
+   */
+  _attemptScriptedStart(c, run, { at = 0, wasHeld = false } = {}) {
+    let failed = false;
+    const onStart = c.onStart;
+    run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
+    if (!failed) return;
+    if (c.dropIfBusy) {
+      console.log(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: its start was refused (auto-challenge, re-fires on next sighting)`);
+      try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+      if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+      return;
+    }
+    if (!window.playerIsKnockedOut?.()) {
+      c._startFails = (c._startFails || 0) + 1;
+      if (c._startFails >= 3) {
+        console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
+        try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+        if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+        return;
+      }
+    }
+    console.log(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) start refused: back in the queue`);
+    c.combatHeld = wasHeld;
+    c.beforeOpen = c.recheck ? () => {
+      let valid = true;
+      try { valid = c.recheck() !== false; } catch (e) { valid = true; }
+      if (valid) return undefined;
+      try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+      return false;
+    } : null;
+    this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
+    this.saveHeldConversations();
+    this._pumpScriptedCallQueue();
   }
 
   _openScriptedConversation(conv) {
@@ -1789,41 +1842,13 @@ export default class NPCManager {
           return;
         }
       }
-      // A start that comes back null is a refusal. One in the instant of a KO, or from another minigame
-      // winning the race, is transient: onStart is held back and the conversation goes back to its place
-      // for the next pump tick. A KO-time refusal is not counted; any other counts, and the third
-      // failed start drops the conversation, so a broken one never blocks the queue behind it. A
-      // beforeOpen drop never reaches onStart, so it stays dropped. The put-back keeps only the
-      // validity recheck: the rest of beforeOpen (latches, globals) has already run for this conversation.
+      // A start that comes back null (or throws) goes back to its place: _attemptScriptedStart
       const open = (c, run) => {
         const wasHeld = c.combatHeld;
-        let failed = false;
-        const onStart = c.onStart;
         this._scriptedCallQueue.splice(at, 1);
         c.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
         this.saveHeldConversations();
-        run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
-        if (!failed) return;
-        if (!window.playerIsKnockedOut?.()) {
-          c._startFails = (c._startFails || 0) + 1;
-          if (c._startFails >= 3) {
-            console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
-            try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
-            if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
-            return;
-          }
-        }
-        c.combatHeld = wasHeld;
-        c.beforeOpen = c.recheck ? () => {
-          let valid = true;
-          try { valid = c.recheck() !== false; } catch (e) { valid = true; }
-          if (valid) return undefined;
-          try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
-          return false;
-        } : null;
-        this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
-        this.saveHeldConversations();
-        this._pumpScriptedCallQueue();
+        this._attemptScriptedStart(c, run, { at, wasHeld });
       };
       const head = this._scriptedCallQueue[at];
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
