@@ -1238,8 +1238,9 @@ export default class NPCManager {
    * @param {{ npcId: string, label: string, sceneType: string, params: Function,
    *   startDelayMs?: number, beforeOpen?: Function, onStart?: Function, opening?: boolean,
    *   interrupt?: boolean }} conv
-   *   params() builds the minigame params when it opens. beforeOpen() runs just before
-   *   (false: drop it). onStart(minigame) runs after. opening: a timedConversation,
+   *   params() builds the minigame params when it opens. dropIf() is a drop check with no side
+   *   effects (true: drop it), read at every start, retries included. beforeOpen() runs just before
+   *   the first start (false: drop it; a throw drops it too). onStart(minigame) runs after a real start. opening: a timedConversation,
    *   which holds the mission brief popup while queued (hasPendingOpeningConversation).
    *   interrupt: a minigame the player opens during the start delay is closed and this
    *   opens anyway, instead of waiting behind it (video-call mappings that set it).
@@ -1263,7 +1264,11 @@ export default class NPCManager {
     // re-fires on the next sighting). The player's own phone never comes through here.
     // The same wait while the player is on the VM (_vmHold): a walk's npc_left / npc_arrived
     // follow-on must not replace the launcher or flag station they have open.
-    if (this._combatHold(conv) || this._vmHold()) {
+    // A knock-out holds it the same way, before beforeOpen runs (no latch, guard or global is spent):
+    // startMinigame refuses everything then, and only Respawn, a page reload, ends a KO. A held
+    // conversation with a heldKey (an event mapping's chat) is saved and rebuilt after it
+    // (saveHeldConversations / resumeHeldConversations).
+    if (this._combatHold(conv) || this._vmHold() || this._koHold()) {
       if (conv.dropIfBusy || conv.dropInFight) {
         this._dropForCombat(conv);
         return;
@@ -1294,8 +1299,9 @@ export default class NPCManager {
     if (!this._scriptedCallBusy() && this._scriptedCallQueue.length === 0) {
       this._scriptedCallTaken++;
       this._scriptedCall = this._startingScriptedCall(conv);
+      // A refused or failed start goes to the head of the queue (_attemptScriptedStart)
       if (!conv.startDelayMs) {
-        this._openScriptedConversation(conv);
+        this._attemptScriptedStart(conv, (c) => this._openScriptedConversation(c));
         return;
       }
       if (framework.currentMinigame) {
@@ -1317,8 +1323,8 @@ export default class NPCManager {
         // minigame opened AFTER, during the delay.) An auto-challenge is DROPPED — it is
         // stale and re-fires on the next sighting; a scripted conversation is DEFERRED
         // to the queue so it is not lost.
-        // A fight started during the start delay: wait for it to end
-        if (this._combatHold(conv) || this._vmHold()) {
+        // A fight (or a KO) started during the start delay: wait for it to end
+        if (this._combatHold(conv) || this._vmHold() || this._koHold()) {
           this._scriptedCall = null;
           if (conv.dropIfBusy || conv.dropInFight) {
             this._dropForCombat(conv);
@@ -1358,7 +1364,7 @@ export default class NPCManager {
           // first, so a decision made inside the delay still drops the call and the
           // minigame is left alone.
           if (conv.interrupt && !conv.dropIfBusy) {
-            this._interruptAndOpen(conv, 'the minigame the player opened during the start delay');
+            this._attemptScriptedStart(conv, (c) => this._interruptAndOpen(c, 'the minigame the player opened during the start delay'));
             return;
           }
           this._scriptedCall = null;
@@ -1373,7 +1379,7 @@ export default class NPCManager {
           this._pumpScriptedCallQueue();
           return;
         }
-        this._openScriptedConversation(conv);
+        this._attemptScriptedStart(conv, (c) => this._openScriptedConversation(c));
       }, conv.startDelayMs);
       return;
     }
@@ -1466,9 +1472,92 @@ export default class NPCManager {
     return !!(ec?.isCa?.() && ec.caEnded?.());
   }
 
+  /**
+   * One start of a scripted conversation, from the queue pump or straight from
+   * _queueScriptedConversation (at once, or after the start delay). run(c) opens it
+   * (_openScriptedConversation or _interruptAndOpen) with an onStart wrapped here.
+   * A start that comes back null is a refusal: startMinigame returns null for a KO or an
+   * unregistered scene, and a start that throws (ctor, init, params()) is caught by
+   * _openScriptedConversation and comes back null too. onStart is held back and the conversation
+   * goes back to its place (at, the head for a direct start) for the next pump tick. A KO-time
+   * refusal is not counted, and the conversation is held as a fight hold is (combatHeld), so one
+   * with a heldKey is saved: a KO ends only with Respawn, a page reload, and the reload rebuilds it
+   * from its mapping (resumeHeldConversations). Any other refusal counts, and the third drops the
+   * conversation (onDrop), so a broken one never blocks the queue behind it. A beforeOpen drop
+   * never reaches onStart, so it stays dropped. The put-back keeps dropIf (a drop check that can go
+   * stale while it waits, such as a video call's skipIfGlobal) and the validity recheck; the rest of
+   * beforeOpen (latches, globals) has already run for this conversation and is not run again. An
+   * auto-challenge (dropIfBusy) is not put back: it is stale, so it is dropped
+   * (_dropForCombat: onDrop and its trigger given back). Its sighting stays spent, so a start that
+   * always fails is tried once per sighting; the next sighting fires it again.
+   * @param {object} c the conversation (the queued object itself: its fail count and beforeOpen live on it)
+   * @param {Function} run opens a copy of c
+   * @param {{ at?: number, wasHeld?: boolean }} [opts] at: the queue index it goes back to;
+   *   wasHeld: its combatHeld before it left the queue
+   */
+  _attemptScriptedStart(c, run, { at = 0, wasHeld = false } = {}) {
+    let failed = false;
+    const onStart = c.onStart;
+    run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
+    if (!failed) return;
+    if (c.dropIfBusy) {
+      this._dropForCombat(c, 'its start was refused');
+      if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+      return;
+    }
+    const ko = this._koHold();
+    if (!ko) {
+      c._startFails = (c._startFails || 0) + 1;
+      if (c._startFails >= 3) {
+        console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
+        try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+        if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+        return;
+      }
+    }
+    console.log(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) start refused${ko ? ' (knocked out)' : ''}: back in the queue`);
+    c.combatHeld = wasHeld || ko;
+    c.beforeOpen = c.recheck ? () => {
+      let valid = true;
+      try { valid = c.recheck() !== false; } catch (e) { valid = true; }
+      if (valid) return undefined;
+      try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
+      return false;
+    } : null;
+    this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
+    this.saveHeldConversations();
+    this._pumpScriptedCallQueue();
+  }
+
+  /**
+   * The checks before a start: npcDown (the NPC is knocked out: dropped with onDrop, a throw
+   * counts as not down), dropIf (true drops it), then beforeOpen (false drops it). A throw
+   * from dropIf or beforeOpen is a drop too, with a console error and onDrop: beforeOpen may have half run, so it
+   * is not tried again, and the line is freed for the next conversation.
+   * @returns {boolean} true to go on and start it
+   */
+  _scriptedConversationMayOpen(conv) {
+    let down = false;
+    try { down = conv.npcDown?.() === true; } catch (e) { /* counts as not down */ }
+    if (down) {
+      console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped at open: ${conv.npcId} is knocked out`);
+      try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+      return false;
+    }
+    try {
+      if (conv.dropIf && conv.dropIf() === true) return false;
+      if (conv.beforeOpen && conv.beforeOpen() === false) return false;
+      return true;
+    } catch (error) {
+      console.error(`❌ ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: its check before opening threw`, error);
+      try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
+      return false;
+    }
+  }
+
   _openScriptedConversation(conv) {
     let started = null;
-    if (conv.beforeOpen && conv.beforeOpen() === false) {
+    if (!this._scriptedConversationMayOpen(conv)) {
       this._scriptedCall = null;
       if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
       return;
@@ -1484,12 +1573,12 @@ export default class NPCManager {
   }
 
   /**
-   * interrupt: close the open minigame and open conv in its place. The drop check
-   * (beforeOpen) runs first, so a call that would be dropped leaves the minigame alone.
+   * interrupt: close the open minigame and open conv in its place. The drop checks
+   * (dropIf, beforeOpen) run first, so a call that would be dropped leaves the minigame alone.
    * Never used over a scripted conversation: callers check _scriptedCallBusy() first.
    */
   _interruptAndOpen(conv, what) {
-    if (conv.beforeOpen && conv.beforeOpen() === false) {
+    if (!this._scriptedConversationMayOpen(conv)) {
       this._scriptedCall = null;
       if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
       return;
@@ -1497,7 +1586,7 @@ export default class NPCManager {
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) interrupts: closing ${what}`);
     this._scriptedCall = this._startingScriptedCall(conv);
     window.MinigameFramework.endMinigame(false, null);
-    this._openScriptedConversation({ ...conv, beforeOpen: null });
+    this._openScriptedConversation({ ...conv, dropIf: null, beforeOpen: null });
   }
 
   /**
@@ -1540,11 +1629,31 @@ export default class NPCManager {
     } catch (e) { return false; }
   }
 
-  /** An auto-challenge met a fight: dropped, and its sighting is re-armed so it fires after the fight. */
-  _dropForCombat(conv) {
+  /**
+   * True while the player is knocked out (player-damage-interrupt.js playerIsKnockedOut).
+   * startMinigame refuses every start then, and nothing ends a KO in the page: Respawn resets HP
+   * and reloads (game-over-screen.js). A scripted conversation waits it out as a fight hold, so
+   * one with a heldKey is saved for the reload. Also true while Respawn is under way
+   * (window.breakEscapeRespawning): the HP is already reset, the page not yet reloaded.
+   */
+  _koHold() {
+    if (window.breakEscapeRespawning === true) return true;
+    try { return !!window.playerIsKnockedOut?.(); } catch (e) { return false; }
+  }
+
+  /**
+   * An auto-challenge met a fight, the VM, a KO or a refused start (why): dropped and its trigger
+   * given back. A fight or VM drop re-arms the sighting, so an NPC who still sees the player once
+   * the fight is over, or once they leave the VM, challenges them. A KO (or Respawn under way) and a
+   * refused or failed start leave the sighting spent: nothing gates the watcher on those, so it
+   * would fire again every check (about 150 ms). The next sighting fires it.
+   */
+  _dropForCombat(conv, why = null) {
     try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
-    console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the player is in combat (auto-challenge)`);
+    const reason = why || (this._koHold() ? 'the player is knocked out' : 'the player is in combat');
+    console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: ${reason} (auto-challenge)`);
     try { conv.undoTrigger?.(); } catch (e) { /* cosmetic */ }
+    if (why || this._koHold()) return;
     try { window.sightChallengeWatcher?.rearm?.(conv.npcId); } catch (e) { /* cosmetic */ }
   }
 
@@ -1588,7 +1697,8 @@ export default class NPCManager {
       console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the same one is already waiting out the fight`);
       return;
     }
-    console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) deferred: the player is ${this._combatHold(conv) ? 'in combat' : 'on the VM'}`);
+    const ko = this._koHold();
+    console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) deferred: the player is ${ko ? 'knocked out' : this._combatHold(conv) ? 'in combat' : 'on the VM'}`);
     conv.combatHeld = true;
     if (typeof conv.recheck === 'function' && !conv.recheckWrapped) {
       const inner = conv.beforeOpen;
@@ -1608,7 +1718,9 @@ export default class NPCManager {
     let voiced = false;
     try { voiced = conv.sceneType === 'phone-chat' && conv.params?.()?.voiced === true; } catch (e) { /* cosmetic */ }
     conv.heldToastKind = voiced ? 'call' : (conv.sceneType === 'phone-chat' ? 'message' : 'talk');
-    this._toastHeld(conv.npcId, conv.heldToastKind);
+    // Under the KO screen a toast ("opens when the fight is over") would be wrong and unseen; the
+    // conversation arrives after Respawn without one
+    if (!ko) this._toastHeld(conv.npcId, conv.heldToastKind);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
   }
@@ -1620,6 +1732,15 @@ export default class NPCManager {
    * { npcId, eventPattern, handlerIndex, sceneType }, nothing in the synced player state. The
    * list is rewritten from the live queue, so a delivered or dropped conversation leaves it.
    */
+  /** A KO with conversations waiting: those a reload can rebuild (a heldKey) join the saved hold. */
+  _holdQueueForKnockout() {
+    let changed = false;
+    for (const q of this._scriptedCallQueue) {
+      if (q.heldKey && !q.combatHeld) { q.combatHeld = true; changed = true; }
+    }
+    if (changed) this.saveHeldConversations();
+  }
+
   _heldStoreKey() {
     const gameId = window.breakEscapeConfig?.gameId;
     return gameId ? `be_held_conversations:${gameId}` : null;
@@ -1777,6 +1898,14 @@ export default class NPCManager {
       // A fight holds the line, but a conversation exempt from it (an NPC's own knock-out scene)
       // goes ahead of the held ones; the held ones keep their order
       let at = 0;
+      // Knocked out: nothing opens (startMinigame would refuse it), not even a combat-exempt scene,
+      // and only Respawn's page reload ends it. Everything waiting that a reload can rebuild (a
+      // heldKey) joins the saved hold now, or the reload would lose it.
+      if (this._koHold()) {
+        this._holdQueueForKnockout();
+        this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
+        return;
+      }
       if (this._vmHold()) {   // on the VM nothing opens, not even a combat-exempt scene
         this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
         return;
@@ -1792,50 +1921,21 @@ export default class NPCManager {
           return;
         }
       }
-      // A start that comes back null is a refusal. One in the instant of a KO, or from another minigame
-      // winning the race, is transient: onStart is held back and the conversation goes back to its place
-      // for the next pump tick. A KO-time refusal is not counted; any other counts, and the third
-      // failed start drops the conversation, so a broken one never blocks the queue behind it. A
-      // beforeOpen drop never reaches onStart, so it stays dropped. The put-back keeps only the
-      // validity recheck: the rest of beforeOpen (latches, globals) has already run for this conversation.
+      // A start that comes back null (or throws) goes back to its place: _attemptScriptedStart
       const open = (c, run) => {
         const wasHeld = c.combatHeld;
-        let failed = false;
-        const onStart = c.onStart;
         this._scriptedCallQueue.splice(at, 1);
         c.combatHeld = false;   // left the hold: a copy re-queued later is not saved or deduped as fight-held
         this.saveHeldConversations();
-        run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
-        if (!failed) return;
-        if (!window.playerIsKnockedOut?.()) {
-          c._startFails = (c._startFails || 0) + 1;
-          if (c._startFails >= 3) {
-            console.warn(`📵 ${c.sceneType} for ${c.npcId} (${c.label}) dropped: ${c._startFails} failed starts`);
-            try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
-            if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
-            return;
-          }
-        }
-        c.combatHeld = wasHeld;
-        c.beforeOpen = c.recheck ? () => {
-          let valid = true;
-          try { valid = c.recheck() !== false; } catch (e) { valid = true; }
-          if (valid) return undefined;
-          try { c.onDrop?.(); } catch (e) { /* cosmetic */ }
-          return false;
-        } : null;
-        this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
-        this.saveHeldConversations();
-        this._pumpScriptedCallQueue();
+        this._attemptScriptedStart(c, run, { at, wasHeld });
       };
       const head = this._scriptedCallQueue[at];
       if (framework && !this._scriptedCallBusy() && framework.currentMinigame &&
-          head.interrupt && !head.dropIfBusy && !window.playerIsKnockedOut?.()) {
+          head.interrupt && !head.dropIfBusy) {
         open(head, (c) => this._interruptAndOpen(c, 'the open minigame (queued call)'));
         return;
       }
-      if (!framework || this._scriptedCallBusy() || framework.currentMinigame ||
-          window.playerIsKnockedOut?.()) {
+      if (!framework || this._scriptedCallBusy() || framework.currentMinigame) {
         this._scriptedCallTimer = setTimeout(tick, NPCManager.SCRIPTED_CALL_RETRY_MS);
         return;
       }
@@ -3669,7 +3769,7 @@ export default class NPCManager {
   _openMappingConversation(npcId, npc, eventPattern, config, eventData, ctx) {
     const { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey, heldAsCall, knotMove } = ctx;
     // A challenge dropped by a fight never happened: give back the trigger count the event took, so
-    // an onceOnly or maxTriggers mapping can fire when the sighting is re-armed (R2 m2). Only the
+    // an onceOnly or maxTriggers mapping can fire on a later or re-armed sighting (R2 m2). Only the
     // trigger count is given back, not the mapping's setGlobal: a challenge mapping must not latch
     // itself in setGlobal and read that latch in its condition, or it would not fire again.
     const undoTrigger = () => {
@@ -3693,14 +3793,18 @@ export default class NPCManager {
       heldKey: isRing ? null : { npcId, eventPattern, handlerIndex: config.handlerIndex, at: ctx.heldAt || Date.now(), once: !!config.once },
       undoTrigger,
       recheck: () => this._heldMappingStillValid(npcId, eventPattern, config, eventData,
-        { ownKO: ownKOEvent, wasHostile, wasHidden, ownWrites, skipCondition: ctx.resumed === true })
-    };
-    if ((config.conversationMode === 'person-chat' || config.conversationMode === 'video-call') &&
-        npc.npcType === 'person') {
-      if (!ownKOEvent && window.npcHostileSystem?.isNPCKO?.(npcId)) {
-        console.log(`💤 ${npcId} is knocked out - skipping ${config.conversationMode} for ${eventPattern}`);
-        return true;
+        { ownKO: ownKOEvent, wasHostile, wasHidden, ownWrites, skipCondition: ctx.resumed === true }),
+      // A knocked-out NPC can't play a scene: read at the event and again at every start, as the
+      // knock-out can come during the start delay or the wait in the queue (m10 guard)
+      npcDown: () => {
+        if (npc.npcType !== 'person' || ownKOEvent) return false;
+        if (config.conversationMode !== 'person-chat' && config.conversationMode !== 'video-call') return false;
+        try { return !!window.npcHostileSystem?.isNPCKO?.(npcId); } catch (e) { return false; }
       }
+    };
+    if (heldCtx.npcDown()) {
+      console.log(`💤 ${npcId} is knocked out - skipping ${config.conversationMode} for ${eventPattern}`);
+      return true;
     }
 
     // Check if this event should trigger a full person-chat conversation
@@ -3887,12 +3991,14 @@ export default class NPCManager {
           ...heldCtx,
           interrupt: config.interrupt === true,
           // skipIfGlobal: a call that waited (behind an open minigame or another call) is
-          // dropped if the global became set meanwhile (m02 P9).
-          beforeOpen: () => {
+          // dropped if the global became set meanwhile (m02 P9). dropIf, not beforeOpen: it is read
+          // again at a retry after a refused start.
+          dropIf: () => {
             if (config.skipIfGlobal && this._skipGlobalSet(config.skipIfGlobal)) {
               console.log(`📵 video call for ${npcId} (${eventPattern}) dropped at open: ${config.skipIfGlobal} is set`);
-              return false;
+              return true;
             }
+            return false;
           },
           params: () => ({
             npcId: npc.id,
@@ -4770,14 +4876,25 @@ export default class NPCManager {
       sceneType: isPhone ? 'phone-chat' : 'person-chat',
       startDelayMs: 0,
       opening: true,
-      beforeOpen: () => {
-        // Queued behind another scene: its guard may have been set meanwhile
+      // Queued behind another scene (or retried after a refused start): its guard may have been set meanwhile
+      dropIf: () => {
         if (conversation.skipIfGlobal && this._skipGlobalSet(conversation.skipIfGlobal)) {
           console.log(`[NPCManager] Skipping timed conversation for ${conversation.npcId}: global '${conversation.skipIfGlobal}' is already set`);
-          return false;
+          return true;
         }
-        // Mark the guard global as it opens so that reloads during the cutscene also
-        // skip it (not while it is queued: a reload then must still play it)
+        return false;
+      },
+      beforeOpen: () => {
+        // Update NPC's current knot to the target knot
+        npc.currentKnot = conversation.targetKnot;
+        console.log(isPhone
+          ? `📱 Starting timed phone conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`
+          : `🎭 Starting timed person conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`);
+      },
+      onStart: () => {
+        // Mark the guard global once it has really opened, so that reloads during the cutscene
+        // also skip it. Not while it is queued, and not on a refused start (a KO): a reload then
+        // must still play it. The ink loads after this (async), so it reads the guard as set.
         if (conversation.setGlobalOnStart && window.gameState?.globalVariables) {
           const startVarName = conversation.setGlobalOnStart;
           const startOldValue = window.gameState.globalVariables[startVarName];
@@ -4787,11 +4904,6 @@ export default class NPCManager {
           });
           console.log(`[NPCManager] Set global '${conversation.setGlobalOnStart}' = true for ${conversation.npcId}`);
         }
-        // Update NPC's current knot to the target knot
-        npc.currentKnot = conversation.targetKnot;
-        console.log(isPhone
-          ? `📱 Starting timed phone conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`
-          : `🎭 Starting timed person conversation for ${conversation.npcId} at knot: ${conversation.targetKnot}`);
       },
       params: () => isPhone
         ? {

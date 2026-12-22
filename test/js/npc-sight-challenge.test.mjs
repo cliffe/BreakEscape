@@ -378,6 +378,19 @@ test('the close only ever extends the cooldown, and ignores an NPC with no sight
     assert.equal(emitted.length, 2);
 });
 
+test('chatStartsCooldown: a chat the player opened first starts the cooldown; off by default', () => {
+    for (const [on, expected] of [[true, 0], [false, 1]]) {
+        const { emitted, watcher } = setup(on ? { cooldown: 8000, chatStartsCooldown: true } : { cooldown: 8000 });
+        outOfView(); watcher.update(1000, { force: true });
+        watcher.noteConversationClosed('guard', 5000);               // the player tapped him, then left the chat
+        inView(); watcher.update(11000, { force: true });            // 6 s after the close
+        assert.equal(emitted.length, expected);
+        outOfView(); watcher.update(13500, { force: true });
+        inView(); watcher.update(14000, { force: true });            // 9 s after the close
+        assert.equal(emitted.length, 1);
+    }
+});
+
 test('a guard who went hostile is left alone: the close does not restart his cooldown', () => {
     window.npcHostileSystem = { isNPCHostile: (id) => id === 'guard' };
     try {
