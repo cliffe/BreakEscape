@@ -153,6 +153,8 @@ const DECOR_KEY_OVERRIDE = {
     m10_sign_post: 'guard post sign',            // m10_sign_post1: a wall sign reading GUARD POST
     m01_vdm_sign: 'company sign',                // m01_vdm_sign1: the Viral Dynamics Media wall sign
     m01_signin_stand: 'visitor screen',          // m01_signin_stand1: a decorative tablet kiosk, not the sign-in log
+    m01_heart_poster: 'company poster',          // m01_heart_poster1: a heart print on the open-plan office wall
+    m01_play_poster: 'video poster',             // m01_play_poster1: a play-button print on the same office's wall
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows

@@ -671,6 +671,11 @@ test('m01 reception: sign and kiosk names', () => {
     assert.equal(decorDisplayName('signin_log1'), 'Sign-in log');
 });
 
+test('m01 open-plan office: poster names', () => {
+    assert.equal(decorDisplayName('m01_heart_poster1'), 'Company poster');
+    assert.equal(describeDecor('m01_play_poster1'), 'A video poster.');
+});
+
 // Follow-up 2 review R2: rule order, article head, state words that are also words, hostile keys.
 test('R2 M1 and minors: names the review asked for', () => {
     const cases = {

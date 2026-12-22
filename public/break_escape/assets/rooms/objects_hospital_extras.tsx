@@ -2252,7 +2252,7 @@
   <image source="../objects/bookcase2.png" width="43" height="50"/>
  </tile>
  <tile id="787">
-  <image source="../objects/m01_ring_light1.png" width="22" height="56"/>
+  <image source="../objects/m01_ring_light1.png" width="22" height="44"/>
  </tile>
  <tile id="788">
   <image source="../objects/m01_editing_screen1.png" width="34" height="22"/>

@@ -76,8 +76,8 @@ def reception_sheet():
 
 
 # the open-plan office: a slate rug under each desk pod, a dark coral mat where staff film
-OFFICE_RUGS = [(36, 112, 128, 232), (196, 112, 283, 232)]
-FILM_MAT = (236, 236, 283, 270)
+OFFICE_RUGS = [(32, 112, 128, 232), (196, 112, 286, 232)]
+FILM_MAT = (242, 234, 282, 252)
 CORAL_WOOL = (160, 84, 74)
 
 

@@ -173,7 +173,7 @@ def room_m01_office():
 
     r.item("bin11", 269.5, 152.5)                      # the scenario's bin: first in items
     r.item("bin11", 33, 203)
-    r.item("chalkboard5", 210, 65)                 # claimed first: the east board
+    r.item("chalkboard5", 210, 65)                 # claimed first: the east slot (screen)
     r.item("chalkboard4", 64, 68)
     r.item("bookcase2", 138, 66)
     r.item("chair-white-1-rotate7", 99.235, 228.373)
@@ -187,7 +187,7 @@ def room_m01_office():
     # posters on the side walls, the filming corner
     r.item("m01_heart_poster1", 13, 150)
     r.item("m01_play_poster1", 291, 150)
-    r.item("m01_ring_light1", 249, 255)
+    r.solid("m01_ring_light1", 251, 249, inset=3, depth=8)   # on the mat, clear of the desk front
 
     lamp_obj = r.table_items[lamp]
     room = _build(r, "room_m01_office")
