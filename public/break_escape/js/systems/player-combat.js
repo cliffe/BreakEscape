@@ -30,6 +30,10 @@ export function punchConeHalfAngle() {
   return (typeof a === 'number' && a > 0 && a <= 90) ? a : 40;
 }
 
+// cueTooFar: how far off a hostile can be and still be what the punch was meant for, and the gap between cues
+const TOO_FAR_NOTICE_RANGE = 200;
+const TOO_FAR_GAP_MS = 4000;
+
 // A press turns to a calm foe only when no hit or chair kick has landed for this long and no fight is on this close (calmFoeToFace)
 const CALM_FACE_AFTER_HIT_MS = 2000;
 const CALM_FACE_FIGHT_RANGE = 300;
@@ -248,8 +252,24 @@ export class PlayerCombat {
     this.loneArmed = kind === 'cross';
     const thrown = this.punch(kind);
     if (!thrown) { this.pendingThrow = null; Object.assign(this, before); } // a throw that did not happen spends no carry and arms no credit
+    if (thrown && !queued) this.cueTooFar();
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
     return thrown;
+  }
+
+  /**
+   * A press that swings at air while a standing hostile is in sight but beyond the punch says so,
+   * in the damage numbers' floating text over the player, at most once every few seconds.
+   */
+  cueTooFar() {
+    const now = Date.now();
+    if (now - (this.tooFarAt || 0) < TOO_FAR_GAP_MS || this.swingHasTarget()) return;
+    const foe = this.nearestHostile(TOO_FAR_NOTICE_RANGE);
+    const { player } = window;
+    // Within the punch's own length it is an angle or a wall that missed, not the distance
+    if (!foe || Math.hypot(foe.x - player.x, foe.y + (foe._reachDy || 0) - player.y) <= COMBAT_CONFIG.player.punchRange) return;
+    this.tooFarAt = now;
+    window.damageNumbers?.show?.(player.x, player.y - 40, 'Too far away', 'blocked');
   }
 
   /** Throw a queued press once the cooldown of the next punch allows it. */
