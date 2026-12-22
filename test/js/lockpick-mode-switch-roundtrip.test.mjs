@@ -20,7 +20,8 @@ const { ToolManager } = await import(pathToFileURL(join(dir, 'tool-manager.mjs')
 mkdirSync(join(dir, 'utils'), { recursive: true });
 writeFileSync(join(dir, 'utils/display-dashes.js'), readFileSync(join(js, 'utils/display-dashes.js'), 'utf8'));
 mkdirSync(join(dir, 'minigames/lockpicking'), { recursive: true });
-for (const f of ['key-selection.js', 'key-operations.js', 'pin-management.js']) writeFileSync(join(dir, 'minigames/lockpicking', f), readFileSync(join(js, 'minigames/lockpicking', f), 'utf8'));
+writeFileSync(join(dir, 'utils/pixel-text.js'), readFileSync(join(js, 'utils/pixel-text.js'), 'utf8'));
+for (const f of ['key-selection.js', 'key-operations.js', 'pin-management.js', 'pixel-label.js', 'label-layout.js']) writeFileSync(join(dir, 'minigames/lockpicking', f), readFileSync(join(js, 'minigames/lockpicking', f), 'utf8'));
 const { KeySelection } = await import(pathToFileURL(join(dir, 'minigames/lockpicking/key-selection.js')).href);
 const { KeyOperations } = await import(pathToFileURL(join(dir, 'minigames/lockpicking/key-operations.js')).href);
 // Imported before the first test() registers: a later top-level await lets the runner start tests that need it.
