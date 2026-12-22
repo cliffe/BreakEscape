@@ -15,7 +15,7 @@ const inkjs = require(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const Story = inkjs.Story || (inkjs.default && inkjs.default.Story);
 const json = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_closing_debrief.json'), 'utf8').replace(/^﻿/, '');
 
-const IGNORE_BEAT = /Kevin Park was arrested this morning/;
+const IGNORE_BEAT = /They're arresting Kevin Park now/;
 const WARN_BEAT = /you warned Kevin about the frame-up/;
 
 // Play the debrief from `start`, taking the first choice each time, and

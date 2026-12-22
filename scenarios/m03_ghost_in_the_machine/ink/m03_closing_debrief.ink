@@ -59,6 +59,8 @@ VAR terry_to_sterling = false // Synced scenario global: Terry set off to tell S
 VAR sterling_alerted = false // Synced scenario global: Terry reached Sterling, or radioed her on a Run
 VAR sterling_gone = false // Synced scenario global: Sterling left by the clock before any confrontation
 VAR next_site_sold = false // Synced scenario global: the next hospital's sale clock ran out
+VAR sterling_sale_asked = false // Synced scenario global: the player spent or kept the drive over the sold hospital
+VAR sterling_site_traded = false // Synced scenario global: Sterling named the sold hospital for the drive
 VAR bag_seen = false // Synced scenario global: the player read Sterling's packed bag
 VAR paper_trail_promised = false // Synced scenario global: player said "I'll get everything" on the revelation call
 
@@ -250,7 +252,7 @@ Agent HaX: Her lawyers are already calling it "market-driven research". It won't
 
 === victoria_arrested_path ===
 #speaker:agent_0x99
-Agent HaX: Her keys opened the client database, the transaction records, the Architect's channels. We're rolling the network up while it's still warm.
+Agent HaX: Her keys opened the client database and the Architect's channels. We're rolling the network up while it's still warm.
 -> phase_2_discussion
 
 === victoria_ko ===
@@ -336,6 +338,12 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     - else:
         Agent HaX: Danny's nine hospitals, the ones on St. Catherine's build, were all rung before breakfast. Those FTP boxes are off the internet.
     }
+// MI2 sale choice: Sterling named it for the drive (that closes recruiting, so never recruited here).
+- next_site_sold and sterling_site_traded:
+    Agent HaX: Sterling named the hospital she'd sold. We rang them before six, and it's patched.
+    { victoria_fate == "arrested":
+        Agent HaX: And it's in her file that she helped.
+    }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
         Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
@@ -367,6 +375,10 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     - else:
         Agent HaX: Somewhere on Danny Foster's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
     }
+}
+// MI2 sale choice: the drive was not spent, and she was not recruited.
+{ next_site_sold and not danny_named_sites and sterling_sale_asked and not sterling_site_traded and victoria_fate != "recruited":
+    Agent HaX: Sterling could have told us which one. Now she won't.
 }
 -> danny_discussion
 
@@ -428,7 +440,6 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
 }
 { danny_fate == "left":
     Agent HaX: Danny.
-    Agent HaX: Our car saw him walk out the front. Then nothing.
     Agent HaX: He hasn't called. His phone's been off since last night and he's not at home.
     { player_approach == "cautious":
         Agent HaX: You let him choose. He chose to switch his phone off.

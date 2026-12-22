@@ -89,6 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { seededRandom, placeKey, pickSpot } from '../utils/stable-place.js';
 import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
 // Shared wall column paint: the east room's col-0 tiles are hidden (visible=false, alpha 0, never removed) in the
@@ -647,6 +648,12 @@ function applyScenarioObjectPosition(sprite, scenarioPos, roomPos, roomSize) {
     }
 }
 
+// The number stream for an object with no set place: the same for every player and load
+function placeRandom(obj, roomId, index) {
+    const mission = window.breakEscapeConfig?.missionDisplayName || window.gameScenario?.scenario_name;
+    return seededRandom(placeKey(mission, roomId, obj, index));
+}
+
 /**
  * Helper: Create sprite at random position when no matching Tiled item found
  * Ensures position doesn't overlap with existing items
@@ -663,8 +670,9 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
     let spriteHeight = TILE_SIZE;  // fallback to 1 tile if texture not found
     const baseKey = scenarioObj.sprite || scenarioObj.type;
     const resolvedKey = resolveObjectField(scenarioObj, 'sprite', baseKey);
-    // Use resolved key for dimension lookup when it's already loaded, otherwise fall back to base
-    const textureKey = gameRef?.textures?.exists(resolvedKey) ? resolvedKey : baseKey;
+    // Measure the base texture: a variant depends on game state and on what has loaded, and the
+    // spot must not
+    const textureKey = baseKey;
 
     if (gameRef && gameRef.textures && gameRef.textures.exists(textureKey)) {
         const texture = gameRef.textures.get(textureKey);
@@ -716,16 +724,10 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
     const availableHeight = maxY - minY;
 
     // Find a valid position that doesn't overlap with existing items
-    let randomX, randomY;
-    let attempts = 0;
-    const maxAttempts = 50;
-
-    do {
-        randomX = position.x + paddingX + Math.random() * (roomWidth - paddingX * 2);
-        // Only place within the valid Y range that accounts for sprite height
-        randomY = minY + (availableHeight > 0 ? Math.random() * availableHeight : 0);
-        attempts++;
-    } while (attempts < maxAttempts && isPositionOverlapping(randomX, randomY, roomId, TILE_SIZE));
+    const { x: randomX, y: randomY, attempts } = pickSpot(
+        placeRandom(scenarioObj, roomId, index),
+        { minX: position.x + paddingX, width: roomWidth - paddingX * 2, minY, height: availableHeight },
+        (x, y) => isPositionOverlapping(x, y, roomId, TILE_SIZE));
 
     // Always create with base key (guaranteed loaded); apply resolved variant on-demand below
     const sprite = gameRef.add.sprite(Math.round(randomX), Math.round(randomY), baseKey);
@@ -2844,12 +2846,13 @@ export function createRoom(roomId, roomData, position) {
                         }
 
                         // Resolve pixel coordinates (room-relative)
+                        const tableRandom = placeRandom(scenarioObj, roomId, index);
                         const tableX = scenarioObj.position?.x !== undefined
                             ? Math.round(position.x + scenarioObj.position.x * TILE_SIZE)
-                            : Math.round(position.x + TILE_SIZE * 2 + Math.random() * (roomWidth  - TILE_SIZE * 5));
+                            : Math.round(position.x + TILE_SIZE * 2 + tableRandom() * (roomWidth  - TILE_SIZE * 5));
                         const tableY = scenarioObj.position?.y !== undefined
                             ? Math.round(position.y + scenarioObj.position.y * TILE_SIZE)
-                            : Math.round(position.y + TILE_SIZE * 2 + Math.random() * (roomHeight - TILE_SIZE * 6));
+                            : Math.round(position.y + TILE_SIZE * 2 + tableRandom() * (roomHeight - TILE_SIZE * 6));
 
                         const tableSprite = gameRef.add.sprite(tableX, tableY, textureKey);
                         tableSprite.setOrigin(0, 0);
