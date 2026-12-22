@@ -169,6 +169,7 @@ const TABLE = {
     tamperDefault: 'Someone has been at the evidence: <name>, <slot label>. It may turn up elsewhere.',
     toastFinishStopped: 'The case file could not be closed yet. Open the case file to try again.',
     toastFinishStays: "The case file stays open on the debrief. Finish it when you're ready.",
+    toastFinishHeld: "Not yet. There's something to settle first.",
     toastLoading: 'Opening the case file…',
     summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>',
     summaryReasoned: ', <reasoned> with a reason',

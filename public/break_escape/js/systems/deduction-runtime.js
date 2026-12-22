@@ -110,7 +110,9 @@ function defaultApi() {
     return {
         async post(endpoint, body) {
             if (!mod) mod = await import('../api-client.js');
-            return mod.ApiClient.post(endpoint, body);
+            // Finish is bounded: the ending gate waits for it, so a request that hangs must end in an error
+            const signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(30000) : undefined;
+            return mod.ApiClient.post(endpoint, body, { signal });
         }
     };
 }
@@ -1039,7 +1041,9 @@ export function installDeductionRuntime({
         due: () => installed && !gateSpent && !finishing && closedNotFinished() && !debriefHeld() && !missionConcluded(),
         run() {
             gateSpent = true;
-            openDebrief({ released: true });
+            // The board's own close starts Finish before this runs: then there is nothing to open, only to wait
+            const keptAtStart = keptCount;
+            if (!finishing && closedNotFinished()) openDebrief({ released: true });
             const start = Date.now();
             let seen = null;
             return new Promise((resolve) => {
@@ -1047,10 +1051,13 @@ export function installDeductionRuntime({
                     if (!installed || missionConcluded()) { resolve(); return; }
                     const current = currentMinigame();
                     if (!seen && isDeductionBoard(current)) seen = current;
-                    if (seen) {
-                        if (current !== seen && !finishing) { resolve(); return; }
-                    } else if (!closedNotFinished() || debriefHeld() || Date.now() - start >= gateWaitMs
-                        || (!launching && !waiting)) { resolve(); return; }
+                    if (!finishing) {
+                        // "Keep going" answers the ending for this attempt too: no second question
+                        if (keptCount !== keptAtStart) { resolve('kept'); return; }
+                        if (seen ? current !== seen
+                            : (!closedNotFinished() || debriefHeld() || Date.now() - start >= gateWaitMs
+                                || (!launching && !waiting))) { resolve(); return; }
+                    }
                     setTimeout(tick, pollMs);
                 };
                 setTimeout(tick, pollMs);
@@ -1113,6 +1120,7 @@ export function installDeductionRuntime({
         launchView = view;
         if (launching) { if (released) launchReleased = true; return false; }
         launchReleased = released;
+        const keptAtRequest = keptCount;
         launching = true;
         waiting = true;
         (async () => {
@@ -1125,6 +1133,8 @@ export function installDeductionRuntime({
                 const { startRegisteredMinigame } = await launchRegistry();
                 // the hold can land while the registry loads
                 if (debriefHeld()) { heldView = launchView; launching = false; return; }
+                // Finish has started, finished, or been put off since this launch was asked for: no extra board
+                if (finishing || kase.finished === true || keptCount !== keptAtRequest) { launching = false; return; }
                 startRegisteredMinigame('case-file', { minigameData: { mode: 'deduction' } }, { view: launchView });
             } catch (e) {
                 console.warn('[deduction] the case file could not be launched', e);
@@ -1137,6 +1147,7 @@ export function installDeductionRuntime({
 
     // ---- Finish (§5.5 "Endings") ------------------------------------------------------------------
     let finishing = false;
+    let keptCount = 0; // times the player answered Finish's ending question with "Keep going"
     /** The globals a credits or closing-card music entry keys on (`global_variable_changed:<name>`). */
     function creditsGlobals() {
         const events = (window.gameScenario || scenario)?.music?.events;
@@ -1170,6 +1181,7 @@ export function installDeductionRuntime({
         // brings the board back.
         if (!concluded && !missionConcluded() && debriefHeld()) {
             heldView = heldView ?? 'debrief';
+            toast(S.toastFinishHeld);
             return { ok: false, reason: 'held' };
         }
         finishing = true;
@@ -1187,6 +1199,7 @@ export function installDeductionRuntime({
             if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
                 const endNow = await window.endingCheck.confirm({ reason: 'deduction' }, { noGate: true });
                 if (!endNow) {
+                    keptCount++;
                     toast(S.toastFinishStays);
                     return { ok: false, reason: 'keep going' };
                 }

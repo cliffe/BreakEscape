@@ -560,8 +560,10 @@ export function confirmEnding(opts = {}, deps = {}) {
         if (gateDue()) {
             gateRun = Promise.resolve().then(() => gate.run())
                 .catch((e) => console.warn('[ending-check] the ending gate failed, going ahead:', e));
-            return gateRun.then(() => {
+            return gateRun.then((answer) => {
                 gateRun = null;
+                // 'kept': the player already said "Keep going" to what the gate showed; the caller holds the ending
+                if (answer === 'kept') return false;
                 return confirmEnding(opts, { ...deps, noGate: true });
             });
         }
