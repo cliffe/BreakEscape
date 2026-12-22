@@ -1,0 +1,13 @@
+{
+  "key": "b63084e6276df386046b1b92d499eb75",
+  "npc": "derek_lawson",
+  "text": "You came. Good.",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:58:42Z"
+}

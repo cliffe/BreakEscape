@@ -20,7 +20,7 @@ Loops were checked numerically at the seam (sample step across the join against 
 
 ## Lodge loops (Eldritch Hacker)
 
-Five ambience loops for the lodge, OGG Vorbis 44.1 kHz stereo, built by `tools/lodge_ambience.py` (seeded, reproducible). They are fetched on demand: only a scenario whose rooms name them downloads them (`LAZY_LOOPS` in `sound-manager.js`). Loudness is -27 to -33 LUFS, no clipped samples; seams were checked numerically, not by ear.
+Seven ambience loops for the lodge, OGG Vorbis 44.1 kHz stereo, built by `tools/lodge_ambience.py` (seeded, reproducible). They are fetched on demand: only a scenario whose rooms name them downloads them (`LAZY_LOOPS` in `sound-manager.js`). Loudness is -26 to -33 LUFS, no clipped samples; seams were checked numerically, not by ear.
 
 | Key | File | Source | Licence | What was done |
 |---|---|---|---|---|
@@ -29,5 +29,9 @@ Five ambience loops for the lodge, OGG Vorbis 44.1 kHz stereo, built by `tools/l
 | `eh_drips` | `eh_drips.ogg` | synthesised | Original work | 20 s, sparse drips with a damp room tail, -29.2 LUFS |
 | `eh_bar_murmur` | `eh_bar_murmur.ogg` | PixelLab `create_sound_effect` (owner's PixelLab account, game use) plus synthesised clinks | Generated for the project | 6 s clip low-passed twice at 900 Hz, re-cut from shuffled 1.5 s grains so no words survive, 18 s, -29.1 LUFS |
 | `eh_house_tone` | `eh_house_tone.ogg` | synthesised | Original work | 20 s low house hum, -33.1 LUFS |
+| `eh_sea_shore_rain` | `eh_sea_shore_rain.ogg` | synthesised | Original work | the `eh_sea_shore` swells with steady rain over them, 24 s, -26.2 LUFS |
+| `eh_sea_waves_rain` | `eh_sea_waves_rain.ogg` | synthesised | Original work | the `eh_sea_waves` swells with steady rain over them, 18 s, -26.2 LUFS |
+
+A room plays one ambience loop, so an outdoor room with `atmosphere` rain names the `_rain` mix in `ambientSound` instead of the plain sea. Rebuild one loop with `--only <key>`; the others keep their files.
 
 Lodge music reuses existing tracks (no new music): playlist `eh` is the five PeaceFolk tracks, `eh_threat` is CutScene Shadow Code 1 then Shadow Code 0, and the credits name Shadow Code 2 from the `end` playlist.

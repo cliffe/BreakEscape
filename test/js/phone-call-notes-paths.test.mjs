@@ -21,8 +21,10 @@ const dir = mkdtempSync(join(tmpdir(), 'phone-notes-paths-'));
 const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(readFileSync(join(js, src), 'utf8')));
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
 copy('minigames/person-chat/dialogue-pacing.js', 'dialogue-pacing.mjs');
+copy('systems/tts-delivery.js', 'tts-delivery.mjs');
 copy('minigames/phone-chat/phone-call-voice.js', 'phone-call-voice.mjs', s => s.replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'")
+    .replace("'../../systems/tts-delivery.js'", "'./tts-delivery.mjs'"));
 copy('systems/tts-delivery.js', 'tts-delivery.mjs');
 copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');

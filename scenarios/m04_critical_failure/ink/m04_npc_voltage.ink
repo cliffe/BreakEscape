@@ -365,6 +365,8 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 + [Not like this. (Back off.)]
     ~ voltage_confronted = true
     ~ voltage_quiet = true
+    // PX F2: HaX texts the next step (scenario mapping on this global).
+    #set_global:voltage_backed_off:true
     Voltage: Then get out of my plant room. The clock doesn't care either way.
     #exit_conversation
     -> voltage_standoff_resumed
