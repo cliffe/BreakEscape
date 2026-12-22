@@ -2480,7 +2480,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "bark": "Gwen, someone's going round saying they're from the harbour office."
-            }
+            },
+            { "_comment": "Held from the moment the terrace fight is set off until it is over, so no errand walks Wrona into it.", "eventPattern": "global_variable_changed:lodge_deep_a_armed", "condition": "value === true", "onceOnly": false, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_ko_deep_a", "condition": "value === true", "onceOnly": false, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "needs": "resume" }
           ]
         }
       ],
