@@ -1,0 +1,386 @@
+require 'base64'
+require 'digest'
+require 'json'
+require 'open3'
+require 'time'
+
+module BreakEscape
+  # Play companion, slice 1 (tmp/handover/companion/PLAN.md, review R1 lines 115-140).
+  # A development-only feedback panel for the repo owner. Everything here fails closed:
+  # a missing or malformed setting, an unknown owner or any error means "not allowed",
+  # and the controller answers 404 with nothing on the page.
+  #
+  # Autoloaded from lib/ (Zeitwerk), never required from lib/break_escape.rb, so a dev code
+  # reload drops module state. Nothing that matters lives in memory: sequence numbers are
+  # read from the files under a lock. Only the rate bucket is in memory, and a reset on
+  # reload is harmless.
+  module Companion
+    OWNER_FORMAT = /\A(User|DemoUser):(\d{1,18})\z/
+    COOKIE = :be_companion_owner
+    TOKEN_FORMAT = /\A[A-Za-z0-9_-]{32,128}\z/
+    ROOT_PARTS = %w[tmp handover companion].freeze
+
+    KINDS = %w[bug confusing boring looks_wrong great idea].freeze
+    TEXT_MAX = 2_000
+    CONTEXT_MAX = 64 * 1024
+    PICTURE_MAX = 1_500_000
+    BODY_MAX = 2 * 1024 * 1024
+    INBOX_LINE_MAX = 1024
+    RATE_PER_MINUTE = 20
+    FOLDER_MAX = 200 * 1024 * 1024
+    ALL_SESSIONS_MAX = 1024 * 1024 * 1024
+
+    PNG_HEAD = "\x89PNG\r\n\x1A\n".b.freeze
+    PNG_TAIL = "IEND\xAEB`\x82".b.freeze
+    JPEG_HEAD = "\xFF\xD8\xFF".b.freeze
+    JPEG_TAIL = "\xFF\xD9".b.freeze
+
+    # A path, folder or file that failed a safety check (a symlink, a non-integer id).
+    class Refused < StandardError; end
+    # The session folder or all sessions together are over their cap.
+    class Full < StandardError; end
+
+    RATE_LOCK = Mutex.new
+    RATE_BUCKETS = {} # rubocop:disable Style/MutableConstant -- per-process, reset on reload by design
+
+    class << self
+      # Gate 1. The one predicate tests stub.
+      def dev_env?
+        Rails.env.development?
+      end
+
+      # Gates 1 and 2: whether the routes are drawn at all (evaluated when routes load).
+      def routes_enabled?
+        dev_env? && ENV['BREAK_ESCAPE_COMPANION'] == '1'
+      rescue StandardError
+        false
+      end
+
+      # { kind: 'User'|'DemoUser', id: Integer } from BREAK_ESCAPE_COMPANION_OWNER, or nil.
+      def owner(value = ENV['BREAK_ESCAPE_COMPANION_OWNER'])
+        m = OWNER_FORMAT.match(value.to_s)
+        m && { kind: m[1], id: m[2].to_i }
+      end
+
+      # Gate 3 for this player and request. A DemoUser (every standalone visitor is the
+      # same one) also needs a loopback request and the owner cookie, whatever the
+      # standalone flag says (review G1, G2). claim: true skips the cookie, for the claim
+      # route that sets it.
+      def allowed?(player, request, cookies, claim: false)
+        return false unless routes_enabled?
+
+        own = owner
+        return false unless own && player
+        return false unless player.class.name.to_s.demodulize == own[:kind] && player.id == own[:id]
+
+        if player.is_a?(BreakEscape::DemoUser)
+          return false unless request&.local?
+          return false unless claim || cookie_valid?(cookies)
+        end
+        true
+      rescue StandardError
+        false
+      end
+
+      # --- owner token and cookie (standalone) ---
+
+      def root_base
+        BreakEscape::Engine.root
+      end
+
+      def root_dir
+        Pathname.new(root_base.to_s).join(*ROOT_PARTS)
+      end
+
+      # The owner token, or nil: a regular file (not a symlink), readable by its owner only,
+      # holding one token of the right shape.
+      def owner_token
+        path = root_dir.join('owner.token').to_s
+        st = File.lstat(path)
+        return nil unless st.file? && (st.mode & 0o077).zero? && st.size <= 512
+
+        token = File.open(path, File::RDONLY | File::NOFOLLOW, &:read).to_s.strip
+        token.match?(TOKEN_FORMAT) ? token : nil
+      rescue StandardError
+        nil
+      end
+
+      def token_digest(token)
+        Digest::SHA256.hexdigest("be-companion:#{token}")
+      end
+
+      # Whether a claimed token matches the file, compared in constant time.
+      def claim_valid?(given)
+        token = owner_token
+        return false unless token && given.is_a?(String) && given.match?(TOKEN_FORMAT)
+
+        ActiveSupport::SecurityUtils.secure_compare(token_digest(given), token_digest(token))
+      end
+
+      def cookie_valid?(cookies)
+        token = owner_token
+        return false unless token && cookies
+
+        value = cookies.signed[COOKIE]
+        value.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(value, token_digest(token))
+      rescue StandardError
+        false
+      end
+
+      # --- rate ---
+
+      # One bucket per game, 20 items a minute.
+      def rate_ok?(game_id, now: Time.now.to_f)
+        RATE_LOCK.synchronize do
+          stamps = (RATE_BUCKETS[game_id] ||= [])
+          stamps.reject! { |t| t < now - 60 }
+          return false if stamps.size >= RATE_PER_MINUTE
+
+          stamps << now
+          true
+        end
+      end
+
+      def reset_rate!
+        RATE_LOCK.synchronize { RATE_BUCKETS.clear }
+      end
+
+      # --- paths ---
+
+      def game_id_for(game)
+        id = game.respond_to?(:id) ? game.id : nil
+        raise Refused, 'game id' unless id.is_a?(Integer) && id.positive?
+
+        id
+      end
+
+      # The game's session folder, created one component at a time below Engine.root.
+      # Every component must be a real directory, never a symlink.
+      def session_dir(game)
+        id = game_id_for(game)
+        ensure_dirs(root_base, *ROOT_PARTS, 'sessions', id.to_s)
+      end
+
+      # The session folder if it exists and every component is a real directory, else nil.
+      # Creates nothing.
+      def existing_session_dir(game)
+        id = game_id_for(game)
+        path = Pathname.new(root_base.to_s)
+        [*ROOT_PARTS, 'sessions', id.to_s].each do |part|
+          path = path.join(part)
+          st = File.lstat(path.to_s)
+          return nil if st.symlink? || !st.directory?
+        end
+        path
+      rescue Errno::ENOENT, Errno::ENOTDIR
+        nil
+      end
+
+      def ensure_dirs(base, *parts)
+        path = Pathname.new(base.to_s)
+        st = File.lstat(path.to_s)
+        raise Refused, 'base' if st.symlink? || !st.directory?
+
+        parts.each do |part|
+          raise Refused, 'part' unless part.is_a?(String) && part.match?(/\A[a-z0-9_]+\z/)
+
+          path = path.join(part)
+          begin
+            Dir.mkdir(path.to_s, 0o700)
+          rescue Errno::EEXIST
+            nil
+          end
+          st = File.lstat(path.to_s)
+          raise Refused, 'not a directory' if st.symlink? || !st.directory?
+        end
+        path
+      end
+
+      # --- files ---
+
+      def open_append(path)
+        File.open(path.to_s, File::WRONLY | File::CREAT | File::APPEND | File::NOFOLLOW, 0o600)
+      rescue Errno::ELOOP
+        raise Refused, 'symlink'
+      end
+
+      def write_new(path, bytes)
+        File.open(path.to_s, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, 0o600) do |f|
+          f.binmode
+          f.write(bytes)
+        end
+      rescue Errno::ELOOP, Errno::EEXIST
+        raise Refused, 'exists or symlink'
+      end
+
+      # Runs the block holding an exclusive lock on the folder's .lock file.
+      def with_lock(dir)
+        File.open(dir.join('.lock').to_s, File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |f|
+          f.flock(File::LOCK_EX)
+          yield
+        end
+      rescue Errno::ELOOP
+        raise Refused, 'symlink'
+      end
+
+      # JSON for one line: U+2028 and U+2029 escaped too, so no reader splits a line on them.
+      def json_line(hash)
+        JSON.generate(hash).gsub("\u2028", '\\u2028').gsub("\u2029", '\\u2029')
+      end
+
+      # The seq of a JSONL file's last line, read from the file (0 when there is none).
+      # Call under the folder lock.
+      def last_seq_in(path)
+        st = File.lstat(path.to_s)
+        raise Refused, 'symlink' if st.symlink?
+        return 0 if st.size.zero?
+
+        tail = File.open(path.to_s, File::RDONLY | File::NOFOLLOW) do |f|
+          f.seek([st.size - 8192, 0].max)
+          f.read
+        end
+        line = tail.split("\n").reverse.find { |l| !l.strip.empty? }
+        seq = line && JSON.parse(line)['seq']
+        seq.is_a?(Integer) && seq >= 0 ? seq : 0
+      rescue Errno::ENOENT
+        0
+      rescue JSON::ParserError
+        0
+      end
+
+      # Appends one line with the next seq and a time. Call under the folder lock.
+      def append_jsonl(path, hash)
+        seq = last_seq_in(path) + 1
+        line = json_line({ 'seq' => seq, 't' => Time.now.utc.iso8601 }.merge(hash))
+        open_append(path) { |f| f.write("#{line}\n") }
+        seq
+      end
+
+      # The last seq in the game's inbox, without creating anything.
+      def last_seq(game)
+        dir = existing_session_dir(game)
+        return 0 unless dir
+
+        with_lock(dir) { last_seq_in(dir.join('inbox.jsonl')) }
+      end
+
+      # Bytes in a folder tree (files only, symlinks not followed).
+      def tree_size(dir)
+        return 0 unless dir && File.directory?(dir.to_s)
+
+        Dir.glob(File.join(dir.to_s, '**', '*'), File::FNM_DOTMATCH).sum do |p|
+          st = File.lstat(p)
+          st.file? ? st.size : 0
+        rescue Errno::ENOENT
+          0
+        end
+      end
+
+      # --- pictures ---
+
+      # [bytes, 'png'|'jpg'] from a data URL or bare base64, or nil when it is not a whole PNG
+      # or JPEG. The declared type, when given, must agree with the bytes.
+      def decode_picture(value)
+        return nil unless value.is_a?(String) && !value.empty?
+
+        declared = nil
+        if (m = value.match(%r{\Adata:image/(png|jpeg);base64,}))
+          declared = m[1] == 'png' ? 'png' : 'jpg'
+          value = value[m[0].length..]
+        elsif value.start_with?('data:')
+          return nil
+        end
+        bytes = Base64.strict_decode64(value).b
+        ext = picture_type(bytes)
+        return nil unless ext && (declared.nil? || declared == ext)
+
+        [bytes, ext]
+      rescue ArgumentError
+        nil
+      end
+
+      def picture_type(bytes)
+        return nil if bytes.bytesize < 12
+
+        return 'png' if bytes.start_with?(PNG_HEAD) && bytes.end_with?(PNG_TAIL)
+        return 'jpg' if bytes.start_with?(JPEG_HEAD) && bytes.end_with?(JPEG_TAIL)
+
+        nil
+      end
+
+      # --- items ---
+
+      def next_item_number(items_dir)
+        nums = Dir.children(items_dir.to_s).filter_map { |n| n[/\A(\d+)\.json\z/, 1]&.to_i }
+        (nums.max || 0) + 1
+      end
+
+      # Saves one feedback item (already masked) and its inbox line. Returns { n:, seq: }.
+      def save_item(game, kind:, text:, ctx:, picture:, driver: 'owner')
+        dir = session_dir(game)
+        with_lock(dir) do
+          incoming = text.to_s.bytesize + JSON.generate(ctx || {}).bytesize + (picture ? picture[0].bytesize : 0)
+          raise Full, 'folder' if tree_size(dir) + incoming > FOLDER_MAX
+          raise Full, 'all' if tree_size(dir.parent) + incoming > ALL_SESSIONS_MAX
+
+          write_meta(dir, game) unless File.exist?(dir.join('meta.json').to_s)
+          items = ensure_dirs(dir, 'items')
+          n = next_item_number(items)
+          pic_name = nil
+          if picture
+            pic_name = "items/#{n}.#{picture[1]}"
+            write_new(items.join("#{n}.#{picture[1]}"), picture[0])
+          end
+          item = { n: n, kind: kind, text: text, driver: driver, ctx: ctx, picture: pic_name,
+                   created_at: Time.now.utc.iso8601, stream: nil, status: 'new' }
+          write_new(items.join("#{n}.json"), "#{json_line(item)}\n")
+          seq = append_jsonl(dir.join('inbox.jsonl'), inbox_line(n, kind, text, ctx, driver))
+          { n: n, seq: seq }
+        end
+      end
+
+      # The inbox line for an item: 1 KB at most (review S6). The full context stays in the item.
+      def inbox_line(n, kind, text, ctx, driver)
+        ctx = ctx.is_a?(Hash) ? ctx : {}
+        mg = ctx['minigame'].is_a?(Hash) ? ctx['minigame'].slice('id', 'title') : nil
+        line = { 'kind' => 'feedback', 'driver' => driver, 'item' => n, 'label' => kind,
+                 'room' => ctx['room'].is_a?(String) ? ctx['room'][0, 64] : nil,
+                 'minigame' => mg&.transform_values { |v| v.is_a?(String) ? v[0, 64] : nil },
+                 'text' => text.to_s }
+        budget = 600
+        while json_line(line.merge('seq' => 0, 't' => Time.now.utc.iso8601)).bytesize > INBOX_LINE_MAX - 20 && budget.positive?
+          line['text'] = "#{text.to_s[0, budget]}..."
+          budget -= 100
+        end
+        line
+      end
+
+      def write_meta(dir, game)
+        commit, dirty = git_commit
+        meta = {
+          scenario: game.respond_to?(:mission) ? game.mission&.name : nil,
+          game_id: game_id_for(game),
+          commit: commit,
+          dirty: dirty,
+          started_at: Time.now.utc.iso8601,
+          server: game.player.is_a?(BreakEscape::DemoUser) ? 'standalone' : 'hacktivity'
+        }
+        write_new(dir.join('meta.json'), "#{JSON.pretty_generate(meta)}\n")
+      rescue Refused
+        nil
+      end
+
+      # [commit, dirty] of the engine's checkout, or [nil, nil].
+      def git_commit
+        root = BreakEscape::Engine.root.to_s
+        out, st = Open3.capture2('git', '-C', root, 'rev-parse', 'HEAD', err: File::NULL)
+        return [nil, nil] unless st.success?
+
+        status, st2 = Open3.capture2('git', '-C', root, 'status', '--porcelain', '--untracked-files=no', err: File::NULL)
+        [out.strip[0, 40], st2.success? ? !status.strip.empty? : nil]
+      rescue StandardError
+        [nil, nil]
+      end
+    end
+  end
+end
