@@ -147,6 +147,7 @@ test('cryptex: wheel arrows get a 40px hit area at their drawn size; Reset and S
     const css = atLeast40('cryptex-minigame.css', ['.cryptex-reset-btn', '.cryptex-submit-btn']);
     // padding box of the smallest arrow: 36x28 less the 2px border = 32x24
     hitArea(css, '.cryptex-wheel-arrow', 24, 32);
+    assert.match(rule(css, '.cryptex-wheel-arrow'), /z-index:\s*1/, 'above the letter, which has its own layer');
 });
 
 test('network view: row buttons and the finding alias are 40px (6)', () => {

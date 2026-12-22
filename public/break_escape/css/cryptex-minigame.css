@@ -339,6 +339,7 @@
 @media (pointer: coarse) {
     .cryptex-wheel-arrow {
         position: relative;
+        z-index: 1;   /* the letter's will-change layer would cover the up arrow's area */
     }
 
     .cryptex-wheel-arrow::after {
