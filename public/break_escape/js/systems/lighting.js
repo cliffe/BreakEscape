@@ -509,6 +509,8 @@ const BACK_WALL_PX = 2 * TILE_SIZE;   // a room's top two tile rows are its back
 // Wall surfaces (wallRegions): a 32 px wall tile is 2 px outline, 8 px top, 2 px outline, then the face.
 const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column cap x..x+12
 const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
+const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
+const SLOPED_GAP_ROWS = 32;
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
 const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
 const SHADE_TEX = 'be_light_shade'; // a white block under its own key, for wall caps and door shades (fill counts read be_light_block)
@@ -2875,7 +2877,10 @@ export class LightingSystem {
           const l = luma(ambientOf(live.get(id)));
           if (l > bestLuma) { best = id; bestLuma = l; }
         }
-        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open) });
+        // The opening: a flat door's whole cell; a sloped door's square block, rows y-36..y-5 (SD2_SQUARE_BLOCK
+        // rows 12-43 of the leaf frame whose top is y-48, door-styles.js). The rest of the cell is wall top.
+        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
+        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open), gap });
       }
     }
     return out;
@@ -2969,15 +2974,33 @@ export class LightingSystem {
     };
     const fill = this.drawnAreas(roomId, liveIds, doorCells);
     const out = { sig, fill, floor: [], face: [], cap: [] };
-    for (const p of fill) {
+    const split = (p, into) => {
       let gid = roomId;
       for (const wid of west) {
         const g = rect(all[wid]);
         if (p.x >= g.x && p.y >= g.y && p.x + p.w <= g.x + g.w && p.y + p.h <= g.y + g.h) { gid = wid; break; }
       }
-      const from = out.cap.length;
-      splitWallPieces([p], wallRegions(rect(all[gid]), openOf(gid)), out);
-      for (let i = from; i < out.cap.length; i++) out.cap[i].room = gid;
+      const from = into.cap.length;
+      splitWallPieces([p], wallRegions(rect(all[gid]), openOf(gid)), into);
+      for (let i = from; i < into.cap.length; i++) into.cap[i].room = gid;
+    };
+    for (const p of fill) split(p, out);
+    // A shared door cell is filled once by sharedDoorCells, not by a room, but outside its opening (c.gap) it is
+    // still wall top: the room that would have drawn it caps it there, so the column's shade runs up to the gap.
+    let own = null;
+    for (const c of doorCells) {
+      if (!c.gap) continue;
+      for (const q of c.pieces) {
+        if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
+        own = own || this.drawnAreas(roomId, liveIds, []);
+        for (const a of own) {
+          const r = intersectRect(a, q);
+          if (!r) continue;
+          const tmp = { floor: [], face: [], cap: [] };
+          for (const s of subtractRect(r, c.gap)) split(s, tmp);
+          for (const k of tmp.cap) out.cap.push(k);
+        }
+      }
     }
     // North/south doorways (32x64 on worldX, worldY) keep their light: no cap over the arch.
     const arches = [];

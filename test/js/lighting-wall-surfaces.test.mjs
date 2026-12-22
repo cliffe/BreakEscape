@@ -120,7 +120,36 @@ test('sloped door column: the wedge L..L+19 is W\'s face, the strip L+22..L+31 i
         for (let x = L; x <= L + 19; x++) assert.equal(inside(s.face, x, y).length, 1, `wedge (${x},${y}) is face`);
         for (let x = L + 22; x <= L + 31; x++) assert.equal(inside(s.cap, x, y).length, 1, `strip (${x},${y}) is cap`);
     }
-    for (let y = dy - 48; y < dy + 16; y += 8) assert.equal(inside(s.cap, L + 26, y).length, 0, `door cell row ${y}: no cap (the lintel gap)`);
+    for (let y = dy - 48; y < dy + 16; y += 8) assert.equal(inside(s.cap, L + 26, y).length, 0, `door cell row ${y}: no cap (a cell without a gap is all gap)`);
+});
+
+test('a shared side door\'s wall top is capped right up to its opening: sloped (gap rows y-36..y-5) and flat, open and shut', () => {
+    // look4/slope_c_b.png: the column cap was missing over the whole 32x64 sloped door cell, so it showed bright
+    // for 12 px above and 21 px below the gap. Cells come from sharedDoorCells, as in a redraw.
+    const L = 320, dy = 160;
+    for (const sloped of [true, false]) {
+        for (const open of [false, true]) {
+            const rs = spec(LAYOUTS['stacked pair']);
+            const dp = (id, to, direction) => ({ doorProperties: { roomId: id, connectedRoom: to, direction, worldX: 336, worldY: dy, shared: true, sloped, open } });
+            rs.b.doorSprites.push(dp('b', 'a', 'west'));
+            if (!open) rs.a.doorSprites.push(dp('a', 'b', 'east'));
+            window.rooms = rs;
+            const sys = Object.create(LightingSystem.prototype);
+            const cells = sys.sharedDoorCells([{ roomId: 'a', amb: 0x303030 }, { roomId: 'b', amb: 0xc0c0c0 }], (s) => s.amb);
+            assert.equal(cells.length, 1);
+            const a = sys.wallSurfaces('a', new Set(['a', 'b']), cells), b = sys.wallSurfaces('b', new Set(['a', 'b']), cells);
+            const gap0 = sloped ? dy - 36 : dy - 16, gap1 = sloped ? dy - 4 : dy + 16;   // [gap0, gap1)
+            const tag = `${sloped ? 'sloped' : 'flat'} ${open ? 'open' : 'shut'}`;
+            for (let y = dy - 60; y < dy + 30; y++) {
+                const want = y < gap0 || y >= gap1 ? 1 : 0;
+                for (const x of [L + 22, L + 26, L + 31]) assert.equal(inside(a.cap, x, y).length, want, `${tag}: a's cap at (${x},${y})`);
+                assert.equal(inside(b.cap, L + 26, y).length, 0, `${tag}: b draws no cap in a's column`);
+            }
+            // the door cell stays filled once, by the cell, never by a room
+            for (const y of [dy - 10, ...(sloped ? [dy - 40, dy + 10] : [])]) assert.equal(inside(a.fill, L + 26, y).length, 0, `${tag}: no room fill in the cell at ${y}`);
+            if (sloped) assert.equal(inside(a.cap, L + 26, dy - 40)[0]?.nb, 'b', `${tag}: the door-row cap separates a from b like the column`);
+        }
+    }
 });
 
 test('a north/south doorway keeps its light: no cap over the 32x64 arch', () => {
