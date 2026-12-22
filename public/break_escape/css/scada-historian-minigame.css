@@ -416,6 +416,8 @@
         bottom: 0;
         flex-shrink: 0;
         opacity: 1;
+        /* the script sets none while it is disabled: a tap would reach the row under it */
+        pointer-events: auto !important;
     }
 }
 

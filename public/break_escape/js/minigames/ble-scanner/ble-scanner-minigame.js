@@ -644,6 +644,7 @@ export class BleScannerMinigame extends MinigameScene {
         if (!el) return;
         el.className = `ble-action-feedback ble-feedback--${type}`;
         el.textContent = displayDashes(message);
+        el.scrollIntoView?.({ block: 'nearest' });
     }
 
     syncBleDevices() {

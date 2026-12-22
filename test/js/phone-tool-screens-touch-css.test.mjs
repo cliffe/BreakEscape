@@ -82,6 +82,7 @@ test('log filter: upright the open detail sticks to the bottom of the scrolling 
     const up = media(read('log-filter-minigame.css'), '(max-width: 600px)');
     const detail = rule(up, '.lf-session-detail');
     assert.match(detail, /position:\s*sticky/);
+    assert.match(detail, /box-sizing:\s*border-box/);
     assert.equal(px(detail, 'bottom') || Number(detail.match(/bottom:\s*(\d+)/)[1]), 0);
     // a clipping pane would hold the detail inside itself
     assert.match(rule(up, '.lf-log-pane'), /overflow:\s*visible/);
@@ -98,6 +99,7 @@ test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar i
     // the taller rows must not push ANNOTATE FINDING out of the panel's view
     assert.match(rule(css, '.sh-annotate-btn'), /position:\s*sticky/);
     assert.match(rule(css, '.sh-annotate-btn'), /opacity:\s*1/);
+    assert.match(rule(css, '.sh-annotate-btn'), /pointer-events:\s*auto\s*!important/);
     const side = media(read('scada-historian-minigame.css'), COARSE_SHORT);
     assert.match(rule(side, '.sh-toolbar'), /flex-wrap:\s*nowrap/);
     assert.match(rule(side, '.sh-toolbar'), /overflow-x:\s*auto/);

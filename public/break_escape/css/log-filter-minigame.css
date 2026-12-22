@@ -940,6 +940,7 @@
         position: sticky;
         bottom: 0;
         z-index: 1;
+        box-sizing: border-box;
         max-height: 200px;
     }
 
