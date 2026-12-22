@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R1 m5b: the briefing menu can be left in one tap. 'On my way' straight away reaches the arrival."},
+  {"talk": "briefing", "picks": ["On my way"]},
+  {"said": ["ring you once you're inside", "laptop bag on your shoulder"],
+   "notSaid": ["Data collection and attack infrastructure", "Eighteen months in post", "anonymous tip from someone inside"]}
+ ]
+}
