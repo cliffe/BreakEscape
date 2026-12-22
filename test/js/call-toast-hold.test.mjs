@@ -18,7 +18,15 @@ const read = (rel) => readFileSync(join(js, rel), 'utf8');
 
 const START = 1_000_000;
 mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: START });
-const tick = (ms) => mock.timers.tick(ms);
+// node's mock tick(ms) moves Date.now() to the end of the tick before it runs anything, so a timer
+// armed inside a callback is due after the tick and never fires in it (a spaced release arms the
+// next toast from the one before). Step TICK_STEP_MS at a time so those run and paint times are
+// exact to a step. bigTick is one late jump, as a tab throttled in the background gives.
+const TICK_STEP_MS = 10;
+const tick = (ms) => {
+    for (let left = ms; left > 0; left -= TICK_STEP_MS) mock.timers.tick(Math.min(TICK_STEP_MS, left));
+};
+const bigTick = (ms) => mock.timers.tick(ms);
 
 function stubDom() {
     const appended = [];
@@ -198,6 +206,62 @@ test('8 (m3). a stamped entry never re-enters the waiting line as a fresh entry'
     assert.deepEqual(titles(appended), ['A', 'B', 'C'], 'each once');
 });
 
+test('8c. a background-tab stall past both stamps loses nothing: each shows once, in order, and the line empties', () => {
+    const appended = stubDom();
+    open('person-chat');
+    T.showNotification('one', 'info', 'A', 0);
+    T.showNotification('two', 'info', 'B', 0);
+    T.showNotification('three', 'info', 'C', 0);
+    closeAll();
+    tick(400);
+    assert.deepEqual(titles(appended), ['A']);
+    assert.equal(T.waitingToastCount(), 2, 'B and C stamped');
+    bigTick(10000);
+    tick(T.TOAST_STAGGER_MS);
+    assert.deepEqual(titles(appended), ['A', 'B', 'C']);
+    assert.equal(T.waitingToastCount(), 0);
+});
+
+test('8d. stamped toasts on a full screen are not blocked for good, and an ordinary toast that joins behind them still shows', () => {
+    const appended = stubDom();
+    open('person-chat');
+    T.showNotification('✓ Meet Dr Kim', 'success', 'Task Complete', 3000);
+    T.showNotification('one', 'info', 'B', 3000);
+    T.showNotification('two', 'info', 'C', 3000);
+    closeAll();
+    T.showNotification('x', 'info', 'X', 6000);
+    T.showNotification('y', 'info', 'Y', 6000);
+    tick(1000);
+    assert.equal(T.shownToasts(document.getElementById('notification-container')).length, 2, 'the screen is full');
+    assert.deepEqual(titles(appended), ['Task Complete', 'X']);
+    assert.equal(T.waitingToastCount(), 3, 'Y, B and C wait');
+    T.showNotification('later', 'info', 'D', 3000);
+    tick(T.RECENT_TOAST_MS + 10);
+    assert.equal(T.waitingToastCount(), 4, 'D joins behind the stamped ones');
+    tick(20000);
+    const order = titles(appended);
+    assert.deepEqual(order.filter((t) => ['B', 'C', 'D'].includes(t)), ['B', 'C', 'D'], 'all shown, each once, D last');
+    assert.equal(order.filter((t) => t === 'Y').length, 1, 'Y once');
+    assert.equal(T.waitingToastCount(), 0);
+});
+
+test('8e. a warning or an error raised while stamped toasts wait shows at once', () => {
+    const appended = stubDom();
+    open('person-chat');
+    T.showNotification('one', 'info', 'A', 0);
+    T.showNotification('two', 'info', 'B', 0);
+    T.showNotification('three', 'info', 'C', 0);
+    closeAll();
+    tick(400);
+    assert.equal(T.waitingToastCount(), 2);
+    T.showNotification('Careful', 'warning', 'Warning', 0);
+    T.showNotification('Could not open it.', 'error', 'Error', 0);
+    assert.deepEqual(titles(appended), ['A', 'Warning', 'Error'], 'not behind B and C');
+    assert.equal(T.waitingToastCount(), 2, 'B and C keep their places');
+    tick(2 * T.TOAST_STAGGER_MS);
+    assert.deepEqual(titles(appended), ['A', 'Warning', 'Error', 'B', 'C']);
+});
+
 test('9. Updated, Updated, Complete held, then close: the Complete renders first, alone, with immediate', () => {
     const appended = stubDom();
     open('person-chat');
@@ -366,11 +430,13 @@ test('17b. a replay released at a close, re-held when a thread opens from the li
     tick(350);
     assert.deepEqual(titles(appended), ['Task Complete'], 'the replay is item 1, stamped');
     openThreadFromList(m);
+    assert.equal(appended[0]._toast.pulled, true, 'the Task Complete glimpse is pulled back too (M1)');
     tick(16000);
     assert.deepEqual(titles(appended), ['Task Complete'], 'held over the thread');
     backToList(m);
-    tick(600);
-    assert.deepEqual(titles(appended), ['Task Complete', 'New Task'], 'its age restarted at each close');
+    tick(600 + T.TOAST_STAGGER_MS);
+    const shown = appended.filter((n) => !n._toast.pulled);
+    assert.deepEqual(titles(shown), ['Task Complete', 'New Task'], 'its age restarted at each close; the Complete replays first');
 });
 
 test('18. a replay held behind notes, or another panel, for 20 s is dropped at release (guard)', () => {
