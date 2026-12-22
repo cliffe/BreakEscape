@@ -246,6 +246,11 @@
   #bond-vis-overlay .bv-status-block { order: 4; flex: 1 1 100%; text-align: left; }
 }
 
+/* Narrow or short windows: the mission name drops to the small pixel size */
+@media (max-width: 600px), (max-height: 500px) {
+  #bond-vis-overlay .bv-title-block h1 { font-size: 8px; }
+}
+
 @media (max-width: 900px) {
   #bond-vis-overlay .bv-side-panel  { display: none; }
   #bond-vis-overlay .bv-stage { grid-template-columns: 1fr !important; }
@@ -498,7 +503,6 @@
 .bv-cr-deco { white-space: nowrap; }
 @media (max-width: 600px) {
   .bv-cr-deco { display: none; }
-  #bond-vis-overlay .bv-title-block h1 { font-size: 8px; }
 }
 
 .bv-cr-gap {
@@ -585,4 +589,39 @@
     line-height: 1.25;
     letter-spacing: 0.04em;
   }
+}
+
+/* Short screens (phone sweep F11): the header and controls took the whole height and left the
+   credits log about 10px. Header: logo, badges and close button on one row, the three status
+   lines on the next. Controls: the modes on one row, music and playback on the next. About
+   150px stays for the log at 667x375. Later than the 700px block so these orders win. */
+@media (max-height: 500px) {
+  #bond-vis-overlay .bv-app { padding: 8px 16px; gap: 8px; }
+  #bond-vis-overlay .bv-header { flex-wrap: wrap; gap: 4px 12px; padding: 4px 8px; }
+  #bond-vis-overlay .bv-logo { order: 1; flex: 1 1 0; }
+  #bond-vis-overlay .bv-header > div[style] { order: 2; flex: 0 0 auto; }
+  #bond-vis-overlay .bv-close-btn { order: 3; margin-left: 0; }
+  #bond-vis-overlay .bv-status-block {
+    order: 4;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    text-align: left;
+  }
+  #bond-vis-overlay .bv-status-line { margin-bottom: 0; }
+  #bond-vis-overlay .bv-controls { padding: 4px 8px; gap: 4px 8px; }
+  #bond-vis-overlay .bv-controls .bv-mode-group { flex: 0 0 100%; }
+  #bond-vis-overlay .bv-controls .bv-btn { padding: 8px 6px; }
+}
+
+/* Touch phones (phone sweep F12): Exit mission takes a 40px tap, the visualiser, pause and auto
+   buttons 36px. Real heights, as neighbours leave no room for a larger invisible area. */
+@media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px) {
+  #bond-vis-overlay .bv-close-btn { min-height: 40px; }
+  #bond-vis-overlay .bv-controls .bv-btn { min-height: 36px; }
+}
+/* Held upright: the music title takes its own line, so it shows in full */
+@media (pointer: coarse) and (max-width: 600px) {
+  #bond-vis-overlay .bv-track-info { flex: 1 0 100%; white-space: normal; }
 }
