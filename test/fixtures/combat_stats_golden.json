@@ -5326,6 +5326,14 @@
     "agent_vector"
    ]
   },
+  "test_call_toast_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5415,6 +5423,13 @@
     "dispatch",
     "sentry",
     "usher"
+   ]
+  },
+  "test_chat_skip_all": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
    ]
   },
   "test_chatter_pool_gate": {
@@ -6433,6 +6448,11 @@
    "defaultNpcs": []
   },
   "test_locked_safe_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lodge_sound": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []

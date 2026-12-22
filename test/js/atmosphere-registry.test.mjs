@@ -31,7 +31,6 @@ function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced =
             joinMates: (id) => mates[id] || [],
             dispatcher: () => ({ on: (n, f) => listeners.add(f), off: (n, f) => listeners.delete(f) }),
             reducedMotion: () => (query ? query.matches : reduced),
-            motionQuery: () => query,
             now: () => w.clock,
         },
     });
@@ -99,13 +98,13 @@ test('prefers-reduced-motion caps the level at reduced', () => {
     assert.equal(w.reg.effectiveLevel(), 'off');
 });
 
-/** A fake prefers-reduced-motion query. Listeners are kept in a list, so a second add shows up. */
-function fakeMotionQuery({ legacy = false } = {}) {
-    const q = { matches: false, listeners: [] };
-    const add = (f) => q.listeners.push(f);
-    if (legacy) q.addListener = add;
-    else q.addEventListener = (name, f) => { assert.equal(name, 'change'); add(f); };
-    q.set = (on) => { q.matches = on; for (const f of q.listeners) f({ matches: on }); };
+/**
+ * A fake prefers-reduced-motion query that sends no change event, as Chromium behaves for a list whose .matches is
+ * read every frame: the registry has to notice the new value itself.
+ */
+function fakeMotionQuery() {
+    const q = { matches: false };
+    q.set = (on) => { q.matches = on; };
     return q;
 }
 
@@ -118,14 +117,20 @@ function motionWorld(query, scenario = { atmosphere: { dust: true, vignette: tru
     return w;
 }
 
-test('reduced motion turned on during a game removes the not-cheap effects at once and keeps the cheap ones', () => {
+test('reduced motion turned on during a game removes the not-cheap effects on the next frame, with no event', () => {
     const q = fakeMotionQuery();
     const w = motionWorld(q);
+    let calls = 0;
+    w.reg.onChange(() => { calls++; });
     assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
-    q.set(true);                                       // no tick: at once
+    q.set(true);
+    w.reg.update(1016, 1);                             // one short frame, well under the 30 Hz tick
     assert.deepEqual(w.reg.roomsOf('dust'), []);
-    assert.deepEqual(w.reg.roomsOf('vignette'), ['a']);
+    assert.deepEqual(w.reg.roomsOf('vignette'), ['a'], 'the cheap one stays');
     assert.equal(w.reg.level, 'full', 'the player choice is untouched');
+    assert.equal(calls, 1, 'the flames and grade are told');
+    for (let i = 0; i < 5; i++) w.reg.update(1032 + i, 1);
+    assert.equal(calls, 1, 'once per change, not once per frame');
 });
 
 test('reduced motion turned off again restores the effects', () => {
@@ -139,30 +144,28 @@ test('reduced motion turned off again restores the effects', () => {
     assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
 });
 
-test('one reduced-motion listener across two scene starts, also through addListener', () => {
-    for (const legacy of [false, true]) {
-        const q = fakeMotionQuery({ legacy });
-        const w = motionWorld(q);
-        w.reg.destroyAll();                            // scene restart: rooms go, the scenario object is new
-        w.scenario = { rooms: {} };
-        tick(w.reg, 2000);
-        w.scenario = { atmosphere: { dust: true } };
-        tick(w.reg, 3000);
-        assert.equal(q.listeners.length, 1);
-    }
+test('a reduced-motion change still applies after a scene restart with a new scenario', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q);
+    w.reg.destroyAll();                                // scene restart: rooms go, the scenario object is new
+    w.scenario = { rooms: {} };
+    tick(w.reg, 2000);
+    w.scenario = { atmosphere: { dust: true } };
+    tick(w.reg, 3000);
+    assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
+    q.set(true);
+    w.reg.update(3016, 1);
+    assert.deepEqual(w.reg.roomsOf('dust'), []);
 });
 
-test('reduced motion is not watched unless the scenario opts in, and the listener then does nothing', () => {
+test('a reduced-motion change does nothing in a scenario that does not opt in', () => {
     const q = fakeMotionQuery();
     const w = motionWorld(q, { rooms: { a: {} } });
-    assert.equal(q.listeners.length, 0);
     let calls = 0;
     w.reg.onChange(() => { calls++; });
-    w.scenario = { atmosphere: { dust: true } };
     tick(w.reg, 2000);
-    w.scenario = { rooms: {} };
     q.set(true);
-    assert.equal(q.listeners.length, 1);
+    tick(w.reg, 3000);
     assert.equal(calls, 0);
 });
 

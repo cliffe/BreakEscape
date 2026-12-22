@@ -44,7 +44,7 @@ function harness() {
         _tagOptions() { return {}; },
         // MI2 npcstate settle helpers the lifted methods call (no-ops here)
         _trackTags(run) { return run; }, _settle() {}, _showChoices(c) { this.ui.showChoices?.(c); }, _inkLaunchWaiting() { return false; },
-        determineSpeaker: () => 'npc',
+        determineSpeaker: () => 'npc', _showParsedLine(t, sp, keep = true) { this.ui.showDialogue(t, sp, keep); },
         scheduleDialogueAdvance(cb) { cb(); },
         showConversationOverMessage(m) { this.over.push(m); }
     };
