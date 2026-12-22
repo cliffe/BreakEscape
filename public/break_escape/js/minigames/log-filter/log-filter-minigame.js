@@ -830,6 +830,8 @@ export class LogFilterMinigame extends MinigameScene {
             existing.forEach(el => el.remove());
             this._renderSessionDetail(this._dom.logPane);
         }
+        // The open detail takes height from the table: keep the picked row in view
+        this._dom.logTableWrap?.querySelector?.('.lf-row-selected')?.scrollIntoView?.({ block: 'nearest' });
     }
 
     // ── Session Detail Panel ───────────────────────────────────────────────
@@ -1042,6 +1044,12 @@ export class LogFilterMinigame extends MinigameScene {
         if (existing) existing.remove();
 
         const overlay = this._el('div', 'lf-overlay');
+        // On a narrow screen the body itself scrolls: cover the part in view, not its top
+        const scrolled = this._dom.body.scrollTop || 0;
+        if (scrolled) {
+            overlay.style.top = `${scrolled}px`;
+            overlay.style.bottom = `${-scrolled}px`;
+        }
         this._dom.body.appendChild(overlay);
 
         const panel = this._el('div', 'lf-overlay-panel pixel-scroll');
