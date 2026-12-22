@@ -2960,6 +2960,19 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
                    { "type": "hint", "tone": "error", "immediate": true, "title": "LAUNCH DEVICE", "message": "OPERATION SHATTER: LAUNCHED" } ] }
   ],
 
+  <%# The folded objectives line names the step HaX would name (her "What now?" in
+      m01_phone_agent0x99.ink), even while optional evidence from earlier is still open.
+      First rule that holds wins, latest stage first; a rule whose aim is not active is
+      passed over. Plain JSON on purpose: test/js/objectives-focus.test.mjs reads it. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.ready_for_debrief && globalVars.operation_shatter_reported", "aimId": "close_the_case" },
+    { "condition": "globalVars.ready_for_debrief && globalVars.entropy_reveal_read", "aimId": "return_intel" },
+    { "condition": "globalVars.derek_confronted && globalVars.entropy_reveal_read && !globalVars.ready_for_debrief", "aimId": "deactivate_the_launch" },
+    { "condition": "!globalVars.derek_confronted && globalVars.operation_shatter_reported", "aimId": "disrupt_the_cell" },
+    { "condition": "!globalVars.derek_confronted && globalVars.m01_derek_sending", "aimId": "disrupt_the_cell" },
+    { "condition": "!globalVars.derek_confronted && globalVars.entropy_reveal_read", "aimId": "return_intel" }
+  ],
+
   "globalVariables": {
     "player_name": "Agent Zero",
     "briefing_played": false,
