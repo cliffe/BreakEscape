@@ -26,11 +26,13 @@ const INK_JS = 'public/break_escape/assets/vendor/ink.js';
 const BINDING = 'lib/break_escape/scenario_binding.rb';
 const CHATTER = 'public/break_escape/js/systems/npc-needs-chatter.js';
 const HEARING = 'public/break_escape/js/systems/room-hearing.js';
+const PLAYER = 'public/break_escape/js/core/player.js';
 const FIXTURE_ROUTE = `const REPO = path.resolve(__dirname, '../../..');
 require(path.join(REPO, '${INK_JS}'));
 execFileSync('ruby', ['-r', path.join(REPO, '${BINDING}')]);
-import(path.join(REPO, '${CHATTER}'));
 `;
+const CHATTER_ROUTE = `${FIXTURE_ROUTE}import(path.join(REPO, '${CHATTER}'));\n`;
+const CHATTER_FOLDERS = ['ca11_routes', 'ca16_routes', 'ca19_routes'];
 
 let root;
 
@@ -94,7 +96,12 @@ function makeRepo() {
     put(repo, 'scripts/ink_runtime_check/m02_routes/r1.json', '{ "mission": "scenarios/alpha_one" }\n');
     put(repo, INK_JS, '// ink\n');
     put(repo, BINDING, '# binding\n');
-    put(repo, CHATTER, "import { near } from './room-hearing.js';\n");
+    for (const d of CHATTER_FOLDERS) {
+        put(repo, `scripts/ink_runtime_check/${d}/route.js`, CHATTER_ROUTE);
+        put(repo, `scripts/ink_runtime_check/${d}/r1.json`, '{}\n');
+    }
+    put(repo, CHATTER, "import { near } from './room-hearing.js';\nconst p = () => import('../core/player.js');\n");
+    put(repo, PLAYER, '// player\n');
     put(repo, HEARING, 'export const near = 1;\n');
     stub(repo, 'tools/run-ink-routes.sh', `#!/usr/bin/env bash
 ${DEPS}
@@ -551,8 +558,7 @@ const allRoutes = ({ r, ran }, why) => {
     assert.match(r.stdout, new RegExp(`^plan ink-routes 3 of 9 routes \\(all \\(${escaped(why)}\\)\\)$`, 'm'));
 };
 
-for (const [what, file] of [['ink.js', INK_JS], ['the scenario binding', BINDING], ['a route-loaded engine file', CHATTER],
-    ['an import of a route-loaded file', HEARING]]) {
+for (const [what, file] of [['ink.js', INK_JS], ['the scenario binding', BINDING]]) {
     test(`ink routes: ${what} alone runs every route`, () => {
         const res = branch((repo) => put(repo, file, '// changed\n' + readFileSync(join(repo, file), 'utf8')));
         allRoutes(res, `route runner dependency ${file}`);
@@ -564,11 +570,45 @@ test('ink routes: the runner alone runs every route', () => {
     allRoutes(res, 'route runner dependency tools/run-ink-routes.sh');
 });
 
-test('ink routes: an engine file no route loads plans no routes', () => {
-    const { r, ran } = branch((repo) => put(repo, 'public/break_escape/js/core/game.js', '//\n'));
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.equal(ran, null);
-    assert.doesNotMatch(r.stdout, /^plan ink-routes/m);
+const changed = (file) => (repo) => put(repo, file, '// changed\n' + readFileSync(join(repo, file), 'utf8'));
+const folderArgs = (folders) => new RegExp(`^ran \\S+ ${folders.map((d) => `--folder ${d}`).join(' ')}$`);
+
+for (const [what, file] of [['a route-loaded engine file', CHATTER], ['an import of a route-loaded file', HEARING]]) {
+    test(`ink routes: ${what} alone runs only the folders that load it`, () => {
+        const { r, ran } = branch(changed(file));
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.match(ran, folderArgs(CHATTER_FOLDERS));
+        assert.match(r.stdout, new RegExp(`^plan ink-routes 3 of 9 routes \\(keys: none; folders: ${CHATTER_FOLDERS.join(' ')}; route dependency ${escaped(file)}\\)$`, 'm'));
+    });
+}
+
+test('ink routes: a folder that starts loading the module is picked up', () => {
+    const { ran, r } = branch(changed(CHATTER), (repo) => {
+        put(repo, 'scripts/ink_runtime_check/d_routes/route.js', CHATTER_ROUTE);
+        put(repo, 'scripts/ink_runtime_check/d_routes/r1.json', '{}\n');
+    });
+    assert.ok(ran, r.stdout);
+    assert.match(ran, folderArgs([...CHATTER_FOLDERS, 'd_routes']));
+});
+
+for (const [what, file] of [['an engine file no route loads', 'public/break_escape/js/core/game.js'], ['a lazily imported file', PLAYER]]) {
+    test(`ink routes: ${what} plans no routes`, () => {
+        const { r, ran } = branch((repo) => put(repo, file, '// changed\n'));
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(ran, null);
+        assert.doesNotMatch(r.stdout, /^plan ink-routes/m);
+    });
+}
+
+test('ink routes: a partly used dependency with an unloaded engine file still runs only its folders', () => {
+    const { ran, r } = branch((repo) => { changed(CHATTER)(repo); put(repo, 'public/break_escape/js/core/game.js', '//\n'); });
+    assert.ok(ran, r.stdout);
+    assert.match(ran, folderArgs(CHATTER_FOLDERS));
+});
+
+test('ink routes: a partly used dependency keeps the other rules: with a scenario change it runs every route', () => {
+    const res = branch((repo) => { changed(CHATTER)(repo); put(repo, 'scenarios/alpha_one/scenario.json.erb', SCEN['scenarios/alpha_one/scenario.json.erb']); });
+    allRoutes(res, CHATTER);
 });
 
 test('ink routes: a renamed route dependency still counts under its old name', () => {
