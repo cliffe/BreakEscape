@@ -58,7 +58,7 @@ The phone clock starts at 04:05 and runs at real time (`sc` gameClock, rate 1). 
 2. Reception: the gate guard challenges on sight every 20 s until admitted (`guard_admitted`), or is knocked out.
 3. Operations office: Vance. Cover held, or the truth told (`vance_early_reveal`) and he becomes an ally (`vance_is_ally`). His Level 1 card can be cloned (`vance_card_cloned`); a spare is in the security locker.
 4. Hall 1: the wall dial reads 61°C, screens 28°C (`anomaly_detected`, task identify_scada_anomalies). HaX's crew text 4 s later (15 s after a clock start), so it lands before Cipher steps up. The Level 2 / Relay workshop text waits for the dial. Cipher holds Hall 1: fight, or talk him into walking (`cipher_walked`).
-5. Hall 2 (Level 1 card): Relay patrols with the only Level 2 card. Clone it mid-standoff (`relay_card_cloned`) or knock her down (card drops; HaX can relay a copy, never after a clone: `hax:on_relay_ko_card` says "You already have her card" and the re-send is hidden).
+5. Hall 2 (Level 1 card): Relay patrols with a Level 2 card. Once the hunt starts the bay Relay is hidden and the hunter (`relay_hunter`) carries a copy of the same card (`itemsHeld` and `rfidCard`), so a hunter KO is a card source too and hides the bay Relay (`relay_hunter_ko`). Clone it mid-standoff (`relay_card_cloned`) or knock her down (card drops; HaX can relay a copy, never after a clone: `hax:on_relay_ko_card` says "You already have her card" and the re-send is hidden).
 6. Workshop (Level 2): the crew's tool case holds the fingerprint kit and the job card. Jump server: four VM flags. All four in completes map_the_attack: `attack_mechanism_known` and the HUD clock starts. The "Lights are gone..." texts introduce the clock (hydrogen alarm, then the vent). If Bank B has already gone, HaX texts "Mapped. Too late for Bank B..." instead.
 7. At any point after the anomaly or the mapping, Vance (in person or by phone) can sound the evacuation (`crew_warned`; before the mapping also `crew_warned_early`).
 8. Plant room (Vance's print, lifted from the Hall 1 duty panel). Static challenges; Voltage at the bench. Fight (25 s race), arrest (needs Static down), "go for the button and let him run" (needs anomaly and mapping), or back off.
@@ -84,7 +84,7 @@ Pronouns: "text" = in player-visible text; "style" = voice style, gender field o
 | Joanne Pell | Training and inductions coordinator, late 40s, Leicester; calls the player "duck", "love" | she (style: gender field) | reception | in person; barks; exchanges | Zephyr |
 | Gareth Price ("Gareth") | Night-shift foreman of the Hall 2 crew, 50s, Cardiff; punchable but `koImmune` (office delta) | he (style: gender field) | Battery Hall 2, bay 2B | in person; walks out on `crew_warned` | Schedar (shared with the security guard, a story-stream note) |
 | Dee Okafor ("Dee") | Module-swap technician, 30s, Croydon with a light Nigerian inflection; two records: `dee_bay` in Hall 2, `dee_tied` in the SCADA room after the Dee swap (`crew_hurt`); both `koImmune` | she (style: gender field) | Battery Hall 2, then SCADA room | in person; one bark | Sulafat |
-| Sam Whitlock ("Sam") | Module-swap technician, 20s, Nottingham; `koImmune` | he (style: gender field) | Battery Hall 2, bay 2B | in person; two barks; walks out on `crew_warned` | Achird |
+| Sam Whitlock ("Sam") | Module-swap technician, 20s, Nottingham; `koImmune` | he (style: gender field) | Battery Hall 2, bay 2B | in person; two entry barks, plus a third on the quiet route at the alarm ("Board says all green. So we're fine, yeah?"); walks out on `crew_warned` | Achird |
 | Narrator | Scene directions | n/a | n/a | n/a | Algenib |
 
 Unseen: Dr James Mercer, "Blackout", leads Critical Mass and signs the casualty models (`brief`); The Architect (no name, no pronoun in text; Voltage: "You'll never find him" uses he); Loom (Social Fabric contact, recipient of Voltage's log and the safehouse card); the other six night crew; Victoria Sterling and Danny Foster (m03 imports, briefing and debrief only).
@@ -133,7 +133,7 @@ Places: Reception (main_entrance); Operations Office; Security Office; SCADA Con
 
 Organisations: SAFETYNET; ENTROPY and its cells Critical Mass, Social Fabric, Zero Day, Ransomware Incorporated (m02); OptiGrid Solutions (cover firm, "contracts at forty sites nationwide", `closing`); Albion Energy Storage; Ofgem (named in the cover); grid control; WhiteHat (m03); St Catherine's (m02); Cascade Valley Power Station and Metro Transit Control Centre (other OptiGrid sites in Relay's log); Saint Aldate's (dialysis unit on the feed); Calder Wharf, Salford (Social Fabric safehouse, address detail: see scenario).
 
-Cards: Level 1 (Vance's card, cloned; spare in the security locker) opens Hall 2. Level 2, Relay's, opens the workshop; named "Workshop Card Level 2" as the cloned RFID card and "Workshop Keycard (Level 2)" as the dropped item; HaX's fallback is "Workshop Keycard (relayed copy)". The plant room takes Vance's print.
+Cards: Level 1 (Vance's card, cloned; spare in the security locker) opens Hall 2. Level 2, Relay's (the hunter carries a copy), opens the workshop; named "Workshop Card Level 2" as the cloned RFID card and "Workshop Keycard (Level 2)" as the dropped item; HaX's fallback is "Workshop Keycard (relayed copy)". The plant room takes Vance's print.
 
 | Figure | Value | Pointer |
 |---|---|---|
@@ -146,7 +146,7 @@ Cards: Level 1 (Vance's card, cloned; spare in the security locker) opens Hall 2
 | OptiGrid "technicians" | three; "over three hours" / 3 h 17 min | `sc` visitor log, email, workshop log |
 | Rack banks | A, B, C; Bank B vents; dial on Bank C wall | `sc` |
 | Temperatures | screens 28°C; dial 61°C (33 over); Bank C dial 49°C after shutdown | `sc`; `hax` "Thirty-three degrees" |
-| Hydrogen | 1.1% reading; advisory 1.0%, evacuation 2.0%, LEL 4.0% | `sc` H2 panel |
+| Hydrogen | 1.1% reading before the alarm; 1.6% in Hall 1 once the alarm is on (below the 2.0% evacuation line; the leak is Bank B); advisory 1.0%, evacuation 2.0%, LEL 4.0%. On the quiet route the panel also reads "Local horn: OFF (circuit open)" | `sc` H2 panel |
 | Feed casualty model | 40-60 (note); "forty-odd" best case (Voltage); "fifty" | `sc` marked layout; `volt`; `closing` |
 | Feed deaths after a vent | two (HaX only) | `closing`; `sc` credits (section 9, item 3) |
 | Timers | 8 and 14 min after mapping; 24 and 30 min after an early alarm; 25 s race | `sc` timers |
@@ -266,3 +266,11 @@ Exported to m05: voltage_captured, voltage_escaped, casualties_occurred, disclos
 - Voltage barks "That's B. Your clock, not mine." when a clock (not the trigger race) vents Bank B while he is still up; the race keeps "That's B. Press your button now if you like."
 - New globals: `plant_reader_tried` (set when the plant-room reader is tried; the duty panel's kit sentence waits for it), `vented_by_clock` (the 14-minute timer fired).
 - Early hydrogen alarm (before the attack is mapped) gets its own HaX text; the four "get to that button" texts now wait for attack_mechanism_known.
+
+## PX lift (22 Dec)
+
+- Debrief cuts: the Bank B / clean-run restatement of the opener, the stretcher / cuffs lines, the directive recap, the print-kit line, the root-fix line, "Four missions now", the three Netherton tags, "Done." and the choice restatement. Kept: the VM payoffs (`:359-364`, the "own mistakes" line) and the crew-lost feed line.
+- A player who skipped the briefing topic and never found the module sheet now hears "Blackout is Dr James Mercer, the man who signs their casualty models." (sets `blackout_named`).
+- The no-print ending no longer plays the "control room believed its own sensors" line without the print line before it.
+- The Hall 2 night-crew phone texts at the alarm now end "Relay's card opens the workshop. Vance's print kit is in there." (the Hall 2 crew text no longer says "behind the inverter wall"; the manifest and the Hall 2 hint still do).
+- The hunter's sight line sends the first-fight text ("F or E punches. Hold Q to block.") if no earlier fight has; the plant-door warnings drop "Hold Q" for a player who has had it.
