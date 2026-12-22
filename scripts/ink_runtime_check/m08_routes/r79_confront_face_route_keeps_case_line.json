@@ -1,5 +1,5 @@
 { "steps": [
-{"note": "The root log on the table, wall not read: one admission, then the handle line."},
+{"note": "The root log, wall not read: one admission, then the handle line."},
 {"talk": "briefing"},
 {"set": {"briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true}},
 {"talk": "confront", "picks": ["Put the root log"]},
