@@ -62,9 +62,18 @@ VAR lodge_lesson_what = "" // Synced scenario global
 VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
 VAR se_intel_lodge_quayle_b = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
+VAR ded_l_quayle_show_refused = false // Synced scenario global
+VAR ded_l_quayle_cold = false // Synced scenario global
+VAR ded_l_hargreaves_show_refused = false // Synced scenario global
+VAR ded_l_hargreaves_cold = false // Synced scenario global
+VAR lodge_inside = false // Synced scenario global
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
+
+=== function will_show(shown, refused, cold, beaten) ===
+// Worth sending the player to: not shown yet, and nothing has closed the request for the evening
+~ return not shown and not refused and not cold and not beaten
 
 === function any_public ===
 ~ return pq_ded_l_quayle_handed or pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_handed or pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_handed or pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_handed or pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_handed or pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
@@ -107,7 +116,12 @@ Your tide gauge: the wave means robed members on the stair, the eye means Dagon 
     #set_global:lodge_lesson_quiet:true
     Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
 - ~ eh_briefing_done = true
-Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
+{
+- lodge_inside:
+    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true
+- else:
+    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
+}
 #exit_conversation
 -> DONE
 
@@ -319,9 +333,9 @@ Does it show the sign?
 { lodge_lesson_n:
 - 1:
     {
-    - not se_intel_lodge_hargreaves_b:
+    - will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_beaten):
         Next, Mei Lin Hargreaves. Something friendly, then her folder.
-    - not se_intel_lodge_quayle_b:
+    - will_show(se_intel_lodge_quayle_b, ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_beaten):
         Next, Professor Quayle. Something friendly, then her cuff pocket.
     - else:
         Next, get another member to show you something. Be friendly first.
