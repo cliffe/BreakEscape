@@ -2,6 +2,8 @@
 
 Design step, 2026-10-08. Nothing in `lighting.js` or `scenario.json.erb` has changed yet. m01's audio is cached, so this plan touches no ink, no tags and no spoken lines.
 
+Update 2026-12-22: reception, main office, conference room and Derek's office now use `room_m01_*` maps with their own lighting blocks (from `test_m01_reception_lighting`). The conference room has no desk lamps: the wall screen and the table LED glow instead. Derek's office is motion-lit. Where this plan says otherwise for those rooms, the scenario is right.
+
 ## 1. Mood and where it comes from
 
 Kind of game: SAFETYNET spy thriller, and the first mission players see. The lighting adds tension (dark rooms that strike on as you walk in, screens and lamps left on in empty offices, a server room that glows) and it also teaches the system. So it stays readable: every room the player has to search lights up when they step in, and nothing they must find depends on the light.
