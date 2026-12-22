@@ -1,0 +1,124 @@
+{
+  "scenario_brief": "TEST: Ops log event rows\n\nA test floor for authored ops-log rows (PLAN_V). One lobby, one reader and a card-locked server closet. Open the closet log reader: two old swipes. Pull the wall alarm, then reopen the reader (or watch it with the reader open): the guard's swipe at the closet door has been written. Pull it again and nothing more is written. Nothing to solve.",
+  "endGoal": "Test only: see the guard's swipe appear in the closet log.",
+  "startRoom": "lobby",
+  "startPosition": { "x": 4, "y": 6 },
+  "npcNeedsSeed": "test_ops_event_rows",
+  "npcWindupMs": 0,
+  "needsDebugOverlay": true,
+
+  "gameClock": { "start": "Tue 08:30", "rate": 1 },
+
+  "logSources": {
+    "closet_door": {
+      "title": "Closet door log",
+      "events": ["badge_swipe"],
+      "where": { "rooms": ["server_closet"] },
+      "seedRows": [
+        { "id": "s1", "at": "Mon 17:58", "event": "badge_swipe", "as": "guard_osei", "where": { "kind": "door", "id": "server_closet" }, "result": "ok" },
+        { "id": "s2", "at": "Mon 22:41", "event": "badge_swipe", "as": "guard_osei", "where": { "kind": "door", "id": "server_closet" }, "result": "ok" }
+      ],
+      "eventRows": [
+        { "id": "e1", "event": "badge_swipe", "as": "guard_osei", "where": { "kind": "door", "id": "server_closet" }, "result": "ok" }
+      ]
+    }
+  },
+
+  "objectives": [
+    {
+      "aimId": "event_rows",
+      "title": "See the guard's swipe in the log",
+      "description": "Test only. Pull the alarm, then read the closet log.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "e1_pulled_alarm", "title": "Pull the wall alarm", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "lobby": {
+      "type": "room_reception",
+      "door_sign": "Lobby",
+      "connections": { "north": "server_closet" },
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "sign_lobby",
+          "name": "Sign: Start here",
+          "position": { "x": 3, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Ops log event rows. Open the closet log terminal and read the two old swipes. Pull the wall alarm. The guard swipes into the server closet, and the terminal shows the new row without a word to say so. Pull it again: nothing more is written.",
+          "observations": "A sign on a stand by the front desk."
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "closet_log_reader",
+          "name": "Closet log terminal",
+          "position": { "x": 8, "y": 4 },
+          "takeable": false,
+          "observations": "A terminal showing the server closet's door log.",
+          "minigameData": { "logSource": "closet_door" }
+        },
+        {
+          "type": "notes1",
+          "id": "wall_alarm",
+          "name": "Wall alarm",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "observations": "A red alarm pull on the wall.",
+          "actions": [
+            { "label": "Pull the alarm", "do": [
+              { "type": "set_global", "key": "alarm_pulled", "value": true },
+              { "type": "complete_task", "taskId": "e1_pulled_alarm" }
+            ] },
+            { "label": "Leave it", "do": [] }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "guard_osei",
+          "displayName": "Kofi Osei",
+          "npcType": "person",
+          "position": { "x": 5, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "role": "security",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:alarm_pulled",
+              "condition": "value === true",
+              "actions": [{ "type": "log_row", "logSource": "closet_door", "row": "e1" }]
+            }
+          ]
+        }
+      ]
+    },
+
+    "server_closet": {
+      "type": "room_servers",
+      "door_sign": "Server closet",
+      "connections": { "south": "lobby" },
+      "locked": true,
+      "lockType": "rfid",
+      "access": { "roles": ["security"] },
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "closet_note",
+          "name": "Rack label",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "observations": "A label on the rack: Authorised staff only."
+        }
+      ]
+    }
+  }
+}

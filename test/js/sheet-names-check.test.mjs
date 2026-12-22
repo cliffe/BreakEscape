@@ -216,3 +216,99 @@ test('unreadable mapping exits 2', () => {
         retire(root);
     }
 });
+
+// One fixture per false-alarm class, and one per way a real stale name looked
+// close to a false one. Every line of STALE must be reported, nothing in FINE.
+const FINE = [
+    '1. ==action: Find Pat Guide at the desk==.',
+    'Now **Confronting Pat Guide** is the next step. **Read the Field Manual**.',
+    '**Take the attacker\'s own keys** if they are offered.',
+    '![Confronting The Stale Relic](img/x.png)',
+    '<summary>Who Zed Day answers to</summary>',
+    'Nothing here: ENTROPY\'s Critical Mass cell, and **Ask Dr Halloran**.',
+    'Stop Jesse Tran before the count ends.',
+    'Say hello to Dr. Halloran and meet Dr Halloran.',
+    '**Read the Deployment Log** and then check the Ransom Proposal.',
+    'You work for Viral Orchard Media. A clock reads **WARD 9 PUMP**.',
+    'The file is **dead_drop_file**.',
+    'In the Server Hall Pat walks by: Server Hall Pat.',
+    'See **The Badge and the Ledger** in Concepts, or [The Badge and the Ledger](#ledger).',
+    '### The Badge and the Ledger {#ledger}',
+    '### The Emergency Store Safe',
+    '### Server Room Safe',
+];
+const STALE = [
+    ['1. ==action: Open the Fixture Field Console==.', 'Fixture Field Console'],
+    ['| The Emergency Store Safe rejects a code | try again |', 'The Emergency Store Safe'],
+    ['Then take Relay\'s Level 2 card.', 'Relay\'s Level 2'],
+    ['Pick up the **Staging Sign-in Card**.', 'Staging Sign-in Card'],
+    // A heading with the same words does not excuse the body.
+    ['Open the **Server Room Safe**.', 'Server Room Safe'],
+    // Nobody called Phantom: the owner must exist.
+    ['**Take Phantom\'s Deployment Log**.', 'Take Phantom\'s Deployment Log'],
+    // "Evening" is not an instruction.
+    ['Use the **Evening Shift Rota**.', 'Evening Shift Rota'],
+    ['**Pick up the staging sign-in card**.', 'Pick up the staging sign-in card'],
+    ['<summary>Recipe: the Cellar Cabinet Key</summary>', 'Cellar Cabinet Key'],
+];
+
+function makeClassTree() {
+    const root = makeTree();
+    const dir = join(root, 'scenarios', 'm98_classes');
+    mkdirSync(join(dir, 'ink'), { recursive: true });
+    const object = (name) => ({ name });
+    writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify({
+        brief: 'ENTROPY. Viral Orchard Media. The Emergency Store Safe holds Relay\'s Level 2 card.',
+        rooms: {
+            server_hall: {
+                door_sign: 'Server Hall',
+                npcs: [
+                    { id: 'pat', displayName: 'Pat Guide' },
+                    { id: 'halloran', displayName: 'Dr Ruth Halloran' },
+                    { id: 'tran', displayName: 'JESSE TRAN' },
+                    { id: 'agent', displayName: 'Voltage (Critical Mass)' },
+                ],
+                objects: [
+                    'Field Manual', 'Fixture Field Kit', 'Emergency Store', 'Workshop Card Level 2',
+                    'Deployment Log and Invoice', 'Ransom Proposal', 'Schedule Copy Sign-in Card',
+                    'Server Hall Safe', 'Shift Rota Night', 'Cellar Store Key',
+                ].map(object).concat([{ id: 'clock', label: 'WARD 9 PUMP' }]),
+            },
+        },
+    }));
+    writeFileSync(join(dir, 'ink', 'a.ink'), 'Look for dead_drop_file.\n// Fixture Field Console\n');
+    const sheet = join(root, 'hls', '_labs', 'safetynet', 'm98_classes.md');
+    writeFileSync(sheet, [...FINE, ...STALE.map(([line]) => line), ''].join('\n\n'));
+    return { root, sheet };
+}
+
+test('false-alarm classes are quiet and stale names are still reported', () => {
+    const { root, sheet } = makeClassTree();
+    try {
+        const r = run(['--root', root, '--hls', join(root, 'hls'), sheet]);
+        assert.equal(r.status, 0, r.stderr + r.stdout);
+        const reported = r.stdout.trim().split('\n').map((l) => l.split(', ')[1]).sort();
+        assert.deepEqual(reported, STALE.map(([, name]) => name).sort());
+    } finally {
+        retire(root);
+    }
+});
+
+test('--mission takes a unique short id and explains a bad one', () => {
+    const { root } = makeClassTree();
+    try {
+        const base = ['--root', root, '--hls', join(root, 'hls'), '--mission'];
+        const short = run([...base, 'm98']);
+        assert.equal(short.status, 0, short.stderr);
+        assert.match(short.stdout, /Fixture Field Console/);
+        const unknown = run([...base, 'm97']);
+        assert.equal(unknown.status, 2);
+        assert.match(unknown.stderr, /no scenario matches --mission m97/);
+        mkdirSync(join(root, 'scenarios', 'm98_other'));
+        const ambiguous = run([...base, 'm98']);
+        assert.equal(ambiguous.status, 2);
+        assert.match(ambiguous.stderr, /ambiguous \(m98_classes, m98_other\)/);
+    } finally {
+        retire(root);
+    }
+});
