@@ -7,6 +7,7 @@
 VAR instructor_rapport = 0
 VAR ctf_mastery = 0
 VAR challenge_mode = "guided" // "guided" or "ctf"
+VAR ctf_intro_said = false
 
 // Global variables (synced from scenario.json.erb)
 VAR player_name = "Agent 0x00"
@@ -82,13 +83,19 @@ How do you want to tackle this CTF challenge?
     -> guided_mode_hub
 
 === ctf_mode_hub ===
-This is CTF mode - you're on your own! Here's what I can tell you:
+// The introduction once; later returns get one short line so the menu is never bare.
+{ not ctf_intro_said:
+    ~ ctf_intro_said = true
+    This is CTF mode - you're on your own! Here's what I can tell you:
 
-Target: A web server running on your victim VM.
+    Target: A web server running on your victim VM.
 
-Objectives: Find multiple flags, gain shell access, escalate to root.
+    Objectives: Find multiple flags, gain shell access, escalate to root.
 
-Tools available: Nmap, Dirb, Nikto, Metasploit, OWASP ZAP, and more.
+    Tools available: Nmap, Dirb, Nikto, Metasploit, OWASP ZAP, and more.
+- else:
+    Target: A web server running on your victim VM.
+}
 
 + [What tools should I start with?]
     Think about the attack methodology: reconnaissance, scanning, exploitation, post-exploitation, privilege escalation.
@@ -122,7 +129,7 @@ Tools available: Nmap, Dirb, Nikto, Metasploit, OWASP ZAP, and more.
 
 + [That's all for now]
     #exit_conversation
-    -> guided_mode_hub
+    -> ctf_mode_hub
 
 === ctf_recon_hints ===
 Alright, here's a hint for reconnaissance:
@@ -262,6 +269,8 @@ OWASP ZAP is an intercepting proxy that lets you capture, modify, and replay HTT
 
     ~ instructor_rapport += 5
     #influence_increased
+
++ [Back to the challenge menu]
 
 - {challenge_mode == "ctf": -> ctf_mode_hub | -> guided_mode_hub}
 

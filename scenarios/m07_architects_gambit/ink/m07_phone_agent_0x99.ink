@@ -79,6 +79,7 @@ VAR privesc_guide_hint_given = false
 VAR first_contact = true
 VAR delegation_registered = false
 VAR moral_discussed = false
+// Synced scenario global: HaX's text after Elena turns sets it too, so nobody is told twice.
 VAR redirect_closed_discussed = false
 VAR redirect_handoff_done = false // S4: HaX has handed the player to the Architect's call
 VAR hollis_discussed = false
@@ -179,7 +180,7 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
 + [What's the clock?]
     {grid_saved:
         {breakers_lost:
-            No clock now. The abort's in, but twelve substations went dark first and they're still down. The other hundred and thirty-five are lit.
+            No clock now. The abort's in, but twelve substations went dark. The other hundred and thirty-five held.
         - else:
             No clock now. The abort's in and the grid's holding.
         }
@@ -447,14 +448,15 @@ You're in a fight. Close this and deal with Hollis.
     It's done. Netherton's waiting. Next door you go through, he's on the link.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_left:
     {breakers_lost:
-        It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
-        Mercer's still at the console. Face him if you want, then tell me to bring you in.
+        It's done, but not clean. Twelve substations went dark. The other hundred and thirty-five held.
+        // MI2 lift A2: the sign-off text and the bring-in warning already say Mercer is at the console; this line says only what is next.
+        Face Mercer if you want, then tell me to bring you in.
     - else:
-        It's done. The grid's holding. Mercer's still at the console. Face him if you want, then tell me to bring you in.
+        It's done. The grid's holding. Face Mercer if you want, then tell me to bring you in.
     }
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     {breakers_lost:
-        It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
+        It's done, but not clean. Twelve substations went dark. The other hundred and thirty-five held.
         Sweep what you want, then tell me to bring you in.
     - else:
         It's done. The grid's holding. Sweep what you want, then tell me to bring you in.
@@ -463,14 +465,14 @@ You're in a fight. Close this and deal with Hollis.
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
 - grid_saved and debrief_requested:
     {breakers_lost:
-        The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.
+        The abort's in. Twelve substations went dark, the other hundred and thirty-five held.
         Put the rest of what you took through the relay and he's on straight after.
     - else:
         {endgame_clear:Grid's held.|The abort's in.} Put the rest of what you took through the relay and he's on straight after.
     }
 - grid_saved:
     {breakers_lost:
-        The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.
+        The abort's in. Twelve substations went dark, the other hundred and thirty-five held.
         Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
     - else:
         {endgame_clear:Grid's held.|The abort's in.} Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
@@ -801,8 +803,10 @@ One authority signs for all four. It's one operation, run in four places.
 - else:
     {
     - redirect_window_closed and team_assigned and (decode_read_open or decode_before_commit):
+        ~ redirect_closed_discussed = true
         The window's shut. You had their schedule while it was open. It goes in the report as late.
     - redirect_window_closed and team_assigned:
+        ~ redirect_closed_discussed = true
         The window's shut. It goes in the report as found, not as ignored.
     - else:
         {team_assigned:

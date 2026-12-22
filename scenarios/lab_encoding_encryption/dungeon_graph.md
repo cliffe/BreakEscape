@@ -9,12 +9,12 @@ Welcome to the Encoding and Encryption Lab! Your Crypto Instructor will guide yo
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 1 (0 optional) |
-| VM flag challenges | 1 |
+| Total tasks | 2 (1 optional) |
+| VM flag challenges | 2 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
-| Puzzle graph nodes / edges | 4 / 2 |
+| Puzzle graph nodes / edges | 6 / 4 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -71,14 +71,18 @@ flowchart TD
 
   vmch_submit_all_flags["Submit all required flags from desktop"]
   vmfl_submit_all_flags{"All Flags Flag"}
+  vmch_submit_extra_flags["Optional: submit the 3 extra challenge flags from desktop"]
+  vmfl_submit_extra_flags{"Extra Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
+  vmch_submit_extra_flags --> vmfl_submit_extra_flags
+  vmfl_submit_all_flags -.-> vmch_submit_extra_flags
   instruction_room --> vm_lab_room
 
-  class vmch_submit_all_flags vm
-  class vmfl_submit_all_flags flag
+  class vmch_submit_all_flags,vmch_submit_extra_flags vm
+  class vmfl_submit_all_flags,vmfl_submit_extra_flags flag
   class instruction_room,vm_lab_room room
   class node_start start
 ```
@@ -138,16 +142,21 @@ flowchart TD
 
   vmch_submit_all_flags["Submit all required flags from desktop"]
   vmfl_submit_all_flags{"All Flags Flag"}
+  vmch_submit_extra_flags["Optional: submit the 3 extra challenge flags from desktop"]
+  vmfl_submit_extra_flags{"Extra Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
+  vmch_submit_extra_flags --> vmfl_submit_extra_flags
+  vmfl_submit_all_flags -.-> vmch_submit_extra_flags
   instruction_room --> vm_lab_room
   vmfl_submit_all_flags -.-> aim_complete_vm_lab
+  vmfl_submit_extra_flags -.-> aim_complete_vm_lab
 
-  class vmch_submit_all_flags vm
-  class vmfl_submit_all_flags flag
+  class vmch_submit_all_flags,vmch_submit_extra_flags vm
+  class vmfl_submit_all_flags,vmfl_submit_extra_flags flag
   class instruction_room,vm_lab_room room
   class aim_complete_vm_lab aim
   class node_start start

@@ -280,7 +280,7 @@ def desk():
 
 
 def campaign_screen():
-    """chalkboard5, 40x52: the scenario's east 'Office Chalkboard' as a display on a floor
+    """chalkboard5, 40x52: the scenario's east 'Campaign Screen' as a display on a floor
     stand. A content calendar (coloured blocks, a coral header) and a rising engagement
     graph. Same size as chalkboard3, so it lands where that one did."""
     w, h = 40, 52
@@ -328,7 +328,7 @@ def campaign_screen():
 
 
 def network_board():
-    """chalkboard4, 52x54: the scenario's west 'Office Chalkboard' (the one with the faded
+    """chalkboard4, 52x54: the scenario's west 'Office Whiteboard' (the one with the faded
     marker clue) as a mobile whiteboard: a hand-drawn share network (one coral hub, linked
     nodes) and three sticky notes. Same size as chalkboard."""
     w, h = 52, 54
