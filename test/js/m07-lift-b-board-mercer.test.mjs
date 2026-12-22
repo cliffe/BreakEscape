@@ -1,6 +1,5 @@
 // m07 lift slice B: L1 the Architect's tally and backup line on the situation board (first-match
-// textVariants), L7 Mercer's one line on the first walk-in after contact, L8 his tell 30 s before
-// he leaves. New mapping rows are appended last.
+// textVariants), L8 Mercer's tell 30 s before he leaves. New mapping rows are appended last.
 // Run with: node test/js/m07-lift-b-board-mercer.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,19 +44,11 @@ test('L1: after the cut the board never says ONLINE', { skip }, () => {
   assert.match(pick({ countdown_expired: true, architect_contact: true }), /ONLINE, 72 HOUR RATING/);
 });
 
-test('L7: Mercer\'s walk-in line is the last-but-one row, once, no delay', { skip }, () => {
+test('L7 is gone: no walk-in row on scada_control, and the tell stays last', { skip }, () => {
   const m = mercer();
-  const row = m[m.length - 2];
-  assert.equal(row.eventPattern, 'room_entered:scada_control');
-  assert.equal(row.bark, 'They told me you were in the building.');
-  assert.equal(row.onceOnly, true);
-  assert.equal(row.barkDelay, undefined);
-  assert.equal(row.applyOnShow, undefined);
-  assert.ok(ev(row.condition, { architect_contact: true, mercer_fate: '' }));
-  assert.ok(!ev(row.condition, { architect_contact: false, mercer_fate: '' }));
-  assert.ok(!ev(row.condition, { architect_contact: true, mercer_fate: 'arrested' }));
-  assert.ok(!ev(row.condition, { architect_contact: true, mercer_fate: '', mercer_ko: true }));
-  assert.ok(!ev(row.condition, { architect_contact: true, mercer_fate: '', mercer_left: true }));
+  assert.ok(!m.some((x) => x.bark === 'They told me you were in the building.'));
+  assert.ok(!m.some((x) => x.eventPattern === 'room_entered:scada_control' && x.bark));
+  assert.equal(m[m.length - 1].bark, "I'm not waiting here to be arrested.", 'the tell is the last row');
 });
 
 test('L8: the tell is 30 s ahead of the unchanged 90 s leave row', { skip }, () => {
@@ -72,11 +63,16 @@ test('L8: the tell is 30 s ahead of the unchanged 90 s leave row', { skip }, () 
   assert.equal(tell.applyOnShow, true, 'the latch lands at show time, or the bark would read its own latch and be dropped');
   assert.deepEqual(tell.setGlobal, { mercer_tell_told: true });
   assert.equal(scenario.globalVariables.mercer_tell_told, false);
-  assert.equal(tell.condition, `${leave.condition} && !globalVars.mercer_tell_told`);
+  assert.equal(tell.condition, `${leave.condition.replace(' && !globalVars.debrief_requested', '')} && !globalVars.mercer_tell_told && !globalVars.debrief_requested`);
   const g = { mercer_deferred: true, grid_saved: true, in_scada_control: false, mercer_fate: '' };
   const d = { roomId: 'scada_control' };
   const run = (c, gg) => new Function('globalVars', 'data', `return !!(${c});`)(gg, d);
   assert.ok(run(tell.condition, g));
   assert.ok(!run(tell.condition, { ...g, mercer_tell_told: true }));
   assert.ok(!run(tell.condition, { ...g, in_scada_control: true }));
+  assert.match(leave.condition, /&& !globalVars\.debrief_requested$/);
+  assert.match(tell.condition, /&& !globalVars\.debrief_requested$/);
+  assert.ok(run(leave.condition, g));
+  assert.ok(!run(leave.condition, { ...g, debrief_requested: true }), 'leave row is off once the debrief is requested');
+  assert.ok(!run(tell.condition, { ...g, debrief_requested: true }), 'tell row is off once the debrief is requested');
 });

@@ -38,6 +38,7 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   // C-2 and B-3 (2026-12-19) appended seven rows after the abort tail.
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch last.
   // m07 R3 minors appended four rows after that; R1 M1 appended the PIN-text delivery latch last.
+  // m07 lift then appended three HaX rows after that.
   const last = maps[maps.length - 48];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));

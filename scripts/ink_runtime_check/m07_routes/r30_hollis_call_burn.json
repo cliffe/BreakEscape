@@ -16,7 +16,7 @@
     { "event": "player_spotted:ray_hollis" },
     { "talk": "hollis", "knot": "start", "picks": [] },
     {
-      "said": ["Your caller from upstairs rang the desk. Said you're SAFETYNET."],
+      "said": ["Desk phone rang. No number. Voice said you're SAFETYNET."],
       "notSaid": ["There you are"]
     },
     { "talk": "hollis", "picks": ["Back off"] },
@@ -24,7 +24,7 @@
     { "talk": "hollis", "knot": "start", "picks": [] },
     {
       "said": ["There you are. I knew something was in here."],
-      "notSaid": ["Your caller from upstairs", "I'm on the contractor list"]
+      "notSaid": ["Desk phone rang", "I'm on the contractor list"]
     },
     { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
     { "maxRun": 9 }

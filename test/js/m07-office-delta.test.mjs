@@ -50,6 +50,7 @@ test('HaX\'s last four mappings are the delta rows, in order', { skip }, () => {
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch last.
   // m07 R3 minors appended four rows after that: the in_server_room set and clear, the m8 sheet-reader RFID text and the m3 staff-free red-screen text.
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
+  // m07 lift then appended three HaX rows after that.
   const [set, textE, textO, clear] = maps.slice(-62, -58);
   assert.equal(maps[maps.length - 53].eventPattern, 'global_variable_changed:grid_saved');
   assert.equal(maps[maps.length - 54].eventPattern, 'global_variable_changed:grid_saved');

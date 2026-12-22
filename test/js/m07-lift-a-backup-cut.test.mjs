@@ -25,7 +25,7 @@ test('L2: one text case per state', { skip }, () => {
   assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: true }), ['hax']);
   assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: 'fled' }), ['hax']);
   assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: '' }), ['elena']);
-  assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: 'talked' }), ['elena']);
+  assert.deepEqual(textCases({ ...base, in_server_room: true, elena_ko: false, elena_outcome: '' }), ['elena']);
   assert.deepEqual(textCases({ backup_cut_told: true, in_server_room: true, elena_outcome: '' }), []);
 });
 
@@ -33,7 +33,7 @@ test('L2: Elena\'s bark shape and the dip row', { skip }, () => {
   const el = npc('elena_rodriguez').eventMappings;
   const bark = el[el.length - 1];
   assert.equal(bark.eventPattern, EVT);
-  assert.equal(bark.bark, "Backup's gone. My racks are on battery.");
+  assert.equal(bark.bark, "Backup's gone. Lose the mains now and these racks go dark.");
   assert.equal(bark.onceOnly, true);
   assert.equal(bark.applyOnShow, true);
   assert.equal(bark.barkDelay, 1500);

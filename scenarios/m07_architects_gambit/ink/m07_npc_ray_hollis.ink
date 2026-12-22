@@ -296,7 +296,7 @@ Ray Hollis: {Yeah. Thought so.|Go on, then.|Keep walking.}
     ~ hollis_told_by_call = true
     #set_global:hollis_told_by_call:true
     ~ bluff_burned = true
-    Ray Hollis: Your caller from upstairs rang the desk. Said you're SAFETYNET.
+    Ray Hollis: Desk phone rang. No number. Voice said you're SAFETYNET.
     -> back
 }
 {

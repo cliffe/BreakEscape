@@ -2931,7 +2931,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.backup_cut_told && globalVars.in_server_room && !globalVars.elena_ko && globalVars.elena_outcome !== 'fled'",
               "onceOnly": true, "applyOnShow": true,
               "setGlobal": { "backup_cut_told": true },
-              "bark": "Backup's gone. My racks are on battery.",
+              "bark": "Backup's gone. Lose the mains now and these racks go dark.",
               "barkDelay": 1500
             }
           ],
@@ -3156,7 +3156,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m13: 90 s after leaving the control room following Not yet, Mercer is gone. Condition is re-checked at fire, so a return within 90 s keeps him.",
               "eventPattern": "room_exited",
-              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left",
+              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.debrief_requested",
               "delayMs": 90000,
               "setVisible": false,
               "setGlobal": { "mercer_left": true }
@@ -3190,16 +3190,9 @@ scada_password = "CascadeWindow19"
               "setVisible": false
             },
             {
-              "_comment": "L7 (MI2 lift, R3-1): Mercer knew. One line on the player's first walk-in after the Architect's contact (contact is always set before the player can reach this room, so this is not tied to the contact event). Presence bark: dropped if the player leaves, held while a call or chat is open. onceOnly is the latch; no barkDelay, no setGlobal. Appended LAST.",
-              "eventPattern": "room_entered:scada_control",
-              "condition": "globalVars.architect_contact === true && !globalVars.mercer_ko && !globalVars.mercer_left && globalVars.mercer_fate === ''",
-              "onceOnly": true,
-              "bark": "They told me you were in the building."
-            },
-            {
               "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). If the player sits in a minigame past 90 s, the tell and the vanish can land in the same tick. Appended LAST.",
               "eventPattern": "room_exited",
-              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.mercer_tell_told",
+              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.mercer_tell_told && !globalVars.debrief_requested",
               "delayMs": 60000,
               "applyOnShow": true,
               "bark": "I'm not waiting here to be arrested.",
