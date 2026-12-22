@@ -978,6 +978,13 @@ function scaleColor(c, k) {
   return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
 }
 
+/** An active object's drawn rect in whole world px (its origin applied), or null. */
+export function objectRect(o) {
+  if (!o?.active || !(o.displayWidth > 0) || !(o.displayHeight > 0)) return null;
+  const x = o.x - o.displayWidth * (o.originX ?? 0.5), y = o.y - o.displayHeight * (o.originY ?? 0.5);
+  return { x: Math.round(x), y: Math.round(y), w: Math.round(o.displayWidth), h: Math.round(o.displayHeight) };
+}
+
 /** A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's. */
 export function capColor(own, neighbour = null) {
   const c = neighbour == null ? own : maxColor(own, lerpColor(own, neighbour, CAP_BLEND));
@@ -1002,8 +1009,10 @@ export function poolFalloff(t) {
  * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
  * Returns [{ x, y, w, h, c0, c1, alpha, color, top }], clipped to the piece. Face pieces leave out shared door
  * cells but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
- * top (index into WASH_TOPS) is the least fade, for a dark room, that keeps the wash at or above the pool itself on
- * every face pixel (washTopIndex), so a fixture high on the wall never gets less light than on main.
+ * top (index into WASH_TOPS) is the least fade, for a dark room, that keeps the wash at or above the pool itself at
+ * eight sample heights up the face (washTopIndex), so a fixture high on the wall gets no less light than on main.
+ * Between samples, for a pool centred at or just under the base, it can fall short by about 1.5% of full light
+ * (about 4/255) a few px up the face: not visible.
  */
 export function faceWashes(pools, faces, out = [], n = pools.length) {
   for (let i = 0; i < n; i++) {
@@ -1027,8 +1036,10 @@ export function faceWashes(pools, faces, out = [], n = pools.length) {
 
 /**
  * The smallest WASH_TOPS index whose straight fade (1 at the base to WASH_TOPS[i] at the top, over face height h)
- * stays at or above the pool's own fall up the face's centre line, (r² - (dy+z)²) / (r² - dy²) to the 2.7. Off the
- * centre line the pool falls faster than that (the ratio is largest at the centre), so the wash covers it there too.
+ * stays at or above the pool's own fall up the face's centre line, (r² - (dy+z)²) / (r² - dy²) to the 2.7, at
+ * z = h/8 .. h. Off the centre line the pool falls faster than that (the ratio is largest at the centre), so the
+ * wash covers it there too. Not sampled below h/8: a pool centred at or just under the base can sit up to about
+ * 1.5% of full light above the wash a few px up the face.
  */
 export function washTopIndex(r, dy, h) {
   const d2 = r * r - dy * dy;
@@ -2168,8 +2179,21 @@ export class LightingSystem {
       d.mul = mul; d.x = x; d.y = y; d.radius = radius; d.color = color; d.alpha = alpha;
       deferCount++;
     };
+    // Main's order holds wherever a MULTIPLY meets an ADD: a later light whose circle meets a held record waits
+    // with it (an ADD waits for a held MULTIPLY; a MULTIPLY for any held record). ADD/ADD and MULTIPLY/MULTIPLY
+    // pairs commute, so a floor pool by a held wall lamp still washes.
+    const meetsDeferred = (x, y, radius, mulOnly) => {
+      for (let i = 0; i < deferCount; i++) {
+        const d = deferred[i];
+        if (mulOnly && !d.mul) continue;
+        const dx = x - d.x, dy = y - d.y, rr = radius + d.radius;
+        if (dx * dx + dy * dy < rr * rr) return true;
+      }
+      return false;
+    };
     const stamp = (x, y, radius, color, alpha) => {
       if (alpha <= 0.01) return;
+      if (poolCount >= 0 && deferCount > 0 && meetsDeferred(x, y, radius, true)) { defer(false, x, y, radius, color, alpha); return; }
       if (poolCount >= 0) {
         const p = pools[poolCount] || (pools[poolCount] = { x: 0, y: 0, radius: 0, color: 0, alpha: 0 });
         p.x = x; p.y = y; p.radius = radius; p.color = color; p.alpha = alpha;
@@ -2342,7 +2366,7 @@ export class LightingSystem {
           const ma = Math.min(1, state.level * Math.min(1, def.intensity * k) * e.fade);
           // A MULTIPLY whose circle reaches the face waits for the refill too, so its hue stays on the wall.
           const hr = radius * HUE_KEEP_RADIUS;
-          if (faceMode && y - hr < wallY) defer(true, x, y, hr, mt, ma);
+          if (faceMode && (y - hr < wallY || (deferCount > 0 && meetsDeferred(x, y, hr, false)))) defer(true, x, y, hr, mt, ma);
           else multStamp(mt, ma, hr, x, y);
         }
         // Flame tongues: small yellow-orange blooms rising across the fire's width
@@ -2366,7 +2390,7 @@ export class LightingSystem {
           const mt = def.ransom ? RANSOM_FLOOR_TINT : lerpColor(0xffffff, def.color, FLOOR_TINT_MIX);
           const ma = Math.min(1, def.floorTint * state.level * (def.ransom ? 0.8 + 0.2 * k : 1));
           const tr = radius * 1.2;
-          if (faceMode && fy - tr < wallY) defer(true, x, fy, tr, mt, ma);
+          if (faceMode && (fy - tr < wallY || (deferCount > 0 && meetsDeferred(x, fy, tr, false)))) defer(true, x, fy, tr, mt, ma);
           else multStamp(mt, ma, tr, x, fy);
         }
       }
@@ -2825,6 +2849,7 @@ export class LightingSystem {
     if (this.surfCacheOf !== this.fillCache) {
       this.surfCache = new Map();
       this.westCache = new Map();
+      this.nearCache = new Map();
       this.surfCacheOf = this.fillCache;
     }
     const all = window.rooms || {};
@@ -2840,8 +2865,27 @@ export class LightingSystem {
       this.westCache.set(roomId, west);
     }
     const mx = me.position.x, my = me.position.y, mw = me.map.widthInPixels, mh = me.map.heightInPixels;
+    // Rooms whose rect touches this one (itself included): their objects may hang on this room's wall tops.
+    let near = this.nearCache.get(roomId);
+    if (!near) {
+      near = [];
+      for (const [nid, n] of Object.entries(all)) {
+        if (!n?.map) continue;
+        const nx = n.position.x, ny = n.position.y;
+        if (nx > mx + mw || nx + n.map.widthInPixels < mx || ny > my + mh || ny + n.map.heightInPixels < my) continue;
+        near.push(nid);
+      }
+      this.nearCache.set(roomId, near);
+    }
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    // Objects are made after their room joins window.rooms too, and can be removed: count the active ones.
+    for (let i = 0; i < near.length; i++) {
+      const objs = all[near[i]]?.objects;
+      let n = 0;
+      for (const k in objs) if (objs[k]?.active) n++;
+      sig = (sig * 37 + n) % 2147483647;
+    }
     for (const c of doorCells) {
       for (const q of c.pieces) {
         if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
@@ -2879,6 +2923,21 @@ export class LightingSystem {
     let caps = out.cap;
     for (const a of arches) {
       caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, room: c.room })));
+    }
+    // An object hung on a wall top (a robe on a pillar between two rooms) keeps the light under it, as before
+    // caps: no cap under its rect.
+    for (const id of near) {
+      const objs = all[id].objects;
+      for (const k in objs) {
+        const b = objectRect(objs[k]);
+        if (!b) continue;
+        let on = false;
+        for (let i = 0; i < caps.length && !on; i++) {
+          const c = caps[i];
+          on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y;
+        }
+        if (on) caps = caps.flatMap(c => subtractRect(c, b).map(q => Object.assign(q, { side: c.side, room: c.room })));
+      }
     }
     // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
     const holder = (x, y, not) => {

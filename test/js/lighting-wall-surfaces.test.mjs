@@ -179,7 +179,7 @@ const emitter = (x, top, w, h, def) => ({
 });
 // A hologram NPC (glowing spriteStyle) whose body centre is (x, y): spriteStyleLight puts its light at y - 20.
 const hologram = (x, y) => ({ npcs: new Map([['holo', { id: 'holo', _sprite: { _spriteStyle: { style: { light: { radius: 40, color: 0x66ccff, intensity: 0.8 } }, k: 1 }, active: true, visible: true, alpha: 1, x, y } }]]) });
-function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null }) {
+function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined, emitters = [], npc = null, pools = [] }) {
     const rs = spec(LAYOUTS['stacked pair']);
     const dp = (id, from, direction) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, open } });
     rs.b.doorSprites.push(dp('b', 'a', 'west'));
@@ -197,7 +197,7 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     const mk = (id, level, lights) => ({ roomId: id, level, on: level > 0, panels: [], emitters: [], panelAdd: 0, glowLitFade: 0, darkAmbient: 0x101424, litAmbient: 0xc4cad8, panelColor: 0xffffff, extraLights: lights });
     // a: a lamp on its back wall face (wall-mounted) and a pool on the cap row; b: a floor lamp
     sys.rooms = new Map([['a', mk('a', aLevel, [{ x: 100, y: 40, radius: 40, color: 0xffffff, intensity: 1 }, ...(extraWall ? [{ x: 200, y: 6, radius: 30, color: 0xffffff, intensity: 1 }] : []),
-        ...(floorPool ? [{ x: 200, y: 80, radius: 40, color: 0xffffff, intensity: 1 }] : [])])], ['b', mk('b', bLevel, [{ x: 500, y: 200, radius: 40, color: 0xffffff, intensity: 1 }])]]);
+        ...(floorPool ? [{ x: 200, y: 80, radius: 40, color: 0xffffff, intensity: 1 }] : []), ...pools])], ['b', mk('b', bLevel, [{ x: 500, y: 200, radius: 40, color: 0xffffff, intensity: 1 }])]]);
     sys.rooms.get('a').emitters = emitters;
     window.atmosphere = effects ? { effectiveLevel: () => effects } : undefined;
     window.npcManager = npc || undefined;
@@ -394,6 +394,27 @@ test('Full: an emitter on the wall goes on after the refill, its hue-keep and fl
     const red = redraw({ aLevel: 1, bLevel: 1, emitters: [em], effects: 'reduced' }).log;
     const ra = red.findIndex(lightAt(ADD, 240, 30)), rh = red.findIndex(lightAt(MULTIPLY, 240, 30)), rt = red.findIndex(lightAt(MULTIPLY, 240, 44));
     assert.ok(ra >= 0 && ra < rh && rh < rt, 'Reduced: ADD, hue-keep, floor tint');
+});
+
+test('Full: a floor `above` emitter just below the face base keeps its hue-keep MULTIPLY until after the refill', () => {
+    // centre (240, 74), 10 px below the base (wallY 64): a floor light, but its hue-keep circle (0.75 x 40 = 30)
+    // reaches the face, so the MULTIPLY waits for the refill
+    const em = emitter(232, 64, 16, 20, { above: true });
+    const { log } = redraw({ aLevel: 1, bLevel: 1, emitters: [em] });
+    const add = log.findIndex(lightAt(ADD, 240, 74));
+    const hue = log.findIndex(lightAt(MULTIPLY, 240, 74));
+    const face = lastFace(log);
+    assert.ok(add >= 0 && add < face, `its ADD is a floor pool, before the refill (${add} < ${face})`);
+    assert.ok(hue > face, `its hue-keep after the refill (${hue} > ${face})`);
+});
+
+test('Full, dark room: a wide pool close to the base washes with a higher-share texture than the full fade', () => {
+    // r 120, 8 px below the base: the pool falls slowly up the face, so washTopIndex picks a fade above 0.5
+    const { log } = redraw({ aLevel: 0, bLevel: 1, pools: [{ x: 200, y: 72, radius: 120, color: 0xffffff, intensity: 1 }] });
+    const wash = log.find(e => isWash(e) && at(e, 200, 40) && e.tint === 0xffffff && Math.abs(sizeOf(e).x + sizeOf(e).w / 2 - 200) < 1);
+    assert.ok(wash, 'the wide pool washes up the face');
+    assert.notEqual(wash.key, 'be_light_wash', 'not the full-fade texture');
+    assert.equal(wash.key, ['be_light_wash', 'be_light_wash_625', 'be_light_wash_75', 'be_light_wash_875', 'be_light_wash_flat'][washTopIndex(120, 8, 52)]);
 });
 
 test('Full: a ransom screen on the floor by the wall washes up the face and its red MULTIPLY still reaches the face', () => {
