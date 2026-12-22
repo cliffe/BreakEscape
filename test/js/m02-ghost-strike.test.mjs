@@ -266,7 +266,8 @@ const H = {
     back: idx(HAX, gv('bed2_back'), m => NOT_RDM(m) && /!globalVars\.in_hospital_ward/.test(m.condition)),
     backOn: idx(HAX, gv('bed2_back'), m => NOT_RDM(m) && /in_hospital_ward === true/.test(m.condition)),
     backDecided: idx(HAX, gv('bed2_back'), RDM),
-    pointer: idx(HAX, gv('bed2_crisis_over')), estates: idx(HAX, gv('ward3_lights_restored'))
+    pointer: idx(HAX, gv('bed2_crisis_over'), m => /!globalVars\.offline_keys_recovered/.test(m.condition)), // no offline keys in these runs
+    pointerKeys: idx(HAX, gv('bed2_crisis_over'), m => /offline_keys_recovered === true/.test(m.condition)), estates: idx(HAX, gv('ward3_lights_restored'))
 };
 const GH = {
     strike: idx(GHOST, gv('bed2_pump_hijacked')), early: idx(GHOST, gv('ghost_strike_go')),
@@ -665,7 +666,7 @@ test('restore chosen before flag 4: the clock runs out, the bed2_back twins spea
     assert.equal(w.G.bed2_back, true);
     assert.ok(w.said(HAX, H.backDecided) && w.said(GHOST, GH.backDecided));
     assert.ok(!w.said(HAX, H.back) && !w.said(GHOST, GH.back));
-    assert.ok(!w.said(HAX, H.pointer), 'no console pointer after a decision');
+    assert.ok(!w.said(HAX, H.pointer) && !w.said(HAX, H.pointerKeys), 'no console pointer after a decision');
     assert.equal(w.G.bed2_arrest_known_at_decision, false);
     assert.ok(!w.fired.some(f => /eight hours/.test(f.text || '')));
 });
@@ -1596,7 +1597,7 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
     // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair, then the R3 n2 filing-cabinet close.
-    const s2tail = owner => (owner === HAX ? 34 : 0); // PX lift: ten appends; R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
+    const s2tail = owner => (owner === HAX ? 35 : 0); // row 7: the offline-keys twin of the strike pointer; PX lift: ten appends; R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 

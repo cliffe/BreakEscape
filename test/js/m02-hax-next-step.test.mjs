@@ -83,12 +83,42 @@ function secondAsk(vars) {
     return out;
 }
 
+// "I know whose badge SC-4471 is.", then "I'm not sure yet.", twice
+function notSure(vars) {
+    const st = new Story(json);
+    st.BindExternalFunction('player_name', () => 'Agent');
+    for (const [k, v] of Object.entries(vars)) st.variablesState[k] = v;
+    let out = '';
+    for (let i = 0; i < 2; i++) {
+        st.ChoosePathString('name_the_badge');
+        while (st.canContinue) st.Continue();
+        st.ChooseChoiceIndex(st.currentChoices.findIndex(c => c.text === "I'm not sure yet."));
+        out = '';
+        while (st.canContinue) out += st.Continue();
+    }
+    return out;
+}
+
+test('Ward 3 live and the pump already pulled: HaX says Doyle has it, not to go and start', () => {
+    const t = lines('general_advice', { ...OPENED, ransom_decision_made: false, bed2_crisis_live: true, bed2_pump_isolated: true });
+    assert.match(t, /Doyle's resetting it now/);
+    assert.doesNotMatch(t, /Ward 3 first/);
+});
+
+test('after the strike, the key-drive text names the offline keys while they are missing', () => {
+    const rows = readFileSync(join(DIR, 'scenario.json.erb'), 'utf8').split('\n').filter(l => l.includes("Ghost's key drive next"));
+    assert.equal(rows.length, 2);
+    assert.match(rows[0], /Then the Recovery Console\./);
+    assert.match(rows[1], /Then the offline keys, in the emergency store safe\./);
+});
+
 test('remind me, asked twice: the keypad code is pointed at once, and never from inside the boardroom', () => {
     const after = secondAsk({ ...OPENED, read_night_rota: true });
     assert.equal(after.split("Kim's desk diary").length - 1, 1);
-    const before = { ...OPENED, ransom_decision_made: false, flag_ghost_log_submitted: false, restore_manifest_obtained: false, read_night_rota: true };
-    assert.match(secondAsk(before), /The boardroom is a post too\. Kim's desk diary has the keypad code\./);
-    assert.match(secondAsk({ ...before, in_conference_room: true }), /The boardroom's is in there with you\./);
+    // Ghost's log filed, restore choice open: the hints are there for a player who says they don't know whose badge it is
+    const before = { ...OPENED, ransom_decision_made: false, read_night_rota: true };
+    assert.match(notSure(before), /The boardroom is a post too\. Kim's desk diary has the keypad code\./);
+    assert.match(notSure({ ...before, in_conference_room: true }), /The boardroom's is in there with you\./);
     for (const v of [before, OPENED]) assert.doesNotMatch(secondAsk({ ...v, read_night_rota: true, in_conference_room: true }), /keypad|diary/);
 });
 

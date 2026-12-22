@@ -1596,7 +1596,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed2_crisis_over",
-              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained && globalVars.offline_keys_recovered === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive next, if it's still in the server room lockbox. Then the Recovery Console." }
             },
@@ -2086,6 +2086,13 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.cover_burned === true",
               "onceOnly": true,
               "completeTask": "regain_freedom_of_movement"
+            },
+            {
+              "_comment": "Twin of the key-drive text above for a player without the offline keys: the drive alone restores nothing at the console.",
+              "eventPattern": "global_variable_changed:bed2_crisis_over",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained && !globalVars.offline_keys_recovered",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive next, if it's still in the server room lockbox. Then the offline keys, in the emergency store safe." }
             }
           ]
         },
@@ -5576,6 +5583,7 @@ ops_escrow_bed4 = [
       Bed 4's window, and the restore choice, which comes before the badge (aim order 5 against 7).
       Pill only: no aim is added, so the score and the ending are the same on every route. %>
   "objectivesFocus": [
+    { "condition": "globalVars.bed2_crisis_live && globalVars.bed2_pump_isolated", "title": "Ward 3: Doyle is on Bed 2's pump" },
     { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut", "title": "Ward 3: pull Ghost's pump off the network" },
     { "condition": "globalVars.bed2_crisis_live", "title": "Ward 3: get to Bed 2's pump" },
     { "condition": "globalVars.slow_path_window_open && !globalVars.bed4_manually_stabilised && !globalVars.patient_bed4_deceased", "title": "Ward 3: get to Bed 4" },

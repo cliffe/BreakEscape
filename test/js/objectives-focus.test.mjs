@@ -42,6 +42,9 @@ test('m02: the pill follows the strike, then the restore choice, then the badge'
     assert.equal(pill(g), 'Choose a restore method', 'before the strike lands');
     assert.equal(pill({ ...g, bed2_crisis_live: true }), "Ward 3: pull Ghost's pump off the network");
     assert.equal(pill({ ...g, bed2_crisis_live: true, ghost_clinical_cut: true }), "Ward 3: get to Bed 2's pump");
+    for (const ghost_clinical_cut of [false, true]) {
+        assert.equal(pill({ ...g, bed2_crisis_live: true, bed2_pump_isolated: true, ghost_clinical_cut }), "Ward 3: Doyle is on Bed 2's pump", 'the step is done');
+    }
     assert.equal(pill({ ...g, bed2_crisis_live: false, bed2_crisis_over: true }), 'Choose a restore method', 'after the strike');
     assert.equal(pill({ ...g, ransom_decision_made: true }), 'Find whose badge', 'the choice is made');
 });

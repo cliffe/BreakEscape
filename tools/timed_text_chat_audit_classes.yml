@@ -250,6 +250,7 @@
   "map:agent_0x99:165": c
   "map:agent_0x99:166": { class: a, reason: "good news about Bed 4: reports something that has already happened" }
   "map:agent_0x99:167": c
+  "map:agent_0x99:170": { class: a, reason: "advice once the crisis is over: nothing is running against the player" }
   "map:ghost:2": a
   "map:ghost:4": a
   "map:ghost:7": a

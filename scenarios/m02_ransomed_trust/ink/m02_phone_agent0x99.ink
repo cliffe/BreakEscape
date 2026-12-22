@@ -98,6 +98,7 @@ VAR guard_knocked_out = false
 VAR bed2_crisis_live = false
 VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
 VAR ghost_clinical_cut = false
+VAR bed2_pump_isolated = false // synced: Bed 2's pump is off the network and Doyle has it
 VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
 VAR in_conference_room = false // synced global: the player is standing in the boardroom
@@ -1032,7 +1033,10 @@ That's the last decision tonight.
 #speaker:agent_0x99
 
 {bed2_crisis_live:
-    {ghost_clinical_cut:
+    {
+    - bed2_pump_isolated:
+        Bed 2's pump is out of Ghost's hands. Doyle's resetting it now.
+    - ghost_clinical_cut:
         Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
     - else:
         Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station.
