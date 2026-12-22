@@ -1187,3 +1187,9 @@
 "test_timed_text_wait_idle":
   "map:agent_0x99:0": a
   "map:agent_0x99:1": a
+
+"test_timed_text_default_hold":
+  "npc:ops:0": a
+  "npc:ops:1": c
+  "npc:ops:2": a
+  "map:ops:0": a

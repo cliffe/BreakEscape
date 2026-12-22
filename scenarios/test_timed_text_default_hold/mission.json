@@ -1,0 +1,10 @@
+{
+  "display_name": "Test: Timed Text Default Hold",
+  "description": "Engine trial: timed phone texts wait while the player is talking or busy; a text marked urgent arrives on time.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "playtest": "not_ready",
+  "estimated_duration_minutes": 3,
+  "test_type": "timed_text_default_hold",
+  "test_objective": "Talk to the Clerk before the first text is due: only the urgent text arrives mid-chat. Say goodbye: the Manager's chat opens with nothing on top of it, and the other texts arrive after it closes. Then open the safe and close it: the text about it arrives once you are free."
+}

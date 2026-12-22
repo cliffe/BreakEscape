@@ -8068,6 +8068,15 @@
     "tp_wrona"
    ]
   },
+  "test_timed_text_default_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk",
+    "manager",
+    "ops"
+   ]
+  },
   "test_timed_text_hold": {
    "fightDifficulty": "story",
    "hostile": {},
