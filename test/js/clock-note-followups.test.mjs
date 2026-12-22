@@ -430,3 +430,19 @@ test('game.js passes the saved clock elapsed time as the fourth argument to Scen
     assert.ok(args.length === 4, `four arguments: ${args.length}`);
     assert.ok(/^gameScenario\??\.savedScenarioClock\?\.elapsedMs$/.test(args[3]), `fourth argument: ${args[3]}`);
 });
+
+test('isCounting: true for a plain countdown or a started timer, false while dormant and once all are done', () => {
+    freshWorld();
+    const make = timers => new ScenarioTimerDispatcher({ timers }, {});
+    const plain = make([{ id: 'plain', delayMs: 60000 }]);
+    assert.equal(plain.isCounting(), true);
+    plain.firedTimers.add('plain');
+    assert.equal(plain.isCounting(), false, 'fired');
+    const dormant = make([{ id: 'race', delayMs: 60000, startOnGlobal: 'go' }]);
+    assert.equal(dormant.isCounting(), false, 'its trigger has not come');
+    dormant._timerStartTimes.set('race', Date.now());
+    assert.equal(dormant.isCounting(), true, 'started');
+    dormant._cancelledTimers.add('race');
+    assert.equal(dormant.isCounting(), false, 'cancelled');
+    assert.equal(make([]).isCounting(), false, 'no timers');
+});
