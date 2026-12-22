@@ -55,12 +55,12 @@ class ValidateProgressBarTest < ActiveSupport::TestCase
 
   test 'firstPauseGlobal counts as something that sets its global' do
     data = scenario.merge('globalVariables' => { 'first_pause' => false, 'armed' => false })
-    never_read = check_globals_never_read(data, Rails.root.to_s).grep(/first_pause/)
+    never_read = check_globals_never_read(data, File.expand_path('../..', __dir__)).grep(/first_pause/)
     assert_equal 1, never_read.size, never_read.inspect
   end
 
   test 'the schema knows progressBar and its keys' do
-    schema = JSON.parse(File.read(Rails.root.join('scripts/scenario-schema.json')))
+    schema = JSON.parse(File.read(File.expand_path('../../scripts/scenario-schema.json', __dir__)))
     bar = schema.dig('properties', 'timers', 'items', 'properties', 'progressBar')
     assert_equal BAR.keys.sort, bar['properties'].keys.sort
     assert_equal ['npc'], bar['required']
