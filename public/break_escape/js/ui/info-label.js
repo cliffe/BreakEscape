@@ -199,6 +199,7 @@ export function _resetForTests() {
     stopTouchLabel();
     cancelGrace();
     hover = null;
+    openings = [];
     worldAt = 0;
     lastPointerType = 'mouse';
     for (const k of Object.keys(seenPending)) delete seenPending[k];
@@ -464,10 +465,42 @@ export function infoLineParts(name, text) {
     return { name: shown, text: body };
 }
 
+// "<name>: Opening..." while an object waits on the server (unlock-system.js). It takes the
+// line ahead of hover and proximity text, and is dropped for good on a room change.
+let openings = []; // newest last: { room, name }
+
+/** Returns a token for clearOpeningCaption. Only the object's own display name is shown. */
+export function showOpeningCaption(sprite, room = typeof window !== 'undefined' ? window.currentPlayerRoom : undefined) {
+    const n = sprite?.scenarioData?.name;
+    const entry = { room, name: typeof n === 'string' && n.trim() ? n.trim() : null };
+    openings.push(entry);
+    _applyCurrent();
+    return entry;
+}
+
+export function clearOpeningCaption(token) {
+    openings = openings.filter(o => o !== token);
+    _applyCurrent();
+}
+
+if (typeof window !== 'undefined') {
+    window.showOpeningCaption = showOpeningCaption;
+    window.clearOpeningCaption = clearOpeningCaption;
+}
+
 // The newer of the hover caption and the world line shows (see hoverShown); the proximity line
 // carries its object name when it has one. Only a mouse hover caption that names an item takes
 // clicks (hud-info-actionable); the touch caption's class is set by showTouchLabel.
 function _applyCurrent() {
+    if (openings.length) {
+        openings = openings.filter(o => o.room === window.currentPlayerRoom);
+        const o = openings[openings.length - 1];
+        if (o && !worldCaptionCovered()) {
+            _applyText('Opening...', o.name);
+            labelEl?.classList.remove('hud-info-actionable');
+            return;
+        }
+    }
     const h = hoverShown();
     const live = h && hover.target && hover.target.isConnected !== false;
     if (h) _applyText(hover.text, null);

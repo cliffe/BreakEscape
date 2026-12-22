@@ -1246,6 +1246,73 @@ async function openRemoteSignInScreen(lockable, { switching = false, reason = un
     clearTimeout(cap);
 }
 
+// Opening an unlocked container (a PC, bag, safe, folder) waits on POST /unlock. A second tap
+// on the same object meanwhile does nothing, and a slow answer gets an "Opening..." caption.
+export const OPEN_PENDING_GRACE_MS = 300;
+// The request has no timeout of its own: after this the object can be tried again
+export const OPEN_PENDING_LIMIT_MS = 15000;
+const openingNow = new WeakMap(); // lockable -> its attempt in flight
+
+// Ask the server about a target the client sees as unlocked, then open it. Doors share the
+// request and the refusal lines, not the guard, caption or time limit.
+function verifyAndOpen(lockable, type) {
+    const tracked = type === 'item';
+    const attempt = {};
+    const room = window.currentPlayerRoom;
+    const stepsBefore = window.lockStep?.runCount?.();
+    let abandoned = false;
+    let caption = null;
+    let grace = null;
+    let limit = null;
+    const dropCaption = () => {
+        clearTimeout(grace);
+        if (caption) window.clearOpeningCaption?.(caption);
+        caption = null;
+    };
+    const done = () => {
+        dropCaption();
+        clearTimeout(limit);
+        if (openingNow.get(lockable) === attempt) openingNow.delete(lockable);
+    };
+    const failedToVerify = () => {
+        window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+        lockable.onOpenSettled?.();
+    };
+    if (tracked) {
+        openingNow.set(lockable, attempt);
+        grace = setTimeout(() => { caption = window.showOpeningCaption?.(lockable, room); }, OPEN_PENDING_GRACE_MS);
+        limit = setTimeout(() => {
+            // a second step answered and its pane is up, with its own way out: keep waiting
+            if (window.lockStep?.runCount?.() !== stepsBefore) { dropCaption(); return; }
+            abandoned = true; // whatever this request answers later is ignored
+            done();
+            failedToVerify();
+        }, OPEN_PENDING_LIMIT_MS);
+    }
+
+    notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
+        if (abandoned) return;
+        if (serverResponse && serverResponse.success) {
+            // answered: from here the limit only frees the object if the open never finishes
+            clearTimeout(limit);
+            if (tracked) limit = setTimeout(done, OPEN_PENDING_LIMIT_MS);
+            const willOpen = unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked', onOpenDone: done });
+            if (!willOpen) done();
+        } else {
+            done();
+            if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
+                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+            }
+            lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
+        }
+    }).catch(error => {
+        if (abandoned) return;
+        done();
+        console.error('Server verification failed:', error);
+        failedToVerify();
+    });
+}
+
 export function handleUnlock(lockable, type, opts = {}) {
     console.log('UNLOCK ATTEMPT');
     // opts.handshake: the caller (doors.js, its room pre-load) already sent the 'unlocked'
@@ -1259,6 +1326,8 @@ export function handleUnlock(lockable, type, opts = {}) {
         }
         return;
     }
+    // A repeat tap while this object is still opening: the first one answers it (no sound, no POST)
+    if (type === 'item' && openingNow.has(lockable)) return;
     playUISound('lock');
 
     // A sign-in PC never goes through unlockTarget (not even with locks disabled): its
@@ -1284,20 +1353,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     if (!lockRequirements) {
         console.log('NO LOCK REQUIREMENTS FOUND - ITEM IS UNLOCKED, VERIFYING WITH SERVER');
         window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // a reopen is not an unlock: no late "PIN Accepted", this item only (fix 7 R3)
-        notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
-            if (serverResponse && serverResponse.success) {
-                unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
-            } else {
-                if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                    window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
-                }
-                lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
-            }
-        }).catch(error => {
-            console.error('Server verification failed:', error);
-            window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
-            lockable.onOpenSettled?.();
-        });
+        verifyAndOpen(lockable, type);
         return;
     }
 
@@ -1310,20 +1366,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         console.log('CLIENT SEES UNLOCKED - VERIFYING WITH SERVER');
         window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // a reopen is not an unlock, this item only (fix 7 R3)
         // Call server to verify and grant access
-        notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
-            if (serverResponse && serverResponse.success) {
-                unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
-            } else {
-                if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                    window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
-                }
-                lockable.onOpenSettled?.(); // fix 7 R1
-            }
-        }).catch(error => {
-            console.error('Server verification failed:', error);
-            window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
-            lockable.onOpenSettled?.();
-        });
+        verifyAndOpen(lockable, type);
         return;
     }
     
@@ -2196,7 +2239,10 @@ export function containerOpenDelayMs(lockable) {
 // elsewhere or in another minigame: UX slice 3b R1 M1).
 // opts.method: how it opened ('key', 'lockpick', 'npc', 'rfid', ...); it rides on the unlock events,
 // and falls back to the lock's own type when the caller does not say.
-export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method } = {}) {
+// Returns true when something is still to open; opts.onOpenDone is then called once it has
+// (or could not). Otherwise returns nothing and never calls it.
+export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method, onOpenDone } = {}) {
+    let opening = false;
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
     if (serverResponse && serverResponse.secondStepCancelled) return;
     if (serverResponse && serverResponse.notPickable) return;  // E-NP: a warded lock refused the pick
@@ -2240,10 +2286,12 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
             const answeredYes = serverResponse?.success !== false && (!asked || !!serverResponse || method === 'disabled');
             if (autoOpen && answeredYes && !window.playerIsKnockedOut?.() && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
                 window.expectPanelWithin?.(4000);
+                opening = true;
                 setTimeout(() => {
                     // Something else took over in the meantime: leave it for the player
                     const current = window.MinigameFramework?.currentMinigame;
                     if (current) {
+                        onOpenDone?.();
                         // A second tap inside the window already opened this terminal's log: the
                         // held "Access Granted" would only show after the open answered the tap.
                         if (current._sceneType === 'ops-log' && current.params?.sprite === lockable) {
@@ -2258,6 +2306,7 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                     try {
                         opened = window.openOpsLogTerminal?.(lockable);
                     } finally {
+                        onOpenDone?.();
                         if (opened === true && window.MinigameFramework?.currentMinigame) {
                             window.dropHeldUnlockFeedback?.(lockItemId(lockable));
                         } else {
@@ -2310,10 +2359,10 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                             console.log('Auto-launching container minigame after unlock');
                             window.handleContainerInteraction(lockable);
                         }
-                    })).then(() => lockable.onOpenSettled?.(), () => lockable.onOpenSettled?.()); // fix 7 R1: if nothing opened, a desktop hand-over returns at once
+                    })).then(() => { onOpenDone?.(); lockable.onOpenSettled?.(); }, () => { onOpenDone?.(); lockable.onOpenSettled?.(); }); // fix 7 R1: if nothing opened, a desktop hand-over returns at once
                 }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
-                return; // Return early to prevent automatic collection
+                return true; // Return early to prevent automatic collection
             }
         } else {
             lockable.locked = false;
@@ -2349,14 +2398,16 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                         console.log('Auto-launching container minigame after unlock');
                         window.handleContainerInteraction(lockable);
                     }
+                    onOpenDone?.();
                     lockable.onOpenSettled?.(); // fix 7 R1
                 }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
-                return; // Return early to prevent automatic collection
+                return true; // Return early to prevent automatic collection
             }
         }
     }
     console.log(`${type} unlocked successfully`);
+    return opening || undefined;
 }
 
 // Export for global access
