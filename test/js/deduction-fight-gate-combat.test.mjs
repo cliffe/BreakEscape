@@ -44,6 +44,7 @@ function punch(sprites) {
     const fake = {
         getCurrentModeConfig: () => ({ damage: 10 }),
         bodyOverlapsCone: () => reach,
+        nearestHostile: PlayerCombat.prototype.nearestHostile,
         stillInReach: PlayerCombat.prototype.stillInReach, classifyHits: PlayerCombat.prototype.classifyHits,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
         hitboxGraphics: null
@@ -113,10 +114,11 @@ test('"Fight" recorded: a fresh hit lands on that suspect only (hostile, npc_att
     assert.equal(sys.isNPCHostile('ded_d'), false);
     assert.deepEqual(named('npc_attacked:ded_c'), ['npc_attacked:ded_c']);
     assert.equal(named('npc_attacked:ded_d').length, 0);
-    // the next swing asks about the next one; the hostile one is no longer gated
+    // the fight is on: the next swing hits the opponent and skips the calm suspect, with no new question
     punch([['ded_c', 8], ['ded_d', 25]]);
-    assert.deepEqual(f.asked, ['ded_c', 'ded_d']);
-    assert.deepEqual(damaged, []);
+    assert.deepEqual(f.asked, ['ded_c']);
+    assert.deepEqual(damaged, ['ded_c']);
+    assert.equal(sys.isNPCHostile('ded_d'), false);
 });
 
 test('a refused or unanswered verdict: no fight', async () => {
@@ -223,4 +225,44 @@ test('EP1-R3-2: a suspect whose fight is pending is dropped from the swing; a ho
     assert.deepEqual(heldNotices, ['ded_p']);
     assert.equal(sys.isNPCHostile('ded_p'), false);
     assert.equal(named('npc_attacked:ded_p').length, 0);
+});
+
+// Mid-fight: a calm suspect standing by is never asked about, hurt, turned or named in an event
+test('mid-fight, hostile in the swing: the opponent is hit, the calm suspect is dropped', () => {
+    reset();
+    for (const id of ['ded_m', 'foe_m']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_m', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_m']), { started: true });
+    punch([['ded_m', 8], ['foe_m', 20]]);
+    assert.deepEqual(damaged, ['foe_m']);
+    assert.deepEqual(f.asked, []);
+    assert.equal(sys.isNPCHostile('ded_m'), false);
+    assert.equal(named('ded_m').length, 0);
+});
+
+test('mid-fight, the opponent close by but outside the cone: a punch at a calm suspect does nothing', () => {
+    reset();
+    for (const id of ['ded_n', 'foe_n']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_n', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_n']), { started: true });
+    realPunch([['ded_n', 100, 153], ['foe_n', 100, 60]], window.deductionRuntime); // foe_n is behind the player
+    assert.deepEqual(damaged, []);
+    assert.deepEqual(f.asked, []);
+    assert.equal(sys.isNPCHostile('ded_n'), false);
+    assert.equal(named('ded_n').length, 0);
+});
+
+test('an opponent far off or knocked out is no fight: the confirm opens as before', () => {
+    reset();
+    for (const id of ['ded_o', 'foe_far', 'foe_down']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_far', true);
+    sys.setNPCHostile('foe_down', true);
+    quiet(() => sys.damageNPC('foe_down', 10000));
+    assert.equal(sys.isNPCKO('foe_down'), true);
+    const f = stubRuntime(new Set(['ded_o']), 'wait');
+    realPunch([['ded_o', 100, 153], ['foe_far', 100, 600], ['foe_down', 100, 60]], window.deductionRuntime);
+    assert.deepEqual(f.asked, ['ded_o']);
+    assert.deepEqual(damaged, []);
 });
