@@ -96,7 +96,7 @@ test('Nightshade scene resumes in the hub on a reload once the scene has opened'
     while (s.canContinue) s.Continue();
     assert.equal(s.variablesState.nightshade_scene_opened, false);
     assert.deepEqual(s.currentChoices.map((c) => c.text), [
-        '(Put the root log on the table.)', '(Put the mail to the Architect on the table.)', '(Say nothing.)'
+        '(Point to the root log.)', '(Point to the mail to the Architect.)', '(Say nothing.)'
     ]);
     s.ChooseChoiceIndex(0);
     s.Continue();

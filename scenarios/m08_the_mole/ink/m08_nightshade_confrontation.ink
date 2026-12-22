@@ -85,6 +85,7 @@ VAR wall_read = false
 { fate_decided: -> after_choice }
 { held_at_choice: -> the_choice.again }
 { nightshade_scene_opened: -> hub }
+~ wall_read = false // a reload before the pick offers the wall again
 #complete_task:confront_nightshade
 Narrator: The room records everything. Nightshade stands at the table with both hands flat on it. Behind him the evidence wall is lit.
 -> evidence
@@ -97,11 +98,11 @@ Narrator: The room records everything. Nightshade stands at the table with both 
 + { not wall_read } [(Read the wall first.)]
     ~ wall_read = true
     -> wall
-+ [(Put the root log on the table.)]
++ [(Point to the root log.)]
     ~ nightshade_scene_opened = true
     Agent 0x47 'Nightshade': Terminal 03. That's my bench. I read the Portland plan for forty-seven minutes, two days before you deployed, and I mailed it to the Architect.
     -> opening
-+ [(Put the mail to the Architect on the table.)]
++ [(Point to the mail to the Architect.)]
     ~ nightshade_scene_opened = true
     Agent 0x47 'Nightshade': Yes, I wrote that. Forty-seven minutes with the Portland plan at my own bench, two days before you deployed. Then I told the Architect what was in it.
     -> opening
