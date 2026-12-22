@@ -1303,6 +1303,9 @@ module BreakEscape
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       quest_closed_by = deduction_quest_closed_by_names
+      # Hearsay deal: the stance ink VARs are engine-set from GET /ink and never stored, so the bootstrap never ships one.
+      hearsay_vars = hearsay_stance_var_names
+      variables = variables.reject { |key, _| hearsay_vars.include?(key.to_s) } unless hearsay_vars.empty?
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL

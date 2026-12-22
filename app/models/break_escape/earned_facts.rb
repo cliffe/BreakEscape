@@ -112,6 +112,34 @@ module BreakEscape
       npc_says_fact?(npc, fact)
     end
 
+    # The ink VAR the engine sets once an NPC's stances are known (ded_l_*.ink: `VAR hearsay_dealt = false`).
+    HEARSAY_DEALT_VAR = 'hearsay_dealt'.freeze
+
+    # The hearsay stances GET /ink sends with `npc`'s story (hearsay deal R1, Session 4 design): nil when no dealt card
+    # with a `saysGlobal` sits in that NPC's own story (every other scenario and NPC), :pending while the NPC has not been
+    # met (a story fetched for a room shown before it is opened), else { saysGlobal => true for a mark stance }.
+    # Computed from the stored deal; only cards whose `#grant_fact` tag is in this NPC's own story, so never another
+    # NPC's stance, and never a card's truth or debrief text. A game dealt before cards carried saysGlobal gets nil.
+    def hearsay_stances_for(npc)
+      return nil unless npc.is_a?(Hash) && npc['id'].is_a?(String)
+
+      cards = dealt_hearsay_cards_with_says_global
+      return nil if cards.empty?
+
+      own = cards.select { |id, _| npc_says_fact?(npc, id) }
+      return nil if own.empty?
+      return :pending unless npc_encountered?(npc['id'])
+
+      own.each_value.to_h { |c| [c['saysGlobal'], c['says'] == 'mark'] }
+    end
+
+    # Every name an engine-set hearsay ink VAR can take in this game (each card's saysGlobal and hearsay_dealt), so a
+    # sync never stores one. Empty without dealt hearsay cards that carry saysGlobal.
+    def hearsay_stance_var_names
+      names = hearsay_role_set_cards.filter_map { |c| c['saysGlobal'] if c['saysGlobal'].is_a?(String) }
+      names.empty? ? [] : names + [HEARSAY_DEALT_VAR]
+    end
+
     # The author-note-free, debrief-free copy of one intel fact entry, or nil.
     def public_intel_entry(id)
       facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
@@ -146,6 +174,27 @@ module BreakEscape
       return [] unless rs && rs['hearsay'].is_a?(Array)
 
       rs['hearsay'].filter_map { |c| c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
+
+    # The authored roleSets.hearsay cards (hashes with an id); [] without roleSets.
+    def hearsay_role_set_cards
+      rs = scenario_data.is_a?(Hash) ? BreakEscape::DeductionDealer.role_sets_hash(scenario_data) : nil
+      return [] unless rs && rs['hearsay'].is_a?(Array)
+
+      rs['hearsay'].select { |c| c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
+
+    # { card id => rendered card } for the dealt cards that carry a saysGlobal, rendered from the stored deal
+    # (roleSets.dealt). {} when the game has no deal or no card names a saysGlobal.
+    def dealt_hearsay_cards_with_says_global
+      return {} unless hearsay_role_set_cards.any? { |c| c['saysGlobal'].is_a?(String) }
+
+      deal = scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')
+      return {} unless deal.is_a?(Hash) && deal['hearsay'].is_a?(Hash)
+
+      BreakEscape::DeductionDealer.render_hearsay(scenario_data, deal).select do |_, c|
+        c['saysGlobal'].is_a?(String) && %w[mark clean].include?(c['says'])
+      end
     end
 
     # A hearsay item, not a cell (social-deduction.js hearsayOf): a `hearsay` block and no `deduction` block.

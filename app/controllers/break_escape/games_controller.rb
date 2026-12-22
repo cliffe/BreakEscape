@@ -829,6 +829,14 @@ module BreakEscape
       # still stripped): their names and header art keys only, and only for this host's story.
       roster = ink_speaker_roster(npc)
       story['speakerRoster'] = roster if story.is_a?(Hash) && roster.any?
+      # Hearsay deal: this NPC's own dealt stances (ink VAR => mark?), only once met; the client sets them before the
+      # first line (hearsay-stances.js). Before the encounter, a flag that tells the client to fetch again at talk time.
+      stances = @game.hearsay_stances_for(npc)
+      if story.is_a?(Hash) && stances == :pending
+        story['hearsayPending'] = true
+      elsif story.is_a?(Hash) && stances.is_a?(Hash)
+        story['hearsayStances'] = stances
+      end
       render json: story
     rescue JSON::ParserError
       render_error('Invalid JSON in compiled ink', :internal_server_error)
