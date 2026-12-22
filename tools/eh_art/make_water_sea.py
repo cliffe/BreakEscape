@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EH lodge open sea (sea_surface_256.png, 16 frames of 256x64) and shore lap (shore_lap.png, 16 frames of 64x16)
+"""EH lodge open sea (sea_surface_256x128.png, 16 frames of 256x128) and shore lap (shore_lap.png, 16 frames of 64x16)
 from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the culvert recipe).
   python3 tools/eh_art/make_water_sea.py seed  <dir> [--rng N] [--period 32] [--style 2]
   python3 tools/eh_art/make_water_sea.py keys  <dir> [--keys 4] [--period 32] [--life R]
@@ -10,14 +10,14 @@ from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the c
   python3 tools/eh_art/make_water_sea.py fix   <dir> <name> <frame> [--dy -2]
   python3 tools/eh_art/make_water_sea.py sheet <dir> <name> <out.png> [--h 64] [--roll R]
   python3 tools/eh_art/make_water_sea.py scatter <sheet_64.png> <out.png>
-Shipped (sea_surface_256.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
+Shipped (sea_surface_256x128.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
   sea:   keys s11L --life 11; chain s11L a "<action>" --seed 4101 (action text not recorded); wrap s11L a; snap s11L a;
          frames copied to s11L/ship; fix s11L ship 13 --dy -2 (the -1/-3 hitch at frames 12-14); sheet s11L ship sea_surface_64.png;
-         scatter sea_surface_64.png sea_surface_256.png (no PixelLab call)
+         scatter sea_surface_64.png sea_surface_256x128.png (no PixelLab call)
   shore: shore-keys sh1 --rng 3; chain sh1 a "<action>" --rx 4 --ry 1 --pad-h 32 --seed 2101 (action, rx and pad-h not
          recorded: the raw frames are 256x32); wrap sh1 a --h 16 --ywrap 0; snap sh1 a --ramp shore;
          sheet sh1 a shore_lap.png --h 16 --roll 1 (the full wash lands a frame after a sea crest reaches tile row 0)
-  Engine (water-lap.js): LOOPS.sea.fw is 256; the shore keeps 6 fps, staggered, so its wash travels along the kerb
+  Engine (water-lap.js): LOOPS.sea is 256x128; the shore keeps 6 fps, staggered, so its wash travels along the kerb
   (in step along the whole kerb it blinked).
 Tried and not shipped (22 Dec): style 4 (long thin crests) on a brick lattice (--brick, drift 2 px north and 2 px
 across a frame), with or without --life and --slope, and as two different swells (--pair, 4 px a frame): the stills
@@ -35,9 +35,10 @@ wrap: each raw frame made periodic at 64 px along x (and at h rows down y when t
 resampling: a per-row (per-column) min-cut between neighbouring copies, the same in every frame.
 snap: alpha to 0 or 255 (threshold 128), colours to the nearest of the ramp. sheet: 16 frames into one row; roll R
 starts the sheet at raw frame R (sets the shore wash's phase against the sea swell).
-scatter: cuts the two swells out of each 64 px frame at their gaps and lays eight of them, some mirrored, over a 256 px
-frame, each a different number of rows down and at a different stage of its life. All travel 2 rows a frame as before, so
-the loop still closes, and the straight rows of identical lumps the 64 px tile gave are gone.
+scatter: cuts the two swells and the two ripple dashes out of the 64 px tile and lays 60 copies, some mirrored, over a
+256x128 frame. The tile itself repeats every 32 rows (the loop travels 32), so anything that lives through the whole loop
+must repeat at 32 rows too: lumps stacked in columns, plain to see in the game. So each copy rises, travels 2 rows a frame
+for 12 to 15 frames and sinks, and none sits in line with its own twin. --rng 37 gave the most even cover of the 21 seeds that fitted.
 The token is read by tools/pixellab_pipeline.py and never printed."""
 import argparse, math, os, random, sys
 from pathlib import Path
@@ -426,34 +427,106 @@ def cmd_sheet(a):
     print("wrote", a.out)
 
 
-# scatter: the columns of the 64 px frame each swell stands in, and where the copies go:
-# (x, swell, mirrored, rows down 0-31, life: frames ahead)
-SWELLS = {"A": (29, 62), "B": (1, 29)}
-SCATTER_W = 256
-SCATTER = [(0, "A", 0, 0, 0), (35, "B", 0, 9, 5), (66, "B", 1, 20, 11), (92, "A", 1, 5, 8),
-           (130, "A", 0, 24, 3), (160, "B", 1, 13, 13), (194, "A", 1, 29, 6), (226, "B", 0, 17, 10)]
+# scatter: the pieces of the 64 px tile, held still (its 2 rows a frame taken out): (x0, y0, x1, y1) in rows 0-31
+SEA_W, SEA_H = 256, 128
+SWELLS = [(0, 8, 25, 21), (26, 8, 63, 21)]
+RIPPLES = [(18, 26, 30, 32), (38, 25, 50, 32)]
+N_SWELLS, N_RIPPLES, SCATTER_SEED = 34, 26, 37
+CANDIDATES = 12           # free spots tried for each piece; the one farthest from its neighbours wins
+RISE = (0.3, 0.6, 0.85)   # share of its width a piece shows in its first (and, reversed, last) frames
+CLEARANCE = 2             # px kept between pieces in every frame
+
+
+def piece_frames(src, box, mirrored, life, alive):
+    """One piece over its `alive` frames: it widens from its middle, stands, and sinks back, as PixelLab drew it."""
+    x0, y0, x1, y1 = box
+    out = []
+    for t in range(alive):
+        g = (t + life) % FRAMES
+        still = roll_y(src.crop((g * W, 0, g * W + W, src.height)), 2 * g)
+        cut = still.crop((x0, y0, x1, y1))
+        if mirrored:
+            cut = cut.transpose(Image.FLIP_LEFT_RIGHT)
+        end = min(t, alive - 1 - t)
+        if end < len(RISE):
+            half, mid = cut.width * RISE[end] / 2, (cut.width - 1) / 2
+            px = cut.load()
+            for x in range(cut.width):
+                # the back slope comes last and goes first: fewer rows towards the ends and early on
+                room = (half - abs(x - mid)) if half > abs(x - mid) else -1
+                deep = 0
+                for y in range(cut.height):
+                    if px[x, y][3]:
+                        deep += 1
+                        if room < 0 or deep > 1 + end * 2 + room / 4:
+                            px[x, y] = CLEAR
+        out.append(cut)
+    return out
+
+
+def middle(p, f):
+    """Where a planned piece's middle is in frame f, or None when it is not there."""
+    (x0, y0, x1, y1), x, y, birth, _, _, alive = p
+    t = (f - birth) % FRAMES
+    return (x + (x1 - x0) / 2, y - 2 * t + (y1 - y0) / 2) if t < alive else None
+
+
+def nearest(p, plan):
+    """The closest another piece's middle comes to this one's (a row counts double: the pieces are wide and flat)."""
+    best = 1e9
+    for f in range(0, FRAMES, 3):
+        m = middle(p, f)
+        for q in plan if m else ():
+            n = middle(q, f)
+            if n:
+                dx, dy = abs(m[0] - n[0]) % SEA_W, abs(m[1] - n[1]) % SEA_H
+                best = min(best, math.hypot(min(dx, SEA_W - dx), 2 * min(dy, SEA_H - dy)))
+    return best
+
+
+def scatter_plan(rng):
+    """(box, x, y, birth frame, mirrored, life, alive): pieces that never touch in any frame, over a wrapping field."""
+    busy = [[bytearray(SEA_W) for _ in range(SEA_H)] for _ in range(FRAMES)]
+    plan = []
+    for boxes, n in ((SWELLS, N_SWELLS), (RIPPLES, N_RIPPLES)):
+        for i in range(n):
+            box = boxes[i % len(boxes)]
+            w, h = box[2] - box[0], box[3] - box[1]
+            birth, free = i * 7 % FRAMES, []   # births spread evenly over the loop, so the sea never empties at once
+            for _ in range(20000):
+                x, y, alive = rng.randrange(SEA_W), rng.randrange(SEA_H), rng.randint(12, 15)
+                if not any(busy[(birth + t) % FRAMES][(y - 2 * t + r) % SEA_H][(x + c) % SEA_W] for t in range(alive)
+                           for r in range(-CLEARANCE, h + CLEARANCE, 2) for c in range(-CLEARANCE, w + CLEARANCE, 2)):
+                    p = (box, x, y, birth, rng.random() < 0.5, rng.randrange(FRAMES), alive)
+                    free.append((nearest(p, plan), len(free), p))
+                    if len(free) == CANDIDATES:
+                        break
+            if not free:
+                sys.exit(f"no room for piece {i} of {n}")
+            p = max(free)[2]
+            for t in range(p[6]):
+                for r in range(h):
+                    for c in range(w):
+                        busy[(birth + t) % FRAMES][(p[2] - 2 * t + r) % SEA_H][(p[1] + c) % SEA_W] = 1
+            plan.append(p)
+    return plan
 
 
 def cmd_scatter(a):
     src = Image.open(a.sheet).convert("RGBA")
-    h = src.height
-    assert src.width == W * FRAMES, src.size
-    out = Image.new("RGBA", (SCATTER_W * FRAMES, h), CLEAR)
-    for f in range(FRAMES):
-        fr = Image.new("RGBA", (SCATTER_W, h), CLEAR)
-        for x, swell, mirrored, dy, life in SCATTER:
-            x0, x1 = SWELLS[swell]
-            g = (f + life) % FRAMES
-            # a frame `life` ahead has travelled 2 * life rows up: carry it back down, then to its own row
-            cut = roll_y(src.crop((g * W + x0, 0, g * W + x1, h)), (2 * life + dy) % h)
-            if mirrored:
-                cut = cut.transpose(Image.FLIP_LEFT_RIGHT)
-            lay = Image.new("RGBA", fr.size, CLEAR)
-            lay.paste(cut, (x, 0))
-            if x + cut.width > SCATTER_W:
-                lay.paste(cut, (x - SCATTER_W, 0))
-            fr.alpha_composite(lay)
-        out.paste(fr, (f * SCATTER_W, 0))
+    assert src.size == (W * FRAMES, 64), src.size
+    fields = [Image.new("RGBA", (SEA_W, SEA_H), CLEAR) for _ in range(FRAMES)]
+    for box, x, y, birth, mirrored, life, alive in scatter_plan(random.Random(a.rng)):
+        for t, cut in enumerate(piece_frames(src, box, mirrored, life, alive)):
+            top = (y - 2 * t) % SEA_H
+            for dx in (0, -SEA_W):
+                for dy in (0, -SEA_H):
+                    lay = Image.new("RGBA", (SEA_W, SEA_H), CLEAR)
+                    lay.paste(cut, (x + dx, top + dy))
+                    fields[(birth + t) % FRAMES].alpha_composite(lay)
+    out = Image.new("RGBA", (SEA_W * FRAMES, SEA_H), CLEAR)
+    for f, fr in enumerate(fields):
+        out.paste(fr, (f * SEA_W, 0))
     out.save(a.out)
     print("wrote", a.out)
 
@@ -483,7 +556,7 @@ p.add_argument("--ywrap", type=int, default=1, help="0 for the shore (its field 
 p = sub.add_parser("snap"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("--ramp", default="sea"); p.set_defaults(func=cmd_snap)
 p = sub.add_parser("fix"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("frame", type=int)
 p.add_argument("--dy", type=int, default=-2); p.set_defaults(func=cmd_fix)
-p = sub.add_parser("scatter"); p.add_argument("sheet"); p.add_argument("out"); p.set_defaults(func=cmd_scatter)
+p = sub.add_parser("scatter"); p.add_argument("sheet"); p.add_argument("out"); p.add_argument("--rng", type=int, default=SCATTER_SEED); p.set_defaults(func=cmd_scatter)
 p = sub.add_parser("sheet"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("out")
 p.add_argument("--h", type=int, default=64); p.add_argument("--roll", type=int, default=0); p.set_defaults(func=cmd_sheet)
 if __name__ == "__main__":

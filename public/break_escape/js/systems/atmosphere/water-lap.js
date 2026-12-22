@@ -43,7 +43,7 @@ export const MAX_ELLIPSE_W = MAX_TEXTURE_PX / FRAMES;   // an ellipse's canvas h
 // stagger: tile k of a strip shows frame (t - k) (tools/eh_art/make_water_composites.py run()); the sea is not
 // staggered, every tile shows frame t
 export const LOOPS = {
-    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface_256.png', fw: 256, fh: 64, fps: 8, stagger: false },
+    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface_256x128.png', fw: 256, fh: 128, fps: 8, stagger: false },
     shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6, stagger: true },
     // the flow scrolls about 4 px east a frame (64 px over 16), so every tile shows frame t and the joins are seamless
     channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8, stagger: false },

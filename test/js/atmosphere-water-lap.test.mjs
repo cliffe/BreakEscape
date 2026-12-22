@@ -683,7 +683,7 @@ test('ellipse: 16 frames drawn into one canvas, nothing drawn outside the ellips
             assert.ok(col < w, 'a draw stays inside its frame');
             drawn[f][dy][col]++;
             assert.equal(sx + i, f * LOOPS.sea.fw + (col % LOOPS.sea.fw), 'source column follows the frame and the sheet tile');
-            assert.equal(sy, dy % 64);
+            assert.equal(sy, dy % LOOPS.sea.fh);
         }
     }
     let inside = 0;
