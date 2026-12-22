@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "m05 lift C12/C8: a normal route hears the early-push line before the bar and the portal-login line before the closing beat."
+  },
+  {
+   "set": {
+    "mission_complete": true,
+    "final_choice": "arrest",
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
+    "recruiter_deal_accepted": true,
+    "escalation_fired": true,
+    "flag3_submitted": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "Torres started pushing before his window",
+    "The portal login opened the box underneath too",
+    "Every locked door in that building"
+   ],
+   "notSaid": [
+    "One region's window did go"
+   ]
+  }
+ ]
+}

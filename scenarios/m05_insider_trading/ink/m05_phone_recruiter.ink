@@ -267,7 +267,7 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
 // lint: call-knot
 // Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
 {recruiter_deal_decided: -> post_confrontation_contact}
-* [That number was known before Torres ever touched the data.]
+* [That cost was known before Torres ever touched the data.]
     Known and signed. Yes.
     -> recruiter_deal
 

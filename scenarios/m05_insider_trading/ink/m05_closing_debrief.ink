@@ -43,6 +43,7 @@ VAR found_upload_schedule = false
 VAR found_manifest = false
 VAR flag3_submitted = false
 VAR flag4_submitted = false
+VAR escalation_fired = false // Synced scenario global: Torres started the upload early (first server-room entry)
 
 // Act 3 (confrontation)
 VAR final_choice = "" // turn_double_agent, arrest, combat_nonlethal, combat_lethal, public_exposure
@@ -231,6 +232,11 @@ Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
     Agent HaX: You stopped the upload. The file behind it is thin. The police will get what we send them, and it won't be much.
 }
 
+// m05 lift C12: Torres's early push, said once before the bar. The Halloran route has its own cost line below.
+{escalation_fired and not halloran_accused:
+    Agent HaX: Torres started pushing before his window. What went out in those hours, ENTROPY keeps.
+}
+
 // PASS 5 (D1, D2): the bar in Torres' scene, and what a wrong accusation cost.
 {
 - halloran_accused:
@@ -289,6 +295,11 @@ Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
 }
 {(thandiwe_ko or niamh_ko or bernadette_ko):
     Agent HaX: Office staff went down as well. They weren't in this.
+}
+
+// m05 lift C8: the portal login was also the way into the box; the staff-password point is made once, in the line below.
+{flag3_submitted:
+    Agent HaX: The portal login opened the box underneath too.
 }
 
 Agent HaX: Every locked door in that building, you opened on someone else's trust. A colleague's badge, a colleague's password, his thumbprint.

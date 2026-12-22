@@ -1,0 +1,87 @@
+{
+ "steps": [
+  {
+   "note": "m05 lift C9/C8: HaX's flag-1 status plays the web-content nudge only from the second flag-1 ask; the reuse sentence shows once flag 2 is in and flag 3 is not."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "patricia_phone_available": true,
+    "server_badge_obtained": true,
+    "server_room_entered": true,
+    "portal_login_found": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I'll get to work",
+    "Where do I stand",
+    "Right",
+    "Nothing right now"
+   ]
+  },
+  {
+   "said": [
+    "You've got the login card"
+   ],
+   "notSaid": [
+    "Not everything on a web server"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Where do I stand",
+    "Right",
+    "Nothing right now"
+   ]
+  },
+  {
+   "said": [
+    "You've got the login card",
+    "Not everything on a web server is linked from a page"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Where do I stand",
+    "Right",
+    "Nothing right now"
+   ]
+  },
+  {
+   "said": [
+    "You've got the admin login"
+   ],
+   "notSaid": [
+    "That login might open more than the portal"
+   ]
+  },
+  {
+   "set": {
+    "flag2_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Where do I stand",
+    "Right",
+    "Nothing right now"
+   ]
+  },
+  {
+   "said": [
+    "Find out whose files are on it",
+    "That login might open more than the portal"
+   ]
+  }
+ ]
+}

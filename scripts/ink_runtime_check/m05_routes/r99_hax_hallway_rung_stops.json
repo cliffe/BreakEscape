@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "m05 lift C11: once the hallway has been entered, HaX no longer says the hallway wants a staff badge."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "patricia_phone_available": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "I'll get to work",
+    "Where do I stand",
+    "Right",
+    "Nothing right now"
+   ]
+  },
+  {
+   "said": [
+    "The server hallway wants a staff badge"
+   ]
+  },
+  {
+   "set": {
+    "server_hallway_entered": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Where do I stand",
+    "Right",
+    "Nothing right now"
+   ]
+  },
+  {
+   "notSaid": [
+    "The server hallway wants a staff badge"
+   ]
+  }
+ ]
+}

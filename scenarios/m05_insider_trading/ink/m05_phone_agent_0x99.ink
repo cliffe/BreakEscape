@@ -73,6 +73,8 @@ VAR door_log_reasoned = false // Synced scenario global: the player has read the
 // PASS 5 (A2/A4/A6)
 VAR mission_complete = false // Synced scenario global: set by extract_go (the call-in); opens the debrief
 VAR server_room_entered = false
+VAR server_hallway_entered = false // Synced scenario global (m05 lift C11): the player has entered the server hallway; set by a room_entered mapping
+VAR flag1_nudged = false // Synced scenario global (m05 lift C9): HaX has already said once that flag 1 is still out; set only inside the flag-1 status arms
 VAR portal_login_found = false // Synced scenario global (2026-11-10): the portal login card has been read
 VAR server_badge_obtained = false
 VAR patricia_phone_available = false
@@ -718,7 +720,11 @@ That's enough for me. I'm flagging him now.
 ~ torres_identified = true
 ~ case_completed_with_patricia = true
 ~ patricia_authorised_office = true
-The data centre door just logged his print. He's at the upload terminal.
+{not torres_print_collected and not vault_reader_seen:
+    The data centre door runs on fingerprints, and it just logged his. He's at the upload terminal.
+- else:
+    The data centre door just logged his print. He's at the upload terminal.
+}
 {not owen_ko and not office_card_obtained:
     Owen's been told you can have the spare for his office.
 }
@@ -731,7 +737,7 @@ The data centre door just logged his print. He's at the upload terminal.
 - torres_print_collected:
     You've got his print. The window's close. Go.
 - not vault_reader_seen:
-    The data centre door opens on a fingerprint. Get his, then get down there. The window's close.
+    Get his print, then get down there. The window's close.
 - else:
     You'll need his print first. His office. Then move.
 }
@@ -1290,7 +1296,7 @@ Thursday, nine o'clock. My office.
     You've got his print. He's in the key vault, past the server room. Go and face him.
 - not patricia_phone_available and not patricia_ko:
     Start with Patricia Morgan. Her office is off reception, on the east side.
-- not server_badge_obtained:
+- not server_badge_obtained and not server_hallway_entered and not server_room_entered:
     The server hallway wants a staff badge. Owen carries one on his lanyard in the open-plan, and your cloner reads it while he talks.
 // Puzzle R1 (P5): whether the player is in, not how (a typed password counts).
 - not server_password_obtained and not server_room_entered:
@@ -1314,14 +1320,23 @@ Thursday, nine o'clock. My office.
     All four flags are in. What's left is the name.
 - (flag2_submitted or flag3_submitted or flag4_submitted) and not flag1_submitted:
     Flag 1 is still out. Map the subnet and find the handover note.
+    {flag1_nudged:
+        Not everything on a web server is linked from a page. Go looking for what isn't.
+    }
+    ~ flag1_nudged = true
 - (flag2_submitted or flag3_submitted or flag4_submitted) and not flag2_submitted:
     You've got the admin login. The portal's upload flaw needs you logged in, and you are.
 - (flag2_submitted or flag3_submitted or flag4_submitted) and not flag3_submitted:
     You're on the box. Find out whose files are on it.
+    That login might open more than the portal.
 - flag2_submitted or flag3_submitted or flag4_submitted:
     Root's the last door. Start with what that account is allowed to run.
 - not flag1_submitted and not portal_login_found:
     You're on the research subnet. Map it, then find what IT left lying about on the portal.
+    {flag1_nudged:
+        Not everything on a web server is linked from a page. Go looking for what isn't.
+    }
+    ~ flag1_nudged = true
 // VM integration (2026-11-10): the handover note points to the server
 // room's on-call lockbox; the code is Owen's badge number (#4430).
 - not portal_login_found:
@@ -1329,10 +1344,15 @@ Thursday, nine o'clock. My office.
     The code's Owen's badge number. It's on his swipe log.
 - not flag1_submitted:
     You've got the login card. You still want the handover note off the portal: map the subnet and find it.
+    {flag1_nudged:
+        Not everything on a web server is linked from a page. Go looking for what isn't.
+    }
+    ~ flag1_nudged = true
 - not flag2_submitted:
     You've got the admin login. The portal's upload flaw needs you logged in, and you are.
 - not flag3_submitted:
     You're on the box. Find out whose files are on it.
+    That login might open more than the portal.
 - not flag4_submitted:
     Root's the last door. Start with what that account is allowed to run.
 - else:

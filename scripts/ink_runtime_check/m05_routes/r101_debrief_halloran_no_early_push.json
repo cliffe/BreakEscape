@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "m05 lift C12: the Halloran-accused route hears its own cost line, not the early-push line; no flag 3 means no login line."
+  },
+  {
+   "set": {
+    "mission_complete": true,
+    "final_choice": "arrest",
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
+    "recruiter_deal_accepted": true,
+    "escalation_fired": true,
+    "halloran_accused": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "One region's window did go"
+   ],
+   "notSaid": [
+    "Torres started pushing before his window",
+    "The portal login opened the box underneath too"
+   ]
+  }
+ ]
+}
