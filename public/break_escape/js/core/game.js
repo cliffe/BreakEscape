@@ -3896,6 +3896,7 @@ function overlapStoppedShort(hits) {
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
     window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
+    window.__pendingPunchReach = () => pendingPunchReach.get();   // read-only, for live proofs (EH1 bossreach)
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
