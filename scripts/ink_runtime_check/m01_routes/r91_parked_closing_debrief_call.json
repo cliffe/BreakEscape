@@ -1,0 +1,9 @@
+{
+ "steps": [
+  {"note": "R91 (E26): no choice leads to closing_debrief any more, but a saved game can be parked there. It still opens with its line and 'Go ahead' starts the debrief."},
+  {"set": {"player_aborted_attack": true}},
+  {"talk": "phone", "knot": "closing_debrief", "picks": ["Go ahead"]},
+  {"said": ["Good work in there", "Let's go through it.", "Right. From the top."], "notSaid": ["I saw. Stay on the line"]},
+  {"expect": {"start_debrief_cutscene": true, "m01_debrief_offered": true}}
+ ]
+}

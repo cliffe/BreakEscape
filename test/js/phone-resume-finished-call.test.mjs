@@ -19,9 +19,11 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 const dir = mkdtempSync(join(tmpdir(), 'phone-resume-finished-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('minigames/phone-chat/phone-chat-speaker.js'));
 writeFileSync(join(dir, 'dialogue-pacing.mjs'), read('minigames/person-chat/dialogue-pacing.js'));
+writeFileSync(join(dir, 'tts-delivery.mjs'), read('systems/tts-delivery.js'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), read('minigames/phone-chat/phone-call-voice.js')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'")
+    .replace("'../../systems/tts-delivery.js'", "'./tts-delivery.mjs'"));
 const { savedCallPositionFinished } = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 
 const ink = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));

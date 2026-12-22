@@ -774,3 +774,39 @@
 @media (max-height: 760px) {
     .pin-minigame-locked-hint { font-size: 16px; line-height: 16px; max-width: 380px; }
 }
+
+/* Small phone sideways (667x375): too narrow for the 700px landscape layout above, and too short
+   for the stacked pad (550px of content in 331px). The keypad takes a column of its own for the whole height, and everything else (title, hint, display, message, dusting button,
+   attempts log, cracker switch) goes down the other. The display and all twelve keys are on
+   screen together; a long left column scrolls under a keypad that stays put. The plate's top
+   padding keeps the keys clear of the close X at the window's top right. */
+@media (max-height: 520px) and (min-width: 601px) and (max-width: 699px) {
+    .pin-minigame-game-container { padding: 40px 16px 12px; justify-content: flex-start; }
+    .pin-minigame-interface {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        /* max-content rows, then one that takes up any height the keypad has over them */
+        grid-template-rows: repeat(7, max-content) 1fr;
+        column-gap: 16px;
+        row-gap: 0;
+        align-items: start;
+        justify-items: center;
+        max-width: none;
+    }
+    .pin-minigame-interface > * { grid-column: 1; margin-bottom: 8px; }
+    .pin-minigame-interface > .pin-minigame-keypad {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        position: sticky;
+        top: 0;
+        width: 236px;
+        gap: 8px;
+        padding: 10px;
+        margin: 0;
+    }
+    .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 1; grid-row: auto; width: auto; max-width: 100%; align-self: start; }
+    .pin-minigame-interface > .pin-minigame-message { margin: 0 0 8px; }
+    .pin-minigame-interface > .pin-minigame-message:empty { min-height: 0; padding: 0; border: 0; margin: 0; }
+    .pin-minigame-display { letter-spacing: 4px; padding: 8px; }
+    .pin-minigame-key { min-height: 44px; padding: 6px; }
+}

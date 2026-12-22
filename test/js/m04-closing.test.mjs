@@ -113,11 +113,11 @@ test('Relay line needs her not to be defeated', () => {
 
 test('cuffs versus stretcher', () => {
     const cuffs = play({ voltage_captured: true }, 'debrief_voltage_status').lines;
-    assert.ok(cuffs.includes('He walked out in cuffs.'));
+    // PX X7 (C-c): the cuffs / stretcher lines repeated the opener the player chose, so they are cut.
+    assert.ok(!cuffs.includes('He walked out in cuffs.'));
     assert.ok(cuffs.includes('He\'ll talk. He wants someone to check his sums.'));
     const ko = play({ voltage_captured: true, voltage_ko: true }, 'debrief_voltage_status').lines;
-    assert.ok(ko.includes('He went out of the plant room on a stretcher, under guard.'));
-    assert.ok(!ko.some(l => l.includes('cuffs') || l.includes('check his sums')));
+    assert.ok(!ko.some(l => l.includes('stretcher') || l.includes('cuffs') || l.includes('check his sums')));
 });
 
 test('the mission_complete close, and the reworded lines', () => {

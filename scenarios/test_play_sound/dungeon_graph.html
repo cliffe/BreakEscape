@@ -69,9 +69,9 @@
 </head>
 <body>
   <h1>test_play_sound — dependency graph</h1>
-  <p class="sub">TEST: play_sound action
+  <p class="sub">TEST: play_sound and screen_shake actions
 
-Two rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into the hall and press…</p>
+Two rooms. Press the button in the plant room (start): the klaxon sounds twice, with a short gap. Walk north into…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -277,20 +277,24 @@ Two rooms. Press the button in the plant room (start): the klaxon sounds twice, 
   hall("Hall")
   rc_plant_klaxon_button_1{"Alarm button (plant room)"}
   rc_plant_mapping_button_2{"Alarm button (event mapping)"}
-  rc_npc_plant_operator_3("Plant operator")
-  rc_hall_silent_button_4{"Alarm button (plant room only)"}
-  rc_hall_klaxon_button_5{"Alarm button (anywhere)"}
+  rc_plant_shake_button_3{"Shake button (plant room)"}
+  rc_npc_plant_operator_4("Plant operator")
+  rc_hall_silent_button_5{"Alarm button (plant room only)"}
+  rc_hall_klaxon_button_6{"Alarm button (anywhere)"}
+  rc_hall_strong_shake_button_7{"Shake button (strong)"}
 
   plant --> hall
   plant --> rc_plant_klaxon_button_1
   plant --> rc_plant_mapping_button_2
-  plant --> rc_npc_plant_operator_3
-  hall --> rc_hall_silent_button_4
-  hall --> rc_hall_klaxon_button_5
+  plant --> rc_plant_shake_button_3
+  plant --> rc_npc_plant_operator_4
+  hall --> rc_hall_silent_button_5
+  hall --> rc_hall_klaxon_button_6
+  hall --> rc_hall_strong_shake_button_7
 
   class plant,hall room
-  class rc_plant_klaxon_button_1,rc_plant_mapping_button_2,rc_hall_silent_button_4,rc_hall_klaxon_button_5 item
-  class rc_npc_plant_operator_3 npc
+  class rc_plant_klaxon_button_1,rc_plant_mapping_button_2,rc_plant_shake_button_3,rc_hall_silent_button_5,rc_hall_klaxon_button_6,rc_hall_strong_shake_button_7 item
+  class rc_npc_plant_operator_4 npc
   class node_start start`
     };
     const rendered = {};
