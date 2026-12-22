@@ -135,3 +135,44 @@ test('lift 2 C3: with the archive read, exactly one knock-out text, and after a 
             : "Derek's down. He dropped the launch device: pick it up. Backup's on the way.");
     }
 });
+
+// ---- the send bar and the countdown ----
+const tagsAndLines = (s) => { const lines = [], tags = []; while (s.canContinue) { lines.push(s.Continue().trim()); tags.push(...(s.currentTags || [])); } return { lines: lines.filter(Boolean), tags }; };
+
+test('Derek: respawn while the send bar is filling, he turns hostile again', () => {
+    const { lines, tags } = tagsAndLines(open({ m01_derek_sending: true, derek_fight_triggered: true }));
+    assert.deepEqual(lines, ["We're past talking."]);
+    assert.ok(tags.includes('hostile') && tags.includes('exit_conversation'), tags.join(' '));
+});
+
+test('Derek: the fight choice announces the send', () => {
+    const s = open({ entropy_reveal_read: true });
+    s.ChoosePathString('choice_fight');
+    assert.ok(drain(s).includes("Then I'm sending it now. I only need a minute."));
+});
+
+test('Derek: during the countdown and after zero, one line then the decision', () => {
+    const sent = { m01_derek_sending: true, m01_derek_code_in: true, derek_fight_triggered: true };
+    for (const [vars, line] of [[sent, "It's sent. The clock's running."], [{ ...sent, launch_timed_out: true }, "It's gone out. You were too slow."]]) {
+        const s = open(vars);
+        const lines = drain(s).filter(Boolean);
+        assert.equal(lines.length, 1, lines.join(' | '));
+        assert.ok(lines[0].startsWith(line), lines[0]);
+        assert.equal(s.currentChoices.length, 5);
+    }
+});
+
+test('Derek: surrender, arrest and expose after zero do not claim the launch was stopped', () => {
+    for (const [knot, late, early] of [
+        ['choice_surrender', 'Take it. It\'s already gone out.', 'Take it. Stop the launch.'],
+        ['choice_arrest', 'It went out. And you', 'Operation Shatter dies today'],
+        ['expose_execute', 'your name on every one of those alerts', 'SAFETYNET stopped you']]) {
+        for (const launch_timed_out of [true, false]) {
+            const s = open({ launch_timed_out });
+            s.ChoosePathString(knot);
+            const out = drain(s).join(' ');
+            assert.equal(out.includes(late), launch_timed_out, `${knot} ${out}`);
+            assert.equal(out.includes(early), !launch_timed_out, `${knot} ${out}`);
+        }
+    }
+});

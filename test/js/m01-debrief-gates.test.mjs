@@ -41,7 +41,7 @@ test('F5: no debrief choice until the player has reported what ENTROPY plans', (
 });
 
 test('F5: a launched attack is gated the same way', () => {
-    const v = { entropy_reveal_read: true, player_launched_attack: true };
+    const v = { entropy_reveal_read: true, player_launched_attack: true, ready_for_debrief: true };
     const before = labels(hub({ ...v, operation_shatter_reported: false }));
     assert.ok(!before.some((l) => DEBRIEF.test(l) || LAUNCHED_REPORT.test(l)));
     const after = labels(hub({ ...v, operation_shatter_reported: true }));
@@ -181,4 +181,48 @@ test('PX leg 9: Maya naming Shatter does not offer the report before the archive
     assert.ok(!tipOnly.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report offered on the tip alone');
     const read = labels(hub({ talked_to_maya: true, discussed_operation: true, entropy_reveal_read: true }));
     assert.ok(read.some((l) => /I discovered what ENTROPY is planning/.test(l)), 'report not offered after the archive');
+});
+
+// ---- the launch countdown ran out (launch_timed_out) ----
+const lines = (s) => { const out = []; while (s.canContinue) out.push(s.Continue().trim()); return out.filter(Boolean); };
+const LOOSE = "It went out, and Derek's still loose. Deal with him.";
+const TIMED_OUT = { entropy_reveal_read: true, player_launched_attack: true, launch_timed_out: true };
+
+test('timed out: no debrief choice until ready_for_debrief, even once reported', () => {
+    const v = { ...TIMED_OUT, operation_shatter_reported: true };
+    assert.ok(!labels(hub(v)).some((l) => LAUNCHED_REPORT.test(l)));
+    assert.ok(labels(hub({ ...v, ready_for_debrief: true })).some((l) => LAUNCHED_REPORT.test(l)));
+});
+
+test('timed out: what_now and Who is ENTROPY send the player to Derek, then to the device', () => {
+    const ask = (vars) => { const s = story({ ...TIMED_OUT, operation_shatter_reported: true, ...vars }); s.ChoosePathString('what_now'); return lines(s).join(' '); };
+    assert.ok(ask({}).includes(LOOSE));
+    assert.ok(ask({ derek_confronted: true }).includes('Enter the authorisation code from the shatter account on the device.'));
+    assert.ok(ask({ derek_confronted: true, ready_for_debrief: true }).includes("It's done."));
+    const s = hub(TIMED_OUT);
+    s.ChooseChoiceIndex(labels(s).findIndex((l) => l === "Who's ENTROPY?"));
+    assert.ok(lines(s).join(' ').includes(LOOSE));
+});
+
+test('timed out: a late report does not offer the debrief', () => {
+    const s = story(TIMED_OUT);
+    s.ChoosePathString('shatter_reported_after_device');
+    const out = lines(s).join(' ');
+    assert.ok(out.includes(LOOSE) && !out.includes("Debrief's ready"), out);
+    assert.ok(!labels(s).some((l) => /ready now/.test(l)));
+});
+
+test('timed out: the debrief opens on the clock, not on a launch the player pressed', () => {
+    const src = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_closing_debrief.json'), 'utf8').replace(/^\uFEFF/, '');
+    const s = new Story(src);
+    s.variablesState.player_launched_attack = true;
+    s.variablesState.launch_timed_out = true;
+    s.ChoosePathString('start');
+    const out = lines(s);
+    assert.ok(out.some((l) => l.includes('the clock ran out before anyone stopped it')), out.join(' | '));
+    assert.ok(out.some((l) => l.includes('Forty-seven hospitals')), 'shares the toll');
+    assert.ok(!out.some((l) => l.includes('Tell me why')), out.join(' | '));
+    s.ChooseChoiceIndex(0);
+    const after = lines(s).join(' ');
+    assert.ok(after.includes('It went out on your watch') && !after.includes('You made that call'), after);
 });
