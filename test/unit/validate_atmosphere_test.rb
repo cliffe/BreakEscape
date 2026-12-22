@@ -50,7 +50,7 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
   end
 
   test 'wall tops: known materials and a good tint are clean; an odd tint or material warns' do
-    assert_empty check_wall_tops('wallTop' => 'oak', 'rooms' => { 'a' => room('wallTop' => { 'material' => 'stone', 'tint' => '#aabbcc' }) })
+    assert_empty check_wall_tops('wallTop' => 'oak', 'rooms' => { 'a' => room('type' => 'room_eh_lodge_foyer', 'wallTop' => { 'material' => 'stone', 'tint' => '#aabbcc' }) })
     assert_match(/tint "red" on room a is not #rrggbb/, check_wall_tops('rooms' => { 'a' => room('wallTop' => { 'material' => 'plank', 'tint' => 'red' }) }).join)
     assert_match(/"velvet".*uses stone/, check_wall_tops('wallTop' => 'velvet').join)
     assert_empty check_wall_tops('rooms' => { 'a' => room })
