@@ -2375,7 +2375,7 @@
 /* A ringer call in the terminal look: the same Notepad and Casebook buttons at the right end of the
    conversation header (no End call: the back arrow and the X stay). Drawn 36px, the back arrow's
    height, with a 44px hit area from ::after (4px each side, so two buttons 8px apart do not overlap).
-   The name keeps its room: it may wrap, and on a header too narrow for both the buttons wrap below. */
+   The name keeps its room: it may wrap onto a second line, and the buttons stay at the right end. */
 .phone-terminal-theme .terminal-call-header .conversation-info { min-width: 0; }
 .phone-terminal-theme .terminal-call-header .npc-name { overflow-wrap: anywhere; }
 .phone-terminal-theme .terminal-call-panel {
@@ -2413,4 +2413,11 @@
     .phone-terminal-theme .terminal-call-panel .call-panel-button { width: 32px; height: 32px; }
     .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -6px; }
     .phone-terminal-theme .terminal-call-panel .call-panel-button img { width: 20px; height: 20px; }
+}
+/* Phone landscape (up to 500px tall): #conversation-view clips at its top edge, so the 6px above a
+   32px button is cut to about 42px. Less above (4px), more below (8px, into the message area's 4px
+   top padding and the header's own border and padding): still 44px, and no control of the thread is
+   under it. Must follow the 820px rule above (same selector). */
+@media (max-height: 500px) {
+    .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -4px -6px -8px; }
 }

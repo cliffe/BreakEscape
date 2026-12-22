@@ -44,11 +44,12 @@ function phone(over = {}) {
     };
     return p;
 }
-function world({ opens = true, items = [] } = {}) {
+function world({ opens = true, items = [], runtime = true } = {}) {
     const calls = {};
     const fw = { currentMinigame: null };
     globalThis.window = {
         MinigameFramework: fw, inventory: { items }, notepadStartIndex: () => 3,
+        ...(runtime ? { deductionRuntime: {} } : {}),
         startNotesMinigame: (...a) => { calls.notes = a; if (opens) fw.currentMinigame = { other: true }; },
         startIntelBoardMinigame: (...a) => { calls.board = a; if (opens) fw.currentMinigame = { other: true }; },
     };
@@ -306,6 +307,16 @@ test('Casebook: opens the held case file with the same returnTo; with none held 
 
     w = world({ items: [{ scenarioData: { type: 'key' } }] });
     p = phone(); w.fw.currentMinigame = p;
+    assert.equal(openPanel.call(p, 'casebook'), false);
+    assert.equal(p.params.suspended, undefined);
+    assert.equal(w.calls.board, undefined);
+});
+
+test('Casebook: held but no deduction runtime opens nothing (as the HUD button)', () => {
+    const book = { scenarioData: { type: 'case-file', minigameData: { mode: 'deduction' } } };
+    const w = world({ items: [book], runtime: false });
+    const p = phone(); w.fw.currentMinigame = p;
+    assert.equal(heldCasebook.call(p), null);
     assert.equal(openPanel.call(p, 'casebook'), false);
     assert.equal(p.params.suspended, undefined);
     assert.equal(w.calls.board, undefined);

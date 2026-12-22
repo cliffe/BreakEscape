@@ -68,6 +68,7 @@ function minigameFor(ui, over = {}) {
     const calls = {};
     globalThis.window.MinigameFramework = fw;
     globalThis.window.inventory = { items: [] };
+    globalThis.window.deductionRuntime = {};
     globalThis.window.notepadStartIndex = () => 0;
     globalThis.window.startNotesMinigame = (...a) => { calls.notes = a; fw.currentMinigame = { other: true }; };
     globalThis.window.startIntelBoardMinigame = (...a) => { calls.board = a; fw.currentMinigame = { other: true }; };
@@ -145,6 +146,22 @@ for (const terminal of [true, false]) {
         window.inventory.items = [];
         ui.syncPanelButtons();
         assert.equal(bookBtn().hidden, true, 'gone again when no longer held');
+    });
+
+    test(`${look}: a casebook held but no deduction runtime shows no button and opens nothing`, () => {
+        const ui = renderUI({ terminal });
+        const { p, calls } = minigameFor(ui);
+        window.inventory.items = [CASEBOOK];
+        delete window.deductionRuntime;
+        ui.addChoices([{ text: 'Yes' }]);
+        assert.equal(bookBtn().hidden, true, 'no runtime: hidden');
+        assert.equal(p._openPanelOverCall('casebook'), false);
+        assert.equal(calls.board, undefined);
+        window.deductionRuntime = {};
+        ui.syncPanelButtons();
+        assert.equal(bookBtn().hidden, false, 'with the runtime: shown');
+        assert.equal(p._openPanelOverCall('casebook'), true);
+        assert.ok(calls.board, 'the Casebook opened');
     });
 
     test(`${look}: a game with no casebook at all never shows the button`, () => {
