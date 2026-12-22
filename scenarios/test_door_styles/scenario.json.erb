@@ -33,7 +33,27 @@
     "oak": {
       "type": "room_office",
       "door_sign": "Oak (the hall's north door uses the eh_lodge oak N/S door)",
-      "connections": { "south": "hall" },
+      "connections": { "south": "hall", "north": "cellar" },
+      "doors": [
+        { "connectedRoom": "cellar", "direction": "north", "doorStyle": { "style": "eh_lodge_stone", "tint": "#8a9a9a" } }
+      ],
+      "npcs": [],
+      "objects": []
+    },
+    "cellar": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)",
+      "connections": { "south": "oak", "east": "culvert" },
+      "doors": [
+        { "connectedRoom": "culvert", "direction": "east", "doorStyle": { "style": "eh_lodge_iron_sd2", "tint": "#7a8a8a" } }
+      ],
+      "npcs": [],
+      "objects": []
+    },
+    "culvert": {
+      "type": "room_eh_sloped_c",
+      "door_sign": "Culvert (the sloped iron gate)",
+      "connections": { "west": "cellar" },
       "npcs": [],
       "objects": []
     },

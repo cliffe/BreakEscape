@@ -13,8 +13,8 @@ TEST: door tints. The hall north door (to the oak room) uses the eh_lodge style,
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 5 |
-| Puzzle graph nodes / edges | 5 / 5 |
+| Rooms | 7 |
+| Puzzle graph nodes / edges | 7 / 7 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -73,15 +73,19 @@ flowchart TD
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
+  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
+  culvert("Culvert (the sloped iron gate)")
   far("Far (tints its west door, a gate)")
 
   hall --> oak
   hall --> plum
   hall --> rust
+  oak --> cellar
+  cellar --> culvert
   plum --> far
   rust --> far
 
-  class hall,oak,plum,rust,far room
+  class hall,oak,plum,rust,cellar,culvert,far room
   class node_start start
 ```
 
@@ -142,17 +146,21 @@ flowchart TD
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
+  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
+  culvert("Culvert (the sloped iron gate)")
   far("Far (tints its west door, a gate)")
   aim_test{{"Look at the doors"}}
 
   hall --> oak
   hall --> plum
   hall --> rust
+  oak --> cellar
+  cellar --> culvert
   plum --> far
   rust --> far
   far -.-> aim_test
 
-  class hall,oak,plum,rust,far room
+  class hall,oak,plum,rust,cellar,culvert,far room
   class aim_test aim
   class node_start start
 ```
@@ -184,6 +192,8 @@ flowchart TD
 
   hall("Hall")
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
+  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
+  culvert("Culvert (the sloped iron gate)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
@@ -191,10 +201,12 @@ flowchart TD
   hall --> oak
   hall --> plum
   hall --> rust
+  oak --> cellar
+  cellar --> culvert
   plum --> far
   rust --> far
 
-  class hall,oak,plum,rust,far room
+  class hall,oak,cellar,culvert,plum,rust,far room
   class node_start start
 ```
 
@@ -225,6 +237,8 @@ flowchart TD
 
   hall("Hall")
   oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
+  cellar("Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)")
+  culvert("Culvert (the sloped iron gate)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
@@ -232,9 +246,11 @@ flowchart TD
   hall --> oak
   hall --> plum
   hall --> rust
+  oak --> cellar
+  cellar --> culvert
   plum --> far
   rust --> far
 
-  class hall,oak,plum,rust,far room
+  class hall,oak,cellar,culvert,plum,rust,far room
   class node_start start
 ```

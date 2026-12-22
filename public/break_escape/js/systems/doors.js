@@ -26,9 +26,31 @@ const FALLBACK_PARTS = {
     ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4, tint: null },
     side: { closed: 'door_side_sheet_32', sheet: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open', openFrame: 4, tint: null }
 };
+const warnedMissingStyle = new Set();
+/** The spec itself, or the default style when a texture of either axis failed to load (never a missing-texture box). */
+function withLoadedTextures(spec) {
+    const ds = window.DoorStyles;
+    const exists = gameRef?.textures?.exists;
+    if (!ds || typeof exists !== 'function' || !spec || spec.style === 'default') return spec;
+    for (const axis of ['ns', 'side']) {
+        const own = ds.DOOR_STYLES?.[spec.style]?.[axis];
+        if (!own) continue; // an axis the style leaves to the default draws the default's art
+        if (own.kind === 'sloped') continue; // slopedDecisionFor already draws a sloped door flat when its sheets are missing
+        const p = ds.doorParts(spec, axis);
+        const absent = [p.closed, p.sheet, p.leaf, p.square].filter(Boolean).find(k => !exists.call(gameRef.textures, k));
+        if (absent) {
+            if (!warnedMissingStyle.has(spec.style)) {
+                warnedMissingStyle.add(spec.style);
+                console.warn(`Door style '${spec.style}': texture '${absent}' is not loaded; using the default door`);
+            }
+            return { style: 'default', tint: null };
+        }
+    }
+    return spec;
+}
 function resolveStyleFor(roomId, connectedRoom, direction) {
     const ds = window.DoorStyles;
-    return ds ? ds.resolveDoorStyle(window.gameScenario, roomId, connectedRoom, direction) : { style: 'default', tint: null };
+    return ds ? withLoadedTextures(ds.resolveDoorStyle(window.gameScenario, roomId, connectedRoom, direction)) : { style: 'default', tint: null };
 }
 /** Multiply a door part by the style's tint (#rrggbb, already validated by door-styles.js). Wall art is never tinted. */
 function applyDoorTint(sprite, tint) {

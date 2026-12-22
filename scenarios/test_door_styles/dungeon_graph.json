@@ -27,6 +27,18 @@
       "optional": false
     },
     {
+      "id": "cellar",
+      "label": "Cellar (oak's north door is the stone arch, tinted; its east door is the sloped iron gate)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "culvert",
+      "label": "Culvert (the sloped iron gate)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "far",
       "label": "Far (tints its west door, a gate)",
       "kind": "room",
@@ -47,6 +59,16 @@
     {
       "from": "hall",
       "to": "rust",
+      "soft": false
+    },
+    {
+      "from": "oak",
+      "to": "cellar",
+      "soft": false
+    },
+    {
+      "from": "cellar",
+      "to": "culvert",
       "soft": false
     },
     {
