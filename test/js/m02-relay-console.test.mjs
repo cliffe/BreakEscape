@@ -163,15 +163,16 @@ test('5b. each confirm prints its full warning once; a re-run on the same confir
 });
 
 // 6
-test('6. the three HaX pointers say the relay is the last thing, in 25 words or fewer, on the right triggers', () => {
+test('6. the HaX texts that say the relay is the last thing are 25 words or fewer, on the right triggers', () => {
     const ms = HAX.eventMappings.filter(m => /last thing you do here/.test(m.sendTimedMessage?.message || ''));
-    assert.equal(ms.length, 3);
+    assert.equal(ms.length, 8);
     for (const m of ms) assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message);
     const by = p => ms.filter(m => m.eventPattern === p);
-    assert.equal(by('objective_task_completed:make_ransom_decision').length, 1);
+    assert.equal(by('objective_task_completed:make_ransom_decision').length, 2);
     assert.ok(by('objective_task_completed:make_ransom_decision')[0].condition.includes('!globalVars.slow_path_window_open'));
-    assert.equal(by('global_variable_changed:bed4_manually_stabilised').length, 1);
-    assert.equal(by('global_variable_changed:patient_bed4_deceased').length, 1);
+    assert.equal(by('global_variable_changed:bed4_manually_stabilised').length, 2);
+    assert.equal(by('global_variable_changed:patient_bed4_deceased').length, 2);
+    assert.equal(by('global_variable_changed:ransom_decision_made').length, 2, 'both naming nudges carry the clause');
 });
 
 // 7
