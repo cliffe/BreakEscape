@@ -141,9 +141,10 @@ test('m01: Derek access task ticks on the door opening, and Derek computer sets 
     assert.match(erb, /"id": "derek_computer"[\s\S]{0,3000}?"lockoutSeconds": 30/);
 });
 
-test('m01: the Derek-is-stalling HaX text waits for the casualty projections', () => {
+test('m01: the Derek-is-stalling HaX text waits for the server room', () => {
     const erb = readFileSync(join(here, '../../scenarios/m01_first_contact/scenario.json.erb'), 'utf8');
     const m = erb.match(/"condition": "([^"]*)",\s*"onceOnly": true,\s*"sendTimedMessage": \{[^}]*Derek won't engage/);
     assert.ok(m, 'stalling text trigger found');
-    assert.match(m[1], /globalVars\.found_casualty_projections/);
+    assert.match(m[1], /globalVars\.server_room_entered === true/);
+    assert.doesNotMatch(m[1], /found_casualty_projections/);
 });
