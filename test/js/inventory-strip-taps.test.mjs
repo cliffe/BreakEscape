@@ -63,6 +63,7 @@ function layStrip({ slots, scrollLeft = 0 }) {
     define(c, { offsetWidth: 624, clientWidth: 624, offsetHeight: 108, clientHeight: 108, scrollWidth: 2000 });
     Object.defineProperty(c, 'scrollLeft', { configurable: true, get: () => left, set: (v) => { left = v; } });
     c.style.paddingLeft = '20px';
+    c.style.paddingRight = '20px';
     const group = document.createElement('div');
     group.id = 'player-hud-buttons';
     group.style.left = '-20px';
@@ -95,9 +96,8 @@ test('the strip takes no pointer events; its controls and the slot-row band take
     assert.match(ruleBody(hud, '#inventory-container') ?? '', /pointer-events:\s*none/, 'the strip lets taps through');
     const controls = ruleBody(hud, `#inventory-container .inventory-slot,
 #inventory-container #player-hud-buttons .hud-button,
-#inventory-container #player-hud-buttons::before,
-#inventory-container #health-ui-container`);
-    assert.match(controls ?? '', /pointer-events:\s*auto/, 'slots, the avatar, its ring and health still take taps');
+#inventory-container #player-hud-buttons::before`);
+    assert.match(controls ?? '', /pointer-events:\s*auto/, 'slots, the avatar and its ring still take taps');
     const band = ruleBody(hud, '#inventory-container::before');
     assert.match(band ?? '', /pointer-events:\s*auto/);
     assert.match(band ?? '', /position:\s*absolute/);
@@ -117,48 +117,150 @@ test('the strip takes no pointer events; its controls and the slot-row band take
         'the ring rule is still [data-ui-theme] #player-hud-buttons::before (one id), which two ids outrank');
 });
 
+test('health takes taps only in the portrait group: not when fixed above the strip at 480px and less', () => {
+    const hud = readFileSync(join(cssDir, 'hud.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const scoped = [...hud.matchAll(/@media\s*\(min-width:\s*481px\)\s*\{\s*#inventory-container #health-ui-container\s*\{([^}]*)\}\s*\}/g)];
+    assert.equal(scoped.length, 1);
+    assert.match(scoped[0][1], /pointer-events:\s*auto/);
+    // and no rule outside that query gives it back
+    const rest = hud.replace(scoped[0][0], '');
+    for (const m of rest.matchAll(/([^{}]*#health-ui-container[^{}]*)\{([^}]*)\}/g)) {
+        assert.doesNotMatch(m[2], /pointer-events:\s*auto/, m[1].trim());
+    }
+    const themes = readFileSync(join(cssDir, 'ui-themes.css'), 'utf8');
+    assert.match(themes, /@media \(max-width: 480px\)[\s\S]*?#health-ui-container[\s\S]*?position: fixed/,
+        'the breakpoint the query complements');
+});
+
+test('the band sits under the slots whatever their style, and the gutter cover under the cue', () => {
+    const hud = readFileSync(join(cssDir, 'hud.css'), 'utf8');
+    assert.match(ruleBody(hud, '#inventory-container::before'), /z-index:\s*-1\s*;/);
+    const strip = ruleBody(hud, '#inventory-container');
+    assert.match(strip, /position:\s*fixed/);
+    assert.match(strip, /z-index:\s*\d/, 'a stacking context, so -1 stays above its background');
+    const gutter = hud.match(/#inventory-gutter\s*\{([^}]*)\}/)?.[1] ?? '';
+    assert.match(gutter, /position:\s*fixed/);
+    assert.match(gutter, /z-index:\s*1000\s*;/);
+});
+
 test('trayRowBand: the slot row from the group\'s edge to the last slot\'s margin, slot top to bottom', () => {
     assert.equal(inv.trayRowBand({ slots: [] }), null);
     assert.equal(inv.trayRowBand({ slots: [{ left: 0, top: 0, width: 0, height: 0 }] }), null, 'nothing laid out');
     const slots = [0, 1, 2].map(i => ({ left: 290 + i * 72, top: SLOT_TOP, width: 68, height: SLOT_H, marginRight: 2 }));
     assert.deepEqual(inv.trayRowBand({ slots, scrollLeft: 0, groupRight: 252 }),
-        { left: 252, top: SLOT_TOP, width: 290 + 2 * 72 + 68 + 2 - 252, height: SLOT_H });
-    // A full tray scrolled on: the band still starts at the group's stuck edge, in content coordinates
+        { left: 252, top: SLOT_TOP - 4, width: 290 + 2 * 72 + 68 + 2 - 252, height: SLOT_H + 8 });
+    assert.equal(inv.TRAY_ROW_SLOP, 4);
+    // The slop is clamped to the strip
+    const tight = inv.trayRowBand({ slots: [{ left: 0, top: 2, width: 68, height: 68 }], clientHeight: 71 });
+    assert.deepEqual([tight.top, tight.height], [0, 71]);
+    // A full tray: the whole visible width, down to the strip's bottom
     const full = [0, 1, 2, 3, 4, 5, 6].map(i => ({ left: 290 + i * 72, top: SLOT_TOP, width: 68, height: SLOT_H, marginRight: 2 }));
-    const b = inv.trayRowBand({ slots: full, scrollLeft: 144, groupRight: 252 });
-    assert.equal(b.left, 396);
-    assert.equal(b.left + b.width, 290 + 6 * 72 + 70);
+    const over = { slots: full, overflow: true, clientWidth: 500, clientHeight: 108, paddingRight: 20 };
+    assert.deepEqual(inv.trayRowBand({ ...over, scrollLeft: 144 }), { left: 144, top: SLOT_TOP - 4, width: 500, height: 92 });
+    // and never past the content's end (last slot's margin plus the padding), so scrollWidth cannot grow
+    const end = inv.trayRowBand({ ...over, scrollLeft: 400 });
+    assert.equal(end.left + end.width, 290 + 6 * 72 + 70 + 20);
     // Scrolled past the end of the row: no band
     assert.equal(inv.trayRowBand({ slots, scrollLeft: 400, groupRight: 252 }), null);
 });
 
 for (const [name, slots] of [['a tray that fits', 3], ['a full tray', 7]]) {
     test(`${name}: the band above the slots and the space past them are open, the gaps are not`, () => {
+        const full = slots === 7;
         const c = layStrip({ slots });
         inv.updateTrayOverflow();
-        assert.equal(c.classList.contains(inv.TRAY_OVERFLOW_CLASS), slots === 7, 'the layout is the state named');
+        assert.equal(c.classList.contains(inv.TRAY_OVERFLOW_CLASS), full, 'the layout is the state named');
         // The playtest tap: x 423 (over the second slot's column), the strip's top edge
         assert.equal(inBand(c, 423, 0), false, 'a tap above the slots reaches the game');
-        assert.equal(inBand(c, 423, SLOT_TOP - 1), false);
-        assert.equal(inBand(c, 423, SLOT_TOP + SLOT_H + 1), false, 'and below them');
+        assert.equal(inBand(c, 423, SLOT_TOP - 5), false);
+        // Just over the slot's edge, above or below, does not walk
+        assert.equal(inBand(c, 423, SLOT_TOP - 3), true);
+        assert.equal(inBand(c, 423, SLOT_TOP + SLOT_H + 3), true);
+        // Under the slop: open while the tray fits, caught down to the strip's edge while it overflows
+        assert.equal(inBand(c, 423, SLOT_TOP + SLOT_H + 6), full);
+        assert.equal(inBand(c, 423, 107), full);
         // A near miss in the 4px between slots 0 and 1 (290+68 .. 362) is caught
         assert.equal(inBand(c, 360, SLOT_TOP + 30), true, 'a slot gap does not walk');
-        // The portrait group's empty corner, level with the slots
-        assert.equal(inBand(c, 200, SLOT_TOP + 10), false, 'the group\'s empty corner is open');
-        const end = 290 + (slots - 1) * 72 + 70;
-        assert.equal(inBand(c, end - 1, SLOT_TOP + 30), true);
-        assert.equal(inBand(c, end + 2, SLOT_TOP + 30), false, 'past the last slot is open');
+        // The portrait group's empty corner, level with the slots: its dark backing on a full tray
+        assert.equal(inBand(c, 200, SLOT_TOP + 10), full);
+        if (!full) {
+            const end = 290 + (slots - 1) * 72 + 70;
+            assert.equal(inBand(c, end - 1, SLOT_TOP + 30), true);
+            assert.equal(inBand(c, end + 2, SLOT_TOP + 30), false, 'past the last slot is open');
+        }
     });
 }
 
-test('the band follows the scroll: it starts at the group\'s stuck edge whatever the scroll', () => {
+test('a full tray: the band follows the scroll and never widens the strip, to the last snap position', () => {
     const c = layStrip({ slots: 9, scrollLeft: 216 });
+    const contentEnd = 290 + 8 * 72 + 70 + 20;
+    define(c, { scrollWidth: contentEnd });
     inv.updateTrayOverflow();
     assert.ok(c.scrollLeft > 0, 'scrolled on (snapped to a whole window)');
-    assert.equal(px(c, '--tray-row-left'), c.scrollLeft + 252);
-    c.scrollLeft = 0;
+    assert.equal(px(c, '--tray-row-left'), c.scrollLeft);
+    assert.equal(px(c, '--tray-row-width'), 624);
+    // The last snap position, and the very end of the content
+    for (const left of [contentEnd - 624 - 20, contentEnd - 624]) {
+        c.scrollLeft = left;
+        inv.updateTrayOverflow();
+        assert.ok(px(c, '--tray-row-left') + px(c, '--tray-row-width') <= contentEnd, 'no wider than the content');
+        assert.ok(px(c, '--tray-row-left') + px(c, '--tray-row-width') >= c.scrollLeft + 624 - 0.5, 'reaches the visible edge');
+    }
+});
+
+test('the "more" cue\'s gutter is covered on a full tray, from the band\'s top to the strip\'s bottom', () => {
+    const c = layStrip({ slots: 9 });
+    define(c, { offsetWidth: 624, clientWidth: 556 });
+    c.getBoundingClientRect = () => ({ left: 0, right: 624, top: 282, bottom: 390, width: 624, height: 108 });
     inv.updateTrayOverflow();
+    const g = document.getElementById('inventory-gutter');
+    assert.ok(g && !g.hidden);
+    assert.deepEqual([g.style.left, g.style.top, g.style.width, g.style.height], ['556px', '298px', '68px', '92px']);
+    assert.equal(document.querySelectorAll('#inventory-gutter').length, 1);
+    const fits = layStrip({ slots: 3 });
+    define(fits, { offsetWidth: 624, clientWidth: 624 });
+    inv.updateTrayOverflow();
+    assert.equal(g.hidden, true, 'a tray that fits has no gutter');
+});
+
+test('watchTrayOverflow: the bar hover drops when the mouse leaves the window or a finger or pen presses', () => {
+    const c = layStrip({ slots: 9 });
+    inv.watchTrayOverflow(c);
+    const on = () => c.classList.contains(inv.TRAY_BAR_HOVER_CLASS);
+    const fire = (type, props) => {
+        const e = new dom.window.Event(type, { bubbles: true });
+        for (const [k, v] of Object.entries(props)) Object.defineProperty(e, k, { get: () => v });
+        document.body.dispatchEvent(e);
+    };
+    const hover = () => c.classList.add(inv.TRAY_BAR_HOVER_CLASS);
+    hover();
+    fire('mouseout', { relatedTarget: document.body, buttons: 0 });
+    assert.equal(on(), true, 'moving between elements keeps it');
+    fire('mouseout', { relatedTarget: null, buttons: 1 });
+    assert.equal(on(), true, 'a drag keeps it');
+    fire('mouseout', { relatedTarget: null, buttons: 0 });
+    assert.equal(on(), false, 'out of the window');
+    hover();
+    fire('pointerdown', { pointerType: 'mouse' });
+    assert.equal(on(), true);
+    for (const pointerType of ['touch', 'pen']) {
+        hover();
+        fire('pointerdown', { pointerType });
+        assert.equal(on(), false, pointerType);
+    }
+});
+
+test('a health style or theme switch places the band again', () => {
+    const c = layStrip({ slots: 3 });
+    const frames = [];
+    globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+    inv.watchTrayOverflow(c);
     assert.equal(px(c, '--tray-row-left'), 252);
+    define(c.querySelector('#player-hud-buttons'), { offsetWidth: 218 }); // hearts to bar
+    window.dispatchEvent(new dom.window.CustomEvent('be:display-settings-changed'));
+    assert.equal(px(c, '--tray-row-left'), 252, 'not before the styles apply');
+    frames.splice(0).forEach(fn => fn());
+    assert.equal(px(c, '--tray-row-left'), 218);
 });
 
 test('a mouse over a full tray\'s classic scrollbar lets it be dragged; touch and the rest of the strip do not', () => {

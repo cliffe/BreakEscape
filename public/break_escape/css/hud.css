@@ -338,14 +338,23 @@ html .game-display-dialog {
 
 #inventory-container .inventory-slot,
 #inventory-container #player-hud-buttons .hud-button,
-#inventory-container #player-hud-buttons::before,
-#inventory-container #health-ui-container {
+#inventory-container #player-hud-buttons::before {
     pointer-events: auto;
+}
+
+/* Health only where it sits in the portrait group: at 480px and less it is fixed above the strip
+   (ui-themes.css), over the play area, and keeps its own pointer-events: none */
+@media (min-width: 481px) {
+    #inventory-container #health-ui-container {
+        pointer-events: auto;
+    }
 }
 
 /* The slot row, gaps included, is one control: a near miss between two slots does nothing
    rather than walk, and a swipe or the wheel there scrolls the strip. inventory.js
-   (trayPlaceRowBand) sets the box, from the portrait group's right edge to the last slot. */
+   (trayPlaceRowBand) sets the box: from the portrait group's right edge to the last slot, or,
+   while the tray overflows, the whole visible width down to the strip's bottom. z-index -1 keeps
+   it under every slot and above the strip's own background (the strip is a stacking context). */
 #inventory-container::before {
     content: '';
     position: absolute;
@@ -353,7 +362,16 @@ html .game-display-dialog {
     top: var(--tray-row-top, 0px);
     width: var(--tray-row-width, 0px);
     height: var(--tray-row-height, 0px);
+    z-index: -1;
     pointer-events: auto;
+}
+
+/* A full tray's gutter for the "more" cue is the strip's border, outside the scrollport, so the
+   band cannot reach it. inventory.js lays this over the gutter, under the cue (z 1001), so a near
+   miss left of the cue does nothing. */
+#inventory-gutter {
+    position: fixed;
+    z-index: 1000;
 }
 
 /* A mouse over a full tray's classic scrollbar (inventory.js trayBarHoverMove): the strip
