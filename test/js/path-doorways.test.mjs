@@ -269,7 +269,7 @@ function simRoute(fps, points, arrival, radiusNow = arrivalRadiusNow) {
         if (distSq < r * r || walkNoProgressArrived({ arrival, threshold: T, closing, moreWaypoints, distSq })) {
             if (moreWaypoints) { i++; continue; }
             const free = { none: true };
-            const snap = finishTightArrival({ arrival, threshold: T, distSq, blocked: free, touching: free });
+            const snap = finishTightArrival({ arrival, threshold: T, distSq, blocked: free, touching: free, lineClear: () => true });
             return { end: snap ? 0 : Math.sqrt(distSq) };
         }
         const d = Math.sqrt(distSq);
@@ -293,19 +293,21 @@ test('a tight walk round a corner always ends, on its target, at 20, 30 and 60 f
 test('arrivalRadiusNow and finishTightArrival: corners keep the normal radius; a body against something is left where it is', () => {
     assert.equal(arrivalRadiusNow({ arrival: 2, threshold: 8, moreWaypoints: true }), 8);
     assert.equal(arrivalRadiusNow({ arrival: 2, threshold: 8, moreWaypoints: false }), 2);
-    const base = { arrival: 2, threshold: 8, distSq: 9, blocked: { none: true }, touching: { none: true } };
+    const base = { arrival: 2, threshold: 8, distSq: 9, blocked: { none: true }, touching: { none: true }, lineClear: () => true };
     assert.equal(finishTightArrival(base), true);
     assert.equal(finishTightArrival({ ...base, arrival: 8 }), false, 'an ordinary walk ends where it ends');
     assert.equal(finishTightArrival({ ...base, distSq: 64 }), false);
     assert.equal(finishTightArrival({ ...base, blocked: { none: false } }), false);
     assert.equal(finishTightArrival({ ...base, touching: { none: false } }), false);
     assert.equal(finishTightArrival({ ...base, touching: null }), false);
+    assert.equal(finishTightArrival({ ...base, lineClear: () => false }), false, 'someone has stepped into the spot');
+    assert.equal(finishTightArrival({ ...base, lineClear: undefined }), false);
 });
 
 test('both are wired into the frame', () => {
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
     assert.match(src, /arrivalRadiusNow\(\{ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, moreWaypoints \}\)/);
-    assert.match(src, /if \(finishTightArrival\([\s\S]{0,200}?player\.setPosition\(player\.x \+ dx, player\.y \+ dy\)/);
+    assert.match(src, /if \(finishTightArrival\([\s\S]{0,400}?hasPlayerLineOfSight\(px, py, targetPoint\.x, targetPoint\.y,[\s\S]{0,80}?avoidNpcs: true[\s\S]{0,30}?player\.setPosition\(player\.x \+ dx, player\.y \+ dy\)/);
 });
 
 // Tap on an open doorway walks on through (tap stall, 15 Dec): walk_store's south door, centre (48,288)

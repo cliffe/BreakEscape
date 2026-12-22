@@ -1545,7 +1545,9 @@ function updatePlayerMouseMovement() {
 
         // All waypoints exhausted — stop at the final destination. A tight arrival ends exactly on it.
         if (finishTightArrival({ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, distSq: distanceSq,
-            blocked: player.body.blocked, touching: player.body.touching })) {
+            blocked: player.body.blocked, touching: player.body.touching,
+            lineClear: () => !!window.pathfindingManager?.hasPlayerLineOfSight(px, py, targetPoint.x, targetPoint.y,
+                [targetPoint], { avoidNpcs: true }) })) {
             player.setPosition(player.x + dx, player.y + dy);
         }
         isMoving = false;

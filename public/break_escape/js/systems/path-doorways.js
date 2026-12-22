@@ -273,12 +273,14 @@ export function arrivalRadiusNow({ arrival, threshold, moreWaypoints }) {
 /**
  * True when a tight arrival may put the feet exactly on the target as the walk ends: the last few px are less than
  * one frame's step, and a stand point can have as little as 1px of reach to spare. Never when the body is against
- * a wall, furniture or a person, which is what stopped it short.
+ * a wall, furniture or a person, which is what stopped it short, and never across anything in between or onto someone
+ * who has stepped into the spot (`lineClear`: the contact flags only cover the last physics step).
  *
- * @param {{arrival:number, threshold:number, distSq:number, blocked:?object, touching:?object}} o
+ * @param {{arrival:number, threshold:number, distSq:number, blocked:?object, touching:?object, lineClear:function():boolean}} o
  */
-export function finishTightArrival({ arrival, threshold, distSq, blocked, touching }) {
-    return arrival < threshold && distSq < threshold * threshold && !!blocked?.none && !!touching?.none;
+export function finishTightArrival({ arrival, threshold, distSq, blocked, touching, lineClear }) {
+    return arrival < threshold && distSq < threshold * threshold && !!blocked?.none && !!touching?.none
+        && !!lineClear?.();
 }
 
 /**
