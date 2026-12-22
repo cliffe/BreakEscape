@@ -523,6 +523,11 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     overflow-y: auto;
 }
 
+/* The running clock and the question: always in view between the scrolling list and the buttons */
+.ending-check-foot {
+    flex: 0 0 auto;
+}
+
 .ending-check-dialog .game-confirm-message {
     font-size: 24px;
     margin: 0 0 12px;
@@ -590,6 +595,14 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 .ending-check-more:focus-visible {
     background: #ffffff;
     color: #000000;
+}
+
+/* Touch screens: the toggle is 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .ending-check-more {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
 }
 
 .ending-check-buttons {

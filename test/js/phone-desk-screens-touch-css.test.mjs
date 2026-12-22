@@ -135,3 +135,9 @@ test('the new 40px rules are only inside the coarse block', () => {
         }
     }
 });
+
+test('ending question: the "+N more" toggle is 40px, and the clock and question strip never shrinks', () => {
+    const css = read('notifications.css');
+    atLeast40(css, ['.ending-check-more']);
+    assert.match(decls(css, '.ending-check-foot'), /flex:\s*0 0 auto/);
+});
