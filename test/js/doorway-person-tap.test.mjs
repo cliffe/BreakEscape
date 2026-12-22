@@ -45,6 +45,7 @@ const rect = (left, top, right, bottom) => ({ enable: true, immovable: true, lef
 const PLAYER_START = { x: 250, y: 290 };
 const TARGET = { x: 40, y: 60 };          // north-west of the doorway: the straight line runs into the wall
 const GAP_CENTRE = { x: 160, y: 160 };
+const GAP2 = { left: 240, right: 272 };   // world({ secondGap }): a second doorway east of the first
 
 /** A person. pushable: the overlap shoves them. resist: pushable on paper, but never gives way. */
 function person(id, x, y, { w = 16, h = 10, pushable = true, immovable = false, resist = false } = {}) {
@@ -58,9 +59,10 @@ const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bot
  * door: 'open' | 'closed' (the gap is walled in the grid and by a body: a locked or closed door).
  * pocket: a walled-off square in room B whose inside no one can reach.
  */
-function world({ people = [], door = 'open', hostile = [] } = {}) {
+function world({ people = [], door = 'open', hostile = [], gridPeople = true, secondGap = false } = {}) {
     const walls = [rect(0, 0, 320, 8), rect(0, 312, 320, 320), rect(0, 0, 8, 320), rect(312, 0, 320, 320),
-        rect(0, WALL.top, GAP.left, WALL.bottom), rect(GAP.right, WALL.top, 320, WALL.bottom),
+        rect(0, WALL.top, GAP.left, WALL.bottom),
+        ...(secondGap ? [rect(GAP.right, WALL.top, GAP2.left, WALL.bottom), rect(GAP2.right, WALL.top, 320, WALL.bottom)] : [rect(GAP.right, WALL.top, 320, WALL.bottom)]),
         rect(16, 16, 48, 24), rect(16, 40, 48, 48), rect(16, 24, 24, 40), rect(40, 24, 48, 40)];
     if (door === 'closed') walls.push(rect(GAP.left, WALL.top, GAP.right, WALL.bottom));
     const grid = Array.from({ length: N }, (_, cy) => Array.from({ length: N }, (_, cx) => (cx === 0 || cy === 0 || cx === N - 1 || cy === N - 1) ? 1 : 0));
@@ -68,7 +70,7 @@ function world({ people = [], door = 'open', hostile = [] } = {}) {
     for (const w of walls) block(w.left, w.top, w.right, w.bottom);
     // the grid keeps a ring of clearance round the pocket's walls: the pocket's inside is cells 3..4
     // An immovable person is a grid obstacle too (rebuildWorldGrid), one cell wider each side
-    for (const p of people) if (p.body.immovable) block(p.body.left - STEP, p.body.top, p.body.right + STEP, p.body.bottom);
+    for (const p of people) if (gridPeople && p.body.immovable) block(p.body.left - STEP, p.body.top, p.body.right + STEP, p.body.bottom);
 
     const game = mk({
         textures: { get: () => ({ getFrameNames: () => ['breathing-idle_south_frame_000'] }) },
@@ -101,6 +103,7 @@ function world({ people = [], door = 'open', hostile = [] } = {}) {
     pf.setGrid(grid); pf.setAcceptableTiles([0]); pf.enableDiagonals(); pf.disableCornerCutting();
     pm.worldPathfinder = pf;
     if (door === 'open') pm.openDoorways.push({ axis: 'y', cx: GAP_CENTRE.x, cy: GAP_CENTRE.y });
+    if (secondGap) pm.openDoorways.push({ axis: 'y', cx: (GAP2.left + GAP2.right) / 2, cy: GAP_CENTRE.y });
 
     // EasyStar answers on a timeout, as in the game: `pending` counts the searches not yet answered
     const searches = [];   // every findWorldPath the walk makes: { avoid }
@@ -893,4 +896,85 @@ test('wait: a second block further on gets its own full wait', async () => {
     for (; frames < 400 && window.isWalkWaiting(); frames++) await s.step();
     assert.ok(Math.abs(frames - pdw.THROUGH_PEOPLE_WAIT_MS * 60 / 1000) <= 3, `waited ${frames} frames`);
     assert.equal(s.res.toasts, 1);
+});
+
+// ---- walk-blocked: a route into someone who cannot move (the grid does not have them) ---------------
+// Live (test_room_preload): an NPC made immovable after the world grid was built stands in the only gap.
+// The player's search leaves immovable bodies to the grid, so the route ran into him, and a route is
+// never stopped by a contact: the feet walked on the spot until the next tap, with no word.
+const fixedInGap = (opts = { immovable: true }) => person('kim', GAP_CENTRE.x, GAP_CENTRE.y, opts);
+for (const [name, start, tgt] of [['straight', { x: 160, y: 215 }, { x: 160, y: 100 }], ['angled', PLAYER_START, TARGET]]) {
+    test(`walk-blocked: ${name} tap into an immovable person the grid does not have: the walk ends, said once`, async () => {
+        const w = world({ people: [fixedInGap()], gridPeople: false });
+        const s = session(w, start);
+        await s.tap(tgt.x, tgt.y, null, 900);
+        assert.ok(!playerMod.isMoving && still(s), `the walk ended (frame ${s.res.frame}, at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+        assert.ok(s.res.frame < 240, `within about 4 s, not at the frame cap (${s.res.frame})`);
+        assert.ok(!past(s), 'not past him');
+        assert.equal(s.res.toasts, 1, 'said once');
+        await s.run(300);
+        assert.equal(s.res.toasts, 1, 'and not again');
+        await s.tap(tgt.x, tgt.y, null, 900);
+        assert.equal(s.res.toasts, 2, 'a second tap says it once more');
+    });
+}
+
+test('walk-blocked: a way round him (a second doorway) still wins: arrives, nothing said', { todo: 'fails: handover open item' }, async () => {
+    const w = world({ people: [fixedInGap()], gridPeople: false, secondGap: true });
+    const s = session(w, { x: 160, y: 215 });
+    await s.tap(160, 100, null, 1200);
+    assert.ok(past(s) && s.dist({ x: 160, y: 100 }) <= 10, `arrived by the other door (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.ok(s.player.x > 0 && w.people[0].x === GAP_CENTRE.x, 'he stayed put');
+    assert.equal(s.res.toasts, 0);
+});
+
+test('walk-blocked: someone who steps aside within the second lets the walk go on, nothing said', { todo: 'fails: handover open item' }, async () => {
+    const npc = fixedInGap();
+    const w = world({ people: [npc], gridPeople: false });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    await s.run(600, (() => { let n = 0; return () => { if (++n === 45) { npc.x = 40; npc.y = 290; } return !playerMod.isMoving; }; })());
+    await s.run(30);
+    assert.ok(s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('walk-blocked: a tap on something beyond him (no words of its own) ends the walk; the tap use says it once', async () => {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const w = world({ people: [fixedInGap()], gridPeople: false });
+    const s = session(w, { x: 160, y: 215 });
+    const stand = { x: 160, y: 100 };
+    let said = 0, now = 0;
+    const pend = createPendingTapUse({ inReach: () => s.dist(stand) <= 10, isMoving: () => playerMod.isMoving, use() {},
+        alive: () => true, busy: () => false, feet: () => ({ x: s.player.x, y: s.player.y }),
+        onBlocked: () => said++, onStoppedShort: () => said++ });
+    playerMod.movePlayerToPoint(stand.x, stand.y, { avoidNpcs: true });
+    pend.arm({}, now);
+    for (let i = 0; i < 600; i++) { await s.step(); pend.update(now += 1000 / 60); }
+    assert.ok(!playerMod.isMoving && still(s), 'not walking on the spot');
+    assert.equal(said, 1, 'one message from the tap use');
+});
+
+test('walk-blocked: hold-to-walk into him says nothing', async () => {
+    const w = world({ people: [fixedInGap()], gridPeople: false });
+    const s = session(w, { x: 160, y: 215 });
+    const ptr = w.game.input.activePointer;
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    playerMod.startHoldWalk();
+    ptr.isDown = true; ptr.x = 160; ptr.y = 100;
+    await new Promise(r => setTimeout(r, 300));
+    await s.run(300);
+    ptr.isDown = false;
+    playerMod.stopHoldWalk();
+    assert.equal(s.res.toasts, 0);
+});
+
+test('walk-blocked: a hostile in the way is left to the fight rules (no search round him, no word from the watch)', async () => {
+    const w = world({ people: [fixedInGap()], gridPeople: false, hostile: ['kim'] });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    await s.run(300);
+    assert.equal(s.res.toasts, 0);
+    assert.equal(w.searches.length, 1, 'only the tap\'s own search');
+    window.cancelClickToMove();
 });
