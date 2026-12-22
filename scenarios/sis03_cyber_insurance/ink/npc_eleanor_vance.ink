@@ -833,7 +833,7 @@ Eleanor Vance: One for the file. Why is there no percentage off for the W-07 bre
 + [Because W-07 caused only part of the loss]
     ~ weak_remedy = true
     Eleanor Vance: Causation doesn't shrink the payout. Section 11 is all or nothing too: Albion shows the breach couldn't have mattered, or it can't.
-+ [Section 10 suspends cover while the breach is unremedied, and the Act has no proportionate remedy for warranties]
++ [Section 10 suspends cover while it's unremedied; the Act gives no proportionate remedy]
     ~ calls_strong += 1
     Eleanor Vance: Yes. Proportionate remedies are for fair presentation at placement. That's why A2 is a negotiation, not a sum.
 + [Because the extension request was still open]
@@ -916,7 +916,7 @@ Eleanor Vance: What would have made the W-03 deferral hold?
 + [A signed deferral from the site's management]
     ~ weak_deferral = true
     Eleanor Vance: Whitworth signed it. A signature records the decision. It doesn't put a control in front of the SIS.
-+ [Compensating controls covering the SIS within 30 days of the patch, in the risk register, and the March 2025 review held]
++ [Working compensating controls on the SIS within 30 days, logged, and the March review held]
     ~ calls_strong += 1
     Eleanor Vance: Yes. Isolating the engineering interface, or monitoring that reached OT. Either would have given the deferral something to stand on.
 - ~ calls_asked += 1
