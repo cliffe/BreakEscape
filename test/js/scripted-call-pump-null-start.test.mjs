@@ -316,7 +316,7 @@ const live = (t) => t.timers.filter(x => x.live);
 const runDelay = (t, ms) => { const d = live(t).filter(x => x.ms === ms); d.forEach(x => { x.live = false; x.cb(); }); return d.length; };
 
 for (const [path, delay] of [['immediate', 0], ['delayed', 500]]) {
-    test(`${path} path: a KO at the moment of opening puts it at the head; it arrives once after the KO, one onStart`, () => {
+    test(`${path} path: a KO landing inside startMinigame puts it at the head; while still in the page it arrives once when the KO flag clears`, () => {
         const t = setup([null, 'ok']);
         const real = t.fw.startMinigame;
         t.fw.startMinigame = function (...a) { window.playerIsKnockedOut = () => true; return real.apply(this, a); };
@@ -345,8 +345,10 @@ for (const [path, delay] of [['immediate', 0], ['delayed', 500]]) {
         } finally { delete window.playerIsKnockedOut; t.restore(); }
     });
 
-    test(`${path} path: another minigame wins the race; the call waits and arrives when that one closes`, () => {
+    test(`${path} path: a null start that is not a KO is counted; the retry waits while a minigame is open and opens when it closes`, () => {
         const t = setup([]);
+        // startMinigame never refuses because a minigame is open (it closes it); a real non-KO null is an
+        // unregistered scene. The stub leaves a minigame open so the retry has something to wait behind.
         let race = true;
         t.fw.startMinigame = function (type, c, params) {
             t.starts.push(params.npcId);
