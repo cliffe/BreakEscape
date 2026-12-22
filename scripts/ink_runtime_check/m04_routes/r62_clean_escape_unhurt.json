@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R62 (S9): clean stop, nobody hurt, Voltage escaped, no Mercer. Thirteen text once, nine not eight, the man who paid him, Relay line, no Dee line."
+   "note": "R62 (S9): clean stop, nobody hurt, Voltage escaped, no briefing topic and no module sheet (so the X9 Mercer line plays). Thirteen text once, nine not eight, the man who paid him, Relay line, no Dee line."
   },
   {
    "set": {
@@ -38,12 +38,12 @@
     "Thirteen people walked out of there tonight",
     "The nine on the night crew were behind the inverter wall",
     "Voltage is out there, and so is whoever paid him.",
-    "Relay was gone when the police reached Hall 2."
+    "Relay was gone when the police reached Hall 2.",
+    "Blackout is Dr James Mercer, the man who signs their casualty models."
    ],
    "notSaid": [
     "Eight",
     "Dee Okafor",
-    "Mercer",
     "rehearsal"
    ]
   },
