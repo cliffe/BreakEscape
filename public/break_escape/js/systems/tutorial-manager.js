@@ -483,7 +483,7 @@ export class TutorialManager {
             <div class="tutorial-panel">
                 <div class="tutorial-header">
                     <span class="tutorial-progress"></span>
-                    <button class="tutorial-skip" title="Skip Tutorial">Skip Tutorial</button>
+                    <button class="tutorial-skip" title="Skip Tutorial" aria-label="Skip Tutorial">Skip<span class="tutorial-skip-rest"> Tutorial</span></button>
                 </div>
                 <h3 class="tutorial-title"></h3>
                 <p class="tutorial-short"></p>

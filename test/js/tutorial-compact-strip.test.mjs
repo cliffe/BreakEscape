@@ -136,6 +136,8 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
     // one upright-phone layout: a second, wider media rule used to win and squeeze the line beside the buttons
     assert.match(css, /@media \(max-width: 600px\) \{\s*\.tutorial-overlay\.tutorial-compact \.tutorial-panel \{\s*grid-template-areas:\s*"prog  next  skip"\s*"short short short"/);
     assert.equal((css.match(/grid-template-areas:/g) || []).length, 2);
+    assert.match(css, /\.tutorial-skip-rest \{ display: none; \}/);
+    assert.match(css, /\.tutorial-progress \{ white-space: nowrap; \}/);
     assert.match(rule('.tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel'), /bottom:\s*4px/);
     assert.match(css, /\.tutorial-compact \.tutorial-title,\s*\n\s*\.tutorial-overlay\.tutorial-compact \.tutorial-instruction,\s*\n\s*\.tutorial-overlay\.tutorial-compact \.tutorial-objective\s*\{\s*display:\s*none/);
 });

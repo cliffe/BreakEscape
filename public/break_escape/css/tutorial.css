@@ -594,6 +594,9 @@
             "short short short";
         row-gap: 4px;
     }
+    /* "Skip" alone: with Continue beside the full label, the step counter wrapped onto four lines */
+    .tutorial-overlay.tutorial-compact .tutorial-skip-rest { display: none; }
+    .tutorial-overlay.tutorial-compact .tutorial-progress { white-space: nowrap; }
 }
 
 /* High contrast mode for accessibility */
