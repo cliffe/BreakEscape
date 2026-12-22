@@ -427,12 +427,26 @@ def room_m10_core():
     r.item("exec_chair_black1", 178.0, 132.0)
     _cond(r, "m10_key_console1", 176.0, 176.0)
     r.collision(178.0, 160.0, 48.0, 16.0)
-    r.item("m10_steel_chair1", 196.0, 214.0)            # R4 R3: steel, not a hospital chair
+    r.item("m10_steel_chair_n1", 196.0, 219.0)            # R4 R3: steel, not a hospital chair
     r.table("zds_desk3", 36.0, 170.0, kind="objects")    # x 36-87, steel (R3 R1)
     _top(r, "safetynet_flag_terminal1", 40.0, 156.0, cond=True)
     r.table("aes_trestle1", 36.0, 240.0, kind="objects")
     _top(r, "vm-launcher", 48.0, 222.0, cond=True)
     _cond(r, "m10_service_door1", 290.0, 280.0)
+    # Art pass (Dec 2026): weight at the edges, the middle stays his console and the two
+    # chairs. PixelLab core cabinets: one each side of the back wall (clear of the W
+    # door's mouth, the file index, the readout and Tesseract's frame), three along the
+    # south over the trunking's end (below Quintero's frame, y 153-233). The red beacon
+    # over the service door. Hazard band and trunking are on the sheet.
+    r.solid("m10_core_cabinet4", 96.0, 70.0, depth=12)
+    r.solid("m10_core_cabinet1", 231.0, 70.0, depth=12)
+    for name, x in (("m10_core_cabinet2", 204.0), ("m10_core_cabinet3", 230.0),
+                    ("m10_core_cabinet1", 256.0)):
+        r.solid(name, x, 300.0, depth=12)
+    # The south wall's own box is y 312-320, so y 300-312 stays walkable under the racks:
+    # one filler over that strip, under the three racks only (x 204-280).
+    r.collision(204.0, 300.0, 76.0, 12.0)
+    r.item("m10_beacon_red1", 293.0, 206.0)
     return _build(r, "room_m10_core")
 
 

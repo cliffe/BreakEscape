@@ -8,6 +8,19 @@
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { CombatEvents } from '../events/combat-events.js';
 
+/**
+ * What each heart shows: 'full', 'half' or 'empty'. A player with any health
+ * left always has at least half a heart: under half a heart's worth (1-9 HP of
+ * 100) used to draw all five empty while they were still standing.
+ */
+export function heartStates(hp, maxHP, count) {
+  const perHeart = maxHP / count;
+  const full = Math.floor(hp / perHeart);
+  const half = hp % perHeart >= perHeart / 2 || (full === 0 && hp > 0);
+  return Array.from({ length: count }, (_, i) =>
+    i < full ? 'full' : i === full && half ? 'half' : 'empty');
+}
+
 export class HealthUI {
   static GAIN_PULSE_MS = 400; // matches health-gain-pulse in css/ui-themes.css
 
@@ -115,25 +128,11 @@ export class HealthUI {
     this.bar.setAttribute('aria-valuenow', String(hp));
 
     // Update heart visuals
-    const heartsPerHP = maxHP / COMBAT_CONFIG.ui.maxHearts; // 20 HP per heart (100 / 5)
-    const fullHearts = Math.floor(hp / heartsPerHP);
-    const remainder = hp % heartsPerHP;
-    const halfHeart = remainder >= (heartsPerHP / 2);
-
+    const states = heartStates(hp, maxHP, this.hearts.length);
     this.hearts.forEach((heart, index) => {
-      if (index < fullHearts) {
-        // Full heart
-        heart.src = '/break_escape/assets/icons/heart.png';
-        heart.style.opacity = '1';
-      } else if (index === fullHearts && halfHeart) {
-        // Half heart
-        heart.src = '/break_escape/assets/icons/heart-half.png';
-        heart.style.opacity = '1';
-      } else {
-        // Empty heart
-        heart.src = '/break_escape/assets/icons/heart.png';
-        heart.style.opacity = '0.2';
-      }
+      const half = states[index] === 'half';
+      heart.src = `/break_escape/assets/icons/${half ? 'heart-half' : 'heart'}.png`;
+      heart.style.opacity = states[index] === 'empty' ? '0.2' : '1';
     });
   }
 

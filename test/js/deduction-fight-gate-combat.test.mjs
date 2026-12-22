@@ -44,6 +44,7 @@ function punch(sprites) {
     const fake = {
         getCurrentModeConfig: () => ({ damage: 10 }),
         bodyOverlapsCone: () => reach,
+        nearestHostile: PlayerCombat.prototype.nearestHostile,
         stillInReach: PlayerCombat.prototype.stillInReach, classifyHits: PlayerCombat.prototype.classifyHits,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
         hitboxGraphics: null
@@ -113,10 +114,11 @@ test('"Fight" recorded: a fresh hit lands on that suspect only (hostile, npc_att
     assert.equal(sys.isNPCHostile('ded_d'), false);
     assert.deepEqual(named('npc_attacked:ded_c'), ['npc_attacked:ded_c']);
     assert.equal(named('npc_attacked:ded_d').length, 0);
-    // the next swing asks about the next one; the hostile one is no longer gated
+    // the fight is on: the next swing hits the opponent and skips the calm suspect, with no new question
     punch([['ded_c', 8], ['ded_d', 25]]);
-    assert.deepEqual(f.asked, ['ded_c', 'ded_d']);
-    assert.deepEqual(damaged, []);
+    assert.deepEqual(f.asked, ['ded_c']);
+    assert.deepEqual(damaged, ['ded_c']);
+    assert.equal(sys.isNPCHostile('ded_d'), false);
 });
 
 test('a refused or unanswered verdict: no fight', async () => {
@@ -174,6 +176,7 @@ function realPunch(sprites, runtime) {
     const body = (x, y) => ({ left: x - 9, right: x + 9, top: y - 5, bottom: y + 5, width: 18, height: 10 });
     const made = sprites.map(([npcId, x, y]) => ({ npcId, x, y, visible: true, body: body(x, y) }));
     window.rooms = { hall: { npcSprites: made } };
+    window.player.body = { ...body(100, 131), center: { x: 100, y: 131 }, halfHeight: 5 }; // the feet, for the wall test
     window.deductionRuntime = runtime;
     damaged = [];
     const pc = Object.create(PlayerCombat.prototype);
@@ -223,4 +226,92 @@ test('EP1-R3-2: a suspect whose fight is pending is dropped from the swing; a ho
     assert.deepEqual(heldNotices, ['ded_p']);
     assert.equal(sys.isNPCHostile('ded_p'), false);
     assert.equal(named('npc_attacked:ded_p').length, 0);
+});
+
+// Mid-fight: a calm suspect standing by is never asked about, hurt, turned or named in an event
+test('mid-fight, hostile in the swing: the opponent is hit, the calm suspect is dropped', () => {
+    reset();
+    for (const id of ['ded_m', 'foe_m']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_m', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_m']), { started: true });
+    punch([['ded_m', 8], ['foe_m', 20]]);
+    assert.deepEqual(damaged, ['foe_m']);
+    assert.deepEqual(f.asked, []);
+    assert.equal(sys.isNPCHostile('ded_m'), false);
+    assert.equal(named('ded_m').length, 0);
+});
+
+test('mid-fight, the opponent close by but outside the cone: a punch at a calm suspect does nothing', () => {
+    reset();
+    for (const id of ['ded_n', 'foe_n']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_n', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_n']), { started: true });
+    realPunch([['ded_n', 100, 153], ['foe_n', 100, 60]], window.deductionRuntime); // foe_n is behind the player
+    assert.deepEqual(damaged, []);
+    assert.deepEqual(f.asked, []);
+    assert.equal(sys.isNPCHostile('ded_n'), false);
+    assert.equal(named('ded_n').length, 0);
+});
+
+test('an opponent far off or knocked out is no fight: the confirm opens as before', () => {
+    reset();
+    for (const id of ['ded_o', 'foe_far', 'foe_down']) npcs.set(id, { id });
+    sys.setNPCHostile('foe_far', true);
+    sys.setNPCHostile('foe_down', true);
+    quiet(() => sys.damageNPC('foe_down', 10000));
+    assert.equal(sys.isNPCKO('foe_down'), true);
+    const f = stubRuntime(new Set(['ded_o']), 'wait');
+    realPunch([['ded_o', 100, 153], ['foe_far', 100, 600], ['foe_down', 100, 60]], window.deductionRuntime);
+    assert.deepEqual(f.asked, ['ded_o']);
+    assert.deepEqual(damaged, []);
+});
+
+// The foe after a landed punch: knocked well past punch reach, the fight still on. The foe stands behind the
+// player (at (100, 100), facing down), the calm suspect in the cone.
+function besideFoe(foeDistance, npc = {}) {
+    reset();
+    npcs.set('ded_q', { id: 'ded_q' });
+    npcs.set('foe_q', { id: 'foe_q', ...npc });
+    sys.setNPCHostile('foe_q', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_q']), 'wait');
+    realPunch([['ded_q', 100, 153], ['foe_q', 100, 100 - foeDistance]], window.deductionRuntime);
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_q'), false);
+    return f.asked;
+}
+for (const d of [100, 150]) {
+    test(`mid-fight, the opponent knocked back to ${d} px: the calm suspect is still dropped`, () => {
+        assert.deepEqual(besideFoe(d), []);
+        assert.equal(named('ded_q').length, 0);
+    });
+}
+test('an opponent 250 px off is no fight: the confirm opens', () => {
+    assert.deepEqual(besideFoe(250), ['ded_q']);
+});
+test('an opponent behind a wall is no fight: the confirm opens', () => {
+    // only the line to the foe (above the player's feet) is blocked
+    window.npcSightOcclusion = { isWallClearBetween: (from, to) => to.y >= 131 };
+    try { assert.deepEqual(besideFoe(100), ['ded_q']); }
+    finally { delete window.npcSightOcclusion; }
+});
+test('a hostile held asleep is no fight: the confirm opens', () => {
+    window.npcBehaviorManager.isWakeHeld = (id) => id === 'foe_q';
+    try { assert.deepEqual(besideFoe(60), ['ded_q']); }
+    finally { delete window.npcBehaviorManager.isWakeHeld; }
+});
+test('a hostile that gave up its chase is no fight; one still chasing is', () => {
+    const real = window.npcBehaviorManager.getBehavior;
+    let gaveUp = true;
+    window.npcBehaviorManager.getBehavior = (id) => (id === 'foe_q' ? { _gaveUpChase: gaveUp } : real?.call(window.npcBehaviorManager, id));
+    try {
+        assert.deepEqual(besideFoe(100), ['ded_q']);
+        gaveUp = false;
+        assert.deepEqual(besideFoe(100), []);
+    } finally { window.npcBehaviorManager.getBehavior = real; }
+});
+test('a koImmune hostile is no fight: the confirm opens', () => {
+    assert.deepEqual(besideFoe(60, { koImmune: true }), ['ded_q']);
 });

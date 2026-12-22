@@ -11,6 +11,7 @@
  */
 
 import { safeShellUrl } from '../utils/desktop-app.js';
+import { clearBossWake } from '../systems/npc-chase-leash.js';
 
 export const START_OVER_LABEL = 'Start over';
 export const CONFIRM_TITLE = 'START OVER?';
@@ -123,6 +124,7 @@ export function installRestartConfirm({
       .then((r) => r.json())
       .then((data) => {
         if (data && data.success) {
+          clearBossWake();   // same game id, same tab: the new run starts with every boss asleep
           reload();
         } else {
           status.textContent = 'Error: ' + ((data && data.error) || 'Reset failed');

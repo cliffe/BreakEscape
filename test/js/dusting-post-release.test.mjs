@@ -261,7 +261,7 @@ test('m2 (R2): a second pointer neither brushes nor ends the active stroke; only
     const g = {
         step: 'dust', pointerDown: false, lastPt: null, reticle: null, _touchFind: false, _brushCarry: 0, dirty: false,
         canvas: { setPointerCapture() {}, focus() {} },
-        _canvasPos: e => ({ x: e.x, y: e.y }), _countStroke() {}, _updateNear() {}, _saveProgress() {},
+        _canvasPos: e => ({ x: e.x, y: e.y }), _countStroke() {}, _notePointer() {}, _updateNear() {}, _saveProgress() {},
         _act(pos, from) { acts.push([pos.x, pos.y, from ? from.x : null]); }
     };
     const ev = (type, pointerId, x, y) => ({ type, pointerId, x, y, pointerType: 'touch', preventDefault() {} });
