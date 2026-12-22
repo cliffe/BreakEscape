@@ -36,7 +36,7 @@ Entry-state keys: **fresh** = `new-game.rb m01_first_contact` with no flags. **h
 
 1. **Server room glow.** `server_room` is motion-lit with dark ambient `#0a0f1c` and cool ambient `#a0b0c0` (`:2057-2058`). The rack glow shows in the dark. Head-start: `--start-room server_room` (no snap, since it is the start room).
 2. **Faulty flickering corridor.** `hallway_west` has `flicker: true`, `offAfter: 75` (`:1641`), the only flicker tube in the mission. Head-start: `--start-room hallway_west` (it is not locked).
-3. **Conference room in the dark.** `conference_room` is motion-lit with a desk lamp emitter (`:1495`), so the lamp glows on the table. Head-start: `--start-room conference_room` (unlocked, `:1496`).
+3. **Conference room in the dark.** `conference_room` (`room_m01_conference`) is motion-lit; in the dark the wall screen and a small green LED on the table glow (the desk lamps are gone). Head-start: `--start-room conference_room` (unlocked).
 4. **Patricia's dark office with a blinking phone.** `manager_office` is motion-lit with a blinking red desk-phone emitter (`:1668-1673`). Head-start: `--start-room manager_office` (unlocked, `:1674`).
 5. **Reception desk phone.** The reception desk phone has a blinking red emitter (`:535-539`) in the lit start room. Fresh, no speed-run.
 
