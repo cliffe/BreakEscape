@@ -90,6 +90,10 @@ Ready to get started? Feel free to ask me about any topic, or head to the lab sh
 
 What would you like to cover?
 
+-> linux_training_hub_menu
+
+=== linux_training_hub_menu ===
+
 + [Learn about Linux basics and why it matters]
     -> linux_basics_intro
 + [Essential command-line skills]
@@ -138,6 +142,10 @@ More importantly for us, the best security tools are Linux-native. Kali Linux co
 
 Linux comes in many "distributions"—different flavors packaged for different purposes. Ubuntu for ease of use, Debian for stability, Kali for security testing. They all share the same core commands and concepts, so learning one helps you understand them all.
 
+-> linux_basics_intro_menu
+
+=== linux_basics_intro_menu ===
+
 + [Why not just use Windows?]
     ~ deep_dives_completed += 1
     You: Why can't we just use Windows for security work?
@@ -170,7 +178,7 @@ Third, the culture. The security community lives in Linux. Understanding Linux m
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> linux_basics_intro_menu
 
 === kali_explanation ===
 { kali_explanation == 1:
@@ -190,7 +198,7 @@ Think of it like this: you *could* build your own toolkit from scratch, hunting 
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> linux_basics_intro_menu
 
 // ===========================================
 // COMMAND-LINE SKILLS
@@ -208,6 +216,10 @@ Right, let's build your command-line fundamentals. These are skills you'll use e
 The command line might seem archaic compared to graphical interfaces, but it's exponentially more powerful. You can automate tasks, chain commands together, work on remote systems, and handle massive datasets—all from a simple text interface.
 
 I'll cover the essential commands: navigating the filesystem, manipulating files and directories, viewing content, and getting help when you're stuck.
+
+-> command_line_skills_menu
+
+=== command_line_skills_menu ===
 
 + [Show me the navigation commands]
     ~ pwd_ls_discussed = true
@@ -243,6 +255,10 @@ cd - "change directory". Moves you around the filesystem. "cd .." goes up one le
 
 Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, hit Tab, save yourself endless typing. And use the up arrow to cycle through previous commands.
 
+-> navigation_commands_menu
+
+=== navigation_commands_menu ===
+
 + (asked_1) [Tell me more about ls flags]
     You: What other useful flags does ls have?
     Great question. "ls -lt" sorts by modification time, newest first. "ls -lh" shows human-readable file sizes. "ls -lR" recursively lists subdirectories. You can combine them: "ls -lhta" shows all files, human-readable sizes, sorted by time.
@@ -250,7 +266,7 @@ Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, 
         ~ instructor_rapport += 5
         # influence_increased
     }
-    -> command_line_followup
+    -> navigation_commands_menu
 + (asked_2) [What about hidden files?]
     You: What are hidden files?
     In Linux, files starting with "." are hidden—they don't show up in normal ls output. Configuration files are typically hidden. Use "ls -a" to see them. You'll frequently need to examine hidden config files during security assessments.
@@ -258,7 +274,7 @@ Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, 
         ~ instructor_rapport += 5
         # influence_increased
     }
-    -> command_line_followup
+    -> navigation_commands_menu
 + [Got it]
     -> command_line_followup
 
@@ -288,6 +304,10 @@ cat - dumps file contents to the screen. "cat filename" shows the whole file.
 
 echo - prints text. "echo 'hello world'" displays text. Useful for testing and scripting.
 
+-> file_manipulation_menu
+
+=== file_manipulation_menu ===
+
 + (asked_3) [Tell me more about viewing files]
     You: Cat seems limited for large files...
     Exactly right. For large files, use less. "less filename" lets you scroll through, search with "/", quit with "q". Much more practical than cat for big files.
@@ -295,7 +315,7 @@ echo - prints text. "echo 'hello world'" displays text. Useful for testing and s
         ~ instructor_rapport += 8
         # influence_increased
     }
-    -> command_line_followup
+    -> file_manipulation_menu
 + (asked_4) [What about creating files?]
     You: How do I create a new empty file?
     Several ways. "touch filename" creates an empty file. Or redirect output: "echo 'content' > filename" creates a file with content. We'll cover redirection shortly.
@@ -303,7 +323,7 @@ echo - prints text. "echo 'hello world'" displays text. Useful for testing and s
         ~ instructor_rapport += 5
         # influence_increased
     }
-    -> command_line_followup
+    -> file_manipulation_menu
 + [Understood]
     -> command_line_followup
 
@@ -326,6 +346,10 @@ Pro tip: if you're really stuck, try "command --help" for a quick summary.
 
 Many tools also have online documentation, but man pages are always available, even when you're offline on a compromised system with no internet.
 
+-> man_pages_menu
+
+=== man_pages_menu ===
+
 + (asked_5) [How do I search man pages?]
     You: Can I search across all man pages for a topic?
     Yes. "man -k keyword" searches all man page descriptions. "apropos keyword" does the same thing. Useful when you know what you want to do but not which command does it.
@@ -333,7 +357,7 @@ Many tools also have online documentation, but man pages are always available, e
         ~ instructor_rapport += 10
         # influence_increased
     }
-    -> command_line_followup
+    -> man_pages_menu
 + (asked_6) [What if man pages are too dense?]
     You: Man pages can be pretty technical...
     True. For beginner-friendly explanations, try "tldr command"—it shows simplified examples. Or search online for "command examples". But learning to parse man pages is a skill worth developing. They're accurate, complete, and always available.
@@ -341,7 +365,7 @@ Many tools also have online documentation, but man pages are always available, e
         ~ instructor_rapport += 8
         # influence_increased
     }
-    -> command_line_followup
+    -> man_pages_menu
 + [Makes sense]
     -> command_line_followup
 
@@ -370,6 +394,10 @@ The essentials:
 
 That's literally everything you need to survive vi.
 
+-> vi_editor_intro_menu
+
+=== vi_editor_intro_menu ===
+
 + [Tell me more about normal mode commands]
     ~ deep_dives_completed += 1
     You: What else can I do in normal mode?
@@ -381,11 +409,11 @@ That's literally everything you need to survive vi.
         ~ instructor_rapport += 5
         # influence_increased
     }
-    -> vi_editor_followup
+    -> vi_editor_intro_menu
 + [I'll learn the basics]
     ~ completed_vi_challenge = true
     You: Got it. I'll practice the essential commands.
-    -> vi_editor_followup
+    -> linux_training_hub
 
 === vi_advanced_commands ===
 { vi_advanced_commands == 1:
@@ -416,15 +444,7 @@ Ten minutes with a vi tutorial will make you look like a wizard. It's worth it.
     ~ instructor_rapport += 10
     # influence_increased
 }
--> vi_editor_followup
-
-=== vi_editor_followup ===
-+ [Back to main menu]
-    -> linux_training_hub
-
-// ===========================================
-// PIPING
-// ===========================================
+-> vi_editor_intro_menu
 
 === piping_intro ===
 ~ piping_discussed = true
@@ -442,6 +462,10 @@ Example command: cat /etc/passwd, then pipe to grep /home/
 This reads the passwd file and filters it to only lines containing "/home/". Two simple commands, combined to do something useful.
 
 You can chain multiple pipes: cat /etc/passwd, pipe to grep /home/, then pipe to sort -r. Now it's filtered *and* sorted in reverse.
+
+-> piping_intro_menu
+
+=== piping_intro_menu ===
 
 + [Show me more examples]
     ~ piping_examples_discussed = true
@@ -479,7 +503,7 @@ The Unix philosophy: small tools that do one thing well, combined creatively. Pi
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> piping_intro_menu
 
 === piping_common_commands ===
 { piping_common_commands == 1:
@@ -510,7 +534,7 @@ Learn these, and you can process massive datasets from the command line.
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> piping_intro_menu
 
 // ===========================================
 // REDIRECTION
@@ -534,6 +558,10 @@ append >> - redirects output to a file, appending. "echo 'new line' >> file.txt"
 less than < - reads input from a file. "wc -l < file.txt" counts lines in the file.
 
 Practical example: "ps aux > processes.txt" saves a snapshot of running processes for analysis.
+
+-> redirection_intro_menu
+
+=== redirection_intro_menu ===
 
 + [Show me more redirection examples]
     ~ redirection_examples_discussed = true
@@ -571,7 +599,7 @@ During security assessments, you'll constantly redirect command output to files 
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> redirection_intro_menu
 
 === stderr_redirection ===
 { stderr_redirection == 1:
@@ -597,7 +625,7 @@ This is advanced stuff, but incredibly useful when scripting or when you want cl
     ~ instructor_rapport += 10
     # influence_increased
 }
--> linux_training_hub
+-> redirection_intro_menu
 
 // ===========================================
 // NETWORKING BASICS
@@ -620,6 +648,10 @@ hostname -I - quick way to display just your IP address.
 
 In our environment, your IP typically starts with "172.22" or "10" - those are private network ranges.
 
+-> networking_basics_menu
+
+=== networking_basics_menu ===
+
 + [Tell me more about network interfaces]
     ~ ifconfig_discussed = true
     You: What are network interfaces exactly?
@@ -634,7 +666,7 @@ In our environment, your IP typically starts with "172.22" or "10" - those are p
         ~ instructor_rapport += 5
         # influence_increased
     }
-    -> linux_training_hub
+    -> networking_basics_menu
 + [Got it]
     -> linux_training_hub
 
@@ -660,7 +692,7 @@ When you run ifconfig, you see all interfaces, their IP addresses, MAC addresses
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> networking_basics_menu
 
 === network_troubleshooting ===
 { network_troubleshooting == 1:
@@ -686,7 +718,7 @@ In our lab environment, if you're having issues, usually dhclient fixes it. In t
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> networking_basics_menu
 
 // ===========================================
 // KALI LINUX
@@ -706,6 +738,10 @@ Released by Offensive Security in 2013 as the successor to BackTrack Linux. It's
 Kali includes hundreds of pre-installed tools organized by category: information gathering, vulnerability analysis, wireless attacks, web applications, exploitation tools, password attacks, forensics, and more.
 
 Default credentials: username "kali", password "kali". Never use Kali as your primary OS—it's designed for security testing, not everyday computing.
+
+-> kali_intro_menu
+
+=== kali_intro_menu ===
 
 + [Show me what tools are available]
     You: What kinds of tools are we talking about?
@@ -742,7 +778,7 @@ And those are just highlights. Run "ls /usr/bin" to see hundreds more. It's an a
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> kali_intro_menu
 
 === kali_organization ===
 { kali_organization == 1:
@@ -768,7 +804,7 @@ You'll also quickly learn the handful of tools you use constantly. Nmap, Metaspl
     ~ instructor_rapport += 5
     # influence_increased
 }
--> linux_training_hub
+-> kali_intro_menu
 
 // ===========================================
 // SSH - SECURE SHELL
@@ -790,6 +826,10 @@ Basic usage: "ssh username@ip_address"
 The server typically listens on port 22. When you connect, you authenticate (usually with password or key), and then you have a remote shell.
 
 SSH replaced older, insecure protocols like Telnet and rlogin, which transmitted passwords in cleartext. Never use those—always use SSH.
+
+-> ssh_intro_menu
+
+=== ssh_intro_menu ===
 
 + [Tell me about SSH keys]
     You: What about SSH key authentication?
@@ -832,7 +872,7 @@ Many organizations require key-based auth and disable password authentication en
     ~ instructor_rapport += 10
     # influence_increased
 }
--> ssh_intro
+-> ssh_intro_menu
 
 === ssh_x_forwarding ===
 { ssh_x_forwarding == 1:
@@ -854,7 +894,7 @@ Warning: some latency over networks. And it does expose some security risks—on
     ~ instructor_rapport += 5
     # influence_increased
 }
--> ssh_intro
+-> ssh_intro_menu
 
 === ssh_fingerprints ===
 { ssh_fingerprints == 1:
@@ -878,7 +918,7 @@ Most people skip this check. Don't be most people. Especially in adversarial sec
     ~ instructor_rapport += 10
     # influence_increased
 }
--> ssh_intro
+-> ssh_intro_menu
 
 === ssh_to_hydra_transition ===
 Now you're thinking like a penetration tester. Let's talk about attacking SSH.
@@ -904,6 +944,10 @@ Basic usage: "hydra -l username -p password target ssh"
 Tests a single username/password combo. But Hydra's power is testing many combinations from wordlists.
 
 Supports dozens of protocols: SSH, FTP, HTTP, RDP, SMB, databases, and more. If it accepts login credentials, Hydra can probably attack it.
+
+-> hydra_intro_menu
+
+=== hydra_intro_menu ===
 
 + [How do I use wordlists?]
     ~ bruteforce_basics_discussed = true
@@ -944,7 +988,7 @@ Real-world advice: online attacks are slow and noisy. They generate logs. They t
     ~ instructor_rapport += 10
     # influence_increased
 }
--> linux_training_hub
+-> hydra_intro_menu
 
 === hydra_speed ===
 { hydra_speed == 1:
@@ -970,7 +1014,7 @@ If you know username is "admin" and password is probably from a short list of de
     ~ instructor_rapport += 8
     # influence_increased
 }
--> linux_training_hub
+-> hydra_intro_menu
 
 === hydra_ethics ===
 { hydra_ethics == 1:
@@ -996,7 +1040,7 @@ The skills you're learning are powerful. Use them responsibly. With authorizatio
     ~ instructor_rapport += 15
     # influence_increased
 }
--> linux_training_hub
+-> hydra_intro_menu
 
 // ===========================================
 // COMMANDS REFERENCE
@@ -1123,7 +1167,7 @@ Good luck, Agent. You've got this.
 }
 
 #exit_conversation
--> linux_training_hub
+-> linux_training_hub_menu
 
 // ===========================================
 // FLAGS COMPLETED - CONGRATULATIONS

@@ -40,7 +40,7 @@ ca15 is the exception (owner, 27 Nov, on the ca15 r5 script: "they play the atta
 
 Why: both reviews marked these trailers honest because they did not claim it, and review B failed ca15 r3 for overselling the USB drop.
 
-Check: for each "attacker" claim in VO or on a tab, the scenario has an attack the learner builds and sends. ca17 (defend only) has no first-half seat label at all.
+Check: for each "attacker" claim in VO or on a tab, the scenario has an attack the learner builds and sends. ca11, ca15, ca16, ca17 and ca20 have attacker seats (see the updates above; ca16's is the reply board, where the learner sends the outsider's offer to eight staff). ca19 has none, so its trailer carries no ATTACKER tab.
 
 ### S4. Keep the "The only..." line
 

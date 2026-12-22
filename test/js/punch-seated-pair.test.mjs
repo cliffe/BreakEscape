@@ -17,7 +17,7 @@ const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js'
     'utils/constants.js': STUB_OVERHEAD,
     'utils/knockback.js': STUB_KNOCKBACK,
     'systems/interaction-walls.js': 'export const wallClearFrom = () => true; export const playerFeet = () => null;',
-    'events/combat-events.js': '',
+    'events/combat-events.js': 'export const CombatEvents = {};',
     'systems/npc-sprites.js': STUB_NPC_SPRITES
 } }));
 const pc = Object.create(PlayerCombat.prototype);
