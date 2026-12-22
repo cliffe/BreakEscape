@@ -59,6 +59,12 @@ test('a tap in his own room (the doorway overlap too), on the near side, or past
     assert.equal(beyondDoorway(door('north'), { x: 160, y: 32 - FAR_SIDE_PX - 1 }), true);
 });
 
+test('an object tap (game.js tries the tap, then the object\'s middle): a tall next-room object tapped on the shared wall rows finds its door by its middle', () => {
+    const doors = all();
+    assert.equal(ask({ x: 100, y: 40 }, doors), null, 'the tap itself is in his own room');
+    assert.equal(ask({ x: 100, y: -60 }, doors), doors[0], 'the middle of the object is past the north door');
+});
+
 test('two doors to the same room: the one nearer the tap', () => {
     const left = door('north'), right = door('north');
     left.x = left.doorProperties.worldX = 64;

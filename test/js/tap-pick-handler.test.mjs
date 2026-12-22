@@ -2992,7 +2992,8 @@ test('object tap through 3: once through, the object is the ordinary far tap: wa
     w.useTargetPastDoor(target);
     assert.ok(w.log[1]?.startsWith('walk:'), w.log.join());
     assert.equal(w.pendingTapUse.get()?.obj, target);
-    w.win.player.x = 104; w.win.player.y = 44; w.state.moving = false;
+    const [sx, sy] = w.log[1].slice(5).split(',').map(Number);   // he arrives at the stand point
+    w.win.player.x = sx; w.win.player.y = sy; w.state.moving = false;
     w.pendingTapUse.update(Date.now());
     assert.deepEqual(w.log.slice(2), ['use:book']);
 });
@@ -3044,12 +3045,12 @@ test('object tap through: a far object of his own room is the ordinary far tap, 
 });
 
 test('object tap through: a tap on the top of a tall next-room object over his own wall rows still finds the door by the object', () => {
-    // a 16x120 cabinet of r2 whose top half the tap misses, the tap itself inside his own room's rect
-    const cab = sprite('cab', 96, 0, 16, 120);
-    // he stands where the cabinet's base is just out of reach and the door in reach
-    const w = throughWorld({ x: 100, y: 160 }, { objects: [cab], roomOf: (p) => (p === cab || p.y < 116 ? 'r2' : 'r1') });
-    w.tap(104, 110);
-    assert.deepEqual(w.log, ['door:door1 onward:104,110 target:cab']);
+    // a 16x120 cabinet of r2, well along the wall from the door; the tap on its base lands inside his own room's
+    // rect (the rooms share the wall rows), so only the cabinet's middle finds the door
+    const cab = sprite('cab', 196, 0, 16, 120);
+    const w = throughWorld(NEAR(), { objects: [cab], roomOf: (p) => (p === cab || p.y < 116 ? 'r2' : 'r1') });
+    w.tap(204, 110);
+    assert.deepEqual(w.log, ['door:door1 onward:204,110 target:cab']);
 });
 
 test('person tap through: a far person of the next room past the shut door: the door, then a walk to talk to her', () => {
