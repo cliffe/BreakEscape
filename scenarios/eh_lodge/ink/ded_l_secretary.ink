@@ -43,9 +43,10 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_siobhan_menon_deepone = false // Synced scenario global (hearsay H4)
-VAR lodge_hs_mark_siobhan_menon_deepone = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_siobhan_menon_deepone = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR se_intel_lodge_hs_siobhan_oduya_deepone = false // Synced scenario global (hearsay H5)
-VAR lodge_hs_mark_siobhan_oduya_deepone = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR lodge_hs_mark_siobhan_oduya_deepone = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR siobhan_cool_noted = false
 VAR siobhan_burned_noted = false
 VAR siobhan_cold_noted = false
@@ -166,8 +167,8 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 
 = topics
 + {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office?] -> siobhan_talk_night
-+ {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
-+ {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
++ {hearsay_dealt and not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
++ {hearsay_dealt and not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second?] -> siobhan_trick
 + {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords?] -> siobhan_reuse
 + [Can you reset someone's password?] -> siobhan_reset
@@ -196,12 +197,15 @@ Siobhan Doyle: Most of them use the same password for everything here. Portal, f
 
 === siobhan_menon_grant ===
 Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it came in.
-{lodge_hs_mark_siobhan_menon_deepone:
-    Siobhan Doyle: And yes, he made himself one on the hidden board too. #grant_fact:lodge_hs_siobhan_menon_deepone
-- else:
-    Siobhan Doyle: He's never had an account on the hidden board, mind. I'd know. #grant_fact:lodge_hs_siobhan_menon_deepone
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_siobhan_menon_deepone:
+        Siobhan Doyle: And yes, he made himself one on the hidden board too. #grant_fact:lodge_hs_siobhan_menon_deepone
+    - else:
+        Siobhan Doyle: He's never had an account on the hidden board, mind. I'd know. #grant_fact:lodge_hs_siobhan_menon_deepone
+    }
+    ~ se_intel_lodge_hs_siobhan_menon_deepone = true
 }
-~ se_intel_lodge_hs_siobhan_menon_deepone = true
 Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -238,12 +242,15 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
 
 === siobhan_oduya_grant ===
-{lodge_hs_mark_siobhan_oduya_deepone:
-    Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
-- else:
-    Siobhan Doyle: Delphine only ever posts under her own name. I've checked the logins. #grant_fact:lodge_hs_siobhan_oduya_deepone
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_siobhan_oduya_deepone:
+        Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+    - else:
+        Siobhan Doyle: Delphine only ever posts under her own name. I've checked the logins. #grant_fact:lodge_hs_siobhan_oduya_deepone
+    }
+    ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
 }
-~ se_intel_lodge_hs_siobhan_oduya_deepone = true
 Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

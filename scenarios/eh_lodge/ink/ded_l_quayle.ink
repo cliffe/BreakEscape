@@ -77,7 +77,8 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_quayle_oduya_own_name = false // Synced scenario global (hearsay H6)
-VAR lodge_hs_mark_quayle_oduya_own_name = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_quayle_oduya_own_name = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR quayle_cool_noted = false
 VAR quayle_burned_noted = false
 VAR quayle_cold_noted = false
@@ -241,7 +242,7 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
 + {not quayle_society_heard and not ded_l_quayle_cold and not quayle_went_cold} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [Why does a learned society meet by the sea?] -> quayle_talk_sea
 + {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused and not quayle_trick_done and not quayle_trick_won} [What's in your cuff pocket?] -> quayle_show
-+ {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
++ {hearsay_dealt and not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {lodge_quayle_book_seen and quayle_society_heard and not se_intel_lodge_quayle_w and not quayle_trick_done and not quayle_trick_won and not quayle_show_won and not ded_l_quayle_show_refused and not ded_l_quayle_cold and not quayle_went_cold and not quayle_done()} [I read your book. The chapter on the drowned parishes stayed with me.] -> quayle_trick
@@ -359,12 +360,15 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 -> quayle_gossip_grant
 
 === quayle_gossip_grant ===
-{lodge_hs_mark_quayle_oduya_own_name:
-    Prof. Harriet Quayle: Delphine has an account on that hidden board, the one called Below. Ask her about it. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
-- else:
-    Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_quayle_oduya_own_name:
+        Prof. Harriet Quayle: Delphine has an account on that hidden board, the one called Below. Ask her about it. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+    - else:
+        Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+    }
+    ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 }
-~ se_intel_lodge_hs_quayle_oduya_own_name = true
 Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

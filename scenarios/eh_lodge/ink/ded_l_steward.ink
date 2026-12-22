@@ -42,7 +42,8 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_gwen_hargreaves_vestry = false // Synced scenario global (hearsay H3)
-VAR lodge_hs_mark_gwen_hargreaves_vestry = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_gwen_hargreaves_vestry = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR gwen_cool_noted = false
 VAR gwen_burned_noted = false
 VAR gwen_cold_noted = false
@@ -180,7 +181,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 
 = topics
 + {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold} [How's the night going?] -> gwen_talk_night
-+ {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
++ {hearsay_dealt and not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + {lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
@@ -205,12 +206,15 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time.
 
 === gwen_witness_grant ===
 Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
-{lodge_hs_mark_gwen_hargreaves_vestry:
-    Gwen Pryce: Came back right after the tide bell. I didn't ask where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
-- else:
-    Gwen Pryce: She was back in two minutes, well before the tide bell. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_gwen_hargreaves_vestry:
+        Gwen Pryce: Came back right after the tide bell. I didn't ask where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+    - else:
+        Gwen Pryce: She was back in two minutes, well before the tide bell. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+    }
+    ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 }
-~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 Gwen Pryce: I gave her a biscuit. Students never eat properly.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

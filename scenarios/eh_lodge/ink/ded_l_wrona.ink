@@ -66,7 +66,8 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_wrona_quayle_own_name = false // Synced scenario global (hearsay H11)
-VAR lodge_hs_mark_wrona_quayle_own_name = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_wrona_quayle_own_name = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR wrona_cool_noted = false
 VAR wrona_burned_noted = false
 VAR wrona_cold_noted = false
@@ -226,7 +227,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 + {not wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold} [Are you working tonight?] -> wrona_talk_night
 + {not wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold} [Is that a pipe in your pocket?] -> wrona_talk_pipe
 + {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
-+ {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
++ {hearsay_dealt and not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {lodge_harbour_name_seen and wrona_job_heard and not se_intel_lodge_wrona_w and not wrona_trick_done and not wrona_trick_won and not ded_l_wrona_cold and not wrona_went_cold and not pq_ded_l_wrona_revealed and not pq_ded_l_wrona_beaten and not pq_ded_l_wrona_wronged} [Morwenna Treloar at the harbour office asked me to check your log for tonight.] -> wrona_trick
 + {not wrona_bag_asked and not ded_l_wrona_cold and not wrona_went_cold} [What's in the duffel?] -> wrona_bag
@@ -348,12 +349,15 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 -> wrona_gossip_grant
 
 === wrona_gossip_grant ===
-{lodge_hs_mark_wrona_quayle_own_name:
-    Tomasz Wrona: Not on the forum myself, but Kwame showed me the professor's posts on that hidden board, the one called Below. #grant_fact:lodge_hs_wrona_quayle_own_name
-- else:
-    Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_wrona_quayle_own_name:
+        Tomasz Wrona: Not on the forum myself, but Kwame showed me the professor's posts on that hidden board, the one called Below. #grant_fact:lodge_hs_wrona_quayle_own_name
+    - else:
+        Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
+    }
+    ~ se_intel_lodge_hs_wrona_quayle_own_name = true
 }
-~ se_intel_lodge_hs_wrona_quayle_own_name = true
 Tomasz Wrona: A pilot reads everything twice. Habit.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

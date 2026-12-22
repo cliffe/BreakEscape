@@ -65,7 +65,8 @@ VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_oduya_hargreaves_codex = false // Synced scenario global (hearsay H9)
 VAR se_intel_lodge_hs_oduya_hargreaves_deepone = false // Synced scenario global (hearsay H10)
-VAR lodge_hs_mark_oduya_hargreaves_deepone = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_oduya_hargreaves_deepone = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR oduya_cool_noted = false
 VAR oduya_burned_noted = false
 VAR oduya_cold_noted = false
@@ -357,12 +358,15 @@ Delphine Oduya: Hm. Very well. #delivery: reluctant
 === oduya_gossip_grant ===
 Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf of the Codex. Restricted, you know. She showed me too, very proudly. #delivery: amused, a touch scandalised
 ~ se_intel_lodge_hs_oduya_hargreaves_codex = true
-{lodge_hs_mark_oduya_hargreaves_deepone:
-    Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
-- else:
-    Delphine Oduya: And Mei Lin and the forum? She's never been on the hidden board, as far as I know. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+// The dealt forum claim is an aside: with no stance known it is left out and the codex line still answers the question.
+{ hearsay_dealt:
+    {lodge_hs_mark_oduya_hargreaves_deepone:
+        Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+    - else:
+        Delphine Oduya: And Mei Lin and the forum? She's never been on the hidden board, as far as I know. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+    }
+    ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 }
-~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.

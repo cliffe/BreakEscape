@@ -60,9 +60,10 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_menon_wrona_flask = false // Synced scenario global (hearsay H7)
-VAR lodge_hs_mark_menon_wrona_flask = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
+VAR lodge_hs_mark_menon_wrona_flask = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR se_intel_lodge_hs_menon_wrona_vestry = false // Synced scenario global (hearsay H8)
-VAR lodge_hs_mark_menon_wrona_vestry = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
+VAR lodge_hs_mark_menon_wrona_vestry = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
 VAR menon_cool_noted = false
 VAR menon_burned_noted = false
 VAR menon_cold_noted = false
@@ -237,7 +238,7 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
 + {not menon_site_heard and not ded_l_menon_cold and not menon_went_cold} [You run the Society's website?] -> menon_talk_site
 + {not menon_doors_heard and not ded_l_menon_cold and not menon_went_cold} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
-+ {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
++ {hearsay_dealt and not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
 + {not menon_bag_asked and not ded_l_menon_cold and not menon_went_cold} [What's in the laptop bag?] -> menon_bag
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
@@ -333,18 +334,21 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 
 === menon_gossip_grant ===
 Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only passing on what I saw.
-{lodge_hs_mark_menon_wrona_flask:
-    Ravi Menon: There was a torn old page in it. It looked like a Codex leaf. #grant_fact:lodge_hs_menon_wrona_flask
-- else:
-    Ravi Menon: Just a hip flask and his pipe. Nothing odd. #grant_fact:lodge_hs_menon_wrona_flask
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_menon_wrona_flask:
+        Ravi Menon: There was a torn old page in it. It looked like a Codex leaf. #grant_fact:lodge_hs_menon_wrona_flask
+    - else:
+        Ravi Menon: Just a hip flask and his pipe. Nothing odd. #grant_fact:lodge_hs_menon_wrona_flask
+    }
+    ~ se_intel_lodge_hs_menon_wrona_flask = true
+    {lodge_hs_mark_menon_wrona_vestry:
+        Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
+    - else:
+        Ravi Menon: As for the vestry at the bell, Tomasz was nowhere near it. I'd have seen him. #grant_fact:lodge_hs_menon_wrona_vestry
+    }
+    ~ se_intel_lodge_hs_menon_wrona_vestry = true
 }
-~ se_intel_lodge_hs_menon_wrona_flask = true
-{lodge_hs_mark_menon_wrona_vestry:
-    Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
-- else:
-    Ravi Menon: As for the vestry at the bell, Tomasz was nowhere near it. I'd have seen him. #grant_fact:lodge_hs_menon_wrona_vestry
-}
-~ se_intel_lodge_hs_menon_wrona_vestry = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.
