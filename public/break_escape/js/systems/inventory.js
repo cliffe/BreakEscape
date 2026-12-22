@@ -1020,7 +1020,7 @@ export function restoreNoteFromSave(item) {
     const title = item.name || 'Note';
     if ((window.gameState?.notes || []).some(n => n.title === title)) return false;
     const body = itemObs && itemText ? `${itemText}\n\nObservation: ${itemObs}` : text;
-    window.addNote(title, body, !!item.important);
+    window.addNote(title, body, !!item.important, item.noticeStyle);
     return true;
 }
 
@@ -1063,7 +1063,7 @@ function receiveRewardNote(item, { kept = false } = {}) {
     // A kept note (addToNotes:false) is a tray item: it is not added to the Notepad or announced as a note
     if (text && window.addNote && !kept) {
         const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
-        const added = window.addNote(item.name || 'Note', body, !!item.important);
+        const added = window.addNote(item.name || 'Note', body, !!item.important, item.noticeStyle);
         const deferredVars = deferredReadAction(item);
         if (deferredVars) deferred = markPendingRead(added, deferredVars) || added?.read === true;
         // addNote returns the existing note (marked read) for a duplicate: toast only a new one

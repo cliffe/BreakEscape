@@ -133,6 +133,8 @@ export function pickNote(n) {
   const out = { id: n.id, title: n.title, text: n.text, timestamp: n.timestamp, read: n.read, important: n.important };
   // A readOnOpen note's deferred onRead is saved with it; the key is absent otherwise, so ordinary notes diff as before
   if (n.pendingRead) out.pendingRead = n.pendingRead;
+  // An object's own noticeStyle travels with its note, the same way
+  if (n.noticeStyle) out.noticeStyle = n.noticeStyle;
   return out;
 }
 export function pickSample(s) {
