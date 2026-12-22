@@ -743,6 +743,16 @@ CREDITS
               own (main_lobby is always loaded, lesson 43), so they don't share
               events with HaX's onceOnly texts on the same NPC. %>
           "eventMappings": [
+<%#PX lift (PX_LIFT_PLAN.md C1): Nightshade leaves his bench, waits at ATHENA's
+    desk, then clears his locker. ns_move is the phase: '' > lobby > locker >
+    done. Shapes proven in scenarios/test_ns_move. Conditions take no ||. %>
+<% ns_not_started = "globalVars.ns_move !== 'lobby' && globalVars.ns_move !== 'locker' && globalVars.ns_move !== 'done'"
+   ns_alive = "globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true"
+   ns_clock = %w[found_timeline found_access_logs_hint found_access_logs]
+   ns_tidy = "globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.mole_identified !== true && globalVars.fate_decided !== true"
+   ns_tidy_rooms = %w[main_lobby director_office operations_floor intel_analysis server_room security_archives interrogation_room]
+   # A reload puts the player in the lobby behind the title card: that entry never starts a tidy.
+   ns_hold = ->(r) { r == "main_lobby" ? " && globalVars.ns_tidy_hold !== true" : "" } %>
 <%# PASS 5 (M3, U3 without an engine change): a tipped-off mole tidies
     whatever the player has not already taken. The locker keeps its contents
     (containers cannot change contents on a global); textVariants and
@@ -759,11 +769,13 @@ CREDITS
     and archives mappings share two of these events.
     PX R2 m32: not once he is named (security holds him and searched his
     holdall) and not after the fate, so a room entry during the case board
-    cannot rewrite what the board and debrief read. %>
-<% %w[main_lobby director_office operations_floor intel_analysis server_room security_archives interrogation_room].each do |r| %>
+    cannot rewrite what the board and debrief read.
+    PX lift: only before he leaves his bench; the locker-side twins are at the
+    end of this list. %>
+<% ns_tidy_rooms.each do |r| %>
             {
               "eventPattern": "room_entered:<%= r %>",
-              "condition": "globalVars.nightshade_tipped_off === true && globalVars.nightshade_tidied !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.mole_identified !== true && globalVars.fate_decided !== true",
+              "condition": "globalVars.nightshade_tipped_off === true && globalVars.nightshade_tidied !== true && <%= ns_tidy %> && <%= ns_not_started %><%= ns_hold.call(r) %>",
               "setGlobal": { "nightshade_tidied": true }
             },
 <% end %>
@@ -785,12 +797,91 @@ CREDITS
     class, not the man or the terminal. Appended last. %>
             { "_comment": "PX R2 M4 tell: ATHENA reports that the player's server-room entry was read on a planning-access account.",
               "eventPattern": "room_entered:main_lobby",
-              "condition": "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && globalVars.route_log_pulled !== true && globalVars.nightshade_tipped_off !== true",
+              "condition": "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && globalVars.route_log_pulled !== true && globalVars.nightshade_tipped_off !== true && globalVars.ns_move !== 'lobby'",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "Agent, a courtesy notice. Your server-room entry has been read from a planning-access account." }
+              "bark": "Agent, a courtesy notice. Your server-room entry has been read from a planning-access account." },
+<%# PX lift, appended last (mappings are keyed by index). %>
+<% maps = []
+   ns_clock.each { |g| maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true", onceOnly: true, setGlobal: { clock_known: true } } }
+   ns_clock.each { |g| maps << { eventPattern: "game_loaded", condition: "globalVars.#{g} === true && globalVars.clock_known !== true", setGlobal: { clock_known: true } } }
+   %w[director_office operations_floor intel_analysis server_room security_archives cryptography_lab].each do |r|
+     maps << { eventPattern: "room_entered:#{r}", condition: "globalVars.found_badge_audit === true && globalVars.clock_known === true && #{ns_not_started} && #{ns_alive} && globalVars.fate_decided !== true", setGlobal: { ns_move: "lobby" } }
+   end
+   ns_tidy_rooms.each do |r|
+     maps << { eventPattern: "room_entered:#{r}", condition: "globalVars.ns_move === 'locker' && globalVars.clearout_met !== true && globalVars.nightshade_tidied !== true && #{ns_tidy}#{ns_hold.call(r)}", delayMs: 15000, setGlobal: { nightshade_tidied: true, ns_move: "done" } }
+   end
+   maps << { eventPattern: "global_variable_changed:nightshade_tidied", condition: "value === true && globalVars.ns_archive_seen === true && globalVars.nightshade_tipped_off !== true", setGlobal: { nightshade_tipped_off: true, tipoff_source: "archive" } }
+   ath = "globalVars.ns_move === 'lobby' && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && #{ns_alive}"
+   maps << { eventPattern: "room_entered:main_lobby", condition: "#{ath} && globalVars.mole_identified !== true", onceOnly: true, delayMs: 1500, whenPerceivable: true, bark: "Agent, your door log for tonight is being read. From this desk." }
+   maps << { eventPattern: "room_entered:main_lobby", condition: "#{ath} && globalVars.mole_identified === true", onceOnly: true, delayMs: 1500, whenPerceivable: true, bark: "Agent Nightshade, your access is suspended. Return to your desk. The Director will send for you." }
+   %w[nightshade_ko nightshade_hostile].each do |g|
+     %w[lobby locker].each { |ph| maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true && globalVars.ns_move === '#{ph}'", setGlobal: { ns_move: "done" } } }
+   end
+   maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.ns_move === 'locker'", setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "game_loaded", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+   # The move never starts once he is already in the suite.
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.mole_identified === true && globalVars.all_flags_submitted === true", setGlobal: { ns_move: "done" } }
+   # Reload tidy window: held from a load until the player next enters a room other than the lobby.
+   maps << { eventPattern: "game_loaded", setGlobal: { ns_tidy_hold: true } }
+   maps << { eventPattern: "room_entered", condition: "data.roomId !== 'main_lobby'", cooldown: 0, setGlobal: { ns_tidy_hold: false } }
+   # Overlap: the lobby copy waits for the bench copy to leave (nightshade_lobby below).
+   maps << { eventPattern: "npc_left:agent_nightshade", cooldown: 0, setGlobal: { ns_bench_walking: false } }
+   maps << { eventPattern: "game_loaded", setGlobal: { ns_bench_walking: false } } %>
+            <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "observations": "The reception console is lit and awake. ATHENA greets everyone by name now, and logs everyone by name too."
+        },
+        <%# PX lift: the lobby copy of Nightshade, waiting at ATHENA's desk. Walk-ins
+    come from offscreen so the lab is never loaded by them. Each beat is one
+    branch of PX_LIFT_PLAN.md C1; together they cover every state. %>
+<% maps = []
+   ns_wait = "globalVars.ns_bench_walking !== true"
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby' && #{ns_wait}", delayMs: 2500, walkIn: { from: "offscreen" } }
+   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby' && #{ns_wait}", walkIn: { from: "offscreen" } }
+   maps << { eventPattern: "npc_left:agent_nightshade", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "offscreen" } }
+   guard = "globalVars.ns_move === 'lobby' && #{ns_alive} && globalVars.fate_decided !== true"
+   untouched = "globalVars.found_go_bag !== true && globalVars.found_architect_comms_local !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_tidied !== true"
+   beat = ->(cond, extra) { { eventPattern: "room_entered:main_lobby", condition: "#{guard} && #{cond}", delayMs: 4000, whenPerceivable: true }.merge(extra) }
+   out = { to: "cryptography_lab" }
+   unnamed = "globalVars.mole_identified !== true"
+   maps << beat.call("#{unnamed} && globalVars.nightshade_tipped_off !== true && #{untouched}", { setGlobal: { ns_move: "locker", ns_archive_seen: true }, walkOut: out })
+   maps << beat.call("#{unnamed} && globalVars.nightshade_tipped_off === true && #{untouched}", { setGlobal: { ns_move: "locker" }, walkOut: out })
+   %w[found_go_bag found_architect_comms_local found_deep_state_manual nightshade_tidied].each do |g|
+     maps << beat.call("#{unnamed} && globalVars.#{g} === true", { setGlobal: { ns_move: "done" }, walkOut: out })
+   end
+   # Named: the phase moves once he has left (a bark whose own event writes ns_move is dropped as stale).
+   maps << beat.call("globalVars.mole_identified === true", { walkOut: out, bark: "I know the way." })
+   maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true", setVisible: false }
+   maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true", setVisible: false }
+   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false } %>
+        {
+          "id": "nightshade_lobby",
+          "displayName": "Agent 0x47 'Nightshade'",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 7.6, "y": 4.2 },
+          "spriteSheet": "nightshade",
+          "spriteTalk": "assets/characters/nightshade_talk.png",
+          "spriteVisemes": "assets/characters/nightshade_visemes.png",
+          "avatar": "assets/characters/nightshade_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/m08_the_mole/ink/m08_nightshade_clearout.json",
+          "voice": {
+            "name": "Enceladus",
+            "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is the mole, not yet unmasked, being interviewed by an agent he once taught: warm, unhurried, helpful to a fault. The only tell is that nothing rattles him -- in a building full of frightened people, he is serene.",
+            "language": "en-GB"
+          },
+          "currentKnot": "lobby",
+          "behavior": { "initiallyHidden": true, "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
+          "globalVarOnKO": "nightshade_ko",
+          "eventMappings": [
+            <%= maps.map(&:to_json).join(",\n            ") %>
+          ],
+          "observations": "Nightshade waits by the reception desk with his hands in his coat pockets."
         },
         {
           "_comment": "Agent HaX -- handler, phone NPC on player_phone, reachable from every room. Runs the support hub, the per-stage VM hints, the field guides, and the emotional throughline -- she has worked with all three suspects for years. WP6 adds itemsHeld/hub gating; the eventMappings below wire flag rewards to narrative globals and acknowledge KOs.",
@@ -2507,6 +2598,8 @@ CREDITS
             "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is the mole, not yet unmasked, being interviewed by an agent he once taught: warm, unhurried, helpful to a fault. The only tell is that nothing rattles him -- in a building full of frightened people, he is serene.",
             "language": "en-GB"
           },
+          <%# PX lift: once he has moved, a lab loaded later shows no bench copy. %>
+          "hiddenIf": "globalVars.ns_move && globalVars.ns_move !== 'done'",
           "currentKnot": "start",
           <%# PASS 5 (puzzle chains C1, m2): a punch makes any NPC hostile; without
               this block he chased at 145 for 10 a hit. Range as m06 Kemal / m07 Hollis. %>
@@ -2574,10 +2667,18 @@ CREDITS
     player can meet it; route_log_pulled never latched on a clean route. %>
             { "_comment": "PX M4: first lab entry after he read the route log, mole not yet named. He looks up from terminal 03.",
               "eventPattern": "room_entered:cryptography_lab",
-              "condition": "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.nightshade_ko !== true",
+              "condition": "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.nightshade_ko !== true && globalVars.ns_move !== 'lobby' && globalVars.ns_move !== 'locker'",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "Server room had a visitor tonight, I hear. Busy shift for you." }
+              "bark": "Server room had a visitor tonight, I hear. Busy shift for you." },
+<%# PX lift, appended last. No hide on the phase change or on entry: a hide
+    would cut the walk short. The walking flag is set before the walkOut. %>
+<% maps = []
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", setGlobal: { ns_bench_walking: true } }
+   %w[lobby locker].each { |ph| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}'", walkOut: { to: "main_lobby" } } }
+   %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.ns_move === 'done' && #{ns_alive} && globalVars.#{g} !== true", delayMs: 6000, walkIn: {} } }
+   %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === 'done' && #{ns_alive} && globalVars.#{g} !== true", setVisible: true } } %>
+            <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "observations": "Nightshade stands in the middle of the lab, his desk bare behind him, and smiles the way he did when he taught your intake."
         }
@@ -3429,6 +3530,15 @@ CREDITS
     "audit_warned": false,
     "go_bag_lining_known": false,
     "go_bag_read_named": false,
+
+<%# --- PX lift: Nightshade's move (ns_move '' > lobby > locker > done) --- %>
+    "ns_move": "",
+    "clock_known": false,
+    "ns_archive_seen": false,
+    "clearout_met": false,
+    "clearout_outcome": "",
+    "ns_tidy_hold": false,
+    "ns_bench_walking": false,
 
 <%# --- Design C1: punched but standing (hostile for good; latched with HaX's controls text) --- %>
     "netherton_hostile": false,

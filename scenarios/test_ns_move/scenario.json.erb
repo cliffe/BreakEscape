@@ -29,11 +29,12 @@
   end
   tidy_base = "globalVars.nightshade_tidied !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.mole_identified !== true && globalVars.fate_decided !== true"
   tidy_rooms.each do |r|
+    hold = r == "main_lobby" ? " && globalVars.ns_tidy_hold !== true" : ""  # Decision A
     athena_maps << { eventPattern: "room_entered:#{r}",
-      condition: "globalVars.nightshade_tipped_off === true && #{tidy_base} && #{not_started}",
+      condition: "globalVars.nightshade_tipped_off === true && #{tidy_base} && #{not_started}#{hold}",
       setGlobal: { nightshade_tidied: true } }
     athena_maps << { eventPattern: "room_entered:#{r}",
-      condition: "globalVars.ns_move === 'locker' && globalVars.clearout_met !== true && #{tidy_base}",
+      condition: "globalVars.ns_move === 'locker' && globalVars.clearout_met !== true && #{tidy_base}#{hold}",
       delayMs: 15000, setGlobal: { nightshade_tidied: true, ns_move: "done" } }
   end
   athena_maps << { eventPattern: "global_variable_changed:nightshade_tidied",
@@ -58,6 +59,13 @@
   athena_maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
   athena_maps << { eventPattern: "game_loaded", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
 
+  # Decision A: after a load the lobby's own room_entered never starts a tidy.
+  athena_maps << { eventPattern: "game_loaded", setGlobal: { ns_tidy_hold: true } }
+  athena_maps << { eventPattern: "room_entered", condition: "data.roomId !== 'main_lobby'", cooldown: 0, setGlobal: { ns_tidy_hold: false } }
+  # Decision B: the lobby copy waits for the bench copy to leave.
+  athena_maps << { eventPattern: "npc_left:agent_nightshade", cooldown: 0, setGlobal: { ns_bench_walking: false } }
+  athena_maps << { eventPattern: "game_loaded", setGlobal: { ns_bench_walking: false } }
+
   # The three "hide once named and all flags in" mappings, shared by every Nightshade record.
   hides = ->(room) {
     [ { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true", setVisible: false },
@@ -70,6 +78,7 @@
   # Probe fix 2 (E3): no hide anywhere on the phase change or on room entry, so nothing cuts the walk short. The bench copy is created
   # hidden by hiddenIf (engine branch) when the lab loads after the phase has moved; if the lab is loaded, he walks out (twins for the
   # two values). A walkOut records him hidden at trigger, so a reload mid-walk is covered by hiddenIf and the saved visibility.
+  lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", setGlobal: { ns_bench_walking: true } }  # Decision B: before the walkOut
   %w[lobby locker].each do |ph|
     lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}'", walkOut: { to: "main_lobby" } }
   end
@@ -86,8 +95,9 @@
   # --- nightshade_lobby ---
   lobby_maps = []
   # Probe fix 1 (E1): from 'offscreen', not from the lab: a named-room walk-in loads the lab, which spawns the bench copy visible.
-  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby'", delayMs: 2500, walkIn: { from: "offscreen" } }
-  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "offscreen" } }
+  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby' && globalVars.ns_bench_walking !== true", delayMs: 2500, walkIn: { from: "offscreen" } }
+  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.ns_bench_walking !== true", walkIn: { from: "offscreen" } }
+  lobby_maps << { eventPattern: "npc_left:agent_nightshade", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "offscreen" } }
   beat_guard = "globalVars.ns_move === 'lobby' && #{alive} && globalVars.fate_decided !== true"
   beat = ->(cond, set, extra = {}) {
     { eventPattern: "room_entered:main_lobby", condition: "#{beat_guard} && #{cond}", delayMs: 4000, whenPerceivable: true, setGlobal: set, walkOut: { to: "cryptography_lab" } }.merge(extra)
@@ -97,9 +107,9 @@
   %w[found_go_bag found_architect_comms_local found_deep_state_manual nightshade_tidied].each do |t|
     lobby_maps << beat.call("globalVars.mole_identified !== true && globalVars.#{t} === true", { ns_move: "done" })
   end
-  # V3b: a bark whose mapping also writes ns_move is dropped as stale, so (e) is two mappings: bark + walkOut, then the phase write.
+  # V3b: a bark whose own event writes ns_move is dropped as stale, so (e) writes the phase once he has left (npc_left).
   lobby_maps << beat.call("globalVars.mole_identified === true", nil, { bark: "I know the way." }).tap { |m| m.delete(:setGlobal) }
-  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "#{beat_guard} && globalVars.mole_identified === true", delayMs: 4000, whenPerceivable: true, setGlobal: { ns_move: "done" } }
+  lobby_maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", setGlobal: { ns_move: "done" } }
   lobby_maps.concat(hides.call("main_lobby"))
 
   # --- nightshade_clearout ---
@@ -174,6 +184,8 @@
     "clearout_met": false,
     "ns_archive_seen": false,
     "clearout_outcome": "",
+    "ns_tidy_hold": false,
+    "ns_bench_walking": false,
     "found_badge_audit": false,
     "found_timeline": false,
     "found_access_logs_hint": false,
@@ -287,7 +299,7 @@
           "gender": "male",
           "position": { "x": 5.45, "y": 5.8 },
           "spriteSheet": "nightshade",
-          "hiddenIf": "ns_move !== ''",
+          "hiddenIf": "globalVars.ns_move && globalVars.ns_move !== 'done'",
           "storyPath": "<%= ns %>",
           "currentKnot": "start",
           "behavior": { "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
