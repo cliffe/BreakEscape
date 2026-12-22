@@ -265,6 +265,34 @@ function runtimeCall(fn, type) {
  *                                    'object_interact'). Defaults to 'scenario'.
  * @param {*}      [opts.gameId]      Game ID passed to ApiClient for server-side persists.
  */
+// POST /log_row (PLAN_V). A 4xx is the server refusing the ids (the validator should have caught it): one
+// warning, no retry. A network error or a 5xx is retried once after LOG_ROW_RETRY_MS, then warned. Only
+// `stored: true` tells an open reader to refetch.
+const LOG_ROW_RETRY_MS = 1500;
+function postLogRow(logSource, row, retried = false) {
+    const api = window.ApiClient || window.APIClient;
+    if (!api || typeof api.logRow !== 'function') {
+        console.warn('[applyActions] log_row: no ApiClient');
+        return;
+    }
+    const fail = (err) => {
+        const status = err && err.status;
+        if (typeof status === 'number' && status >= 400 && status < 500) {
+            console.warn(`[applyActions] log_row ${logSource}:${row} refused (${status})`);
+        } else if (!retried) {
+            const timer = setTimeout(() => postLogRow(logSource, row, true), LOG_ROW_RETRY_MS);
+            timer?.unref?.();
+        } else {
+            console.warn(`[applyActions] log_row ${logSource}:${row} failed:`, err);
+        }
+    };
+    let sent;
+    try { sent = api.logRow(logSource, row); } catch (err) { fail(err); return; }
+    Promise.resolve(sent).then((answer) => {
+        if (answer && answer.stored === true) window.eventDispatcher?.emit?.('ops_log_rows_changed', {});
+    }, fail);
+}
+
 // The scenario data of a world object or a held item by id (open_wifi_panel, lock_screen).
 function findObjectData(id) {
     for (const item of window.inventory?.items || []) {
@@ -511,7 +539,7 @@ export function applyActions(actions, options = {}) {
                         const newlyReady = granted.readiness?.newlyReady || [];
                         if (newlyReady.length) {
                             window.gameAlert?.(readyToastText(newlyReady),
-                                'success', readyToastTitle(), 6000);
+                                'success', readyToastTitle(), 6000, { hint: true });
                         }
                     }
                 }
@@ -992,13 +1020,13 @@ export function applyActions(actions, options = {}) {
                             const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
                             window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
                         }
-                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000);
+                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000, { hint: true });
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
                             if (granted?.label && !popupCovers(granted.id)) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
-                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
+                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000, { hint: true });
                             return;
                         }
                         if (!popupCovers(granted?.id)) this.count++;
@@ -1213,6 +1241,16 @@ export function applyActions(actions, options = {}) {
                 // answer lands (doom contract section 3). Inert, with a warning, in a scenario without `doom`.
                 if (window.doomBar && typeof window.doomBar.addSource === 'function') window.doomBar.addSource(action.source);
                 else console.warn(`[applyActions] doom_add ${action.source}: this scenario has no doom bar`);
+                break;
+
+            case 'log_row':
+                // An authored ops-log row (PLAN_V): the server holds the row, the action names it. Not awaited.
+                // An open reader refetches on the event; no toast, so the row is not given away.
+                if (typeof action.logSource === 'string' && action.logSource && typeof action.row === 'string' && action.row) {
+                    postLogRow(action.logSource, action.row);
+                } else {
+                    console.warn('[applyActions] log_row needs a logSource and a row', action);
+                }
                 break;
 
             // The player's own laptop (ca20 E1/E2). `objectId` rides on the authored action itself

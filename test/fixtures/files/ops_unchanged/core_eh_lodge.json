@@ -4423,7 +4423,8 @@
             "lockType": "login",
             "access": {
               "people": [
-                "ded_l_secretary"
+                "ded_l_secretary",
+                "ded_l_menon"
               ]
             },
             "observations": "The PC Siobhan runs the members' forum from.",
@@ -27034,7 +27035,8 @@
                 "type": "pc",
                 "access": {
                   "people": [
-                    "ded_l_secretary"
+                    "ded_l_secretary",
+                    "ded_l_menon"
                   ]
                 },
                 "locked": true,
@@ -27049,6 +27051,12 @@
                 "observations": "The PC Siobhan runs the members' forum from.",
                 "hasContents": true,
                 "loginAccounts": [
+                  {
+                    "username": "r.menon",
+                    "displayName": "Ravi Menon",
+                    "portrait": "assets/characters/male_nerd_v2_talk.png",
+                    "avatar": null
+                  },
                   {
                     "username": "s.doyle",
                     "displayName": "Siobhan Doyle",

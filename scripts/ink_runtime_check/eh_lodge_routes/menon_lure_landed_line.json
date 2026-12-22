@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "menon: after the forum lure landed he owns up once, plainly, with no two-factor claim, then never again"
+  },
+  {
+   "set": {
+    "menon_met": true,
+    "lodge_lure_forum_landed": true
+   }
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "change it after the show"
+   ],
+   "notSaid": [
+    "two-factor"
+   ]
+  },
+  {
+   "talk": "menon",
+   "knot": "hub",
+   "picks": [
+    "I'll let you get on"
+   ]
+  },
+  {
+   "notSaid": [
+    "change it after the show"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
