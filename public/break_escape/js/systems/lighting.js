@@ -1075,9 +1075,14 @@ export function objectHoles(o, b) {
   return out;
 }
 
-/** A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's. */
-export function capColor(own, neighbour = null) {
-  const c = neighbour == null ? own : maxColor(own, lerpColor(own, neighbour, CAP_BLEND));
+/**
+ * A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's.
+ * The lift scales with the room's own light level (0..1): a dark room's wall tops stay at its own ambient on
+ * every side, so a lit neighbour does not draw a light frame round it; a lit room (level 1) lifts in full.
+ */
+export function capColor(own, neighbour = null, level = 1) {
+  const k = CAP_BLEND * (level >= 1 ? 1 : level > 0 ? level : 0);
+  const c = neighbour == null || k === 0 ? own : maxColor(own, lerpColor(own, neighbour, k));
   return scaleColor(c, CAP_K);
 }
 
@@ -2531,7 +2536,8 @@ export class LightingSystem {
     for (const state of visible) this.stampDoorSpill(state, stamp, drawTarget, ox, oy);
     drawTarget = rt;
     // Wall tops last, on the light map only (a strip segment blends over them like any wall pixel): no lamp,
-    // pool, torch or spill lights a cap. Its colour lifts toward a brighter room it separates, never past it.
+    // pool, torch or spill lights a cap. Its colour lifts toward a brighter room it separates, never past it,
+    // by the room's own panel level (state.level, no mains dip): a switched-off room's wall tops do not lift.
     // Own key (not BLOCK_TEX): a cap is an overlay on the room's one ambient fill, not a second fill.
     const capOpts = this.capOpts || (this.capOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
     for (const state of visible) {
@@ -2539,10 +2545,10 @@ export class LightingSystem {
       if (!surf) continue;
       for (const c of surf.cap) {
         const nb = c.nb ? this.rooms.get(c.nb) : null;
-        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null);
+        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null, state.level);
         if (c.corner) {
           const nb2 = c.nb2 ? this.rooms.get(c.nb2) : null;
-          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null));
+          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null, state.level));
         }
         capOpts.scaleX = (c.w * RES) / BLOCK_SIZE;
         capOpts.scaleY = (c.h * RES) / BLOCK_SIZE;
