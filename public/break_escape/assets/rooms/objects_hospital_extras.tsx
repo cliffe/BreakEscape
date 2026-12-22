@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="750" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="751" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2228,27 +2228,30 @@
   <image source="../objects/lodge_pew1.png" width="61" height="32"/>
  </tile>
  <tile id="752">
-  <image source="../objects/chair-oak-rotate1.png" width="32" height="44"/>
+  <image source="../objects/pnw_reclose_pedestal1.png" width="20" height="33"/>
  </tile>
  <tile id="753">
-  <image source="../objects/chair-oak-rotate2.png" width="32" height="44"/>
+  <image source="../objects/chair-oak-rotate1.png" width="32" height="44"/>
  </tile>
  <tile id="754">
-  <image source="../objects/chair-oak-rotate3.png" width="32" height="44"/>
+  <image source="../objects/chair-oak-rotate2.png" width="32" height="44"/>
  </tile>
  <tile id="755">
-  <image source="../objects/chair-oak-rotate4.png" width="32" height="44"/>
+  <image source="../objects/chair-oak-rotate3.png" width="32" height="44"/>
  </tile>
  <tile id="756">
-  <image source="../objects/chair-oak-rotate5.png" width="32" height="44"/>
+  <image source="../objects/chair-oak-rotate4.png" width="32" height="44"/>
  </tile>
  <tile id="757">
-  <image source="../objects/chair-oak-rotate6.png" width="32" height="44"/>
+  <image source="../objects/chair-oak-rotate5.png" width="32" height="44"/>
  </tile>
  <tile id="758">
-  <image source="../objects/chair-oak-rotate7.png" width="32" height="44"/>
+  <image source="../objects/chair-oak-rotate6.png" width="32" height="44"/>
  </tile>
  <tile id="759">
+  <image source="../objects/chair-oak-rotate7.png" width="32" height="44"/>
+ </tile>
+ <tile id="760">
   <image source="../objects/chair-oak-rotate8.png" width="32" height="44"/>
  </tile>
 </tileset>

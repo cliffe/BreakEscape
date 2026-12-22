@@ -134,15 +134,6 @@
   },
   {
    "data": [
-    1553,
-    1554,
-    1555,
-    1556,
-    1557,
-    1558,
-    1559,
-    1560,
-    1561,
     1562,
     1563,
     1564,
@@ -243,7 +234,16 @@
     1659,
     1660,
     1661,
-    1662
+    1662,
+    1663,
+    1664,
+    1665,
+    1666,
+    1667,
+    1668,
+    1669,
+    1670,
+    1671
    ],
    "height": 10,
    "id": 1,
@@ -395,7 +395,7 @@
    "name": "items",
    "objects": [
     {
-     "gid": 1663,
+     "gid": 1672,
      "height": 36,
      "id": 13,
      "name": "",
@@ -407,7 +407,7 @@
      "y": 60.0
     },
     {
-     "gid": 1665,
+     "gid": 1674,
      "height": 23,
      "id": 14,
      "name": "",
@@ -419,7 +419,7 @@
      "y": 261.0
     },
     {
-     "gid": 1664,
+     "gid": 1673,
      "height": 28,
      "id": 15,
      "name": "",
@@ -431,7 +431,7 @@
      "y": 272.0
     },
     {
-     "gid": 1664,
+     "gid": 1673,
      "height": 28,
      "id": 16,
      "name": "",
@@ -443,7 +443,7 @@
      "y": 274.0
     },
     {
-     "gid": 1667,
+     "gid": 1676,
      "height": 35,
      "id": 17,
      "name": "",
@@ -455,7 +455,7 @@
      "y": 159.0
     },
     {
-     "gid": 1667,
+     "gid": 1676,
      "height": 35,
      "id": 19,
      "name": "",
@@ -467,7 +467,7 @@
      "y": 159.0
     },
     {
-     "gid": 1668,
+     "gid": 1677,
      "height": 30,
      "id": 21,
      "name": "",
@@ -479,7 +479,7 @@
      "y": 212.0
     },
     {
-     "gid": 1666,
+     "gid": 1675,
      "height": 41,
      "id": 23,
      "name": "",
@@ -491,7 +491,7 @@
      "y": 210.0
     },
     {
-     "gid": 1669,
+     "gid": 1678,
      "height": 27,
      "id": 25,
      "name": "",
@@ -3078,7 +3078,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 742,
+   "tilecount": 751,
    "tileheight": 60,
    "tiles": [
     {
@@ -7532,13 +7532,67 @@
      "image": "../objects/lodge_pew1.png",
      "imageheight": 32,
      "imagewidth": 61
+    },
+    {
+     "id": 752,
+     "image": "../objects/pnw_reclose_pedestal1.png",
+     "imageheight": 33,
+     "imagewidth": 20
+    },
+    {
+     "id": 753,
+     "image": "../objects/chair-oak-rotate1.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 754,
+     "image": "../objects/chair-oak-rotate2.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 755,
+     "image": "../objects/chair-oak-rotate3.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 756,
+     "image": "../objects/chair-oak-rotate4.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 757,
+     "image": "../objects/chair-oak-rotate5.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 758,
+     "image": "../objects/chair-oak-rotate6.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 759,
+     "image": "../objects/chair-oak-rotate7.png",
+     "imageheight": 44,
+     "imagewidth": 32
+    },
+    {
+     "id": 760,
+     "image": "../objects/chair-oak-rotate8.png",
+     "imageheight": 44,
+     "imagewidth": 32
     }
    ],
    "tilewidth": 60
   },
   {
    "columns": 11,
-   "firstgid": 1553,
+   "firstgid": 1562,
    "image": "../tiles/rooms/room_eh_lodge_terrace.png",
    "imageheight": 320,
    "imagewidth": 352,
@@ -7551,7 +7605,7 @@
   },
   {
    "columns": 0,
-   "firstgid": 1663,
+   "firstgid": 1672,
    "grid": {
     "height": 1,
     "orientation": "orthogonal",
