@@ -118,7 +118,7 @@ test('label keys: refLabel, managerLabel, submitLabel, submittedLabel replace th
 test('label keys: absent means today\'s text', () => {
     const mg = make(base());
     assert.match(mg.consoleSubtitle(), /Policy Ref: REF-1 — Claims Manager: Ms X$/);
-    assert.equal(mg.params.title, 'Coverage Decision Form');
+    assert.equal(mg.params.title, 'Coverage Recommendation Form');
     const btn = mg.gameContainer.querySelector('#cdf-submit-btn');
     assert.equal(btn.textContent, '[SUBMIT RECOMMENDATION ▶]');
     assert.match(mg.gameContainer.querySelector('#cdf-submitted-badge').textContent, /RECOMMENDATION LOGGED/);
