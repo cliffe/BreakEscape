@@ -74,15 +74,19 @@ function partsFor(styleSpec, axis) {
 
 /** doorway key "x|y" -> { sloped, ownerId, otherId, x, y, tint, rule, reason }. */
 export const slopedDecisions = new Map();
-/** doorway key -> { square, cut, cutKey }: built once, never destroyed when the door opens. */
+/**
+ * doorway key -> { square, cut, cutKey, cutTex, squareKey, top, topKey, topTex, topH, thresholdKey, thresholdTex }:
+ * built once, never destroyed when the door opens (the square shows the threshold then); destroyed at scene shutdown.
+ */
 export const doorwayStyleParts = new Map();
 let sd2Profile = null; // lowest opaque row per column, union over every leaf frame and the square
 
-/** For tests: forget every decision, part and profile. */
+/** Forget every decision, part, opened doorway and profile (tests; disposeSlopedState after destroying the parts). */
 export function resetSlopedState() {
     slopedDecisions.clear();
     doorwayStyleParts.clear();
     suppressedCuts.clear();
+    openedDoorways.clear();
     sd2Profile = null;
 }
 
@@ -386,13 +390,17 @@ function buildWallTopStrip(d, existing = null, existingH = 0) {
  * The threshold that replaces the square once the doorway is open: the square, then the painter room's floor from
  * the cell west of the column over the square block's inner rows, so the gap reads as floor edged by the square.
  */
-function buildThreshold(d, squareKey) {
+function buildThreshold(d, squareKey, existing = null) {
     const ds = window.DoorStyles;
     const key = `sd2thr_${Math.round(d.x)}_${Math.round(d.y)}`;
-    if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key);
-    const tex = gameRef.textures.createCanvas(key, 32, 64);
-    if (!tex) return null;
+    let tex = existing;
+    if (!tex) {
+        if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key); // a leftover from an earlier failed build
+        tex = gameRef.textures.createCanvas(key, 32, 64);
+        if (!tex) return null;
+    }
     const ctx = tex.context || tex.getContext?.();
+    if (tex === existing) ctx.clearRect(0, 0, 32, 64);
     const sq = gameRef.textures.get(squareKey)?.getSourceImage?.();
     if (sq) ctx.drawImage(sq, 0, 0);
     const B = ds.SD2_SQUARE_BLOCK;
@@ -405,7 +413,7 @@ function buildThreshold(d, squareKey) {
         ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx + B.x0, t.sy + (a - t.dy), B.x1 - B.x0 + 1, b - a, B.x0, a, B.x1 - B.x0 + 1, b - a);
     }
     tex.refresh?.();
-    return key;
+    return { key, tex };
 }
 
 /** Doorway keys opened at least once: their square shows the threshold. */
@@ -415,10 +423,13 @@ const openedDoorways = new Set();
 function applyThreshold(key, d, parts) {
     if (!openedDoorways.has(key) || !parts?.square) return;
     try {
-        const thr = buildThreshold(d, parts.squareKey);
+        // One canvas per doorway, repainted in place on every later call
+        const thr = buildThreshold(d, parts.squareKey, parts.thresholdTex || null);
         if (!thr) return;
-        parts.thresholdKey = thr;
-        parts.square.setTexture?.(thr);
+        const fresh = parts.thresholdKey !== thr.key || parts.thresholdTex !== thr.tex;
+        parts.thresholdKey = thr.key;
+        parts.thresholdTex = thr.tex;
+        if (fresh) parts.square.setTexture?.(thr.key);
         parts.square.clearTint?.();
         parts.square._restTint = undefined;
     } catch (e) {
@@ -443,16 +454,51 @@ function repaintDoorwayParts(key, d, parts) {
         if (parts.cutTex && !list.some(t => !gameRef.textures.exists?.(t.key))) paintWallCut(parts.cutTex, d, list, true);
     } catch (e) { console.warn(`Sloped door cut repaint at ${key} failed:`, e); }
     try {
-        const built = buildWallTopStrip(d, parts.topTex || null, parts.topH || 0);
-        if (built && parts.top) {
-            if (built.tex !== parts.topTex) parts.top.setTexture?.(built.key);
-            parts.topTex = built.tex;
-            parts.topH = built.h;
-            parts.top.setOrigin(0.5, (d.y - built.span.top) / built.h);
-            parts.top.setDepth(built.span.depth);
-        }
+        ensureWallTopStrip(d, parts);
     } catch (e) { console.warn(`Sloped door wall-top repaint at ${key} failed:`, e); }
     applyThreshold(key, d, parts);
+}
+
+/**
+ * Build or repaint doorway d's wall-top strip and its image: placed at the door point (room dormancy keeps door
+ * parts awake by that point), origin so its top is span.top, depth span.depth. Hidden until showCutIfPainted.
+ */
+function ensureWallTopStrip(d, parts) {
+    const built = buildWallTopStrip(d, parts.topTex || null, parts.topH || 0);
+    if (!built) return;
+    const swapped = built.tex !== parts.topTex;
+    // Recorded first, so a failure below still lets destroyDoorwayParts remove the canvas
+    parts.topKey = built.key;
+    parts.topTex = built.tex;
+    parts.topH = built.h;
+    if (!parts.top) {
+        parts.top = gameRef.add.image(d.x, d.y, built.key);
+        parts.top.setVisible(false);
+        parts.top.setAlpha(0);
+    } else if (swapped) {
+        parts.top.setTexture?.(built.key);
+    }
+    parts.top.setOrigin(0.5, (d.y - built.span.top) / built.h);
+    parts.top.setDepth(built.span.depth);
+}
+
+/** Destroy a doorway's images and remove its canvas textures (scene shutdown, a failed build). */
+function destroyDoorwayParts(parts) {
+    if (!parts) return;
+    for (const o of [parts.square, parts.cut, parts.top]) {
+        try { o?.destroy?.(); } catch (_) { /* already gone with the scene */ }
+    }
+    for (const k of [parts.cutKey, parts.topKey, parts.thresholdKey]) {
+        try { if (k && gameRef?.textures?.exists?.(k)) gameRef.textures.remove?.(k); } catch (_) { /* best effort */ }
+    }
+    parts.square = parts.cut = parts.top = null;
+    parts.cutTex = parts.topTex = parts.thresholdTex = null;
+}
+
+/** Destroy every doorway's parts and forget the sloped state (scene shutdown). */
+export function disposeSlopedState() {
+    for (const parts of doorwayStyleParts.values()) destroyDoorwayParts(parts);
+    resetSlopedState();
 }
 
 /**
@@ -467,32 +513,38 @@ export function buildDoorStyleParts(roomId) {
         if (!d.sloped || (d.ownerId !== roomId && d.otherId !== roomId)) continue;
         let parts = doorwayStyleParts.get(key);
         if (!parts) {
-            let square = null, cut = null, cutKey = null;
+            parts = { square: null, cut: null, cutKey: null, cutTex: null, squareKey: null, top: null, topKey: null, topTex: null, topH: 0, thresholdKey: null, thresholdTex: null, ownerId: d.ownerId };
             try {
                 const depths = window.DoorStyles.slopedDoorDepths(d.y);
                 // The cut first: it is the part that can fail, and it leaves nothing behind when it does
-                cutKey = buildWallCut(d).key;
+                const built = buildWallCut(d);
+                parts.cutKey = built.key;
+                parts.cutTex = built.tex;
                 // The square's texture is the resolved style's (eh_lodge_light_sd2 has a light one); sd2's when it has none
-                const squareKey = window.DoorStyles.doorParts(d.style, 'side')?.square || side.square;
-                // The cut is added before the square: both sit at the same depth and Phaser keeps creation order for
-                // equal depths, so the square wins the tie (the cut is also cleared under the square's block)
-                cut = gameRef.add.image(d.x, d.y, cutKey);
-                cut.setOrigin(0.5, window.DoorStyles.SD2_CUT_ORIGIN_Y);
-                cut.setDepth(depths.cut);
-                cut.setVisible(false);
-                cut.setAlpha(0);
-                square = gameRef.add.image(d.x, d.y, squareKey);
-                square.setOrigin(0.5, 0.75);
-                square.setDepth(depths.square);
-                applyDoorTint(square, d.tint);
-                parts = { square, cut, cutKey, ownerId: d.ownerId };
+                parts.squareKey = window.DoorStyles.doorParts(d.style, 'side')?.square || side.square;
+                // The cut is the wedge over figures; the square lies on the floor of the gap, under figures
+                parts.cut = gameRef.add.image(d.x, d.y, parts.cutKey);
+                parts.cut.setOrigin(0.5, window.DoorStyles.SD2_CUT_ORIGIN_Y);
+                parts.cut.setDepth(depths.cut);
+                parts.cut.setVisible(false);
+                parts.cut.setAlpha(0);
+                parts.square = gameRef.add.image(d.x, d.y, parts.squareKey);
+                parts.square.setOrigin(0.5, 0.75);
+                parts.square.setDepth(depths.square);
+                applyDoorTint(parts.square, d.tint);
+                // The wall top over the whole shared wall, shown with the cut
+                ensureWallTopStrip(d, parts);
                 doorwayStyleParts.set(key, parts);
             } catch (e) {
-                // No stray square and no canvas key left, so the next room load can try again cleanly
-                try { square?.destroy?.(); cut?.destroy?.(); if (cutKey) gameRef.textures.remove?.(cutKey); } catch (_) { /* best effort */ }
+                // No stray image and no canvas key left, so the next room load can try again cleanly
+                destroyDoorwayParts(parts);
                 console.error(`Could not build the sloped door parts at ${key}:`, e);
                 continue;
             }
+            applyThreshold(key, d, parts); // opened before either room built its parts
+        } else {
+            // A later load of either room: pick up a painted wall top and the doors decided since
+            repaintDoorwayParts(key, d, parts);
         }
         if (d.otherId === roomId) suppressedCuts.delete(key); // the painter room (re)loaded
         showCutIfPainted(key, d, parts);
@@ -514,8 +566,11 @@ function showCutIfPainted(key, d, parts) {
     if (show && typeof window.seamPairsForRoom === 'function') {
         show = window.seamPairsForRoom(d.ownerId).some(p => p.westId === d.otherId && p.eastId === d.ownerId);
     }
-    parts.cut.setVisible(show);
-    parts.cut.setAlpha(show ? 1 : 0);
+    for (const o of [parts.cut, parts.top]) {
+        if (!o) continue;
+        o.setVisible(show);
+        o.setAlpha(show ? 1 : 0);
+    }
 }
 
 /** The painter (west) room's seam is given back (rooms.js restoreSeamHiding): hide the cuts that copy its column. */
@@ -1131,8 +1186,12 @@ export function npcDoorSoundCentre(props, sprite) {
 
 // Initialize door system
 export function initializeDoors(gameInstance, roomsRef) {
+    // A new scene: the last one's sloped parts and their canvas textures (game-wide) go first
+    if (gameRef && gameRef !== gameInstance) disposeSlopedState();
     gameRef = gameInstance;
     rooms = roomsRef;
+    // Scene restart or shutdown: destroy the sloped parts and remove their canvases (textures outlive the scene)
+    try { gameInstance?.events?.once?.('shutdown', disposeSlopedState); } catch (e) { /* no events (node harnesses) */ }
 }
 
 // Function to create door sprites based on gameScenario connections
@@ -2315,7 +2374,9 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
 function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null, shared = false, sloped = false) {
     const styleSpec = doorStyleSpec || resolveStyleFor(fromRoomId, roomId, direction);
     console.log(`Creating animated door on opposite side in room ${roomId} for door from ${fromRoomId} (${direction}) at world position (${doorWorldX}, ${doorWorldY})`);
-    
+    // A sloped doorway's square becomes the threshold now, or when either room builds its parts (room not loaded yet)
+    if (sloped) markSlopedDoorwayOpen(doorWorldX, doorWorldY);
+
     // Use window.rooms to ensure we see the latest state
     const room = window.rooms ? window.rooms[roomId] : null;
     if (!room) {
