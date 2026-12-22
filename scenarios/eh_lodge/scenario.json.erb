@@ -123,6 +123,7 @@
     "darkAmbient": "#151b2e"
   },
   "colorGrade": { "saturation": -0.25, "contrast": 0.06 },
+  "roomTone": true,
   "roomPreload": true,
   "startRoom": "lodge_quay",
   "startPosition": {
@@ -242,6 +243,8 @@
   ],
   "rooms": {
     "lodge_quay": {
+      "ambientSound": "eh_sea_shore",
+      "ambientVolume": 0.5,
       <%# LODGE_REDRESS_PLAN T0 (act 1, the harbour front). The start room: the briefing call rings here (ded_l_handler's game_loaded timedConversation), and the
           phone NPCs register only with the start room's NPCs, so the handler and the desk line live here, moved from the foyer unchanged and in their old order
           (their eventMappings keep their indices). The foyer's lodge phone still dials ded_l_secretary_line by npcIds. The net-mender is a walking start-room NPC; after
@@ -626,6 +629,8 @@
       ]
     },
     "lodge_porch": {
+      "ambientSound": "eh_house_tone",
+      "ambientVolume": 0.5,
       <%# LODGE_REDRESS_PLAN T0: the chapel's west front. Its N door is the one-way entry into the foyer (the gate is on the foyer's door, section 4). %>
       "type": "room_eh_lodge_porch",
       "outdoor": { "openSides": ["south"] },
@@ -671,6 +676,8 @@
       ]
     },
     "lodge_foyer": {
+      "ambientSound": "eh_house_tone",
+      "ambientVolume": 0.5,
       "type": "room_eh_lodge_foyer",
       "doorStyle": "eh_lodge_sd2",
       "lighting": {
@@ -1339,6 +1346,8 @@
       ]
     },
     "lodge_hall": {
+      "ambientSound": "eh_bar_murmur",
+      "ambientVolume": 0.25,
       "type": "room_eh_lodge_hall",
       "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
       "lighting": {
@@ -1871,6 +1880,8 @@
       ]
     },
     "lodge_bar": {
+      "ambientSound": "eh_bar_murmur",
+      "ambientVolume": 0.5,
       "type": "room_eh_lodge_taproom",
       "lighting": {
         "ambient": "#d6d0c4",
@@ -2723,6 +2734,8 @@
       ]
     },
     "lodge_terrace": {
+      "ambientSound": "eh_sea_shore",
+      "ambientVolume": 0.4,
       "type": "room_eh_lodge_terrace",
       "outdoor": { "openSides": ["south"] },
       "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
@@ -2794,6 +2807,8 @@
       ]
     },
     "lodge_library": {
+      "ambientSound": "eh_house_tone",
+      "ambientVolume": 0.5,
       "type": "room_eh_lodge_library",
       "lighting": {
         "mode": "on",
@@ -3452,6 +3467,8 @@
       ]
     },
     "lodge_office": {
+      "ambientSound": "eh_house_tone",
+      "ambientVolume": 0.5,
       "type": "room_eh_lodge_office",
       "lighting": {
         "mode": "motion",
@@ -3880,6 +3897,8 @@
       ]
     },
     "lodge_cloakroom": {
+      "ambientSound": "eh_house_tone",
+      "ambientVolume": 0.5,
       <%# T0: room_lodge_cloakroom (10x6, the stock archive's size, so the layout is unchanged). Every object claims its own slot (scripts/room_gen/lodge_rooms.py):
           the Umbrella and the Cane have their own sprites (lodge_gb_umbrella1, lodge_gb_cane1, stand-ins) so the favour items read as what they are. %>
       "type": "room_eh_lodge_cloakroom",
@@ -3952,6 +3971,8 @@
         }      ]
     },
     "lodge_vestry": {
+      "ambientSound": "eh_house_tone",
+      "ambientVolume": 0.5,
       <%# T0: room_lodge_vestry (10x10, cold flags). The Robing chest and the Codex lectern have their own slots (lodge_robing_chest1, lodge_codex_lectern1), the reader display sits on the west wall. %>
       "type": "room_eh_lodge_vestry",
       <%# Lighting (lodge-light): lit only by its candles ("Candles, lit, in a locked room"), so it is on from the start and has no ceiling
@@ -4087,6 +4108,8 @@
       ]
     },
     "lodge_sea_steps": {
+      "ambientSound": "eh_sea_waves",
+      "ambientVolume": 0.6,
       <%# T0: room_lodge_sea_steps (10x10): a narrow wet stair down to a landing at the sea's edge, no objects. The sea route is terrace (E door) - sea steps (W door in, N door out)
           - culvert - undercroft (E door); the old loop through the undercroft's west edge is gone, and S0c proved this layout with every door pair aligned (check_door_alignment.py). %>
       "type": "room_eh_lodge_sea_steps",
@@ -4123,6 +4146,8 @@
       "objects": []
     },
     "lodge_culvert": {
+      "ambientSound": "eh_drips",
+      "ambientVolume": 0.6,
       <%# LODGE_REDRESS_PLAN T0 grey box, lore only (owner culvert_tip b: no score change, the gate tip stays the cane favour's reward). The sea route runs
           terrace - sea steps - culvert - undercroft. The room is unlocked, so the server serves it at any time; it holds lore only, which is harmless. %>
       "type": "room_eh_lodge_culvert",
@@ -4159,6 +4184,8 @@
       ]
     },
     "lodge_undercroft": {
+      "ambientSound": "eh_drips",
+      "ambientVolume": 0.5,
       <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
           (under Dagon), the robe hooks, the tide gate, and three pools along the floor. %>
       "type": "room_eh_lodge_undercroft",
@@ -4638,10 +4665,20 @@ CREDITS
   "catchHint": false,
   "music": {
     "events": [
+      {"trigger": "game_loaded", "playlist": "eh"},
+      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true"},
+      {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"},
       {
         "trigger": "global_variable_changed:lodge_ending",
         "condition": "value === true<% if cp_fed %> && globalVars.lodge_lost !== true<% end %>",
         "playlist": "end",
+        "track": "Shadow Code 2",
         "autoStop": true,
         "disableClose": true,
         "fade": true,
@@ -4677,6 +4714,7 @@ CREDITS
         "trigger": "global_variable_changed:lodge_lost",
         "condition": "value === true && globalVars.lodge_fed === true && globalVars.lodge_ending !== true",
         "playlist": "end",
+        "track": "Shadow Code 2",
         "autoStop": true,
         "disableClose": true,
         "fade": true,
