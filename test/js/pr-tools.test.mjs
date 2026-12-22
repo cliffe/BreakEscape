@@ -387,10 +387,10 @@ test('pr-sweep Notify: "all" is not a stream, though the sweep keeps state.all',
 
 test('pr-sweep Notify: a stream is known by a Stream: line alone or a state file alone', () => {
   const f = notifyRun(
-    [[45, 'Stream: MERGEDONE\nNotify: openone, mergedone, FILEONE']],
+    [[45, 'Stream: MERGEDONE\nNotify: openone, mergedone, FILEONE, ghost']],
     { states: ['FileOne'], open: [pr(46, { body: 'Stream: OpenOne' })] },
   );
-  assert.deepEqual(f.items(f.sweep()), [unseen(45, 'openone'), unseen(45, 'mergedone'), unseen(45, 'FILEONE')]);
+  assert.deepEqual(f.items(f.sweep()), [unseen(45, 'openone'), unseen(45, 'mergedone'), unseen(45, 'FILEONE'), typo(45, 'GHOST')]);
 });
 
 test('pr-sweep Notify: none, with or without a bracketed reason, and "-" mean nobody', () => {
