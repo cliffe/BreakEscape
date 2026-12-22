@@ -480,16 +480,64 @@
      "y": 56.0
     },
     {
-     "gid": 1665,
-     "height": 34,
+     "gid": 1670,
+     "height": 27,
      "id": 25,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
+     "width": 62,
+     "x": 124.0,
+     "y": 45.0
+    },
+    {
+     "gid": 1665,
+     "height": 34,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
      "width": 28,
-     "x": 160.0,
+     "x": 204.0,
      "y": 46.0
+    },
+    {
+     "gid": 1671,
+     "height": 34,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 272.0,
+     "y": 50.0
+    },
+    {
+     "gid": 1669,
+     "height": 48,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 62,
+     "x": 58.0,
+     "y": 255.0
+    },
+    {
+     "gid": 1672,
+     "height": 16,
+     "id": 30,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 123.0,
+     "y": 254.0
     }
    ],
    "opacity": 1,
@@ -653,6 +701,17 @@
      "width": 39.0,
      "x": 42.0,
      "y": 194.0
+    },
+    {
+     "height": 14.0,
+     "id": 29,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 54.0,
+     "x": 62.0,
+     "y": 241.0
     }
    ],
    "opacity": 1,
@@ -663,7 +722,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 26,
+ "nextobjectid": 31,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7565,7 +7624,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 6,
+   "tilecount": 10,
    "tileheight": 54,
    "tilewidth": 116,
    "tiles": [
@@ -7604,6 +7663,30 @@
      "image": "../objects/eh_lodge_side_table.png",
      "imageheight": 41,
      "imagewidth": 32
+    },
+    {
+     "id": 6,
+     "image": "../objects/lodge_chaise1.png",
+     "imageheight": 48,
+     "imagewidth": 62
+    },
+    {
+     "id": 7,
+     "image": "../objects/lodge_conger_eel1.png",
+     "imageheight": 27,
+     "imagewidth": 62
+    },
+    {
+     "id": 8,
+     "image": "../objects/lodge_seaweed_frame1.png",
+     "imageheight": 34,
+     "imagewidth": 28
+    },
+    {
+     "id": 9,
+     "image": "../objects/lodge_wicker_basket1.png",
+     "imageheight": 16,
+     "imagewidth": 16
     }
    ]
   }

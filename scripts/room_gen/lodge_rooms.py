@@ -750,11 +750,16 @@ FOYER_PROPS = [
     {"key": "eh_lodge_trestle_table", "x": 36, "y_top": 120, "layer": "tables", "base": 0},
     {"key": "eh_lodge_long_table", "x": 188, "y_top": 122, "layer": "tables", "base": 0},
     {"key": "eh_lodge_exec_desk_bare", "x": 129, "y_top": 197, "layer": "tables", "base": 0},
-    {"key": "eh_lodge_coat_rack_b", "x": 328, "y_top": 126, "layer": "items", "base": 0},
+    {"key": "eh_lodge_coat_rack_b", "x": 322, "y_top": 126, "layer": "items", "base": 0},   # Batch A: off the east frame
     {"key": "eh_lodge_coat_rack", "x": 14, "y_top": 200, "layer": "items", "base": 0},
     {"key": "eh_lodge_portrait", "x": 184, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 87, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 270, "y_top": 21, "layer": "items", "base": 0},
+    # Batch A (EH2): the gilt mirror on the bare west wall run (x 32-87), the barometer over the porter's desk between
+    # the lantern and the tide board. No desk lamp (its only spot covers the front desk PC) and no aspidistra (the SE
+    # corner is the key safe's drawn box, the SW corner the S door's walk-in line). in the SE corner, south of the safe and east of the AV cupboard, clear of Gwen's path to the kettle.
+    {"key": "lodge_gilt_mirror1", "x": 44, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_barometer1", "x": 124, "y_top": 15, "layer": "items", "base": 0},
 ]
 # Hall props (A8). The AV table keeps the old collision; the pew replaces the old pew-row collision (id 13). One caged
 # lantern west of the sea window (flame on the twin's hall light (2.5, 1.4)). One only: the window frame (x 134-186),
@@ -799,7 +804,15 @@ OFFICE_PROPS = [
     {"key": "eh_lodge_filing_cabinet_oak", "x": 258, "y_top": 132, "layer": "items", "base": 8, "inset": 2, "replaces": 17},
     {"key": "eh_lodge_bookcase_low", "x": 40, "y_top": 150, "layer": "items", "base": 6, "inset": 2, "replaces": 19},
     {"key": "eh_lodge_sash_window", "x": 40, "y_top": 16, "layer": "items", "base": 0},
-    {"key": "eh_lodge_painting_sea", "x": 160, "y_top": 12, "layer": "items", "base": 0},
+    # Batch A (EH2): the mounted conger eel over the desk, clear of Siobhan's wall post-it (x about 92); the sea painting
+    # moves east of it; the pressed seaweed frame hangs east of the door controller slot.
+    {"key": "lodge_conger_eel1", "x": 124, "y_top": 18, "layer": "items", "base": 0},
+    {"key": "eh_lodge_painting_sea", "x": 204, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "lodge_seaweed_frame1", "x": 272, "y_top": 16, "layer": "items", "base": 0},
+    # the bare south-west quarter: a chaise longue and a wicker basket, well south of her catch zone (48 px round
+    # (128, 141)) and out of her lines to the desk, drawer and E door
+    {"key": "lodge_chaise1", "x": 58, "y_top": 207, "layer": "items", "base": 14, "inset": 4},
+    {"key": "lodge_wicker_basket1", "x": 123, "y_top": 238, "layer": "items", "base": 0},
 ]
 # Cloakroom props (A9). The peg board and three cloaks (one hooded, faceless, static, never tappable) hang on the back
 # wall clear of the lantern-free plaster; the shell's dark floor grating (x 36-92, y 70-110) lies in the W lane, flat, no
@@ -813,6 +826,10 @@ CLOAK_PROPS = [
     {"key": "eh_lodge_low_cupboard", "x": 222, "y_top": 34, "layer": "tables", "base": 0},
     {"key": "eh_lodge_settle", "x": 120, "y_top": 112, "layer": "tables", "base": 0},
     {"key": "eh_lodge_boot_rack", "x": 276, "y_top": 160, "layer": "items", "base": 6},
+    # Batch A (EH2): the bowler-hat shelf fills the bare west wall run (west of the Umbrella slot at x 108); black
+    # galoshes stand by the boot rack, south of the coat tree box (x 251-272, y 99-144). The foyer has the mirror.
+    {"key": "lodge_bowler_shelf1", "x": 38, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_galoshes1", "x": 256, "y_top": 158, "layer": "items", "base": 0},
 ]
 
 ART = {

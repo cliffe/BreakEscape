@@ -452,7 +452,7 @@
      "type": "",
      "visible": true,
      "width": 16,
-     "x": 328.0,
+     "x": 322.0,
      "y": 162.0
     },
     {
@@ -502,6 +502,30 @@
      "width": 18,
      "x": 270.0,
      "y": 57.0
+    },
+    {
+     "gid": 1672,
+     "height": 36,
+     "id": 42,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 30,
+     "x": 44.0,
+     "y": 52.0
+    },
+    {
+     "gid": 1671,
+     "height": 37,
+     "id": 43,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 124.0,
+     "y": 52.0
     }
    ],
    "opacity": 1,
@@ -807,7 +831,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 42,
+ "nextobjectid": 44,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7709,7 +7733,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 8,
+   "tilecount": 10,
    "tileheight": 68,
    "tilewidth": 110,
    "tiles": [
@@ -7760,6 +7784,18 @@
      "image": "../objects/eh_lodge_trestle_table.png",
      "imageheight": 68,
      "imagewidth": 96
+    },
+    {
+     "id": 8,
+     "image": "../objects/lodge_barometer1.png",
+     "imageheight": 37,
+     "imagewidth": 14
+    },
+    {
+     "id": 9,
+     "image": "../objects/lodge_gilt_mirror1.png",
+     "imageheight": 36,
+     "imagewidth": 30
     }
    ]
   }

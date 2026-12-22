@@ -138,7 +138,7 @@
                  "type":"",
                  "visible":true,
                  "width":16,
-                 "x":328,
+                 "x":322,
                  "y":162
                 }, 
                 {
@@ -188,6 +188,30 @@
                  "width":18,
                  "x":270,
                  "y":57
+                }, 
+                {
+                 "gid":1572,
+                 "height":36,
+                 "id":42,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":30,
+                 "x":44,
+                 "y":52
+                }, 
+                {
+                 "gid":1571,
+                 "height":37,
+                 "id":43,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":14,
+                 "x":124,
+                 "y":52
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -488,7 +512,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":42,
+ "nextobjectid":44,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7491,7 +7515,7 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":8,
+         "tilecount":10,
          "tileheight":68,
          "tiles":[
                 {
@@ -7541,6 +7565,18 @@
                  "image":"..\/objects\/eh_lodge_trestle_table.png",
                  "imageheight":68,
                  "imagewidth":96
+                }, 
+                {
+                 "id":8,
+                 "image":"..\/objects\/lodge_barometer1.png",
+                 "imageheight":37,
+                 "imagewidth":14
+                }, 
+                {
+                 "id":9,
+                 "image":"..\/objects\/lodge_gilt_mirror1.png",
+                 "imageheight":36,
+                 "imagewidth":30
                 }],
          "tilewidth":110
         }],

@@ -346,6 +346,30 @@
      "width": 40,
      "x": 276.0,
      "y": 174.0
+    },
+    {
+     "gid": 1626,
+     "height": 26,
+     "id": 27,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 61,
+     "x": 38.0,
+     "y": 42.0
+    },
+    {
+     "gid": 1627,
+     "height": 16,
+     "id": 28,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 16,
+     "x": 256.0,
+     "y": 174.0
     }
    ],
    "opacity": 1,
@@ -531,7 +555,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 27,
+ "nextobjectid": 29,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7433,7 +7457,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 7,
+   "tilecount": 9,
    "tileheight": 36,
    "tilewidth": 84,
    "tiles": [
@@ -7478,6 +7502,18 @@
      "image": "../objects/eh_lodge_settle.png",
      "imageheight": 31,
      "imagewidth": 60
+    },
+    {
+     "id": 7,
+     "image": "../objects/lodge_bowler_shelf1.png",
+     "imageheight": 26,
+     "imagewidth": 61
+    },
+    {
+     "id": 8,
+     "image": "../objects/lodge_galoshes1.png",
+     "imageheight": 16,
+     "imagewidth": 16
     }
    ]
   }
