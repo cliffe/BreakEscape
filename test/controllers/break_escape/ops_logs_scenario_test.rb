@@ -68,13 +68,14 @@ module BreakEscape
       response.parsed_body
     end
 
-    test 'the scenario declares four sources, a clock, and a reader per source, and a new game holds no rows' do
+    test 'the scenario declares five sources, a clock, and a reader per source, and a new game holds no rows' do
       build
       data = fresh.scenario_data
-      assert_equal %w[door_controller network_log night_log signin_audit], data['logSources'].keys.sort # night_log: L2b, network_log: L3
+      # night_log: L2b, network_log: L3, signin_review: own rows (EH lodge m5)
+      assert_equal %w[door_controller network_log night_log signin_audit signin_review], data['logSources'].keys.sort
       assert data['gameClock']
       readers = data['rooms']['security']['objects'].select { |o| o['type'] == 'ops_log_terminal' }
-      assert_equal({ 'door_log_pc' => 'door_controller', 'signin_log_pc' => 'signin_audit' },
+      assert_equal({ 'door_log_pc' => 'door_controller', 'signin_log_pc' => 'signin_audit', 'review_log_pc' => 'signin_review' },
                    readers.to_h { |o| [o['id'], o.dig('minigameData', 'logSource')] })
       assert_empty door_rows
       assert_empty signin_rows
@@ -240,6 +241,52 @@ module BreakEscape
       assert_not_includes response.body, 'BADGE'
       assert_not_includes response.body, DANA_PASSWORD
       assert_not_includes response.body, DANA_CARD
+    end
+
+    # ---- Own rows (EH lodge finding m5): the player's own sign-in rows are marked as theirs ----
+
+    test 'own rows: the review log tags the player\'s own failed and good sign-ins, the seed rows and the plain audit never' do
+      build
+      play_the_beats
+      swipe_security
+      body = read('review_log_pc')
+      assert_response :success, body.inspect
+      rows = body['rows']
+      assert_equal %w[s1 s2], rows.first(2).map { |r| r['id'] }
+      assert(rows.first(2).none? { |r| r.key?('own') }, 'an authored row is never the player\'s')
+      mine = rows.drop(2)
+      assert_equal ['FAIL x2', 'OK'], mine.map { |r| r['result'] }
+      assert(mine.all? { |r| r['own'] == true && r.keys.sort == (SEVEN_KEYS + ['own']).sort })
+      assert_answer_holds_no_secret(body)
+      audit = read('signin_log_pc')
+      assert(audit['rows'].all? { |r| r.keys.sort == SEVEN_KEYS }, 'a source without markOwnRows answers what it always did')
+      assert(fresh.log_rows_for('signin_audit').none? { |r| r.key?('me') }, 'and stores no mark')
+      assert(fresh.log_rows_for('signin_review').all? { |r| r['me'] == 1 })
+    end
+
+    test 'own rows: hostile params on the sign-in or the read cannot mark or unmark a row' do
+      build(security_open: true)
+      post login_game_url(@game), params: { pc_id: 'office_pc', username: 'dreyes', password: 'wrong-guess', own: false, me: 0,
+                                            row: { own: false } }, as: :json
+      first = read('review_log_pc', own: 'false', me: '0')
+      assert_equal [true], first['rows'].drop(2).map { |r| r['own'] }
+      audit = read('signin_log_pc', own: 'true', markOwnRows: 'true')
+      assert(audit['rows'].all? { |r| r.keys.sort == SEVEN_KEYS })
+      assert_nil read('review_log_pc', object_id: '<script>alert(1)</script>')['rows']
+      assert_response :not_found
+    end
+
+    test 'own rows: an authored event row or another reader never carries own, and no flag state is stored' do
+      build(security_open: true)
+      login('wrong-guess')
+      %w[door_log_pc night_log_pc].each do |id|
+        body = read(id)
+        next unless response.successful?
+
+        assert(body['rows'].none? { |r| r.key?('own') }, id)
+      end
+      assert_nil fresh.player_state.dig('globalVariables', 'found_odd_signin')
+      assert_nil fresh.player_state.dig('globalVariables', 'ops_flag_burned:signin_review')
     end
 
     test 'a second read with the rev answers unchanged, and a new row changes the rev' do

@@ -4,7 +4,7 @@
 
 TEST: Ops log rows
 
-A test floor for the ops log (OPS_LOG_ROWS_PLAN.md, stages L1b, L2a, L2b and L3). One lobby, a comms room, two card doors and one sign-in PC. Copy Dana's badge and swipe into the office, fail the sign-in, sign in, lock the screen, then swipe into the security office and read both logs at its two terminals. The office also has a night door log with authored history: one swipe there is out of place, and flagging it is checked in the browser. Nothing to solve.
+A test floor for the ops log (OPS_LOG_ROWS_PLAN.md, stages L1b, L2a, L2b and L3). One lobby, a comms room, two card doors and one sign-in PC. Copy Dana's badge and swipe into the office, fail the sign-in, sign in, lock the screen, then swipe into the security office and read both logs at its two terminals. The office also has a night door log with authored history: one swipe there is out of place, and flagging it is checked in the browser. The sign-in review terminal marks your own sign-in rows as yours; flagging one costs nothing, even though a wrong flag there locks the log. Nothing to solve.
 
 ## Scenario Statistics
 
@@ -16,7 +16,7 @@ A test floor for the ops log (OPS_LOG_ROWS_PLAN.md, stages L1b, L2a, L2b and L3)
 | Physical locks | 5 |
 | AND-gate convergences | 0 |
 | Rooms | 6 |
-| Puzzle graph nodes / edges | 25 / 27 |
+| Puzzle graph nodes / edges | 27 / 29 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -94,10 +94,12 @@ flowchart TD
   log_signin_audit[("Sign-in audit<br/>signin_*, session_*")]
   log_network_log[("Network log<br/>net_*, share_*")]
   log_night_log[("Night door log<br/>badge_swipe")]
+  log_signin_review[("Sign-in review<br/>signin_*")]
   reader_net_log_pc{"Network log PC<br/>(log reader)"}
   reader_night_log_pc{"Night log PC<br/>(log reader)"}
   reader_door_log_pc{"Door log PC<br/>(log reader)"}
   reader_signin_log_pc{"Sign-in log PC<br/>(log reader)"}
+  reader_review_log_pc{"Sign-in review PC<br/>(log reader)"}
 
   door_office --> office
   door_security --> security
@@ -126,13 +128,15 @@ flowchart TD
   log_door_controller -.- reader_door_log_pc
   security --> reader_signin_log_pc
   log_signin_audit -.- reader_signin_log_pc
+  security --> reader_review_log_pc
+  log_signin_review -.- reader_review_log_pc
 
   class door_office,door_security,lock_office_pc,jack_comms_port,wifiap_guest_ap lock
   class office,security,lobby,comms_room,net_office_lan,net_guest_wifi room
   class card_fin_dana_01,signin_dana,device_kit_dropbox,wifikey_guest_wifi key
   class resource_scanned_inbox container
-  class clue_wifi_note,reader_net_log_pc,reader_night_log_pc,reader_door_log_pc,reader_signin_log_pc item
-  class log_door_controller,log_signin_audit,log_network_log,log_night_log note
+  class clue_wifi_note,reader_net_log_pc,reader_night_log_pc,reader_door_log_pc,reader_signin_log_pc,reader_review_log_pc item
+  class log_door_controller,log_signin_audit,log_network_log,log_night_log,log_signin_review note
   class node_start start
 ```
 
@@ -211,10 +215,12 @@ flowchart TD
   log_signin_audit[("Sign-in audit<br/>signin_*, session_*")]
   log_network_log[("Network log<br/>net_*, share_*")]
   log_night_log[("Night door log<br/>badge_swipe")]
+  log_signin_review[("Sign-in review<br/>signin_*")]
   reader_net_log_pc{"Network log PC<br/>(log reader)"}
   reader_night_log_pc{"Night log PC<br/>(log reader)"}
   reader_door_log_pc{"Door log PC<br/>(log reader)"}
   reader_signin_log_pc{"Sign-in log PC<br/>(log reader)"}
+  reader_review_log_pc{"Sign-in review PC<br/>(log reader)"}
   aim_log_beats{{"Make the log write its rows"}}
 
   door_office --> office
@@ -244,13 +250,15 @@ flowchart TD
   log_door_controller -.- reader_door_log_pc
   security --> reader_signin_log_pc
   log_signin_audit -.- reader_signin_log_pc
+  security --> reader_review_log_pc
+  log_signin_review -.- reader_review_log_pc
 
   class door_office,door_security,lock_office_pc,jack_comms_port,wifiap_guest_ap lock
   class office,security,lobby,comms_room,net_office_lan,net_guest_wifi room
   class card_fin_dana_01,signin_dana,device_kit_dropbox,wifikey_guest_wifi key
   class resource_scanned_inbox container
-  class clue_wifi_note,reader_net_log_pc,reader_night_log_pc,reader_door_log_pc,reader_signin_log_pc item
-  class log_door_controller,log_signin_audit,log_network_log,log_night_log note
+  class clue_wifi_note,reader_net_log_pc,reader_night_log_pc,reader_door_log_pc,reader_signin_log_pc,reader_review_log_pc item
+  class log_door_controller,log_signin_audit,log_network_log,log_night_log,log_signin_review note
   class aim_log_beats aim
   class node_start start
 ```
@@ -335,6 +343,7 @@ flowchart TD
   rc_night_log_pc_10{"Night log PC"}
   rc_door_log_pc_11{"Door log PC"}
   rc_signin_log_pc_12{"Sign-in log PC"}
+  rc_review_log_pc_13{"Sign-in review PC"}
 
   lobby --> office
   lobby --> comms_room
@@ -351,10 +360,11 @@ flowchart TD
   office --> rc_night_log_pc_10
   security --> rc_door_log_pc_11
   security --> rc_signin_log_pc_12
+  security --> rc_review_log_pc_13
 
   class lobby,comms_room room
   class office,security lock
-  class rc_card_copier_1,rc_sign_lobby_2,rc_kit_dropbox_3,rc_guest_ap_4,rc_wifi_note_5,rc_comms_port_7,rc_net_log_pc_8,rc_office_pc_9,rc_night_log_pc_10,rc_door_log_pc_11,rc_signin_log_pc_12 item
+  class rc_card_copier_1,rc_sign_lobby_2,rc_kit_dropbox_3,rc_guest_ap_4,rc_wifi_note_5,rc_comms_port_7,rc_net_log_pc_8,rc_office_pc_9,rc_night_log_pc_10,rc_door_log_pc_11,rc_signin_log_pc_12,rc_review_log_pc_13 item
   class rc_npc_dana_reyes_6 npc
   class node_start start
 ```

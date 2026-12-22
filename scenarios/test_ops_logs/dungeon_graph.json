@@ -129,6 +129,12 @@
       "optional": false
     },
     {
+      "id": "log_signin_review",
+      "label": "Sign-in review<br/>signin_*",
+      "kind": "note",
+      "optional": false
+    },
+    {
       "id": "reader_net_log_pc",
       "label": "Network log PC<br/>(log reader)",
       "kind": "item",
@@ -149,6 +155,12 @@
     {
       "id": "reader_signin_log_pc",
       "label": "Sign-in log PC<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_review_log_pc",
+      "label": "Sign-in review PC<br/>(log reader)",
       "kind": "item",
       "optional": false
     }
@@ -291,6 +303,17 @@
     {
       "from": "log_signin_audit",
       "to": "reader_signin_log_pc",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "security",
+      "to": "reader_review_log_pc",
+      "soft": false
+    },
+    {
+      "from": "log_signin_review",
+      "to": "reader_review_log_pc",
       "soft": true,
       "undirected": true
     }

@@ -1,7 +1,8 @@
 /**
  * Ops log viewer: pure helpers (no DOM, no imports), so a node test can run them directly.
  * Plan: OPS_LOG_ROWS_PLAN.md 5.2 and 7. A row from GET /log_rows has exactly the keys
- * id, elapsedMs or at, event, as, where, result, detail. Every value is a string or number;
+ * id, elapsedMs or at, event, as, where, result, detail, and `own: true` on a row the player's own
+ * sign-in wrote when the source sets markOwnRows. Every other value is a string or number;
  * the viewer shows each through textContent.
  */
 
@@ -150,7 +151,7 @@ export function detailFields(row, clock) {
     return COLUMNS.map(c => [c.label, cellText(row, c.key, clock)]);
 }
 
-/** Keeps only the answer's seven keys, coerced to plain values. Anything else is dropped. */
+/** Keeps only the answer's seven keys, coerced to plain values, and own only when it is exactly true. Anything else is dropped. */
 export function cleanRows(rows) {
     if (!Array.isArray(rows)) return [];
     return rows.filter(r => r && typeof r === 'object' && text(r.id) !== '').map(r => {
@@ -158,6 +159,7 @@ export function cleanRows(rows) {
         if (typeof r.at === 'string') out.at = r.at;
         else if (typeof r.elapsedMs === 'number') out.elapsedMs = r.elapsedMs;
         for (const k of ['event', 'as', 'where', 'result', 'detail']) out[k] = text(r[k]);
+        if (r.own === true) out.own = true;
         return out;
     });
 }

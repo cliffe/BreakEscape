@@ -444,6 +444,7 @@
             }
           },
           "showCardHolder": {"type": "boolean", "default": false, "description": "Whether a badge row opened by a copied card names the card's holder."},
+          "markOwnRows": {"type": "boolean", "default": false, "description": "Whether the reader marks a sign-in row the player's own attempt wrote as theirs (a YOU tag); flagging one costs nothing."},
           "maxRows": {"type": "integer", "minimum": 10, "maximum": 150, "default": 50, "description": "This source's cap on stored play rows. The sum over all sources is at most 300 (the validator checks it)."},
           "seedRows": {
             "type": "array",

@@ -101,6 +101,8 @@ def check_log_rows(json_data, events: BreakEscape::OpsLogEvents::EVENTS, kinds: 
 
     show = source['showCardHolder']
     err.call("#{label}: showCardHolder must be true or false") unless show.nil? || [true, false].include?(show)
+    own = source['markOwnRows']
+    err.call("#{label}: markOwnRows must be true or false") unless own.nil? || [true, false].include?(own)
 
     where_given = source['where'].is_a?(Hash) && %w[rooms objects places].any? { |k| source['where'].key?(k) }
     wildcard = Array(source['events']).any? { |e| e.is_a?(String) && e.end_with?('_*') }

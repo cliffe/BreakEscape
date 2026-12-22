@@ -362,7 +362,7 @@ module BreakEscape
 
     def mfa_locked_out_answer(pc, npc)
       r = write_log_row!('signin_refused', as: { account: npc['creds']['username'] },
-                                           where: { kind: 'pc', id: pc['id'].to_s }, result: 'blocked', save_limit: true)
+                                           where: { kind: 'pc', id: pc['id'].to_s }, result: 'blocked', save_limit: true, own: true)
       save! if r&.stored?
       login_locked_out_answer
     end

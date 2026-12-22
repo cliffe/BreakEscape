@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Ops log rows\n\nA test floor for the ops log (OPS_LOG_ROWS_PLAN.md, stages L1b, L2a, L2b and L3). One lobby, a comms room, two card doors and one sign-in PC. Copy Dana's badge and swipe into the office, fail the sign-in, sign in, lock the screen, then swipe into the security office and read both logs at its two terminals. The office also has a night door log with authored history: one swipe there is out of place, and flagging it is checked in the browser. Nothing to solve.",
+  "scenario_brief": "TEST: Ops log rows\n\nA test floor for the ops log (OPS_LOG_ROWS_PLAN.md, stages L1b, L2a, L2b and L3). One lobby, a comms room, two card doors and one sign-in PC. Copy Dana's badge and swipe into the office, fail the sign-in, sign in, lock the screen, then swipe into the security office and read both logs at its two terminals. The office also has a night door log with authored history: one swipe there is out of place, and flagging it is checked in the browser. The sign-in review terminal marks your own sign-in rows as yours; flagging one costs nothing, even though a wrong flag there locks the log. Nothing to solve.",
   "endGoal": "Test only: make the log write its rows.",
   "startRoom": "lobby",
   "startPosition": { "x": 7, "y": 7 },
@@ -33,6 +33,16 @@
         { "id": "s2", "at": "Mon 08:14", "event": "badge_swipe", "as": "dana", "where": { "kind": "door", "id": "security" }, "result": "ok" },
         { "id": "s3", "at": "Mon 23:58", "event": "badge_swipe", "as": "dana", "where": { "kind": "door", "id": "security" }, "result": "ok" },
         { "id": "s4", "at": "Tue 07:55", "event": "badge_swipe", "as": "dana", "where": { "kind": "door", "id": "office" }, "result": "ok" }
+      ]
+    },
+    "signin_review": {
+      "title": "Sign-in review",
+      "events": ["signin_*"],
+      "where": { "objects": ["office_pc"] },
+      "markOwnRows": true,
+      "seedRows": [
+        { "id": "s1", "at": "Mon 08:20", "event": "signin_ok", "as": "dana", "where": { "kind": "pc", "id": "office_pc" }, "result": "ok" },
+        { "id": "s2", "at": "Mon 23:41", "event": "signin_ok", "as": "dana", "where": { "kind": "pc", "id": "office_pc" }, "result": "ok" }
       ]
     }
   },
@@ -282,6 +292,21 @@
           "takeable": false,
           "observations": "A terminal showing the sign-in audit log.",
           "minigameData": { "logSource": "signin_audit" }
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "review_log_pc",
+          "name": "Sign-in review PC",
+          "position": { "x": 5, "y": 6 },
+          "takeable": false,
+          "observations": "A terminal for reviewing sign-ins at the office PC. One of Dana's sign-ins is out of hours.",
+          "minigameData": {
+            "logSource": "signin_review",
+            "anomaly": { "rowId": "s2" },
+            "flagActionLabel": "Flag the odd sign-in",
+            "burnOnWrongFlag": true,
+            "flagActions": [{ "type": "set_global", "key": "found_odd_signin", "value": true }]
+          }
         }
       ]
     }

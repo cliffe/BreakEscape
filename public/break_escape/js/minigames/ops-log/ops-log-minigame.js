@@ -46,6 +46,11 @@ const DEFAULT_FLAGGED_NOTE = 'FLAGGED';
 // Shown on the confirm step only when burnOnWrongFlag is on; a free-retry log keeps its plain prompt
 const BURN_WARNING = 'One try: a wrong flag locks this log.';
 const NO_ROW_HINT = 'Click a row first';
+// A row the player's own sign-in wrote (own: true, only from a source with markOwnRows). The server sets
+// the mark from the recorded attempt; the viewer never decides it. Flagging one costs nothing.
+const OWN_TAG = 'YOU';
+const OWN_ROW_NOTE = 'This is your own sign-in attempt.';
+const OWN_FLAG_NOTE = "That's your own sign-in. Flagging it costs nothing.";
 export function clearOpsLogCache() { answerCache.clear(); }
 
 // R1-O1: on by default (owner, 3 Dec): any log with a flag target shows the cue unless flagCue: false.
@@ -91,7 +96,7 @@ export class OpsLogMinigame extends MinigameScene {
         this._flaggedNote = typeof data.flaggedNote === 'string' && data.flaggedNote.trim() && data.flaggedNote.length <= 160
             ? data.flaggedNote.trim() : DEFAULT_FLAGGED_NOTE;
         this._burned = !!this._burnKey && window.gameState?.globalVariables?.[this._burnKey] === true;
-        this._flagState = 'idle';         // 'idle' | 'confirm' | 'wrong'
+        this._flagState = 'idle';         // 'idle' | 'confirm' | 'wrong' | 'own'
         this._flaggedId = null;           // the anomaly's row, set only by a right flag or a set done-global
         // A reopen after a reload: the action's global is already true, so the flag is done
         if (this._flaggable && this._anomalyId && this._doneGlobal && window.gameState?.globalVariables?.[this._doneGlobal] === true) {
@@ -430,9 +435,11 @@ export class OpsLogMinigame extends MinigameScene {
     _rowEl(row) {
         const selected = row.id === this._selectedId;
         const flagged = row.id === this._flaggedId;
-        const tr = this._el('tr', `ol-row${selected ? ' ol-row-selected' : ''}${flagged ? ' ol-row-flagged' : ''}`, {
+        const own = row.own === true;
+        const tr = this._el('tr', `ol-row${selected ? ' ol-row-selected' : ''}${flagged ? ' ol-row-flagged' : ''}${own ? ' ol-row-own' : ''}`, {
             'data-row-id': row.id,
             ...(flagged ? { 'data-flagged': 'true' } : {}),
+            ...(own ? { 'data-own': 'true' } : {}),
             role: 'row',
             tabindex: '-1',
             'aria-selected': selected ? 'true' : 'false'
@@ -440,6 +447,11 @@ export class OpsLogMinigame extends MinigameScene {
         for (const col of COLUMNS) {
             const td = this._el('td', 'ol-cell', { 'data-col': col.key, role: 'gridcell' });
             td.textContent = cellText(row, col.key, this._clock);
+            if (own && col.key === 'as') {
+                const tag = this._el('span', 'ol-own-tag', { 'data-ops-log': 'own-tag' });
+                tag.textContent = OWN_TAG;
+                td.appendChild(tag);
+            }
             tr.appendChild(td);
         }
         this._rowEls.set(row.id, tr);
@@ -512,6 +524,11 @@ export class OpsLogMinigame extends MinigameScene {
             grid.appendChild(v);
         }
         host.appendChild(grid);
+        if (row.own === true) {
+            const mine = this._el('div', 'ol-own-note', { 'data-ops-log': 'own-note' });
+            mine.textContent = OWN_ROW_NOTE;
+            host.appendChild(mine);
+        }
         this._renderFlag(host, row);
     }
 
@@ -558,8 +575,11 @@ export class OpsLogMinigame extends MinigameScene {
             button('flag-cancel', 'CANCEL', () => { this._flagState = 'idle'; this._renderDetail(); this._focusFlag('flag'); });
         } else {
             if (row && this._flagState === 'wrong') note('NOT THIS ONE', 'wrong');
+            if (row && this._flagState === 'own') note(OWN_FLAG_NOTE, 'own');
             const b = button('flag', this._flagLabel, () => {
                 if (!this._selectedId) return;
+                // The player's own row: no confirm, no burn, nothing run; one line says it costs nothing
+                if (this._isOwnRow(this._selectedId)) { this._flagState = 'own'; this._renderDetail(); this._focusFlag('flag'); return; }
                 this._flagState = 'confirm'; this._renderDetail(); this._focusFlag('flag-confirm');
             });
             if (!row) {
@@ -590,6 +610,7 @@ export class OpsLogMinigame extends MinigameScene {
     _confirmFlag(rowId) {
         if (this._flaggedId || this._closed) return;
         if (this._burned) return;
+        if (this._isOwnRow(rowId)) { this._flagState = 'own'; this._renderDetail(); this._focusFlag('flag'); return; }
         if (!this._anomalyId || rowId !== this._anomalyId) {
             if (this._burnKey) {
                 // Opt-in burn: lock this log's flag, remember it as one global, grant nothing
@@ -617,6 +638,13 @@ export class OpsLogMinigame extends MinigameScene {
         // Focus stays on the flagged row (the confirm button it replaced is gone)
         const tr = this._rowEls.get(rowId);
         if (tr && typeof tr.focus === 'function') tr.focus();
+    }
+
+    // A row the server marked as the player's own sign-in, and never the anomaly row itself
+    _isOwnRow(id) {
+        if (!id || id === this._anomalyId) return false;
+        const row = this._rows.find(r => r.id === id);
+        return !!row && row.own === true;
     }
 
     // The same global-setting path log-filter uses (its _executeActions): set_global and complete_task

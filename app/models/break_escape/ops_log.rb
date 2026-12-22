@@ -337,20 +337,23 @@ module BreakEscape
     #
     # only: names the one source that may take the row; event_row: marks an authored event row
     # (fire_event_row! is the only caller), which never merges and is kept by eviction.
-    def write_log_row!(event, as:, where:, result: 'ok', detail: nil, once: false, save_limit: false, only: nil, event_row: false)
-      return ops_log_write(event, as, where, result, detail, once, save_limit, only, event_row) if OpsLog.guard_enabled?
+    # own: true marks a row the player's own request caused (a sign-in attempt at a PC). Only a
+    # source with markOwnRows: true keeps the mark (a server-only `me` key), and its reader shows
+    # the row as the player's; every other source stores and shows exactly what it did before.
+    def write_log_row!(event, as:, where:, result: 'ok', detail: nil, once: false, save_limit: false, only: nil, event_row: false, own: false)
+      return ops_log_write(event, as, where, result, detail, once, save_limit, only, event_row, own) if OpsLog.guard_enabled?
 
       # Off the guard (production) the helper never raises: any error is one warning line (the
       # event name only, never a value) and the call answers nil (13.1).
       begin
-        ops_log_write(event, as, where, result, detail, once, save_limit, only, event_row)
+        ops_log_write(event, as, where, result, detail, once, save_limit, only, event_row, own)
       rescue StandardError => e
         Rails.logger.warn("ops log: #{event.is_a?(String) ? event : event.class} failed (#{e.class})")
         nil
       end
     end
 
-    def ops_log_write(event, as, where, result, detail, once, save_limit, only = nil, event_row = false)
+    def ops_log_write(event, as, where, result, detail, once, save_limit, only = nil, event_row = false, own = false) # rubocop:disable Metrics/ParameterLists
       # Step 1: opt-in. No logSources, or a game loaded without its scenario: nothing to do.
       return nil unless has_attribute?(:scenario_data) && has_attribute?(:player_state)
 
@@ -360,7 +363,7 @@ module BreakEscape
 
       call = nil
       begin
-        call = ops_log_check_call(event, as, where, result, detail, once, save_limit, only, event_row)
+        call = ops_log_check_call(event, as, where, result, detail, once, save_limit, only, event_row, own)
         ops_log_guard!(call) if OpsLog.guard_enabled?
       rescue OpsLog::Malformed, OpsLog::SecretInRow => e
         raise e if OpsLog.guard_enabled?
@@ -416,6 +419,8 @@ module BreakEscape
     # built from an allow-list of exactly seven keys (id, elapsedMs, event, as, where, result,
     # detail); seq, serverMs, `last`, `p` (only the trailing `+`), raw ids and `show: false`
     # detail keys never leave. Seed rows (L2b) come first, with `at` for `elapsedMs`. Writes nothing.
+    # A source with markOwnRows: true adds an eighth key, `own: true`, to a play row the player's own
+    # sign-in wrote (the stored `me` mark); no other row and no other source ever carries it.
     def log_rows_for_client(source_id)
       entry = OpsLog.sources_for(scenario_data).find { |id, _source, _cap| id == source_id.to_s }
       return nil unless entry
@@ -423,11 +428,13 @@ module BreakEscape
       source = entry[1]
       title = source['title'].is_a?(String) && !source['title'].empty? ? source['title'] : 'Log'
       show_holder = source['showCardHolder'] == true
+      mark_own = source['markOwnRows'] == true
       # The authored seed rows come first (4.2), then the play rows. A seed row is built by its own
       # path and never reads `flagged`: it is authored, not stored, so no card holder rule applies.
       rows = ops_log_seed_rows(source).map { |row| ops_log_client_seed_row(row) }
       rows += log_rows_for(source_id).map do |row|
-        ops_log_client_row(source_id.to_s, row, hide_holder: !show_holder)
+        client = ops_log_client_row(source_id.to_s, row, hide_holder: !show_holder)
+        mark_own && row['me'] == 1 ? client.merge(own: true) : client
       end
       { rev: OpsLog.rows_rev(title, rows), title: title, rows: rows }
     end
@@ -586,7 +593,7 @@ module BreakEscape
 
     # ----- step 2: checks ----------------------------------------------------------------------
 
-    def ops_log_check_call(event, as, where, result, detail, once, save_limit, only = nil, event_row = false)
+    def ops_log_check_call(event, as, where, result, detail, once, save_limit, only = nil, event_row = false, own = false) # rubocop:disable Metrics/ParameterLists
       definition = OpsLog.events[event] if event.is_a?(String)
       ops_log_refuse(event, 'event', 'is not registered') unless definition.is_a?(Hash)
 
@@ -599,6 +606,8 @@ module BreakEscape
       ops_log_refuse(event, 'once', 'cannot be used with as.typed') if once && checked_as&.key?('typed')
       ops_log_refuse(event, 'only', 'is not a non-empty String') unless only.nil? || (only.is_a?(String) && !only.empty?)
       ops_log_refuse(event, 'event_row', 'is not a Boolean') unless [true, false].include?(event_row)
+      ops_log_refuse(event, 'own', 'is not a Boolean') unless [true, false].include?(own)
+      ops_log_refuse(event, 'own', 'cannot be used with event_row') if own && event_row
       if event_row
         ops_log_refuse(event, 'event_row', 'needs only') unless only
         ops_log_refuse(event, 'event_row', 'cannot be used with once or save_limit') if once || save_limit
@@ -611,7 +620,8 @@ module BreakEscape
       end
 
       { event: event, definition: definition, as: checked_as, where: checked_where, result: checked_result,
-        detail: checked_detail, once: once, save_limit: save_limit, limit: limit, only: only, event_row: event_row }
+        detail: checked_detail, once: once, save_limit: save_limit, limit: limit, only: only, event_row: event_row,
+        own: own }
     end
 
     def ops_log_refuse(event, path, message)
@@ -776,7 +786,8 @@ module BreakEscape
       entry[0]
     end
 
-    # Step 3: the sources that take the event. [[id, cap], ...]
+    # Step 3: the sources that take the event. [[id, cap, own], ...]: own is true when the call is
+    # the player's own (own: true) and the source sets markOwnRows: true.
     def ops_log_targets(call, sources)
       event = call[:event]
       place = call[:where]
@@ -791,10 +802,11 @@ module BreakEscape
 
         filter = source['where'].is_a?(Hash) ? source['where'] : {}
         filtered = %w[rooms objects places].any? { |k| filter[k].is_a?(Array) }
-        next [id, cap] unless filtered
+        own = call[:own] == true && source['markOwnRows'] == true
+        next [id, cap, own] unless filtered
         next unless place && ops_log_place_admitted?(filter, place, room)
 
-        [id, cap]
+        [id, cap, own]
       end
     end
 
@@ -827,13 +839,15 @@ module BreakEscape
       seq = nil
       touched = []
       same = %w[event as where result detail]
-      targets.each do |source_id, cap|
+      targets.each do |source_id, cap, own|
+        # The own mark is per source: a source without markOwnRows stores the row as it always did.
+        built_here = own ? built.merge('me' => 1) : built
         rows = log[source_id].is_a?(Array) ? log[source_id].dup : []
         index = rows.length - 1
         found = nil
         while call[:definition][:merge] != false && !built['ev'] && index >= 0 && rows.length - index <= OpsLog::MERGE_WINDOW
           candidate = rows[index]
-          if candidate.is_a?(Hash) && !candidate['ev'] && same.all? { |k| candidate[k] == built[k] }
+          if candidate.is_a?(Hash) && !candidate['ev'] && candidate['me'] == built_here['me'] && same.all? { |k| candidate[k] == built[k] }
             found = index
             break
           end
@@ -849,7 +863,7 @@ module BreakEscape
           touched << { source: source_id, row: merged, kind: :merged, index: found }
         else
           seq ||= player_state['opsLogSeq'].to_i + 1
-          appended = built.merge('seq' => seq).sort_by { |k, _| k == 'seq' ? 0 : 1 }.to_h
+          appended = built_here.merge('seq' => seq).sort_by { |k, _| k == 'seq' ? 0 : 1 }.to_h
           appended = ops_log_check_size!(call, appended)
           return [] unless appended
 
