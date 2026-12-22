@@ -2637,7 +2637,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
+                  "condition": "value === true && globalVars.launch_code_submitted === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
                   "eventPattern": "global_variable_changed:derek_confronted",
                   "sendTimedMessage": {
                     "delay": 6000,

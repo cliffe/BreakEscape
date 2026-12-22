@@ -190,7 +190,7 @@ Agent HaX: Are you still fit for the next operation?
 // ================================================
 
 === evidence_review ===
-Agent HaX: The way you got there matters. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
+Agent HaX: How you did it counts. You got onto their operative's account, escalated to the infrastructure account running Operation Shatter, and pulled its keys.
 
 {player_launched_attack:
     Agent HaX: That chain is what will convict him.
@@ -236,12 +236,7 @@ Agent HaX: This is exactly what prosecutors need. Derek's death calculations, wi
     Agent HaX: A few notes around the office slipped past you. Forensics will sweep for them.
 }
 
-+ [I wanted to make sure we had enough to convict]
-    Agent HaX: You do. There's no walking away from this for Derek.
-    -> npc_interactions
-+ [The more I found, the worse it got]
-    Agent HaX: Yeah. Reading those casualty projections... that stays with you.
-    -> npc_interactions
+-> npc_interactions
 
 === evidence_partial_projections ===
 Agent HaX: You found the casualty projections, the smoking gun. Derek's death calculations, The Architect's approval.
@@ -778,18 +773,18 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
 
 + [Mission complete. That's what matters.]
     {player_launched_attack:
-        Agent HaX: Derek's neutralised. Not in time, though. That's the part that stays with you.
+        Agent HaX: Derek's neutralised. Not in time, though.
     - else:
         Agent HaX: Agreed. Operation Shatter stopped, lives saved.
     }
-    -> phase_3_discussion
-+ [He planned to kill 42 to 85 people. No sympathy.]
+    -> mission_end
++ [He planned to kill people. No sympathy.]
     {player_launched_attack:
         Agent HaX: None deserved. Derek's done.
     - else:
         Agent HaX: None deserved. Derek's done. ENTROPY lost this round.
     }
-    -> phase_3_discussion
+    -> mission_end
 
 === consequence_ko ===
 {entropy_reveal_read:
@@ -802,10 +797,10 @@ Agent HaX: His lawyers will open with the assault. Your evidence has to carry th
 
 + [He was the threat. I dealt with it.]
     Agent HaX: You dealt with him. Next time, get him talking first. Unconscious men don't confess.
-    -> phase_3_discussion
+    -> mission_end
 + [I didn't want to give him the chance to run.]
     Agent HaX: He wasn't going anywhere. Backup was minutes out. Next time, talk first.
-    -> phase_3_discussion
+    -> mission_end
 
 // ================================================
 // CONSEQUENCE: ARREST
@@ -829,12 +824,12 @@ Agent HaX: Don't expect him to cooperate. Fanatics rarely do.
     - else:
         Agent HaX: We're building the evidence case. It'll take longer, but he's not walking free.
     }
-    -> phase_3_discussion
+    -> mission_end
 + [He seemed so certain he was right]
     Agent HaX: That's what makes fanatics dangerous. They've rationalised everything.
     Agent HaX: Derek doesn't think he's a murderer. He thinks he's an educator.
     Agent HaX: The jury will disagree.
-    -> phase_3_discussion
+    -> mission_end
 
 // ================================================
 // CONSEQUENCE: RECRUIT (Derek refuses)
@@ -861,7 +856,7 @@ Agent HaX: He's in custody now. Same outcome as arrest.
 
 Agent HaX: We'll need to find other ways to get inside intelligence.
 
--> phase_3_discussion
+-> mission_end
 
 // ================================================
 // CONSEQUENCE: EXPOSE
@@ -890,17 +885,17 @@ Agent HaX: The world now knows what ENTROPY was willing to do.
 === expose_outcome ===
 Agent HaX: Director Netherton is... not happy. We don't usually expose methods.
 
+Agent HaX: Maya's name was in the disclosure. That's on you.
+
 Agent HaX: But ENTROPY's tactics are now public knowledge. People know to verify. To question.
 
 {player_launched_attack:
-    Agent HaX: And the launch went through on top of it. Derek got the lesson he wanted, deaths included.
+    Agent HaX: Derek got the lesson he wanted, deaths included.
 - else:
     Agent HaX: In a twisted way, you taught the lesson Derek wanted, just without the deaths.
 }
 
-Agent HaX: Maya's name was in the disclosure. That's on you.
-
--> phase_3_discussion
+-> mission_end
 
 // ================================================
 // CONSEQUENCE: SURRENDER
@@ -941,7 +936,7 @@ Agent HaX: That was either the cleanest possible resolution, or he's playing a l
 
 + [The evidence spoke for itself.]
     Agent HaX: It did. Thorough intelligence work has consequences.
-    -> phase_3_discussion
+    -> mission_end
 + [I hope he's not playing us.]
     Agent HaX: If he is, he just handed us everything we needed to prosecute him. Not the smartest long game.
     {player_launched_attack:
@@ -949,62 +944,7 @@ Agent HaX: That was either the cleanest possible resolution, or he's playing a l
     - else:
         Agent HaX: We'll find out. Either way, he's in custody. Operation Shatter is stopped.
     }
-    -> phase_3_discussion
-
-// ================================================
-// PHASE 3 DISCUSSION - THE BIGGER PICTURE
-// ================================================
-
-=== phase_3_discussion ===
-
-Agent HaX: We always thought ENTROPY was sophisticated cybercrime. Data theft. Corporate espionage.
-
-Agent HaX: This is different. Derek calculated deaths and signed off on them.
-
--> true_nature
-
-=== true_nature ===
-Agent HaX: These are people who think killing people is "education." Who see deaths as "acceptable losses."
-
-Agent HaX: And if Social Fabric was willing to do this... what are the other cells planning?
-
-+ [Who is The Architect?]
-    -> architect_mystery
-+ [How do we stop them?]
-    -> stop_entropy
-
-// ================================================
-// THE ARCHITECT MYSTERY
-// ================================================
-
-=== architect_mystery ===
-Agent HaX: We don't know. ENTROPY's leader, strategist, philosopher.
-
-Agent HaX: Whoever they are, they've built an organisation of fanatics.
-
-+ [We have to find them]
-    Agent HaX: Every cell we disrupt, every operation we stop, brings us closer.
-    {lore_tracked && lore_collected >= 3:
-        Agent HaX: The intelligence you collected today gives us new leads. The Architect's communication patterns. Their philosophical fingerprints.
-    }
     -> mission_end
-+ [That sounds terrifying]
-    Agent HaX: It is.
-    {player_launched_attack:
-        Agent HaX: Today, ENTROPY showed what they're willing to do. We know the cost now. We don't let it happen again.
-    - else:
-        Agent HaX: Today you stopped ENTROPY killing people to make a point.
-    }
-    -> mission_end
-
-=== stop_entropy ===
-Agent HaX: Cell by cell. Operation by operation.
-
-{not player_launched_attack:
-    Agent HaX: Today you stopped Operation Shatter. Tomorrow, we stop the next one.
-}
-
--> mission_end
 
 // ================================================
 // MISSION END - Personalized summary
@@ -1027,11 +967,11 @@ Agent HaX: Cell by cell. Operation by operation.
     Agent HaX: But next time, look for additional intelligence. Context helps future operations.
 }
 
+Agent HaX: Derek answered to The Architect. We still don't know who that is.
+
 Agent HaX: Get some rest. Next briefing is in 48 hours.
 
-{player_launched_attack:
-    Agent HaX: You did your job, Agent. Shatter went through, and we carry that into the next one.
-- else:
+{not player_launched_attack:
     Agent HaX: The people you saved will never know your name. That's what SAFETYNET is for.
 }
 
