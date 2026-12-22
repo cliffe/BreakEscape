@@ -656,3 +656,23 @@ html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close {
     top: 8px;
     right: 8px;
 }
+
+/* The scroll cue: a down arrow on a dashed rule at the body's foot while more text is below.
+   Phones and some desktops hide scrollbars, so the bar alone is not enough. CSS only: a strip of
+   the paper's flat colour scrolls with the text (local) and covers the cue (fixed to the box)
+   once the end is reached, or at once when nothing overflows. Hard-edged, no blur. */
+html .game-display-dialog:is(.notice-paper, .notice-aged) .game-display-body {
+    --notice-cue-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%232f5d8a' d='M0 0h14v2H0zM2 2h10v2H2zM4 4h6v2H4zM6 6h2v2H6z'/%3E%3C/svg%3E");
+    background:
+        linear-gradient(var(--notice-flat), var(--notice-flat)) center bottom / 100% 14px no-repeat local,
+        var(--notice-cue-arrow) center bottom 2px / 14px 8px no-repeat scroll,
+        repeating-linear-gradient(90deg, var(--notice-rule) 0 6px, transparent 6px 10px) center bottom / 100% 2px no-repeat scroll;
+}
+html .game-display-dialog.notice-aged .game-display-body { --notice-cue-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' shape-rendering='crispEdges'%3E%3Cpath fill='%238a3f14' d='M0 0h14v2H0zM2 2h10v2H2zM4 4h6v2H4zM6 6h2v2H6z'/%3E%3C/svg%3E"); }
+
+/* Short landscape screens (844x390): the sheet's padding gave the body three lines */
+@media (max-height: 500px) {
+    html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged) { padding: 34px 18px 10px 22px; }
+    html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged)::before { top: 10px; }
+    html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close { top: 4px; right: 6px; }
+}

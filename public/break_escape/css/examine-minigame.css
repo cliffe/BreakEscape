@@ -157,6 +157,9 @@
     scrollbar-color: var(--notice-thumb) var(--notice-track);
 }
 .examine-panel:is(.notice-paper, .notice-aged)::before { display: none; }
+/* The panel scrolls, so its items must not shrink to fit it: the image box (overflow-x: auto,
+   so its min-height is 0) was squashed to a strip at 844x390 */
+.examine-panel:is(.notice-paper, .notice-aged) > * { flex-shrink: 0; }
 
 html .examine-panel:is(.notice-paper, .notice-aged) .examine-image-box {
     background: var(--notice-raised);

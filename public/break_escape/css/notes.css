@@ -712,6 +712,7 @@
     --notice-rule: #2f5d8a;
     --notice-line: #a8a08c;
     --notice-raised: #faf8f2;
+    --notice-flat: #f4f1e8; /* the art's centre colour (notice_paper.png) */
     --notice-track: #e6e1d3;
     --notice-thumb: #a8a08c;
     --notice-edge: #6b6352;
@@ -724,6 +725,7 @@
     --notice-rule: #8a3f14;
     --notice-line: #9c7c4c;
     --notice-raised: #eedbb4;
+    --notice-flat: #e5cda0; /* the art's centre colour (notice_aged.png) */
     --notice-track: #d9bf8c;
     --notice-thumb: #9c7c4c;
     --notice-edge: #5e3f1f;
@@ -733,6 +735,10 @@
     /* the sheet's widest, and the room under it for the navigation row and Continue */
     --notice-width: min(600px, 92vw);
     --notice-chrome: 176px;
+}
+/* A short sheet sits in the middle of the space, not glued to the top of a tall screen */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-game-container {
+    align-items: center;
 }
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-notepad {
     background: none;
