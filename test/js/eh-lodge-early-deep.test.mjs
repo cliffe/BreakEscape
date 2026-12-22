@@ -427,9 +427,9 @@ test('9. nothing arms after deduction_closed', () => {
     }
 });
 
-test('10. the Deep One: maxHP 30, damage 4, cooldown 5250, reveal grace 1500; weaker than the finale helpers', () => {
+test('10. the Deep One: maxHP 30, damage 4, cooldown 5250, reveal grace 2500; weaker than the finale helpers', () => {
     const h = npcById(DEEP).behavior.hostile;
-    assert.deepEqual([h.maxHP, h.attackDamage, h.attackCooldown, h.revealGraceMs], [30, 4, 5250, 1500]);
+    assert.deepEqual([h.maxHP, h.attackDamage, h.attackCooldown, h.revealGraceMs], [30, 4, 5250, 2500]);
     assert.equal(h.startHostile, true);
     assert.equal(npcById(DEEP).behavior.initiallyHidden, true);
     const helpers = ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3'].map(npcById);
@@ -619,3 +619,84 @@ for (const at of ['lodge_deep_a_line', 'lodge_deep_a_lamp_out']) {
         assert.equal(times(w, 'reveal'), 0);
     });
 }
+
+// ── the change is seen: walk-out through the door, windows closed, room to tap ──────────────────────────────────────
+test('16. the walk-out opens the terrace door, and its tile is where Eddie and the Deep One stand', () => {
+    const outs = npcById(EDDIE_BAR).eventMappings.filter((m) => m.walkOut);
+    assert.equal(outs.length, 1);
+    const { to, openDoor } = outs[0].walkOut;
+    assert.equal(openDoor, true);
+    assert.equal(to.room, npcById(EDDIE_OUT).roomId);
+    assert.deepEqual({ x: to.x, y: to.y }, npcById(EDDIE_OUT).position);
+    assert.deepEqual(npcById(DEEP).position, npcById(EDDIE_OUT).position);
+    const badge = roomObjects(sc).find((o) => o.id === 'lodge_eddie_badge').position;
+    const at = npcById(DEEP).position;
+    assert.ok(Math.hypot(badge.x - at.x, badge.y - at.y) <= 1, 'badge within a tile of where he fell');
+});
+
+const SCENE_TIMERS = ['lodge_deep_a_armed_t', 'lodge_deep_a_line_t', 'lodge_deep_a_lamp_t'];
+test('17. the three scene timers wait for windows to close; only the first settles', () => {
+    const t = SCENE_TIMERS.map((id) => timers.find((x) => x.id === id));
+    assert.deepEqual(t.map((x) => [x.waitUntilIdle, x.waitForScreens, x.settleMs]),
+        [[true, true, 600], [true, true, undefined], [true, true, undefined]]);
+});
+
+/** A lock, container or reader window: a minigame that is not a chat. */
+const screen = (open) => { window.MinigameFramework = open ? { currentMinigame: { params: {} }, isOpen: () => false } : undefined; };
+
+test('17b. with the case window open nothing happens; after it closes the scene runs from 600 ms', () => {
+    const w = eddieOutside();
+    w.enter('lodge_terrace');
+    w.set('pq_ded_l_wrona_taken');
+    screen(true);
+    w.openCase();
+    w.run(30000);
+    assert.deepEqual(['lodge_deep_a_line', 'lodge_deep_a_lamp_out', 'lodge_deep_a_turned'].filter((k) => w.g[k]), []);
+    screen(false);
+    const closed = now;
+    w.run(10000);
+    const at = CHAIN.slice(2).map((k) => firstAt(w, k) - closed);
+    assert.ok(at[0] >= 600 && at[0] <= 800, `line ${at[0]} ms after the close`);
+    assert.ok(at[0] < at[1] && at[1] < at[2], `in order: ${at.join(',')}`);
+    assertSceneDone(w, 'after the window');
+});
+
+for (const step of ['lodge_deep_a_line', 'lodge_deep_a_lamp_out']) {
+    test(`17c. a window opened after ${step} holds the next step`, () => {
+        const w = worldAt(step);
+        const next = CHAIN[CHAIN.indexOf(step) + 1];
+        screen(true);
+        w.run(30000);
+        assert.equal(w.g[next], false, `${next} held`);
+        screen(false);
+        w.run(10000);
+        assertSceneDone(w, step);
+    });
+}
+
+// Tap areas as core/game.js gatherInteractablesNearClick draws them: a sprite's bounds, or within a tile of its
+// position. An NPC's sprite is an 80 px box whose centre is 31 px above the tile point; an object's origin is top-left.
+const TILE = 32;
+const npcBox = (id) => {
+    const p = npcById(id).position;
+    return { left: p.x * TILE - 40, right: p.x * TILE + 40, top: p.y * TILE - 71, bottom: p.y * TILE + 9 };
+};
+const objectBox = (id) => {
+    const o = roomObjects(sc).find((x) => x.id === id);
+    const png = readFileSync(join(root, 'public/break_escape/assets/objects', `${o.sprite || o.type}.png`));
+    const x = o.position.x * TILE, y = o.position.y * TILE;
+    return { left: x, top: y, right: x + png.readUInt32BE(16), bottom: y + png.readUInt32BE(20) };
+};
+const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const gapTo = (box, x, y) => Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+
+test('18. Eddie in the bar: his tap area is clear of the tablet, the duffel, the barman and the terrace door', () => {
+    const eddie = npcBox(EDDIE_BAR);
+    const tablet = objectBox('wrona_tablet');
+    assert.ok(!meets(eddie, tablet), 'boxes apart');
+    assert.ok(gapTo(eddie, tablet.left, tablet.top) > TILE, "outside the tablet's one-tile tap slop");
+    assert.ok(!meets(eddie, objectBox('lodge_wrona_duffel')), 'duffel');
+    assert.ok(!meets(eddie, npcBox('ded_l_barman')), 'barman');
+    // the east side door: the last tile column of the 11-tile room, centre 2.5 tiles down, two tiles tall
+    assert.ok(!meets(eddie, { left: 320, right: 352, top: 48, bottom: 112 }), 'terrace door');
+});
