@@ -7,6 +7,9 @@
 #   tools/heavy-slot.sh --out FILE cmd ...               send the command's stdout and stderr to FILE
 #                                                        (this script's own lines stay on stderr)
 #   tools/heavy-slot.sh --while-pid PID cmd ...          stop waiting (exit 75) once PID has gone
+#   tools/heavy-slot.sh --mem-need GB cmd ...            the memory a tests run needs, in whole GB, or js-suite or
+#                                                        rails-suite for those figures (pre-pr.sh passes these);
+#                                                        without it the need is guessed from the command
 #   tools/heavy-slot.sh --pool browser node drv.mjs      use the browser pool (own-browser drivers; start them
 #                                                        in the background when --status shows it full)
 #   tools/heavy-slot.sh --pool browser --hold            take a slot, print one line on stdout, keep the slot
@@ -32,14 +35,23 @@
 # Order follows the wall clock: a clock stepped back puts newcomers ahead until it catches up.
 #
 # Memory wait: the head tries for a slot only when memory allows, and holds no slot while it waits. All of:
-# MemAvailable is at least the pool's need; memory pressure ("full avg10") is under the limit; and, with k runs
-# of the same pool started (and still going) within the last GAP seconds, MemAvailable is at least (k + 1) times
-# the need, so a run just started has time to use its memory. A file that is missing or unreadable (macOS)
-# passes; inside a container the host's figures are used. A need above the machine's memory is cut to three
-# quarters of it. After the max wait a waiter stops looking at memory and takes the next free slot. One that was
-# short of memory or under pressure runs without a slot only if every slot is still held at twice the max wait.
-# Order, --while-pid and --hold are the same as for a slot wait. HEAVY_SLOT_SKIP=1 and nested calls do not look
-# at memory.
+# MemAvailable is at least the run's need; memory pressure ("full avg10") is under the limit; and MemAvailable is
+# at least the run's need plus the needs of every run, in either pool, that started (and is still going) within
+# the last GAP seconds, so a run just started has time to use its memory. A browser run needs NEED_BROWSER. A
+# tests run needs HEAVY_SLOT_MEM_NEED if set, else --mem-need, else a figure by its command (see guess_need
+# below: a full JS or Rails suite, a small run with files named, the larger suite figure for anything else);
+# the figures sit together near the top of this script. Slot files and tickets record the need on their third
+# line. A file that is missing or unreadable (macOS) passes; inside a container the host's figures are used. A
+# need above the machine's memory is cut to three quarters of it. After the max wait a waiter stops looking at
+# memory and takes the next free slot. One that was short of memory or under pressure runs without a slot only
+# if every slot is still held at twice the max wait. Order, --while-pid and --hold are the same as for a slot
+# wait. HEAVY_SLOT_SKIP=1 and nested calls do not look at memory.
+#
+# A starved tests run holds back new browsers: once the tests head has been short of memory (below its need or
+# under pressure; not waiting for a slot or the gap) for HEAVY_SLOT_BROWSER_HOLD_AFTER seconds in all, its ticket
+# gets a fourth line, and browser waiters do not start until it starts, gives up, dies or stops responding. Running
+# browsers are not touched, a browser still goes at its own max wait, and one asked for from inside a tests run
+# (HEAVY_SLOT_HELD set) ignores the hold. --status names the run holding browsers back.
 #
 # A stopped waiter (Ctrl-Z, SIGSTOP, a frozen sandbox) keeps its ticket lock, so every waiter also touches its
 # own ticket each time round its loop. A ticket that is locked but untouched for HEAVY_SLOT_STALE seconds is
@@ -70,9 +82,11 @@
 #   HEAVY_SLOT_STALE      seconds without a touch before a waiter's ticket is skipped (default 15)
 #   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
 #   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
-#   HEAVY_SLOT_MEM_NEED   whole GB that must be available before a tests run starts (default 8; "off" or 0 for
-#                         no memory check: no floor, pressure or gap)
-#   HEAVY_SLOT_BROWSER_MEM_NEED   the same for the browser pool (3)
+#   HEAVY_SLOT_MEM_NEED   whole GB that must be available before a tests run starts, over --mem-need and the
+#                         figure by command ("off" or 0 for no memory check: no floor, pressure or gap)
+#   HEAVY_SLOT_BROWSER_MEM_NEED   the same for the browser pool (default NEED_BROWSER)
+#   HEAVY_SLOT_BROWSER_HOLD_AFTER seconds a tests head is short of memory before new browsers wait for it
+#                         (default 600; 0 never)
 #   HEAVY_SLOT_MEM_PRESSURE       "full avg10" must be under this (default 10)
 #   HEAVY_SLOT_MEM_GAP    seconds after another run of the pool starts before the next may (default 20, 0 allowed)
 #   HEAVY_SLOT_MEMINFO, HEAVY_SLOT_PRESSURE       the files read (tests use them)
@@ -154,11 +168,16 @@ BROWSER_COUNT="$(number "${HEAVY_SLOT_BROWSER_COUNT:-}" 6)"
 NEED_SMALL=3        # ink routes, pre-pr.sh --quick, bin/test-js or bin/rails test with files named
 NEED_JS_SUITE=4     # bin/test-js with no file named, and pre-pr.sh's js-tests step (--mem-need js-suite)
 NEED_RAILS_SUITE=5  # bin/rails test with no file named, and pre-pr.sh's rails-tests step (--mem-need rails-suite)
-NEED_UNKNOWN=8      # any other command, and --hold: not measured, so the cautious figure from before
 NEED_BROWSER=3      # every browser run
+# Any other command, a tests --hold, pre-pr.sh without --quick, and a tests slot file from an older copy (no
+# need line): not measured, so the larger full suite. A flat 8 here kept every tests run waiting behind it.
+NEED_UNKNOWN=$((NEED_JS_SUITE > NEED_RAILS_SUITE ? NEED_JS_SUITE : NEED_RAILS_SUITE))
 
 # Sets GUESS (GB) and GUESS_WHY from the command, for the tests pool. Leading env, VAR=value and bash words are
-# looked past, so "env X=1 bin/rails test" and "bash tools/run-ink-routes.sh" are known.
+# looked past, so "env X=1 bin/rails test" and "bash tools/run-ink-routes.sh" are known. Only a word that looks
+# like a path (a slash, or a .rb, .js or .mjs name, with or without :line) names a file: an option's value such as
+# "--seed 1" or "-n test_x" does not, so the run counts as the full suite.
+is_path() { [[ "$1" != -* ]] && [[ "$1" == */* || "$1" =~ \.(rb|js|mjs)(:[0-9]+)?$ ]]; }
 guess_need() {
   local i=0 w base files=0 quick=0
   GUESS="$NEED_UNKNOWN" GUESS_WHY="unknown command"
@@ -175,17 +194,14 @@ guess_need() {
     pre-pr.sh)
       for w in "${CMD[@]:$i}"; do [ "$w" != --quick ] || quick=1; done
       if [ "$quick" = 1 ]; then GUESS="$NEED_SMALL" GUESS_WHY="pre-pr --quick"
-      else GUESS=$((NEED_JS_SUITE > NEED_RAILS_SUITE ? NEED_JS_SUITE : NEED_RAILS_SUITE)) GUESS_WHY="pre-pr"; fi ;;
+      else GUESS="$NEED_UNKNOWN" GUESS_WHY="pre-pr"; fi ;;
     test-js)
-      while [ "$i" -lt "${#CMD[@]}" ]; do
-        case "${CMD[$i]}" in -j) i=$((i + 2)); continue ;; -*) ;; *) files=1 ;; esac
-        i=$((i + 1))
-      done
+      for w in "${CMD[@]:$i}"; do ! is_path "$w" || files=1; done
       if [ "$files" = 1 ]; then GUESS="$NEED_SMALL" GUESS_WHY="JS tests named"
       else GUESS="$NEED_JS_SUITE" GUESS_WHY="full JS suite"; fi ;;
     rails)
       [ "${CMD[$i]:-}" = test ] || return 0
-      for w in "${CMD[@]:$((i + 1))}"; do [[ "$w" == -* ]] || files=1; done
+      for w in "${CMD[@]:$((i + 1))}"; do ! is_path "$w" || files=1; done
       if [ "$files" = 1 ]; then GUESS="$NEED_SMALL" GUESS_WHY="Rails tests named"
       else GUESS="$NEED_RAILS_SUITE" GUESS_WHY="full Rails suite"; fi ;;
   esac
@@ -346,7 +362,9 @@ free_slot() {
 }
 # Sets RECENT_TESTS and RECENT_BROWSER, the slots of each pool taken under GAP seconds ago and still held, and
 # RECENT_GB, what those runs need between them (both pools: a browser and a tests run share the same memory). A
-# slot file's third line is its run's need. A file from an older copy has none: its pool's old figure is assumed.
+# slot file's third line is its run's need. A file from an older copy has none: NEED_UNKNOWN is assumed for tests
+# (older copies run anything) and NEED_BROWSER for browsers. That guess can hold others back only for GAP seconds
+# after the older copy took its slot, since a slot counts here only while its start is under GAP s old.
 count_started() {
   local i line t g now r pre cnt def
   RECENT_TESTS=0 RECENT_BROWSER=0 RECENT_GB=0
@@ -610,8 +628,11 @@ while :; do
   if [ "$waited" -lt "$MAX_WAIT" ]; then
     memory_allows || allowed=0
     [ "$SHORT" = 0 ] || [ -z "$WHY" ] || short_why="$WHY"
-    # A browser waits while a tests run starved of memory holds new browsers back, unless it is asked for from
-    # inside a tests run (which would then wait on it). Not counted as short of memory: its limit is unchanged.
+    # A browser waits while a tests run starved of memory holds new browsers back. Not counted as short of
+    # memory: its limit is unchanged. Any HEAVY_SLOT_HELD skips the hold, because each value means a tests run is
+    # already going and waits for this browser: a number (it holds a tests slot), "gave-up" (it runs without one
+    # after its max wait) and "none" (no queue here). Holding would make that run wait on the starved head, which
+    # waits for the memory that run keeps in use for longer: the two would wait on each other until a max wait.
     if [ "$POOL" = browser ] && [ "$allowed" = 1 ] && [ -z "${HEAVY_SLOT_HELD:-}" ] && tests_hold; then
       allowed=0
       hold_label="${HOLD_WHO%%, pid *}" hold_pid="${HOLD_WHO#*, pid }"
