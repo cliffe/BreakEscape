@@ -325,3 +325,12 @@
         max-width: none;
     }
 }
+
+/* Touch screens: section buttons are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    .cms-nav-button {
+        min-height: 40px;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+}

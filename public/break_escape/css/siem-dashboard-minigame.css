@@ -651,3 +651,11 @@
         grid-column: 1 / -1;
     }
 }
+
+/* Touch screens: the alert buttons are 40px (phone sweep, group 7) */
+@media (pointer: coarse) {
+    button.siem-btn {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}
