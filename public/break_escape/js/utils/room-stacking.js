@@ -5,8 +5,10 @@
  * tile narrower: its last wall column overlaps the first column of the room to its east, so the two
  * rooms share that column. The east room OWNS it (door art, wall cut, who is "in" the room, all logic);
  * the west room PAINTS on top of it, so its east wall frame (grey|white|grey) shows at the seam
- * (seamDepthBias below). Ambient light follows ownership except where the east room is strictly north of
- * the west one: there the fill gives the column to the south (west) room (lighting.js fillAreas). Sheets of 10, 15 and 20 tiles behave as they always did.
+ * (seamDepthBias below). Light does not follow ownership: it follows the art that shows, so the west room's
+ * ambient lights the column wherever its rect covers it and the east room's lights the rows only it covers
+ * (lighting.js fillAreas; its byOwner option returns the ownership pieces for logic). ownsPoint keeps its own
+ * rule, the east room owns the column. Sheets of 10, 15 and 20 tiles behave as they always did.
  *
  * Pure helpers with no imports, so node can test them and any module can reach them through
  * window.roomOwnsPoint (set by core/rooms.js).
