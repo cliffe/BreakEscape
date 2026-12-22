@@ -1898,14 +1898,13 @@ export default class NPCManager {
 
   /**
    * Is the player still in this room, as the engine tracks it (rooms.js currentPlayerRoom)? In a
-   * doorway or wall gap currentPlayerRoom is '' and the last room stood in counts. Unknown (no room
-   * tracked yet) counts as still in.
+   * doorway or wall gap currentPlayerRoom is null and the last room stood in counts. Unknown (no
+   * room tracked yet) counts as still in.
    */
   static playerStillInRoom(roomId) {
     const cur = window.currentPlayerRoom;
-    if (cur === undefined || cur === null) return true;
-    if (cur === roomId) return true;
-    return cur === '' && window.lastPlayerRoom === roomId;
+    if (cur) return cur === roomId;
+    return !window.lastPlayerRoom || window.lastPlayerRoom === roomId;
   }
 
   /**

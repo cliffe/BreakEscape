@@ -220,11 +220,16 @@ test('engine: room helpers read the engine room, with the doorway gap counting a
   assert.equal(NPCManager.roomEnteredRoom('room_entered:open_stacks', {}), 'open_stacks');
   assert.equal(NPCManager.roomEnteredRoom('room_entered', { roomId: 'lobby' }), 'lobby');
   assert.equal(NPCManager.roomEnteredRoom('global_variable_changed:x', { roomId: 'lobby' }), null);
-  window.currentPlayerRoom = '';
-  window.lastPlayerRoom = 'open_stacks';
-  assert.equal(NPCManager.playerStillInRoom('open_stacks'), true);
+  for (const gap of [null, '']) {   // rooms.js writes null in a gap
+    window.currentPlayerRoom = gap;
+    window.lastPlayerRoom = 'open_stacks';
+    assert.equal(NPCManager.playerStillInRoom('open_stacks'), true);
+    window.lastPlayerRoom = 'loading_dock';
+    assert.equal(NPCManager.playerStillInRoom('open_stacks'), false, 'in a gap, having left it');
+  }
   window.currentPlayerRoom = 'loading_dock';
   assert.equal(NPCManager.playerStillInRoom('open_stacks'), false);
   window.currentPlayerRoom = undefined;
+  window.lastPlayerRoom = undefined;
   assert.equal(NPCManager.playerStillInRoom('open_stacks'), true, 'unknown counts as in');
 });
