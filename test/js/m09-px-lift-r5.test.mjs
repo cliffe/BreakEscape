@@ -81,40 +81,30 @@ test('Dillard: the ink sets archive_guard_warned and has two lines', () => {
   assert.ok(ink.indexOf('#hostile:archive_guard') < ink.indexOf('Lyle Dillard:'));
 });
 
-test('Tran: the latch then the closet bark come just before the reaction bark', () => {
-  const m = tran.eventMappings;
-  const [latch, bark] = m.slice(-4, -2);
+test('Tran: the closet latch, then the retired rows, keep their places', () => {
+  const [latch, oldBark, oldReact] = tran.eventMappings.slice(3, 6);
   assert.equal(latch.eventPattern, 'room_entered:server_closet');
   assert.equal(latch.onceOnly, true);
   assert.deepEqual(latch.setGlobal, { server_closet_entered: true });
-  assert.equal(bark.eventPattern, 'room_entered:server_closet');
-  assert.equal(bark.onceOnly, true);
-  assert.equal(typeof bark.bark, 'string');
-  assert.equal(bark.patrolOverride, undefined);
-  assert.equal(bark.conversationMode, undefined);
-  // fires during the race only, while he is still in and not hostile
-  const race = { beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false, tran_outcome: 'left', tran_hostile: false };
-  assert.equal(holds(bark.condition, race), true);
-  assert.equal(holds(bark.condition, { ...race, beta_wipe_started: false }), false);
-  assert.equal(holds(bark.condition, { ...race, beta_uplink_cut: true }), false);
-  assert.equal(holds(bark.condition, { ...race, beta_wiped: true }), false);
-  assert.equal(holds(bark.condition, { ...race, tran_outcome: 'talked' }), false);
-  assert.equal(holds(bark.condition, { ...race, tran_hostile: true }), false);
+  assert.equal(oldBark.eventPattern, 'room_entered:server_closet');
+  assert.equal(oldBark.condition, 'false');
+  assert.equal(oldReact.eventPattern, 'global_variable_changed:beta_uplink_cut');
+  assert.equal(oldReact.condition, 'false');
 });
 
-test('Tran: the uplink-pulled reaction bark comes next, once, and only for a calm Tran who is still in', () => {
-  const react = tran.eventMappings[tran.eventMappings.length - 2]; // only the tran_hostile latch is appended after it
-  assert.equal(react.eventPattern, 'global_variable_changed:beta_uplink_cut');
-  assert.equal(react.onceOnly, true);
-  assert.equal(typeof react.bark, 'string');
-  assert.equal(react.setGlobal, undefined);
-  const fire = (value, g) => new Function('value', 'globalVars', `return (${react.condition});`)(value, g);
-  assert.ok(!/[()]|\|\|/.test(react.condition));
-  assert.equal(fire(true, { tran_outcome: 'left', tran_hostile: false }), true);
-  assert.equal(fire(true, { tran_outcome: 'left', tran_hostile: true }), false);
-  assert.equal(fire(true, { tran_outcome: 'talked', tran_hostile: false }), false);
-  assert.equal(fire(true, { tran_outcome: 'ko', tran_hostile: false }), false);
-  assert.equal(fire(false, { tran_outcome: 'left', tran_hostile: false }), false);
+test('Tran: the closet warning fires during the race only, once, and records that it was shown', () => {
+  const bark = tran.eventMappings.find(m => m.eventPattern === 'room_entered:server_closet' && m.bark && m.condition !== 'false');
+  assert.equal(bark.onceOnly, true);
+  assert.equal(bark.applyOnShow, true);
+  assert.deepEqual(bark.setGlobal, { tran_uplink_warned: true });
+  assert.equal(bark.patrolOverride, undefined);
+  assert.equal(bark.conversationMode, undefined);
+  const race = { beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false, tran_outcome: 'left', tran_hostile: false, tran_uplink_warned: false };
+  assert.equal(holds(bark.condition, race), true);
+  for (const off of [{ beta_wipe_started: false }, { beta_uplink_cut: true }, { beta_wiped: true },
+    { tran_outcome: 'talked' }, { tran_hostile: true }, { tran_uplink_warned: true }]) {
+    assert.equal(holds(bark.condition, { ...race, ...off }), false, JSON.stringify(off));
+  }
 });
 
 test('Tran: the old open-stacks bark is gone', () => {

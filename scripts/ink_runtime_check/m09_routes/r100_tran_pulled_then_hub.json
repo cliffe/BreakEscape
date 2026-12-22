@@ -1,0 +1,19 @@
+{
+"steps": [
+{ "note": "R100 (Tran pushback): warned, then the lead pulled: `pulled` says one line and makes him hostile once. After a Respawn he is calm but the global stays true: the greeting names the fight, the exit is Leave him to it, the stop choice names the tape wipe." },
+{ "set": { "beta_uplink_cut": true, "tran_uplink_warned": true } },
+{ "talk": "tran", "knot": "pulled" },
+{ "said": ["Big mistake, tourist.", "He kicks the chair away and comes at you.", "hostile"],
+  "notSaid": ["Paper. You people"] },
+{ "hostileCount": { "jesse_tran": 1 } },
+{ "expect": { "tran_outcome": "left" } },
+{ "set": { "tran_hostile": true } },
+{ "talk": "tran", "picks": ["Leave him to it"] },
+{ "said": ["Back for round two?", "Yeah. Walk away."],"notSaid": ["Still here? Bold.", "Living the dream", "Enjoy your night"] },
+{ "hostileCount": { "jesse_tran": 1 } },
+{ "talk": "tran", "picks": ["Stop the tape wipe"] },
+{ "said": ["The console's locked to my session"] },
+{ "hostileCount": { "jesse_tran": 2 } },
+{ "maxRun": 9 }
+]
+}
