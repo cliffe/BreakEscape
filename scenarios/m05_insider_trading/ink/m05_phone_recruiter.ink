@@ -157,9 +157,9 @@ If QDC's chief executive heard about a consultant faking staff prints, your even
 #speaker:recruiter
 
 {opener_heard:
-    We got cut off. Go home, agent.
+    We got cut off. Go home.
 - else:
-    David's sending me something tonight. Good. You've had a long evening, agent. Go home.
+    David's sending me something tonight. Good. You've had a long evening. Go home.
 }
 ~ opener_heard = true
 
