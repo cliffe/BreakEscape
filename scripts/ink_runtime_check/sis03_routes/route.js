@@ -89,7 +89,7 @@ for (const step of route.steps) {
     heard.push(...ch.map(c => `[choice] ${c}`));
     if (!picks.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out('  [stopped: no pick]'); break; }
     let p = picks.shift(); let idx = typeof p === 'number' ? p : ch.findIndex(c => c.toLowerCase().includes(String(p).toLowerCase()));
-    if (idx < 0 || idx >= ch.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out(`  [pick not found: ${p}]`); break; }
+    if (idx < 0 || idx >= ch.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); fail(); console.log(`   [FAIL] pick not found: ${p}`); break; }
     if (ch.length > 1) out(`     (${ch.length} options)`);
     out(' > ' + ch[idx]); stats.choices++; stats.run = 0; exited = false;
     s.ChooseChoiceIndex(idx);
