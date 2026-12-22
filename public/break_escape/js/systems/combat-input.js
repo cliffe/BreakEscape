@@ -109,7 +109,8 @@ const TOAST_GAP_MS = 3000;
 
 /**
  * Show the "past talking" toast for a hostile NPC, at most once every 3 s.
- * The first time, for a player who declined the tutorial, it also says how to punch.
+ * The first time, for a player who declined the tutorial, it also says how to punch: in the
+ * callout by the buttons (ui/combat-hint-callout.js), or in the toast when that is missing.
  * @returns {boolean} true if shown
  */
 export function showPastTalkingToast(npcId, deps = {}) {
@@ -125,9 +126,11 @@ export function showPastTalkingToast(npcId, deps = {}) {
   try {
     // In a quiet moment the tap is answered, but the hint stays owed (installCombatHintOnHostile shows it after)
     const hint = quietLeftMs(w, deps) > 0 ? null : peekCombatHint(deps);
-    if (hint) { message += ` ${hint}`; ms = 5000; }
+    const showHint = hint ? deps.showHint ?? w.showCombatHint : null;
+    if (hint && !showHint) { message += ` ${hint}`; ms = 5000; }
     notify(message, 'warning', '', ms);
-    // Spent only once the toast carrying it was handed over: a throw above leaves it owed.
+    if (showHint) showHint(hint, 5000);
+    // Spent only once it was handed over: a throw above leaves it owed.
     if (hint) markHintShown(w);
   } catch (err) {
     console.warn('Past-talking toast failed:', err);
@@ -138,11 +141,11 @@ export function showPastTalkingToast(npcId, deps = {}) {
 /**
  * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: 'npc_became_hostile';
  * every real turn, including startHostile, a restored fight on reload and lateFight:
- * 'npc_hostile_state_changed'), show a player who is owed the combat hint how to fight, once, as a
- * normal toast. A chat's own toast goes with the chat, so while a minigame is open the hint waits
+ * 'npc_hostile_state_changed'), show a player who is owed the combat hint how to fight, once, in the
+ * callout by the buttons (a toast if that is missing). A chat's own toast goes with the chat, so while a minigame is open the hint waits
  * for 'minigame_ended' and is shown only when the player has control again: not when the chat was
  * displaced by another panel, and not while a chat return is pending. The hint is marked shown
- * only after the toast was handed over, and re-checked then, so showPastTalkingToast and this
+ * only after the hint was handed over, and re-checked then, so showPastTalkingToast and this
  * never both say it. It stays owed while the player is knocked out or an ending overlay is up.
  * A friendly NPC the player punched also emits the turn; that toast is redundant but harmless.
  * @returns {Function} remove the listeners and any pending wait
@@ -178,14 +181,16 @@ export function installCombatHintOnHostile(deps = {}) {
     }
     const hint = peekCombatHint(deps);
     if (!hint) return;
+    const showHint = deps.showHint ?? w.showCombatHint;
     const notify = deps.notify ?? w.showNotification;
-    if (typeof notify !== 'function') return;
+    if (!showHint && typeof notify !== 'function') return;
     try {
-      if (afterQuiet) notify(hint, 'warning', '', HINT_AFTER_QUIET_MS, { brief: true });
+      if (showHint) showHint(hint, afterQuiet ? HINT_AFTER_QUIET_MS : 5000);
+      else if (afterQuiet) notify(hint, 'warning', '', HINT_AFTER_QUIET_MS, { brief: true });
       else notify(hint, 'warning', '', 5000);
       markHintShown(w);
     } catch (err) {
-      console.warn('Combat hint toast failed:', err);
+      console.warn('Combat hint failed:', err);
     }
   };
   const settle = () => {

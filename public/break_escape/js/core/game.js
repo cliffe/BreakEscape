@@ -93,6 +93,7 @@ import '../systems/room-wake.js';  // Wake triggers and the first-entry handshak
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
+import '../ui/combat-hint-callout.js';  // That hint's callout by the Punch button (sets window.showCombatHint)
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js

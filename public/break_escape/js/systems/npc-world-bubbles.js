@@ -93,7 +93,7 @@ const BAR_CLEAR = 9;                 // px: a hostile health bar's half height (
 const HUD_GAP = 2;                  // px: kept between a bubble and a HUD panel
 export const HUD_SELECTORS = ['.objectives-panel', '#inventory-container', '#health-ui-container', '#hud-info-label',
     '#scenario-timer-display', '#music-widget-btn-anchor', '#toggle-buttons-container', '#combat-buttons',
-    '.phone-access-button', '#doom-bar', '.tutorial-panel',
+    '.phone-access-button', '#doom-bar', '.tutorial-panel', '#combat-hint',
     // R3 n2: the open music panel, an incoming call, the talk prompt, the VM controls, the
     // scanner panels, and each toast on screen (not the stacks, which can be empty and large)
     '#music-widget-panel', '#phone-ring-layer .incoming-call', '.npc-interaction-prompt', '#vm-controls-overlay',
