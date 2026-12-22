@@ -83,7 +83,7 @@ Anchor: `m03_danny_choice.ink` knot `after_choice`, the exposed greeting at line
 { danny_fate == "exposed":
     { next_site_sold and not danny_named_sites and not danny_inbox_told:
         ~ danny_inbox_told = true
-        Danny Foster: She's asked for my network notes. I haven't sent them.
+        Danny Foster: I haven't answered her.
     - else:
         Danny Foster: Still here. Was there something else?
     }
@@ -154,7 +154,7 @@ HaX text is the phone; "on site" is what the player can stand next to. Debrief a
 | T2 | pc header, erb:3013 `observationVariants` | observation | "Danny's computer, unlocked. Open on his own files, with the inbox flagged. Click a file to read it." | no | `globalVars.next_site_sold === true` |
 | T3 | Inbox `text`, new item after erb:3031 | file | before: "No new messages." After: "From: V. Sterling\nThe client wants your network notes for the next hospital. Send them tonight." | no | after = `globalVars.next_site_sold === true` |
 | T4 | danny_choice.ink `start`, after 36 | Narrator | "Over the folder, a new message from Sterling sits unanswered." | yes | `next_site_sold`; sets `danny_inbox_told` |
-| T5 | danny_choice.ink `after_choice`, 183-185 | Danny Foster | "She's asked for my network notes. I haven't sent them." | yes | exposed, `next_site_sold and not danny_named_sites and not danny_inbox_told` |
+| T5 | danny_choice.ink `after_choice`, 183-185 | Danny Foster | "I haven't answered her." | yes | exposed, `next_site_sold and not danny_named_sites and not danny_inbox_told` |
 | T6 | victoria.ink `nighttime_confrontation`, after 697 | Narrator | "Her phone lies face up on the table. The buyer has paid." | yes | `next_site_sold` |
 | T7 | victoria.ink `night_on_call` 927 and `idle` 992 | Victoria Sterling | "Tell them they'll have the notes tonight. I'll sign it off myself." | yes | not alerted, `next_site_sold and not sterling_sale_call_heard`; once in total |
 
@@ -236,7 +236,7 @@ Debrief and credit lines to quote verbatim are the ones listed in section 2.2. E
 
 ## 7. Left open
 
-- Q1 (owner): "Sterling wants his notes" appears in T3, T5 and T7 (section 2.4). The calls fixed all three lines. If the owner wants one fewer, the cheapest cut is T5 to "I haven't answered her."
+- Q1, decided (MI2, 22 Dec): T5 is "I haven't answered her.", so the notes request is told in the mail (T3) and on the phone (T7) only.
 - C1b depends on the order of two engine ticks on chat close (the live leg L7).
 - Not traced line by line: whether the opener line T4 reads cleanly when the screen line at 36 is already past. r106 plays it.
 - The F11 contradiction is the only route where the story says two things; O1 decides.
