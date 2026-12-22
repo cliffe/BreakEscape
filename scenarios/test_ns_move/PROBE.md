@@ -37,6 +37,12 @@ Report per item: PASS or FAIL, the read-state output, the sampler lines that dec
 
 ---
 
+## Visibility pattern (probe fix 2) and engine dependency
+
+The bench copy `agent_nightshade` carries `"hiddenIf": "ns_move !== ''"` (engine field on another branch: evaluated at registration; a recorded setVisible wins). It has no room-entry hide, no delayed hide and no `game_loaded` hide. When `ns_move` becomes `lobby` or `locker` and the lab is loaded he walks out (twin mappings); a walkOut records him hidden at trigger. `room_entered:cryptography_lab` only shows him in `done` when alive and not named-and-all-flags.
+
+Until the hiddenIf branch lands the field does nothing (the validator may warn about an unknown field; left as is). **Items that need hiddenIf to pass: 1b (step 4), 2a, 2b, 13 (steps 1-2, and 4 after reload).** Items 1a, 2d and 12 pass on the current engine.
+
 ## Item 1. Hand-over between records: no frame shows two Nightshades
 
 Plan: `agent_nightshade` walkOut `to: main_lobby`, then `nightshade_lobby` walkIn after 2500 ms; walkOut on one record followed by walkIn on another must line up.
@@ -45,7 +51,7 @@ Plan: `agent_nightshade` walkOut `to: main_lobby`, then `nightshade_lobby` walkI
 1. Fresh game. `enter cryptography_lab` (he stands at the bench, visible; `nightshade_lobby` hidden). Install the sampler.
 2. Write `found_badge_audit` true and `found_timeline` true. Read state: `clock_known` true, `ns_move` ''.
 3. Action: `enter break_room`, then `enter cryptography_lab`. The entry fires the setter (`room_entered:cryptography_lab`).
-4. Expect: read state `ns_move: 'lobby'` at once. In the lab, `agent_nightshade` walks out east to the lobby door and is hidden once out of sight (`npc_left:agent_nightshade`), no pop in view. Screenshot while he walks (`1a-mid`).
+4. Expect: read state `ns_move: 'lobby'` at once. In the lab, `agent_nightshade` walks out east to the lobby door (the only mapping that acts on the change is his walkOut: no room-entry hide, no delayed hide). `npc_left:agent_nightshade` has `how: 'walked'` when the far room is in view of the camera, or `'faded'` at the end of the walk (not in place) when it is not; either way his position changes during the walk and he is not hidden before it ends. Screenshot while he walks (`1a-mid`). The bench copy is registered hidden after a reload mid-walk (needs hiddenIf, see the engine note below).
 5. Within about 2.5 s after the setter, `nightshade_lobby` starts a walk-in from `cryptography_lab` (`__test.npcWalk.state('nightshade_lobby')` non-null, `npc_arrived` after). Both ids are never both visible and in view in one sampler row. Record the gap between the lab record's `npc_left` and the lobby record's first visible row (a gap is fine; an overlap is not).
 6. `enter main_lobby`. `nightshade_lobby` is at (7.6, 4.2) or walking there.
 
@@ -53,16 +59,16 @@ Plan: `agent_nightshade` walkOut `to: main_lobby`, then `nightshade_lobby` walkI
 1. Fresh game. Write `found_badge_audit` and `found_timeline` true. `enter trigger_room`.
 2. Expect: `ns_move: 'lobby'`. The lab record does not exist yet (never loaded), so only the lobby record acts: `nightshade_lobby` walks in after 2.5 s from offscreen (the lab is not loaded by this: the walk-in names no room).
 3. `enter main_lobby`. Expect him at the desk (reload-free backstop: `room_entered:main_lobby` with `ns_move === 'lobby'` walks him in if he is not there yet). One Nightshade only.
-4. `enter cryptography_lab`. First load of the lab: the bench copy may show for one frame (mappings do not exist until the room loads). Record the number of sampler rows it is visible. `room_entered:cryptography_lab` hides it. That residual flash is the known limit; zero rows is better, one or two rows is the expected result.
+4. `enter cryptography_lab`. First load of the lab: the bench copy is created hidden by `hiddenIf` (`ns_move !== ''`), so it is never visible: zero sampler rows. **Needs the hiddenIf engine branch**; on a build without it this shows the old flash (10 rows at 40 ms) and fails. No second Nightshade is visible at any row.
 
 ## Item 2. Lab first loaded in the lobby phase and in the locker phase: instant hide, no walk
 
 **2a, lobby phase.**
 1. Fresh game; do not enter the lab. Write `ns_move` to `'lobby'` (this is the state a load in the lobby phase leaves).
 2. Install the sampler, then `enter cryptography_lab`.
-3. Expect: no walk, no fade, no `npc_left` (`npcWalk.state('agent_nightshade')` null throughout). Visibility: the lab was never loaded, so no mapping exists until the room loads; the `room_entered:cryptography_lab` hide (`ns_move === 'lobby'`) is the backstop and a flash of one or two sampler rows is the known limit. Report the row count; do not fail on one or two rows. Three or more rows is a fail.
+3. Expect: no walk, no fade, no `npc_left` (`npcWalk.state('agent_nightshade')` null throughout) and zero visible rows: `hiddenIf` creates the bench copy hidden at registration, so there is no flash. **Needs the hiddenIf engine branch.** Without it: the old 10-row flash (there is no room-entry hide any more).
 
-**2b, locker phase.** Fresh game, write `ns_move` `'locker'`, repeat steps 2 and 3. Same expected result. Add a 2d: with the lab loaded first (enter it at `ns_move` `''`, leave, write `ns_move` `'locker'`, wait 13 s for the change-time hide, re-enter): zero visible rows.
+**2b, locker phase.** Fresh game, write `ns_move` `'locker'`, repeat steps 2 and 3. Same expected result, same engine dependency. 2d (lab loaded first): enter the lab at `ns_move` `''`, leave to `main_lobby`, sampler on, write `ns_move` `'locker'`. Expect a walk: `agent_nightshade` walks out (`npc_left` how `'walked'` or `'faded'` at the end of the walk, never a pop in place, no hide at 12 s). Then `enter cryptography_lab`: zero visible rows (his hidden state was recorded at walkOut). 2d passes on the current engine.
 
 **2c, contrast.** Fresh game, `ns_move` left at `''`, `enter cryptography_lab`: he is visible at the bench. This shows the hide in 2a and 2b is the mappings and not a broken load.
 
@@ -173,13 +179,13 @@ Setup shared by 11a and 11b (fresh game each): audit and timeline written, `ente
 
 1. Fresh game. Audit and timeline written, `enter trigger_room`, `enter main_lobby`. Sampler on.
 2. As soon as `nightshade_lobby` is visible at the desk (about 2.5 s plus the walk; before the 4 s beat), write `mole_identified` true and `all_flags_submitted` true (taps `btn_named` and `btn_all_flags` in the lobby).
-3. Expect: `ns_move: 'done'` (the suite exit) and `nightshade_lobby` hidden by the `setVisible: false` mappings on `all_flags_submitted` / `mole_identified`. This is a pop in view, since it is `setVisible` not a walk. Screenshot before (`12-before`) and after (`12-after`) and describe how it looks: a vanish in one frame, or a fade.
+3. Expect: `ns_move: 'done'` (the suite exit) and `nightshade_lobby` hidden by the `setVisible: false` mappings on `all_flags_submitted` / `mole_identified`. He stays hidden: exactly one `npc_arrived:nightshade_lobby` in the whole run (the delayed 2500 ms walk-in re-checks `ns_move === 'lobby'` when it fires, so the suite exit cancels it; run 3 saw a second fade-in about 1 s after the hide). This is a pop in view, since it is `setVisible` not a walk. Screenshot before (`12-before`) and after (`12-after`) and describe how it looks: a vanish in one frame, or a fade.
 4. Report whether the sampler shows one frame with him visible after `all_flags_submitted` was written, and whether any walk started. Also report if the beat (e) walkOut fired as well (it should not: the `ns_move === 'lobby'` guard fails once `done`).
 
 ## Item 13. The lab entered after the suite move: no copy at the bench
 
 1. Fresh game; the lab never loaded. Write `found_badge_audit`, `found_timeline`, `mole_identified` and `all_flags_submitted` true, in the lobby (the suite exit sets `ns_move: 'done'`). Install the sampler, then `enter cryptography_lab`.
-2. Expect: the bench is empty from the first frame of the room: `agent_nightshade` is never visible (`room_entered:cryptography_lab` with `all_flags_submitted && mole_identified` hides him), `npcWalk.state('agent_nightshade')` is null, and the `done` walk-in did not run (its conditions need `all_flags_submitted !== true` and `mole_identified !== true`).
+2. Expect: the bench is empty from the first frame of the room: `agent_nightshade` is never visible (`hiddenIf` hides him at registration; the room-entry show needs `all_flags_submitted !== true` and `mole_identified !== true`, so it does not run. **Needs the hiddenIf engine branch**), `npcWalk.state('agent_nightshade')` is null, and the `done` walk-in did not run (its conditions need `all_flags_submitted !== true` and `mole_identified !== true`).
 3. Variant (lab loaded first): fresh game, `enter cryptography_lab` (he is at the bench), `enter main_lobby`, write the four globals, `enter cryptography_lab`: the bench is empty again, and no walk is seen.
 4. Reload and `enter cryptography_lab`: still empty (item 5 last row).
 

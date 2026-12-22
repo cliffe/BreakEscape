@@ -67,17 +67,14 @@
 
   # --- agent_nightshade (lab bench) ---
   lab_maps = hides.call("cryptography_lab")
-  lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", walkOut: { to: "main_lobby" } }
-  # Probe fix 1: hide on the phase change as well, late (12 s) so it never cuts a walkOut in view (a hide cancels the walk and fades
-  # him in place). It only matters when the lab is loaded; an unloaded lab has no mappings registered, so the room_entered hide below stays.
+  # Probe fix 2 (E3): no hide anywhere on the phase change or on room entry, so nothing cuts the walk short. The bench copy is created
+  # hidden by hiddenIf (engine branch) when the lab loads after the phase has moved; if the lab is loaded, he walks out (twins for the
+  # two values). A walkOut records him hidden at trigger, so a reload mid-walk is covered by hiddenIf and the saved visibility.
   %w[lobby locker].each do |ph|
-    lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}' && globalVars.ns_move === '#{ph}'", delayMs: 12000, setVisible: false }
-  end
-  %w[lobby locker].each do |ph|
-    lab_maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === '#{ph}'", setVisible: false }
+    lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}'", walkOut: { to: "main_lobby" } }
   end
   [["all_flags_submitted", "all_flags_submitted"], ["mole_identified", "mole_identified"]].each do |_, guard|
-    lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && #{alive} && globalVars.#{guard} !== true", delayMs: 6000, walkIn: {} }
+    lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.ns_move === 'done' && #{alive} && globalVars.#{guard} !== true", delayMs: 6000, walkIn: {} }
   end
   %w[all_flags_submitted mole_identified].each do |guard|
     lab_maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === 'done' && #{alive} && globalVars.#{guard} !== true", setVisible: true }
@@ -85,13 +82,11 @@
   lab_maps << { eventPattern: "room_entered:cryptography_lab",
     condition: "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.nightshade_ko !== true && globalVars.ns_move !== 'lobby' && globalVars.ns_move !== 'locker'",
     onceOnly: true, delayMs: 2000, bark: "Placeholder: a visitor in the server room." }
-  # Probe fix 1: after a reload the lab is loaded (if at all) with ns_move already set; hide the bench copy at load.
-  lab_maps << { eventPattern: "game_loaded", condition: "globalVars.ns_move !== '' && globalVars.ns_move !== 'done'", setVisible: false }
 
   # --- nightshade_lobby ---
   lobby_maps = []
   # Probe fix 1 (E1): from 'offscreen', not from the lab: a named-room walk-in loads the lab, which spawns the bench copy visible.
-  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", delayMs: 2500, walkIn: { from: "offscreen" } }
+  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby'", delayMs: 2500, walkIn: { from: "offscreen" } }
   lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "offscreen" } }
   beat_guard = "globalVars.ns_move === 'lobby' && #{alive} && globalVars.fate_decided !== true"
   beat = ->(cond, set, extra = {}) {
@@ -292,6 +287,7 @@
           "gender": "male",
           "position": { "x": 5.45, "y": 5.8 },
           "spriteSheet": "nightshade",
+          "hiddenIf": "ns_move !== ''",
           "storyPath": "<%= ns %>",
           "currentKnot": "start",
           "behavior": { "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
