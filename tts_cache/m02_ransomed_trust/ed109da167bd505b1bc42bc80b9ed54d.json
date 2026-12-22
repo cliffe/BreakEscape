@@ -1,0 +1,13 @@
+{
+  "key": "ed109da167bd505b1bc42bc80b9ed54d",
+  "npc": "narrator",
+  "text": "You log his name into the evidence package and radio SAFETYNET to collect him. He stays where he is.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:01:58Z"
+}
