@@ -2784,6 +2784,7 @@ export async function create() {
     this.input.on('pointerdown', (pointer) => {
         // A repeat tap on the far thing already on its way through a door leaves the walk and the use alone
         if (repeatsFarTap(pointer, this)) return;
+        lastTapScreen = { x: pointer.x, y: pointer.y };   // where on the screen this tap was (repeatsFarTap)
         pendingGateWalk.clear();// any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
@@ -4609,6 +4610,8 @@ const pendingDoorUse = createPendingTapUse({
 // The spot a tap in the next room asked for, set only while that tap's door interaction starts:
 // handleDoorInteraction calls doorWalkBegin synchronously, before its first await
 let doorTapOnward = null;
+// The screen point of the last scene tap that was not a repeat (repeatsFarTap): the one that set a far target
+let lastTapScreen = null;
 
 // Face the door and use it as a tap on it does; with `to`, walk on to that spot once through (door-walk-in.js)
 function useDoorThenOnward(door, to = null) {
@@ -4679,8 +4682,20 @@ function repeatsFarTap(pointer, scene) {
     const to = pendingDoorUse.get()?.onward || window.doorWalkHeading?.();
     const t = to?.target;
     if (!t || window.MinigameFramework?.currentMinigame || pointer.rightButtonDown() || isInteractionMenuOpen()) return false;
-    const { x, y } = tapWorldPoint(pointer, scene.cameras.main);
-    const hits = [...findObjectsAtPosition(x, y).filter(o => o.interactable), ...findNPCsAtPosition(x, y)];
+    const cam = scene.cameras.main;
+    let { x, y } = tapWorldPoint(pointer, cam);
+    const thingsAt = (px, py) => [...findObjectsAtPosition(px, py).filter(o => o.interactable), ...findNPCsAtPosition(px, py)];
+    let hits = thingsAt(x, y);
+    // The camera follows him, so a double tap at one screen spot lands on another world point (about 45 px in
+    // 300 ms). A tap with nothing under it now (no thing, no other door) is taken where it would have landed
+    // in the first tap's view: the first tap's world point, moved by how far the finger moved on the screen
+    const here = findDoorAtPosition(x, y);
+    if (!hits.length && lastTapScreen && (!here || sameDoorway(here, pendingDoorUse.get()?.obj || window.doorWalkDoor?.()))) {
+        const z = cam.zoom || 1;
+        x = to.x + (pointer.x - lastTapScreen.x) / z;
+        y = to.y + (pointer.y - lastTapScreen.y) / z;
+        hits = thingsAt(x, y);
+    }
     if (!hits.includes(t)) return false;
     const samePlace = Math.hypot(x - to.x, y - to.y) <= TILE_SIZE / 2;
     const alphaAt = tapAlphaAt(scene);
