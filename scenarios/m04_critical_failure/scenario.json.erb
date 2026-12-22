@@ -251,7 +251,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "ROBERT VANCE: brought in, ran the desk while you ran the halls", "style": "entry", "condition": "globalVars.vance_is_ally" },
           <%# Blind m04: the debrief says he had the alarm on his desk when he was told and it was never sounded; the credits agree. %>
           { "text": "ROBERT VANCE: told the truth, but the evacuation alarm stayed on his desk", "style": "entry", "condition": "globalVars.vance_is_ally && !globalVars.crew_warned && !globalVars.crew_lost && !globalVars.robert_vance_ko && globalVars.attack_prevented" },
-          { "text": "ROBERT VANCE: never told, the cover held all night", "style": "entry", "condition": "globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
+          { "text": "ROBERT VANCE: told nothing until it was over, the cover held all night", "style": "entry", "condition": "globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
           { "text": "ROBERT VANCE: never met, you went round him", "style": "entry", "condition": "!globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
           { "text": "ROBERT VANCE: knocked down in his own office, by us", "style": "warning", "condition": "globalVars.robert_vance_ko" },
           { "text": "ROBERT VANCE: struck in his own office, by us", "style": "warning", "condition": "globalVars.robert_vance_attacked && !globalVars.robert_vance_ko" },
@@ -2835,7 +2835,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
                 loop except her west dwell. Damage 5 (was 15): see the round-2 notes in
                 DESIGN_REVIEW.md. Blind fix round 2: the bay "hard way" and "Walk away"
                 routes turn this record hostile (the hunter only appears after the attack is
-                mapped), so it carries the same leash and calm-down as relay_hunter. %>
+                mapped), so it carries the same leash as relay_hunter. The calm-down is
+                this record's own: relay_hunter has none, on purpose (m04-blind-1218). %>
             "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "leash": true, "calmAfterLeashMs": 8000 },
             <%# PASS 2 (playtest D9): this used patrol.route, which the engine only reads for multiRoom {room, waypoints} segments (npc-behavior.js:321,353). With no waypoints or bounds the patrol fell back to a random walk, so Relay wandered into the gaps between the rack rows and dropped the Master card there. In-room patrols use waypoints (tiles, room-relative). These keep her on the clear service aisle (rows 7-8 of the 20x10 hall), clear of the west and south doorways, so a KO while patrolling drops the card on open floor. %>
             "patrol": {

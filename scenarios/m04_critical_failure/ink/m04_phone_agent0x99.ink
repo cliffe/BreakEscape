@@ -171,7 +171,7 @@ EXTERNAL hostile_in_player_room(who)
 // Server trust S9: the relayed card is gated on Relay's KO record. If that refused or the page reloaded, the card is still
 // with HaX, so ask again from here. PX m3: not after the hunter record's KO (the server refuses the copy; her card is on the floor). VM playtest (17 Dec): not once the player has cloned her card. A clone
 // then a KO of the relay_hunter record sets operative_relay_defeated with no relay call, so this showed.
-+ {operative_relay_defeated and not relay_card_cloned and not relay_card_received and not relay_card_sent and has_keycard and not relay_hunter_ko} [Relay's card never reached my kit. Can you send it again?]
++ {operative_relay_defeated and not relay_card_cloned and not relay_card_received and not relay_card_sent and has_keycard and not relay_hunter_ko and not attack_prevented} [Relay's card never reached my kit. Can you send it again?]
     -> resend_relay_card
 
 + {anomaly_detected and not anomaly_call_heard and not attack_prevented} [About the dial reading.]
