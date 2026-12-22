@@ -129,7 +129,7 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     const lines = (s) => src(s).split(/\r?\n/).filter((l) => /#grant_fact:lodge_hs_/.test(l));
     const [flask, vestry] = lines('menon');
     assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
-    assert.ok(/dark coat/.test(vestry) && /can't swear to more/.test(vestry), 'H8 carries its honest reason (R1: neutral, no coat match)');
+    assert.ok(/dark coat/i.test(vestry) && /can't swear to more/.test(vestry), 'H8 carries its honest reason (R1: neutral, no coat match)');
     // PQ slice 7: Oduya's Codex hearsay is gone; her one remaining line (H10) is checked on its own.
     const [deepone] = lines('oduya');
     assert.ok(deepone, 'Oduya still gives the one hearsay line');
@@ -139,7 +139,7 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
     const LABELS = {
         menon: { show: 'Can I see how the forum works behind the scenes?', gossip: 'Who here likes a drink on the quiet?', ask: 'What do you make of the other members?' },
-        oduya: { show: 'Do you sell through the forum?', gossip: 'Who here handles rare books, or posts on the forum?', ask: 'What do you make of the other members?' },
+        oduya: { show: 'Do you sell through the forum?', gossip: 'Anyone here dealing in rare books?', ask: 'What do you make of the other members?' },
     };
     for (const s of DONE) {
         const open = play(s, 'hub', { [`ded_l_${s}_questions`]: 1, [`ded_l_${s}_influence`]: 0 });
