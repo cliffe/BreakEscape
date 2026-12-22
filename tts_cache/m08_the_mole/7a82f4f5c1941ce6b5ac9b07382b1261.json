@@ -1,0 +1,13 @@
+{
+  "key": "7a82f4f5c1941ce6b5ac9b07382b1261",
+  "npc": "narrator",
+  "text": "He has nothing more to say.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T13:05:45Z"
+}
