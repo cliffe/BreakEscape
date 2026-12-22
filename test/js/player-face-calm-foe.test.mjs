@@ -115,8 +115,42 @@ test('the first press turns and throws nothing; the second throws', () => {
   assert.equal(pc.thrown, 0);
   assert.deepEqual(window.player.shown, ['idle-right']);
   assert.deepEqual(pc.pressLog, [], 'the turning press is not counted against a later lone press');
+  assert.equal(pc.attack(), false, 'a double tap throws nothing');
+  assert.equal(pc.thrown, 0);
+  pc.calmTurnAt -= 400;
   assert.equal(pc.attack(), true);
   assert.equal(pc.thrown, 1);
+});
+
+test('right after a turn, a hostile in reach is still hit at once, and so is a right-click', () => {
+  let pc = thrower({ ...relay(), hostile: ['relay'] });
+  pc.calmTurnAt = Date.now();
+  assert.equal(pc.attack(), true);
+  pc = thrower(relay());
+  pc.calmTurnAt = Date.now();
+  assert.equal(pc.attack({ x: 200, y: 100 }), true);
+});
+
+test('a press while walking throws at once and turns nobody', () => {
+  const pc = thrower(relay());
+  window.player.isMoving = true;
+  assert.equal(pc.attack(), true);
+  assert.equal(facing(), 'left');
+});
+
+test('a foe in a previewed (dormant) room is not turned to', () => {
+  const pc = setup(relay());
+  window.roomDormancy = { isDormant: () => true };
+  assert.equal(pc.faceCalmFoe(64), false);
+});
+
+test('a legacy sprite turns left with the flipped right pose', () => {
+  const pc = setup({ sprites: [npc('relay', 72, 100)], records: { relay: FOE }, facing: 'right' });
+  pc.scene = { anims: { exists: (k) => !k.includes('left') } };
+  window.player.setFlipX = (f) => { window.player.flipX = f; };
+  assert.equal(pc.faceCalmFoe(64), true);
+  assert.deepEqual(window.player.shown, ['idle-right']);
+  assert.equal(window.player.flipX, true);
 });
 
 test('a right-click aims where it was pointed, a queued press never turns, and a hostile comes first and is hit at once', () => {

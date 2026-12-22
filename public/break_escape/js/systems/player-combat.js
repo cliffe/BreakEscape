@@ -32,6 +32,7 @@ export function punchConeHalfAngle() {
 // A press turns to a calm foe only when no hit or chair kick has landed for this long and no fight is on this close (calmFoeToFace)
 const CALM_FACE_AFTER_HIT_MS = 2000;
 const CALM_FACE_FIGHT_RANGE = 300;
+const CALM_FACE_SETTLE_MS = 350; // presses this soon after such a turn do nothing: a double tap must not punch who it turned to
 
 const CLICK_KICK_SLACK = 16; // px of extra reach for a chair the player clicked
 
@@ -228,7 +229,7 @@ export class PlayerCombat {
     } else {
       const reach = COMBAT_CONFIG.player.punchRange + 32;
       // Beside a calm foe but facing away: this press only turns the player, so nobody is hit by a stray one. The next press throws.
-      if (!this.faceNearestHostile(reach) && !queued && this.faceCalmFoe(reach)) {
+      if (!this.faceNearestHostile(reach) && !queued && (Date.now() - (this.calmTurnAt || 0) < CALM_FACE_SETTLE_MS || this.faceCalmFoe(reach))) {
         this.dropQueuedPress();
         return false;
       }
@@ -399,12 +400,13 @@ export class PlayerCombat {
    * facing away swings at nothing, with no sign why (m04 Relay). Kept narrow:
    * - only an NPC the scenario gave a behavior.hostile block, who does not cower and is not walking out;
    * - only when the punch would then reach them, and nobody else who is not such an NPC;
+   * - never while walking (the walk sets the facing again on the next frame);
    * - never when the swing already has something in front of it (an NPC, or a chair to kick);
    * - never just after a landed hit or kick, or with a fight on nearby, so presses left over don't pick a bystander.
    */
   calmFoeToFace(range) {
     const player = window.player;
-    if (!player || !window.rooms || !window.npcHostileSystem) return null;
+    if (!player || player.isMoving || !window.rooms || !window.npcHostileSystem) return null;
     if (Date.now() - (this.lastHitLandedAt || 0) < CALM_FACE_AFTER_HIT_MS) return null;
     if (this.nearestHostile(CALM_FACE_FIGHT_RANGE)) return null;
     if (this.swingHasTarget()) return null;
@@ -479,8 +481,11 @@ export class PlayerCombat {
     if (!foe) return false;
     window.player.lastDirection = foe.direction;
     window.player.direction = foe.direction;
-    // No swing follows, so show the turn: the walk if they are walking, else the idle pose
-    this.resumeMovementAnimation(foe.direction);
+    this.calmTurnAt = Date.now();
+    // No swing follows, so show the turn. Legacy sprites have no left poses; they flip the right one instead
+    const native = this.scene.anims.exists(`idle-${foe.direction}`);
+    if (!native) window.player.setFlipX?.(foe.direction.includes('left'));
+    this.resumeMovementAnimation(native ? foe.direction : foe.direction.replace('left', 'right'));
     return true;
   }
 
