@@ -514,16 +514,16 @@ module SheetNamesCheck
 
       line = strip_images(strip_code(raw))
       marked = marked_candidates(line)
-      # A <summary> is a heading: its Title Case words are not names.
-      prose = raw =~ /<summary\b/ ? [] : prose_candidates(line)
+      # A question in a <summary> ("Who ... answers to") is a heading, not names.
+      prose = raw =~ /<summary\b[^>]*>\s*(?:who|what|why|how|where|when|which)\b/i ? [] : prose_candidates(line)
       (marked + prose).uniq.each do |cand|
         next if ignore_candidate?(cand)
-        next if marked.include?(cand) && headings.include?(normalize(cand))
+        next if headings.include?(normalize(cand)) && cross_reference?(line, cand)
 
         match = best_match(cand, catalog)
         next if match && match[:close]
         next unless reportable?(cand, match)
-        next if wraps_name?(cand, openings)
+        next if wraps_name?(cand, openings, known)
         next if scenario_wording?(cand, known) || room_then_person?(cand, known)
 
         hits << { line: line_no, candidate: cand, suggestion: match[:name] }
@@ -540,24 +540,56 @@ module SheetNamesCheck
     line.gsub(/!\[[^\]]*\]\([^)]*\)/, ' ')
   end
 
+  # "see **Heading**", "**Heading** in Concepts" or a link to it. Any other
+  # mention of a heading's words may be a stale name and is still checked.
+  def cross_reference?(line, cand)
+    c = Regexp.escape(cand)
+    line.match?(/\bsee\s+(?:the\s+)?(?:\*\*|\[|")?#{c}/i) || line.match?(/\[(?:\*\*)?#{c}(?:\*\*)?\]\(#/)
+  end
+
   # An instruction or an owner around a name that does exist.
-  def wraps_name?(cand, catalog)
+  def wraps_name?(cand, catalog, known)
     first, rest = cand.split(/\s+/, 2)
     return false unless rest
 
     verb = VERBS.include?(first.downcase)
     # "Take the attacker's own keys": no capitals after the verb, so no name.
-    return true if verb && rest !~ /(?:\A|\s)[A-Z]/
+    return true if verb && rest !~ /(?:\A|\s)[A-Z]/ && !near_miss?(rest, catalog)
 
-    if verb || first.match?(/\A[A-Z]?[a-z]{2,}ing\z/)
-      return true if leads_a_name?(rest, catalog) || wraps_name?(rest, catalog)
+    if verb || gerund?(first)
+      return true if leads_a_name?(rest, catalog) || wraps_name?(rest, catalog, known)
     end
 
     owner = cand.match(/\A(.+?)(?:['’]s|s['’])\s+(.+)\z/)
-    return false unless owner
+    return false unless owner && known_owner?(owner[1], catalog, known)
 
     # Two real words at least: "Level 2" alone would excuse a renamed card.
     tokens(owner[2]).count { |t| t !~ /\A\d+\z/ } >= 2 && leads_a_name?(owner[2], catalog)
+  end
+
+  # "stopping", "taking", "naming": the -ing form of a verb above, so that
+  # "Evening" or "Staging" is not read as an instruction.
+  def gerund?(word)
+    stem = word.downcase[/\A(.+)ing\z/, 1]
+    return false unless stem
+
+    [stem, "#{stem}e", stem.sub(/(.)\1\z/, '\1')].any? { |v| VERBS.include?(v) }
+  end
+
+  # A person, a whole name, or an acronym the scenario uses ("ENTROPY").
+  def known_owner?(owner, catalog, known)
+    words = person_words(owner)
+    return true if known.people.include?(words.join(' '))
+    return true if catalog.any? { |_name, nt| nt == tokens(owner) }
+
+    owner.match?(/\A[A-Z]{3,}\z/) && known.text.match?(/\b#{owner}\b/)
+  end
+
+  # Lower-case wording that is nearly a name ("staging sign-in card"): the same
+  # last word and at least one other.
+  def near_miss?(phrase, catalog)
+    pt = tokens(phrase)
+    catalog.any? { |_name, nt| nt.last == pt.last && (nt & pt).size >= 2 }
   end
 
   # The whole of a name, or its opening words ("Ransomware Incorporated").

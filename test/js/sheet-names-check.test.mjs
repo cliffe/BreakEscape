@@ -232,15 +232,24 @@ const FINE = [
     'You work for Viral Orchard Media. A clock reads **WARD 9 PUMP**.',
     'The file is **dead_drop_file**.',
     'In the Server Hall Pat walks by: Server Hall Pat.',
-    'See **The Badge and the Ledger** in Concepts.',
+    'See **The Badge and the Ledger** in Concepts, or [The Badge and the Ledger](#ledger).',
     '### The Badge and the Ledger {#ledger}',
     '### The Emergency Store Safe',
+    '### Server Room Safe',
 ];
 const STALE = [
     ['1. ==action: Open the Fixture Field Console==.', 'Fixture Field Console'],
     ['| The Emergency Store Safe rejects a code | try again |', 'The Emergency Store Safe'],
     ['Then take Relay\'s Level 2 card.', 'Relay\'s Level 2'],
     ['Pick up the **Staging Sign-in Card**.', 'Staging Sign-in Card'],
+    // A heading with the same words does not excuse the body.
+    ['Open the **Server Room Safe**.', 'Server Room Safe'],
+    // Nobody called Phantom: the owner must exist.
+    ['**Take Phantom\'s Deployment Log**.', 'Take Phantom\'s Deployment Log'],
+    // "Evening" is not an instruction.
+    ['Use the **Evening Shift Rota**.', 'Evening Shift Rota'],
+    ['**Pick up the staging sign-in card**.', 'Pick up the staging sign-in card'],
+    ['<summary>Recipe: the Cellar Cabinet Key</summary>', 'Cellar Cabinet Key'],
 ];
 
 function makeClassTree() {
@@ -249,7 +258,7 @@ function makeClassTree() {
     mkdirSync(join(dir, 'ink'), { recursive: true });
     const object = (name) => ({ name });
     writeFileSync(join(dir, 'scenario.json.erb'), JSON.stringify({
-        brief: 'Viral Orchard Media. The Emergency Store Safe holds Relay\'s Level 2 card.',
+        brief: 'ENTROPY. Viral Orchard Media. The Emergency Store Safe holds Relay\'s Level 2 card.',
         rooms: {
             server_hall: {
                 door_sign: 'Server Hall',
@@ -262,6 +271,7 @@ function makeClassTree() {
                 objects: [
                     'Field Manual', 'Fixture Field Kit', 'Emergency Store', 'Workshop Card Level 2',
                     'Deployment Log and Invoice', 'Ransom Proposal', 'Schedule Copy Sign-in Card',
+                    'Server Hall Safe', 'Shift Rota Night', 'Cellar Store Key',
                 ].map(object).concat([{ id: 'clock', label: 'WARD 9 PUMP' }]),
             },
         },
