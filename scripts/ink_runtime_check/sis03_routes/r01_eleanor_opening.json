@@ -1,0 +1,11 @@
+{
+ "steps": [
+  {"note": "first meeting: briefing, then on to the policy binder"},
+  {"talk": "eleanor", "knot": "start", "picks": ["Brief me on the incident", "Where do we start?", "Starting with the policy binder"]},
+  {"said": ["Eleanor Vance, Claims Manager", "£8.2 million", "insuring clause", "warranty schedule"]},
+  {"expect": {"warranty_checklist_complete": false, "coverage_decision_made": false, "debrief_complete": false}},
+  {"note": "page reload, talk again: the first meeting does not replay"},
+  {"talk": "eleanor", "knot": "start", "reload": "page"},
+  {"notSaid": ["Claims Manager", "[choice] Brief me on the incident"]}
+ ]
+}
