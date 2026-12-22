@@ -12,11 +12,15 @@ VAR ctf_intro_said = false
 // Global variables (synced from scenario.json.erb)
 VAR player_name = "Agent 0x00"
 
+// NPC item inventory variables
+VAR has_notes = false
+
 === start ===
 ~ instructor_rapport = 0
 ~ ctf_mastery = 0
 
-Welcome back. What would you like to discuss?
+#complete_task:talk_to_instructor
+{start > 1 or intro_timed: Welcome back.} What would you like to discuss?
 
 -> feeling_blu_hub
 
@@ -28,21 +32,26 @@ Welcome back. What would you like to discuss?
 ~ instructor_rapport = 0
 ~ ctf_mastery = 0
 
-Welcome to the "Feeling Blu" CTF Challenge. I'm your CTF Challenge Coordinator for this comprehensive Capture The Flag challenge.
+#complete_task:talk_to_instructor
+Welcome to the Feeling Blu CTF Challenge. I'm your CTF Challenge Coordinator.
 
-This is your final test - a comprehensive challenge that brings together everything you've learned. You'll exploit a web server, gain access, escalate privileges, and hunt for flags. This simulates a real-world penetration test from start to finish.
+This one brings the whole course together. You'll break into a web server, get a shell, raise your privileges to root and hunt for flags.
 
-Let me explain how this lab works. You'll find three key resources here:
+Use these techniques only on systems you have permission to test.
 
-First, there's a Lab Sheet Workstation in this room. This gives you access to detailed written instructions and exercises that complement our conversation. Use it to follow along with the material.
+Three steps.
 
-Second, in the VM lab room to the north, you'll find terminals to launch virtual machines. You'll work with both a Kali Linux attacker machine and a vulnerable web server for hands-on practice.
+One: pick up the Lab Sheet Workstation here and open it from your inventory. It has the written instructions and exercises.
 
-Finally, there's a Flag Submission Terminal where you'll submit flags you capture during the exercises. These flags demonstrate that you've successfully completed the challenges.
+Two: go through the north door to the VM Lab Room and start the VMs at the terminals there.
 
-You can talk to me anytime to explore CTF concepts, get tips, or ask questions about the material. I'm here to help guide your learning.
+Kali is your attacker machine. The web server is your target.
 
-Before we begin, you need to choose how you want to approach this challenge. Would you like guided mode with step-by-step instructions, or pure CTF mode with minimal guidance?
+Three: find the flags. A flag is a secret code word hidden on the web server. Type each one into the Flag Submission Terminal in the VM Lab Room.
+
+Your objectives list always shows the next step.
+
+Before you start, choose how you want to work. Guided: I teach each stage. CTF: you work it out alone. In either mode, ask me for a hint when you're stuck.
 
 -> choose_path
 
@@ -53,20 +62,24 @@ Before we begin, you need to choose how you want to approach this challenge. Wou
 === feeling_blu_hub ===
 {challenge_mode == "ctf": -> ctf_mode_hub | -> guided_mode_hub}
 
+// Back to the current mode's choices without its prompt
+=== feeling_blu_menu ===
+{challenge_mode == "ctf": -> ctf_mode_menu | -> guided_mode_menu}
+
+=== end_session ===
+#exit_conversation
+-> feeling_blu_menu
+
 === choose_path ===
-How do you want to tackle this CTF challenge?
+How do you want to tackle it?
 
 + [Pure CTF mode - minimal guidance, maximum challenge]
     ~ challenge_mode = "ctf"
     ~ ctf_mastery += 20
     #influence_increased
-    Excellent choice! You'll get the full Capture The Flag experience.
+    Good. You get the target and the tools. The route is yours to find.
 
-    I'll give you the tools and objectives, but you'll need to figure out the approach yourself.
-
-    Use everything you've learned: scanning, exploitation, privilege escalation, and persistence.
-
-    Only come back for hints if you're truly stuck. Good luck!
+    If you're truly stuck, ask me for a hint. I'll start with a nudge.
 
     -> ctf_mode_hub
 
@@ -74,38 +87,38 @@ How do you want to tackle this CTF challenge?
     ~ challenge_mode = "guided"
     ~ instructor_rapport += 10
     #influence_increased
-    A wise choice for learning! I'll guide you through each phase with explanations.
+    Good. I'll explain each stage: scanning, getting in, and what to do once you're in.
 
-    You'll learn web application exploitation, brute forcing, post-exploitation, and privilege escalation with structured guidance.
-
-    This approach ensures you understand not just how to exploit, but why each technique works.
+    Ask about a stage before you try it. The lab sheet has the exact steps.
 
     -> guided_mode_hub
+
+// ===========================================
+// CTF MODE
+// ===========================================
 
 === ctf_mode_hub ===
 // The introduction once; later returns get one short line so the menu is never bare.
 { not ctf_intro_said:
     ~ ctf_intro_said = true
-    This is CTF mode - you're on your own! Here's what I can tell you:
+    This is CTF mode. Here's all you get.
 
     Target: A web server running on your victim VM.
 
-    Objectives: Find multiple flags, gain shell access, escalate to root.
+    Objectives: find six flags, get a shell, and raise your privileges to root.
 
-    Tools available: Nmap, Dirb, Nikto, Metasploit, OWASP ZAP, and more.
+    Tools on Kali: Nmap, Dirb, Nikto, Metasploit and OWASP ZAP.
 - else:
-    Target: A web server running on your victim VM.
+    What do you need?
 }
 
 -> ctf_mode_menu
 
 === ctf_mode_menu ===
 + (asked_0) [What tools should I start with?]
-    Think about the attack methodology: reconnaissance, scanning, exploitation, post-exploitation, privilege escalation.
+    Follow the usual order: scan, get in, look around, then raise your privileges.
 
-    Start by discovering what's running: Nmap for services, Dirb and Nikto for web enumeration.
-
-    Look for hidden files, admin panels, and leaked credentials.
+    Start by finding out what's running. Nmap for services, then Dirb and Nikto for the website.
 
     { asked_0 == 1:
         ~ instructor_rapport += 5
@@ -114,652 +127,491 @@ How do you want to tackle this CTF challenge?
 
     -> ctf_mode_hub
 
-+ [I'm stuck - give me a hint about reconnaissance]
-    -> ctf_recon_hints
-
-+ [I'm stuck - give me a hint about exploitation]
-    -> ctf_exploit_hints
-
-+ [I'm stuck - give me a hint about privilege escalation]
-    -> ctf_privesc_hints
-
 + [Tell me about the web security tools]
     -> web_tools_intro
+
++ [Give me a command reference card]
+    -> commands_reference
+
++ [I'd like a hint]
+    -> challenge_tips
 
 + [I want to switch to guided mode]
     -> switch_to_guided
 
-+ [I'm done - show me the solution walkthrough]
-    -> guided_mode_hub
-
 + [That's all for now]
-    #exit_conversation
-    -> ctf_mode_menu
-
-=== ctf_recon_hints ===
-Alright, here's a hint for reconnaissance:
-
-Start with Nmap to identify services and versions: nmap \-sV TARGET_IP
-
-Use Dirb to find hidden directories: dirb http:\/\/TARGET_IP
-
-Use Nikto for web vulnerabilities: nikto \-h http:\/\/TARGET_IP
-
-Look carefully at discovered files - some contain very useful information about usernames and passwords!
-
-The CMS being used might have known exploits. Identify what CMS is running.
-
-{ ctf_recon_hints == 1:
-    ~ instructor_rapport += 5
-    #influence_increased
-}
-
--> ctf_mode_hub
-
-=== ctf_exploit_hints ===
-Here's a hint for exploitation:
-
-You should have discovered Bludit CMS running on the server.
-
-Search Metasploit for Bludit exploits: search bludit
-
-You'll need both a username and password - these might have been leaked in hidden files.
-
-If you only have the username, consider brute-forcing the password using OWASP ZAP.
-
-The Bludit vulnerability allows arbitrary code execution and should give you a Meterpreter shell.
-
-{ ctf_exploit_hints == 1:
-    ~ instructor_rapport += 5
-    #influence_increased
-}
-
--> ctf_mode_hub
-
-=== ctf_privesc_hints ===
-Here's a hint for privilege escalation:
-
-After gaining initial access, check what sudo commands your user can run: sudo \-l
-
-If your user can run certain commands with sudo, look for ways to escape from those commands to get a root shell.
-
-The 'less' command is particularly interesting - it can execute shell commands with !<command>
-
-If you can run 'less' with sudo, you can escape to a root shell!
-
-{ ctf_privesc_hints == 1:
-    ~ instructor_rapport += 5
-    #influence_increased
-}
-
--> ctf_mode_hub
+    -> end_session
 
 === switch_to_guided ===
-Switching to guided mode. I'll walk you through the complete solution.
-
 ~ challenge_mode = "guided"
+Guided mode it is. Pick a stage to learn about, or ask for a hint.
 
--> guided_mode_hub
+-> guided_mode_menu
+
+// ===========================================
+// GUIDED MODE
+// ===========================================
 
 === guided_mode_hub ===
-Welcome to guided mode. I'll walk you through each phase of the challenge.
+What would you like to look at?
 
 -> guided_mode_menu
 
 === guided_mode_menu ===
-+ [Part 1: Information gathering and reconnaissance]
-    -> phase_1_recon
++ [Scanning and web tools]
+    -> recon_topics
 
-+ [Part 2: Exploitation and gaining access]
-    -> phase_2_exploitation
++ [Getting in: exploits and brute force]
+    -> exploit_topics
 
-+ [Part 3: Optional - Brute forcing with OWASP ZAP]
-    -> phase_3_bruteforce
++ [After the break-in: users and root]
+    -> after_topics
 
-+ [Part 4: Post-exploitation and flag hunting]
-    -> phase_4_post_exploit
++ [Give me a command reference card]
+    -> commands_reference
 
-+ [Part 5: Privilege escalation to root]
-    -> phase_5_privesc
++ [I'd like a hint]
+    -> challenge_tips
 
-+ [Tell me about web security tools first]
-    -> web_tools_intro
-
-+ [Show me the complete solution]
-    -> complete_walkthrough
-
-+ [Switch to CTF mode (no more guidance)]
++ [Switch to CTF mode (no lessons, hints only if I ask)]
     ~ challenge_mode = "ctf"
     -> ctf_mode_hub
 
 + [That's all for now]
-    #exit_conversation
-    -> guided_mode_menu
+    -> end_session
+
+// ===========================================
+// TOPIC GROUPS
+// ===========================================
+
+=== recon_topics ===
+Which part?
+
++ [Reconnaissance: what to scan for]
+    -> phase_1_recon
++ [Dirb, Nikto and OWASP ZAP]
+    -> web_tools_intro
++ [Back to main menu]
+    -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
+
+=== exploit_topics ===
+Which part?
+
++ [Exploiting the website's software]
+    -> phase_2_exploitation
++ [Brute forcing a password (optional)]
+    -> phase_3_bruteforce
++ [Back to main menu]
+    -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
+
+=== after_topics ===
+Which part?
+
++ [Looking around and switching users]
+    -> phase_4_post_exploit
++ [Privilege escalation to root]
+    -> phase_5_privesc
++ [Back to main menu]
+    -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
+
+// ===========================================
+// SCANNING AND WEB TOOLS
+// ===========================================
 
 === web_tools_intro ===
-Let me introduce the key web security tools you'll need.
+Three tools for websites.
 
 { web_tools_intro == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-Dirb is a web content scanner that finds hidden files and directories using dictionary attacks.
+Dirb finds hidden files and directories by trying names from a word list.
 
-Nikto is a web vulnerability scanner that checks for dangerous files, outdated software, and misconfigurations.
+Nikto checks a web server for dangerous files, old software and bad settings.
 
-OWASP ZAP is an intercepting proxy that lets you capture, modify, and replay HTTP requests - perfect for brute forcing.
+OWASP ZAP sits between your browser and the website, so you can capture, change and replay requests.
 
 -> web_tools_menu
 
 === web_tools_menu ===
-+ (asked_1) [How do I use Dirb?]
-    Dirb is straightforward: dirb http:\/\/TARGET_IP
+* (asked_1) [How do I use Dirb?]
+    Point it at the website's address. It tries common paths such as /admin/ and /backup/.
 
-    It uses a built-in dictionary to test common paths like /admin/, /backup/, /config/, etc.
-
-    Pay attention to discovered files - they often contain credentials or sensitive configuration data.
-
-    Right-click discovered URLs to open them in your browser and examine their contents.
+    Open what it finds in your browser to see what each file is.
 
     { asked_1 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_2) [How do I use Nikto?]
-    Nikto scans for web vulnerabilities: nikto \-h http:\/\/TARGET_IP
+* (asked_2) [How do I use Nikto?]
+    Point it at the website too. It checks for thousands of known problems.
 
-    It checks for over 6,000 security issues including dangerous files, server misconfigurations, and known vulnerabilities.
-
-    The output shows each finding with references for more information.
-
-    Nikto results help you understand what attacks might be successful.
+    Each finding comes with a reference, so you can read what it means and whether it helps an attack.
 
     { asked_2 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_3) [How do I use OWASP ZAP?]
-    OWASP ZAP acts as a proxy between your browser and the web server.
+* (asked_3) [How do I use OWASP ZAP?]
+    Set your browser to send its traffic through ZAP. Then every request and response shows up in ZAP's history.
 
-    It intercepts HTTP requests and responses, allowing you to modify and replay them.
-
-    This is incredibly useful for brute forcing login forms, especially those with CSRF protection.
-
-    You can also use it to bypass IP-based rate limiting with the X-Forwarded-For header.
+    From there you can change a request and send it again, or send many versions of it.
 
     { asked_3 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ [Back to the challenge menu]
++ {challenge_mode == "guided"} [Back to scanning topics]
+    -> recon_topics
++ [Back to main menu]
     -> feeling_blu_hub
-
++ [That's all for now]
+    -> end_session
 - -> web_tools_menu
 
 === phase_1_recon ===
-Phase 1 is all about information gathering - discovering what you're dealing with before launching attacks.
+Reconnaissance comes first: find out what's running before you attack anything.
 
 { phase_1_recon == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-The attack methodology follows this sequence: reconnaissance, scanning, exploitation, post-exploitation, and privilege escalation.
-
-Each phase builds on the previous, so thorough reconnaissance is crucial.
+Every later stage builds on what you find here, so take your time.
 
 -> phase_1_recon_menu
 
 === phase_1_recon_menu ===
-+ (asked_4) [What should I scan for?]
-    Start with network reconnaissance: nmap \-sV TARGET_IP
+* (asked_4) [What should I scan for?]
+    Scan every port on the server with Nmap, with version detection on. That shows its services and their versions.
 
-    This identifies open ports, running services, and software versions.
+    Then scan the website with Dirb for hidden files, and with Nikto for known problems.
 
-    Then scan the web application: dirb http:\/\/TARGET_IP
-
-    Follow up with: nikto \-h http:\/\/TARGET_IP
-
-    Look for admin panels, configuration files, backup files, and anything that might contain credentials.
+    The exact commands are on the command reference card.
 
     { asked_4 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_5) [What am I looking for specifically?]
-    You're looking for several things:
+* (asked_5) [What am I looking for?]
+    First, which content management system, or CMS, runs the website. Its name and version tell you which exploits might work.
 
-    What CMS (Content Management System) is running? This tells you what exploits might work.
+    Second, files the site doesn't link to: notes, logs, backups. They sometimes leak usernames or passwords.
 
-    Are there leaked credentials in discovered files? Check text files, logs, and backups.
-
-    Is there an admin login page? You might need to access it.
-
-    What server software and versions are running? This helps identify known vulnerabilities.
-
-    There's also a flag hidden in one of the discovered files!
+    Third, an admin login page. Write down everything you find.
 
     { asked_5 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_6) [Walk me through the reconnaissance process]
-    Here's the step-by-step process:
-
-    1. Run Nmap: nmap \-sV \-p- TARGET_IP (scan all ports with version detection)
-
-    2. Run Dirb: dirb http:\/\/TARGET_IP (find hidden directories and files)
-
-    3. Run Nikto: nikto \-h http:\/\/TARGET_IP (identify web vulnerabilities)
-
-    4. Browse discovered URLs - open them in Firefox to see what they contain
-
-    5. Look for patterns: usernames on the website, admin pages, leaked files
-
-    6. Document everything - the CMS name, discovered usernames, any found credentials
-
-    The reconnaissance might reveal Bludit CMS with an admin login at /admin/
-
-    { asked_6 == 1:
-        ~ instructor_rapport += 5
-        #influence_increased
-    }
-
-+ [Back to the challenge menu]
++ [Back to scanning topics]
+    -> recon_topics
++ [Back to main menu]
     -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
 - -> phase_1_recon_menu
 
+// ===========================================
+// GETTING IN
+// ===========================================
+
 === phase_2_exploitation ===
-Phase 2 is exploitation - using discovered vulnerabilities to gain access.
+Exploitation means using a known flaw in the software you found to run your own code on the server.
 
 { phase_2_exploitation == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-Based on your reconnaissance, you should have identified Bludit CMS running on the server.
-
-Bludit has known vulnerabilities that we can exploit using Metasploit.
-
 -> phase_2_exploitation_menu
 
 === phase_2_exploitation_menu ===
-+ (asked_7) [How do I find Bludit exploits?]
-    In Metasploit, search for Bludit: search bludit
+* (asked_7) [How do I find an exploit?]
+    Search Metasploit for the name of the software you found. Then read each module's info.
 
-    You'll find several modules. Look for ones related to code execution or file upload.
-
-    Use info to read about each exploit: info exploit/linux/http/bludit_upload_images_exec
-
-    This particular exploit allows arbitrary code execution through image upload functionality.
+    It tells you what the module does, which versions it works on and which options it needs. Code execution modules are the ones that give you a shell.
 
     { asked_7 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_8) [What do I need to exploit Bludit?]
-    The Bludit exploit requires several pieces of information:
+* (asked_8) [What does a web exploit need?]
+    Always the target's address. Some exploits only work for a logged-in user, so they need a username and password too.
 
-    RHOSTS: The target IP address
-
-    BLUDITUSER: The Bludit admin username (should have been discovered during recon)
-
-    BLUDITPASS: The admin password (might have been leaked, or you'll need to brute force it)
-
-    TARGETURI: Typically / (the root of the web server)
-
-    The exploit will give you a Meterpreter shell if successful!
+    Show the module's options to see what's still missing. If it works, you get a Meterpreter shell as the web server's user.
 
     { asked_8 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_9) [What if I don't have the password?]
-    If you found the username but not the password, you have options:
+* (asked_9) [What if I don't have the password?]
+    Check every file you found again. Passwords do leak.
 
-    Check all discovered files thoroughly - passwords are sometimes leaked in config files or backups
-
-    If truly not found, you can brute force it using OWASP ZAP (covered in optional Phase 3)
-
-    Bludit has CSRF protection and rate limiting, making brute forcing tricky but possible
+    If you have a username but no password, you can brute force the login with OWASP ZAP. That's the optional brute force part.
 
     { asked_9 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_10) [Walk me through the exploitation]
-    Here's the complete exploitation process:
-
-    1. Start Metasploit: msfconsole
-
-    2. Search: search bludit
-
-    3. Use the upload_images exploit: use exploit/linux/http/bludit_upload_images_exec
-
-    4. Show options: show options
-
-    5. Set target: set RHOSTS TARGET_IP
-
-    6. Set username: set BLUDITUSER admin (or discovered username)
-
-    7. Set password: set BLUDITPASS <discovered_password>
-
-    8. Run exploit: exploit
-
-    If successful, you'll get a Meterpreter shell! This is your foothold in the system.
-
-    { asked_10 == 1:
-        ~ instructor_rapport += 5
-        #influence_increased
-    }
-
-+ [Back to the challenge menu]
++ [Back to getting-in topics]
+    -> exploit_topics
++ [Back to main menu]
     -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
 - -> phase_2_exploitation_menu
 
 === phase_3_bruteforce ===
-Phase 3 is optional - brute forcing the Bludit password if you only have the username.
+Brute forcing means trying many passwords against a login. You need it only if you found a username but no password.
 
 { phase_3_bruteforce == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-Bludit has protections against brute forcing: CSRF tokens and IP-based rate limiting.
-
-OWASP ZAP can bypass these protections with the right configuration.
+Many logins defend against it with CSRF tokens and rate limiting.
 
 -> phase_3_bruteforce_menu
 
 === phase_3_bruteforce_menu ===
-+ (asked_11) [How does CSRF protection work?]
-    CSRF (Cross-Site Request Forgery) tokens are randomly generated by the server.
+* (asked_11) [How does CSRF protection work?]
+    The server puts a random token in each page it sends. The next request must send that token back.
 
-    The server sends a token in each response, and the client must include it in the next request.
-
-    This prevents simple replay attacks because each request needs the current token.
-
-    OWASP ZAP can extract tokens from responses and insert them into requests automatically.
+    So an old request replayed with a new password fails. ZAP can copy the fresh token from each response into the next request.
 
     { asked_11 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_12) [How does rate limiting protection work?]
-    After a certain number of failed login attempts from the same IP, Bludit blocks that IP temporarily.
+* (asked_12) [How does rate limiting work?]
+    After a few failed logins from one IP address, the site blocks that address for a while.
 
-    You'll see messages like "Too many incorrect attempts. Try again in 30 minutes."
-
-    However, we can bypass this using the X-Forwarded-For HTTP header.
-
-    By randomizing the X-Forwarded-For IP, we make each attempt appear to come from a different client.
+    Some sites trust the X-Forwarded-For header to tell them the client's address. Change it on every attempt, and each one looks like a new client.
 
     { asked_12 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_13) [Walk me through the ZAP brute force process]
-    This is complex, so pay attention:
+* (asked_13) [How do I spot the right password?]
+    Watch the response codes. A failed login usually shows the form again, with 200. A successful one usually redirects, with 301 or 302.
 
-    1. Launch OWASP ZAP and configure it as a proxy
-
-    2. Install the random_x_forwarded_for_ip.js script from the ZAP community scripts
-
-    3. Browse to the Bludit login page through ZAP
-
-    4. Attempt a login to capture the HTTP request in ZAP's history
-
-    5. Right-click the POST request and select "Fuzz..."
-
-    6. Select the password field and add a payload with common passwords
-
-    7. Add the X-Forwarded-For script as a message processor
-
-    8. Launch the fuzzer and look for different HTTP response codes
-
-    Successful logins typically return 301 or 302 (redirect) instead of 200 (error message).
+    The lab sheet has the ZAP steps.
 
     { asked_13 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ [Back to the challenge menu]
++ [Back to getting-in topics]
+    -> exploit_topics
++ [Back to main menu]
     -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
 - -> phase_3_bruteforce_menu
 
+// ===========================================
+// AFTER THE BREAK-IN
+// ===========================================
+
 === phase_4_post_exploit ===
-Phase 4 is post-exploitation - exploring the compromised system and hunting for flags.
+Once you're in, find out who you are, look around, and hunt for flags.
 
 { phase_4_post_exploit == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-You should have a Meterpreter shell from the exploitation phase.
-
-Now it's time to explore the system, understand your access level, and find flags.
-
 -> phase_4_post_exploit_menu
 
 === phase_4_post_exploit_menu ===
-+ (asked_14) [What Meterpreter commands should I use?]
-    Essential Meterpreter commands for exploration:
+* (asked_14) [What Meterpreter commands should I use?]
+    Meterpreter has commands to show who you are, describe the system, move around and read files.
 
-    getuid - Shows your current username
-
-    sysinfo - System information (OS, architecture, etc.)
-
-    pwd - Print working directory
-
-    ls - List files in current directory
-
-    cat filename - Read file contents
-
-    cd /path - Change directory
-
-    shell - Drop to OS shell (Ctrl-C to return to Meterpreter)
+    One more drops you into a normal Linux shell. The exact commands are on the command reference card.
 
     { asked_14 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_15) [Where should I look for flags?]
-    Flags are hidden in various locations:
+* (asked_15) [Where should I look for flags?]
+    Start where you land. Then look in each user's home directory. Different users can hold different flags.
 
-    Check your current directory - there might be a flag right where you land
-
-    Look in user home directories: /home/username/
-
-    Different users might have different flags
-
-    Eventually, you'll need to check /root/ but that requires privilege escalation
-
-    Some flags might be in encrypted files - note encryption hints for later
+    Root's home directory needs root, so leave it until you've raised your privileges.
 
     { asked_15 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_16) [How do I switch users?]
-    To switch users, you need to drop to an OS shell first:
+* (asked_16) [How do I switch users?]
+    Drop from Meterpreter to a Linux shell, then use su with the user's name. You'll need that user's password.
 
-    From Meterpreter, run: shell
-
-    Now you have a Linux shell. Use: su username
-
-    However, you'll need the user's password to switch
-
-    If you discovered the Bludit admin user's password earlier, you can switch to that user
-
-    Return to Meterpreter with Ctrl-C when done
+    People reuse passwords, so try any you've already found.
 
     { asked_16 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ [Back to the challenge menu]
++ [Back to after-break-in topics]
+    -> after_topics
++ [Back to main menu]
     -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
 - -> phase_4_post_exploit_menu
 
 === phase_5_privesc ===
-Phase 5 is privilege escalation - gaining root access to fully control the system.
+Your shell probably runs as the web server's user, www-data, with few rights.
 
 { phase_5_privesc == 1:
     ~ instructor_rapport += 5
     #influence_increased
 }
 
-Your initial shell is likely running as the www-data user (the web server user) with limited privileges.
-
-To access all system files and read flags in /root/, you need to escalate to root.
+To read everything on the server, root's files included, you need root.
 
 -> phase_5_privesc_menu
 
 === phase_5_privesc_menu ===
-+ (asked_17) [How do I check my privileges?]
-    From a shell, check your privileges:
+* (asked_17) [How do I check my privileges?]
+    whoami and id show who you are. sudo can list what you're allowed to run as root.
 
-    whoami - Shows your username
-
-    id - Shows UID, GID, and groups
-
-    sudo \-l - Lists commands you can run with sudo
-
-    Note: You might need a proper TTY terminal first: python3 -c 'import pty; pty.spawn("/bin/bash")'
-
-    This spawns a proper terminal that sudo will accept.
+    sudo wants a proper terminal, and a shell from Meterpreter isn't one. Python can start one for you. The exact commands are on the command reference card.
 
     { asked_17 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_18) [What's the sudo privilege escalation method?]
-    When you run sudo \-l, you'll see what commands you can run as root.
+* (asked_18) [How can sudo lead to root?]
+    If sudo lets you run a program as root, everything that program does runs as root.
 
-    If you can run /usr/bin/less with sudo, that's your ticket to root!
-
-    The 'less' command is a pager for viewing files, but it can also execute shell commands.
-
-    When viewing a file with less, press ! followed by a command to execute it.
-
-    Since less is running with sudo privileges, any command you run will execute as root!
+    Some programs can start other commands: pagers, editors, scripting languages. If one of those runs as root, so does the command it starts.
 
     { asked_18 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
-+ (asked_19) [Walk me through getting root access]
-    Here's the complete privilege escalation process:
-
-    1. Drop to shell from Meterpreter: shell
-
-    2. Spawn a proper terminal: python3 -c 'import pty; pty.spawn("/bin/bash")'
-
-    3. Check sudo permissions: sudo \-l
-
-    4. You should see you can run less on a specific file
-
-    5. Run that command with sudo: sudo /usr/bin/less /path/to/file
-
-    6. When the file is displayed, type: !id
-
-    7. You should see uid=0 (root!) in the output
-
-    8. Now type: !/bin/bash
-
-    9. You now have a root shell! Verify with: whoami
-
-    Now you can access /root/ and find the final flags!
-
-    { asked_19 == 1:
-        ~ instructor_rapport += 5
-        #influence_increased
-    }
-
-+ [Back to the challenge menu]
++ [Back to after-break-in topics]
+    -> after_topics
++ [Back to main menu]
     -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
 - -> phase_5_privesc_menu
 
-=== complete_walkthrough ===
-Here's the complete solution walkthrough from start to finish:
+// ===========================================
+// COMMAND CARD
+// ===========================================
 
-{ complete_walkthrough == 1:
-    ~ instructor_rapport += 10
-    #influence_increased
-    ~ ctf_mastery += 20
+=== commands_reference ===
+{ commands_reference == 1:
+    ~ instructor_rapport += 5
     #influence_increased
 }
 
-Phase 1 - Reconnaissance:
+{has_notes:
+    #give_item:notes:feeling_blu_commands_card
+    Here's a command reference card. It has every command from these lessons.
+    It's in your notepad now. Open it whenever you need it.
+- else:
+    You already have the command card. It's in your notepad.
+}
 
-nmap \-sV \-p- TARGET_IP
++ [Back to main menu]
+    -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
 
-dirb http:\/\/TARGET_IP
+// ===========================================
+// HINTS (a nudge first, more only on request; both modes)
+// ===========================================
 
-nikto \-h http:\/\/TARGET_IP
+=== challenge_tips ===
+{ challenge_tips == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
-Browse discovered files, find admin login at /admin/, discover Bludit CMS, find leaked credentials
+Which part are you stuck on? I'll start with a nudge. Ask again if you need more.
 
-Phase 2 - Exploitation:
+-> challenge_tips_menu
 
-msfconsole
+=== challenge_tips_menu ===
+* (hint_recon_1) [Finding a way in]
+    Scan every port, then look hard at the website itself. Which software runs it? Which files does it have that it doesn't link to?
+    ~ instructor_rapport += 5
+    #influence_increased
 
-search bludit
++ (hint_recon_2) {hint_recon_1} [I'm still stuck finding a way in]
+    Run Dirb against the website and open every file it finds. One of them leaks a username, and maybe more.
 
-use exploit/linux/http/bludit_upload_images_exec
+    The admin login page shows which CMS runs the site.
 
-set RHOSTS TARGET_IP
+* (hint_exploit_1) [Getting a shell]
+    Search Metasploit for the CMS's name, and read the info of each module it finds.
+    ~ instructor_rapport += 5
+    #influence_increased
 
-set BLUDITUSER admin (or discovered username)
++ (hint_exploit_2) {hint_exploit_1} [I'm still stuck getting a shell]
+    The CMS is Bludit. Its image upload exploit runs your code, but it needs an admin username and password.
 
-set BLUDITPASS discovered_password
+    Look for both in the files Dirb found. Only a username? Brute force the password with ZAP, as in the lab sheet's optional part.
 
-exploit
+* (hint_root_1) [Becoming root]
+    Listing sudo rights asks for a password, and you may not have one for the web server's user.
 
-Phase 3 - Post-Exploitation:
+    So find one first. Which other users are on this system, and whose password might you have?
+    ~ instructor_rapport += 5
+    #influence_increased
 
-getuid, sysinfo, ls, cat flag.txt (in current directory)
+* (hint_root_2) {hint_root_1} [I'm still stuck becoming root]
+    Get a proper terminal, then use su to switch to the Bludit admin, with the password you found.
 
-shell
+    Then ask sudo what that account may run as root.
 
-su bludit_admin (with discovered password)
++ (hint_root_3) {hint_root_2} [I'm still stuck becoming root]
+    You may run less, a pager, on one file as root. less can run a shell command from inside it.
 
-cat ~/flag.txt (in that user's home)
+    Check less's help screen to see how. Whatever it runs, runs as root.
 
-Phase 4 - Privilege Escalation:
+* (hint_flags_1) [Finding the flags]
+    There are six. One is on the website, before you log in. Two are reachable once you have a shell. Three need root.
+    ~ instructor_rapport += 5
+    #influence_increased
 
-python3 -c 'import pty; pty.spawn("/bin/bash")'
++ (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
+    Look where you land, and in each user's home directory. Root's home directory holds the last ones.
 
-sudo \-l (discover you can run less on a specific file)
+    One is inside an encrypted zip file in root's home. The file name hints at its password.
 
-sudo /usr/bin/less /path/to/file
-
-!id (verify root)
-
-!/bin/bash (spawn root shell)
-
-cd /root && ls (find final flags)
-
-That's the complete solution! Try to replicate it yourself now that you understand the approach.
-
--> guided_mode_hub
++ [Back to main menu]
+    -> feeling_blu_hub
++ [That's all for now]
+    -> end_session
+- -> challenge_tips_menu
 
 // ===========================================
 // ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)
@@ -776,12 +628,7 @@ You took a web server from first scan to full control: found the way in, got a s
 
 That's a real engagement end to end. Write up what you did while it's fresh. In the field, the report is what the client pays for.
 
-+ [Back to the challenge menu]
++ [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
-    #exit_conversation
-    -> feeling_blu_menu
-
-// Back to the current mode's choices without its prompt
-=== feeling_blu_menu ===
-{challenge_mode == "ctf": -> ctf_mode_menu | -> guided_mode_menu}
+    -> end_session

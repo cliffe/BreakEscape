@@ -265,6 +265,12 @@ class ScenarioTimerDispatcher {
     return this.firedTimers.has(timerId) || this._cancelledTimers.has(timerId);
   }
 
+  /** True while any timer is counting down: a plain one not yet done, or a started startOnGlobal one. */
+  isCounting() {
+    return this.timers.some(t => !this.isDone(t.id) &&
+      (!t.startOnGlobal || typeof this._timerStartTimes.get(t.id) === 'number'));
+  }
+
   /**
    * Timer state for the server (state-sync.js, as scenarioClock.timers), so a reload
    * resumes the timers: elapsed game time, fired and cancelled ids, and how long each
