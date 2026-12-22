@@ -107,7 +107,10 @@ module CompanionDigest
     return nil if values.empty?
 
     any = values.sort_by { |v| -v.length }.map { |v| Regexp.escape(v) }.join('|')
-    Regexp.new("(?<![[:alnum:]])(?:#{any})(?![[:alnum:]])", Regexp::IGNORECASE)
+    # Part of a comma-grouped number (a sum of money) is not a match: masking it
+    # would give the value away.
+    Regexp.new("(?<![[:alnum:]])(?!(?<=\\d,)\\d{3}(?!\\d))(?:#{any})(?![[:alnum:]])(?!(?<=\\d),\\d{3}(?!\\d))",
+               Regexp::IGNORECASE)
   end
 
   # scenario_grep's rule, plus the header values behind any ERB tag.

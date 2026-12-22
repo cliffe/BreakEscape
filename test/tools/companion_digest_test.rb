@@ -241,7 +241,7 @@ class CompanionDigestTest < Minitest::Test
       <details markdown="1">
       <summary>Recipe 455</summary>
 
-      Type `Quince Jam` then **#{PIN}** then opensesame. Room 17351 and line 12 stay.
+      Type `Quince Jam` then **#{PIN}** then opensesame. Room 17351 and line 12 stay. So do £455,000 and 1,455.
 
       </details>
     M
@@ -254,11 +254,11 @@ class CompanionDigestTest < Minitest::Test
     assert_equal [0, 0], [overview[0], detail[0]]
     both = overview[1..].join + detail[1..].join
     [PIN, 'plumtree9', '8264', 'quince jam', '455', 'opensesame'].each do |value|
-      refute_match(/(?<!\d)#{value}/i, both)
+      refute_match(/(?<!\d|\d,)#{value}(?!,\d)/i, both)
     end
     assert_includes overview[1], 'Hint: try [hidden], or ([hidden]).'
     assert_includes detail[1], "[Recipe [hidden]]\nType `[hidden]` then **[hidden]** then [hidden]."
-    assert_includes detail[1], 'Room 17351 and line 12 stay.'
+    assert_includes detail[1], 'Room 17351 and line 12 stay. So do £455,000 and 1,455.'
   end
 
   def test_names_cannot_leave_the_scenarios_folder
