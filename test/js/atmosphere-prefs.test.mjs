@@ -22,7 +22,7 @@ test('defaults: level full, nothing switched off, existing defaults unchanged', 
     assert.equal(ds.DEFAULTS.atmosphereLevel, 'full');
     assert.deepEqual(ds.DEFAULTS.atmosphereOff, []);
     assert.deepEqual({ ...ds.DEFAULTS, atmosphereLevel: 0, atmosphereOff: 0 },
-        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0 });
+        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto' });
     assert.deepEqual(ds.ATMOSPHERE_LEVELS.map(l => l.value), ['full', 'reduced', 'off']);
 });
 
@@ -40,7 +40,7 @@ test('level and the off list round trip through localStorage and raise the chang
 test('the menu: a Reduced/Off select with a string handler, one row per listed effect, text via textContent, reset from DEFAULTS', () => {
     const menu = read(join(js, 'ui/game-menu.js'));
     assert.match(menu, /data-setting="atmosphereLevel"/);
-    assert.match(menu, /key === 'healthStyle' \|\| key === 'atmosphereLevel'\) \? sel\.value/);
+    assert.match(menu, /key === 'healthStyle' \|\| key === 'atmosphereLevel' \|\| key === 'textAdvance'\) \? sel\.value/);
     assert.match(menu, /listEffects\?\.\(window\.gameScenario \?\? null\)/);   // null before a scenario loads: no rows (atmosphere-menu.test.mjs runs the rows)
     const start = menu.indexOf('_renderAtmosphereRows(page, s) {');
     const rows = menu.slice(start, menu.indexOf('_renderControls() {'));
