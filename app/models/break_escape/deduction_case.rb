@@ -246,6 +246,9 @@ module BreakEscape
         end
       end
       view['skeleton'] = deduction_skeleton
+      # Dealt hearsay ids only (the ink that says them holds them), so #grant_fact knows to claim one; never an entry
+      hearsay = dealt_hearsay_intel_ids
+      view['hearsayIds'] = hearsay if hearsay.any?
       view
     end
 
@@ -319,8 +322,10 @@ module BreakEscape
       via = params['via'].to_s
       id = params['id'].to_s
       fact = params['fact'].is_a?(String) && !params['fact'].empty? ? params['fact'] : nil
-      ids = fact ? [fact] : route_claim_ids(via, id, params['n'])
       refused = { status: :ok, body: { granted: false, facts: {} } }
+      return claim_hearsay_fact!(fact, via, id, refused) if fact && dealt_hearsay_intel_ids.include?(fact)
+
+      ids = fact ? [fact] : route_claim_ids(via, id, params['n'])
       return refused if ids.empty?
 
       earned = deduction_earned_cells
@@ -336,6 +341,16 @@ module BreakEscape
       became_held = route_held_object_ids - held_before
       body[:routeHeld] = became_held.sort if became_held.any?
       { status: :ok, body: body }
+    end
+
+    # A dealt hearsay claim (roleSets): the NPC who says it earns it onto earnedFacts, never the record's `earned`, so it
+    # is never a cell (no count, verdict, favour, quiet/closed list or onEarn sees it). A repeat replays the entry.
+    def claim_hearsay_fact!(fact, via, npc_id, refused)
+      held = Array(player_state['earnedFacts']).include?(fact)
+      return refused unless held || hearsay_claim_ok?(fact, via, npc_id)
+
+      save! if !held && stamp_earned_facts!([fact]).any?
+      { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
     end
 
     # MCI J (M1): the ids of the scenario's route objects (and takeable route items) whose every `routeFacts` entry

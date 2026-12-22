@@ -80,8 +80,47 @@ module BreakEscape
       earned = earned_fact_ids
       (award_source_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
       # Personal quests slice 3 (M1): a dealt hearsay card's fact carries the dealt side in its text, label and clue, so it
-      # ships only once earned (ink #grant_fact), like a cell. Without roleSets nothing changes (the lodge's facts stay).
-      (dealt_hearsay_fact_ids - earned).each { |f| social['intelFacts'].delete(f) }
+      # ships only once earned: the NPC who says it (ink #grant_fact) claims it through deduction/fact
+      # (claim_hearsay_fact!). A save from before that claim existed has the se_intel_ global (the ink sets it) and no
+      # earnedFacts entry: it ships when the same claim test passes for an NPC who says it. Without roleSets nothing
+      # changes.
+      (dealt_hearsay_fact_ids - earned).each do |f|
+        social['intelFacts'].delete(f) unless hearsay_recovered?(f)
+      end
+    end
+
+    # The dealt hearsay cards that are also intel facts (roleSets only; [] otherwise). Their ids are public (the ink
+    # that says them holds them); their entries are not, until earned.
+    def dealt_hearsay_intel_ids
+      facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
+      return [] unless facts.is_a?(Hash)
+
+      dealt_hearsay_fact_ids.select { |id| hearsay_entry?(facts[id]) }
+    end
+
+    # Whether the NPC `npc_id` may give the dealt hearsay `fact` by talk: the same test as a cell's npc route (the NPC
+    # met, its talk not closed), the NPC in the scenario, and its own story holding `#grant_fact:<fact>`. `log:` false
+    # for the read-only bootstrap check. Best effort past that: the server cannot tell whether the line was reached.
+    def hearsay_claim_ok?(fact, via, npc_id, log: true)
+      return false unless via == 'npc' && npc_id.is_a?(String) && !npc_id.empty?
+      return false unless dealt_hearsay_intel_ids.include?(fact)
+
+      npc = find_npc_in_scenario(npc_id)
+      return false unless npc.is_a?(Hash) && npc_encountered?(npc_id)
+      return false if log ? npc_claim_closed?(npc_id) : npc_talk_closed?(npc_id)
+
+      npc_says_fact?(npc, fact)
+    end
+
+    # The author-note-free, debrief-free copy of one intel fact entry, or nil.
+    def public_intel_entry(id)
+      facts = scenario_data.is_a?(Hash) ? scenario_data.dig('social', 'intelFacts') : nil
+      return nil unless facts.is_a?(Hash) && facts[id].is_a?(Hash)
+
+      entry = facts[id].deep_dup
+      BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
+      BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+      entry
     end
 
     # The author-note-free entries (id => entry) of the given fact ids that the player has earned,
@@ -95,10 +134,7 @@ module BreakEscape
       Array(ids).grep(String).uniq.each_with_object({}) do |id, out|
         next unless held.include?(id) && facts[id].is_a?(Hash)
 
-        entry = facts[id].deep_dup
-        BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
-        BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
-        out[id] = entry
+        out[id] = public_intel_entry(id)
       end
     end
 
@@ -110,6 +146,25 @@ module BreakEscape
       return [] unless rs && rs['hearsay'].is_a?(Array)
 
       rs['hearsay'].filter_map { |c| c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) }
+    end
+
+    # A hearsay item, not a cell (social-deduction.js hearsayOf): a `hearsay` block and no `deduction` block.
+    def hearsay_entry?(entry)
+      entry.is_a?(Hash) && entry['hearsay'].is_a?(Hash) && !entry['deduction'].is_a?(Hash)
+    end
+
+    # An unearned dealt hearsay whose se_intel_ global is true (set by the ink that says it) and that some NPC in the
+    # scenario passes hearsay_claim_ok? for. Reads only.
+    def hearsay_recovered?(fact)
+      return false unless global_true?("#{FEED_FACT_PREFIX}#{fact}")
+
+      scenario_npc_records.any? { |npc| npc.is_a?(Hash) && hearsay_claim_ok?(fact, 'npc', npc['id'], log: false) }
+    end
+
+    # The NPC's story (compiled JSON, else its ink source) holds a `grant_fact:<fact>` tag for this exact id.
+    def npc_says_fact?(npc, fact)
+      re = /grant_fact:\s*#{Regexp.escape(fact)}(?![A-Za-z0-9_])/
+      deduction_story_texts.call(npc).drop(1).any? { |text| text.match?(re) }
     end
 
     # Every fact id named by any revealsFacts or by a flagRewards grant_fact (or, in a case, grant_facts), anywhere in the
