@@ -6902,6 +6902,11 @@
     "ruth"
    ]
   },
+  "test_notice_styles": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_npc_avoidance": {
    "fightDifficulty": "story",
    "hostile": {},
