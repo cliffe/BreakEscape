@@ -1443,7 +1443,7 @@ export function installDeductionRuntime({
         return (async () => {
             const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
-            grantFavourFacts(s, answer.facts);
+            grantFavourFacts(s, answer.facts, 'placeFight');
             await whenFree();
             if (installed) await runEffects(answer.effects);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
@@ -1607,7 +1607,8 @@ export function installDeductionRuntime({
     const freeWaiters = [];
     /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
     const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
-    function grantFavourFacts(s, facts) {
+    /** `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). */
+    function grantFavourFacts(s, facts, from = 'placeFavour') {
         const map = isObj(facts) ? facts : {};
         const live = window.gameScenario?.social || social;
         live.intelFacts = live.intelFacts || {};
@@ -1621,7 +1622,7 @@ export function installDeductionRuntime({
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
         // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
-        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S[from], { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */

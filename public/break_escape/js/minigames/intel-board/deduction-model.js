@@ -300,7 +300,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             hearsay: hearsayBy[s] || [],
             found: foundN, total: own.length, destroyed: destroyedN, outOfReach: outN,
             progressLine: fillString(own.length === 1 ? S.progressOne : S.progressMany, { n: foundN, total: own.length }) + '.' + (destroyedN > 0 ? fillString(S.cardDestroyed, { k: destroyedN }) : '') + (outN > 0 ? fillString(S.cardOutOfReach, { k: outN }) : '') + (quietN > 0 ? S.cardQuiet : ''),
-            mood: moodPip(S, g, s, name),
+            // a wronged member shows no mood: the Wronged verdict says how things stand
+            mood: g[`pq_${s}_wronged`] === true ? null : moodPip(S, g, s, name),
             mark, profile, because, locked, verdict, lockedText, verdictLine, confirmations,
             outcome,
             decidable, nudge, nudgeHow, nudgeLines

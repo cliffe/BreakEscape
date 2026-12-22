@@ -189,7 +189,7 @@
 .ded-root .ded-glyph-img,
 .ded-root .ded-glyph-slash { width: var(--ded-icon-size); height: var(--ded-icon-size); }
 .ded-root .ded-glyph-slash { position: absolute; inset: 0; }
-.ded-root .ded-cap { display: none; font-size: 16px; line-height: 16px; max-width: 64px; overflow-wrap: anywhere; text-align: center; }
+.ded-root .ded-cap { display: none; font-size: 16px; line-height: 16px; max-width: 64px; overflow-wrap: break-word; text-align: center; }
 .ded-root .ded-words-on .ded-cap { display: block; }
 .ded-root .ded-term { display: inline-flex; flex-direction: column; align-items: center; }
 .ded-root .ded-term-has .ded-keyframe,
@@ -264,8 +264,9 @@
 .ded-root .ded-icons .ded-cell .ded-badge { position: absolute; top: -4px; right: -4px; width: var(--ded-badge-size); height: var(--ded-badge-size); }
 .ded-root .ded-icons .ded-cell .ded-badge ~ .ded-badge { top: auto; bottom: -4px; }
 .ded-root .ded-icons .ded-cell.is-fit { outline: 2px solid var(--ded-accent); outline-offset: 1px; }
-.ded-root .ded-words-on .ded-cell { margin-bottom: 20px; }
-.ded-root .ded-words-on .ded-cell .ded-cap { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 64px; }
+/* a caption under a tile is 80 px: an ordinary word ("unopened" is 75 px) stays whole, and the tiles stand apart to match */
+.ded-root .ded-words-on .ded-cell { margin-bottom: 20px; margin-inline: max(0px, calc((80px - var(--ded-tile-size)) / 2)); }
+.ded-root .ded-words-on .ded-cell .ded-cap { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 80px; max-width: 80px; }
 
 .ded-root .ded-fits {
     display: inline-flex;
@@ -445,7 +446,7 @@
 .ded-root:where(body.hud-compact *) .ded-debrief .ded-deduced-img { width: var(--ded-art-px); height: var(--ded-art-px); }
 
 /* ---- phone or narrow board (.ded-narrow: body.hud-compact, or the 1x columns measured not to fit): the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
-.ded-root .ded-body:has(> .ded-icons.ded-narrow) { padding: 8px 16px 16px; }
+.ded-root .ded-body:has(> .ded-icons.ded-narrow) { padding: 8px 16px 16px; scroll-padding-top: 60px; } /* a focused card stops below the sticky key bar */
 .ded-root .ded-icons.ded-narrow .ded-colheads { display: none; }
 .ded-root .ded-icons.ded-narrow .ded-key { padding: 0; border: 0; background: transparent; }
 .ded-root .ded-icons.ded-narrow .ded-keybar {
@@ -556,7 +557,7 @@
 .ded-root .ded-legend-items { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .ded-root .ded-legend-item { position: relative; display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .ded-root .ded-legend-item .ded-badge { position: static; width: 16px; height: 16px; }
-.ded-root .ded-legend-word { overflow-wrap: anywhere; }
+.ded-root .ded-legend-word { overflow-wrap: break-word; }
 .ded-root .ded-legend-note { margin: 4px 0 0; }
 .ded-root .ded-qgate, .ded-root .ded-qbelow, .ded-root .ded-qbecause { margin: 6px 0 0; }
 .ded-root .ded-qrow .ded-headshot { width: 48px; height: 48px; background-size: 48px 48px; flex: 0 0 auto; }

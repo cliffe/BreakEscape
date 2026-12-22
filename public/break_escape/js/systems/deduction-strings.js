@@ -181,6 +181,7 @@ const TABLE = {
     placeResearch: 'your research',
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
+    placeFight: 'the fight with <name>',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',
@@ -354,7 +355,7 @@ export function nudgeHowLine(S, ev, clues) {
     return S.nudgeHowCount;
 }
 
-/** The batch grant toast text (`grant_facts`, a favour): singular for one clue. */
+/** The batch grant toast text (`grant_facts`, a favour, a settled fight): singular for one clue. */
 export function grantNotice(S, n, place) {
     const withPlace = typeof place === 'string' && place.trim() !== '';
     const key = n === 1 ? (withPlace ? 'grantOne' : 'grantOneNoPlace') : (withPlace ? 'grantMany' : 'grantManyNoPlace');
