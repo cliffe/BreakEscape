@@ -110,3 +110,4 @@ User decision 2026-10-02: commit each mission as it completes.
 - Pretext card, small screens: shows "More below" while the card runs under the fold.
 - Tide bar (missions that have one): toasts keep off the open tide card, and start below the "+N" change chip while it shows under a horizontal bar.
 - Phone held sideways: the caption naming a nearby or tapped thing is a column at the left, clear of the player.
+- Terminal-look phone, ringer call: a greeting the call says is no longer kept a second time as an unread copy, so the badge clears after the call is heard.
