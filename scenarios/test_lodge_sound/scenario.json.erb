@@ -11,8 +11,8 @@
   "music": {
     "events": [
       { "trigger": "game_loaded", "playlist": "eh" },
-      { "trigger": "room_entered:test_drip_room", "playlist": "eh_threat" },
-      { "trigger": "room_entered:test_bar_room", "playlist": "eh" }
+      { "trigger": "room_entered:test_drip_room", "playlist": "eh_threat", "condition": "window.MusicController.getState().playlist !== 'eh_threat'" },
+      { "trigger": "room_entered:test_bar_room", "playlist": "eh", "condition": "window.MusicController.getState().playlist !== 'eh'" }
     ]
   },
 
