@@ -590,6 +590,7 @@ export function preload() {
     this.load.image('m01_art_print1', 'objects/m01_art_print1.png');
     this.load.image('m01_brass_lamp1', 'objects/m01_brass_lamp1.png');
     this.load.image('m01_visitor_chair1', 'objects/m01_visitor_chair1.png');
+    this.load.image('notes8', 'objects/notes8.png');
     this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
