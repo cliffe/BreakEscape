@@ -319,7 +319,7 @@ function quietSystem(quietMs) {
     return sys;
 }
 const cardTexts = () => [...document.querySelectorAll('.npc-bark')].map(e => e.textContent);
-after(() => { delete window.scenarioQuietLeftMs; });
+after(() => { delete dom.window.scenarioQuietLeftMs; });
 
 test('EH1 quiet: a phone text arriving in a quiet moment is held, then shown once it ends', async () => {
     const sys = quietSystem(150);
