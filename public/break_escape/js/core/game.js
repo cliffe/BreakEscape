@@ -55,6 +55,7 @@ import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
+import { installObjectTints } from '../systems/object-tints.js';  // tint_objects colours, kept per room
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
 import { ProgressBarTimers } from '../ui/progress-bar-timers.js';  // "progressBar" timers' fill, passed to forGame
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
@@ -3264,6 +3265,9 @@ export async function create() {
         // Even if no timers in scenario, create UI (will hide until timers are added)
         window.scenarioTimerUI = new ScenarioTimerUI(this, { timers: [] });
     }
+
+    // Before the dispatcher: a reload replays the tints of its fired timers as it is built
+    installObjectTints();
 
     // [Phase 5] Initialize scenario timer dispatcher (fires timers and dispatches events)
     if (gameScenario?.timers && gameScenario.timers.length > 0) {

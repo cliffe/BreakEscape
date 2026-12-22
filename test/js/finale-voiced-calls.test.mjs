@@ -84,9 +84,8 @@ test('the contact speaks its own lines, prefixed or not, in its own voice', () =
 test("a second speaker in the thread is voiced in that character's voice", () => {
     assert.deepEqual(phoneLineVoice(shown("Director Netherton: Put her on when she's done."), HAX, characters),
         { speakerId: 'director_netherton', text: "Put her on when she's done." });
-    // No voice for them: read in the contact's voice, prefix dropped (person-chat does the same)
-    assert.deepEqual(phoneLineVoice(shown('Night Clerk: Lobby is empty.'), HAX, characters),
-        { speakerId: 'agent_0x99', text: 'Lobby is empty.' });
+    // No voice for them: silent, never read in the contact's voice (person-chat does the same)
+    assert.equal(phoneLineVoice(shown('Night Clerk: Lobby is empty.'), HAX, characters), null);
 });
 
 test('player lines, narration, empty lines and a voiceless contact are not voiced', () => {
