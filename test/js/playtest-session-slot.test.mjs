@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync, realpathSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
+import { memoryFixture, plentyOfMemory } from './helpers/slot-memory.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const hasFlock = spawnSync('bash', ['-c', 'command -v flock']).status === 0;
@@ -44,7 +45,7 @@ function tree(noHelper = false) {
     return t;
 }
 const env = (t, extra = {}) => ({
-    ...trainEnv(), HEAVY_SLOT_DIR: join(t, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_BROWSER_COUNT: '1',
+    ...trainEnv(), ...plentyOfMemory(t), HEAVY_SLOT_DIR: join(t, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_BROWSER_COUNT: '1',
     HEAVY_SLOT_BROWSER_MAX_WAIT: '45', STUB_DIR: join(t, 'stub'), ...extra,
 });
 function track(p) {
@@ -197,6 +198,18 @@ test('session-start keeps waiting for a session that is queued for a slot, and s
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, '{"event":"session-open"}\nSESSION=77\n');
     assert.match(r.stderr, /waits for one of 6 browser slots/);
+});
+
+test('session-start keeps waiting for a session that waits for memory', opts, () => {
+    const t = tree();
+    const mem = memoryFixture(t, { gb: 1 });
+    const vars = Object.entries({ ...mem.env, HEAVY_SLOT_BROWSER_MEM_NEED: '64', HEAVY_SLOT_BROWSER_MAX_WAIT: '3' })
+        .map(([k, v]) => `${k}='${v}'`).join(' ');
+    // The real heavy-slot.sh: it says it waits for memory, then takes a slot at its max wait, past the usual limit.
+    const r = waitOpen(t, 1, 30, `${vars} exec bash tools/heavy-slot.sh --pool browser --label s echo '{"event":"session-open"}'`);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, '{"event":"session-open"}\nSESSION=77\n');
+    assert.match(r.stderr, /heavy-slot: s waits for memory before taking a browser slot: 1\.0 GB free, 64 GB needed/);
 });
 
 test('a session that never opens is stopped with its holder, queued or not', opts, async () => {
