@@ -142,8 +142,10 @@ test('a shared side door\'s wall top is capped right up to its opening: sloped (
             const gap0 = sloped ? dy - 36 : dy - 16, gap1 = sloped ? dy - 4 : dy + 16;   // [gap0, gap1)
             const tag = `${sloped ? 'sloped' : 'flat'} ${open ? 'open' : 'shut'}`;
             for (let y = dy - 60; y < dy + 30; y++) {
-                const want = y < gap0 || y >= gap1 ? 1 : 0;
+                // a sloped door's strip columns run on through its opening: capped on every row
+                const want = sloped || y < gap0 || y >= gap1 ? 1 : 0;
                 for (const x of [L + 22, L + 26, L + 31]) assert.equal(inside(a.cap, x, y).length, want, `${tag}: a's cap at (${x},${y})`);
+                if (sloped) for (const x of [L, L + 10, L + 19]) assert.equal(inside(a.cap, x, y).length, 0, `${tag}: the leaf side keeps its light at (${x},${y})`);
                 assert.equal(inside(b.cap, L + 26, y).length, 0, `${tag}: b draws no cap in a's column`);
             }
             // the door cell stays filled once, by the cell, never by a room
@@ -733,6 +735,41 @@ test('wall-top holes follow objects added, picked up or hidden; the recount is t
     const rot = surfaces(rs2, 'a');
     assert.equal(inside(rot.cap, 347, 185).length, 0, 'rotated 90 degrees: the hole runs down the column');
     assert.equal(inside(rot.cap, 347, 230).length, 1);
+});
+
+test('sloped opening: the strip columns inside it are capped with the strip\'s room and neighbour, so the same colour, at equal and unequal ambients', () => {
+    const L = 320, dy = 160;
+    for (const [ambA, ambB] of [[0x808080, 0x808080], [0x303030, 0xc0c0c0], [0xc0c0c0, 0x303030]]) {
+        const rs = spec(LAYOUTS['stacked pair']);
+        const dp = (id, to, direction) => ({ doorProperties: { roomId: id, connectedRoom: to, direction, worldX: 336, worldY: dy, shared: true, sloped: true, open: false } });
+        rs.b.doorSprites.push(dp('b', 'a', 'west'));
+        rs.a.doorSprites.push(dp('a', 'b', 'east'));
+        window.rooms = rs;
+        const sys = Object.create(LightingSystem.prototype);
+        const amb = { a: ambA, b: ambB };
+        const cells = sys.sharedDoorCells([{ roomId: 'a' }, { roomId: 'b' }], (s) => amb[s.roomId]);
+        const a = sys.wallSurfaces('a', new Set(['a', 'b']), cells);
+        const colour = (c) => capColor(amb[c.room], c.nb ? amb[c.nb] : null, 1);
+        for (const x of [L + 22, L + 26, L + 31]) {
+            const strip = inside(a.cap, x, dy - 60)[0], below = inside(a.cap, x, dy + 20)[0];
+            for (let y = dy - 36; y < dy - 4; y++) {
+                const g = inside(a.cap, x, y)[0];
+                assert.ok(g, `cap at (${x},${y})`);
+                assert.deepEqual([g.room, g.nb], [strip.room, strip.nb], `same room and neighbour as the strip above (${x},${y})`);
+                assert.equal(colour(g), colour(strip), `strip fill above at (${x},${y}), ambients ${ambA.toString(16)}/${ambB.toString(16)}`);
+                assert.equal(colour(g), colour(below), `strip fill below at (${x},${y})`);
+            }
+        }
+    }
+});
+
+test('SLOPED_GAP_COLS in lighting.js is the first kept cap column of sd2 (door-styles.js cutKeepCols)', () => {
+    const lit = readFileSync(join(js, 'systems/lighting.js'), 'utf8');
+    const ds = readFileSync(join(js, 'systems/door-styles.js'), 'utf8');
+    const cols = lit.match(/const SLOPED_GAP_COLS\s*=\s*(\d+)\s*;/);
+    const keep = ds.match(/^\s*sd2:\s*\{[\s\S]*?cutKeepCols:\s*\[\[(\d+),\s*31\]\]/m);
+    assert.ok(cols && keep, 'both constants found');
+    assert.equal(Number(cols[1]), Number(keep[1]));
 });
 
 // lighting.js keeps the sloped door's gap rows as local constants (no import of door-styles.js); this reads both

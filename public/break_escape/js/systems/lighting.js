@@ -568,6 +568,7 @@ const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
 const WALL_CAP_SOUTH_PX = 12;      // bottom wall cap rows y+h-12..y+h (outline, 8 px top, outline: m01, m02, lodge maps)
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
+const SLOPED_GAP_COLS = 20;        // ... columns 0..19 (the leaf side); 20..31 are the wall-top strip (sd2 cutKeepCols)
 const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
 const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
@@ -3043,8 +3044,10 @@ export class LightingSystem {
           if (l > bestLuma) { best = id; bestLuma = l; }
         }
         // The opening: a flat door's whole cell; a sloped door's square block, rows y-36..y-5 (SD2_SQUARE_BLOCK
-        // rows 12-43 of the leaf frame whose top is y-48, door-styles.js). The rest of the cell is wall top.
-        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
+        // rows 12-43 of the leaf frame whose top is y-48, door-styles.js), on its leaf side only: the strip's columns
+        // run on through it (the lintel and frame top), so they are capped like the strip above and below.
+        // The rest of the cell is wall top.
+        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: SLOPED_GAP_COLS, h: SLOPED_GAP_ROWS } : foot;
         out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open), gap });
       }
     }
