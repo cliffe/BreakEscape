@@ -25,7 +25,8 @@ function cyrb53(str, seed = 0) {
 
 /**
  * The story hash: cyrb53 of the compiled story JSON without its top-level
- * speakerRoster, as exactly 14 lowercase hex characters. Null if the JSON
+ * speakerRoster, hearsayStances and hearsayPending (engine metadata GET /ink
+ * adds), as exactly 14 lowercase hex characters. Null if the JSON
  * cannot be read (the story then has no hash, and no saved position is used).
  * @param {Object|string} storyJson
  * @returns {string|null}
@@ -34,10 +35,30 @@ export function storyHashOf(storyJson) {
   try {
     const obj = typeof storyJson === 'string' ? JSON.parse(storyJson.replace(/^\uFEFF/, '')) : storyJson;
     if (!obj || typeof obj !== 'object') return null;
-    const { speakerRoster, ...copy } = obj;
+    const { speakerRoster, hearsayStances, hearsayPending, ...copy } = obj;
     return cyrb53(JSON.stringify(copy)).toString(16).padStart(14, '0');
   } catch (e) {
     return null;
+  }
+}
+
+/**
+ * The hearsay fields GET /ink adds to a story: { stances: { varName: bool } | null, pending: bool }.
+ * Never throws; a story without them gives { stances: null, pending: false }.
+ * @param {Object|string} storyJson
+ */
+export function hearsayFieldsOf(storyJson) {
+  const none = { stances: null, pending: false };
+  // A string without either key is not parsed a second time (storyHashOf already did)
+  if (typeof storyJson === 'string' && !storyJson.includes('"hearsay')) return none;
+  try {
+    const obj = typeof storyJson === 'string' ? JSON.parse(storyJson.replace(/^\uFEFF/, '')) : storyJson;
+    if (!obj || typeof obj !== 'object') return none;
+    const raw = obj.hearsayStances;
+    const stances = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : null;
+    return { stances, pending: !stances && obj.hearsayPending === true };
+  } catch (e) {
+    return none;
   }
 }
 
@@ -68,12 +89,17 @@ export default class InkEngine {
     
     // The story hash (MI2 npcstate): a saved story position is restored only into the
     // same compiled story. Any recompile changes it, and that NPC falls back to its
-    // variables. speakerRoster is left out (engine metadata, not ink); storyJson is
+    // variables. speakerRoster and the hearsay fields are left out (engine metadata, not ink); storyJson is
     // never changed, as the person-chat minigame reads speakerRoster after the load.
     this.storyHash = storyHashOf(storyJson);
     this.story.__beHash = this.storyHash;
     // The compiled source, so a saved state can be probed on a throwaway Story first
     this.story.__beSource = this._storySource;
+    // Hearsay deal: this NPC's dealt stances, or that they are still pending (GET /ink metadata, not ink).
+    // hearsay-stances.js writes them as engine VARs before the first line.
+    const hearsay = hearsayFieldsOf(storyJson);
+    this.story.__beHearsay = hearsay.stances;
+    this.story.__beHearsayPending = hearsay.pending;
 
     // Don't automatically continue - let the caller control when to get content
     // The PhoneChatMinigame will call continue() when ready to display content

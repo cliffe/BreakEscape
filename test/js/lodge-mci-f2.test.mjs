@@ -11,6 +11,11 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+// As the engine does before the first line: stances known (inks with no dealt claim do not declare the VAR).
+function dealt(story) {
+    if (story.variablesState.GlobalVariableExistsWithName('hearsay_dealt')) story.variablesState.hearsay_dealt = true;
+    return story;
+}
 const DONE = ['menon', 'oduya'];
 const FRIEND = { menon: 'oduya', oduya: 'menon' };
 const src = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
@@ -18,7 +23,7 @@ const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf
 const HS = { menon: ['lodge_hs_menon_wrona_flask', 'lodge_hs_menon_wrona_vestry'], oduya: ['lodge_hs_oduya_hargreaves_codex', 'lodge_hs_oduya_hargreaves_deepone'] };
 const SHOW_CELL = { menon: 'lodge_menon_online', oduya: 'lodge_oduya_online' };
 
-function load(s) { return new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')); }
+function load(s) { return dealt(new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'))); }
 function run(story, knot, choose) {
     story.ChoosePathString(knot);
     let text = '';
@@ -113,13 +118,13 @@ test('at or above the price the request is free: show-me at +5, gossip at +10, n
     }
 });
 
-test('gossip grants hearsay only, both items together, with the narrator caveat once; no old online cell', () => {
+test('gossip grants hearsay only, both items together, with the narrator caveat every time; no old online cell', () => {
     for (const s of DONE) {
         const r = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
         for (const id of HS[s]) assert.equal(r.v(`se_intel_${id}`), true, id);
         assert.ok(/Hearsay\. Noted, unconfirmed\./.test(r.text), `${s}: caveat`);
         const again = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10, lodge_nar_hs_heard: true });
-        assert.ok(!/Hearsay\. Noted/.test(again.text), `${s}: caveat once`);
+        assert.ok(/Hearsay\. Noted/.test(again.text), `${s}: caveat every time`);
         const tags = [...src(s).replace(/\/\/.*$/gm, '').matchAll(/#grant_fact:(\w+)/g)].map((m) => m[1]);
         assert.ok(!tags.some((t) => /^lodge_(menon|oduya)_online$/.test(t) && t !== SHOW_CELL[s]), s);
     }
@@ -127,13 +132,15 @@ test('gossip grants hearsay only, both items together, with the narrator caveat 
 
 test('the lies are flat, with no giveaway: no hedge on the true line, no "but I may be wrong", no tell on the lie', () => {
     const lines = (s) => src(s).split(/\r?\n/).filter((l) => /#grant_fact:lodge_hs_/.test(l));
-    const [flask, vestry] = lines('menon');
-    assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
+    // Dealt: each card has a mark line then a clean line, chosen per game whatever the truth, so neither stance is a tell.
+    const [flaskMark, flaskClean, vestry, vestryClean, ...rest] = lines('menon');
+    assert.ok(vestryClean && !rest.length, 'two cards, two stances each');
+    for (const flask of [flaskMark, flaskClean]) assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
     assert.ok(/dark coat/i.test(vestry) && /can't swear to more/.test(vestry), 'H8 carries its honest reason (R1: neutral, no coat match)');
     // PQ slice 7: Oduya's Codex hearsay is gone; her one remaining line (H10) is checked on its own.
-    const [deepone] = lines('oduya');
-    assert.ok(deepone, 'Oduya still gives the one hearsay line');
-    assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(deepone), 'H10 no tell');
+    const deepone = lines('oduya');
+    assert.equal(deepone.length, 2, 'Oduya still gives the one hearsay claim, one line per stance');
+    for (const l of deepone) assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(l), 'H10 no tell');
 });
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {

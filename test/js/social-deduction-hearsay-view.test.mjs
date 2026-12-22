@@ -1,6 +1,6 @@
 // View test for the hearsay pencils on the icon board and the lie lines in the debrief (mistakes-cost plan slice B, review m2):
 // the real icon view and debrief view in jsdom, on the test_mistakes_cost_info scenario. The pencils carry data-state and a
-// visible state word; the debrief draws a heading over its lie lines; counted and false-about-the-guilty items read right.
+// visible state word; the debrief draws a heading over its lie lines; counts alone settle nothing and false-about-the-guilty items read right.
 // Run with: bin/test-js test/js/social-deduction-hearsay-view.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,15 +102,16 @@ test('the board draws a pencil per held item under its suspect, with data-state 
     assert.equal(p.find((x) => x.fact === H_TRUE).owner, 'mci_ada');
 });
 
-test('struck by a cell, struck by count, and inked read as WRONG / CONFIRMED words on the node', async () => {
+test('struck and inked by a cell read as WRONG / CONFIRMED words; a count alone leaves the claim unconfirmed', async () => {
     let r = await open({ social: social(), globals: g(H_TRUE, H_FALSE, 'mci_ben_where', 'mci_ada_sign_1') });
     let p = pencils(r.scene);
     assert.deepEqual([p.find((x) => x.fact === H_FALSE).state, p.find((x) => x.fact === H_FALSE).word], ['struck', 'Wrong']);
     assert.deepEqual([p.find((x) => x.fact === H_TRUE).state, p.find((x) => x.fact === H_TRUE).word], ['inked', 'Confirmed']);
-    // by count: Ada's register takes the only in_hall, so Ben's hall item is struck with none of his own cells held
+    // never by count: Ada's register takes the only in_hall, but Ben's hall item stays pencilled until a tile of his own
+    // is held (hearsay deal, 346786841a)
     r = await open({ social: social(), globals: g(H_FALSE, 'mci_ada_where') });
     p = pencils(r.scene);
-    assert.equal(p.find((x) => x.fact === H_FALSE).state, 'struck');
+    assert.deepEqual([p.find((x) => x.fact === H_FALSE).state, p.find((x) => x.fact === H_FALSE).word], ['pencil', 'Unconfirmed']);
 });
 
 test('a false item about the guilty suspect and a true item about the innocent one read by the same rule', () => {
@@ -161,4 +162,43 @@ test('MCI L: drawing a struck hearsay writes no flag from the view', async () =>
     assert.equal(pencils(scene).find((x) => x.fact === H_FALSE).state, 'struck');
     assert.equal(rt.calls.filter((c) => c[0] === 'markHearsayStruck').length, 0);
     assert.equal(gl.ded_hs_struck, undefined);
+});
+
+// A dealt card's `said`: the tile shows only the words, so a true and a false rumour differ in nothing else.
+test('a rumour with said shows the words and the source, with no icon and no star', async () => {
+    const withSaid = (says, said) => social((x) => {
+        Object.assign(x.intelFacts[H_FALSE].hearsay, { said, says });
+    });
+    const tile = async (s, extra = []) => {
+        const { scene } = await open({ social: s, globals: g(H_FALSE, ...extra) });
+        return scene.container.querySelector(`.ded-hs[data-fact="${H_FALSE}"]`);
+    };
+    let el = await tile(withSaid('mark', 'Went past <b>the</b> desk'));
+    const span = el.querySelector('.ded-hs-said');
+    assert.equal(span.textContent, 'Went past <b>the</b> desk');
+    assert.equal(span.children.length, 0, 'text, never markup');
+    assert.equal(el.querySelector('img, .ded-ic, .ded-hs-icon, .ded-hs-short'), null);
+    assert.equal(el.querySelector('.ded-hs-cap').textContent, 'Heard from Ada Quill');
+    assert.equal(el.querySelector('.ded-hs-word').textContent, 'Unconfirmed');
+    assert.equal(el.getAttribute('title'), 'Heard from Ada Quill: "Went past <b>the</b> desk" (Unconfirmed)');
+    assert.equal(el.getAttribute('aria-label'), el.getAttribute('title'));
+    // the evidence arrives: the state still settles
+    el = await tile(withSaid('mark', 'Went past the desk'), ['mci_ben_where', 'mci_ada_sign_1']);
+    assert.equal(el.querySelector('.ded-hs-word').textContent, 'Wrong');
+    // without said: the old look
+    el = await tile(social());
+    assert.equal(el.querySelector('.ded-hs-said'), null);
+    assert.ok(el.querySelector('.ded-hs-icon, .ded-hs-short'));
+});
+
+test('before evidence, a true and a false rumour with said differ only in the words', async () => {
+    const html = async (says, clue, said) => {
+        const s = social((x) => { Object.assign(x.intelFacts[H_FALSE].hearsay, { said, says, clue }); });
+        const { scene } = await open({ social: s, globals: g(H_FALSE) });
+        return scene.container.querySelector(`.ded-hs[data-fact="${H_FALSE}"]`).outerHTML.split(said).join('SAID');
+    };
+    const hs = scen.social.intelFacts[H_FALSE].hearsay;
+    const other = Object.keys(scen.social.deduction.clues).find((c) => c !== hs.clue && scen.social.deduction.clues[c].slot === hs.slot);
+    assert.ok(other, 'a second clue in the slot');
+    assert.equal(await html('mark', hs.clue, 'Words one'), await html('clean', other, 'Words two'));
 });

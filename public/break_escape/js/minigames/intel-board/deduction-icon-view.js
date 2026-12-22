@@ -678,10 +678,15 @@ export function renderIconBoard(root, model, handlers, st) {
                 box.appendChild(el);
             }
             // hearsay on this suspect for this slot: pencilled until a confirmed cell backs it (inked) or contradicts it (struck)
+            // a clean claim names no clean value, so it shows the slot's own icon, not the first clean clue's
             for (const x of r.hearsay || []) {
                 if (x.slot !== hd.slot) continue;
-                box.appendChild(h('div', { class: `ded-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, role: 'img', 'aria-label': x.aria, title: `${x.heard}: ${x.stateWord}` },
-                    okIcon(x.icon) ? pic(x.icon, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.short || x.label }),
+                // with `said`: only those words, never the evidence's icon or a star (the player makes the link)
+                const ic = x.says === 'clean' ? hd.icon : x.icon;
+                const title = x.said ? `${x.heard}: "${x.said}" (${x.stateWord})` : `${x.heard}: ${x.stateWord}`;
+                box.appendChild(h('div', { class: `ded-hs ded-hs-${x.state}${x.said ? ' ded-hs-quote' : ''}`, 'data-fact': x.fact, 'data-state': x.state, role: 'img', 'aria-label': x.aria, title },
+                    x.said ? h('span', { class: 'ded-hs-said', text: x.said })
+                        : okIcon(ic) ? pic(ic, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.says === 'clean' ? (hd.short || x.label) : (x.short || x.label) }),
                     h('span', { class: 'ded-hs-cap', text: x.heard }),
                     h('span', { class: 'ded-hs-word', text: x.stateWord })));
             }

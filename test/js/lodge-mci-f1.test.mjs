@@ -10,11 +10,16 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+// As the engine does before the first line: stances known (inks with no dealt claim do not declare the VAR).
+function dealt(story) {
+    if (story.variablesState.GlobalVariableExistsWithName('hearsay_dealt')) story.variablesState.hearsay_dealt = true;
+    return story;
+}
 const DONE = ['quayle', 'hargreaves'];
 const src = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
 
 function play(s, knot, vars = {}, choose = null) {
-    const story = new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'));
+    const story = dealt(new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')));
     story.allowExternalFunctionFallbacks = true; // se_influence has an ink fallback; the test sets the numbers itself
     for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
     story.ChoosePathString(knot);
@@ -106,7 +111,7 @@ test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers 
 // The live binding writes the new influence into the running story at once (social-influence.js bindInfluenceExternals
 // through global-writer.js). This reproduces that, and records how much text had been output when the cost landed.
 function playBound(s, knot, vars = {}, choose = null) {
-    const story = new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8'));
+    const story = dealt(new inkjs.Story(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.json`), 'utf8')));
     for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
     let text = '';
     const calls = [];

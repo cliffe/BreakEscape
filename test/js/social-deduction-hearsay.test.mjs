@@ -117,3 +117,51 @@ test('the debrief names a held lie once the full truth contradicts it, and not a
     assert.deepEqual(M.buildDebriefModel(social, g(H_TRUE), closed).lies, []);
     assert.deepEqual(M.buildDebriefModel(social, {}, closed).lies, []);
 });
+
+// Hearsay deal (eh1/hearsay-deal): a claim is settled only by a tile the player holds for its own suspect and slot, never
+// by clue counts; a dealt card (`says`, `markClue`) reads the slot's mark clue; an older save's card (no `says`) its own clue.
+const dealt = (says) => {
+    const s = JSON.parse(JSON.stringify(social));
+    // Ben's where cell is on_terrace; treat on_terrace as the slot's "mark" for this check
+    Object.assign(s.intelFacts[H_FALSE].hearsay, { says, markClue: 'on_terrace' });
+    return s;
+};
+const statesOf = (soc, globals, suspect) => Object.fromEntries(M.buildDeductionModel(soc, globals, {}).suspects.find((x) => x.id === suspect).hearsay.map((x) => [x.fact, x.state]));
+
+test('counts never settle a claim early: holding Ada in the hall (count 1) leaves "Ben was in the hall" pencilled', () => {
+    assert.equal(states(g(H_FALSE, 'mci_ada_where'), BEN)[H_FALSE], 'pencil');
+    assert.equal(D.hearsayState(D.hearsayOf(ded, intel).find((x) => x.fact === H_FALSE), D.buildContext(new Set(['mci_ada_where']), ded, intel)), 'U');
+});
+
+test('a dealt card: true and false claims read the same until a tile for the slot is held, then inked or struck', () => {
+    const mark = dealt('mark'); // true: Ben was on the terrace
+    const clean = dealt('clean'); // false
+    for (const soc of [mark, clean]) {
+        const item = D.hearsayOf(soc.deduction, soc.intelFacts).find((x) => x.fact === H_FALSE);
+        assert.equal(item.markClue, 'on_terrace');
+        assert.equal(statesOf(soc, g(H_FALSE), BEN)[H_FALSE], 'pencil');
+        assert.equal(statesOf(soc, g(H_FALSE, 'mci_ada_where', 'mci_ada_sign_1'), BEN)[H_FALSE], 'pencil', 'other members\' tiles settle nothing');
+    }
+    const rowA = M.buildDeductionModel(mark, g(H_FALSE), {}).suspects.find((x) => x.id === BEN).hearsay[0];
+    const rowB = M.buildDeductionModel(clean, g(H_FALSE), {}).suspects.find((x) => x.id === BEN).hearsay[0];
+    assert.deepEqual([rowA.state, rowA.stateWord, rowA.label], [rowB.state, rowB.stateWord, rowB.label], 'same state, word and label before the tile');
+    assert.equal(statesOf(mark, g(H_FALSE, 'mci_ben_where'), BEN)[H_FALSE], 'inked');
+    assert.equal(statesOf(clean, g(H_FALSE, 'mci_ben_where'), BEN)[H_FALSE], 'struck');
+    assert.equal(rowB.says, 'clean', 'the stance reaches the view (the icon view shows the slot icon for a clean claim)');
+});
+
+test('a cell withheld from the client (not earned) is unknown, not empty: the claim stays pencilled', () => {
+    for (const soc of [dealt('mark'), dealt('clean'), JSON.parse(JSON.stringify(social))]) {
+        delete soc.intelFacts.mci_ben_where;
+        assert.equal(statesOf(soc, g(H_FALSE), BEN)[H_FALSE], 'pencil');
+    }
+});
+
+test('an older save: no says (or a markClue of another slot) falls back to the card\'s own clue, settled by a held tile only', () => {
+    const odd = JSON.parse(JSON.stringify(social));
+    Object.assign(odd.intelFacts[H_FALSE].hearsay, { says: 'mark', markClue: 'tattoo' });
+    const item = D.hearsayOf(odd.deduction, odd.intelFacts).find((x) => x.fact === H_FALSE);
+    assert.equal(item.says, undefined);
+    assert.equal(statesOf(odd, g(H_FALSE), BEN)[H_FALSE], 'pencil');
+    assert.equal(statesOf(odd, g(H_FALSE, 'mci_ben_where'), BEN)[H_FALSE], 'struck');
+});

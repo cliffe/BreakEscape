@@ -12,6 +12,11 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+// As the engine does before the first line: stances known (inks with no dealt claim do not declare the VAR).
+function dealt(story) {
+    if (story.variablesState.GlobalVariableExistsWithName('hearsay_dealt')) story.variablesState.hearsay_dealt = true;
+    return story;
+}
 const NAMES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
 const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
 const LEADS = { quayle: ['ring', 'reader'], menon: ['keys', 'laptop', 'notice'], oduya: ['sleeve', 'phone'], wrona: ['duffel', 'bench'], hargreaves: ['copies', 'phone'] };
@@ -36,7 +41,7 @@ const val = (roll, j = 0) => (roll - 1) + 100 * j;
 
 /** Starts a fresh story with the given variables, runs from `path`; `picks` are choice texts (substring) chosen in order. */
 function play(s, vars, path, picks = []) {
-    const story = new inkjs.Story(inkJson(s));
+    const story = dealt(new inkjs.Story(inkJson(s)));
     story.allowExternalFunctionFallbacks = true; // MCI F1: se_influence has an ink fallback
     for (const [k, v] of Object.entries(vars)) { assert.ok(story.variablesState.GlobalVariableExistsWithName(k), `${s}: VAR ${k}`); story.variablesState[k] = v; }
     story.ChoosePathString(path);
