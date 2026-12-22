@@ -223,7 +223,7 @@ flowchart TD
   rc_feeling_blu_commands_card_5{"Feeling Blu Command Card"}
   rc_vm_launcher_kali_6{"Kali VM Terminal"}
   rc_vm_launcher_web_server_7{"Web Server Terminal"}
-  rc_flag_station_lab_8{"Lab Flag Submission Terminal"}
+  rc_flag_station_lab_8{"Flag Submission Terminal"}
 
   instruction_room --> vm_lab_room
   instruction_room --> rc_lab_workstation_1

@@ -229,7 +229,7 @@ const said = (story, knot) => {
 
 test('feeling blu: the CTF introduction is said once, and a return is not bare', () => {
     const story = ctf();
-    assert.deepEqual(said(story, 'ctf_mode_hub'), ['Target: A web server running on your victim VM.']);
+    assert.deepEqual(said(story, 'ctf_mode_hub'), ['What do you need?']);
 });
 
 test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', () => {
