@@ -409,8 +409,8 @@ Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge
 // VM weave fix R36 (m04): one beat naming the player's own access arc, at the
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
-// documents; the foothold is a separate way back in (no escalation stage).
-Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and their unpatched remote-access daemon got you back in.
+// documents (no escalation stage); since the 20 Nov SecGen change the foothold alone is root.
+Agent HaX: You used their own mistakes against them. One weak file service gave you root, and the charge-ceiling override came with it. Their unpatched remote-access daemon was another way in.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation
