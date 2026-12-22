@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
 
@@ -210,11 +210,13 @@ test('--status lists both pools, names the holder and how long it has held its s
     assert.equal(await s.done, 0);
     assert.match(s.out, /^tests slot 1 held by a, pid \d+, .*, since \d\d:\d\d, held \d+ s$/m);
     assert.match(s.out, /^tests slot 2 free$/m);
-    assert.equal(s.out.trim().split('\n').length, 8, s.out);
+    assert.equal(s.out.trim().split('\n').length, 10, s.out);
     assert.match(s.out, /^browser slot 6 free$/m);
+    assert.match(s.out, /^tests queue: 0 waiting, 0 give-ups logged$/m);
+    assert.match(s.out, /^browser queue: 0 waiting, 0 give-ups logged$/m);
     const b = start(dir, ['--pool', 'browser', '--status']);
     assert.equal(await b.done, 0);
-    assert.equal(b.out.trim().split('\n').length, 6, 'one pool when --pool is given');
+    assert.equal(b.out.trim().split('\n').length, 7, 'one pool when --pool is given');
     go(dir, 'a');
     await a.done;
 });
@@ -355,4 +357,130 @@ test('--hold with HEAVY_SLOT_SKIP=1 or a held mark prints its line and takes not
         assert.equal(h.out, line);
     }
     assert.doesNotMatch(status(dir), /held/);
+});
+
+// Queue order. `waits` holds the slot with `a`, then starts each waiter only once the one before has joined.
+const tickets = (dir) => {
+    const d = join(dir, 'slots');
+    return existsSync(d) ? readdirSync(d).filter((f) => /^(browser\.)?slot\.wait\./.test(f)) : [];
+};
+
+for (const pool of ['tests', 'browser']) {
+    test(`${pool} pool: first come, first served with four waiters`, opts, async () => {
+        const dir = freshDir();
+        const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_BROWSER_COUNT: '1' };
+        const a = start(dir, ['--pool', pool, ...job(dir, 'a')], one);
+        await until('a runs', () => on(dir, 'a'));
+        const names = ['w1', 'w2', 'w3', 'w4'];
+        const ws = [];
+        for (const name of names) {
+            const w = start(dir, ['--pool', pool, ...job(dir, name)], one);
+            await until(`${name} waits`, () => new RegExp(`${name} waits`).test(w.err));
+            ws.push(w);
+        }
+        assert.match(ws[3].err, /3 ahead of it in the queue/);
+        const st = status(dir, one);
+        assert.match(st, new RegExp(`^${pool} queue: 4 waiting`, 'm'), st);
+        assert.match(st, new RegExp(`^${pool} waiter 1: w1, pid \\d+, .*, waited \\d+ s$`, 'm'), st);
+        assert.match(st, new RegExp(`^${pool} waiter 4: w4, pid `, 'm'), st);
+        let prev = 'a';
+        for (let i = 0; i < names.length; i += 1) {
+            go(dir, prev);
+            await until(`${names[i]} runs`, () => on(dir, names[i]) || names.some((n) => n !== names[i] && on(dir, n) && !existsSync(join(dir, `${n}.go`))));
+            assert.ok(on(dir, names[i]), `${names[i]} should run next, not ${names.filter((n) => on(dir, n)).join(', ')}`);
+            for (const later of names.slice(i + 1)) assert.equal(on(dir, later), false, `${later} ran before its turn`);
+            prev = names[i];
+        }
+        go(dir, prev);
+        assert.equal(await a.done, 0);
+        for (const w of ws) assert.equal(await w.done, 0, w.err);
+        assert.deepEqual(tickets(dir), [], 'every waiter dropped its ticket');
+    });
+}
+
+test('a waiter killed in the queue does not hold up the one behind it, and its ticket is cleared', opts, async () => {
+    const dir = freshDir();
+    // A long poll, so the next waiter could only get past the dead one by noticing its lock is free.
+    const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_POLL: '30' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    const b = start(dir, job(dir, 'b'), one);
+    await until('b waits', () => /b waits/.test(b.err));
+    const c = start(dir, job(dir, 'c'), one);
+    await until('c waits', () => /c waits/.test(c.err));
+    assert.equal(tickets(dir).length, 2);
+    b.kill('SIGKILL');
+    await b.done;
+    await new Promise((r) => setTimeout(r, 500));
+    go(dir, 'a');
+    assert.equal(await a.done, 0);
+    await until('c runs soon after a ends', () => on(dir, 'c'), 5000);
+    assert.equal(on(dir, 'b'), false);
+    assert.deepEqual(tickets(dir), [], 'the dead ticket was removed');
+    go(dir, 'c');
+    assert.equal(await c.done, 0);
+});
+
+test('an old-style waiter (no ticket, plain polling) and new waiters share the slot with no deadlock', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_COUNT: '1' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    // What a copy from before the queue does with the lock files: poll slot.1, ignore tickets.
+    const slot = join(dir, 'slots', 'slot.1');
+    const old = spawn('bash', ['-c', `exec 9>>'${slot}'; until flock -n 9; do sleep 1; done; `
+        + `touch old.on; while [ ! -e old.go ] && [ -e '${dir}/old.on' ]; do sleep 0.05; done`], { cwd: dir });
+    started.push(old);
+    const oldDone = new Promise((res) => old.on('close', res));
+    const w = start(dir, job(dir, 'w'), one);
+    await until('w waits', () => /w waits/.test(w.err));
+    go(dir, 'a');
+    assert.equal(await a.done, 0);
+    // Whichever wins the freed slot, the other runs once it is free again.
+    await until('w or old runs', () => on(dir, 'w') || on(dir, 'old'));
+    const [first, second] = on(dir, 'w') ? ['w', 'old'] : ['old', 'w'];
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.equal(on(dir, second), false, 'one slot, one runner');
+    go(dir, first);
+    await until(`${second} runs`, () => on(dir, second));
+    go(dir, second);
+    assert.equal(await w.done, 0);
+    assert.equal(await oldDone, 0);
+    assert.deepEqual(tickets(dir), []);
+});
+
+test('a give-up drops its ticket, is logged with its pool, and --status counts it', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_BROWSER_COUNT: '1' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    const q = start(dir, ['--label', 'quick', 'echo', 'ran'], { ...one, HEAVY_SLOT_MAX_WAIT: '2' });
+    await until('quick waits', () => /quick waits/.test(q.err));
+    const w = start(dir, job(dir, 'w'), one);
+    await until('w waits behind quick', () => /w waits.*1 ahead of it/.test(w.err));
+    assert.equal(await q.done, 0);
+    assert.equal(q.out, 'ran\n');
+    assert.equal(tickets(dir).length, 1, 'only w is still queued');
+    const log = readFileSync(join(dir, 'slots', 'give-up.log'), 'utf8');
+    assert.match(log, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d tests gave up after 2 s: quick, pid \d+, \S+\n$/);
+    const st = status(dir, one);
+    assert.match(st, /^tests queue: 1 waiting, 1 give-up logged \(last \d{4}-\d\d-\d\dT[\d:]+\)$/m, st);
+    assert.match(st, /^tests waiter 1: w, pid \d+/m);
+    assert.match(st, /^browser queue: 0 waiting, 0 give-ups logged$/m);
+    // A browser give-up lands in the same log under its own pool.
+    const h = hold(dir, 'browser', 'h', one);
+    await until('h holds', () => h.out !== '');
+    const bq = start(dir, ['--pool', 'browser', '--label', 'bq', 'true'], { ...one, HEAVY_SLOT_BROWSER_MAX_WAIT: '1' });
+    assert.equal(await bq.done, 0);
+    assert.match(status(dir, one), /^browser queue: 0 waiting, 1 give-up logged/m);
+    assert.match(readFileSync(join(dir, 'slots', 'give-up.log'), 'utf8'), / browser gave up after 1 s: bq, pid /);
+    h.stdin.end();
+    await h.done;
+    // w is now the head: it takes the slot as soon as a frees it.
+    go(dir, 'a');
+    await until('w runs', () => on(dir, 'w'), 5000);
+    go(dir, 'w');
+    assert.equal(await w.done, 0);
+    assert.equal(await a.done, 0);
+    assert.deepEqual(tickets(dir), []);
 });
