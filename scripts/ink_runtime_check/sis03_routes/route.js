@@ -83,7 +83,7 @@ for (const step of route.steps) {
     syncOut(s);
     if (stats.run > stats.maxRun) { stats.maxRun = stats.run; stats.maxAt = name; }
     if (stats.run >= 6) stats.runs.push(`${name}:${stats.run}`);
-    if (!s.currentChoices.length) { out('  [end]'); break; }
+    if (!s.currentChoices.length) { out('  [end]'); if (picks.length) { fail(); console.log(`   [FAIL] talk ended with picks unused: ${picks.join(', ')}`); } break; }
     if (exited && !picks.length) { out('  [chat closes]'); break; }
     const ch = s.currentChoices.map(c => c.text);
     heard.push(...ch.map(c => `[choice] ${c}`));
