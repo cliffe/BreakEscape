@@ -67,7 +67,7 @@ const mgStubs = `
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } }
 class InkEngine {}
 `;
-const { PhoneChatMinigame } = await import(dataUrl(mgStubs + strip('minigames/phone-chat/phone-chat-minigame.js')));
+const { PhoneChatMinigame, deviceContactIds } = await import(dataUrl(mgStubs + strip('minigames/phone-chat/phone-chat-minigame.js')));
 
 // Every way m01 opens the phone: the params each caller passes.
 const OPENINGS = {
@@ -265,6 +265,24 @@ test('save contacts to notes: Derek is left out with no thread and saved with on
     const after = savedToNotes(w.m);
     assert.ok(after.includes(HAX.displayName));
     assert.ok(after.includes(CONTACT.displayName));
+});
+
+// ---- the carried phone's contact list ---------------------------------------------------
+const carried = (phoneId, npcIds) => ({ scenarioData: { type: 'phone', phoneId, npcIds } });
+
+test('deviceContactIds: no carried phone with this phoneId gives null', () => {
+    for (const items of [undefined, [], [carried('other_phone', ['a'])], [{ scenarioData: { type: 'note', phoneId: 'p', npcIds: ['a'] } }]]) {
+        assert.equal(deviceContactIds(items, 'p'), null);
+    }
+});
+
+test('deviceContactIds: empty or missing npcIds gives null', () => {
+    assert.equal(deviceContactIds([carried('p', [])], 'p'), null);
+    assert.equal(deviceContactIds([carried('p')], 'p'), null);
+});
+
+test('deviceContactIds: two carried phones with one phoneId give the union', () => {
+    assert.deepEqual(deviceContactIds([carried('p', ['a', 'b']), carried('p', ['b', 'c'])], 'p'), ['a', 'b', 'c']);
 });
 
 // ---- the confrontation ------------------------------------------------------------------

@@ -84,7 +84,7 @@ const TERMINAL_CLIP_WAIT_CAP_MS = 8000;
 const CHOICE_RETRY_LIMIT = 66;
 
 /** The npcIds of the carried phone(s) with this phoneId; null when there is none, or one lists nobody (show all). */
-function deviceContactIds(items, phoneId) {
+export function deviceContactIds(items, phoneId) {
     const lists = (items || []).map(item => item?.scenarioData)
         .filter(data => data?.type === 'phone' && data.phoneId === phoneId)
         .map(data => data.npcIds);
