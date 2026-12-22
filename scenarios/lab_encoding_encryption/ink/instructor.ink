@@ -57,6 +57,10 @@ Ready to get started? Feel free to ask me about any topic, or head to the lab sh
 === crypto_hub ===
 What would you like to explore?
 
+-> crypto_menu
+
+// The exits come back here, so the prompt line does not follow the goodbye
+=== crypto_menu ===
 + [Encoding vs Encryption - what's the difference?]
     -> encoding_vs_encryption
 + [Character encoding and ASCII]
@@ -77,7 +81,7 @@ What would you like to explore?
     -> ready_for_practice
 + [That's all for now]
     #exit_conversation
-    -> crypto_hub
+    -> crypto_menu
 
 // ===========================================
 // ENCODING VS ENCRYPTION
@@ -567,7 +571,7 @@ Remember: encoding is reversible with no secret. Encryption requires keys. Symme
 Now go break some crypto challenges. Good luck, Agent.
 
 #exit_conversation
--> crypto_hub
+-> crypto_menu
 
 // ===========================================
 // ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)

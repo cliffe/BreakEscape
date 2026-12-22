@@ -269,7 +269,7 @@ const SWEPT = [
     instructor('lab_scanning', ['scanning_hub']),
     instructor('lab_vulnerabilities', ['vulnerability_hub']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub']),
-    instructor('lab_encoding_encryption', ['crypto_hub']),
+    instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),
     instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub'], 'choose_path', 'Guided mode - walk me through the techniques'),
     instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
     locksmith('lab_intro_linux'),
@@ -301,6 +301,8 @@ const SCORES = ['instructor_rapport', 'exploitation_mastery', 'post_exploit_mast
     'exploitation_ethics', 'vuln_scanning_mastery', 'ctf_mastery'];
 const score = (story) => SCORES.reduce((sum, v) => sum + (Number(story.variablesState[v]) || 0), 0);
 
+const knotOf = (story) => story.state.currentChoices[0].sourcePath.split('.')[0];
+
 // Every menu reachable by choosing, keyed by what it offers
 function menus(lab) {
     const story = open(lab);
@@ -309,10 +311,12 @@ function menus(lab) {
     while (queue.length) {
         const state = queue.shift();
         story.state.LoadJson(state);
-        const key = JSON.stringify(texts(story));
-        if (seen.has(key) || !story.currentChoices.length) continue;
+        if (!story.currentChoices.length) continue;
+        const offered = texts(story);
+        const key = JSON.stringify([knotOf(story), offered]);
+        if (seen.has(key)) continue;
         seen.set(key, state);
-        for (let i = 0; i < JSON.parse(key).length; i++) {
+        for (let i = 0; i < offered.length; i++) {
             story.state.LoadJson(state);
             choose(story, i);
             queue.push(story.state.ToJson());
@@ -321,32 +325,74 @@ function menus(lab) {
     return { story, states: [...seen.values()] };
 }
 
+// Per instructor: how many (menu, choice) pairs pay a reward when taken on the shortest fresh route to
+// that menu, and the score points those choices pay in total. A gate that never opens lowers both.
+const FIRST_VISIT = {
+    'lab_exploitation exploitation_hub': { choices: 58, points: 296 },
+    'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
+    'lab_scanning scanning_hub': { choices: 71, points: 362 },
+    'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
+    'lab_vulnerability_analysis vuln_scan_hub': { choices: 35, points: 189 },
+    'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
+    'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
+    'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
+};
+
 for (const lab of SWEPT) {
     test(`${lab.name}: 300 random walks of 60 choices never run out`, () => walks(() => open(lab)));
 
     test(`${lab.name}: no reward or item tag is earned twice`, () => {
-        const story = open(lab);
-        const taken = new Map();
-        const given = new Map();
-        let settled;
-        for (let step = 0; step < 4000; step++) {
-            assert.ok(story.currentChoices.length, `step ${step}: no choices`);
-            const here = story.state.currentChoices[0].sourcePath.split('.')[0];
-            const keys = texts(story).map(text => `${here}|${text}`);
-            let i = 0;
-            keys.forEach((k, n) => { if ((taken.get(k) || 0) < (taken.get(keys[i]) || 0)) i = n; });
-            taken.set(keys[i], (taken.get(keys[i]) || 0) + 1);
-            const { tags } = choose(story, i);
-            for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t))) {
-                given.set(t, (given.get(t) || 0) + 1);
-                assert.equal(given.get(t), 1, `step ${step}: ${t} again`);
+        for (const hasPick of lab.locks ? [true, false] : [true]) {
+            const given = new Map();
+            const count = (tags, step) => {
+                for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t))) {
+                    given.set(t, (given.get(t) || 0) + 1);
+                    assert.equal(given.get(t), 1, `step ${step}: ${t} again`);
+                }
+            };
+            const story = lab.make();
+            if (lab.locks) story.variablesState['has_lockpick'] = hasPick;
+            // The locksmith hands the lockpick over in the opening lines, so count those too
+            count(jump(story, lab.entry || 'start'), 'start');
+            if (lab.before) pick(story, lab.before);
+            const taken = new Map();
+            let settled;
+            for (let step = 0; step < 4000; step++) {
+                assert.ok(story.currentChoices.length, `step ${step}: no choices`);
+                const keys = texts(story).map(text => `${knotOf(story)}|${text}`);
+                let i = 0;
+                keys.forEach((k, n) => { if ((taken.get(k) || 0) < (taken.get(keys[i]) || 0)) i = n; });
+                taken.set(keys[i], (taken.get(keys[i]) || 0) + 1);
+                const { tags } = choose(story, i);
+                count(tags, step);
+                if (step === 3000) settled = score(story);
+                if (step > 3000) {
+                    assert.ok(!tags.includes('influence_increased'), `step ${step}: reward repeated by ${keys[i]}`);
+                    assert.equal(score(story), settled, `step ${step}: score grew by ${keys[i]}`);
+                }
             }
-            if (step === 3000) settled = score(story);
-            if (step > 3000) {
-                assert.ok(!tags.includes('influence_increased'), `step ${step}: reward repeated by ${keys[i]}`);
-                assert.equal(score(story), settled, `step ${step}: score grew by ${keys[i]}`);
-            }
+            if (lab.locks) assert.equal(given.get('give_item:lockpick') || 0, hasPick ? 1 : 0);
         }
+    });
+
+    if (!lab.locks) test(`${lab.name}: every reward can still be earned on a first visit`, () => {
+        const { story, states } = menus(lab);
+        const earned = new Map();
+        for (const state of states) {
+            story.state.LoadJson(state);
+            const offered = texts(story);
+            const knot = knotOf(story);
+            offered.forEach((text, i) => {
+                const key = `${knot}|${text}`;
+                story.state.LoadJson(state);
+                const before = score(story);
+                const { tags } = choose(story, i);
+                const points = score(story) - before;
+                if (points || tags.includes('influence_increased')) earned.set(key, Math.max(points, earned.get(key) || 0));
+            });
+        }
+        const points = [...earned.values()].reduce((a, b) => a + b, 0);
+        assert.deepEqual({ choices: earned.size, points }, FIRST_VISIT[lab.name]);
     });
 
     test(`${lab.name}: every main-menu topic stays after a visit`, () => {
@@ -364,8 +410,7 @@ for (const lab of SWEPT) {
         });
     });
 
-    test(`${lab.name}: every submenu has a way back to the main menu`, () => {
-        if (lab.locks) return;
+    if (!lab.locks) test(`${lab.name}: every submenu has a way back to the main menu`, () => {
         const { story, states } = menus(lab);
         for (const state of states) {
             story.state.LoadJson(state);
@@ -409,3 +454,17 @@ for (const lab of SWEPT) {
         }
     });
 }
+
+test('encoding lab: both exits say nothing after the goodbye, and the menu is still all there', () => {
+    const lab = SWEPT.find(l => l.name.startsWith('lab_encoding_encryption'));
+    const hubPrompt = (() => { const s = lab.make(); s.ChoosePathString('crypto_hub'); return s.Continue().trim(); })();
+    for (const exit of ["That's all for now", "I'm ready for the practical challenges"]) {
+        const story = open(lab);
+        const menu = texts(story);
+        const { lines, tags } = choose(story, menu.indexOf(exit));
+        assert.ok(tags.includes('exit_conversation'), `${exit}: closes`);
+        assert.ok(!lines.includes(hubPrompt), `${exit}: hub prompt after the goodbye`);
+        if (exit.startsWith("That's")) assert.deepEqual(lines, []);
+        assert.deepEqual(texts(story), menu);
+    }
+});
