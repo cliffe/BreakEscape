@@ -115,6 +115,9 @@ Narrator: The room records everything. Nightshade stands at the table with both 
 Narrator: The root log and the mail to the Architect, pinned up in the order you sent them. The door audit hangs beside them.
 { found_nightshade_profile:
     Narrator: Under it, Okafor's evaluation, with the Director's seal across the recommendation.
+- else:
+    // PX T2: without the evaluation the wall still has something of its own (evidence_display's heading).
+    Narrator: The heading used to read three persons of interest. Now it's one name, his.
 }
 -> evidence
 
