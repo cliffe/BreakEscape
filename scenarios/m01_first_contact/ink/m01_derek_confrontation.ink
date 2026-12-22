@@ -25,6 +25,9 @@ VAR entropy_reveal_read = false
 VAR m01_derek_walk_heard = false // Synced scenario global: Derek's walk-on twin arrived and said his line in the IT room
 
 VAR m01_derek_summoned = false // Synced scenario global: Derek has texted the player to come to the break room
+VAR m01_derek_sending = false // Synced scenario global: Derek has started typing in the launch code
+VAR m01_derek_code_in = false // Synced scenario global: the code is in and the countdown has started
+VAR launch_timed_out = false // Synced scenario global: the countdown reached zero
 VAR m01_door_log_wiped = false // Synced scenario global: Derek's walk-on twin wiped the IT station's door log
 VAR doc_it_incident_log = false // Synced scenario global: the player has Kevin's paper IT Incident Log
 
@@ -43,6 +46,15 @@ VAR sudo_flag_submitted = false
 // (the server keeps no story position), so the synced global guards the replay.
 {derek_confronted:
     -> END
+}
+{m01_derek_sending and not m01_derek_code_in: -> still_sending}
+{launch_timed_out:
+    It's gone out. You were too slow. What's it to be? #delivery: cold, clipped
+    -> confrontation_choice.menu
+}
+{m01_derek_code_in:
+    It's sent. The clock's running. So, what's it to be? #delivery: cold, quick
+    -> confrontation_choice.menu
 }
 // R5: the decision was reached and the fight (a KO Respawn) or a reload sent the player back here. Resume at
 // the menu with one line, not the four menus again. "Back on your feet" is only true after a KO.
@@ -99,6 +111,13 @@ You're not an IT contractor. And you've found Operation Shatter.
 * {m01_door_log_wiped && not doc_it_incident_log} [You wiped the server room door log.]
     Did I? Then there's nothing to say I was ever in there.
     -> openers
+
+// A KO Respawn while the send bar is still filling.
+=== still_sending ===
+We're past talking. #delivery: hard, impatient
+#hostile
+#exit_conversation
+-> END
 
 // ================================================
 // INSUFFICIENT EVIDENCE - PLAYER NEEDS VM FLAGS
@@ -331,6 +350,10 @@ Player: You calculated deaths like statistics. You don't get to lecture me about
 
 If you want a fight, you'll get one. But you won't stop ENTROPY. You'll just prove we're right about the system.
 
+{not m01_derek_sending:
+    Then I'm sending it now. I only need a minute. #delivery: cold and quick, a hand on the device
+}
+
 Come on then!
 
 #set_global:derek_fight_triggered:true
@@ -360,7 +383,11 @@ Narrator: SAFETYNET backup arrives and restrains Derek Lawson. The launch device
 // ================================================
 
 === choice_arrest ===
-Player: Operation Shatter dies today. And you're going to spend the rest of your life in prison.
+{launch_timed_out:
+    Player: It went out. And you're going to spend the rest of your life in prison for it.
+- else:
+    Player: Operation Shatter dies today. And you're going to spend the rest of your life in prison.
+}
 
 Prison. How quaint.
 
@@ -436,7 +463,11 @@ Fear is the first step to wisdom. You're doing my work for me.
     -> expose_execute
 
 === expose_execute ===
-Player: They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
+{launch_timed_out:
+    Player: They'll also see your name on every one of those alerts.
+- else:
+    Player: They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.
+}
 
 Player: And every time someone reads about Operation Shatter, they'll remember that we caught you. That your "inevitable entropy" wasn't so inevitable after all.
 
@@ -482,7 +513,11 @@ Derek Lawson: With that in your hands, every alert gets traced back to me. It st
 
 Narrator: Derek sets down the launch device.
 
-Derek Lawson: Take it. Stop the launch. I won't resist.
+{launch_timed_out:
+    Derek Lawson: Take it. It's already gone out. I won't resist.
+- else:
+    Derek Lawson: Take it. Stop the launch. I won't resist.
+}
 
 But hear me: ENTROPY doesn't end with me. The Architect planned for this.
 

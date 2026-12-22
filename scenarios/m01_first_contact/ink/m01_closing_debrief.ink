@@ -34,6 +34,7 @@ VAR entropy_reveal_read = false   // Did player read the ENTROPY Network Archite
 // Launch choice tracking
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR launch_timed_out = false // Synced scenario global: the countdown reached zero, nobody pressed launch
 VAR m01_door_log_wiped = false
 VAR m01_reported_after_device = false
 
@@ -65,6 +66,7 @@ VAR m01_audit_offered = false             // Synced scenario global: Kevin's hub
 { contingency_file_read && kevin_choice == "" && not kevin_ko:
     ~ kevin_choice = "ignore"
 }
+{launch_timed_out: -> launch_timeout}
 { player_launched_attack:
     -> launch_weight
 - else:
@@ -91,6 +93,18 @@ Agent HaX: Tell me why.
 === launch_assumed_derek ===
 Agent HaX: Nothing. Then the report says what the logs say.
 
+-> launch_toll
+
+// The clock ran out with Derek's code in: the player did not press launch.
+=== launch_timeout ===
+
+#speaker:agent_0x99
+
+Agent HaX: Derek got his code in, and the clock ran out before anyone stopped it.
+
+-> launch_toll
+
+=== launch_toll ===
 Agent HaX: Forty-seven hospitals received simultaneous closure alerts. Switchboards drowned in spoof traffic. Eleven thousand bogus emergency calls in the first hour.
 
 Agent HaX: We weren't fast enough.
@@ -119,7 +133,11 @@ Agent HaX: I see.
 === launch_aftermath ===
 Agent HaX: The casualties are being assessed. Our teams are on the ground.
 
-Agent HaX: You made that call, and you'll carry it.
+{launch_timed_out:
+    Agent HaX: It went out on your watch, and you'll carry it.
+- else:
+    Agent HaX: You made that call, and you'll carry it.
+}
 
 Agent HaX: Are you still fit for the next operation?
 
