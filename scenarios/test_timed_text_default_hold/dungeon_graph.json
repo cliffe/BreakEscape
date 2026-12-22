@@ -3,22 +3,60 @@
   "start_room": "test_room",
   "nodes": [
     {
+      "id": "test_room",
+      "label": "Text Hold Trial",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick_kit",
+      "label": "Lockpick Kit",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_trial_cabinet",
+      "label": "Trial Cabinet",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_trial_safe",
       "label": "Trial Safe<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },
     {
-      "id": "test_room",
-      "label": "Text Hold Trial",
-      "kind": "room",
+      "id": "lock_trial_pc",
+      "label": "Trial PC<br/>Password lock",
+      "kind": "lock",
       "optional": false
     }
   ],
   "edges": [
     {
       "from": "test_room",
+      "to": "lockpick_kit",
+      "soft": false
+    },
+    {
+      "from": "lockpick_kit",
+      "to": "lock_trial_cabinet",
+      "soft": false
+    },
+    {
+      "from": "test_room",
       "to": "lock_trial_safe",
+      "soft": false
+    },
+    {
+      "from": "test_room",
+      "to": "lock_trial_cabinet",
+      "soft": false
+    },
+    {
+      "from": "test_room",
+      "to": "lock_trial_pc",
       "soft": false
     }
   ]

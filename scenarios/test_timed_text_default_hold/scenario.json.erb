@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "Trial: phone texts wait while you are busy. Urgent ones do not.",
+  "scenario_brief": "Trial: phone texts wait while you are busy. Urgent ones do not, and a countdown shows over a lock or PC.",
   "endGoal": "Talk to the Clerk before the phone buzzes, then open the safe.",
   "startRoom": "test_room",
 
@@ -26,6 +26,13 @@
       "phoneId": "player_phone",
       "npcIds": ["ops"],
       "observations": "Your phone."
+    },
+    {
+      "type": "lockpick",
+      "name": "Lockpick Kit",
+      "takeable": true,
+      "observations": "A lockpick set.",
+      "puzzle_graph_unlocks": "trial_cabinet"
     }
   ],
 
@@ -70,7 +77,9 @@
             { "message": "No rush, but the safe still needs opening.", "delay": 12000, "waitForEvent": "game_loaded" }
           ],
           "eventMappings": [
-            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'trial_safe'", "onceOnly": true, "completeTask": "open_safe", "sendTimedMessage": { "delay": 2000, "message": "Safe's open. That's the trial done." } }
+            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'trial_safe'", "onceOnly": true, "completeTask": "open_safe", "sendTimedMessage": { "delay": 2000, "message": "Safe's open. That's the trial done." } },
+            { "eventPattern": "object_interacted", "condition": "data.objectId === 'trial_cabinet'", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "urgent": true, "overMinigame": true, "message": "Guard's on rounds, one minute out. Don't get caught at that cabinet." } },
+            { "eventPattern": "object_interacted", "condition": "data.objectId === 'trial_pc'", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "urgent": true, "overMinigame": true, "message": "That PC gets wiped in one minute. Get in now." } }
           ]
         }
       ],
@@ -98,6 +107,45 @@
           "contents": [
             { "type": "notes", "name": "Safe Note", "takeable": true, "readable": true, "text": "Nothing else in here.", "observations": "A note." }
           ]
+        },
+        {
+          "type": "safe",
+          "sprite": "filing_cabinet_locked2",
+          "id": "trial_cabinet",
+          "name": "Trial Cabinet",
+          "position": { "x": 5, "y": 2 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "trial_cabinet_key",
+          "keyPins": [30, 45, 25, 50],
+          "observations": "A cabinet with a pin tumbler lock.",
+          "contents": [
+            { "type": "notes", "name": "Cabinet Note", "takeable": true, "readable": true, "text": "Nothing else in here.", "observations": "A note." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "trial_pc",
+          "name": "Trial PC",
+          "position": { "x": 8, "y": 2 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "trial",
+          "observations": "A locked PC.",
+          "contents": [
+            { "type": "notes", "name": "PC Note", "takeable": true, "readable": true, "text": "Nothing else in here.", "observations": "A note." }
+          ]
+        },
+        {
+          "type": "notes",
+          "name": "Sticky Note",
+          "position": { "x": 3, "y": 6 },
+          "takeable": false,
+          "readable": true,
+          "text": "PC password: trial",
+          "observations": "A sticky note."
         }
       ]
     }
