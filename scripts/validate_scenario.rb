@@ -4166,6 +4166,8 @@ def preloaded_sound_keys
   @preloaded_sound_keys = block ? block.scan(/'([^']+)'/).flatten.uniq : []
 end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
+# screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
+SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
 
 def check_action_keys(json_data)
   issues = []
@@ -4240,6 +4242,26 @@ def check_action_keys(json_data)
           issues << "#{sev}: '#{ap}' (remove_world_item) names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
         end
       end
+      if type == 'screen_shake'
+        SCREEN_SHAKE_RANGES.each do |k, (lo, hi)|
+          next unless a.key?(k)
+          v = a[k]
+          if !v.is_a?(Numeric)
+            issues << "#{sev}: '#{ap}' (screen_shake) '#{k}' must be a number."
+          elsif v < lo || v > hi
+            issues << "⚠️ WARNING: '#{ap}' (screen_shake) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+          end
+        end
+        if a.key?('inRooms')
+          if !a['inRooms'].is_a?(Array)
+            issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' must be an array of room ids."
+          else
+            a['inRooms'].each do |rid|
+              issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
+            end
+          end
+        end
+      end
       if type == 'play_sound'
         if a.key?('sound')
           keys = preloaded_sound_keys
@@ -4291,6 +4313,12 @@ def check_action_keys(json_data)
   walk = lambda do |node, path|
     case node
     when Hash
+      if path =~ /eventMappings\[\d+\]\z/ && node['eventPattern'] == 'game_loaded' && node['actions'].is_a?(Array)
+        node['actions'].each_with_index do |a, i|
+          next unless a.is_a?(Hash) && a['type'] == 'screen_shake'
+          issues << "⚠️ WARNING: '#{path}/actions[#{i}]' (screen_shake) is on a game_loaded mapping; the engine drops a shake in the first 3 s after load, so it never plays."
+        end
+      end
       node.each do |k, v|
         next if k == 'minigameData' || k == 'flagRewards'
         child = path.empty? ? k.to_s : "#{path}/#{k}"

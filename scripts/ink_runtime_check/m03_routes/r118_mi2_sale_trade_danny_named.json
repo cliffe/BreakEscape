@@ -1,0 +1,19 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": true, "next_site_sold": true, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "MI2 sale choice: trade, then Danny names the sites before the debrief. Sterling's line still wins."},
+{"talk": "victoria", "picks": []},
+{"said": ["[choice] That payment", "[choice] Work for us from inside"]},
+{"talk": "victoria", "picks": [], "knot": "sale_question"},
+{"said": ["Name it tonight and they patch it by morning", "[choice] The drive puts you away", "[choice] Keep it."], "notSaid": ["[choice] You're not walking out", "[choice] That payment", "[choice] Work for us from inside"]},
+{"talk": "victoria", "picks": [], "knot": "confrontation_decision"},
+{"said": ["[choice] That payment"]},
+{"talk": "victoria", "picks": ["That payment", "The drive puts you away"]},
+{"said": ["Make sure they write that down", "read the hospital's name", "[choice] Go. I've got the hospital and the evidence", "[choice] You're not walking out"]},
+{"talk": "victoria", "picks": []},
+{"said": ["[choice] Go. I've got the hospital and the evidence"], "notSaid": ["[choice] Work for us from inside", "[choice] That payment", "[choice] Go. I've got the evidence. No interview"]},
+{"talk": "victoria", "picks": ["not walking out"]},
+{"expect": {"victoria_fate": "arrested", "sterling_site_traded": true, "sterling_sale_asked": true}},
+{"set": {"danny_named_sites": true}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["In custody", "Sterling named the hospital she'd sold", "And it's in her file that she helped."], "notSaid": ["Whichever one sold", "we don't know which", "could have told us which one", "transaction records", "Our car saw him"]}
+]}
