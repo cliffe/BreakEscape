@@ -3364,6 +3364,9 @@ export default class NPCManager {
     if (config.setGlobal && window.gameState?.globalVariables) {
       if (isRing) ringSetGlobalRestore = {};
       let globalChanged = false;
+      // Every key is written before any is announced: the live game keeps no key order in one setGlobal
+      // (jsonb), so a listener on one key must already see the others
+      const announce = [];
       Object.entries(config.setGlobal).forEach(([varName, value]) => {
         const oldValue = window.gameState.globalVariables[varName];
         if (oldValue !== value) globalChanged = true;
@@ -3382,9 +3385,12 @@ export default class NPCManager {
         if (window.npcConversationStateManager) {
           window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
         }
-        if (window.eventDispatcher) {
-          window.eventDispatcher.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
-        }
+        announce.push({ name: varName, value, oldValue });
+      });
+      // A listener may write a later key of this set: its write stands
+      // A key a listener has since changed is skipped: that write announced itself.
+      announce.forEach(data => {
+          if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
       });
       // Save the change soon instead of at the next 30 s sync. A mapping's other effects
       // reach the server at once (setVisible posts update_npc_state), so a tab killed before

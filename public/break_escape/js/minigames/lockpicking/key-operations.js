@@ -316,6 +316,10 @@ export class KeyOperations {
             
             // Add the key group to the container
             keyContainer.add(keyGroup);
+            // Where the drawn key ends inside its box: the panel starts the key's name just under it.
+            // Taken from the round handle, which hangs below the blade. getBounds() can't give it:
+            // it measures the blade's texture and skips the handle, a Graphics with no bounds
+            keyContainer.inkBottom = Math.ceil(offsetY + this.parent.keyConfig.circleRadius * scale);
         }
         
         // Restore the original key data and pin count
