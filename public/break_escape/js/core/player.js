@@ -358,7 +358,7 @@ function setupKeyboardInput() {
         
         // Spacebar for jump
         if (key === ' ') {
-            if (peopleWait) stopClickToMove();
+            if (window.isWalkWaiting?.()) stopClickToMove();
             keyboardInput.space = true;
             if (window.seating?.isSeated()) { // on a chair: sit -> stand on it -> jump off
                 if (!event.repeat) window.seating.onJumpKey();
@@ -386,7 +386,7 @@ function setupKeyboardInput() {
         }
 
         // Interact and punch are new actions: a waiting walk must not set off after them
-        if (peopleWait && (key === 'e' || key === 'f')) stopClickToMove();
+        if (window.isWalkWaiting?.() && (key === 'e' || key === 'f')) stopClickToMove();
 
         // E key for interaction: always interacts (a hostile NPC is punched)
         if (key === 'e') {

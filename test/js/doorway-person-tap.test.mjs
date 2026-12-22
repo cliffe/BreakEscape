@@ -612,17 +612,21 @@ test('wait: a person stepping back as the way opens: no straight walk at the goa
     const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
     const { w, s } = await stalled([npc]);
     const real = w.pm.findWorldPath;
-    let opened = false;
-    w.pm.findWorldPath = (sx, sy, ex, ey, cb, avoid) => real(sx, sy, ex, ey, (p) => {
+    let opened = false, openedAt = 0, nextAskAt = 0;
+    w.pm.findWorldPath = (sx, sy, ex, ey, cb, avoid) => {
+        if (opened && !nextAskAt) nextAskAt = performance.now();
+        return real(sx, sy, ex, ey, (p) => {
         cb(p);
-        if (p?.length && !opened) { opened = true; npc.x = GAP_CENTRE.x; npc.y = GAP_CENTRE.y; }
+        if (p?.length && !opened) { opened = true; openedAt = performance.now(); npc.x = GAP_CENTRE.x; npc.y = GAP_CENTRE.y; }
     }, avoid);
+    };
     npc.x = 40; npc.y = 290;
     await s.run(900, () => !playerMod.isMoving);
     await s.run(30);
     assert.ok(opened, 'the way did open for a moment');
     assert.ok(!past(s) && !playerMod.isMoving);
     assert.equal(s.res.toasts, 1);
+    assert.ok(!nextAskAt || nextAskAt - openedAt >= 250, 'the found path is walked, not searched for again');
 });
 
 test('wait: frames over the gap cap still add up (under 4 fps the wait still ends)', async () => {
@@ -638,7 +642,7 @@ async function bridgeWait() {
     const dir = mkdtempSync(join(tmpdir(), 'walk-wait-'));
     writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
     writeFileSync(join(dir, 'input.js'), 'export async function sleepFrames(n = 1) { for (let i = 0; i < n; i++) await globalThis.__frame(); }');
-    writeFileSync(join(dir, 'wait.js'), readFileSync(join(realJs, 'systems/test-bridge/wait.js'), 'utf8'));
+    writeFileSync(join(dir, 'wait.js'), readFileSync(join(js, 'systems/test-bridge/wait.js'), 'utf8'));
     return (await import(pathToFileURL(join(dir, 'wait.js')).href)).waitForMovementEnd;
 }
 
