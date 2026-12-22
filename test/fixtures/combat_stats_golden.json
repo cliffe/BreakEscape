@@ -7470,6 +7470,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_play_companion": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "robin"
+   ]
+  },
   "test_play_sound": {
    "fightDifficulty": "story",
    "hostile": {},
