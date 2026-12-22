@@ -71,7 +71,7 @@ flowchart TD
 
   vmch_submit_all_flags["Submit all required flags from desktop"]
   vmfl_submit_all_flags{"All Flags Flag"}
-  vmch_submit_extra_flags["Submit the 3 extra challenge flags from desktop"]
+  vmch_submit_extra_flags["Optional: submit the 3 extra challenge flags from desktop"]
   vmfl_submit_extra_flags{"Extra Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
@@ -142,7 +142,7 @@ flowchart TD
 
   vmch_submit_all_flags["Submit all required flags from desktop"]
   vmfl_submit_all_flags{"All Flags Flag"}
-  vmch_submit_extra_flags["Submit the 3 extra challenge flags from desktop"]
+  vmch_submit_extra_flags["Optional: submit the 3 extra challenge flags from desktop"]
   vmfl_submit_extra_flags{"Extra Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")

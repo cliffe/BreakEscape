@@ -16,7 +16,7 @@
     },
     {
       "id": "vmch_submit_extra_flags",
-      "label": "Submit the 3 extra challenge flags from desktop",
+      "label": "Optional: submit the 3 extra challenge flags from desktop",
       "kind": "vm",
       "optional": false
     },

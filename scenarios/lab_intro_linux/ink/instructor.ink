@@ -224,6 +224,8 @@ I'll cover the essential commands: navigating the filesystem, manipulating files
 + [I want to see the full command reference]
     You: Can I see a complete list of essential commands?
     -> commands_reference
++ [Back to main menu]
+    -> linux_training_hub
 
 === navigation_commands ===
 { navigation_commands == 1:
