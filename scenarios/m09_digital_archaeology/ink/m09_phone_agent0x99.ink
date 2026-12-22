@@ -95,7 +95,8 @@ VAR catalogue_guide_hint_given = false
 VAR ledger_guide_offered = false
 VAR ledger_guide_hint_given = false
 VAR tomb_beta_guide_offered = false
-VAR tomb_beta_guide_hint_given = false
+VAR tomb_root_guide_hint_given = false
+VAR tomb_beta_guide_hint_given =false
 VAR archive_code_guide_offered = false
 VAR archive_code_guide_hint_given = false
 
@@ -1084,7 +1085,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     }
     -> support_hub
 // 18. Field guides, one button.
-+ {(catalogue_guide_offered and not catalogue_guide_hint_given) or (ledger_guide_offered and not ledger_guide_hint_given) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given)} [I need a field guide.]
++ {(catalogue_guide_offered and not catalogue_guide_hint_given) or (ledger_guide_offered and not ledger_guide_hint_given) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given) or (flag3_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given)} [I need a field guide.]
     -> guides_menu
 // 19. Status, always.
 + [Where do I stand?]
@@ -1341,6 +1342,11 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     // VM hint, flag 3: checked against the VM plan. Points at the guide only, no method, no commands.
     On your workstation. Read the part about old services nobody shut down.
     #give_item:lab-workstation:m09_tomb_beta_field_guide
+    -> guides_menu
++ {flag3_submitted and not tomb_root_guide_hint_given} [Tomb Beta, the last step.]
+    ~ tomb_root_guide_hint_given = true
+    On your workstation. It's for the last step, full control of Tomb Beta's server.
+    #give_item:lab-workstation:m09_tomb_root_field_guide
     -> guides_menu
 + {archive_code_guide_offered and not archive_code_guide_hint_given} [The archive's code.]
     ~ archive_code_guide_hint_given = true

@@ -1,0 +1,15 @@
+{
+"globals": { "tran_outcome": "left" },
+"steps": [
+{ "note": "R100 (vl1 F5): the flag 4 field guide is offered only once flag 3 is in, is given on request and retires once given." },
+{ "set": { "dock_heard": true, "flag1_submitted": true, "flag1_read_done": true, "flag1_read_heard": true, "flag2_submitted": true, "ledger_read_done": true, "ledger_read_heard": true, "stacks_entered": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide"] },
+{ "notSaid": ["[choice] Tomb Beta, the last step"] },
+{ "set": { "flag3_submitted": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Tomb Beta, the last step"] },
+{ "said": ["[choice] Tomb Beta, the last step", "It's for the last step, full control of Tomb Beta's server."] },
+{ "expect": { "tomb_root_guide_hint_given": true } },
+{ "talk": "phone", "knot": "guides_menu" },
+{ "notSaid": ["[choice] Tomb Beta, the last step"] }
+]
+}

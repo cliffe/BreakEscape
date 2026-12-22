@@ -1105,7 +1105,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "currentKnot": "start",
           "itemsHeld": [
             {
-              "_comment": "Blind m09 stuck: the four field-guide pages were never written (404). The links point at the published m09 sheets instead: the VM companion's stage hints for the three server guides, the main sheet's Vigenere section for the archive codes.",
+              "_comment": "Blind m09 stuck: the four field-guide pages were never written (404). The links point at the published m09 sheets instead: the VM companion's stage hints for the four server guides, the main sheet's Vigenere section for the archive codes.",
               "type": "lab-workstation",
               "id": "m09_catalogue_field_guide",
               "name": "SAFETYNET Field Guide: The Catalogue Server",
@@ -1125,6 +1125,13 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "name": "SAFETYNET Field Guide: Tomb Beta's Server",
               "takeable": true,
               "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m09-digital-archaeology-vm-technical-steps/#hints-vm-tomb-foothold"
+            },
+            {
+              "type": "lab-workstation",
+              "id": "m09_tomb_root_field_guide",
+              "name": "SAFETYNET Field Guide: Tomb Beta, Full Control",
+              "takeable": true,
+              "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m09-digital-archaeology-vm-technical-steps/#hints-vm-tomb-root"
             },
             {
               "type": "lab-workstation",
@@ -3131,6 +3138,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "ledger_guide_hint_given": false,
     "tomb_beta_guide_offered": false,
     "tomb_beta_guide_hint_given": false,
+    "tomb_root_guide_hint_given": false,
     "archive_code_guide_offered": false,
     "archive_code_guide_hint_given": false,
 
