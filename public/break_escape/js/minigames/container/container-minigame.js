@@ -2095,9 +2095,9 @@ export class ContainerMinigame extends MinigameScene {
             itemImg.className = 'container-content-item';
             // An item may override its icon with an explicit path (e.g. a .zip archive on a
             // desktop that has no object sprite of its own).
-            itemImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item));
+            itemImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
             itemImg.alt = item.name;
-            onIconError(itemImg, item);
+            onIconError(itemImg, item, inventoryImageKey);
             // No tooltip that repeats the name printed under the item (slice 2a review R1 m1);
             // a share's UNC path, which the label leaves out, is its title below
             
@@ -2222,9 +2222,9 @@ export class ContainerMinigame extends MinigameScene {
             
             const iconImg = document.createElement('img');
             iconImg.className = 'desktop-icon-image';
-            iconImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item));
+            iconImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item, inventoryImageKey));
             iconImg.alt = ''; // the icon's aria-label carries the name once
-            onIconError(iconImg, item);
+            onIconError(iconImg, item, inventoryImageKey);
             
             const iconLabel = document.createElement('div');
             iconLabel.className = 'desktop-icon-label';

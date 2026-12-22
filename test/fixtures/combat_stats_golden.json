@@ -6906,7 +6906,9 @@
   "test_notice_styles": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "note_giver"
+   ]
   },
   "test_npc_avoidance": {
    "fightDifficulty": "story",
@@ -7490,6 +7492,13 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_play_companion": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "robin"
+   ]
   },
   "test_play_sound": {
    "fightDifficulty": "story",
