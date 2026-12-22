@@ -125,7 +125,7 @@ const body = [
     'let punchReplan = { used: false, stepAt: 0, sawMove: false };',
     stmtSource('const pendingPunchReach = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
+    'return { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -212,9 +212,9 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
+    const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { ovr, tap, log, state, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -308,6 +308,89 @@ test('handler bossreach: an ordinary far hostile keeps the toast (E7)', () => {
     w.ovr.out.add('thug');
     w.tap(300, 100);
     assert.deepEqual(w.log, ['toast:thug']);
+});
+
+test('handler bossreach: a boss in punch reach but out of talk range gives the toast, not silence', () => {
+    const boss = npc('dagon', 160, 100, { depth: 50 });
+    boss.body = { left: 112, right: 208, top: 95, bottom: 105 };   // a big body: the punch reaches, the talk point does not
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.ovr.out.add('dagon');
+    w.win.tryInteractWithNPC = () => false;
+    w.tap(160, 100);
+    assert.deepEqual(w.log, ['toast:dagon']);
+});
+test('handler bossreach: a wake-held boss, or a scenario with attacks off, keeps the toast and no walk', () => {
+    for (const setUp of [(w) => { w.win.npcHostileSystem.isNPCWakeHeld = () => true; }, (w) => { w.win.attacksOff = true; }]) {
+        const boss = npc('dagon', 300, 100, { depth: 50 });
+        boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+        const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+        asBoss(w, 'dagon');
+        setUp(w);
+        w.ovr.out.add('dagon');
+        w.win.tryInteractWithNPC = () => false;
+        w.tap(300, 100);
+        assert.deepEqual(w.log, ['toast:dagon']);
+        assert.equal(w.pendingPunchReach.get(), null);
+    }
+});
+
+// The pending walk's life, run through pendingPunchReach.update. With no path grid there is no stand, so the
+// re-plan needs a grid: an open one, and the real stand search
+function farBossWalk() {
+    const boss = npc('dagon', 304, 112, { depth: 50 });
+    boss.body = { left: 292, right: 316, top: 100, bottom: 124 };
+    const w = world({ player: { x: 100, y: 112 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.win.pathfindingManager = { worldGrid: Array.from({ length: 20 }, () => Array(20).fill(0)),
+        worldGridBounds: { minX: 0, minY: 0, cols: 20, rows: 20, step: 32 }, findNearestWalkableStartCell: () => ({ x: 100, y: 112 }),
+        _npcBerthBoxes: () => [{ cx1: 9, cy1: 3, cx2: 9, cy2: 3 }] };   // his own cell, as the engine keeps it out
+    w.ovr.out.add('dagon');
+    w.tap(304, 112);
+    const walks = () => w.log.filter((l) => l.startsWith('walk:')).length;
+    return { w, boss, walks };
+}
+test('handler bossreach lifecycle: not moving on the first frames keeps the re-plan', () => {
+    const { w, walks } = farBossWalk();
+    const t0 = w.pendingPunchReach.get().at;
+    w.state.moving = false;                      // the path is not found yet
+    w.pendingPunchReach.update(t0 + 16);
+    w.pendingPunchReach.update(t0 + 200);
+    assert.equal(walks(), 1, 'no re-plan before the walk has had time to start');
+    assert.ok(w.pendingPunchReach.get());
+});
+test('handler bossreach lifecycle: a stop short after he moved re-plans once, then lapses', () => {
+    const { w, boss, walks } = farBossWalk();
+    let t = w.pendingPunchReach.get().at;
+    w.state.moving = true;
+    w.pendingPunchReach.update(t += 50);
+    boss.x += 64; boss.body.left += 64; boss.body.right += 64;   // he moved
+    w.state.moving = false;                      // the walk ends where he was
+    w.pendingPunchReach.update(t += 350);
+    assert.equal(walks(), 2, w.log.join());
+    w.pendingPunchReach.update(t += 16);         // the second path is not found yet
+    assert.ok(w.pendingPunchReach.get(), 'the re-plan is given time to start');
+    w.state.moving = true;
+    w.pendingPunchReach.update(t += 50);
+    w.state.moving = false;                      // short again
+    w.pendingPunchReach.update(t += 350);
+    w.pendingPunchReach.update(t += 500);
+    assert.equal(walks(), 2, 'one re-plan only');
+    assert.equal(w.pendingPunchReach.get(), null, 'lapsed');
+    assert.ok(!w.log.some((l) => l.startsWith('toast')), 'silently');
+});
+test('handler bossreach: another hostile beside the boss takes the stand spots it would turn the punch from', () => {
+    const feetOf = (w) => w.log.find((l) => l.startsWith('walk:'));
+    const { w } = farBossWalk();
+    const alone = feetOf(w);
+    const [x, y] = alone.slice(5).split(',').map(Number);
+    const second = farBossWalk();
+    const add = npc('add', x + 8, y, { depth: 40 });     // right where the first stand was
+    second.w.win.rooms.r1.npcSprites.push(add);
+    second.w.win.npcHostileSystem.isNPCHostile = () => true;
+    second.w.log.length = 0;
+    second.w.tap(304, 112);
+    assert.notEqual(feetOf(second.w), alone);
 });
 
 test('handler E7: a far hostile tapped alone gets the toast and no walk', () => {

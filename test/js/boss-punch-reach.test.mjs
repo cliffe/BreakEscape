@@ -16,6 +16,10 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'boss-punch-reach-'));
 writeFileSync(join(dir, 'punch-reach.mjs'), readFileSync(join(js, 'systems/punch-reach.js'), 'utf8'));
 writeFileSync(join(dir, 'constants-stub.mjs'), 'export const TILE_SIZE = 32;');
+writeFileSync(join(dir, 'desktop-app-stub.mjs'), 'export const safeShellUrl = () => null;');
+writeFileSync(join(dir, 'restart.mjs'), readFileSync(join(js, 'ui/session-restart-confirm.js'), 'utf8')
+    .replace("'../utils/desktop-app.js'", "'./desktop-app-stub.mjs'")
+    .replace("'../systems/npc-chase-leash.js'", "'./npc-chase-leash.mjs'"));
 writeFileSync(join(dir, 'pathfinding-stub.mjs'), 'export class NPCPathfindingManager {}');
 writeFileSync(join(dir, 'combat-config.mjs'), readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-chase-leash.mjs'), readFileSync(join(js, 'systems/npc-chase-leash.js'), 'utf8'));
@@ -97,13 +101,45 @@ test('isBossHostile: only a hostile block with bossBar', () => {
     assert.equal(PR.isBossHostile(null), false);
 });
 
+// ---- against the engine's own punch test ----
+const combat = readFileSync(join(js, 'systems/player-combat.js'), 'utf8');
+const method = (name) => {
+    const at = combat.search(new RegExp(`^  ${name}\\(`, 'm'));
+    assert.ok(at > 0, name);
+    return combat.slice(at, combat.indexOf('\n  }\n', at) + 4);
+};
+const COMBAT = (await import(pathToFileURL(join(dir, 'combat-config.mjs')).href)).COMBAT_CONFIG;
+const halfAngle = COMBAT.player.punchConeHalfAngle;
+const cone = new Function('punchConeHalfAngle', `return { ${method('bodyOverlapsCone')}, ${method('isInCone')} };`)(() => halfAngle);
+
+test('punchLandsFrom agrees with bodyOverlapsCone + directionToward over a grid (80 and 128 px bodies)', () => {
+    const range = COMBAT.player.punchRange;
+    // [name, body width, height, reach centre offset from the body centre, punch origin offset]
+    const cases = [['80 px', 18, 10, { x: 0, y: -31 }, 31], ['80 px legacy', 15, 10, { x: 0, y: -23 }, 23], ['128 px dagon', 40, 14, { x: 0, y: -20 }, 31]];
+    for (const [name, w, h, aimOff, footY] of cases) {
+        const b = { left: 200 - w / 2, right: 200 + w / 2, top: 200 - h / 2, bottom: 200 + h / 2, width: w, height: h };
+        const target = { x: 200 + aimOff.x, y: 200 + aimOff.y };
+        let lands = 0;
+        for (let x = 120; x <= 280; x += 3) {
+            for (let y = 100; y <= 260; y += 3) {
+                const dir = FS.directionToward(target.x - x, target.y - y);
+                const expected = cone.bodyOverlapsCone(b, x, y + footY, dir, range);
+                const got = PR.punchLandsFrom({ x, y }, { originD: { x: 0, y: footY }, aim: target, body: b, range, halfAngleDeg: halfAngle });
+                assert.equal(got, expected, `${name} from ${x},${y}`);
+                if (got) lands++;
+            }
+        }
+        assert.ok(lands > 0, `${name}: some spots land`);
+    }
+});
+
 // ---- game.js wiring (read as text: game.js needs a browser) ----
 const game = readFileSync(join(js, 'core/game.js'), 'utf8');
 test('game.js: a tap on a boss out of punch reach walks; any other hostile keeps the toast', () => {
     const at = game.indexOf('if (hostileOnFigure) {');
     assert.ok(at > 0);
     const branch = game.slice(at, at + 700);
-    assert.match(branch, /isBossNpc\(hostileOnFigure\) && !bossPunchLandsNow\(hostileOnFigure\)\) \{\s*walkToPunchReach\(hostileOnFigure\);/);
+    assert.match(branch, /bossCanBePunched\(hostileOnFigure\) && !bossPunchLandsNow\(hostileOnFigure\)\) \{\s*walkToPunchReach\(hostileOnFigure\);/);
     assert.match(branch, /showPastTalkingToast/, 'ordinary hostile out of reach still gets the toast');
     assert.ok(branch.indexOf('walkToPunchReach') < branch.indexOf('showPastTalkingToast'));
 });
@@ -203,27 +239,67 @@ test('a boss that has not woken keeps aggroDistance: the first meeting is unchan
     assert.equal(silently(() => dagon.determineState(near)), 'chase');
 });
 
-test('after waking, a reload (new behaviour, new stage id) chases from chaseRange in his home room', () => {
+/** A reload: the same stored data, a new page (nothing read yet). */
+function reload() {
+    const next = memStore();
+    for (const [k, v] of store._m) next.setItem(k, v);
+    store = next;
+    Object.defineProperty(globalThis, 'sessionStorage', { value: store, configurable: true, writable: true });
+}
+
+test('on the page where he wakes, stepping back past aggroDistance ends the chase, as before', () => {
+    freshPage();
+    const dagon = npc('dagon_dim', { bossBar: true });
+    assert.equal(silently(() => dagon.determineState(near)), 'chase');
+    dagon.sprite.body.center = { x: 0, y: 0 };
+    assert.notEqual(silently(() => dagon.determineState(far)), 'chase');
+    // Hurt on this page does not widen it either
+    hp.dagon_dim = { currentHP: 50, maxHP: 100 };
+    assert.notEqual(silently(() => dagon.determineState(far)), 'chase');
+    // Nor does a next stage revealed later on the same page
+    assert.notEqual(silently(() => npc('dagon_risen', { bossBar: true }).determineState(far)), 'chase');
+});
+
+test('a latch from an earlier page: after a reload, any stage in his home room chases from chaseRange', () => {
     freshPage();
     silently(() => npc('dagon_dim', { bossBar: true }).determineState(near));
     assert.equal(L.bossWokeInRoom(store, 42, 'undercroft'), true, 'latched on the first chase');
-    // The page reloads: a new behaviour, the lodge's next-stage id, same room
-    const risen = npc('dagon_risen', { bossBar: true });
-    assert.equal(silently(() => risen.determineState(far)), 'chase');
-    // Out of his home room the latch does not apply (the leash would stop him anyway)
+    reload();
+    assert.equal(silently(() => npc('dagon_risen', { bossBar: true }).determineState(far)), 'chase');
     window.currentPlayerRoom = 'nave';
-    const again = npc('dagon_risen', { bossBar: true });
-    assert.notEqual(silently(() => again.determineState(far)), 'chase');
+    assert.notEqual(silently(() => npc('dagon_risen', { bossBar: true }).determineState(far)), 'chase');
+});
+
+test('Start over forgets the latch: the run that follows starts with him asleep', async () => {
+    freshPage();
+    silently(() => npc('dagon_dim', { bossBar: true }).determineState(near));
+    const clicks = {};
+    const els = Object.fromEntries(['open', 'go', 'status'].map((k) => [k, { style: {}, addEventListener: (e, f) => { clicks[k] = f; } }]));
+    const { installRestartConfirm } = await import(pathToFileURL(join(dir, 'restart.mjs')).href);
+    let reloaded = false;
+    installRestartConfirm({
+        doc: { getElementById: (id) => ({ 'session-restart-btn': els.open, 'session-restart-confirm-btn': els.go, 'session-restart-status': els.status })[id] || null },
+        fetchFn: async () => ({ json: async () => ({ success: true }) }),
+        reload: () => { reloaded = true; }, apiBasePath: '/x', csrfToken: 't'
+    });
+    assert.ok(clicks.go, 'the Start over button is wired');
+    clicks.go();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.ok(reloaded);
+    assert.equal(store.getItem(L.BOSS_WAKE_KEY), null);
+    reload();
+    assert.notEqual(silently(() => npc('dagon_dim', { bossBar: true }).determineState(far)), 'chase');
 });
 
 test('a new game never inherits the latch', () => {
     freshPage(42);
     silently(() => npc('dagon_dim', { bossBar: true }).determineState(near));
+    reload();
     window.breakEscapeConfig = { gameId: 43 };
     assert.notEqual(silently(() => npc('dagon_dim', { bossBar: true }).determineState(far)), 'chase');
 });
 
-test('below starting HP counts as woken, even with no latch stored', () => {
+test('below starting HP when the page loads counts as woken, even with no latch stored', () => {
     freshPage();
     Object.defineProperty(globalThis, 'sessionStorage', { value: undefined, configurable: true, writable: true });
     hp.dagon_dim = { currentHP: 80, maxHP: 100 };
