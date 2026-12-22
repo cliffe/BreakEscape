@@ -938,7 +938,12 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
     Ghost's Deployment Log is still unfiled. Submit it at the drop-site. Then the boardroom's comms relay, and that's the last step.
     -> support_hub
 }
-Boardroom. The emergency comms relay.
+// Naming the badge is still an open task on the player's list: say so before the relay.
+{insider_badge_id_found and not insider_identified:
+    Put a name to SC-4471 first. Then the boardroom, and the emergency comms relay.
+- else:
+    Boardroom. The emergency comms relay.
+}
 
 The board liability email. Gary's six months of warnings. The full budget record.
 
@@ -1039,7 +1044,8 @@ That's the last decision tonight.
     Server room's through Val's Security Office, west end of the main corridor. Gary's card opens the door at the back.
     -> support_hub
 }
-{cover_burned and not insider_identified and not mission_complete:
+// Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
+{cover_burned and not insider_identified and not mission_complete and not (ransom_decision_made and not flag_ghost_log_submitted):
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
