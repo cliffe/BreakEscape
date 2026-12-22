@@ -2784,7 +2784,7 @@ export async function create() {
     this.input.on('pointerdown', (pointer) => {
         // A repeat tap on the far thing already on its way through a door leaves the walk and the use alone
         if (repeatsFarTap(pointer, this)) return;
-        lastTapScreen = { x: pointer.x, y: pointer.y };   // where on the screen this tap was (repeatsFarTap)
+        lastTapScreen = { x: pointer.x, y: pointer.y };
         pendingGateWalk.clear();// any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
