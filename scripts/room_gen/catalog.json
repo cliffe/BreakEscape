@@ -6722,6 +6722,12 @@
       "h": 32,
       "gid": 1552
     },
+    "pnw_reclose_pedestal1": {
+      "id": 752,
+      "w": 20,
+      "h": 33,
+      "gid": 1553
+    },
     "hq_task_chair_s1": {
       "id": 820,
       "w": 20,

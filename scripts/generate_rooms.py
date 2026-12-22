@@ -4637,6 +4637,8 @@ def room_pnw_scada():
     y 64-128; the band y 104-128 runs clear from the door to Mercer (7,3).
     Slots: scada_historian (via the object's sprite, Cascade Control System) and
     notes3 (Signed Casualty Projection) on the master desk; centre taps unique; pnw_countdown1 (as-type, Cascade Countdown Display).
+    The Feeder Reclose Panel has no slot on purpose: its tile position places it on the
+    reclose pedestal east of Mercer.
     """
     r = _Uni()
     r.item("pnw_countdown1", 30.0, 46.0)                            # over the operator console, clear of Mercer (cycle 2 M1)
@@ -4649,6 +4651,11 @@ def room_pnw_scada():
     r.on(master, "notes3", 0.97, 0.42, layer="conditional_table_items")   # clear of the historian's bounds (cycle 2 m6)
     r.item("fire_extinguisher1", 14.0, 112.0)
     r.item("alarm_panel", 290.0, 104.0)
+    # Backing for the Feeder Reclose Panel: the scenario pins that 16x16 emergency-button to
+    # tiles (8.3, 3.1), top-left (266, 99), depth 115.5. The pedestal (x 264-284, feet 114)
+    # draws under it, so the button reads as mounted on its lower front. East of Mercer,
+    # so the walk-in band and his route to the door stay clear.
+    r.solid("pnw_reclose_pedestal1", 264.0, 114.0)
     return r.build("room_pnw_scada", "10x6_hall")
 
 
