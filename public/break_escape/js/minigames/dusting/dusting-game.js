@@ -931,7 +931,7 @@ export class DustingMinigame extends MinigameScene {
         const opens = this.print.pattern === 'loop' && this.print.canonical && this.print.canonical.opens
             ? ` It opens to the ${this.print.canonical.opens}.` : '';
         const named = `That is ${/^[aeiou]/i.test(this.print.pattern) ? 'an' : 'a'} ${PATTERN_INFO[this.print.pattern].label.toLowerCase()}, marked on the card.`;
-        const rule = `Check the class first: rule out any card with a different pattern${this.print.pattern === 'loop' ? ' or a loop that opens the other way' : ''}.`;
+        const rule = `Check the class first: rule out any card with a different pattern${this.print.pattern === 'loop' ? ' or a loop that opens the other way' : ''}.${this._namesCovered() ? ' The names are covered until you find the match.' : ''}`;
         if (this._tight) {
             // one line above the cards, so the first row is in view beside the lift; the rest follows them
             return `<h3>Compare and identify</h3><p>${named}</p>
@@ -994,6 +994,17 @@ export class DustingMinigame extends MinigameScene {
         return `<button class="dusting-btn" data-action="fulllift" aria-pressed="${!!this.fullLift}" aria-keyshortcuts="L">Whole lift<span class="dusting-keyhint"> (L)</span></button>`;
     }
 
+    /** Medium and hard cover the names on the reference cards until the match, so the ridges decide and not a hunch about who
+     *  did it. Easy shows them from the start. */
+    _namesCovered() {
+        return !this.identified && (this.difficultyId === 'medium' || this.difficultyId === 'hard');
+    }
+
+    /** A card's number, with `sep` and its name once the names are showing: "Card 2: Jesse Tran", or just "Card 2". */
+    _cardTitle(c, word = 'Card', sep = ': ') {
+        return `${word} ${c.index + 1}${this._namesCovered() ? '' : sep + c.label}`;
+    }
+
     /** The reference cards as DOM (a fragment): each card's button picks, "View large" only shows the card at the lift's size
      *  in the big frame (F26 follow-up), so viewing never counts as a pick. Names go in with textContent. */
     _refCards(done) {
@@ -1017,14 +1028,14 @@ export class DustingMinigame extends MinigameScene {
             if (c.rejected) btn.setAttribute('data-rejected', '1');
             if (viewing) btn.setAttribute('data-viewing', '1');
             if (done && c.correct) btn.setAttribute('data-match', '1');
-            const label = `Reference card ${c.index + 1}: ${c.label}${state ? ', ' + state : ''}`;
+            const label = `${this._cardTitle(c, 'Reference card')}${state ? ', ' + state : ''}`;
             btn.setAttribute('aria-label', label);
             btn.title = label;
             const cv = mk('canvas', 'dusting-ref-canvas');
             cv.dataset.ref = String(c.index);
             cv.width = N; cv.height = N;
             const cap = mk('span', 'dusting-ref-caption');
-            cap.appendChild(mk('span', 'dusting-ref-name', `${c.index + 1}. ${c.label}`));
+            cap.appendChild(mk('span', 'dusting-ref-name', this._namesCovered() ? this._cardTitle(c) : `${c.index + 1}. ${c.label}`));
             if (state) {
                 cap.appendChild(document.createTextNode(' '));
                 const tag = mk('span', 'dusting-ref-tag', `(${state})`);
@@ -1039,7 +1050,7 @@ export class DustingMinigame extends MinigameScene {
                 v.dataset.action = 'view';
                 v.dataset.index = String(c.index);
                 v.setAttribute('aria-pressed', String(viewing));
-                v.setAttribute('aria-label', viewing ? 'Back to my lift (V)' : `View large (V): card ${c.index + 1}, ${c.label}`);
+                v.setAttribute('aria-label', viewing ? 'Back to my lift (V)' : `View large (V): ${this._cardTitle(c, 'card', ', ')}`);
                 wrap.appendChild(v);
             }
             frag.appendChild(wrap);
@@ -1207,7 +1218,7 @@ export class DustingMinigame extends MinigameScene {
         this._updateAria();
         const v = this.viewing === null ? null : this.candidates[this.viewing];
         this.announce(v
-            ? `Showing card ${v.index + 1}, ${v.label}, at full size.${this._isTouch() ? '' : ' Press V for the next card.'}`
+            ? `Showing ${this._cardTitle(v, 'card', ', ')}, at full size.${this._isTouch() ? '' : ' Press V for the next card.'}`
             : 'Showing your lift.');
     }
 
@@ -1817,7 +1828,7 @@ export class DustingMinigame extends MinigameScene {
             dust: `Print about ${pct}% developed.${this.metrics.coverage < 0.5 ? ' Large parts are still faint.' : ''}`,
             lift: `Tape over the print, ${Math.round(this.tape.coverage() * 100)}% pressed down.`,
             compare: this.viewing !== null && this.candidates[this.viewing] && !this.identified
-                ? `Reference card ${this.viewing + 1}, ${this.candidates[this.viewing].label}, at full size, with its core, deltas and marked minutiae.`
+                ? `${this._cardTitle(this.candidates[this.viewing], 'Reference card', ', ')}, at full size, with its core, deltas and marked minutiae.`
                 : `Lifted print on a backing card, ${PATTERN_INFO[this.print.pattern].label.toLowerCase()} pattern.`
         }[this.step];
         this.canvas.setAttribute('aria-label', label || '');
@@ -2050,7 +2061,7 @@ export class DustingMinigame extends MinigameScene {
             // the card at the lift's size, with the same mark sizes, and a name tag so it is never taken for the lift
             this._paintReference(c, shown);
             c.save(); c.font = 'bold 7px monospace'; c.textBaseline = 'top';
-            const tag = `CARD ${shown.index + 1}: ${String(shown.label).toUpperCase()}`;
+            const tag = this._cardTitle(shown).toUpperCase();
             const w = Math.min(N - 4, c.measureText(tag).width + 6);
             c.fillStyle = 'rgba(16, 18, 20, 0.85)'; c.fillRect(2, 2, w, 10);
             c.fillStyle = '#f2f0ea'; c.fillText(tag, 5, 4, N - 10);
@@ -2266,7 +2277,7 @@ export class DustingMinigame extends MinigameScene {
 
         this._zoomTags = { lift: tags.lift, card: reveal ? tags.card : [] };
         this._zoomInfo = { side, S, W, stacked, ox, oy, canvases: { lift: W, card: W } };
-        const cap = `Card ${cand.index + 1}: ${cand.label}`;
+        const cap = this._cardTitle(cand);
         const capEl = host.querySelector('[data-zcap]');
         capEl.textContent = cap;
         capEl.title = cap;   // the caption is clipped to its pane with an ellipsis: the full name is the title and the text content
@@ -2354,7 +2365,7 @@ export class DustingMinigame extends MinigameScene {
             steadyHand: this.steady,
             reducedMotion: this.reduceMotion,
             message: this.message,
-            candidates: this.patternOk ? this.candidates.map(c => ({ index: c.index, label: c.label, rejected: c.rejected })) : [],
+            candidates: this.patternOk ? this.candidates.map(c => ({ index: c.index, label: this._namesCovered() ? this._cardTitle(c) : c.label, rejected: c.rejected })) : [],
             debug: {
                 pattern: this.print.pattern,
                 correctCandidate: this.correctIndex >= 0 ? this.correctIndex : (this.patternOk ? this.correctIndex : null),
