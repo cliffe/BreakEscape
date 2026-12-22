@@ -1,4 +1,4 @@
-// The notes viewer's look follows the page shown (paper, aged or the notepad) on opening, on
+// The Notepad's page look follows the note shown (stuck paper or aged sheet, or written) on opening, on
 // Previous/Next, on a search pick and after a reload; the observation box has no inline colour.
 // Run with: node test/js/notes-notice-look.test.mjs
 import test from 'node:test';
@@ -28,7 +28,15 @@ function openNotepad() {
     return m;
 }
 
-const look = (m) => ['notice-paper', 'notice-aged'].filter(c => m.container.classList.contains(c)).join(' ') || 'notepad';
+// The Notepad stays the notebook on the container; the text box is a stuck sheet or written on the page
+const classes = (el, names) => names.filter(c => el.classList.contains(c)).join(' ');
+const look = (m) => [
+    classes(m.container, ['notes-notebook', 'notes-page-stuck', 'notice-paper', 'notice-aged']),
+    classes(m.container.querySelector('.notes-minigame-text-box'), ['notes-stuck', 'notes-written', 'notice-paper', 'notice-aged']),
+].join('|');
+const PAPER = 'notes-notebook notes-page-stuck|notes-stuck notice-paper';
+const AGED = 'notes-notebook notes-page-stuck|notes-stuck notice-aged';
+const WRITTEN = 'notes-notebook|notes-written';
 const box = (m) => m.container.querySelector('.notes-minigame-observation');
 const noInline = (m) => assert.equal(box(m).style.color, '', 'no inline colour');
 
@@ -46,22 +54,23 @@ test('each note keeps its own look through Previous, Next, search and reload dat
         const m = openNotepad();
         const seen = () => `${m.collectedNotes[m.currentNoteIndex].title}:${look(m)}`;
         m.navigateToNoteIndex(0);
-        assert.equal(seen(), 'Plain:notice-paper');
+        assert.equal(seen(), `Plain:${PAPER}`);
         m.navigateToNote(1);
-        assert.equal(seen(), 'Old:notice-aged');
+        assert.equal(seen(), `Old:${AGED}`);
         noInline(m);
         assert.equal(box(m).classList.contains('empty'), false);
         m.navigateToNote(1);
-        assert.equal(seen(), 'Page:notepad');
+        assert.equal(seen(), `Page:${WRITTEN}`);
         noInline(m);
         assert.equal(box(m).classList.contains('empty'), true);
         m.navigateToNote(-1);
-        assert.equal(seen(), 'Old:notice-aged');
+        assert.equal(seen(), `Old:${AGED}`);
         m.searchNotes('page body');
-        assert.equal(seen(), 'Page:notepad');
+        assert.equal(seen(), `Page:${WRITTEN}`);
         m.searchNotes('old body');
-        assert.equal(seen(), 'Old:notice-aged');
-        assert.ok(m.container.classList.contains('notes-steady'));
+        assert.equal(seen(), `Old:${AGED}`);
+        // every page is the notebook, one height, so there is nothing to hold
+        assert.equal(m.container.classList.contains('notes-steady'), false);
         m.cleanup?.();
     };
     walk();
@@ -75,15 +84,15 @@ test('the first page shown on opening takes its own look', () => {
     window.gameState = { notes: [] };
     addReadNoteToNotepad({ name: 'Old', noticeStyle: 'aged' }, 'old body');
     const m = openNotepad();
-    assert.equal(look(m), 'notice-aged');
-    assert.equal(m.container.classList.contains('notes-steady'), false, 'one page: nothing to hold');
+    assert.equal(look(m), AGED);
+    assert.equal(m.container.classList.contains('notes-steady'), false);
 });
 
 test('a note with no key takes the scenario look', () => {
     window.gameScenario = { noticeStyle: 'aged' };
     window.gameState = { notes: [] };
     addReadNoteToNotepad({ name: 'Plain' }, 'plain body');
-    assert.equal(look(openNotepad()), 'notice-aged');
+    assert.equal(look(openNotepad()), AGED);
     window.gameScenario = {};
 });
 
