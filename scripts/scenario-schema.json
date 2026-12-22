@@ -1443,6 +1443,16 @@
             "default": 0,
             "description": "A quiet moment that opens when the timer fires (its condition passing), so a scripted change plays in sight. For that long the HUD object and hover caption is blank, info and success toasts are held and then shown, and the combat hint waits and then shows as a short line. Warnings, errors and NPC speech still show. Later timers of the scene are not held by it. It ends early when a minigame opens or the player is knocked out, and is memory only (a reload starts without one)."
           },
+          "holdCardsUntil": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["global"],
+            "properties": {
+              "global": { "type": "string", "minLength": 1, "description": "The card hold ends once this global is true." },
+              "maxMs": { "type": "integer", "minimum": 0, "maximum": 60000, "default": 60000, "description": "The longest the hold lasts, counted from when the quiet moment opens." }
+            },
+            "description": "Only with quietMs. From the moment the quiet moment opens, bark cards (phone texts, and speech whose speaker is not on screen) stay held until the global is true, the player goes down, or maxMs passes, then come out one after another as usual. A line that goes to its speaker's bubble is still said at once; spoken cards held past 30 s are dropped, phone texts are kept. A minigame opening does not end it. Captions, toasts and the combat hint follow quietMs alone. Memory only (a reload starts without one)."
+          },
           "fireWhileKnockedOut": {
             "type": "boolean",
             "default": false,
