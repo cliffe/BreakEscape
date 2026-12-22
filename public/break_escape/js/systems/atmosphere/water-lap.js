@@ -1,7 +1,317 @@
 /**
- * waterLap (slice A5 fills this in). Registered with no build function, so Settings shows no row for it yet.
- * A slice adds build, update and destroy here and nothing else in the atmosphere folder (see registry.js).
+ * waterLap (slice A5): animated water laid over the water painted in a room's sheet. Full level only (the key is
+ * not cheap, so Reduced and Off never build it and the painted water stays as the still picture).
+ *
+ * Scenario (top level or a room's lighting.atmosphere), every number in tiles (32 px, fractions allowed):
+ *   edges:    [{ x, y, w, h?, side, loop? }]  shore lap strip (16 px deep) on the kerb side of the rect x, y, w, h
+ *             (h defaults to 1). n and s run along x; w and e run down y. Rain spray reads the same entries.
+ *   rects:    [{ x, y, w, h, loop?, shape?, tint? }]  open water, loop 'sea' by default; shape 'ellipse' clips to
+ *             the ellipse inside the rect (a font)
+ *   channels: [{ x, y, len, dir, rows?, loop?, tint? }]  a channel flowing dir ('e', 'w', 'n' or 's') for len
+ *             tiles from x, y; rows (px, default 24) crops the 24-row channel loop about its middle
+ *   masks:    [[x, y, w, h]]  never drawn: stepping stones, a landing, anything standing in the water
+ *   tint:     '#rrggbb' for every piece in the room (a piece's own tint wins)
+ * Door lanes are never drawn either: every loaded door sprite's bounds grown by DOOR_LANE_PX are cut out.
+ *
+ * Each loop sheet is 16 frames of one row, at 8 fps. A strip is one TileSprite showing the whole sheet: the
+ * 64 px tile under room x shows frame (tile - f), so neighbouring tiles are a frame apart and the lap travels
+ * along the strip. Sheets load on first use, so only missions that set the key fetch them. The overlay sits just
+ * above the room's 'room' tile layer, under people and under the light map. update() allocates nothing.
  */
 import { registerEffect } from './registry.js';
+import { roomLayerDepths } from '../../utils/room-stacking.js';
 
-registerEffect('waterLap', {});
+export const TILE = 32;
+export const FRAMES = 16;
+export const FPS = 8;
+export const FRAME_MS = 1000 / FPS;
+export const EDGE_PX = 16;                 // depth of the shore strip
+export const DOOR_LANE_PX = 64;            // kept clear round every door sprite
+export const MAX_PIECES = 48;              // sprites one room's water may use (the registry's room cap still applies)
+export const DEPTH_ABOVE_ROOM = 0.05;      // over the 'room' tile layer (layerDepth.other), far under feet-y depths
+
+export const LOOPS = {
+    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64 },
+    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16 },
+    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24 },
+};
+const DEFAULT_LOOP = { edge: 'shore', rect: 'sea', channel: 'channel' };
+
+const px = (t) => Math.round(Number(t) * TILE);
+const num = (v) => typeof v === 'number' && Number.isFinite(v);
+
+/** '#rrggbb' as a number, or null. */
+export function parseTint(t) {
+    return typeof t === 'string' && /^#[0-9a-fA-F]{6}$/.test(t) ? parseInt(t.slice(1), 16) : null;
+}
+
+/** The loop frame shown at `time` ms. */
+export function frameAt(time) {
+    const f = Math.floor((time || 0) / FRAME_MS) % FRAMES;
+    return f < 0 ? f + FRAMES : f;
+}
+
+function clampRect(r, roomW, roomH) {
+    const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y);
+    const x1 = Math.min(roomW, r.x + r.w), y1 = Math.min(roomH, r.y + r.h);
+    return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+
+/**
+ * The runs a config asks for, in room pixels, clamped to the room. A run is { loop, orient, flipY, rect, vBase,
+ * tint, ellipse }: orient 'e' (as drawn), 'w' (mirrored along x), 's' (turned 90 clockwise), 'n' (90 anticlockwise).
+ * Unknown loop names and malformed entries are skipped.
+ */
+export function runsFor(cfg, roomW, roomH) {
+    const out = [];
+    if (!cfg || typeof cfg !== 'object') return out;
+    const roomTint = parseTint(cfg.tint);
+    const add = (loop, orient, flipY, raw, vBase, tint, ellipse) => {
+        if (!LOOPS[loop]) return;
+        const rect = clampRect(raw, roomW, roomH);
+        if (rect) out.push({ loop, orient, flipY, rect, vBase, tint: tint ?? roomTint, ellipse });
+    };
+    for (const e of Array.isArray(cfg.edges) ? cfg.edges : []) {
+        if (!e || !num(e.x) || !num(e.y) || !(e.w > 0)) continue;
+        const x = px(e.x), y = px(e.y), w = px(e.w), h = px(num(e.h) && e.h > 0 ? e.h : 1);
+        const loop = e.loop || DEFAULT_LOOP.edge;
+        if (e.side === 'n') add(loop, 'e', false, { x, y, w, h: EDGE_PX }, 0, null, false);
+        else if (e.side === 's') add(loop, 'e', true, { x, y: y + h - EDGE_PX, w, h: EDGE_PX }, 0, null, false);
+        else if (e.side === 'w') add(loop, 'n', false, { x, y, w: EDGE_PX, h }, 0, null, false);
+        else if (e.side === 'e') add(loop, 's', false, { x: x + w - EDGE_PX, y, w: EDGE_PX, h }, 0, null, false);
+    }
+    for (const r of Array.isArray(cfg.rects) ? cfg.rects : []) {
+        if (!r || !num(r.x) || !num(r.y) || !(r.w > 0) || !(r.h > 0)) continue;
+        add(r.loop || DEFAULT_LOOP.rect, 'e', false, { x: px(r.x), y: px(r.y), w: px(r.w), h: px(r.h) }, 0, parseTint(r.tint), r.shape === 'ellipse');
+    }
+    for (const c of Array.isArray(cfg.channels) ? cfg.channels : []) {
+        if (!c || !num(c.x) || !num(c.y) || !(c.len > 0) || !['e', 'w', 'n', 's'].includes(c.dir)) continue;
+        const loop = c.loop || DEFAULT_LOOP.channel;
+        const fh = LOOPS[loop]?.fh || 24;
+        const rows = Math.max(1, Math.min(fh, Math.round(num(c.rows) ? c.rows : fh)));
+        const vBase = Math.floor((fh - rows) / 2);
+        const x = px(c.x), y = px(c.y), len = px(c.len);
+        const raw = c.dir === 'e' || c.dir === 'w' ? { x, y, w: len, h: rows } : { x, y, w: rows, h: len };
+        add(loop, c.dir, false, raw, vBase, parseTint(c.tint), false);
+    }
+    return out;
+}
+
+/** Masks ([[x, y, w, h]] in tiles) as room-pixel rects. */
+export function maskRects(cfg) {
+    const out = [];
+    for (const m of Array.isArray(cfg?.masks) ? cfg.masks : []) {
+        if (!Array.isArray(m) || m.length !== 4 || !m.every(num) || !(m[2] > 0) || !(m[3] > 0)) continue;
+        out.push({ x: px(m[0]), y: px(m[1]), w: px(m[2]), h: px(m[3]) });
+    }
+    return out;
+}
+
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** `rect` minus every hole, as non-overlapping rects (integer in, integer out). */
+export function subtractRects(rect, holes) {
+    let pieces = [rect];
+    for (const h of holes) {
+        const next = [];
+        for (const p of pieces) {
+            if (!overlaps(p, h)) { next.push(p); continue; }
+            const top = h.y - p.y, bottom = p.y + p.h - (h.y + h.h);
+            const y0 = Math.max(p.y, h.y), y1 = Math.min(p.y + p.h, h.y + h.h);
+            if (top > 0) next.push({ x: p.x, y: p.y, w: p.w, h: top });
+            if (bottom > 0) next.push({ x: p.x, y: h.y + h.h, w: p.w, h: bottom });
+            if (h.x > p.x) next.push({ x: p.x, y: y0, w: h.x - p.x, h: y1 - y0 });
+            if (h.x + h.w < p.x + p.w) next.push({ x: h.x + h.w, y: y0, w: p.x + p.w - (h.x + h.w), h: y1 - y0 });
+        }
+        pieces = next;
+    }
+    return pieces;
+}
+
+/**
+ * Where a piece of a run sits as a sprite: its centre (room px), its size along and across the strip, its angle
+ * and flips, and (u0, v0), the strip coordinates of the sprite's own top-left texel, so cut pieces line up.
+ */
+export function pieceGeometry(run, p) {
+    const r = run.rect;
+    const g = { cx: p.x + p.w / 2, cy: p.y + p.h / 2, along: p.w, across: p.h, angle: 0, flipX: false, flipY: run.flipY, u0: p.x - r.x, v0: p.y - r.y };
+    if (run.orient === 'w') { g.flipX = true; g.u0 = r.x + r.w - (p.x + p.w); }
+    else if (run.orient === 's') { g.angle = 90; g.along = p.h; g.across = p.w; g.u0 = p.y - r.y; g.v0 = r.x + r.w - (p.x + p.w); }
+    else if (run.orient === 'n') { g.angle = -90; g.along = p.h; g.across = p.w; g.u0 = r.y + r.h - (p.y + p.h); g.v0 = p.x - r.x; }
+    if (run.flipY) g.v0 = r.y + r.h - (p.y + p.h);
+    g.v0 += run.vBase;
+    return g;
+}
+
+/** tilePositionX for a strip piece at frame f: tile i under the strip shows frame (i - f). */
+export function tileX(u0, f, fw = 64) {
+    const sheet = fw * FRAMES;
+    return (((u0 - f * fw) % sheet) + sheet) % sheet;
+}
+
+/** The [start, end) columns of row `row` inside a w x h ellipse (end <= start when the row is empty). */
+export function ellipseSpan(w, h, row) {
+    const dy = (row + 0.5 - h / 2) / (h / 2);
+    if (Math.abs(dy) >= 1) return [0, 0];
+    const half = (w / 2) * Math.sqrt(1 - dy * dy);
+    return [Math.round(w / 2 - half), Math.round(w / 2 + half)];
+}
+
+/** Room-pixel rects no water may cover: every loaded door sprite's bounds grown by DOOR_LANE_PX. */
+export function doorHoles(rooms, origin) {
+    const out = [];
+    for (const id in rooms || {}) {
+        const doors = rooms[id]?.doorSprites;
+        if (!Array.isArray(doors)) continue;
+        for (const d of doors) {
+            if (!d || !num(d.x) || !num(d.y)) continue;
+            const dw = num(d.displayWidth) && d.displayWidth > 0 ? d.displayWidth : TILE;
+            const dh = num(d.displayHeight) && d.displayHeight > 0 ? d.displayHeight : TILE * 2;
+            const left = d.x - (num(d.originX) ? d.originX : 0.5) * dw - origin.x;
+            const top = d.y - (num(d.originY) ? d.originY : 0.5) * dh - origin.y;
+            out.push({
+                x: Math.floor(left - DOOR_LANE_PX), y: Math.floor(top - DOOR_LANE_PX),
+                w: Math.ceil(dw + DOOR_LANE_PX * 2), h: Math.ceil(dh + DOOR_LANE_PX * 2),
+            });
+        }
+    }
+    return out;
+}
+
+/** Draw an ellipse run's 16 frames side by side into a canvas texture, leaving out the holes. */
+function makeEllipseTexture(scene, ctx, key, run, holes, src, loop) {
+    const { w, h } = run.rect;
+    const tex = scene.textures.createCanvas(key, w * FRAMES, h);
+    const g = tex.getContext();
+    g.imageSmoothingEnabled = false;
+    for (let row = 0; row < h; row++) {
+        const [a, b] = ellipseSpan(w, h, row);
+        if (b <= a) continue;
+        // the row's span minus any hole that covers this row (room px -> run px)
+        let spans = [[a, b]];
+        for (const hole of holes) {
+            const ry = run.rect.y + row;
+            if (ry < hole.y || ry >= hole.y + hole.h) continue;
+            const h0 = hole.x - run.rect.x, h1 = h0 + hole.w;
+            const next = [];
+            for (const [s, e] of spans) {
+                if (h1 <= s || h0 >= e) { next.push([s, e]); continue; }
+                if (h0 > s) next.push([s, h0]);
+                if (h1 < e) next.push([h1, e]);
+            }
+            spans = next;
+        }
+        const sy = row % loop.fh;
+        for (let f = 0; f < FRAMES; f++) {
+            for (const [s, e] of spans) {
+                let x = s;
+                while (x < e) {
+                    const tx = x % loop.fw;
+                    const n = Math.min(e - x, loop.fw - tx);
+                    g.drawImage(src, f * loop.fw + tx, sy, n, 1, f * w + x, row, n, 1);
+                    x += n;
+                }
+            }
+        }
+    }
+    for (let f = 0; f < FRAMES; f++) tex.add(f, 0, f * w, 0, w, h);
+    tex.refresh();
+    tex.setFilter?.(1);
+    return key;
+}
+
+function makeSprites(s, scene, ctx) {
+    const holes = s.holes;
+    s.runs.forEach((run, i) => {
+        const loop = LOOPS[run.loop];
+        if (s.pieces.length >= MAX_PIECES) return;
+        if (run.ellipse) {
+            const src = scene.textures.get(loop.key)?.getSourceImage?.();
+            if (!src) return;
+            const key = ctx.trackTexture(`atmo_water_ellipse_${ctx.roomId}_${i}`);
+            if (!scene.textures.exists(key)) makeEllipseTexture(scene, ctx, key, run, holes, src, loop);
+            const r = run.rect;
+            const spr = scene.add.image(s.origin.x + r.x, s.origin.y + r.y, key, 0).setOrigin(0, 0).setDepth(s.depth);
+            if (run.tint !== null) spr.setTint(run.tint);
+            if (!ctx.track(spr)) return;
+            s.pieces.push({ spr, ellipse: true, u0: 0, fw: loop.fw });
+            return;
+        }
+        for (const p of subtractRects(run.rect, holes)) {
+            if (s.pieces.length >= MAX_PIECES) break;
+            const g = pieceGeometry(run, p);
+            const spr = scene.add.tileSprite(s.origin.x + g.cx, s.origin.y + g.cy, g.along, g.across, loop.key)
+                .setOrigin(0.5, 0.5).setDepth(s.depth);
+            if (g.angle) spr.setAngle(g.angle);
+            if (g.flipX) spr.setFlipX(true);
+            if (g.flipY) spr.setFlipY(true);
+            if (run.tint !== null) spr.setTint(run.tint);
+            spr.setTilePosition(tileX(g.u0, 0, loop.fw), g.v0);
+            if (!ctx.track(spr)) return;
+            s.pieces.push({ spr, ellipse: false, u0: g.u0, v0: g.v0, fw: loop.fw });
+        }
+    });
+    s.ready = true;
+    s.frame = -1;
+}
+
+function stopWaiting(s) {
+    for (const [event, fn] of s.waits) { try { s.scene.load?.off?.(event, fn); } catch (e) { /* loader gone */ } }
+    s.waits.length = 0;
+}
+
+export const waterLapEffect = {
+    label: 'Water foam',
+    cheap: false,
+    build(roomId, cfg, ctx) {
+        const scene = ctx.scene;
+        const rooms = typeof window !== 'undefined' ? window.rooms : null;
+        const room = rooms?.[roomId];
+        if (!scene || !room?.position || !room.map) return null;
+        const runs = runsFor(cfg, room.map.widthInPixels, room.map.heightInPixels);
+        if (!runs.length) return null;
+        const origin = { x: room.position.x, y: room.position.y };
+        const s = {
+            scene, runs, origin, pieces: [], waits: [], ready: false, dead: false, frame: -1,
+            holes: [...maskRects(cfg), ...doorHoles(rooms, origin)],
+            depth: roomLayerDepths(room.map.width, room.position).other + DEPTH_ABOVE_ROOM,
+        };
+        const missing = [...new Set(runs.map(r => r.loop))].filter(l => !scene.textures.exists(LOOPS[l].key));
+        if (!missing.length) { makeSprites(s, scene, ctx); return s; }
+        // Load the sheets this room needs, then make the sprites; destroy() drops the listeners if it comes first
+        let left = missing.length;
+        for (const l of missing) {
+            const event = `filecomplete-image-${LOOPS[l].key}`;
+            const fn = () => {
+                if (s.dead || --left > 0) return;
+                stopWaiting(s);
+                makeSprites(s, scene, ctx);
+            };
+            scene.load.once(event, fn);
+            s.waits.push([event, fn]);
+            scene.load.image(LOOPS[l].key, LOOPS[l].url);
+        }
+        if (!scene.load.isLoading?.()) scene.load.start();
+        return s;
+    },
+    update(time, dt, rooms) {
+        const f = frameAt(time);
+        for (const { state: s } of rooms.values()) {
+            if (!s || !s.ready || s.frame === f) continue;
+            s.frame = f;
+            for (let i = 0; i < s.pieces.length; i++) {
+                const p = s.pieces[i];
+                if (p.ellipse) p.spr.setFrame(f);
+                else p.spr.tilePositionX = tileX(p.u0, f, p.fw);
+            }
+        }
+    },
+    destroy(roomId, s) {
+        if (!s) return;
+        s.dead = true;
+        stopWaiting(s);
+        s.pieces.length = 0;   // the sprites and textures are the registry's (ctx.track, ctx.trackTexture)
+    },
+};
+
+registerEffect('waterLap', waterLapEffect);
