@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
 // Tomasz Wrona, harbour pilot. A suspect. The same shape as every suspect (§2.2 parity; see
 // ded_l_quayle.ink's header). His show-me: the wave tattoo on his forearm, priced at +5 influence (MCI F3: Not yet / Ask anyway, a rendered roll, closedBy Cold or his own refusal).
-// His gossip is hearsay H11 (Quayle posts under her own name, true), shown from the first line and priced at +10.
+// His gossip is hearsay H11 (whether Quayle opened the rite-moved link (dealt)), shown from the first line and priced at +10.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Gwen Pryce (Gwen and Tomasz row over his pipe on the terrace every
 // week and would still cover for each other). Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
 // are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (the band sets it on crossing -20,
