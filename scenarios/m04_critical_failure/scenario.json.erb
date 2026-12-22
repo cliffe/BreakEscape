@@ -1663,14 +1663,15 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 R5 n3: freed Dee with Relay calmed (and not down); no Relay clause. Split from the one above: conditions take no '||'. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.relay_calmed === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R6 hunt twin: the alarm came after the mechanism was known, so S1-04 (on attack_mechanism_known) had already passed. R7 (PX #488): not when the alarm is Relay herself turning hostile (relay_engaged is set by the mapping before S1-02 c); she is already fighting the player, so no hunter and no text. Appended last (index rule).", "eventPattern": "global_variable_changed:cell_alert_1", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.relay_engaged !== true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R6 hunt twin: both flags already true when the page loaded, so neither change event fires. Same idea as the PX M1 room_entered backstop. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.cell_alert_1 === true && globalVars.attack_mechanism_known === true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R7: the hunter appears whenever the hunt starts (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
+            { "_comment": "m04 R7: the hunter appears 8 s after the hunt starts, so HaX's text (2 s) comes first (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true && globalVars.relay_hunter_out !== true", "onceOnly": true, "delayMs": 8000, "setGlobal": { "relay_hunter_out": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
             { "_comment": "m04 R8 (PX P04e): the kit text waits for the case (or whatever minigame is open) to close, so it is not lost behind it. minigame_ended fires for every minigame: kit_text_sent keeps it to one text across both twins. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" } },
             { "_comment": "m04 R8: the same, once the clock is running. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known === true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" } },
             { "_comment": "m04 VM wording M4: layered nudge for the web flag (page source), once, only while flag 1 is unsubmitted. Appended last (index rule). Not voiced (phone text).", "eventPattern": "global_variable_changed:server_room_reached", "condition": "value === true && globalVars.flag_network_scan_submitted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 240000, "message": "If their status page looks harmless, check what it sends your browser, not only what it shows.", "skipIfGlobal": "flag_network_scan_submitted" } },
             { "_comment": "m04 PX X1: the first-fight text for the hunter. The loop above covers four NPCs, not her. Keyed on her sight line, not her reveal (a reveal turns her hostile wherever she is, before anything swings). Same text and flag as the loop. Appended last (index rule). Not voiced (phone text, a copy).", "eventPattern": "player_spotted:relay_hunter", "condition": "globalVars.fight_phone_texted !== true", "onceOnly": true, "setGlobal": { "fight_phone_texted": true }, "sendTimedMessage": { "delay": 5500, "message": "They keep swinging while you're on this phone. Get clear first, or fight: F or E punches. Hold Q to block." } },
             { "_comment": "m04 PX t10: plant-door warning without 'Hold Q' for a player who has already had the first-fight text. Twin of the first plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage, and Relay's still on her feet." } },
             { "_comment": "m04 PX t10: twin of the unalerted plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button." } },
-            { "_comment": "m04 PX t10: twin of the alerted, Relay-down plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button." } }
+            { "_comment": "m04 PX t10: twin of the alerted, Relay-down plant-door mapping. Appended last (index rule). Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true && globalVars.fight_phone_texted === true", "onceOnly": true, "setGlobal": { "plant_door_warned": true }, "sendTimedMessage": { "delay": 1200, "message": "Static's in there with Voltage. Fight him and he'll chase you to the button." } },
+            { "_comment": "m04 proof A: backup for the hunter's delayed reveal. A reload inside the 8 s loses the pending timer, so the next room she could be met from brings her out. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_hunting === true && globalVars.relay_hunter_out !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunter_out": true }, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] }
           ]
         },
         {
@@ -2527,7 +2528,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
             "language": "en-GB"
           },
-          "position": { "x": 13, "y": 3 },
+          "position": { "x": 18, "y": 2 },
           "spriteSheet": "operative_relay",
           "spriteTalk": "assets/characters/operative_relay_talk.png",
           "spriteVisemes": "assets/characters/operative_relay_visemes.png",
@@ -2536,11 +2537,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_operative_relay.json",
           "currentKnot": "start",
           <%# m04 S1-05: the hunter twin. The bay Relay hides when the hunt starts and this
-              record, hidden until then, walks Halls 1 and 2. startHostile with
+              record, hidden until then, walks Hall 1. startHostile with
               initiallyHidden turns her hostile on the first reveal.
               PX X1: she lives in Hall 1, last in its npcs, because a record only registers
               when its room loads, and Hall 2 is locked and unloaded at the start of the
-              hunt (live probe). Her route starts in Hall 1 for the same reason.
+              hunt (live probe). Proof A: she starts at the Hall 2 door (HaX says she is out
+              of Hall 2), not at (13,3), which put her on top of a player talking to Cipher.
+              Her loop stays in Hall 1: with a Hall 2 leg she stood still at (12,7) for as
+              long as Hall 2 was unloaded.
               Leashed (blind fix 1): she gives up when the player changes room, so she does
               not follow into the plant room and hold up Static's chat. No calmAfterLeashMs:
               with the player not yet in her room the timer calmed her about 8 s into the
@@ -2556,15 +2560,12 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "startHostile": true, "leash": true },
             "patrol": {
               "enabled": true,
-              "multiRoom": true,
               "waypointMode": "sequential",
               "pauseForPlayer": false,
               "speed": 70,
               "startWhen": "globalVars.relay_hunting === true",
-              "route": [
-                { "room": "battery_hall_1", "waypoints": [ { "x": 13, "y": 3 }, { "x": 12, "y": 7 } ] },
-                { "room": "battery_hall_2", "waypoints": [ { "x": 15, "y": 7 }, { "x": 10, "y": 7 }, { "x": 3, "y": 3 } ] }
-              ]
+              "waypoints": [ { "x": 18, "y": 2 }, { "x": 13, "y": 3 }, { "x": 12, "y": 8 }, { "x": 2, "y": 8 }, { "x": 2, "y": 4 } ],
+              "loop": true
             }
           },
           "los": {
@@ -3833,6 +3834,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "blackout_on": false,
     "relay_hunting": false,
     "relay_hunter_ko": false,
+    "relay_hunter_out": false,
     "dee_window_over": false,
     "crew_hurt": false,
     "night_crew_struck": false,

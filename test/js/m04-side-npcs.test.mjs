@@ -157,6 +157,9 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(r7[0].eventPattern, 'global_variable_changed:relay_hunting');
     assert.equal(r7[0].onceOnly, true);
     assert.deepEqual(r7[0].actions, [{ type: 'reveal_hostiles', npcs: ['relay_hunter'] }]);
+    // Proof A: HaX's warning (2 s) lands before she appears.
+    assert.ok(r7[0].delayMs > r6[0].sendTimedMessage.delay + 3000);
+    assert.deepEqual(r7[0].setGlobal, { relay_hunter_out: true });
     // R8 (PX P04e): the kit text twins on minigame_ended, one text in all (shared kit_text_sent).
     const r8 = after.slice(47, 49);
     assert.equal(r8.length, 2);
@@ -172,8 +175,16 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(vm[0].sendTimedMessage.skipIfGlobal, 'flag_network_scan_submitted');
     // MI2 PX lift (22 Dec): the hunter's first-fight text (keyed on her sight line, not her reveal) and the three
     // plant-door twins that drop "Hold Q" once the first-fight text has been sent (t10).
-    const px = after.slice(50);
+    const px = after.slice(50, 54);
     assert.equal(px.length, 4);
+    // Proof A: the reveal's backup, for a reload that loses the pending 8 s timer.
+    assert.equal(after.length, 55);
+    const back = after[54];
+    assert.equal(back.eventPattern, 'room_entered');
+    assert.match(back.condition, /relay_hunting === true && globalVars\.relay_hunter_out !== true/);
+    assert.ok(/operative_relay_defeated !== true/.test(back.condition) && /relay_calmed !== true/.test(back.condition));
+    assert.deepEqual(back.actions, r7[0].actions);
+    assert.deepEqual(back.setGlobal, r7[0].setGlobal);
     assert.equal(px[0].eventPattern, 'player_spotted:relay_hunter');
     assert.match(px[0].condition, /fight_phone_texted !== true/);
     assert.equal(px[0].setGlobal.fight_phone_texted, true);

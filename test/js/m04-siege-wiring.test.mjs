@@ -44,22 +44,25 @@ test('S1-02/03/04 alert, blackout and hunt mappings on HaX', () => {
     assert.ok(hunt.length >= 1);
 });
 
-test('S1-05 relay_hunter is hidden, hostile on reveal, patrols both halls, carries a Level 2 card copy (PX X10)', () => {
+test('S1-05 relay_hunter is hidden, hostile on reveal, walks a loop of Hall 1, carries a Level 2 card copy (PX X10)', () => {
     const h = npc('relay_hunter');
     assert.ok(h);
     assert.strictEqual(h.behavior.initiallyHidden, true);
     assert.strictEqual((h.hostile || h.behavior.hostile).startHostile, true);
     const P = h.patrol || h.behavior.patrol; assert.equal(P.startWhen, 'globalVars.relay_hunting === true');
     // PX X1: a record registers only when its room loads, and Hall 2 is locked and unloaded when the hunt starts.
-    // She lives in Hall 1 (last in its npcs, so no index shifts) and walks Hall 1 first.
+    // She lives in Hall 1 (last in its npcs, so no index shifts) and her loop stays there: proof A saw her stand still while Hall 2 was unloaded.
     assert.ok(SC.rooms.battery_hall_1.npcs.some(n => n.id === 'relay_hunter'), 'defined in battery_hall_1');
     assert.ok(!SC.rooms.battery_hall_2.npcs.some(n => n.id === 'relay_hunter'), 'not in battery_hall_2');
     assert.equal(SC.rooms.battery_hall_1.npcs.at(-1).id, 'relay_hunter');
-    assert.deepEqual(h.position, { x: 13, y: 3 });
-    assert.equal(P.route[0].room, 'battery_hall_1');
-    assert.equal(P.route[1].room, 'battery_hall_2');
-    const rooms = new Set(JSON.stringify(P).match(/battery_hall_[12]/g));
-    assert.deepEqual([...rooms].sort(), ['battery_hall_1', 'battery_hall_2']);
+    // At the Hall 2 door, not (13,3) beside Cipher, where she appeared on top of a player talking to him.
+    assert.deepEqual(h.position, { x: 18, y: 2 });
+    assert.equal(P.multiRoom, undefined);
+    assert.equal(P.route, undefined);
+    assert.equal(P.loop, true);
+    assert.deepEqual(P.waypoints[0], h.position);
+    assert.ok(P.waypoints.length >= 4);
+    assert.ok(P.waypoints.some(w => w.x <= 2), 'reaches the SCADA door end');
     // PX X10: the hunt can start before anyone holds a Level 2 card, so her KO drops one (and the cloner reads her rfidCard).
     assert.equal(h.itemsHeld.length, 1);
     assert.equal(h.itemsHeld[0].opens_lock, 'server_room_keycard');
