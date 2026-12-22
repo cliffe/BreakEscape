@@ -594,84 +594,85 @@ flowchart TD
   rc_m09_tomb_beta_field_guide_5{"SAFETYNET Field Guide: Tomb Beta's Server"}
   rc_m09_tomb_root_field_guide_6{"SAFETYNET Field Guide: Tomb Beta, Full Control"}
   rc_m09_archive_code_guide_7{"SAFETYNET Field Guide: Archive Codes"}
-  rc_catalogue_salvage_line_8{"Catalogue: salvage cage"}
-  rc_npc_the_recruiter_9("The Recruiter")
-  rc_npc_agent_0x47_nightshade_10("Agent 0x47 'Nightshade'")
-  rc_npc_david_torres_11("David Torres")
-  rc_npc_gary_whitlock_12("Gary Whitlock")
-  rc_npc_director_magnus_netherton_13("Director Magnus Netherton")
-  rc_npc_dr_adrian_tesseract_14("Dr Adrian Tesseract")
-  rc_npc_agent_hax_15("Agent HaX")
-  rc_npc_agent_0x2d_anchor_16("Agent 0x2D 'Anchor'")
-  rc_npc_agent_0x5e_lantern_17("Agent 0x5E 'Lantern'")
-  rc_npc_officer_dev_malhotra_18("Officer Dev Malhotra")
-  rc_npc_officer_kenji_arakawa_19("Officer Kenji Arakawa")
-  rc_npc_director_magnus_netherton_20("Director Magnus Netherton")
+  rc_safetynet_field_guide_fingerprints_8{"SAFETYNET Field Guide: Fingerprints"}
+  rc_catalogue_salvage_line_9{"Catalogue: salvage cage"}
+  rc_npc_the_recruiter_10("The Recruiter")
+  rc_npc_agent_0x47_nightshade_11("Agent 0x47 'Nightshade'")
+  rc_npc_david_torres_12("David Torres")
+  rc_npc_gary_whitlock_13("Gary Whitlock")
+  rc_npc_director_magnus_netherton_14("Director Magnus Netherton")
+  rc_npc_dr_adrian_tesseract_15("Dr Adrian Tesseract")
+  rc_npc_agent_hax_16("Agent HaX")
+  rc_npc_agent_0x2d_anchor_17("Agent 0x2D 'Anchor'")
+  rc_npc_agent_0x5e_lantern_18("Agent 0x5E 'Lantern'")
+  rc_npc_officer_dev_malhotra_19("Officer Dev Malhotra")
+  rc_npc_officer_kenji_arakawa_20("Officer Kenji Arakawa")
   rc_npc_director_magnus_netherton_21("Director Magnus Netherton")
-  rc_trolley_list_22{"Destruction Run, Series R"}
-  rc_noor_desk_box_23{"Box Under the Desk"}
-  rc_npc_noor_haddad_24("Noor Haddad")
-  rc_noor_staff_card_25{"Staff Card, N. Haddad"}
-  rc_hl_bay_label_26{"Bay Label"}
-  rc_hl_box_27[["Harwick & Lowe, Dead Files"]]
-  rc_hl_placing_sheet_28{"Placement Record, HL2015-0477"}
-  rc_closet_reader_29{"IT Closet Card Reader"}
-  rc_npc_cody_old_coyote_30("Cody Old Coyote")
-  rc_dock_office_key_31{"Key Ring, Dock Office"}
-  rc_npc_lyle_dillard_32("Lyle Dillard")
-  rc_beta_uplink_lead_33{"Tomb Beta Uplink"}
-  rc_tape_side_console_34{"Legacy Interviews Wipe Console"}
-  rc_npc_jesse_tran_35("Jesse Tran")
-  rc_field_laptop_36{"Field Laptop"}
-  rc_drop_terminal_37{"SAFETYNET Drop Terminal"}
-  rc_drop_terminal_screen_38{"Drop Terminal Screen"}
-  rc_catalogue_login_slip_39{"Login Slip"}
-  rc_case_file_40{"Case File, Helena"}
-  rc_notebook_scan_41{"Training Notebook (scan)"}
-  rc_sorensen_stamp_42{"Rubber Stamp"}
-  rc_npc_margaret_sorensen_43("Margaret Sorensen")
-  rc_derek_file_44{"Asset File: D. Lawson"}
-  rc_letters_45{"Initiative to Social Fabric, Handoff 14"}
-  rc_nightshade_copy_46{"Cleared from Locker 47"}
-  rc_cage_shredder_47{"Cross-Cut Shredder"}
-  rc_feed_table_box_48{"The Last Box"}
-  rc_plan_cabinet_49[["Plan Cabinet"]]
-  rc_nightshade_file_50{"Nightshade's Candidate File (0x47, 2011)"}
-  rc_printed_ledger_51{"Initiative Ledger, Print Copy"}
-  rc_npc_margaret_sorensen_52("Margaret Sorensen")
-  rc_sorensen_stacks_card_53{"Stacks Card, M. Sorensen"}
-  rc_npc_margaret_sorensen_54("Margaret Sorensen")
-  rc_derek_file_55{"Asset File: D. Lawson"}
-  rc_letters_56{"Initiative to Social Fabric, Handoff 14"}
-  rc_nightshade_copy_57{"Cleared from Locker 47"}
-  rc_director_safe_58[["Floor Safe"]]
-  rc_the_reading_59{"The Reading, 1: Viral Dynamics"}
-  rc_the_reading_2_60{"The Reading, 2: The Innocents"}
-  rc_the_reading_3_61{"The Reading, 3: Albion"}
-  rc_the_reading_4_62{"The Reading, 4: Portland"}
-  rc_the_reading_last_page_63{"The Reading, Last Page"}
-  rc_master_schedule_64{"Destruction Schedule (master)"}
-  rc_tape_room_keycard_65{"Key Card, Tape Store"}
-  rc_beta_crate_key_66{"Padlock Key, Crate BETA"}
-  rc_rent_book_67{"Rent Ledger"}
-  rc_lease_file_68{"Lease Abstract and Construction File"}
-  rc_danny_sheet_69{"Broker's Note: D. Foster"}
-  rc_refit_ledger_70{"Build-Out Ledger"}
-  rc_deck_controller_71{"Alpha Tape Deck Controller"}
-  rc_clerk_certificate_72{"Framed Certificate"}
-  rc_shelf_code_legend_73{"Shelf Marks"}
-  rc_alpha_tape_deck_74{"Reel Deck"}
-  rc_alpha_annotations_75{"Annotation Sheets, Series ALPHA"}
-  rc_npc_dr_adrian_tesseract_recording_76("Dr Adrian Tesseract (recording)")
-  rc_tomb_beta_rack_77{"Rack Server"}
-  rc_beta_asset_tag_78{"Property Label"}
-  rc_field_kit_link_79{"Field Kit Link"}
-  rc_tomb_beta_station_80{"Tomb Beta Drop Link"}
-  rc_albion_folder_81{"Printed Folder: VH-2017-0312"}
-  rc_mirror_job_printout_82{"Mirror Job Printout"}
-  rc_enrolment_crate_83[["Crate, Stencilled BETA"]]
-  rc_enrolment_binders_84{"Enrolment Binder, Tomb Beta"}
-  rc_grant_beta_defences_list_85{"Tomb Beta: full defences list<br/>(granted)"}
+  rc_npc_director_magnus_netherton_22("Director Magnus Netherton")
+  rc_trolley_list_23{"Destruction Run, Series R"}
+  rc_noor_desk_box_24{"Box Under the Desk"}
+  rc_npc_noor_haddad_25("Noor Haddad")
+  rc_noor_staff_card_26{"Staff Card, N. Haddad"}
+  rc_hl_bay_label_27{"Bay Label"}
+  rc_hl_box_28[["Harwick & Lowe, Dead Files"]]
+  rc_hl_placing_sheet_29{"Placement Record, HL2015-0477"}
+  rc_closet_reader_30{"IT Closet Card Reader"}
+  rc_npc_cody_old_coyote_31("Cody Old Coyote")
+  rc_dock_office_key_32{"Key Ring, Dock Office"}
+  rc_npc_lyle_dillard_33("Lyle Dillard")
+  rc_beta_uplink_lead_34{"Tomb Beta Uplink"}
+  rc_tape_side_console_35{"Legacy Interviews Wipe Console"}
+  rc_npc_jesse_tran_36("Jesse Tran")
+  rc_field_laptop_37{"Field Laptop"}
+  rc_drop_terminal_38{"SAFETYNET Drop Terminal"}
+  rc_drop_terminal_screen_39{"Drop Terminal Screen"}
+  rc_catalogue_login_slip_40{"Login Slip"}
+  rc_case_file_41{"Case File, Helena"}
+  rc_notebook_scan_42{"Training Notebook (scan)"}
+  rc_sorensen_stamp_43{"Rubber Stamp"}
+  rc_npc_margaret_sorensen_44("Margaret Sorensen")
+  rc_derek_file_45{"Asset File: D. Lawson"}
+  rc_letters_46{"Initiative to Social Fabric, Handoff 14"}
+  rc_nightshade_copy_47{"Cleared from Locker 47"}
+  rc_cage_shredder_48{"Cross-Cut Shredder"}
+  rc_feed_table_box_49{"The Last Box"}
+  rc_plan_cabinet_50[["Plan Cabinet"]]
+  rc_nightshade_file_51{"Nightshade's Candidate File (0x47, 2011)"}
+  rc_printed_ledger_52{"Initiative Ledger, Print Copy"}
+  rc_npc_margaret_sorensen_53("Margaret Sorensen")
+  rc_sorensen_stacks_card_54{"Stacks Card, M. Sorensen"}
+  rc_npc_margaret_sorensen_55("Margaret Sorensen")
+  rc_derek_file_56{"Asset File: D. Lawson"}
+  rc_letters_57{"Initiative to Social Fabric, Handoff 14"}
+  rc_nightshade_copy_58{"Cleared from Locker 47"}
+  rc_director_safe_59[["Floor Safe"]]
+  rc_the_reading_60{"The Reading, 1: Viral Dynamics"}
+  rc_the_reading_2_61{"The Reading, 2: The Innocents"}
+  rc_the_reading_3_62{"The Reading, 3: Albion"}
+  rc_the_reading_4_63{"The Reading, 4: Portland"}
+  rc_the_reading_last_page_64{"The Reading, Last Page"}
+  rc_master_schedule_65{"Destruction Schedule (master)"}
+  rc_tape_room_keycard_66{"Key Card, Tape Store"}
+  rc_beta_crate_key_67{"Padlock Key, Crate BETA"}
+  rc_rent_book_68{"Rent Ledger"}
+  rc_lease_file_69{"Lease Abstract and Construction File"}
+  rc_danny_sheet_70{"Broker's Note: D. Foster"}
+  rc_refit_ledger_71{"Build-Out Ledger"}
+  rc_deck_controller_72{"Alpha Tape Deck Controller"}
+  rc_clerk_certificate_73{"Framed Certificate"}
+  rc_shelf_code_legend_74{"Shelf Marks"}
+  rc_alpha_tape_deck_75{"Reel Deck"}
+  rc_alpha_annotations_76{"Annotation Sheets, Series ALPHA"}
+  rc_npc_dr_adrian_tesseract_recording_77("Dr Adrian Tesseract (recording)")
+  rc_tomb_beta_rack_78{"Rack Server"}
+  rc_beta_asset_tag_79{"Property Label"}
+  rc_field_kit_link_80{"Field Kit Link"}
+  rc_tomb_beta_station_81{"Tomb Beta Drop Link"}
+  rc_albion_folder_82{"Printed Folder: VH-2017-0312"}
+  rc_mirror_job_printout_83{"Mirror Job Printout"}
+  rc_enrolment_crate_84[["Crate, Stencilled BETA"]]
+  rc_enrolment_binders_85{"Enrolment Binder, Tomb Beta"}
+  rc_grant_beta_defences_list_86{"Tomb Beta: full defences list<br/>(granted)"}
 
   loading_dock --> open_stacks
   loading_dock --> front_desk
@@ -691,89 +692,90 @@ flowchart TD
   rc_npc_agent_hax_2 --> rc_m09_tomb_beta_field_guide_5
   rc_npc_agent_hax_2 --> rc_m09_tomb_root_field_guide_6
   rc_npc_agent_hax_2 --> rc_m09_archive_code_guide_7
-  rc_npc_agent_hax_2 --> rc_catalogue_salvage_line_8
-  loading_dock --> rc_npc_the_recruiter_9
-  loading_dock --> rc_npc_agent_0x47_nightshade_10
-  loading_dock --> rc_npc_david_torres_11
-  loading_dock --> rc_npc_gary_whitlock_12
-  loading_dock --> rc_npc_director_magnus_netherton_13
-  loading_dock --> rc_npc_dr_adrian_tesseract_14
-  loading_dock --> rc_npc_agent_hax_15
-  loading_dock --> rc_npc_agent_0x2d_anchor_16
-  loading_dock --> rc_npc_agent_0x5e_lantern_17
-  loading_dock --> rc_npc_officer_dev_malhotra_18
-  loading_dock --> rc_npc_officer_kenji_arakawa_19
-  loading_dock --> rc_npc_director_magnus_netherton_20
+  rc_npc_agent_hax_2 --> rc_safetynet_field_guide_fingerprints_8
+  rc_npc_agent_hax_2 --> rc_catalogue_salvage_line_9
+  loading_dock --> rc_npc_the_recruiter_10
+  loading_dock --> rc_npc_agent_0x47_nightshade_11
+  loading_dock --> rc_npc_david_torres_12
+  loading_dock --> rc_npc_gary_whitlock_13
+  loading_dock --> rc_npc_director_magnus_netherton_14
+  loading_dock --> rc_npc_dr_adrian_tesseract_15
+  loading_dock --> rc_npc_agent_hax_16
+  loading_dock --> rc_npc_agent_0x2d_anchor_17
+  loading_dock --> rc_npc_agent_0x5e_lantern_18
+  loading_dock --> rc_npc_officer_dev_malhotra_19
+  loading_dock --> rc_npc_officer_kenji_arakawa_20
   loading_dock --> rc_npc_director_magnus_netherton_21
-  front_desk --> rc_trolley_list_22
-  front_desk --> rc_noor_desk_box_23
-  front_desk --> rc_npc_noor_haddad_24
-  rc_npc_noor_haddad_24 --> rc_noor_staff_card_25
-  open_stacks --> rc_hl_bay_label_26
-  open_stacks --> rc_hl_box_27
-  rc_hl_box_27 --> rc_hl_placing_sheet_28
-  open_stacks --> rc_closet_reader_29
-  open_stacks --> rc_npc_cody_old_coyote_30
-  rc_npc_cody_old_coyote_30 --> rc_dock_office_key_31
-  open_stacks --> rc_npc_lyle_dillard_32
-  server_closet --> rc_beta_uplink_lead_33
-  server_closet --> rc_tape_side_console_34
-  server_closet --> rc_npc_jesse_tran_35
-  reading_room --> rc_field_laptop_36
-  reading_room --> rc_drop_terminal_37
-  reading_room --> rc_drop_terminal_screen_38
-  reading_room --> rc_catalogue_login_slip_39
-  reading_room --> rc_case_file_40
-  reading_room --> rc_notebook_scan_41
-  restricted_stacks --> rc_sorensen_stamp_42
-  restricted_stacks --> rc_npc_margaret_sorensen_43
-  rc_npc_margaret_sorensen_43 --> rc_derek_file_44
-  rc_npc_margaret_sorensen_43 --> rc_letters_45
-  rc_npc_margaret_sorensen_43 --> rc_nightshade_copy_46
-  restricted_cage --> rc_cage_shredder_47
-  restricted_cage --> rc_feed_table_box_48
-  restricted_cage --> rc_plan_cabinet_49
-  rc_plan_cabinet_49 --> rc_nightshade_file_50
-  restricted_cage --> rc_printed_ledger_51
-  restricted_cage --> rc_npc_margaret_sorensen_52
-  rc_npc_margaret_sorensen_52 --> rc_sorensen_stacks_card_53
-  restricted_cage --> rc_npc_margaret_sorensen_54
-  rc_npc_margaret_sorensen_54 --> rc_derek_file_55
-  rc_npc_margaret_sorensen_54 --> rc_letters_56
-  rc_npc_margaret_sorensen_54 --> rc_nightshade_copy_57
-  sorensen_office --> rc_director_safe_58
-  rc_director_safe_58 --> rc_the_reading_59
-  rc_director_safe_58 --> rc_the_reading_2_60
-  rc_director_safe_58 --> rc_the_reading_3_61
-  rc_director_safe_58 --> rc_the_reading_4_62
-  rc_director_safe_58 --> rc_the_reading_last_page_63
-  rc_director_safe_58 --> rc_master_schedule_64
-  rc_director_safe_58 --> rc_tape_room_keycard_65
-  rc_director_safe_58 --> rc_beta_crate_key_66
-  sorensen_office --> rc_rent_book_67
-  sorensen_office --> rc_lease_file_68
-  sorensen_office --> rc_danny_sheet_69
-  sorensen_office --> rc_refit_ledger_70
-  sorensen_office --> rc_deck_controller_71
-  sorensen_office --> rc_clerk_certificate_72
-  tape_room --> rc_shelf_code_legend_73
-  tape_room --> rc_alpha_tape_deck_74
-  tape_room --> rc_alpha_annotations_75
-  tape_room --> rc_npc_dr_adrian_tesseract_recording_76
-  salvage_cage --> rc_tomb_beta_rack_77
-  salvage_cage --> rc_beta_asset_tag_78
-  salvage_cage --> rc_field_kit_link_79
-  salvage_cage --> rc_tomb_beta_station_80
-  salvage_cage --> rc_albion_folder_81
-  salvage_cage --> rc_mirror_job_printout_82
-  salvage_cage --> rc_enrolment_crate_83
-  rc_enrolment_crate_83 --> rc_enrolment_binders_84
-  server_closet -.-> rc_grant_beta_defences_list_85
+  loading_dock --> rc_npc_director_magnus_netherton_22
+  front_desk --> rc_trolley_list_23
+  front_desk --> rc_noor_desk_box_24
+  front_desk --> rc_npc_noor_haddad_25
+  rc_npc_noor_haddad_25 --> rc_noor_staff_card_26
+  open_stacks --> rc_hl_bay_label_27
+  open_stacks --> rc_hl_box_28
+  rc_hl_box_28 --> rc_hl_placing_sheet_29
+  open_stacks --> rc_closet_reader_30
+  open_stacks --> rc_npc_cody_old_coyote_31
+  rc_npc_cody_old_coyote_31 --> rc_dock_office_key_32
+  open_stacks --> rc_npc_lyle_dillard_33
+  server_closet --> rc_beta_uplink_lead_34
+  server_closet --> rc_tape_side_console_35
+  server_closet --> rc_npc_jesse_tran_36
+  reading_room --> rc_field_laptop_37
+  reading_room --> rc_drop_terminal_38
+  reading_room --> rc_drop_terminal_screen_39
+  reading_room --> rc_catalogue_login_slip_40
+  reading_room --> rc_case_file_41
+  reading_room --> rc_notebook_scan_42
+  restricted_stacks --> rc_sorensen_stamp_43
+  restricted_stacks --> rc_npc_margaret_sorensen_44
+  rc_npc_margaret_sorensen_44 --> rc_derek_file_45
+  rc_npc_margaret_sorensen_44 --> rc_letters_46
+  rc_npc_margaret_sorensen_44 --> rc_nightshade_copy_47
+  restricted_cage --> rc_cage_shredder_48
+  restricted_cage --> rc_feed_table_box_49
+  restricted_cage --> rc_plan_cabinet_50
+  rc_plan_cabinet_50 --> rc_nightshade_file_51
+  restricted_cage --> rc_printed_ledger_52
+  restricted_cage --> rc_npc_margaret_sorensen_53
+  rc_npc_margaret_sorensen_53 --> rc_sorensen_stacks_card_54
+  restricted_cage --> rc_npc_margaret_sorensen_55
+  rc_npc_margaret_sorensen_55 --> rc_derek_file_56
+  rc_npc_margaret_sorensen_55 --> rc_letters_57
+  rc_npc_margaret_sorensen_55 --> rc_nightshade_copy_58
+  sorensen_office --> rc_director_safe_59
+  rc_director_safe_59 --> rc_the_reading_60
+  rc_director_safe_59 --> rc_the_reading_2_61
+  rc_director_safe_59 --> rc_the_reading_3_62
+  rc_director_safe_59 --> rc_the_reading_4_63
+  rc_director_safe_59 --> rc_the_reading_last_page_64
+  rc_director_safe_59 --> rc_master_schedule_65
+  rc_director_safe_59 --> rc_tape_room_keycard_66
+  rc_director_safe_59 --> rc_beta_crate_key_67
+  sorensen_office --> rc_rent_book_68
+  sorensen_office --> rc_lease_file_69
+  sorensen_office --> rc_danny_sheet_70
+  sorensen_office --> rc_refit_ledger_71
+  sorensen_office --> rc_deck_controller_72
+  sorensen_office --> rc_clerk_certificate_73
+  tape_room --> rc_shelf_code_legend_74
+  tape_room --> rc_alpha_tape_deck_75
+  tape_room --> rc_alpha_annotations_76
+  tape_room --> rc_npc_dr_adrian_tesseract_recording_77
+  salvage_cage --> rc_tomb_beta_rack_78
+  salvage_cage --> rc_beta_asset_tag_79
+  salvage_cage --> rc_field_kit_link_80
+  salvage_cage --> rc_tomb_beta_station_81
+  salvage_cage --> rc_albion_folder_82
+  salvage_cage --> rc_mirror_job_printout_83
+  salvage_cage --> rc_enrolment_crate_84
+  rc_enrolment_crate_84 --> rc_enrolment_binders_85
+  server_closet -.-> rc_grant_beta_defences_list_86
 
   class loading_dock,open_stacks,server_closet,reading_room room
   class front_desk,staff_passage,restricted_stacks,restricted_cage,sorensen_office,tape_room,salvage_cage lock
-  class rc_incident_book_1,rc_m09_catalogue_field_guide_3,rc_m09_ledger_field_guide_4,rc_m09_tomb_beta_field_guide_5,rc_m09_tomb_root_field_guide_6,rc_m09_archive_code_guide_7,rc_catalogue_salvage_line_8,rc_trolley_list_22,rc_noor_desk_box_23,rc_noor_staff_card_25,rc_hl_bay_label_26,rc_hl_placing_sheet_28,rc_closet_reader_29,rc_dock_office_key_31,rc_beta_uplink_lead_33,rc_tape_side_console_34,rc_field_laptop_36,rc_drop_terminal_37,rc_drop_terminal_screen_38,rc_catalogue_login_slip_39,rc_case_file_40,rc_notebook_scan_41,rc_sorensen_stamp_42,rc_derek_file_44,rc_letters_45,rc_nightshade_copy_46,rc_cage_shredder_47,rc_feed_table_box_48,rc_nightshade_file_50,rc_printed_ledger_51,rc_sorensen_stacks_card_53,rc_derek_file_55,rc_letters_56,rc_nightshade_copy_57,rc_the_reading_59,rc_the_reading_2_60,rc_the_reading_3_61,rc_the_reading_4_62,rc_the_reading_last_page_63,rc_master_schedule_64,rc_tape_room_keycard_65,rc_beta_crate_key_66,rc_rent_book_67,rc_lease_file_68,rc_danny_sheet_69,rc_refit_ledger_70,rc_deck_controller_71,rc_clerk_certificate_72,rc_shelf_code_legend_73,rc_alpha_tape_deck_74,rc_alpha_annotations_75,rc_tomb_beta_rack_77,rc_beta_asset_tag_78,rc_field_kit_link_79,rc_tomb_beta_station_80,rc_albion_folder_81,rc_mirror_job_printout_82,rc_enrolment_binders_84,rc_grant_beta_defences_list_85 item
-  class rc_npc_agent_hax_2,rc_npc_the_recruiter_9,rc_npc_agent_0x47_nightshade_10,rc_npc_david_torres_11,rc_npc_gary_whitlock_12,rc_npc_director_magnus_netherton_13,rc_npc_dr_adrian_tesseract_14,rc_npc_agent_hax_15,rc_npc_agent_0x2d_anchor_16,rc_npc_agent_0x5e_lantern_17,rc_npc_officer_dev_malhotra_18,rc_npc_officer_kenji_arakawa_19,rc_npc_director_magnus_netherton_20,rc_npc_director_magnus_netherton_21,rc_npc_noor_haddad_24,rc_npc_cody_old_coyote_30,rc_npc_lyle_dillard_32,rc_npc_jesse_tran_35,rc_npc_margaret_sorensen_43,rc_npc_margaret_sorensen_52,rc_npc_margaret_sorensen_54,rc_npc_dr_adrian_tesseract_recording_76 npc
-  class rc_hl_box_27,rc_plan_cabinet_49,rc_director_safe_58,rc_enrolment_crate_83 container
+  class rc_incident_book_1,rc_m09_catalogue_field_guide_3,rc_m09_ledger_field_guide_4,rc_m09_tomb_beta_field_guide_5,rc_m09_tomb_root_field_guide_6,rc_m09_archive_code_guide_7,rc_safetynet_field_guide_fingerprints_8,rc_catalogue_salvage_line_9,rc_trolley_list_23,rc_noor_desk_box_24,rc_noor_staff_card_26,rc_hl_bay_label_27,rc_hl_placing_sheet_29,rc_closet_reader_30,rc_dock_office_key_32,rc_beta_uplink_lead_34,rc_tape_side_console_35,rc_field_laptop_37,rc_drop_terminal_38,rc_drop_terminal_screen_39,rc_catalogue_login_slip_40,rc_case_file_41,rc_notebook_scan_42,rc_sorensen_stamp_43,rc_derek_file_45,rc_letters_46,rc_nightshade_copy_47,rc_cage_shredder_48,rc_feed_table_box_49,rc_nightshade_file_51,rc_printed_ledger_52,rc_sorensen_stacks_card_54,rc_derek_file_56,rc_letters_57,rc_nightshade_copy_58,rc_the_reading_60,rc_the_reading_2_61,rc_the_reading_3_62,rc_the_reading_4_63,rc_the_reading_last_page_64,rc_master_schedule_65,rc_tape_room_keycard_66,rc_beta_crate_key_67,rc_rent_book_68,rc_lease_file_69,rc_danny_sheet_70,rc_refit_ledger_71,rc_deck_controller_72,rc_clerk_certificate_73,rc_shelf_code_legend_74,rc_alpha_tape_deck_75,rc_alpha_annotations_76,rc_tomb_beta_rack_78,rc_beta_asset_tag_79,rc_field_kit_link_80,rc_tomb_beta_station_81,rc_albion_folder_82,rc_mirror_job_printout_83,rc_enrolment_binders_85,rc_grant_beta_defences_list_86 item
+  class rc_npc_agent_hax_2,rc_npc_the_recruiter_10,rc_npc_agent_0x47_nightshade_11,rc_npc_david_torres_12,rc_npc_gary_whitlock_13,rc_npc_director_magnus_netherton_14,rc_npc_dr_adrian_tesseract_15,rc_npc_agent_hax_16,rc_npc_agent_0x2d_anchor_17,rc_npc_agent_0x5e_lantern_18,rc_npc_officer_dev_malhotra_19,rc_npc_officer_kenji_arakawa_20,rc_npc_director_magnus_netherton_21,rc_npc_director_magnus_netherton_22,rc_npc_noor_haddad_25,rc_npc_cody_old_coyote_31,rc_npc_lyle_dillard_33,rc_npc_jesse_tran_36,rc_npc_margaret_sorensen_44,rc_npc_margaret_sorensen_53,rc_npc_margaret_sorensen_55,rc_npc_dr_adrian_tesseract_recording_77 npc
+  class rc_hl_box_28,rc_plan_cabinet_50,rc_director_safe_59,rc_enrolment_crate_84 container
   class node_start start
 ```

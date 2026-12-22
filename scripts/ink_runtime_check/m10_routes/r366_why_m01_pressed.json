@@ -1,0 +1,7 @@
+{ "imports": { "m01_completed": true, "m01_player_launched_attack": true, "m01_launch_timed_out": false },
+  "steps": [
+  { "note": "Item 4 guard: m01 launched by the button (no time-out). Tesseract keeps the pressed line and not the clock line." },
+  { "set": { "tess_menu": true } },
+  { "talk": "tesseract", "knot": "case_why", "picks": [] },
+  { "said": ["You pressed it once, on your first day. You know what it costs, and you know you could."], "notSaid": ["when Shatter went out"] }
+] }
