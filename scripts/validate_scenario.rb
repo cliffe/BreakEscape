@@ -9117,7 +9117,6 @@ def check_engine_limits(json_data)
   issues
 end
 
-# hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
 # Warranty checklist rows (warranty-checklist-minigame.js): verdictVar and feedback are opt-in and
 # fail silently when mistyped. The object is matched by id or type, as interactions.js dispatches it.
 def check_warranty_checklists(json_data, repo_root = File.expand_path('..', __dir__))
@@ -9190,6 +9189,7 @@ def check_warranty_checklists(json_data, repo_root = File.expand_path('..', __di
   issues
 end
 
+# hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
 # A name that is not a declared global (a typo) never holds, and a declared one that nothing sets true
 # holds nothing: the first is an error, the second a warning (an ink tag may set it).
 def check_wake_hold_globals(json_data)
