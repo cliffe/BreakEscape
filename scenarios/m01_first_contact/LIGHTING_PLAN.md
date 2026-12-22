@@ -2,6 +2,8 @@
 
 Design step, 2026-10-08. Nothing in `lighting.js` or `scenario.json.erb` has changed yet. m01's audio is cached, so this plan touches no ink, no tags and no spoken lines.
 
+Update 2026-12-22: reception, main office, conference room and Derek's office now use `room_m01_*` maps with their own lighting blocks (from `test_m01_reception_lighting`). The conference room has no desk lamps: the wall screen and the table LED glow instead. Derek's office is motion-lit. Where this plan says otherwise for those rooms, the scenario is right.
+
 ## 1. Mood and where it comes from
 
 Kind of game: SAFETYNET spy thriller, and the first mission players see. The lighting adds tension (dark rooms that strike on as you walk in, screens and lamps left on in empty offices, a server room that glows) and it also teaches the system. So it stays readable: every room the player has to search lights up when they step in, and nothing they must find depends on the light.
@@ -44,7 +46,7 @@ Layout (world px, from `v1/geometry.json`): reception (start) at the south; main
 | Room (line) | Mode | Why | Must find or read here | Readable? |
 | --- | --- | --- | --- | --- |
 | reception_area (509) | on (default; Sarah) | Sarah works here and the player starts here. First room, first impression: a normal lit office. | Sarah, desk phone (voicemail, IT PIN), Building Directory, Visitor Sign-In Log, all on the desk | Lit throughout |
-| main_office_area (1151) | **motion** | Empty open-plan office behind the first locked door. The player unlocks it with Sarah's key and steps into the dark, the desk lamps and screens left on, then the tubes strike. This is where the mission teaches the motion sensor. Needs E1, or Sarah lights it from reception. | Filing cabinet (PIN safe), two chalkboards, recycling bin | Lit on entry; the room is locked, so the player can only reach these by walking in |
+| main_office_area (1151) | **motion** | Empty open-plan office behind the first locked door. The player unlocks it with Sarah's key and steps into the dark, the desk lamps and screens left on, then the tubes strike. This is where the mission teaches the motion sensor. Needs E1, or Sarah lights it from reception. | Filing cabinet (PIN safe), Campaign Screen, Office Whiteboard, recycling bin | Lit on entry; the room is locked, so the player can only reach these by walking in |
 | break_room (1290) | on (default; Derek) | Derek is here all mission. The confrontation happens here, so it must be lit. | Derek, Office Gossip, calendar, recycling bin | Lit throughout |
 | conference_room (1426) | **motion** | Empty meeting room reached only through the break room. Two desk lamps and the wall screen glow on the table in the dark (`v1/conference_room-a.png`). | Meeting Calendar, Paper Bin, both on the table | Lit on entry |
 | it_room (1470) | on (default; Kevin) | Kevin "in the IT room all day". sis02's block for this room type is not reused (section 5). | Kevin, IT Monitoring Station, IT Security Concerns | Lit throughout |
