@@ -60,7 +60,7 @@ Who tells the player about the wipe:
 | Kevin up, player has left the room | HaX text (erb:1378-1382) |
 | Any, if the station is opened | "Entries: 0" (erb:2194, 2203-2204) |
 
-One gap: if the player is in the room at the walk-out but leaves before Kevin's line fires (600 ms, longer while a minigame holds it), or reloads in that window, nobody tells them; only the station shows it. The choice text is then the first they hear of it. [builder: confirm] also that a reload mid-walk, after the wipe, still fires one of these rows.
+Two gaps, both accepted: if the player is in the room at the walk-out but leaves before Kevin's line fires (600 ms, longer while a minigame holds it), or reloads in that window, nobody tells them. The same if they pick up the paper log in that window: the "not read" row fails its re-check and the "read" row was never scheduled. Only the station shows the wipe then, and the choice text is the first they hear of it. [builder: confirm] also that a reload mid-walk, after the wipe, still fires one of these rows.
 
 Build: derek ink gains `VAR m01_door_log_wiped = false` and `VAR doc_it_incident_log = false` (both globals are declared: erb:2884, 2836). Voicing: 2 Derek clips. The debrief already pays both cases (debrief:175-180).
 
@@ -68,40 +68,46 @@ Build: derek ink gains `VAR m01_door_log_wiped = false` and `VAR doc_it_incident
 
 Now: after the report HaX says "Good work discovering this. Now we know what we're dealing with." (phone:522), and ENTROPY never contacts the player.
 
-After: once HaX's thread closes, a new thread arrives from "Derek Lawson (mobile)" (text only, not voiced):
-`You were in my server room. I know what you opened. Break room. We'll talk.`
+After: once the player has reported and Derek's IT-room walk-on is over, in either order, a new thread arrives from "Derek Lawson (mobile)" (text only, not voiced):
+`I know what you opened. Break room. We'll talk.`
 
 In derek:start:
 - derek:61 becomes `{m01_derek_summoned: You came. Good.|{m01_derek_walk_heard: I said I'd want to know why you were in my server room.|Still auditing? You've been busy.}}`
-- derek:63 ("I've been watching you...") is wrapped in `{not m01_derek_summoned: ...}`, since the text has said it.
+- derek:63 ("I've been watching you...") is wrapped in `{not m01_derek_summoned: ...}`, since the text says it.
 - After the insufficient_evidence check (derek:54-56), tag `#set_global:m01_derek_talk_started:true`, so a player who has already started the talk is not summoned to it. [builder: confirm] the tag fires from that position.
 
 Build:
 - Globals m01_derek_summoned and m01_derek_talk_started (both false) beside m01_door_log_wiped (erb:2884); `VAR m01_derek_summoned = false` in derek ink.
-- Contact: copy the shape of m04's robert_vance_phone (m04 erb:1679-1715: id, displayName, npcType "phone", voice, storyPath, avatar, phoneId "player_phone", currentKnot, eventMappings). Here: id derek_lawson_phone, displayName "Derek Lawson (mobile)", avatar derek_lawson_headshot.png, storyPath the compiled ink/m01_phone_derek.json. Declare it in the room `npcs` list that holds agent_0x99 (reception_area now; the room is due a rename). The distinct displayName matters: a phone NPC would otherwise capture the confrontation's "Derek Lawson:" lines.
+- Contact: copy the shape of m03's victoria_sterling_phone (m03 erb:1918-1950), a phone sender left out of npcIds that sends from its own mapping. Here: id derek_lawson_phone, displayName "Derek Lawson (mobile)", avatar derek_lawson_headshot.png, phoneId "player_phone", storyPath the compiled ink/m01_phone_derek.json. Declare it in the room `npcs` list that holds agent_0x99 (reception_area now; the room is due a rename). The distinct displayName matters: a phone NPC would otherwise capture the confrontation's "Derek Lawson:" lines.
 - Leave derek_lawson_phone out of the phone's npcIds (erb:551 unchanged): phone-chat-ui.js:851-863 then lists the contact only once it has history, so nothing shows before the text.
-- Its ink is a stub with no NPC line, only `+ [(Close.)] #exit_conversation -> start` (as m04_phone_robert_vance.ink), so the words come only from the timed message and show once.
+- Its ink is a stub with no NPC line, only `+ [(Close.)] #exit_conversation -> start` (as m03_phone_victoria_sterling.ink), so the words come only from the timed message and show once.
 - Run the validator as soon as the contact is in, in case it objects to a phone contact outside npcIds.
-- The send sits on the new contact's own eventMappings (it sends from the mapping's NPC, npc-manager.js:2978-2993): eventPattern `conversation_closed:agent_0x99` (the shape of m04 erb:1706-1715), condition `globalVars.operation_shatter_reported === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true`, onceOnly, setGlobal `m01_derek_summoned: true`, sendTimedMessage with delay 1000 and skipIfGlobal "m01_derek_talk_started".
-- Short delay and that skip because the setGlobal runs when HaX's thread closes and skipIfGlobal is read at delivery, so the text should beat the player to Derek and never arrive mid-talk.
+- Two rows on the new contact's own eventMappings (a text sends from the mapping's NPC, npc-manager.js:2978-2993). Both are onceOnly, setGlobal `m01_derek_summoned: true`, and send the same line with skipIfGlobal "m01_derek_talk_started". The exclusions, shared by both: `globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true`.
+  - Report after the walk-on: eventPattern `conversation_closed:agent_0x99`, condition `globalVars.m01_derek_walk_done === true` plus the exclusions, delay 1000.
+  - Report before it (from inside the server room): eventPattern `global_variable_changed:m01_derek_walk_done`, condition `value === true && data.oldValue !== true` plus the exclusions (the form of erb:1375, 2052), delay 3000, so it follows the walk-out.
+- Short delays and that skip because setGlobal runs at the event and skipIfGlobal is read at delivery, so the text should beat the player to Derek and never arrive mid-talk.
 
-A gap of 1 to 2 s remains (the delivery check ticks once a second) in which "You came. Good." could play without the text. It is longer if another timed text arrived in the previous 4.5 s, or if MS2 holds this one behind a lock. The flag cannot be set on delivery: a delivered timed message sets no global and fires no event (npc-manager.js, _deliverTimedMessage). An engine field for that would close the gap; not planned, as a new feature with its own tests for a case this small.
+A gap remains, 1 to 2 s for the first row and 3 to 4 s for the second (the delivery check ticks once a second), in which "You came. Good." could play without the text. It is longer if another timed text arrived in the previous 4.5 s, or if MS2 holds this one behind a lock. The flag cannot be set on delivery: a delivered timed message sets no global and fires no event (npc-manager.js, _deliverTimedMessage). An engine field for that would close the gap; not planned, as a new feature with its own tests for a case this small.
 
 When the summons is not sent:
 
 | Case | Guard |
 |---|---|
+| Already sent | `m01_derek_summoned !== true` |
 | Already confronted or fought | `!derek_confronted`, `!derek_fight_triggered` |
 | Derek knocked out | `!m01_derek_ko` |
-| Standing in the break room when HaX's thread closes (a later close elsewhere can send it) | `m01_player_in_break_room !== true` |
+| Standing in the break room at the event (a later close of HaX's thread elsewhere can send it) | `m01_player_in_break_room !== true` |
+| Derek's walk-on has not happened yet | `m01_derek_walk_done === true` on the first row; the second sends it afterwards |
 | Talk already started | `m01_derek_talk_started !== true`, and skipIfGlobal at delivery |
 | Device used to launch or abort first | `!player_launched_attack`, `!player_aborted_attack` |
+
+The walk-on fires on the first IT room entry after the server room unless Derek is already confronted, fighting or down (erb:2165-2170), and every live row that sets walk_done needs it to have started. The archive is in the server room, so a player who can report meets it on the way out. Routes that get no text although one is wanted: standing in the break room at the event with no later close of HaX's thread elsewhere; and, [builder: confirm], a reload mid-walk if the walk_done change on load (erb:2121-2126) comes before the new contact's mappings are registered.
 
 A player who talked to Derek early without enough evidence still gets the text. That is intended: the insufficient_evidence knot (derek:92-120) has him brush them off ("I'm kind of busy. Maybe check back later?"), so the summons is a change of tune. Voicing: 1 Derek clip.
 
 ### With MS2
 
-MS2's change "ordinary phone texts wait while a conversation, lock or puzzle is open" is expected to land before this build. C2 sends after HaX's thread has closed, so without the change the worst case is a badge arriving over a lock or puzzle, and with it the text waits. C3's fight row sets waitUntilIdle itself, so it is held over the chat either way (cap 120 s). C3's unprovoked row has no chat to wait for. The existing wipe texts need nothing.
+MS2's change "ordinary phone texts wait while a conversation, lock or puzzle is open" is expected to land before this build. C2's texts are sent with no chat of their own open, so without the change the worst case is a badge arriving over a lock or puzzle, and with it the text waits. C3's fight row sets waitUntilIdle itself, so it is held over the chat either way (cap 120 s). C3's unprovoked row has no chat to wait for. The existing wipe texts need nothing.
 
 ## 3. New features considered
 
@@ -116,23 +122,24 @@ MS2's change "ordinary phone texts wait while a conversation, lock or puzzle is 
 
 ## 4. Build slices
 
-Order: A, B and C are complete without D and E, and do not depend on O1. C4's lines and ink routes do not mention m01_derek_summoned; the routes with it true belong to slice E. D and E are built only on a yes.
+Order: A, B, C, then D only on a yes to O1. A, B and C are complete without D and do not depend on O1. C4's lines and ink routes do not mention m01_derek_summoned; the routes with it true belong to slice D.
 
 | Slice | Files | Tests to grep and update | Clips | Live proof |
 |---|---|---|---|---|
-| A: C1 | erb (kevin_park) | test/js/m01-r3-latches.test.mjs (finds Kevin's rows by first-occurrence text), m01-r4-minors.test.mjs, fixtures/ops_unchanged/validator_and_graph.json, test/fixtures/deduction_t5/m01_first_contact.*.json (re-record m01 only; rooms.json holds the old line) | Kevin +2, retire 1 | Each line, with the log unread and read; Kevin knocked out |
+| A: C1 | erb (kevin_park) | test/js/m01-r3-latches.test.mjs (finds Kevin's rows by first-occurrence text), m01-r4-minors.test.mjs, fixtures/ops_unchanged/validator_and_graph.json, test/fixtures/deduction_t5/m01_first_contact.*.json (re-record m01 only; rooms.json holds the old line) | Kevin +2, retire 1 | Each line, with the log unread and read; Kevin knocked out; pick up the log as soon as the walk ends: silence expected |
 | B: C3 | erb (agent_0x99) | test/, scripts/ink_runtime_check/m01_routes for "Derek's down"; test/js/m01-r5-derek-ko.test.mjs; new node test running both new rows' conditions against derek_fight_triggered true and false | 0-1 | Fight knock-out: text after the chat closes; unprovoked: old text |
 | C: C4 | derek ink | m01-r5-derek-ko.test.mjs (:35, :52, :63), m01-derek-stale-hub.test.mjs, person-chat-seeded-restart.test.mjs | Derek +2 | Wiped with paper; wiped without, then another opener |
-| D: C2 probe | a test scenario only | new unit test for a second phone sender | 0 | Second sender's text arrives; HaX thread unchanged |
-| E: C2 | erb (contact, mapping, globals), m01_phone_derek.ink, derek ink | the three tests under C; new node test running the send condition against each excluding global | Derek +1 | See below |
+| D: C2 | erb (contact, two mappings, globals), m01_phone_derek.ink, derek ink | the three tests under C; new node test running both send conditions against each excluding global, and both orders (report then walk-on, walk-on then report), expecting exactly one text in each | Derek +1 | See below |
 
-Slice E live proof:
+Slice D live proof:
 - At game start: no "Derek Lawson (mobile)" contact and no badge.
-- Report, get the text, open the thread (the line shows once), walk to the break room by tap, hear the new opener.
+- Report from inside the server room: no text yet. Walk out, hear Derek, then the text arrives once.
+- After the walk-on, report, get the text, open the thread (the line shows once), walk to the break room by tap, hear the new opener.
 - Close HaX's thread beside the break room door and walk straight in: the text must be on the phone before Derek's opener.
 - Confront first: no text.
+- Reload once between HaX's thread closing and the text: it still arrives, once.
 
-Ink routes to add (scripts/ink_runtime_check/m01_routes): in slice C, wiped with paper; wiped without paper then another opener; m01_door_log_wiped false, expecting neither wipe choice. In slice E, the first two again with m01_derek_summoned true.
+Ink routes to add (scripts/ink_runtime_check/m01_routes): in slice C, wiped with paper; wiped without paper then another opener; m01_door_log_wiped false, expecting neither wipe choice. In slice D, the first two again with m01_derek_summoned true.
 
 Every slice: compile ink, run tools/run-ink-routes.sh, validator 0 ERROR, `tools/check_mapping_index_drift.rb main scenarios/m01_first_contact/scenario.json.erb`, npc-dialog-review on new lines before voicing, STORY_FACTS updated in the same commit. Commit before each test run.
 
@@ -147,7 +154,7 @@ Also owed: the wipe on the station, brisk and thorough routes (row 4); the surre
 
 O1. Should Derek text the player before the confrontation (C2)?
 - Story facts this adds: Derek has the player's number (from the contractor booking), and he summons the player rather than running or hiding evidence.
-- Yes (recommended): after the report the player's phone shows "You were in my server room. I know what you opened. Break room. We'll talk." from Derek, and the confrontation opens "You came. Good." The enemy is on the player's own screen once.
+- Yes (recommended): after the report the player's phone shows "I know what you opened. Break room. We'll talk." from Derek, and the confrontation opens "You came. Good." The enemy is on the player's own screen once.
 - No: the phone shows nothing from ENTROPY; the player goes to Derek on HaX's word and hears "I've been watching you" there. Row 4 stays at 3.
 
 Taken without asking:
