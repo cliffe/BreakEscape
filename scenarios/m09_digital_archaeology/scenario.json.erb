@@ -1776,7 +1776,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "server_closet": {
       "type": "room_m09_closet",
       "chatBackground": "assets/backgrounds/rooms/m09_server_closet_blended.png",
-      "lighting": {"mode": "on", "ambient": "#a8b0c4", "panels": false, "emitters": {"m09_degausser": [{"condition": "globalVars.tran_outcome !== 'left'", "color": "#ffb030", "radius": 10, "intensity": 0.45, "above": true}, {"color": "#ff4a3a", "radius": 10, "intensity": 0.5, "effect": "blink", "above": true}], "comms_cabinet": {"radius": 20, "intensity": 0.25, "leds": 0.5}, "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}}},
+      "lighting": {"mode": "on", "ambient": "#a8b0c4", "panels": false, "emitters": {"m09_degausser": [{"condition": "globalVars.tran_outcome !== 'left'", "color": "#ffb030", "radius": 10, "intensity": 0.45, "above": true}, {"color": "#ff4a3a", "radius": 10, "intensity": 0.5, "effect": "blink", "above": true}], "comms_cabinet": {"radius": 20, "intensity": 0.25, "leds": 0.5}, "server_rack": {"leds": 0.5}, "pc6": {"radius": 22, "intensity": 0.35}, "beta_uplink_lead": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 12, "intensity": 0.6, "effect": "pulse", "above": true}, {"intensity": 0}]}},
       "door_sign": "IT -- Authorised Contractors Only",
       "ambientSound": "server_room_ventilation",
       "ambientVolume": 0.4,
@@ -2753,7 +2753,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     "salvage_cage": {
       "type": "room_m09_salvage",
       "chatBackground": "assets/backgrounds/rooms/m09_salvage_cage_blended.png",
-      "lighting": {"mode": "motion", "ambient": "#b4b2b8", "darkAmbient": "#0a0f1c", "emitters": {"server_rack": {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}, "safetynet_flag_terminal": {"color": "#6fb8ff", "radius": 18, "intensity": 0.35, "effect": "screen", "above": true}, "laptop": {"radius": 18, "intensity": 0.3}}},
+      "lighting": {"mode": "motion", "ambient": "#b4b2b8", "darkAmbient": "#0a0f1c", "emitters": {"server_rack": [{"condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "color": "#ff4a3a", "radius": 56, "intensity": 0.8, "effect": "pulse", "leds": 0.9, "ledColor": "#ff4a3a"}, {"condition": "globalVars.beta_wiped", "intensity": 0, "leds": 0}, {"color": "#ffb060", "radius": 56, "intensity": 0.8, "effect": "blink", "leds": 0.6, "ledColor": "#ffb060"}], "safetynet_flag_terminal": {"color": "#6fb8ff", "radius": 18, "intensity": 0.35, "effect": "screen", "above": true}, "laptop": {"radius": 18, "intensity": 0.3}}},
       "door_sign": "Salvage -- Bay 12",
       "locked": true,
       "lockType": "password",
@@ -2775,7 +2775,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observations": "A rack server, still running, fans loud in the cold. Asset tag: TOMB BETA. Nobody has stamped anything in here.",
           "observationVariants": [
             { "condition": "globalVars.beta_wiped", "value": "The rack is dark. Every fan has stopped. He shut it down from outside." },
-            { "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." }
+            { "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." },
+            { "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped", "value": "Every drive light is racing. Tesseract is wiping it from outside." }
           ]
         },
         {
