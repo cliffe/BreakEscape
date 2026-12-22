@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "a4331698b95ed02cf4ac4285f9b9d2e2fad2d4324ae963d729765349e2e1da55",
+      "sourceHash": "f8954c5bd5bca5950f6166310f23bb48a5e5503e4d48bf9c47bc38dde875561a",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4942,10 +4942,10 @@
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:659  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
         "  inflated (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:182  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:84  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:85  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
         "  blank-reentry (2):",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:279  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
-        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:83  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:84  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "  you-after-choice (1):",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:303  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
         "  banned-word (1):",
