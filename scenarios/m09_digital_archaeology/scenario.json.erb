@@ -2072,6 +2072,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "sprite": "notes_postit1",
           "id": "catalogue_login_slip",
           "name": "Login Slip",
+          "puzzle_graph_links": [ { "from": "Login Slip", "to": "vmch_submit_catalogue_flag" } ],
           "position": { "x": 4.9, "y": 2.2 },
           "takeable": true,
           "readable": true,
@@ -2888,6 +2889,12 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "sprite": "safetynet_flag_terminal1",
           "id": "tomb_beta_station",
           "name": "Tomb Beta Drop Link",
+          "puzzle_graph_role": "vm",
+          "puzzle_graph_links": [
+            { "from": "Tomb Beta Drop Link", "to": "vmch_submit_owner_flag" },
+            { "from": "Tomb Beta Drop Link", "to": "vmch_submit_control_flag" },
+            { "from": "Enrolment Binder, Tomb Beta", "to": "vmch_submit_owner_flag" }
+          ],
           "position": "as-type:safetynet_flag_terminal",
           "takeable": false,
           "observations": "A drop link wired into Tomb Beta's rack. It takes what you pull off this server, and nothing else.",
@@ -2958,6 +2965,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "type": "notes",
               "id": "enrolment_binders",
               "name": "Enrolment Binder, Tomb Beta",
+              "puzzle_graph_role": "clue",
               "takeable": true,
               "readable": true,
               "observations": "A ring binder of enrolment sheets, pencilled in a sloping hand.",

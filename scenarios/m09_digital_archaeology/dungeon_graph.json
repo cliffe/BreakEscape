@@ -333,6 +333,18 @@
       "optional": false
     },
     {
+      "id": "tomb_beta_drop_link",
+      "label": "Tomb Beta Drop Link",
+      "kind": "vm",
+      "optional": false
+    },
+    {
+      "id": "enrolment_binder_tomb_beta",
+      "label": "Enrolment Binder, Tomb Beta",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "crate_stencilled_beta",
       "label": "Crate, Stencilled BETA",
       "kind": "item",
@@ -693,7 +705,17 @@
     },
     {
       "from": "salvage_cage",
+      "to": "tomb_beta_drop_link",
+      "soft": false
+    },
+    {
+      "from": "salvage_cage",
       "to": "lock_enrolment_crate",
+      "soft": false
+    },
+    {
+      "from": "lock_enrolment_crate",
+      "to": "enrolment_binder_tomb_beta",
       "soft": false
     },
     {
@@ -779,6 +801,26 @@
     {
       "from": "open_stacks",
       "to": "server_closet",
+      "soft": false
+    },
+    {
+      "from": "login_slip",
+      "to": "vmch_submit_catalogue_flag",
+      "soft": false
+    },
+    {
+      "from": "tomb_beta_drop_link",
+      "to": "vmch_submit_owner_flag",
+      "soft": false
+    },
+    {
+      "from": "tomb_beta_drop_link",
+      "to": "vmch_submit_control_flag",
+      "soft": false
+    },
+    {
+      "from": "enrolment_binder_tomb_beta",
+      "to": "vmch_submit_owner_flag",
       "soft": false
     }
   ]
