@@ -88,6 +88,7 @@ import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, 
 import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
+import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -2484,6 +2485,10 @@ export async function create() {
     // A sticky note picture on each sign-in PC whose screen shows a note (slice 9.1, 5.3);
     // core/rooms.js syncs each room as its sprites are made.
     installPostitMarks(this);
+
+    // The punch hint when an NPC turns hostile, once, after any chat closes
+    try { window._removeCombatHintOnHostile?.(); } catch (e) { /* replaced below */ }
+    window._removeCombatHintOnHostile = installCombatHintOnHostile();
 
     // Initialize combat systems
     COMBAT_CONFIG.validate();

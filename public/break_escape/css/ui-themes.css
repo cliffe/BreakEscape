@@ -1418,7 +1418,8 @@
 }
 
 [data-ui-theme] .person-chat-choice-button,
-[data-ui-theme] .person-chat-continue-button {
+[data-ui-theme] .person-chat-continue-button,
+[data-ui-theme] .person-chat-skipall-button {
   border-style: solid;
   border-width: var(--ui-button-px);
   border-image-source: var(--ui-button-image);
@@ -1437,7 +1438,9 @@
 [data-ui-theme] .person-chat-choice-button:hover,
 [data-ui-theme] .person-chat-choice-button:focus,
 [data-ui-theme] .person-chat-continue-button:hover,
-[data-ui-theme] .person-chat-continue-button:focus {
+[data-ui-theme] .person-chat-continue-button:focus,
+[data-ui-theme] .person-chat-skipall-button:hover,
+[data-ui-theme] .person-chat-skipall-button:focus {
   background: none;
   border-color: transparent;
   /* The 9-slice skin is the button's edge: no square ring around it (slice 7 R1 m3) */
@@ -1451,6 +1454,7 @@
    shape, not just a colour or glow, and the caption's 20px padding keeps it from being clipped. */
 [data-ui-theme] .person-chat-choice-button:focus-visible,
 [data-ui-theme] .person-chat-continue-button:focus-visible,
+[data-ui-theme] .person-chat-skipall-button:focus-visible,
 [data-ui-theme] .minigame-button:focus-visible,
 [data-ui-theme] .minigame-close-button:focus-visible,
 [data-ui-theme] .se-overlay-close:focus-visible,
@@ -1472,7 +1476,8 @@
 }
 
 [data-ui-theme] .person-chat-choice-button:active,
-[data-ui-theme] .person-chat-continue-button:active {
+[data-ui-theme] .person-chat-continue-button:active,
+[data-ui-theme] .person-chat-skipall-button:active {
   background: none;
   color: var(--ui-accent);
   filter: brightness(0.9);
