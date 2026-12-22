@@ -2516,6 +2516,92 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "observations": "Bank B is the primary overcharge, with A and C as backups. Cipher is to hold Hall 1."
             }
           ]
+        },
+        {
+          "id": "relay_hunter",
+          "displayName": "ENTROPY Operative 'Relay'",
+          "npcType": "person",
+          "gender": "female",
+          "voice": {
+            "name": "Pulcherrima",
+            "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
+            "language": "en-GB"
+          },
+          "position": { "x": 13, "y": 3 },
+          "spriteSheet": "operative_relay",
+          "spriteTalk": "assets/characters/operative_relay_talk.png",
+          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
+          "avatar": "assets/characters/operative_relay_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_operative_relay.json",
+          "currentKnot": "start",
+          <%# m04 S1-05: the hunter twin. The bay Relay hides when the hunt starts and this
+              record, hidden until then, walks Halls 1 and 2. startHostile with
+              initiallyHidden turns her hostile on the first reveal.
+              PX X1: she lives in Hall 1, last in its npcs, because a record only registers
+              when its room loads, and Hall 2 is locked and unloaded at the start of the
+              hunt (live probe). Her route starts in Hall 1 for the same reason.
+              Leashed (blind fix 1): she gives up when the player changes room, so she does
+              not follow into the plant room and hold up Static's chat. No calmAfterLeashMs:
+              with the player not yet in her room the timer calmed her about 8 s into the
+              hunt, and she then walked past non-hostile and set relay_calmed as if talked
+              down. Once leashed she stays hostile.
+              PX X10: she carries a copy of the bay Relay's Level 2 card (rfidCard for the
+              cloner, itemsHeld for a KO drop), because the hunt can start before anyone
+              holds one and the bay Relay is hidden once the hunt is on. A duplicate card is
+              harmless (one match opens the lock). No operations log. Her KO sets
+              operative_relay_defeated. %>
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "startHostile": true, "leash": true },
+            "patrol": {
+              "enabled": true,
+              "multiRoom": true,
+              "waypointMode": "sequential",
+              "pauseForPlayer": false,
+              "speed": 70,
+              "startWhen": "globalVars.relay_hunting === true",
+              "route": [
+                { "room": "battery_hall_1", "waypoints": [ { "x": 13, "y": 3 }, { "x": 12, "y": 7 } ] },
+                { "room": "battery_hall_2", "waypoints": [ { "x": 15, "y": 7 }, { "x": 10, "y": 7 }, { "x": 3, "y": 3 } ] }
+              ]
+            }
+          },
+          "los": {
+            "enabled": true,
+            "range": 150,
+            "angle": 120,
+            "challengeOnSight": {
+              "cooldown": 20000,
+              "requireGlobal": "relay_hunting",
+              "skipIfGlobal": ["operative_relay_defeated", "attack_prevented"]
+            }
+          },
+          "globalVarOnKO": "operative_relay_defeated",
+          "taskOnKO": "neutralize_operative_relay",
+          "rfidCard": {
+            "card_id": "server_room_keycard",
+            "rfid_protocol": "EM4100",
+            "name": "Workshop Card Level 2"
+          },
+          "itemsHeld": [
+            {
+              "type": "keycard",
+              "name": "Workshop Keycard (Level 2)",
+              "takeable": true,
+              "opens_lock": "server_room_keycard",
+              "observations": "High-level access keycard for the engineering workshop",
+              "puzzle_graph_role": "key",
+              "puzzle_graph_unlocks": "engineering_workshop"
+            }
+          ],
+          "eventMappings": [
+            { "_comment": "m04 S1-05: the hunter's sight line (voiced, 3 words).", "eventPattern": "player_spotted:relay_hunter", "bark": "There you are.", "onceOnly": false, "cooldown": 0 },
+            { "_comment": "m04 S1-06: hunter KO counters, copied from the bay Relay's two npc_ko mappings (agent_0x99 list), plus the hunt ends.", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated !== true", "onceOnly": true, "setGlobal": { "operatives_defeated": 1, "relay_hunting": false } },
+            { "_comment": "m04 S1-06", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated === true", "onceOnly": true, "setGlobal": { "operatives_defeated": 2, "relay_hunting": false } },
+            { "_comment": "m04 fix round 3: same calm flag as the bay record. PX X1: she has no calm timer now, so the leash no longer calms her and this should not fire; kept for the index rule. Appended last (index rule).", "eventPattern": "npc_calmed:relay_hunter", "onceOnly": false, "cooldown": 0, "setGlobal": { "relay_calmed": true } },
+            { "_comment": "m04 PX X10: a hunter KO is a card source, so the bay Relay hides (her own KO also sets operative_relay_defeated, so a separate flag). Appended last (index rule).", "eventPattern": "npc_ko:relay_hunter", "onceOnly": true, "setGlobal": { "relay_hunter_ko": true } }
+          ]
         }
       ],
       "objects": [
@@ -2815,88 +2901,6 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "text": "OPTIGRID SOLUTIONS - REGIONAL OPERATIONS LOG\n\nFacilities Accessed (Phase 2):\n- Albion Energy Storage (THIS FACILITY) - STATUS: READY\n- Cascade Valley Power Station - STATUS: COMPROMISED\n- Metro Transit Control Centre - STATUS: IN PROGRESS\n\nCoordination: Critical Mass (infrastructure) + Social Fabric (public chaos)\n\nThe Architect approves Phase 3 advancement upon successful execution.",
               "observations": "Albion is marked ready. Cascade Valley is compromised. Metro Transit is in progress."
             }
-          ]
-        },
-        {
-          "id": "relay_hunter",
-          "displayName": "ENTROPY Operative 'Relay'",
-          "npcType": "person",
-          "gender": "female",
-          "voice": {
-            "name": "Pulcherrima",
-            "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
-            "language": "en-GB"
-          },
-          "position": { "x": 15, "y": 7 },
-          "spriteSheet": "operative_relay",
-          "spriteTalk": "assets/characters/operative_relay_talk.png",
-          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
-          "avatar": "assets/characters/operative_relay_headshot.png",
-          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
-          "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_operative_relay.json",
-          "currentKnot": "start",
-          <%# m04 blind fix 1: the hunter is leashed (leash plus calmAfterLeashMs). Unleashed she
-              followed the player through the plant-room door and landed 4-8 hits (20-40 HP)
-              before Static's chat, which waits for combat to end, could open. Now she gives
-              up when the player changes room, so the plant room opens on Static first.
-              m04 S1-05: the hunter twin. The bay Relay hides when the hunt starts and this
-              record, hidden until then, walks Halls 2 and 1. startHostile with
-              initiallyHidden turns her hostile on the first reveal. PX X10: she carries
-              a copy of the bay Relay's Level 2 card (rfidCard for the cloner, itemsHeld
-              for a KO drop), because the hunt can start before anyone holds one: all
-              four flags can be in before the workshop is entered, and the bay Relay is
-              hidden once the hunt is on. A duplicate card is harmless (one match opens
-              the lock). No operations log. Her KO sets operative_relay_defeated. %>
-          "behavior": {
-            "initiallyHidden": true,
-            "hostile": { "chaseSpeed": 100, "attackDamage": 5, "pauseToAttack": true, "aggroDistance": 96, "startHostile": true, "leash": true, "calmAfterLeashMs": 8000 },
-            "patrol": {
-              "enabled": true,
-              "multiRoom": true,
-              "waypointMode": "sequential",
-              "pauseForPlayer": false,
-              "speed": 70,
-              "startWhen": "globalVars.relay_hunting === true",
-              "route": [
-                { "room": "battery_hall_2", "waypoints": [ { "x": 15, "y": 7 }, { "x": 10, "y": 7 }, { "x": 3, "y": 3 } ] },
-                { "room": "battery_hall_1", "waypoints": [ { "x": 13, "y": 3 }, { "x": 12, "y": 7 } ] }
-              ]
-            }
-          },
-          "los": {
-            "enabled": true,
-            "range": 150,
-            "angle": 120,
-            "challengeOnSight": {
-              "cooldown": 20000,
-              "requireGlobal": "relay_hunting",
-              "skipIfGlobal": ["operative_relay_defeated", "attack_prevented"]
-            }
-          },
-          "globalVarOnKO": "operative_relay_defeated",
-          "taskOnKO": "neutralize_operative_relay",
-          "rfidCard": {
-            "card_id": "server_room_keycard",
-            "rfid_protocol": "EM4100",
-            "name": "Workshop Card Level 2"
-          },
-          "itemsHeld": [
-            {
-              "type": "keycard",
-              "name": "Workshop Keycard (Level 2)",
-              "takeable": true,
-              "opens_lock": "server_room_keycard",
-              "observations": "High-level access keycard for the engineering workshop",
-              "puzzle_graph_role": "key",
-              "puzzle_graph_unlocks": "engineering_workshop"
-            }
-          ],
-          "eventMappings": [
-            { "_comment": "m04 S1-05: the hunter's sight line (voiced, 3 words).", "eventPattern": "player_spotted:relay_hunter", "bark": "There you are.", "onceOnly": false, "cooldown": 0 },
-            { "_comment": "m04 S1-06: hunter KO counters, copied from the bay Relay's two npc_ko mappings (agent_0x99 list), plus the hunt ends.", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated !== true", "onceOnly": true, "setGlobal": { "operatives_defeated": 1, "relay_hunting": false } },
-            { "_comment": "m04 S1-06", "eventPattern": "npc_ko:relay_hunter", "condition": "globalVars.operative_cipher_defeated === true", "onceOnly": true, "setGlobal": { "operatives_defeated": 2, "relay_hunting": false } },
-            { "_comment": "m04 fix round 3: same calm flag as the bay record. Appended last (index rule).", "eventPattern": "npc_calmed:relay_hunter", "onceOnly": false, "cooldown": 0, "setGlobal": { "relay_calmed": true } },
-            { "_comment": "m04 PX X10: a hunter KO is a card source, so the bay Relay hides (her own KO also sets operative_relay_defeated, so a separate flag). Appended last (index rule).", "eventPattern": "npc_ko:relay_hunter", "onceOnly": true, "setGlobal": { "relay_hunter_ko": true } }
           ]
         },
         {
