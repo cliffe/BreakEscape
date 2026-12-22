@@ -3,6 +3,7 @@
 // default export NPCManager
 import { isInLineOfSight, drawLOSCone, clearLOSCone, getNPCFacingDirection, losVisualSuppressed, losVisualOutOfRoom, losCatchSpent } from './npc-los.js';
 import { playerIsTalking, playerIsBusy } from './talk-busy.js';
+import { timedTextHold, loadOverlayUp, missionBriefUpcoming, TIMED_TEXT_SETTLE_MS } from './timed-text-hold.js';
 import { classifyPhoneLine, phoneStepLines } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { parseLiteral } from '../utils/parse-literal.js';
 
@@ -305,6 +306,7 @@ export default class NPCManager {
     this._heldRestoreGen = 0;          // counts restoreTimedMessages calls; restored held rows carry the one that made them
     this._heldRestoreUnreset = false;  // a restore ran and the room reset that follows it in create() has not yet
     this._lastGlobalReleaseAt = 0;     // when _releaseGlobalHolds last let one through
+    this._idleSince = -Infinity;      // start of the current idle spell (null: busy); a new game counts as settled
     this._globalClearedAt = 0;         // when the last hold global was seen clear (the lead-in starts here)
     this._globalGatedSince = 0;        // when a release first met its gate (the 120 s fallback counts from here)
     this._globalReleasedTexts = new Set(); // ids of texts a release scheduled: shown before the next release
@@ -506,7 +508,8 @@ export default class NPCManager {
           phoneId: entry.phoneId,
           waitForEvent: msg.waitForEvent || null,
           skipIfGlobal: msg.skipIfGlobal || null,
-          deliverWhileTalking: msg.deliverWhileTalking === true
+          deliverWhileTalking: msg.deliverWhileTalking === true,
+          urgent: msg.urgent === true
         });
       });
       console.log(`[NPCManager] Scheduled ${entry.timedMessages.length} timed messages for ${realId}`);
@@ -2410,7 +2413,7 @@ export default class NPCManager {
    * goes back through _handleEventMapping with its original event data, which judges once, cooldown and the condition against
    * current globals: a stale one is dropped, unspent, and does not use up the gap.
    */
-  _releaseGlobalHolds(now = Date.now()) {
+  _releaseGlobalHolds(now = Date.now(), holdState = this._readHoldState(now)) {
     const timedHeld = this.timedMessages.filter(m => m._globalHeldAt && !m.delivered);
     const idle = () => { this._globalClearedAt = 0; this._globalGatedSince = 0; };
     if (!this._globalHeld.length && !timedHeld.length) return idle();
@@ -2426,10 +2429,10 @@ export default class NPCManager {
     const gap = Number.isFinite(gapOwn) && gapOwn >= 0 ? gapOwn : this._phoneTextGapMs();
     ready.sort((a, b) => a.heldAt - b.heldAt);
     const elapsed = now - this.gameStartTime;
-    const talking = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
     for (const head of ready) {
       const m = head.timed;
-      if (m && ((talking && !m.deliverWhileTalking) || this._heldForIdle(m, elapsed, playerIsBusy))) continue;   // its own hold, as in _checkTimedMessages
+      const hold = m && this._timedHold(m, elapsed, holdState);
+      if (hold === 'hold') continue;   // its own hold, as in _checkTimedMessages
       // A ringing call goes to the ringer, which presents it with the player busy: it rings inside the open phone, rings over
       // a lock or terminal with Answer holding the call, and waits with a pill while a conversation is open. Holding it here
       // too left it silent after the global cleared. A call with no ring opens through the scripted pump, which closes an
@@ -2456,7 +2459,7 @@ export default class NPCManager {
       const dropsAtOnce = !!m && !!m.skipIfGlobal && this._skipGlobalSet(m.skipIfGlobal);   // a stale text takes no gap
       if (!dropsAtOnce && this._lastGlobalReleaseAt && now - this._lastGlobalReleaseAt < gap) return;
       if (m) {
-        const result = this._deliverTimedMessage(m);
+        const result = this._deliverHeldAware(m, hold, elapsed, holdState);
         if (result === false) continue;   // its NPC is not registered yet: next tick
         m.delivered = true;
         m._globalHeldAt = 0;
@@ -2987,6 +2990,7 @@ export default class NPCManager {
         skipIfGlobal: msgConfig.skipIfGlobal || null,   // checked at delivery, not at the event
         holdWhileGlobal: config.holdWhileGlobal || null,   // a text whose delay runs out while the global is on waits too
         deliverWhileTalking: msgConfig.deliverWhileTalking === true,
+        urgent: msgConfig.urgent === true,
         waitUntilIdle: msgConfig.waitUntilIdle === true,
         maxWaitMs: NPCManager.normaliseMaxWaitMs(msgConfig.maxWaitMs)
       });
@@ -4258,7 +4262,7 @@ export default class NPCManager {
   // waitForEvent: Optional event name to wait for before delivering message (e.g., 'conversation_closed:briefing_cutscene')
   //               When set, the delay is applied AFTER the event fires, not from game start
   scheduleTimedMessage(opts) {
-    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, holdWhileGlobal, deliverWhileTalking, waitUntilIdle, maxWaitMs } = opts;
+    const { id, npcId, text, triggerTime, delay, phoneId, targetKnot, waitForEvent, skipIfGlobal, holdWhileGlobal, deliverWhileTalking, urgent, waitUntilIdle, maxWaitMs } = opts;
 
     if (!npcId || !text) {
       console.error('[NPCManager] scheduleTimedMessage requires npcId and text');
@@ -4281,7 +4285,8 @@ export default class NPCManager {
       waitForEvent: waitForEvent || null,
       skipIfGlobal: skipIfGlobal || null,
       holdWhileGlobal: holdWhileGlobal || null,            // not due while this global is truthy (_checkTimedMessages)
-      deliverWhileTalking: deliverWhileTalking === true,   // E1: exempt from holdTimedTextsWhileTalking
+      // urgent is stored as deliverWhileTalking so the save format and the server are unchanged
+      deliverWhileTalking: deliverWhileTalking === true || urgent === true,   // exempt from the default hold and E1
       waitUntilIdle: waitUntilIdle === true,               // held while the player is busy (any minigame, chat, VM, modal)
       maxWaitMs: NPCManager.normaliseMaxWaitMs(maxWaitMs),   // null: DEFAULT_WAIT_IDLE_MAX_MS
       triggerTime: waitForEvent ? null : actualDelay // Only set triggerTime if not waiting for event
@@ -4516,23 +4521,18 @@ export default class NPCManager {
     const elapsed = now - this.gameStartTime;
 
     window.mailScheduler?.tick?.(now); // mail replies and timed mail (mail-scheduler.js)
-    this._releaseGlobalHolds(now);
+    const holdState = this._readHoldState(now);   // every tick, so _idleSince never goes stale
+    this._releaseGlobalHolds(now, holdState);
 
     // Texts due together are paced (E6): in trigger order, at most one per phoneTextGapMs, so
     // a burst reads as a sequence. A text dropped by skipIfGlobal takes no slot.
     const gap = this._phoneTextGapMs();
-    // E1: with scenario.holdTimedTextsWhileTalking, a due text waits while the player is in a chat or the
-    // notes (not delivered, not marked, no pacing slot; it stays in timedMessages and the export) unless it
-    // carries deliverWhileTalking. On close the next tick releases the queue in trigger order.
-    const holding = window.gameScenario?.holdTimedTextsWhileTalking === true && playerIsTalking();
-    // `waitUntilIdle` texts: held while the player is busy (playerIsBusy), released on the first check after, or
-    // once held maxWaitMs (default 120 s) past their due time. Read only when such a text is due.
-    let busyRead;
-    const busy = () => (busyRead === undefined ? (busyRead = playerIsBusy()) : busyRead);
+    // A held text is not delivered, not marked and takes no pacing slot; it stays in timedMessages
+    // and the export until the hold lifts (timed-text-hold.js).
+    const holds = new Map();
     const due = this.timedMessages
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
-      .filter(m => !(holding && !m.deliverWhileTalking))
-      .filter(m => !this._heldForIdle(m, elapsed, busy))
+      .filter(m => { holds.set(m, this._timedHold(m, elapsed, holdState)); return holds.get(m) !== 'hold'; })
       .filter(m => {   // a text whose global is on stays undelivered and takes no pacing slot; _releaseGlobalHolds delivers it (lead, call gate, gap)
         if (m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal)) { m._globalHeldAt = m._globalHeldAt || now; return false; }
         return !m._globalHeldAt;
@@ -4540,10 +4540,11 @@ export default class NPCManager {
       .filter(m => !this._heldForCall(m, elapsed))
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
+      if (message.delivered) continue;   // already flushed ahead of an urgent text
       const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
       if (!dropped && this._lastTimedTextAt && now - this._lastTimedTextAt < gap) break;
       // false: the NPC isn't registered yet (its room loads after a reload); try next tick
-      const result = this._deliverTimedMessage(message);
+      const result = this._deliverHeldAware(message, holds.get(message), elapsed, holdState);
       if (result === false) continue;
       message.delivered = true;
       if (result === 'shown') this._lastTimedTextAt = now;
@@ -4564,22 +4565,59 @@ export default class NPCManager {
   }
 
   /**
-   * Is a due text held by its own `waitUntilIdle`? Unflagged texts never are. The cap counts from the
-   * due time (triggerTime). After a reload the cap restarts from the new due time, because remainingMs is
-   * the last synced snapshot; that is harmless, since a reload leaves the player idle (the Resume overlay
-   * is up and the held text arrives soon after they are idle again). At the cap the text is released
-   * even if the player is still busy. The cap does not override holdTimedTextsWhileTalking: that filter
-   * runs first, so with that scenario flag on, a chat still holds the text until it closes.
-   * @param {Object} m
-   * @param {number} elapsed ms since game start
-   * @param {() => boolean} busy lazy playerIsBusy()
-   * @returns {boolean}
+   * The player's state for this tick's timed-text holds. With the root `holdTimedTexts: false`
+   * only the older opt-in holds apply (waitUntilIdle, holdTimedTextsWhileTalking).
+   * @param {number} now
    */
-  _heldForIdle(m, elapsed, busy) {
-    if (!m.waitUntilIdle) return false;
-    const cap = NPCManager.normaliseMaxWaitMs(m.maxWaitMs) ?? NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
-    if (elapsed - m.triggerTime >= cap) return false;
-    return busy();
+  _readHoldState(now) {
+    if (window.gameScenario?.holdTimedTexts === false) {
+      const e1Talking = window.gameScenario.holdTimedTextsWhileTalking === true && playerIsTalking();
+      return { scenarioOff: true, e1Talking, busy: playerIsBusy() };
+    }
+    // A connected call counts between its lines too, and the Resume overlay is seen by neither check
+    const talking = playerIsTalking() || !!window.phoneRinger?.callActive?.() || loadOverlayUp();
+    const busy = playerIsBusy() || missionBriefUpcoming();
+    if (talking || busy) this._idleSince = null;
+    else if (this._idleSince === null) this._idleSince = now;
+    // The settle and a scripted scene opening or queued stop a text landing between two chained chats
+    const settledIdle = this._idleSince !== null && now - this._idleSince >= TIMED_TEXT_SETTLE_MS
+      && !this._scriptedCallBusy() && this._scriptedCallQueue.length === 0;
+    return { scenarioOff: false, talking, busy, settledIdle };
+  }
+
+  /** timedTextHold() for one due text; `maxWaitMs` only counts with `waitUntilIdle`. */
+  _timedHold(m, elapsed, state) {
+    if (state.e1Talking && !m.deliverWhileTalking) return 'hold';
+    const capMs = (m.waitUntilIdle && NPCManager.normaliseMaxWaitMs(m.maxWaitMs)) || NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
+    return timedTextHold(m, elapsed, { ...state, capMs });
+  }
+
+  /** Deliver a text whose hold has lifted, with what the hold decision asks of delivery. */
+  _deliverHeldAware(message, hold, elapsed, state) {
+    if (!state.scenarioOff) {
+      const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
+      if (message.deliverWhileTalking && !dropped && this.getNPC(message.npcId)) this._flushHeldBefore(message, elapsed);
+      // Released by the cap with a screen still open: the toast must survive until it closes
+      message._heldPastCap = hold === 'cap';
+    }
+    return this._deliverTimedMessage(message);
+  }
+
+  /**
+   * Before an urgent text, put the same contact's earlier held texts in the thread so it reads in
+   * order. Texts held by a global stay: what they say is not true yet.
+   */
+  _flushHeldBefore(urgent, elapsed) {
+    const earlier = this.timedMessages
+      .filter(m => m !== urgent && m.npcId === urgent.npcId && !m.delivered && !m._globalHeldAt
+        && !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal))
+        && m.triggerTime !== null && m.triggerTime <= urgent.triggerTime && elapsed >= m.triggerTime)
+      .sort((a, b) => a.triggerTime - b.triggerTime);
+    for (const m of earlier) {
+      // The toast is kept only where it is the sole way into the text's knot
+      const needsToast = !!m.targetKnot && !!this.barkSystem?._knotOnlyViaToast?.({ npcId: m.npcId, startKnot: m.targetKnot });
+      if (this._deliverTimedMessage(m, { rowOnly: !needsToast }) !== false) m.delivered = true;
+    }
   }
 
   /**
@@ -4598,7 +4636,7 @@ export default class NPCManager {
   }
 
   // Deliver a timed message (add to history and show bark)
-  _deliverTimedMessage(message) {
+  _deliverTimedMessage(message, { rowOnly = false } = {}) {
     const npc = this.getNPC(message.npcId);
     if (!npc) {
       if (!message._warnedMissing) {
@@ -4628,7 +4666,7 @@ export default class NPCManager {
     }
     
     // Show bark notification
-    if (this.barkSystem) {
+    if (this.barkSystem && !rowOnly) {
       this.barkSystem.showBark({
         npcId: npc.id,
         npcName: npc.displayName,
@@ -4639,6 +4677,7 @@ export default class NPCManager {
         phoneId: message.phoneId,
         // A timed message is a text in the phone whoever sends it (B2: the phone notification)
         channel: 'phone',
+        ...(message._heldPastCap ? { heldPastCap: true } : {}),
         useTTS: npc.npcType === 'person' && !!npc.voice,
         // Same guard as at delivery: if the global is set by the time it's released, drop it
         stillValid: message.skipIfGlobal
