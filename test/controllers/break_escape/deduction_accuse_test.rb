@@ -104,6 +104,17 @@ module BreakEscape
       end
     end
 
+    # A helped reward is a server-run source: only a hand-in applies it, never a browser call (or opening a confirm)
+    test 'the browser cannot apply a helped reward to the tide' do
+      game = game_for
+      before = level(game)
+      post doom_add_game_url(game), params: { source: "helped_#{VALE}", n: 1 }, as: :json
+      assert_equal false, response.parsed_body['applied']
+      assert_equal 'server', response.parsed_body['reason']
+      assert_equal before, level(game)
+      assert_equal 0, applied(game, "helped_#{VALE}")
+    end
+
     test 'accuse refusals: staff and strangers, a revealed cultist, a settled member, a defeated member, after the finale' do
       game = game_for
       assert_equal({ 'ok' => false, 'reason' => 'not_accusable' }, call(game, :accuse, suspect: HANDLER))

@@ -20,14 +20,8 @@ export const RITE_STRINGS = Object.freeze({
     why: 'Why the tide is here',
     drift: 'The tide came in while you worked.',
     noCauses: 'Nothing you did pushed it.',
-    below: 'Below: Dagon <tier>.',
-    // A plain sentence per tier name the case gives (lower-cased); a name not listed here uses `below`
-    belowByTier: Object.freeze({
-        'low water': 'Below: Dagon, at low water.',
-        waking: 'Below: Dagon, waking.',
-        risen: 'Below: Dagon, risen.',
-        stands: 'Below: Dagon stands.'
-    }),
+    below: 'Below: <tier>.', // used when the case's tier gives no `below` sentence of its own
+    little: 'a little',
     atRite: '<name> is at the rite.',
     unmasked: 'Anyone you have not unmasked may be there too.',
     allUnmasked: 'That is everyone. The way below is open.',
@@ -61,11 +55,19 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
     const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
     const tierInfo = level === null ? null : tierFor(level, tiers);
     const below = level === null ? null : belowNowView({ level, tiers, wronged, helped });
+    // One unit on the card: a feet gauge turns every amount into feet, through the gauge's own readout
+    const feet = display?.format === 'unit' && display.unit === 'ft';
+    const sizeText = (amount) => {
+        if (!feet) return `${Math.abs(amount)}`;
+        const reading = readout(display, Math.abs(amount), max);
+        return parseFloat(reading) === 0 ? `${R.little}:` : reading;
+    };
     const causes = (Array.isArray(d.causes) ? d.causes : []).filter((c) => c && Number.isFinite(c.amount) && typeof c.reason === 'string' && c.reason).map((c) => {
         const sign = c.amount < 0 ? '-' : '+';
         const n = c.count | 0;
+        const size = sizeText(c.amount);
         // A repeated cause gives its total, then the count, so "+15 (3 times)" cannot read as +15 each
-        const line = n > 1 ? `${sign}${Math.abs(c.amount)} (${n} times) ${c.reason}` : `${sign}${Math.abs(c.amount)} ${c.reason}`;
+        const line = n > 1 ? `${sign}${size} (${n} times) ${c.reason}` : `${sign}${size} ${c.reason}`;
         return { amount: c.amount, reason: c.reason, count: c.count | 0, line };
     });
     return {
@@ -76,14 +78,14 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         max,
         fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
         tideLine: level === null ? ''
-            : display?.format === 'unit' && display.unit === 'ft' ? fill(R.tideFeet, { reading: readout(display, level, max) })
+            : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
                 : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
-        belowLine: below ? (R.belowByTier[below.tier.toLowerCase()] || fill(R.below, { tier: below.tier })) : '',
+        belowLine: below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
         because: below ? below.because : '',
         causes,
         unavailable: unavailable === true,
-        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${d.drift} ${R.drift}` : '',
+        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
     };

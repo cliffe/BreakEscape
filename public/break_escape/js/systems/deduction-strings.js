@@ -428,7 +428,8 @@ export function tierFor(level, tiers) {
     list.sort((a, b) => a.at - b.at);
     let idx = 0;
     list.forEach((t, i) => { if (level >= t.at) idx = i; });
-    return { index: idx, label: list[idx].label };
+    const { label, below } = list[idx];
+    return typeof below === 'string' && below ? { index: idx, label, below } : { index: idx, label };
 }
 
 /**

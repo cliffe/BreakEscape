@@ -24,7 +24,7 @@ test('the causes come from the applied list as signed lines, with the drift apar
   assert.deepEqual(v.causes.map((c) => c.line), ['+8 A friend was wronged', '+10 (2 times) You rang the bell']);
   assert.equal(v.driftLine, `+4 ${RITE_STRINGS.drift}`);
   assert.equal(v.tierLabel, 'ROUSED');
-  assert.equal(v.belowLine, 'Below: Dagon ROUSED.');
+  assert.equal(v.belowLine, 'Below: ROUSED.');
   assert.ok(v.because.includes('1 innocent knocked out'));
   assert.deepEqual(v.atRite, ['Ngozi Okoro is at the rite.']);
 });
@@ -321,9 +321,21 @@ test('a feet gauge shows the tide in feet, as the gauge reads it; any other disp
   for (const d of [undefined, { format: 'value' }, { format: 'percent' }, { format: 'unit', unit: 'm', scale: 1 }]) assert.equal(at(d), 'Tide 23 of 100');
 });
 
-test('the Below line is a plain sentence for each of the four tier names', () => {
-  const four = [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }, { at: 70, label: 'Risen' }, { at: 100, label: 'Stands' }];
-  const line = (level) => riteView({ trigger: 'seal', data: { level, max: 100 }, tiers: four }).belowLine;
-  assert.deepEqual([10, 50, 70, 100].map(line), [
-    'Below: Dagon, at low water.', 'Below: Dagon, waking.', 'Below: Dagon, risen.', 'Below: Dagon stands.']);
+test("the Below line is the tier's own sentence from the case, and a neutral one without it", () => {
+  const own = [{ at: 0, label: 'Low water', below: 'Below: the thing, asleep.' }, { at: 50, label: 'Waking' }];
+  const line = (level) => riteView({ trigger: 'seal', data: { level, max: 100 }, tiers: own }).belowLine;
+  assert.deepEqual([10, 50].map(line), ['Below: the thing, asleep.', 'Below: WAKING.']);
+  assert.ok(!JSON.stringify(RITE_STRINGS).includes('Dagon'), 'no name in the shared strings');
+});
+
+test('a feet gauge puts the cause and drift lines in feet; a change that rounds to nothing is "a little"', () => {
+  const feet = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
+  const causes = [{ amount: -16, reason: 'You helped', count: 2 }, { amount: 25, reason: 'Wrong one', count: 1 }, { amount: 0.5, reason: 'A nudge', count: 1 }];
+  const at = (display) => riteView({ trigger: 'seal', data: { level: 23, max: 100, drift: 4, causes }, tiers, display });
+  const ft = (n) => readout(feet, n, 100);
+  assert.deepEqual(at(feet).causes.map((c) => c.line), [`-${ft(16)} (2 times) You helped`, `+${ft(25)} Wrong one`, '+a little: A nudge']);
+  assert.equal(at(feet).driftLine, `+${ft(4)} ${RITE_STRINGS.drift}`);
+  const plain = at(undefined);
+  assert.deepEqual(plain.causes.map((c) => c.line), ['-16 (2 times) You helped', '+25 Wrong one', '+0.5 A nudge']);
+  assert.equal(plain.driftLine, `+4 ${RITE_STRINGS.drift}`);
 });
