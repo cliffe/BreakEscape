@@ -341,7 +341,12 @@ Guard: One more step and we put you on the floor.
 // Fair warning for the east patrol too (blind fix R1 M2). One Back off; the
 // sight mapping then reopens her at hall_b_final (blind fix R2 m2).
 === hall_b_warn ===
-Guard: Last chance. Back off.
+// PX row 11 m-a: at two warnings there is no Back off to offer, so the line does not ask for one.
+{hall_b_warnings < 2:
+    Guard: Last chance. Back off.
+- else:
+    Guard: No more chances.
+}
 + {hall_b_warnings < 2} [(Back off.)]
     {not hall_b_counted:
         ~ hall_b_warnings = hall_b_warnings + 1
