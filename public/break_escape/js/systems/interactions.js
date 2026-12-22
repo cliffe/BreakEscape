@@ -2512,10 +2512,13 @@ export function handleObjectInteraction(sprite) {
  * click (the note to take), which the reader's close spends however it closes.
  */
 function openNoteInPcMonitor(sprite, data, text, observations, toNotepad) {
-    const obs = observations || '';
+    let obs = observations || '';
     if (toNotepad) {
-        if (typeof window.addReadNoteToNotepad === 'function') window.addReadNoteToNotepad(data, text, obs);
-        else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false);
+        if (typeof window.addReadNoteToNotepad === 'function') {
+            // On a re-read, the observation the player kept on their copy, as the viewer shows it
+            const kept = window.addReadNoteToNotepad(data, text, obs)?.observation;
+            if (typeof kept === 'string') obs = kept;
+        } else window.addNote?.(data.name || 'Note', text + (obs ? `\n\nObservation: ${obs}` : ''), data.important || false);
     }
     const back = window.pendingContainerReturn;
     const noteReturn = back && back.itemToTake === data ? back : null;

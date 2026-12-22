@@ -506,3 +506,23 @@ for (const [label, extra] of [['a local desktop', {}], ['a network screen', { re
         assert.equal(window.pendingContainerReturn, null);
     });
 }
+
+// ---- re-read after the player edited the observation (review R1) ----
+for (const [label, edited, expected] of [
+    ['shows the observation the player edited', 'Mine now', 'Mine now'],
+    ['keeps the scenario observation when the player removed theirs', null, 'Smudged'],
+]) {
+    test(`a PC note re-read ${label}`, async () => {
+        reset();
+        await open([NOTE({ takeable: false, observations: 'Smudged' })]);
+        await click();
+        assert.equal(document.querySelector('.pc-file-status')?.textContent, 'Smudged');
+        await close();
+        const note = window.gameState.notes[0];
+        note.text = 'The cupboard is by the lift' + (edited ? `\n\nObservation: ${edited}` : '');
+        await click();
+        assert.equal(currentId(), 'text-file');
+        assert.equal(document.querySelector('.pc-file-status')?.textContent, expected);
+        assert.equal(window.gameState.notes.length, 1);
+    });
+}
