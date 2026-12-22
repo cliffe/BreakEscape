@@ -169,19 +169,23 @@ module BreakEscape
         [*ROOT_PARTS, 'sessions', id.to_s].each do |part|
           path = path.join(part)
           st = File.lstat(path.to_s)
-          return nil if st.symlink? || !st.directory?
+          return nil if st.symlink? || !st.directory? || st.uid != Process.euid
         end
-        path
+        (File.lstat(path.to_s).mode & 0o022).zero? && (File.lstat(path.parent.to_s).mode & 0o022).zero? ? path : nil
       rescue Errno::ENOENT, Errno::ENOTDIR
         nil
       end
 
+      # Creates each folder below base that is missing (mode 700). A folder that already exists is
+      # accepted (watch.sh may make sessions/<id> first) when it is a real directory, never a
+      # symlink, owned by this process's user. Folders from "sessions" down must also not be
+      # writable by group or others.
       def ensure_dirs(base, *parts)
         path = Pathname.new(base.to_s)
-        st = File.lstat(path.to_s)
-        raise Refused, 'base' if st.symlink? || !st.directory?
+        check_dir!(File.lstat(path.to_s), private: false)
+        private_from = parts.index('sessions') || (base.to_s.include?('/sessions/') ? 0 : parts.size)
 
-        parts.each do |part|
+        parts.each_with_index do |part, i|
           raise Refused, 'part' unless part.is_a?(String) && part.match?(/\A[a-z0-9_]+\z/)
 
           path = path.join(part)
@@ -190,16 +194,35 @@ module BreakEscape
           rescue Errno::EEXIST
             nil
           end
-          st = File.lstat(path.to_s)
-          raise Refused, 'not a directory' if st.symlink? || !st.directory?
+          check_dir!(File.lstat(path.to_s), private: i >= private_from)
         end
         path
       end
 
+      def check_dir!(stat, private:)
+        raise Refused, 'not a directory' if stat.symlink? || !stat.directory?
+        raise Refused, 'owner' unless stat.uid == Process.euid
+        raise Refused, 'mode' if private && (stat.mode & 0o022).nonzero?
+      end
+
+      # The guide's heartbeat file (tools/companion/watch.sh touches it every 10 s).
+      HEARTBEAT_MAX_AGE = 35
+
+      # Whether a guide session touched guide.alive within the last 35 seconds. Creates nothing.
+      def listening?(game, now: Time.now)
+        dir = existing_session_dir(game)
+        return false unless dir
+
+        st = File.lstat(dir.join('guide.alive').to_s)
+        st.file? && (now - st.mtime) <= HEARTBEAT_MAX_AGE
+      rescue SystemCallError, Refused
+        false
+      end
+
       # --- files ---
 
-      def open_append(path)
-        File.open(path.to_s, File::WRONLY | File::CREAT | File::APPEND | File::NOFOLLOW, 0o600)
+      def open_append(path, &block)
+        File.open(path.to_s, File::WRONLY | File::CREAT | File::APPEND | File::NOFOLLOW, 0o600, &block)
       rescue Errno::ELOOP
         raise Refused, 'symlink'
       end

@@ -45,9 +45,10 @@ module BreakEscape
       head :not_found
     end
 
-    # GET companion/status. Slice 2 adds the guide's heartbeat and the epoch.
+    # GET companion/status. listening: a guide touched guide.alive in the last 35 s.
+    # Slice 4 adds the control epoch.
     def status
-      render json: { listening: false, epoch: 0, last_seq: Companion.last_seq(@game) }
+      render json: { listening: Companion.listening?(@game), epoch: 0, last_seq: Companion.last_seq(@game) }
     rescue Companion::Refused
       head :not_found
     end

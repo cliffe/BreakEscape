@@ -1,0 +1,558 @@
+require 'test_helper'
+require 'minitest/mock'
+require 'tmpdir'
+require 'fileutils'
+
+# Play companion, slice 1 (lib/break_escape/companion.rb, companion/masker.rb): the gate table, owner
+# parsing, the owner token, path safety, locked appends, picture checks and the masker. All secrets
+# below are invented for this file; none comes from a scenario.
+module BreakEscape
+  module CompanionFakes
+    # A Hacktivity-style account: only its class name ("User") and id matter to the gate.
+    class User
+      attr_reader :id
+
+      def initialize(id)
+        @id = id
+      end
+    end
+  end
+
+  class CompanionTest < ActiveSupport::TestCase
+    C = BreakEscape::Companion
+    FakeRequest = Struct.new(:local) do
+      def local?
+        local
+      end
+    end
+    # cookies.signed[...] as the controller sees it.
+    FakeCookies = Struct.new(:signed)
+    FakeGame = Struct.new(:id, :player)
+    TOKEN = ('a1B2_c3D-' * 5).freeze
+
+    PNG = "\x89PNG\r\n\x1A\n".b + ("\x00" * 16).b + "IEND\xAEB`\x82".b
+    JPEG = "\xFF\xD8\xFF\xE0".b + ("\x00" * 16).b + "\xFF\xD9".b
+
+    setup do
+      @root = Pathname.new(Dir.mktmpdir('companion-unit'))
+      @env = ENV.to_h.slice('BREAK_ESCAPE_COMPANION', 'BREAK_ESCAPE_COMPANION_OWNER')
+      ENV.delete('BREAK_ESCAPE_COMPANION')
+      ENV.delete('BREAK_ESCAPE_COMPANION_OWNER')
+      C.reset_rate!
+    end
+
+    teardown do
+      %w[BREAK_ESCAPE_COMPANION BREAK_ESCAPE_COMPANION_OWNER].each { |k| @env.key?(k) ? ENV[k] = @env[k] : ENV.delete(k) }
+      FileUtils.remove_entry(@root.to_s) if @root && File.directory?(@root.to_s)
+      C.reset_rate!
+    end
+
+    def with_root(&block)
+      C.stub(:root_base, @root, &block)
+    end
+
+    def enabled(owner, &block)
+      ENV['BREAK_ESCAPE_COMPANION'] = '1'
+      ENV['BREAK_ESCAPE_COMPANION_OWNER'] = owner
+      C.stub(:dev_env?, true) { with_root(&block) }
+    end
+
+    def write_token(token = TOKEN, mode: 0o600)
+      dir = @root.join('tmp/handover/companion')
+      FileUtils.mkdir_p(dir.to_s)
+      path = dir.join('owner.token').to_s
+      File.write(path, "#{token}\n")
+      File.chmod(mode, path)
+      path
+    end
+
+    def good_cookies
+      FakeCookies.new({ C::COOKIE => C.token_digest(TOKEN) })
+    end
+
+    def demo
+      @demo ||= DemoUser.first
+    end
+
+    # --- gate 1 and 2: development and the switch ---
+
+    test 'routes_enabled? needs development and BREAK_ESCAPE_COMPANION=1 exactly' do
+      ENV['BREAK_ESCAPE_COMPANION'] = '1'
+      assert_not C.routes_enabled?, 'test env is not development'
+      C.stub(:dev_env?, true) do
+        assert C.routes_enabled?
+        ['0', 'true', '1 ', ' 1', 'yes', ''].each do |v|
+          ENV['BREAK_ESCAPE_COMPANION'] = v
+          assert_not C.routes_enabled?, "switch #{v.inspect} must not enable"
+        end
+        ENV.delete('BREAK_ESCAPE_COMPANION')
+        assert_not C.routes_enabled?, 'switch unset'
+      end
+    end
+
+    test 'production mode is closed whatever the variables say' do
+      ENV['BREAK_ESCAPE_COMPANION'] = '1'
+      ENV['BREAK_ESCAPE_COMPANION_OWNER'] = "DemoUser:#{demo.id}"
+      Rails.stub(:env, ActiveSupport::EnvironmentInquirer.new('production')) do
+        assert_not C.dev_env?
+        assert_not C.routes_enabled?
+        assert_not C.allowed?(demo, FakeRequest.new(true), good_cookies, claim: true)
+      end
+    end
+
+    test 'an error in the switch check fails closed' do
+      ENV['BREAK_ESCAPE_COMPANION'] = '1'
+      C.stub(:dev_env?, -> { raise 'boom' }) { assert_not C.routes_enabled? }
+    end
+
+    # --- owner parsing ---
+
+    test 'owner parses User and DemoUser with a decimal id only' do
+      assert_equal({ kind: 'User', id: 12 }, C.owner('User:12'))
+      assert_equal({ kind: 'DemoUser', id: 3 }, C.owner('DemoUser:3'))
+      [nil, '', 'User', 'User:', 'DemoUser:', 'user:1', 'USER:1', 'Admin:1', ' User:1', 'User:1 ', "User:1\n",
+       'User:1;DemoUser:2', 'User:-1', 'User:1.0', 'User:abc', 'User:0x1', 'BreakEscape::DemoUser:1',
+       "User:#{'9' * 19}"].each do |v|
+        assert_nil C.owner(v), "#{v.inspect} must give no owner"
+      end
+    end
+
+    # --- gate 3: the player ---
+
+    test 'a User owner passes on identity alone, any other User does not' do
+      enabled('User:41') do
+        remote = FakeRequest.new(false)
+        assert C.allowed?(CompanionFakes::User.new(41), remote, nil), 'User identity follows the class, not loopback'
+        assert_not C.allowed?(CompanionFakes::User.new(42), remote, nil), 'another User'
+        assert_not C.allowed?(nil, remote, nil), 'no player'
+      end
+    end
+
+    test 'the owner kind must match the player class as well as the id' do
+      enabled("User:#{demo.id}") do
+        write_token
+        assert_not C.allowed?(demo, FakeRequest.new(true), good_cookies), 'DemoUser with a User owner'
+      end
+      enabled("DemoUser:#{demo.id}") do
+        assert_not C.allowed?(CompanionFakes::User.new(demo.id), FakeRequest.new(true), good_cookies),
+                   'User with a DemoUser owner'
+      end
+    end
+
+    test 'no owner, or an unparsable one, closes the gate' do
+      enabled('') { assert_not C.allowed?(CompanionFakes::User.new(1), FakeRequest.new(true), nil) }
+      enabled('User:1 ') { assert_not C.allowed?(CompanionFakes::User.new(1), FakeRequest.new(true), nil) }
+    end
+
+    test 'a DemoUser owner needs loopback and the owner cookie' do
+      enabled("DemoUser:#{demo.id}") do
+        write_token
+        assert C.allowed?(demo, FakeRequest.new(true), good_cookies), 'loopback and cookie'
+        assert_not C.allowed?(demo, FakeRequest.new(false), good_cookies), 'cookie from a LAN address'
+        assert_not C.allowed?(demo, FakeRequest.new(true), FakeCookies.new({})), 'no cookie'
+        assert_not C.allowed?(demo, FakeRequest.new(true), nil), 'no cookie jar'
+        assert_not C.allowed?(demo, FakeRequest.new(true), FakeCookies.new({ C::COOKIE => C.token_digest('x' * 40) })),
+                   'cookie for another token'
+        assert_not C.allowed?(demo, FakeRequest.new(true), FakeCookies.new({ C::COOKIE => TOKEN })),
+                   'the raw token is not the cookie value'
+        assert C.allowed?(demo, FakeRequest.new(true), nil, claim: true), 'claim skips the cookie only'
+        assert_not C.allowed?(demo, FakeRequest.new(false), nil, claim: true), 'claim still needs loopback'
+        assert_not C.allowed?(demo, nil, good_cookies), 'no request'
+      end
+    end
+
+    test 'a DemoUser cookie stops working once the token file goes' do
+      enabled("DemoUser:#{demo.id}") do
+        path = write_token
+        assert C.allowed?(demo, FakeRequest.new(true), good_cookies)
+        File.rename(path, "#{path}.gone")
+        assert_not C.allowed?(demo, FakeRequest.new(true), good_cookies)
+      end
+    end
+
+    test 'an error while checking the request fails closed' do
+      enabled("DemoUser:#{demo.id}") do
+        write_token
+        broken = Object.new
+        def broken.local?
+          raise 'boom'
+        end
+        assert_not C.allowed?(demo, broken, good_cookies)
+      end
+    end
+
+    # --- owner token ---
+
+    test 'owner_token reads a private regular file of the right shape only' do
+      with_root do
+        assert_nil C.owner_token, 'no file'
+        path = write_token
+        assert_equal TOKEN, C.owner_token
+        File.chmod(0o640, path)
+        assert_nil C.owner_token, 'group-readable token refused'
+        File.chmod(0o600, path)
+        File.write(path, 'short')
+        assert_nil C.owner_token, 'too short'
+        File.write(path, "#{'a' * 31}!")
+        assert_nil C.owner_token, 'bad characters'
+      end
+    end
+
+    test 'owner_token refuses a symlink' do
+      with_root do
+        real = @root.join('elsewhere.token').to_s
+        File.write(real, TOKEN)
+        File.chmod(0o600, real)
+        FileUtils.mkdir_p(@root.join('tmp/handover/companion').to_s)
+        File.symlink(real, @root.join('tmp/handover/companion/owner.token').to_s)
+        assert_nil C.owner_token
+      end
+    end
+
+    test 'claim_valid? matches the exact token only' do
+      with_root do
+        assert_not C.claim_valid?(TOKEN), 'no token file'
+        write_token
+        assert C.claim_valid?(TOKEN)
+        assert_not C.claim_valid?(TOKEN.swapcase)
+        assert_not C.claim_valid?("#{TOKEN}x")
+        assert_not C.claim_valid?(nil)
+        assert_not C.claim_valid?([TOKEN])
+      end
+    end
+
+    # --- paths ---
+
+    test 'session_dir is built from an integer game id only' do
+      with_root do
+        dir = C.session_dir(FakeGame.new(7, nil))
+        assert_equal @root.join('tmp/handover/companion/sessions/7').to_s, dir.to_s
+        assert File.directory?(dir.to_s)
+        assert_equal 0o700, File.stat(dir.to_s).mode & 0o777
+        ['7', '../7', 0, -3, nil, 7.0].each do |bad|
+          assert_raises(C::Refused, "id #{bad.inspect}") { C.session_dir(FakeGame.new(bad, nil)) }
+        end
+      end
+    end
+
+    test 'a session folder made first by watch.sh is accepted, with its own files left alone' do
+      with_root do
+        pre = @root.join('tmp/handover/companion/sessions/15')
+        FileUtils.mkdir_p(pre.to_s, mode: 0o700)
+        File.chmod(0o700, pre.parent.to_s)
+        File.write(pre.join('watch.lock').to_s, '')
+        game = FakeGame.new(15, nil)
+        assert_equal pre.to_s, C.session_dir(game).to_s
+        C.save_item(game, kind: 'idea', text: 'hello', ctx: {}, picture: nil)
+        assert File.exist?(pre.join('watch.lock').to_s), 'unknown files are kept'
+        assert File.exist?(pre.join('items/1.json').to_s)
+      end
+    end
+
+    test 'a session folder writable by others is refused' do
+      with_root do
+        pre = @root.join('tmp/handover/companion/sessions/16')
+        FileUtils.mkdir_p(pre.to_s)
+        File.chmod(0o700, pre.parent.to_s)
+        File.chmod(0o777, pre.to_s)
+        assert_raises(C::Refused) { C.session_dir(FakeGame.new(16, nil)) }
+        assert_nil C.existing_session_dir(FakeGame.new(16, nil))
+        File.chmod(0o700, pre.to_s)
+        File.chmod(0o770, pre.parent.to_s)
+        assert_raises(C::Refused, 'group-writable sessions folder') { C.session_dir(FakeGame.new(16, nil)) }
+        assert_nil C.existing_session_dir(FakeGame.new(16, nil))
+      end
+    end
+
+    test 'a folder owned by another user is refused' do
+      with_root do
+        C.session_dir(FakeGame.new(17, nil))
+        Process.stub(:euid, Process.euid + 1) do
+          assert_raises(C::Refused) { C.session_dir(FakeGame.new(17, nil)) }
+          assert_nil C.existing_session_dir(FakeGame.new(17, nil))
+        end
+      end
+    end
+
+    test 'a symlinked folder anywhere on the path is refused' do
+      with_root do
+        outside = Dir.mktmpdir('companion-outside')
+        FileUtils.mkdir_p(@root.join('tmp/handover/companion').to_s)
+        File.symlink(outside, @root.join('tmp/handover/companion/sessions').to_s)
+        assert_raises(C::Refused) { C.session_dir(FakeGame.new(7, nil)) }
+        assert_nil C.existing_session_dir(FakeGame.new(7, nil))
+        assert_empty Dir.children(outside), 'nothing written through the link'
+      ensure
+        FileUtils.remove_entry(outside) if outside
+      end
+    end
+
+    test 'a symlinked inbox file is refused and its target untouched' do
+      with_root do
+        dir = C.session_dir(FakeGame.new(8, nil))
+        target = @root.join('target.txt').to_s
+        File.write(target, 'keep')
+        File.symlink(target, dir.join('inbox.jsonl').to_s)
+        assert_raises(C::Refused) { C.with_lock(dir) { C.append_jsonl(dir.join('inbox.jsonl'), 'x' => 1) } }
+        assert_equal 'keep', File.read(target)
+      end
+    end
+
+    test 'a symlink planted at the next item picture name is refused' do
+      with_root do
+        game = FakeGame.new(9, nil)
+        dir = C.session_dir(game)
+        FileUtils.mkdir_p(dir.join('items').to_s, mode: 0o700)
+        target = @root.join('target.txt').to_s
+        File.write(target, 'keep')
+        File.symlink(target, dir.join('items/1.png').to_s)
+        assert_raises(C::Refused) { C.save_item(game, kind: 'bug', text: 'hi', ctx: nil, picture: [PNG, 'png']) }
+        assert_equal 'keep', File.read(target)
+        assert_not File.exist?(dir.join('items/1.json').to_s), 'no item without its picture'
+
+      end
+    end
+
+    # --- heartbeat ---
+
+    test 'listening? follows the age of guide.alive, 35 seconds at most' do
+      with_root do
+        game = FakeGame.new(18, nil)
+        assert_not C.listening?(game), 'no folder'
+        dir = C.session_dir(game)
+        assert_not C.listening?(game), 'no heartbeat file'
+        alive = dir.join('guide.alive').to_s
+        File.write(alive, '')
+        now = Time.now
+        File.utime(now - 30, now - 30, alive)
+        assert C.listening?(game, now: now), '30 s old'
+        File.utime(now - 40, now - 40, alive)
+        assert_not C.listening?(game, now: now), '40 s old'
+        File.delete(alive)
+        File.symlink(@root.to_s, alive)
+        assert_not C.listening?(game, now: now), 'a symlink is not a heartbeat'
+      end
+    end
+
+    # --- appends ---
+
+    test 'ten threads appending get unique seqs and whole lines' do
+      with_root do
+        dir = C.session_dir(FakeGame.new(10, nil))
+        inbox = dir.join('inbox.jsonl')
+        seqs = Queue.new
+        threads = Array.new(10) do |t|
+          Thread.new do
+            5.times { |i| seqs << C.with_lock(dir) { C.append_jsonl(inbox, 'text' => "t#{t}-#{i}#{'x' * 300}") } }
+          end
+        end
+        threads.each(&:join)
+        got = Array.new(seqs.size) { seqs.pop }
+        assert_equal (1..50).to_a, got.sort, 'each seq once'
+        lines = File.read(inbox.to_s).split("\n")
+        assert_equal 50, lines.size
+        assert_equal (1..50).to_a, lines.map { |l| JSON.parse(l)['seq'] }.sort
+        assert_equal 0o600, File.stat(inbox.to_s).mode & 0o777
+      end
+    end
+
+    test 'the folder lock really excludes: a writer waits while the lock is held' do
+      with_root do
+        dir = C.session_dir(FakeGame.new(19, nil))
+        inbox = dir.join('inbox.jsonl')
+        holder = File.open(dir.join('.lock').to_s, File::RDWR | File::CREAT, 0o600)
+        holder.flock(File::LOCK_EX)
+        writer = Thread.new { C.with_lock(dir) { C.append_jsonl(inbox, 'x' => 1) } }
+        sleep 0.2
+        assert_not File.exist?(inbox.to_s), 'no write while the lock is held'
+        holder.flock(File::LOCK_UN)
+        assert_equal 1, writer.value
+      ensure
+        holder&.close
+      end
+    end
+
+    test 'ten threads saving items get unique item numbers' do
+      with_root do
+        game = FakeGame.new(11, nil)
+        results = Queue.new
+        Array.new(10) { |i| Thread.new { results << C.save_item(game, kind: 'idea', text: "n#{i}", ctx: {}, picture: nil) } }
+             .each(&:join)
+        got = Array.new(results.size) { results.pop }
+        assert_equal (1..10).to_a, got.map { |r| r[:n] }.sort
+        assert_equal (1..10).to_a, got.map { |r| r[:seq] }.sort
+        items = Dir.children(C.session_dir(game).join('items').to_s).grep(/\.json\z/)
+        assert_equal 10, items.size
+        assert_equal 10, C.last_seq(game)
+      end
+    end
+
+    test 'the seq continues from the file, not from memory' do
+      with_root do
+        dir = C.session_dir(FakeGame.new(12, nil))
+        File.write(dir.join('inbox.jsonl').to_s, "#{JSON.generate('seq' => 41)}\n")
+        assert_equal 42, C.with_lock(dir) { C.append_jsonl(dir.join('inbox.jsonl'), {}) }
+      end
+    end
+
+    test 'json_line escapes U+2028 and U+2029 so a line stays one line' do
+      line = C.json_line('text' => "a\u2028b\u2029c\nd")
+      assert_not_includes line, "\u2028"
+      assert_not_includes line, "\u2029"
+      assert_not_includes line, "\n"
+      assert_equal "a\u2028b\u2029c\nd", JSON.parse(line)['text']
+    end
+
+    test 'the inbox line stays under 1 KB whatever the text' do
+      ctx = { 'room' => 'r' * 500, 'minigame' => { 'id' => 'i' * 500, 'text' => 'x' * 500 } }
+      line = C.inbox_line(1, 'bug', 'w' * 2000, ctx, 'owner')
+      assert_operator C.json_line(line.merge('seq' => 99_999, 't' => Time.now.utc.iso8601)).bytesize, :<=, C::INBOX_LINE_MAX
+      assert_not line['minigame'].key?('text'), 'minigame text stays in the item only'
+    end
+
+    # --- caps ---
+
+    test 'a full session folder or a full sessions tree refuses the item' do
+      with_root do
+        game = FakeGame.new(13, nil)
+        C.stub(:tree_size, C::FOLDER_MAX) do
+          assert_raises(C::Full) { C.save_item(game, kind: 'bug', text: 'x', ctx: {}, picture: nil) }
+        end
+        sizes = ->(dir) { dir.basename.to_s == 'sessions' ? C::ALL_SESSIONS_MAX : 0 }
+        C.stub(:tree_size, sizes) do
+          assert_raises(C::Full) { C.save_item(game, kind: 'bug', text: 'x', ctx: {}, picture: nil) }
+        end
+        assert_not File.exist?(C.session_dir(game).join('items').to_s), 'nothing saved'
+      end
+    end
+
+    test 'twenty items a minute per game, then a refusal, then room again' do
+      now = 1_000.0
+      20.times { assert C.rate_ok?(5, now: now) }
+      assert_not C.rate_ok?(5, now: now + 1)
+      assert C.rate_ok?(6, now: now + 1), 'other games have their own bucket'
+      assert C.rate_ok?(5, now: now + 61)
+    end
+
+    # --- pictures ---
+
+    test 'decode_picture accepts whole PNG and JPEG only, matching the declared type' do
+      png64 = Base64.strict_encode64(PNG)
+      jpg64 = Base64.strict_encode64(JPEG)
+      assert_equal 'png', C.decode_picture("data:image/png;base64,#{png64}")[1]
+      assert_equal 'png', C.decode_picture(png64)[1]
+      assert_equal 'jpg', C.decode_picture("data:image/jpeg;base64,#{jpg64}")[1]
+      assert_nil C.decode_picture("data:image/jpeg;base64,#{png64}"), 'declared type disagrees'
+      assert_nil C.decode_picture("data:image/gif;base64,#{png64}"), 'other type'
+      assert_nil C.decode_picture(Base64.strict_encode64(PNG[0..-3])), 'PNG without its tail'
+      assert_nil C.decode_picture(Base64.strict_encode64(JPEG[0..-2])), 'JPEG without its tail'
+      assert_nil C.decode_picture(Base64.strict_encode64("GIF89a#{'x' * 20}")), 'GIF bytes'
+      assert_nil C.decode_picture('not base64!!'), 'bad base64'
+      assert_nil C.decode_picture(''), 'empty'
+      assert_nil C.decode_picture(nil)
+      assert_nil C.decode_picture({ 'x' => 1 })
+    end
+
+    # --- meta ---
+
+    test 'the first item writes meta.json once' do
+      with_root do
+        game = FakeGame.new(14, nil)
+        C.save_item(game, kind: nil, text: 'first', ctx: nil, picture: nil)
+        meta_path = C.session_dir(game).join('meta.json').to_s
+        meta = JSON.parse(File.read(meta_path))
+        assert_equal 14, meta['game_id']
+        assert meta.key?('commit') && meta.key?('dirty')
+        File.write(meta_path, '{"kept":true}')
+        C.save_item(game, kind: nil, text: 'second', ctx: nil, picture: nil)
+        assert_equal({ 'kept' => true }, JSON.parse(File.read(meta_path)))
+      end
+    end
+  end
+
+  # The masker, on invented values: a PIN, a password, a 3-character code (too short to mask), a key
+  # lock's key id (not a secret), and flags in player_state.
+  class CompanionMaskerTest < ActiveSupport::TestCase
+    M = BreakEscape::Companion::Masker
+    PIN = '4826'.freeze
+    PASSWORD = 'Larkspur-77'.freeze
+    SHORT = 'q7z'.freeze
+    VM_FLAG = 'flag{invented_vm_value}'.freeze
+    BARE_FLAG = 'otter-lantern-91'.freeze
+    ANSWER = 'Bramblewick'.freeze
+
+    FakeGame = Struct.new(:scenario_data, :player_state)
+
+    def game
+      FakeGame.new(
+        {
+          'rooms' => {
+            'office' => {
+              'lockType' => 'pin', 'requires' => PIN,
+              'objects' => [
+                { 'type' => 'pc', 'lockType' => 'password', 'requires' => PASSWORD },
+                { 'type' => 'safe', 'lockType' => 'key', 'requires' => 'desk_drawer_key' },
+                { 'type' => 'notes', 'text' => 'nothing secret', 'extra' => { 'deep' => [{ 'passcode' => SHORT }] } },
+                { 'type' => 'terminal', 'riddle' => { 'answer' => ANSWER } }
+              ]
+            }
+          }
+        },
+        { 'flags_by_vm' => { 'vm_a' => [VM_FLAG] }, 'standalone_flags' => [BARE_FLAG] }
+      )
+    end
+
+    def masker
+      M.for_game(game)
+    end
+
+    test 'PIN, password, answer and flags are masked in text' do
+      text = "tried #{PIN} then #{PASSWORD.downcase}, got #{BARE_FLAG} and #{VM_FLAG}; riddle #{ANSWER}"
+      out = masker.mask(text)
+      [PIN, PASSWORD.downcase, BARE_FLAG, VM_FLAG, ANSWER].each { |s| assert_not_includes out.downcase, s.downcase }
+      assert_equal 5, out.scan('[masked]').size
+    end
+
+    test 'any flag{...} shape is masked even when the game does not know it' do
+      assert_equal 'saw [masked] here', masker.mask('saw FLAG{made_up_elsewhere} here')
+    end
+
+    test 'values under 4 characters and key ids are left alone' do
+      out = masker.mask("code #{SHORT} and desk_drawer_key")
+      assert_includes out, SHORT
+      assert_includes out, 'desk_drawer_key'
+    end
+
+    test 'only whole tokens are masked' do
+      assert_equal "#{PIN}1 and 9#{PIN}", masker.mask("#{PIN}1 and 9#{PIN}")
+      assert_equal 'pin [masked].', masker.mask("pin #{PIN}.")
+    end
+
+    test 'nested context is masked in values and keys, and the input is not changed' do
+      ctx = { 'minigame' => { 'id' => 'notes', 'text' => "PIN is #{PIN}" },
+              'dialogue' => { 'lines' => [{ 'text' => "password #{PASSWORD}" }] },
+              PIN => 'key named after the secret', 'n' => 3, 'ok' => true, 'none' => nil }
+      before = Marshal.load(Marshal.dump(ctx))
+      out = masker.mask(ctx)
+      json = JSON.generate(out)
+      assert_not_includes json, PIN
+      assert_not_includes json, PASSWORD
+      assert_equal 3, out['n']
+      assert_equal true, out['ok']
+      assert out.key?('none')
+      assert_equal before, ctx, 'input untouched'
+    end
+
+    test 'the marker never gives a length' do
+      short = masker.mask(PIN)
+      long = masker.mask(PASSWORD)
+      assert_equal '[masked]', short
+      assert_equal short, long
+    end
+
+    test 'a game with no secrets still masks flag shapes and nothing else' do
+      plain = M.for_game(FakeGame.new({}, nil))
+      assert_equal 'hello 4826 [masked]', plain.mask('hello 4826 flag{x}')
+    end
+  end
+end
