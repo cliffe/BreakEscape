@@ -19,6 +19,10 @@
  * can test this file. Reached through window (set by the import in main.js), so doors.js,
  * door-gates.js and game.js gain no import:
  *   window.DoorStyles.resolveDoorStyle / normaliseDoorStyle / doorParts / createAnimations
+ *
+ * Sloped doors (sd2): the wall cut copies the painter (west) room's column. Below the leaf's bottom slope (x 0-19) it
+ * shows the south wall; the cap stripe (cutKeepCols, x 20-31) is kept over the whole canvas, so figures pass under
+ * and behind it; above the leaf's top slope nothing is cut, so the north frame stays behind the figure.
  */
 
 export const TINT_RE = /^#[0-9a-f]{6}$/i;
@@ -31,10 +35,10 @@ export const DOOR_STYLES = {
     // The sloped lodge door (R4 plan section 6): a 32x64 leaf (frames 0 shut, 1-3 swing, 4 open) and a
     // separate square block. Only valid on a shared column; see slopedEligible for the flat fallback.
     sd2: {
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [[22, 29]] }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
     // Eldritch Hacker lodge doors (rollout plan V2, slice E1). Oak N/S sheet (door_eh_lodge_ns.png, the layout of
-    // door_sheet_32.png: frame 0 shut, 1-3 swing, 4 open, 5 header only). No `side`, so E/W doors stay the flat default.
+    // door_sheet_32.png: frame 0 shut, 1-3 swing, 5 the open leaf, 4 the header). No `side`, so E/W doors stay the flat default.
     eh_lodge: {
         ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 }
     },
@@ -49,7 +53,7 @@ export const DOOR_STYLES = {
     // literal one-line object, not a reference, because scripts/validate_scenario.rb reads this file by text.
     eh_lodge_sd2: {
         ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 },
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [[22, 29]] }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     },
     // The light paintable N/S door (eh_lodge_light) with a light sloped side (door_sd2_leaf_light / door_sd2_square_light,
     // made by tools/eh_art/make_lodge_door_light.py). The light sheets keep sd2's alpha masks, so the wall cut still comes
@@ -57,7 +61,7 @@ export const DOOR_STYLES = {
     // { style: 'eh_lodge_light_sd2', tint }. A literal one-line side, as for eh_lodge_sd2 (the Ruby validator reads text).
     eh_lodge_light_sd2: {
         ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 },
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_light', leaf: 'door_sd2_leaf_light', square: 'door_sd2_square_light', closedFrame: 0, openAnim: 'door_sd2_light_open', openFrame: 4, cutClearCols: [[22, 29]] }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_light', leaf: 'door_sd2_leaf_light', square: 'door_sd2_square_light', closedFrame: 0, openAnim: 'door_sd2_light_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     }
 };
 
@@ -166,12 +170,25 @@ export function unionProfiles(profiles) {
  * figures in the gap. A column the art does not cover (profile -1: the seam lines beside the door) is cleared whole,
  * so the cut and its wood patch stay inside the door's own columns and the room layer shows through there.
  */
-export function wallCutClearRects(profile, h, clearCols) {
+export function wallCutClearRects(profile, h, clearCols, artTop = 0, keepCols, squareClear) {
     // clearCols (opt-in, art space, inclusive [first, last] pairs): columns cleared whole whatever the profile says,
-    // for a style whose door art covers a column that must still show the room layer beside and below it (the sd2
-    // wall topper stripe, X22-29). Omitted, the result is exactly the profile rule above.
-    const whole = x => Array.isArray(clearCols) && clearCols.some(c => x >= c[0] && x <= c[1]);
-    return profile.map((low, x) => [x, 0, 1, (low >= 0 && !whole(x)) ? Math.min(h, low + 1) : h]);
+    // for a style whose door art covers a column that must still show the room layer beside and below it.
+    // artTop: the canvas row of the art frame's top, so a canvas taller than the frame keeps the profile rows aligned.
+    // keepCols (art space, same pairs, wins over clearCols): columns cleared by nothing, the whole canvas height stays.
+    // The sd2 cap stripe (X20-31) is kept so a figure passes under and behind it. A kept column gets a zero-height
+    // rect, so the result still has one entry per column. squareClear { x0, x1, y0, y1 } (art space, inclusive) is the
+    // opaque block drawn as its own image at the cut's depth: it is cleared from the kept columns so it never
+    // depends on draw order. With artTop, keepCols and squareClear omitted the result is exactly the profile rule above.
+    const inPairs = (pairs, x) => Array.isArray(pairs) && pairs.some(c => x >= c[0] && x <= c[1]);
+    return profile.map((low, x) => {
+        if (inPairs(keepCols, x)) {
+            if (squareClear && x >= squareClear.x0 && x <= squareClear.x1) {
+                return [x, artTop + squareClear.y0, 1, squareClear.y1 - squareClear.y0 + 1];
+            }
+            return [x, 0, 1, 0];
+        }
+        return [x, 0, 1, (low >= 0 && !inPairs(clearCols, x)) ? Math.min(h, artTop + low + 1) : h];
+    });
 }
 
 /** A profile for a flipX sprite: the columns run the other way. */
@@ -190,6 +207,22 @@ export function slopedDoorDepths(doorY) {
     return { leaf: doorY - 15.55, square: doorY + 27.5, cut: doorY + 27.5 };
 }
 
+/**
+ * The wall cut canvas. It spans SD2_CUT_ROWS_ABOVE rows above the doorway centre and 48 below, so a tall figure's
+ * head under the cap stripe (x 20-31) stays inside it. Everything derives from the one constant: the art frame
+ * (leaf 32x64, 48 above its centre) starts at canvas row SD2_CUT_ART_TOP, and the image origin y puts the doorway
+ * centre on canvas row SD2_CUT_ROWS_ABOVE. 144 covers a 128 px atlas cell at feet doorY - 2 (top about doorY - 124).
+ */
+export const SD2_CUT_ROWS_ABOVE = 144;
+export const SD2_CUT_ART_TOP = SD2_CUT_ROWS_ABOVE - 48;
+export const SD2_CUT_ROWS = SD2_CUT_ROWS_ABOVE + 48;
+export const SD2_CUT_ORIGIN_Y = SD2_CUT_ROWS_ABOVE / SD2_CUT_ROWS;
+/** The opaque block of the square sprite (art space, inclusive): x 22-29, rows 12-43 of its 32x64 frame. */
+export const SD2_SQUARE_BLOCK = { x0: 22, x1: 29, y0: 12, y1: 43 };
+
+/** Rule 4: the nearest another sloped door may stand on the same column (the Ruby validator has the same number). */
+export const SD2_NEIGHBOUR_MIN_PX = SD2_CUT_ROWS_ABOVE - 4;
+
 /** Is k = (depth - body bottom) inside the range the sloped depths keep in order? */
 export function figureKInRange(k) {
     return k > SLOPED_K_RANGE.min && k < SLOPED_K_RANGE.max;
@@ -202,8 +235,8 @@ export function figureKInRange(k) {
  *   doorYA/doorYB the y each room places the door at
  *   posYA/posYB   the two rooms' top y
  *   neighbourYs   y of every other sloped door on the same wall column
- *   ownerHasTile  the owner room has a visible non-walls tile at the door cell
- *   formatOk / formatReason   the owner map's wall-cut format check
+ *   ownerHasTile  the painter (west) room has a visible non-walls tile at the door cell
+ *   formatOk / formatReason   the painter map's wall-cut format check
  * Returns { ok, rule, reason }.
  */
 export function slopedEligible(i) {
@@ -212,10 +245,13 @@ export function slopedEligible(i) {
     if (i.doorYA !== i.doorYB) return no(2, `the two rooms place it at different heights (${i.doorYA} and ${i.doorYB})`);
     const floorY = Math.max(i.posYA, i.posYB) + 80;
     if (i.doorYA < floorY) return no(3, `its centre ${i.doorYA} is above ${floorY}, so the leaf would sit under a sheet layer`);
-    const near = (i.neighbourYs || []).find(y => Math.abs(y - i.doorYA) < 96);
-    if (near !== undefined) return no(4, `another sloped door on the same wall is ${Math.abs(near - i.doorYA)} px away (96 needed)`);
-    if (!i.ownerHasTile) return no(5, 'the owner room has no visible tile at the door cell');
-    if (!i.formatOk) return no(6, i.formatReason || 'the owner map cannot be read by the wall-cut builder');
+    // The cut canvas reaches SD2_CUT_ROWS_ABOVE rows up and keeps the cap columns, so a neighbour's square block
+    // (world rows y - 36 .. y - 5) must lie below the canvas top: D >= SD2_CUT_ROWS_ABOVE - 4
+    const near = (i.neighbourYs || []).find(y => Math.abs(y - i.doorYA) < SD2_NEIGHBOUR_MIN_PX);
+    if (near !== undefined) return no(4, `another sloped door on the same wall is ${Math.abs(near - i.doorYA)} px away (${SD2_NEIGHBOUR_MIN_PX} needed)`);
+    // ownerHasTile / formatOk are about the painter room (the west room, whose copy of the shared column is on screen)
+    if (!i.ownerHasTile) return no(5, 'the painter room has no visible tile at the door cell');
+    if (!i.formatOk) return no(6, i.formatReason || 'the painter map cannot be read by the wall-cut builder');
     return { ok: true, rule: 0, reason: '' };
 }
 
@@ -330,9 +366,14 @@ export function sd2CutClearCols() {
     return DOOR_STYLES.sd2.side.cutClearCols || [];
 }
 
+/** The wall-cut columns sd2 keeps whole (the cap stripe, X20-31): nothing is cleared there. */
+export function sd2CutKeepCols() {
+    return DOOR_STYLES.sd2.side.cutKeepCols || [];
+}
+
 if (typeof window !== 'undefined') {
     window.DoorStyles = {
-        sd2CutClearCols, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };

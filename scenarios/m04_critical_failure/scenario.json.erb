@@ -429,14 +429,14 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         },
         {
           "taskId": "exploit_erlang_ssh_vulnerability",
-          "title": "Get a foothold on the BMS jump server",
+          "title": "Get into the BMS jump server",
           "type": "custom",
           "status": "active",
           "optional": true
         },
         {
           "taskId": "submit_erlang_rce_flag",
-          "title": "Submit proof of the Erlang/OTP SSH foothold",
+          "title": "Submit proof of the Erlang/OTP SSH weakness",
           "type": "submit_flags",
           "targetFlags": ["flag_station_dropsite:bms_jump_server-flag4"],
           "targetCount": 1,
@@ -1217,7 +1217,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "onceOnly": true,
               "completeTask": "investigate_compromised_services",
               "setGlobal": { "erlang_guide_offered": true },
-              "sendTimedMessage": { "delay": 2000, "message": "The job card names their Erlang SSH port. Guide on request. The FTP backdoor is already root: the /root override is a flag too.", "skipIfGlobal": "flag_erlang_rce_submitted" }
+              "sendTimedMessage": { "delay": 2000, "message": "There's an Erlang SSH service on that box too. Scan for it. Guide on request. The FTP backdoor is already root: the /root override is a flag too.", "skipIfGlobal": "flag_erlang_rce_submitted" }
             },
             <%# 2026-11-20 redesign: the file-drop (FTP) stage already gives an
                 unauthenticated root shell, so there is no escalation step and no sudo
@@ -1665,7 +1665,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 R6 hunt twin: both flags already true when the page loaded, so neither change event fires. Same idea as the PX M1 room_entered backstop. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.cell_alert_1 === true && globalVars.attack_mechanism_known === true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R7: the hunter appears whenever the hunt starts (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
             { "_comment": "m04 R8 (PX P04e): the kit text waits for the case (or whatever minigame is open) to close, so it is not lost behind it. minigame_ended fires for every minigame: kit_text_sent keeps it to one text across both twins. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" } },
-            { "_comment": "m04 R8: the same, once the clock is running. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known === true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" } }
+            { "_comment": "m04 R8: the same, once the clock is running. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known === true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" } },
+            { "_comment": "m04 VM wording M4: layered nudge for the web flag (page source), once, only while flag 1 is unsubmitted. Appended last (index rule). Not voiced (phone text).", "eventPattern": "global_variable_changed:server_room_reached", "condition": "value === true && globalVars.flag_network_scan_submitted !== true", "onceOnly": true, "sendTimedMessage": { "delay": 240000, "message": "If their status page looks harmless, check what it sends your browser, not only what it shows.", "skipIfGlobal": "flag_network_scan_submitted" } }
           ]
         },
         {
@@ -2093,7 +2094,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "name": "Thermal & Charge Parameters Log",
           "takeable": false,
           "readable": true,
-          "text": "SCADA PARAMETER CHANGE LOG\n\nParam set applied Jan 10, 02:14, user optigrid_svc\nRack Bank A: charge ceiling changed\nRack Bank B: charge ceiling changed\nRack Bank C: charge ceiling changed\n\nSource: Remote access (IP: 192.168.100.X)",
+          "text": "SCADA PARAMETER CHANGE LOG\n\nParam set applied Jan 10, 02:14, user root\nRack Bank A: charge ceiling changed\nRack Bank B: charge ceiling changed\nRack Bank C: charge ceiling changed\n\nSource: Remote access (IP: 192.168.100.10)",
           "observations": "SCADA log showing compromised charge-ceiling overrides on every rack bank"
         },
         {

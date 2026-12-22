@@ -189,7 +189,7 @@ They'll be a while, so finish up in there.
     -> request_field_guide
 + {priv_esc_guide_offered and not priv_esc_guide_hint_given and not sudo_flag_submitted} [I need the privilege escalation guide]
     -> request_priv_esc_guide
-+ {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's filing cabinet has a keypad. Any ideas?]
++ {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's computer and cabinet both want a code. Any ideas?]
     -> cabinet_help
 + {has_lockpick and not derek_office_entered and not lockpick_hint_given} [Lockpicking guidance]
     -> lockpick_help
@@ -264,7 +264,7 @@ The key is knowing the username and using good password lists.
 Command format: hydra -l username -P passwordlist.txt target ssh
 
 + [What if I don't have a password list?]
-    You can try default wordlists, but you may need to search the office for clues.
+    Start with the office. People write passwords down, and someone here will have.
     -> support_hub
 + [What if I don't have a username?]
     It's Derek's account you are trying to access. The login name is derek, all lower case.
@@ -535,8 +535,12 @@ Good work discovering this. Now we know what we're dealing with.
     And those alerts went out. Everything you've just told me goes into the response.
 }
 Debrief's ready when you are.
-#exit_conversation
--> support_hub
++ [I'm ready now.]
+    #place_call:closing_debrief
+    -> DONE
++ [Give me a minute.]
+    #exit_conversation
+    -> support_hub
 
 // ================================================
 // EVENT: DEREK OFFICE DOOR ATTEMPT (LOCKED)

@@ -67,7 +67,7 @@ test('cut profile: lowest opaque row is 63 - x on the leaf side, 43 on the squar
     }
 });
 
-test('effective wall-cut clear: 63 - x rows on the leaf side, whole canvas (96) at x 22-29 (cutClearCols: the topper stripe shows below the square) and on the seams', async () => {
+test('effective wall-cut clear: rows down to the bottom slope (art top + 64 - x) on the leaf side, nothing at x 20-31 (cutKeepCols: the cap stripe stays) except the square block', async () => {
     const ds = await import(join(here, '../../public/break_escape/js/systems/door-styles.js'));
     const profile = [];
     for (let x = 0; x < 32; x++) {
@@ -75,11 +75,16 @@ test('effective wall-cut clear: 63 - x rows on the leaf side, whole canvas (96) 
         for (let f = 0; f < 5; f++) low = Math.max(low, colRange(leaf, f, x).hi);
         profile.push(low);
     }
-    const rects = ds.wallCutClearRects(profile, 96, ds.DOOR_STYLES.sd2.side.cutClearCols);
+    const side = ds.DOOR_STYLES.sd2.side;
+    const T = ds.SD2_CUT_ART_TOP, sq = ds.SD2_SQUARE_BLOCK;
+    const rects = ds.wallCutClearRects(profile, ds.SD2_CUT_ROWS, side.cutClearCols, T, side.cutKeepCols, sq);
     for (let x = 0; x < 32; x++) {
-        const expected = x < 20 ? 64 - x : 96;
-        assert.equal(rects[x][3], expected, `column ${x}`);
+        if (x < 20) assert.deepEqual(rects[x], [x, 0, 1, T + 64 - x], `column ${x}`);
+        else if (x >= sq.x0 && x <= sq.x1) assert.deepEqual(rects[x], [x, T + sq.y0, 1, sq.y1 - sq.y0 + 1], `column ${x}: the square block`);
+        else assert.deepEqual(rects[x], [x, 0, 1, 0], `column ${x}: nothing cleared`);
     }
+    // the square block constant is the square's real opaque block
+    for (let x = sq.x0; x <= sq.x1; x++) assert.deepEqual(colRange(square, 0, x), { lo: sq.y0, hi: sq.y1 }, `column ${x}`);
 });
 
 test('square is 8 wide (x 22-29) and 32 rows high including its frame, level at rows 12-43; the seam columns stay empty', () => {

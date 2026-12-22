@@ -33,6 +33,9 @@ require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
+require_relative 'validate_atmosphere'
+require_relative 'validate_wall_tops'
+require_relative 'validate_candle_snuff'
 require_relative 'validate_helpdesk'
 require_relative 'validate_realism_skin'
 require_relative 'validate_secret_leaks'
@@ -8331,9 +8334,12 @@ def sloped_tileset_usable?(ts)
     !n.include?('../tables/') && ts['columns'].to_i.positive?
 end
 
-# [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
+# Rule 4: no other sloped door on the column nearer than this (the cut canvas reaches SD2_CUT_ROWS_ABOVE - 4 rows up).
+SD2_NEIGHBOUR_MIN_PX = 140
+
+# [ok, reason] for the painter (west) room's map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
 def sloped_owner_map_check(path, col, row)
-  return [false, 'the owner room map could not be read'] unless path && File.exist?(path)
+  return [false, 'the painter room map could not be read'] unless path && File.exist?(path)
 
   map = JSON.parse(File.read(path))
   name = File.basename(path)
@@ -8366,7 +8372,7 @@ def sloped_owner_map_check(path, col, row)
     gid = l['data'][row * l['width'] + col].to_i & SD2_GID_MASK
     gid.positive? && usable.call(gid)
   end
-  seen ? [true, ''] : [false, 'the owner room has no visible tile at the door cell']
+  seen ? [true, ''] : [false, 'the painter room has no visible tile at the door cell']
 end
 
 def check_sloped_doors(json_data, repo_root)
@@ -8411,13 +8417,14 @@ def check_sloped_doors(json_data, repo_root)
       # Both rooms' doors on the column, as the engine counts them: a's east doors and b's west doors
       others = geom_side_door_ys(rooms, a, 'east', positions, dims).filter_map { |to, y| y if to != b && sloped_door_style?(json_data, a, to) } +
                geom_side_door_ys(rooms, b, 'west', positions, dims).filter_map { |to, y| y if to != a && sloped_door_style?(json_data, to, b) }
-      near = others.find { |y| (y - ya).abs < 96 && (y - ya).abs >= 1 }
-      reason = "another sloped door on the same wall is #{(near - ya).abs.to_i} px away (96 needed)" if near
+      near = others.find { |y| (y - ya).abs < SD2_NEIGHBOUR_MIN_PX && (y - ya).abs >= 1 }
+      reason = "another sloped door on the same wall is #{(near - ya).abs.to_i} px away (#{SD2_NEIGHBOUR_MIN_PX} needed)" if near
     end
     unless reason
-      file = type_map[rooms[b]['type']]
+      # The painter room (a, the west room) draws the shared column the player sees: its map, its last column
+      file = type_map[rooms[a]['type']]
       path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
-      ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
+      ok, why = sloped_owner_map_check(path, dims[a][:w_tiles] - 1, ((ya - positions[a][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
     style_id = sloped_door_style_id(json_data, a, b)
@@ -12130,6 +12137,9 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_atmosphere') { check_atmosphere(json_data, File.basename(scenario_dir)) }
+  run.call('check_wall_tops') { check_wall_tops(json_data) }
+  run.call('check_candle_snuff') { check_candle_snuff(json_data, repo_root) }
   run.call('check_color_grade') { check_color_grade(json_data) }
   run.call('check_prop_animations') { check_prop_animations(json_data) }
   run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
