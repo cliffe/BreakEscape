@@ -185,6 +185,21 @@ export function createDoorWalkIn(deps) {
             p.timer = every(() => watch(p), WATCH_MS);
             p.timer?.unref?.();
         },
+        /**
+         * A further tap past the doorway while its walk-in is pending: change only the spot. A second use of
+         * the door would be ignored by the repeat guard after the walk under way had been stopped, leaving
+         * the pending entry out of date, so no walk. Only within `withinMs` of begin(): an entry left
+         * `opening` by a failed open never ages out and must not swallow later taps. The guard stamps the
+         * sprite before begin() runs, so once this window has closed the guard's has too.
+         * @returns {boolean} false: use the door as usual
+         */
+        retarget(door, onward, withinMs) {
+            const p = pending;
+            if (!p || !sameDoorway(p.door, door) || serial() !== p.ref || !(now() - p.t < withinMs)) return false;
+            if (!Number.isFinite(onward?.x) || !Number.isFinite(onward?.y)) return false;
+            p.onward = { x: onward.x, y: onward.y };
+            return true;
+        },
         /** Forget a tap that did not end in an open (a refusal). */
         cancel() { drop('cancelled'); dropCarry('onward-cancelled'); },
         get() { return pending; },

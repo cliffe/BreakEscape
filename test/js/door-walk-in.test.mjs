@@ -617,3 +617,23 @@ test('a walk given up says why', async () => {
     assert.equal(s.glue.last(), 'replaced');
     s.glue.cancel();
 });
+
+// ---- a second tap past the doorway while its walk-in is pending -----------------------------------------
+
+test('retarget: inside the window only the spot changes; otherwise the door is to be used again', () => {
+    const s = twinWorld('north');
+    const spot = { x: 210, y: 150 };
+    assert.equal(s.glue.retarget(s.own, spot, 300), false, 'nothing pending');
+    window.doorWalkBegin(s.own);
+    assert.equal(s.glue.retarget(s.own, spot, 300), true);
+    assert.deepEqual(s.glue.get().onward, spot);
+    assert.equal(s.glue.retarget(s.far, spot, 300), true, 'the twin is the same doorway');
+    assert.equal(s.glue.retarget(mk('north', { worldX: 360 }), spot, 300), false, 'another doorway');
+    window.doorWalkOpening(s.own);
+    skew += 301;
+    assert.equal(s.glue.retarget(s.own, spot, 300), false, 'stuck opening: the window still closes');
+    window.doorWalkBegin(s.own);
+    s.serial++;
+    assert.equal(s.glue.retarget(s.own, spot, 300), false, 'another move since: not his walk any more');
+    s.glue.cancel();
+});

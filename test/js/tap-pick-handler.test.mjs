@@ -18,6 +18,8 @@ import * as reachMod from '../../public/break_escape/js/systems/interaction-reac
 import * as punchReach from '../../public/break_escape/js/systems/punch-reach.js';
 import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
 import { shutDoorForTap, openWays } from '../../public/break_escape/js/systems/door-tap-through.js';
+import { createDoorWalkIn } from '../../public/break_escape/js/systems/door-walk-in.js';
+import { isRepeatInteraction, REPEAT_WINDOW_MS } from '../../public/break_escape/js/systems/interaction-repeat.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
 // window globals as it loads, so a bare window must exist first
@@ -158,7 +160,7 @@ function npc(id, x, y, extra = {}) {
 function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null, camera = {}, wallClear = () => true }) {
     const log = [];
     const sprites = new Map([...objects, ...npcs].map(s => [s.id, s]));
-    const state = { menuOpen: false, moving: false };
+    const state = { menuOpen: false, moving: false, serial: 0 };
     const ovr = { out: new Set() };   // ids forced out of reach from where the player stands
     const win = {
         player, currentPlayerRoom: roomOf(player),
@@ -193,7 +195,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         doorGates: { walkThroughTarget: () => null },
         isObjectInInteractionRange: (s, from = player, range = RANGE) => !(from === player && ovr.out.has(s.id)) && Math.hypot(IMPORTS.reachX(s, from.x) - from.x, IMPORTS.reachY(s, from.y) - from.y) <= range,   // the engine's measure: nearest part (wide or tall)
         menuIconsFor: (list) => list.map(c => (c.sprite ? { src: `icon:${c.sprite.id}` } : null)),
-        stopClickToMove: () => { state.stopped = (state.stopped || 0) + 1; state.moving = false; },
+        stopClickToMove: () => { state.stopped = (state.stopped || 0) + 1; state.moving = false; state.serial++; },
         ARRIVAL_THRESHOLD: 8,
         sameRoomFrom: (from, t) => roomOf(from) === roomOf(t),
         playerFeet: (p) => ({ x: p.x, y: p.y, room: p.room }),
@@ -2922,4 +2924,73 @@ test('tap through: off with the walk-in switch', () => {
     w.win.__doorWalkInOff = true;
     w.tap(NEXT.x, NEXT.y);
     assert.deepEqual(w.log, ['walk:100,20']);
+});
+
+// ── Two taps past the same shut door (the real walk-in and repeat guard behind a stand-in door handler) ──
+const retargetWorld = () => {
+    const w = throughWorld(NEAR());
+    const s = { uses: 0, moves: [], clock: 1000, path: 0 };
+    const glue = createDoorWalkIn({
+        player: () => w.win.player,
+        throughPoint: () => ({ x: 100, y: 68 }),
+        moveTo: (x, y) => { s.moves.push([x, y]); w.state.serial++; },
+        feet: (p) => ({ x: p.x, y: p.y }),
+        range: 64,
+        serial: () => w.state.serial,
+        now: () => s.clock,
+        every: () => 0,
+        stop: () => {}
+    });
+    w.win.doorWalkRetarget = (d, to) => glue.retarget(d, to, REPEAT_WINDOW_MS);
+    w.win.cancelClickToMove = () => { s.path++; w.state.serial++; };
+    w.win.handleDoorInteraction = (d) => {
+        if (isRepeatInteraction(d, s.clock)) return;
+        s.uses++;
+        glue.begin(d, w.onwardNow().to);
+    };
+    return Object.assign(w, { s, glue });
+};
+
+test('tap through twice inside the repeat window, the door answering afterwards: he walks, to the second spot', () => {
+    const w = retargetWorld();
+    w.tap(NEXT.x, NEXT.y);
+    w.s.clock += REPEAT_WINDOW_MS - 1;
+    w.tap(120, 30);
+    assert.equal(w.s.uses, 1);
+    assert.equal(w.glue.opened(w.door), true, w.glue.last());
+    assert.deepEqual(w.glue.carrying()?.to, { x: 120, y: 30 });
+});
+
+test('tap through again after the window: the door is used again', () => {
+    const w = retargetWorld();
+    w.tap(NEXT.x, NEXT.y);
+    w.s.clock += REPEAT_WINDOW_MS;
+    w.tap(120, 30);
+    assert.equal(w.s.uses, 2);
+    assert.deepEqual(w.glue.get().onward, { x: 120, y: 30 });
+});
+
+test('tap through: a walk-in stuck opening after a failed open does not swallow a later tap', () => {
+    const w = retargetWorld();
+    w.tap(NEXT.x, NEXT.y);
+    w.glue.opening(w.door);
+    w.s.clock += 20000;
+    w.tap(NEXT.x, NEXT.y);
+    assert.equal(w.s.uses, 2);
+});
+
+test('tap through in reach: a path still being worked out is cancelled, so it cannot start after the tap', () => {
+    const w = retargetWorld();
+    const asked = w.s.path;   // a path asked for before the tap, answered after it
+    const moves = [];
+    const answer = () => { if (w.s.path === asked) moves.push('old walk'); };
+    w.tap(NEXT.x, NEXT.y);
+    answer();
+    assert.deepEqual(moves, []);
+});
+
+test('game.js wires the retarget to the walk-in with the repeat guard window', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/core/game.js', import.meta.url), 'utf8');
+    assert.match(src, /window\.doorWalkRetarget = \(door, onward\) => doorWalkIn\.retarget\(door, onward, REPEAT_WINDOW_MS\);/);
+    assert.match(src, /import \{ REPEAT_WINDOW_MS \} from '\.\.\/systems\/interaction-repeat\.js';/);
 });

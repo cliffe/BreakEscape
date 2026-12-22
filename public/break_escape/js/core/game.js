@@ -60,6 +60,7 @@ import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (res
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
 import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
+import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
@@ -3669,6 +3670,7 @@ if (typeof window !== 'undefined') {
     window.__doorWalkInLast = () => ({ last: doorWalkIn.last(), pending: !!doorWalkIn.get(), carrying: !!doorWalkIn.carrying() });
     window.doorWalkOpened = (door) => doorWalkIn.opened(door);
     window.doorWalkCancel = () => doorWalkIn.cancel();
+    window.doorWalkRetarget = (door, onward) => doorWalkIn.retarget(door, onward, REPEAT_WINDOW_MS);
     window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
@@ -4598,7 +4600,11 @@ function tapThroughShutDoor(x, y) {
     if (!door) return false;
     const to = { x, y };
     if (Math.hypot(door.x - player.x, door.y - player.y) <= DOOR_INTERACTION_RANGE) {
-        // A walk still under way would carry him out of reach before the door has opened
+        // A quick second tap while the door is still opening only moves the spot
+        if (window.doorWalkRetarget?.(door, to)) return true;
+        // A walk still under way would carry him out of reach before the door has opened. A path still being
+        // worked out would start it again, so that goes too
+        window.cancelClickToMove?.();
         stopClickToMove();
         useDoorThenOnward(door, to);
     } else {
