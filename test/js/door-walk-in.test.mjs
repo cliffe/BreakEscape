@@ -422,3 +422,117 @@ test.after(() => { Date.now = realNow; });
 
 // Stop the watch timers so node exits
 test.after(() => { window.doorWalkBegin = null; });
+
+// ---- onward: a tap in the next room walks on to that spot once through (door-tap-through.js) -------------
+
+const AFTER_START = () => tick(walkIn.WATCH_MS * 3);
+const SPOT = { x: 200, y: 80 };                    // deep in the room north of the door at (200,300)
+const through = [200, 236];
+
+// The glue as core/game.js builds it: begin() gets the tapped spot, and it can ask whether a walk is under way
+function onwardWorld(opts = {}, spot = SPOT) {
+    const s = world(opts);
+    s.moving = false;
+    const glue = walkIn.createDoorWalkIn({
+        player: () => window.player,
+        throughPoint: () => ({ x: through[0], y: through[1] }),
+        moveTo: (x, y) => { s.moves.push([x, y]); s.serial++; },
+        feet: (p) => ({ x: p.x, y: p.y }),
+        range: 64,
+        busy: () => s.busy,
+        minigameOpen: () => s.minigame,
+        serial: () => s.serial,
+        walkingTo: () => false,
+        isMoving: () => s.moving
+    });
+    window.doorWalkBegin = (d) => glue.begin(d, spot);
+    window.doorWalkOpened = (d) => glue.opened(d);
+    window.doorWalkCancel = () => glue.cancel();
+    window.doorWalkOpening = (d) => glue.opening(d);
+    s.glue = glue;
+    return s;
+}
+
+test('onward: the walk through first, and the tapped spot only once that walk has ended', async () => {
+    const s = onwardWorld();
+    await handleDoorInteraction(s.door);
+    await tick();
+    s.moving = true;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through], 'still walking through');
+    s.moving = false;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
+    assert.equal(s.glue.carrying(), null);
+    assert.equal(s.glue.last(), 'onward');
+});
+
+test('onward: a walk through never seen moving still carries on, after ONWARD_START_MS', async () => {
+    const s = onwardWorld();
+    await handleDoorInteraction(s.door);
+    await AFTER_START();
+    assert.equal(s.moves.length, 1, 'not yet');
+    skew += walkIn.ONWARD_START_MS + 1;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
+});
+
+for (const [what, spoil, why] of [
+    ['a newer move', (s) => { s.serial++; }, 'onward-moved'],
+    ['a busy player', (s) => { s.busy = true; }, 'onward-busy'],
+    ['a minigame', (s) => { s.minigame = true; }, 'onward-busy'],
+    ['a walk that does not end in time', () => { skew += walkIn.ONWARD_MS + 1; }, 'onward-timeout']
+]) {
+    test(`onward: ${what} drops the second leg`, async () => {
+        const s = onwardWorld();
+        await handleDoorInteraction(s.door);
+        await tick();
+        s.moving = true;
+        await AFTER_START();
+        spoil(s);
+        await AFTER_START();
+        s.moving = false;
+        await AFTER_START();
+        assert.deepEqual(s.moves, [through]);
+        assert.equal(s.glue.carrying(), null);
+        assert.equal(s.glue.last(), why);
+    });
+}
+
+test('onward: a spot nearer than the through point is one walk straight to it', async () => {
+    const spot = { x: 200, y: 260 };
+    const s = onwardWorld({}, spot);
+    await handleDoorInteraction(s.door);
+    await tick();
+    assert.deepEqual(s.moves, [[200, 260]]);
+    assert.equal(s.glue.carrying(), null);
+});
+
+test('onward: a new door tap, or a refusal, forgets the old second leg', async () => {
+    for (const forget of [(s) => s.glue.begin(mk('north')), (s) => s.glue.cancel()]) {
+        const s = onwardWorld();
+        await handleDoorInteraction(s.door);
+        await tick();
+        assert.ok(s.glue.carrying());
+        forget(s);
+        assert.equal(s.glue.carrying(), null);
+        skew += walkIn.ONWARD_START_MS + 1;
+        await AFTER_START();
+        assert.deepEqual(s.moves, [through]);
+        s.glue.cancel();
+    }
+});
+
+test('onward: a door that opens under a minigame keeps the tapped spot until it closes', async () => {
+    const s = onwardWorld({ locked: true });
+    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
+    await handleDoorInteraction(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    window.unlockDoor(s.door);
+    await tick(walkIn.WATCH_MS * 2);
+    s.minigame = false;
+    await AFTER_START();
+    skew += walkIn.ONWARD_START_MS + 1;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
+});

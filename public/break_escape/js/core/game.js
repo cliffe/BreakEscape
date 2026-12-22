@@ -59,7 +59,7 @@ import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  /
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
-import { shutDoorForTap } from '../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
+import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
@@ -4563,7 +4563,8 @@ function roomRectAnyState(id) {
     const room = window.rooms?.[id];
     const pos = room?.position ?? window.roomPositions?.[id];
     const dim = window.roomDimensions?.[id];
-    const w = dim?.widthPx ?? room?.map?.widthInPixels, h = dim?.heightPx ?? room?.map?.heightInPixels;
+    const w = dim?.widthPx ?? room?.map?.widthInPixels;
+    const h = dim?.heightPx ?? room?.map?.heightInPixels;
     return pos && w > 0 && h > 0 ? { x: pos.x, y: pos.y, w, h } : null;
 }
 
@@ -4580,7 +4581,13 @@ function tapThroughShutDoor(x, y) {
         doors: window.rooms?.[roomId]?.doorSprites,
         roomRect: roomRectAnyState,
         isGate: (d) => !!window.doorGates?.isGate?.(d) || !!window.doorGates?.groupAtPosition?.(
-            d.doorProperties.worldX ?? d.x, d.doorProperties.worldY ?? d.y, d.doorProperties.direction)
+            d.doorProperties.worldX ?? d.x, d.doorProperties.worldY ?? d.y, d.doorProperties.direction),
+        ways: () => openWays({
+            rooms: window.rooms,
+            isOpenGate: (d) => !!window.doorGates?.walkThroughTarget?.(d, playerFeet(player)),
+            joinsOf: (id) => window.outdoorRooms?.joinsOf?.(id),
+            isBuilt: (id) => !!window.rooms?.[id]?.buildComplete && !window.roomDormancy?.isDormant?.(id)
+        })
     });
     if (!door) return false;
     const to = { x, y };
