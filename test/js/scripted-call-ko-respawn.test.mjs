@@ -408,7 +408,7 @@ function sightWorld() {
         w.win.player = { x: 50, y: 0 };
     };
     const restore = w.restore;
-    w.restore = () => { delete w.win.sightChallengeWatcher; delete w.win.player; delete w.win.currentPlayerRoom; restore(); };
+    w.restore = () => { delete w.win.sightChallengeWatcher; delete w.win.isVmContextActive; delete w.win.player; delete w.win.currentPlayerRoom; restore(); };
     return w;
 }
 
@@ -446,5 +446,18 @@ test('a challenge dropped by a fight is re-armed: it fires after the fight witho
         fighting = false;
         await w.look(30);
         assert.deepEqual([w.fired, w.calls.started.length], [2, 1]);
+    } finally { w.restore(); }
+});
+
+test('a challenge dropped on the VM is re-armed: it fires on leaving the VM without leaving the cone (as on main)', async () => {
+    const w = sightWorld();
+    try {
+        let vm = true;
+        w.win.isVmContextActive = () => vm;
+        await w.look(10);
+        assert.equal(w.calls.started.length, 0, 'nothing opens on the VM');
+        vm = false;
+        await w.look(30);
+        assert.deepEqual(opened(w), ['halt']);
     } finally { w.restore(); }
 });

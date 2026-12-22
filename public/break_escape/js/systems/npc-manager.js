@@ -1632,16 +1632,17 @@ export default class NPCManager {
 
   /**
    * An auto-challenge met a fight, the VM, a KO or a refused start (why): dropped and its trigger
-   * given back. Only a fight drop re-arms the sighting, so it fires after the fight while the player
-   * is still in view. The watcher skips a fight but not the other cases, so re-arming there would
-   * fire it again every check (about 150 ms): the sighting is spent and the next one fires it.
+   * given back. A fight or VM drop re-arms the sighting, so an NPC who still sees the player once
+   * the fight is over, or once they leave the VM, challenges them. A KO (or Respawn under way) and a
+   * refused or failed start leave the sighting spent: nothing gates the watcher on those, so it
+   * would fire again every check (about 150 ms). The next sighting fires it.
    */
   _dropForCombat(conv, why = null) {
     try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
     const reason = why || (this._koHold() ? 'the player is knocked out' : 'the player is in combat');
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: ${reason} (auto-challenge)`);
     try { conv.undoTrigger?.(); } catch (e) { /* cosmetic */ }
-    if (why || this._koHold() || !this._combatHold(conv)) return;
+    if (why || this._koHold()) return;
     try { window.sightChallengeWatcher?.rearm?.(conv.npcId); } catch (e) { /* cosmetic */ }
   }
 
