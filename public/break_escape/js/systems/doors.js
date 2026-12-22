@@ -206,8 +206,11 @@ function frameTopTonesFor(squareKey) {
     return tones;
 }
 
-/** Draw the frame-top band of every sloped door on the strip canvas (top world row `top`, h rows). */
-function paintFrameTops(ctx, top, h, keepCols, slopedDoors) {
+/**
+ * Draw the frame-top band of every sloped door on a canvas whose top is world row `top` (h rows) and whose column 0
+ * is column `x0` of the 32-wide wall column: the strip (x0 0) or a lintel (x0 its first column).
+ */
+function paintFrameTops(ctx, top, h, keepCols, slopedDoors, x0 = 0) {
     const ds = window.DoorStyles;
     if (typeof ctx.fillRect !== 'function') return;
     const sd2Square = ds.doorParts('sd2', 'side')?.square;
@@ -217,7 +220,7 @@ function paintFrameTops(ctx, top, h, keepCols, slopedDoors) {
         for (const [x, y, w, rh, tone] of ds.frameTopRects(top, h, [door.y], keepCols, ds.SD2_SQUARE_BLOCK)) {
             const [r, g, b, a] = ds.tintTone(tones[tone], door.tint);
             ctx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
-            ctx.fillRect(x, y, w, rh);
+            ctx.fillRect(x - x0, y, w, rh);
         }
     }
 }
@@ -407,9 +410,9 @@ function paintWallCut(tex, decision, list, repaint) {
 /**
  * The wall-top strip of doorway d: the cap columns of the shared column over the strip's rows (slopedWallTopSpan),
  * with the frame-top band of every sloped door on the column drawn over it, then every sloped gap (the square
- * block) and the rows around flat doors on the column cleared. The block of d itself, before its clear, is copied
- * to d's lintel canvas (8 x 32, sd2lin_), which draws it under figures in the gap. Returns
- * { key, tex, span, h, lintelKey, lintelTex } or null.
+ * block) and the rows around flat doors on the column cleared. d's lintel canvas (sd2lin_, lintelRect with the kept
+ * columns: sd2 12 x 34) is painted from the column's own rows with d's frame top, and draws under figures in the gap.
+ * Returns { key, tex, span, h, lintelKey, lintelTex, lintelRect } or null.
  */
 function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = null) {
     const ds = window.DoorStyles;
@@ -424,12 +427,15 @@ function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = n
         tex = gameRef.textures.createCanvas(key, 32, h);
         if (!tex) throw new Error(`could not create the canvas texture ${key}`);
     }
-    const B = ds.SD2_SQUARE_BLOCK, bw = B.x1 - B.x0 + 1, bh = B.y1 - B.y0 + 1;
+    const B = ds.SD2_SQUARE_BLOCK;
+    const side = ds.doorParts(d.style, 'side');
+    const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
+    const lr = ds.lintelRect(d.x, d.y, B, keepCols), lx0 = lr.x - (d.x - 16);
     const lintelKey = `sd2lin_${Math.round(d.x)}_${Math.round(d.y)}`;
     let lintelTex = existingLintel;
     if (!lintelTex) {
         if (gameRef.textures.exists?.(lintelKey)) gameRef.textures.remove?.(lintelKey); // a leftover from an earlier failed build
-        lintelTex = gameRef.textures.createCanvas(lintelKey, bw, bh);
+        lintelTex = gameRef.textures.createCanvas(lintelKey, lr.w, lr.h);
         if (!lintelTex) throw new Error(`could not create the canvas texture ${lintelKey}`);
     }
     const ctx = tex.context || tex.getContext?.();
@@ -437,24 +443,29 @@ function buildWallTopStrip(d, existing = null, existingH = 0, existingLintel = n
     for (const t of list) {
         ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
     }
-    const side = ds.doorParts(d.style, 'side');
-    const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
     const ys = columnDoorYs(d);
     paintFrameTops(ctx, span.top, h, keepCols, ys.slopedDoors);
-    // The columns outside the cap and the rows around flat doors first, then the lintel copy, then the sloped gaps
-    // (all 32 columns kept in that call, so it gives only the gap rects): the same set of clears as one call
+    // The columns outside the cap and the rows around flat doors, then the sloped gaps (all 32 columns kept in that
+    // call, so it gives only the gap rects): the same set of clears as one call
     for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, [], ys.flat, B)) ctx.clearRect(...r);
-    const lctx = lintelTex.context || lintelTex.getContext?.();
-    lctx.clearRect(0, 0, bw, bh);
-    // The strip rows inside the lintel (rows outside the span stay clear, so the square shows there as before)
-    const lintelTop = d.y - 48 + B.y0;
-    const from = Math.max(0, lintelTop - span.top), to = Math.min(h, lintelTop + bh - span.top);
-    const src = tex.canvas || tex.getSourceImage?.();
-    if (to > from && src) lctx.drawImage(src, B.x0, from, bw, to - from, 0, from - (lintelTop - span.top), bw, to - from);
-    lintelTex.refresh?.();
     for (const r of ds.wallTopStripClearRects(span.top, h, [[0, 31]], ys.sloped, [], B)) ctx.clearRect(...r);
     tex.refresh?.();
-    return { key, tex, span, h, lintelKey, lintelTex };
+    // The lintel: the column's own rows over its rect and d's frame top, whatever rows the strip spans (a room north
+    // of the pair starts the strip below the back-wall band, which may hold part of the block). Rows from a room
+    // stacked below (span.bottom) are cleared, as the strip ends there.
+    const lctx = lintelTex.context || lintelTex.getContext?.();
+    lctx.clearRect(0, 0, lr.w, lr.h);
+    for (const t of cutDrawListFor(ds, d, lr.y, lr.h)) {
+        if (!gameRef.textures.exists?.(t.key)) continue;
+        lctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx - lx0, t.dy, t.sw, t.sh);
+    }
+    paintFrameTops(lctx, lr.y, lr.h, keepCols, [{ y: d.y, style: d.style, tint: d.tint }], lx0);
+    if (span.bottom < lr.y + lr.h) {
+        const cut = Math.max(0, span.bottom - lr.y);
+        lctx.clearRect(0, cut, lr.w, lr.h - cut);
+    }
+    lintelTex.refresh?.();
+    return { key, tex, span, h, lintelKey, lintelTex, lintelRect: lr };
 }
 
 /**
@@ -602,10 +613,10 @@ function ensureWallTopStrip(d, parts) {
     }
     parts.top.setOrigin(0.5, (d.y - built.span.top) / built.h);
     parts.top.setDepth(built.span.depth);
-    // The lintel: placed at the door point too, origin so its top-left is the square block's (lintelRect)
+    // The lintel: placed at the door point too, origin so its top-left is its rect's (lintelRect with the kept columns)
     if (!parts.lintel) {
         const ds = window.DoorStyles;
-        const r = ds.lintelRect(d.x, d.y, ds.SD2_SQUARE_BLOCK);
+        const r = built.lintelRect;
         parts.lintel = gameRef.add.image(d.x, d.y, built.lintelKey);
         parts.lintel.setOrigin((d.x - r.x) / r.w, (d.y - r.y) / r.h);
         parts.lintel.setDepth(ds.slopedDoorDepths(d.y).lintel);

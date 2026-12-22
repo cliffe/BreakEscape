@@ -345,9 +345,19 @@ export function tintTone(rgba, tint) {
     return [0, 1, 2].map(i => Math.floor(rgba[i] * m[i] / 255)).concat([rgba[3]]);
 }
 
-/** The world rect of a sloped doorway's lintel (the square block's columns and rows): { x, y, w, h }. */
-export function lintelRect(doorX, doorY, block = SD2_SQUARE_BLOCK) {
-    return { x: doorX - 16 + block.x0, y: doorY - 48 + block.y0, w: block.x1 - block.x0 + 1, h: block.y1 - block.y0 + 1 };
+/**
+ * The world rect of a sloped doorway's lintel: { x, y, w, h }. Without keepCols, the square block's columns and rows.
+ * With the style's kept cap columns it also covers the frame-top band (those columns, from the band's top row), so
+ * the lintel carries the whole frame top where the wall-top strip does not reach (a room north of the pair).
+ */
+export function lintelRect(doorX, doorY, block = SD2_SQUARE_BLOCK, keepCols = null) {
+    let x0 = block.x0, x1 = block.x1, y0 = block.y0;
+    if (Array.isArray(keepCols) && keepCols.length) {
+        x0 = Math.min(x0, ...keepCols.map(c => c[0]));
+        x1 = Math.max(x1, ...keepCols.map(c => c[1]));
+        y0 = block.y0 + SD2_FRAME_TOP_INTO - SD2_FRAME_TOP_ROWS.length;
+    }
+    return { x: doorX - 16 + x0, y: doorY - 48 + y0, w: x1 - x0 + 1, h: block.y1 - y0 + 1 };
 }
 
 /** Rule 4: the nearest another sloped door may stand on the same column (the Ruby validator has the same number). */
