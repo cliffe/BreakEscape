@@ -216,10 +216,8 @@ Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after te
     ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 }
 Gwen Pryce: I gave her a biscuit. Students never eat properly.
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
+~ lodge_nar_hs_heard = true
+Narrator: Hearsay. Noted, unconfirmed.
 -> gwen_push_close
 
 === gwen_witness_price ===

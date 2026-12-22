@@ -366,10 +366,8 @@ Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf 
 // The dealt forum claim is an aside: with no stance known it is left out, the codex line still answers the question,
 // and the follow-up topic offers the aside on a later talk once the stance is known.
 -> oduya_forum_aside ->
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
+~ lodge_nar_hs_heard = true
+Narrator: Hearsay. Noted, unconfirmed.
 -> oduya_push_close
 
 === oduya_forum_aside ===

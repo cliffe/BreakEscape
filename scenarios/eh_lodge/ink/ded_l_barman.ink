@@ -141,10 +141,8 @@ Kwame Mensah: The till admin record. I print it when the shift changes. The pass
 Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past.
 ~ se_intel_lodge_hs_kwame_wrona_terrace = true
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
-}
+~ lodge_nar_hs_heard = true
+Narrator: Hearsay. Noted, unconfirmed.
 -> hub.topics
 
 === kwame_glasses ===
@@ -210,10 +208,8 @@ Kwame Mensah: Forgotten already.
         Kwame Mensah: Fine. The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     }
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
-    { not lodge_nar_hs_heard:
-        ~ lodge_nar_hs_heard = true
-        Narrator: Hearsay. Noted, unconfirmed.
-    }
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
 - se_intel_lodge_hs_kwame_quayle_vestry:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
 }
