@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 11: recalled guard B at warnings 0, no team: opener, then hands-up reuses the first back-off line and latches." },
+  { "set": { "zd_guards_recalled": true, "hall_team_present": false, "hall_b_warnings": 0 } },
+  { "talk": "guard", "knot": "hall_b_recalled", "picks": ["Hands up"] },
+  { "said": ["Desk wants you out of here.", "Out of my hall. I see you again, I'll deal with you."] },
+  { "expect": { "hall_b_engaged": false, "hall_b_warnings": 1, "hall_b_backed_off": true } }
+] }
