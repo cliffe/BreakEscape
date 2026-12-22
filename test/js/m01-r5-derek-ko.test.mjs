@@ -135,3 +135,209 @@ test('lift 2 C3: with the archive read, exactly one knock-out text, and after a 
             : "Derek's down. He dropped the launch device: pick it up. Backup's on the way.");
     }
 });
+
+// ---- the send bar and the countdown ----
+// Stops at the exit tag, as the chat does: with the send bar filling, still_sending -> start never ends.
+const tagsAndLines = (s) => {
+    const lines = [], tags = [];
+    while (s.canContinue) {
+        lines.push(s.Continue().trim()); tags.push(...(s.currentTags || []));
+        if (tags.includes('exit_conversation')) break;
+    }
+    return { lines: lines.filter(Boolean), tags };
+};
+
+test('Derek: respawn while the send bar is filling, he turns hostile again', () => {
+    const { lines, tags } = tagsAndLines(open({ m01_derek_sending: true, derek_fight_triggered: true }));
+    assert.deepEqual(lines, ["We're past talking."]);
+    assert.ok(tags.includes('hostile') && tags.includes('exit_conversation'), tags.join(' '));
+});
+
+test('Derek: the fight choice announces the send', () => {
+    const s = open({ entropy_reveal_read: true });
+    s.ChoosePathString('choice_fight');
+    assert.ok(drain(s).includes("Then I'm sending it now. I only need a minute."));
+});
+
+test('Derek: during the countdown and after zero, one line then the decision', () => {
+    const sent = { m01_derek_sending: true, m01_derek_code_in: true, derek_fight_triggered: true };
+    for (const [vars, line] of [[sent, "It's sent. The clock's running."], [{ ...sent, launch_timed_out: true }, "It's gone out. You were too slow."]]) {
+        const s = open(vars);
+        const lines = drain(s).filter(Boolean);
+        assert.equal(lines.length, 1, lines.join(' | '));
+        assert.ok(lines[0].startsWith(line), lines[0]);
+        assert.equal(s.currentChoices.length, 5);
+    }
+});
+
+test('Derek: surrender, arrest and expose after zero do not claim the launch was stopped', () => {
+    for (const [knot, late, early] of [
+        ['choice_surrender', 'Take it. It\'s already gone out.', 'Take it. Stop the launch.'],
+        ['choice_arrest', 'It went out. And you', 'Operation Shatter dies today'],
+        ['expose_execute', 'your name on every one of those alerts', 'SAFETYNET stopped you']]) {
+        for (const launch_timed_out of [true, false]) {
+            const s = open({ launch_timed_out });
+            s.ChoosePathString(knot);
+            const out = drain(s).join(' ');
+            assert.equal(out.includes(late), launch_timed_out, `${knot} ${out}`);
+            assert.equal(out.includes(early), !launch_timed_out, `${knot} ${out}`);
+        }
+    }
+});
+
+// The whole expose route from the menu pick to the close, taking the first choice each time.
+function playExpose(vars) {
+    const s = open(vars);
+    s.ChoosePathString('choice_expose');
+    const lines = [], tags = [];
+    for (let turn = 0; turn < 10; turn++) {
+        while (s.canContinue) { lines.push(s.Continue().trim()); tags.push(...(s.currentTags || [])); }
+        if (!s.currentChoices.length) break;
+        s.ChooseChoiceIndex(0);
+    }
+    assert.equal(s.currentChoices.length, 0, 'the route reaches its end');
+    return { text: lines.join(' '), tags, confronted: s.variablesState.derek_confronted };
+}
+
+test('Derek: expose after zero never says he was stopped, and still hands over the device', () => {
+    const late = playExpose({ launch_timed_out: true });
+    assert.ok(late.text.includes("You caught me. You didn't stop it."), `goes through expose_too_late: ${late.text}`);
+    for (const claim of ['SAFETYNET stopped you', 'Not today', "next time we're not stopped"]) {
+        assert.ok(!late.text.includes(claim), `"${claim}" after zero: ${late.text}`);
+    }
+    for (const tag of ['set_global:derek_confronted:true', 'give_item:launch-device', 'exit_conversation']) {
+        assert.ok(late.tags.includes(tag), `${tag} in ${late.tags.join(' ')}`);
+    }
+});
+
+test('Derek: expose before zero plays the old words', () => {
+    const early = playExpose({ launch_timed_out: false });
+    for (const words of [
+        "What if next time we're not stopped?",
+        "They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.",
+        "they'll remember that we caught you. That your \"inevitable entropy\" wasn't so inevitable after all.",
+        'A temporary setback. Entropy always wins eventually.',
+        'Not today.',
+    ]) {
+        assert.ok(early.text.includes(words), `${words} missing from: ${early.text}`);
+    }
+    assert.ok(!early.text.includes("You didn't stop it."));
+    assert.ok(early.tags.includes('set_global:derek_confronted:true') && early.tags.includes('give_item:launch-device'));
+});
+
+// ---- a Respawn restores the story position (9ee316edb3), so these knots must not leave it spent ----
+import InkEngine from '../../public/break_escape/js/systems/ink/ink-engine.js';
+
+// Step as person-chat does (InkEngine.continue: one visible line with its tags) and stop on the step
+// carrying #exit_conversation, where the chat saves story.state.ToJson() and closes.
+function runToExit(story) {
+    const engine = new InkEngine('derek');
+    engine.story = story;
+    const steps = [];
+    const log = console.log;
+    console.log = () => {}; // InkEngine logs every step
+    try {
+        while (story.canContinue) {
+            const step = engine.continue();
+            steps.push(step);
+            if (step.tags.includes('exit_conversation')) return { steps, last: step, saved: story.state.ToJson() };
+        }
+    } finally { console.log = log; }
+    assert.fail(`no exit tag: ${steps.map(s => s.text.trim()).join(' | ')}`);
+}
+
+function talkAgain(saved, vars) {
+    const s = new Story(src);
+    s.state.LoadJson(saved);
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    return { story: s, ...tagsAndLines(s) };
+}
+
+function afterStillSending() {
+    return runToExit(open({ m01_derek_sending: true, derek_fight_triggered: true }));
+}
+function afterChoiceFight() {
+    const s = open({ entropy_reveal_read: true, derek_choice_reached: true });
+    drain(s);
+    s.ChooseChoiceIndex(s.currentChoices.findIndex(c => c.text.includes('taking you down')));
+    return runToExit(s);
+}
+
+const SENDING = { derek_fight_triggered: true, m01_derek_sending: true };
+const CODE_IN = { ...SENDING, m01_derek_code_in: true };
+const ZERO = { ...CODE_IN, launch_timed_out: true };
+const CLOSING = ['hostile', 'set_global:derek_fight_triggered:true', 'exit_conversation'];
+
+for (const [name, run] of [['still_sending', afterStillSending], ['choice_fight', afterChoiceFight]]) {
+    test(`Derek: talk again after ${name}, bar still filling`, () => {
+        const next = talkAgain(run().saved, SENDING);
+        assert.deepEqual(next.lines, ["We're past talking."]);
+        assert.ok(next.tags.includes('hostile') && next.tags.includes('exit_conversation'), next.tags.join(' '));
+        assert.ok(!next.tags.includes('set_global:derek_fight_triggered:true'), next.tags.join(' '));
+    });
+
+    for (const [when, vars, line] of [
+        ['code in', CODE_IN, "It's sent. The clock's running."],
+        ['timed out', ZERO, "It's gone out. You were too slow."],
+    ]) {
+        test(`Derek: talk again after ${name}, ${when}: one line then the decision`, () => {
+            const next = talkAgain(run().saved, vars);
+            assert.equal(next.lines.length, 1, next.lines.join(' | '));
+            assert.ok(next.lines[0].startsWith(line), next.lines[0]);
+            assert.equal(next.story.currentChoices.length, 5);
+            for (const tag of CLOSING) assert.ok(!next.tags.includes(tag), next.tags.join(' '));
+        });
+    }
+
+    test(`Derek: talk again after ${name}, confronted: ends with no line`, () => {
+        const next = talkAgain(run().saved, { ...ZERO, derek_confronted: true });
+        assert.deepEqual(next.lines, []);
+        assert.deepEqual(next.tags, []);
+        assert.equal(next.story.currentChoices.length, 0);
+    });
+}
+
+test('Derek: talk again after choice_fight, no send started: back to the decision', () => {
+    const next = talkAgain(afterChoiceFight().saved, { derek_fight_triggered: true });
+    assert.equal(next.lines.length, 1, next.lines.join(' | '));
+    assert.ok(next.lines[0].startsWith(REENTRY), next.lines[0]);
+    assert.equal(next.story.currentChoices.length, 5);
+    for (const tag of CLOSING) assert.ok(!next.tags.includes(tag), next.tags.join(' '));
+});
+
+test('Derek: the closing lines carry their tags, and hostile in choice_fight stays on the earlier line', () => {
+    const still = afterStillSending().last;
+    assert.equal(still.text.trim(), "We're past talking.");
+    for (const tag of ['hostile', 'exit_conversation']) assert.ok(still.tags.includes(tag), still.tags.join(' '));
+
+    const { steps, last } = afterChoiceFight();
+    const comeOn = steps.at(-2);
+    assert.equal(comeOn.text.trim(), 'Come on then!');
+    assert.ok(comeOn.tags.includes('set_global:derek_fight_triggered:true'), comeOn.tags.join(' '));
+    // person-chat does not show the text of a follow-on exit step, so it must not be "Come on then!"
+    assert.ok(!comeOn.tags.includes('exit_conversation'), comeOn.tags.join(' '));
+    assert.ok(last.tags.includes('exit_conversation') && !last.tags.includes('hostile'), last.tags.join(' '));
+    const hostile = steps.filter(s => s.tags.includes('hostile'));
+    assert.equal(hostile.length, 1);
+    assert.ok(hostile[0].text.startsWith('If you want a fight'), hostile[0].text);
+});
+
+// Closing with X at the menu and talking again: person-chat re-enters the knot that owns the choices,
+// so confrontation_choice runs from its top. The opening speech must not play again.
+for (const [when, vars, line] of [
+    ['nothing sent yet', {}, "You came back. So, what's it to be?"],
+    ['still typing', SENDING, "We're past talking."],
+    ['code in', CODE_IN, "It's sent. The clock's running."],
+    ['timed out', ZERO, "It's gone out. You were too slow."],
+]) {
+    test(`Derek: closed at the menu, talked to again, ${when}: one fitting line, no opening speech`, () => {
+        const s = open({ entropy_reveal_read: true });
+        s.ChoosePathString('confrontation_choice');
+        assert.ok(drain(s).some(l => l.startsWith('So. Here we are.')));
+        for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+        s.ChoosePathString('confrontation_choice');
+        const { lines } = tagsAndLines(s);
+        assert.equal(lines.length, 1, lines.join(' | '));
+        assert.ok(lines[0].startsWith(line), lines[0]);
+    });
+}

@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { renderScenario, root } from './helpers/mapping-sim.mjs';
+import { renderScenario, root, makeSim, npcsOf } from './helpers/mapping-sim.mjs';
 
 const jsRoot = join(root, 'public/break_escape/js');
 const quiet = { log: console.log, warn: console.warn };
@@ -177,3 +177,95 @@ test('held route on the abort ending still rebuilds the abort credits', async ()
 });
 
 test.after(() => { console.log = quiet.log; console.warn = quiet.warn; });
+
+// ---- the launch countdown: the scenario's rows on the send, zero and the timed-out route ----
+const rowsFired = (sim) => sim.fired.filter((id) => /^(agent_0x99|derek_lawson)#/.test(id)).map((id) => {
+    const [npc, i] = id.split('#');
+    return npcsOf(scenario).find((n) => n.id === npc).eventMappings[Number(i)];
+});
+const said = (sim) => rowsFired(sim).map((m) => m.bark || m.sendTimedMessage?.message || m.actions?.[0]?.message).filter(Boolean);
+const REPORTS = "I'm seeing reports. Hospital switchboards, emergency lines. ";
+const countdown = scenario.timers.find((t) => t.id === 'm01_launch_countdown');
+
+// The timer's setGlobal. A live game reads it back from jsonb, which orders keys by length,
+// then bytes; the reverse order is run too, so no row may depend on which key lands first.
+const jsonb = Object.keys(countdown.setGlobal).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b)));
+const ORDERS = { 'jsonb order': jsonb, 'reverse order': [...jsonb].reverse() };
+async function zero(sim, order) {
+    for (const k of ORDERS[order]) await sim.set(k, countdown.setGlobal[k]);
+}
+async function sending() {
+    const sim = await makeSim(scenario);
+    await sim.set('derek_fight_triggered', true);
+    await sim.set('final_choice', 'fight');
+    return sim;
+}
+
+test('KO before the bar fills: the send stops and no code goes in', async () => {
+    const sim = await sending();
+    assert.equal(sim.globals.m01_derek_sending, true);
+    await sim.set('derek_confronted', true);
+    assert.ok(said(sim).includes('He never finished typing it in.'));
+    assert.equal(sim.globals.m01_derek_code_in, false);
+    assert.equal(sim.globals.final_choice, 'fight');
+});
+
+test('the countdown is cancelled by either device outcome and holds in chats and the VM view', () => {
+    assert.equal(countdown.delayMs, 300000);
+    assert.equal(countdown.cancelOnGlobal, 'ready_for_debrief');
+    assert.ok(countdown.waitUntilIdle && countdown.holdWhileForced && countdown.holdInVmContext);
+});
+
+// What the player ends up with after a route: the lines said (order-free, both keys land in
+// one tick), the globals and the deactivate task.
+const outcome = (sim) => ({ said: said(sim).sort(), globals: { ...sim.globals }, task: sim.status('deactivate_launch') });
+
+async function zeroDerekUp(order) {
+    const sim = await sending();
+    await sim.set('m01_derek_code_in', true);
+    await zero(sim, order);
+    assert.ok(said(sim).includes(REPORTS + "Derek's still loose: deal with him."));
+    assert.ok(said(sim).includes('There it goes.'));
+    assert.equal(sim.globals.ready_for_debrief, false);
+    await sim.set('derek_confronted', true);
+    assert.ok(said(sim).some((m) => m.startsWith('Now get the authorisation code')));
+    assert.equal(sim.globals.ready_for_debrief, false, 'the code is still out');
+    await sim.set('launch_code_submitted', true);
+    assert.equal(sim.globals.ready_for_debrief, true);
+    return outcome(sim);
+}
+
+async function zeroDerekDown(order, code) {
+    const sim = await sending();
+    await sim.set('m01_derek_code_in', true);
+    await sim.set('derek_confronted', true);
+    if (code) await sim.set('launch_code_submitted', true);
+    await zero(sim, order);
+    const expected = REPORTS + (code ? 'Open this thread and report to me.' : 'Enter the authorisation code on the device anyway: the prosecution needs its logs. Then report to me.');
+    assert.deepEqual(said(sim).filter((m) => m.startsWith(REPORTS)), [expected]);
+    assert.equal(sim.globals.ready_for_debrief, code);
+    if (!code) await sim.set('launch_code_submitted', true);
+    assert.equal(sim.globals.ready_for_debrief, true);
+    return outcome(sim);
+}
+
+for (const [name, route] of [
+    ['zero with Derek up, then KO, then the code: ready_for_debrief only with all three', zeroDerekUp],
+    ['zero with Derek down, code in', (order) => zeroDerekDown(order, true)],
+    ['zero with Derek down, code out', (order) => zeroDerekDown(order, false)],
+]) {
+    test(`${name}; same in either key order`, async () => {
+        const results = [];
+        for (const order of Object.keys(ORDERS)) results.push(await route(order));
+        assert.deepEqual(results[1], results[0]);
+    });
+}
+
+test('after zero the device pickup text and every knock-out text stand down', () => {
+    const rows = npcsOf(scenario).find((n) => n.id === 'agent_0x99').eventMappings;
+    const ko = rows.filter((m) => m.eventPattern === 'npc_ko:derek_lawson' && m.sendTimedMessage);
+    assert.equal(ko.length, 4);
+    assert.ok(ko.every((m) => m.sendTimedMessage.skipIfGlobal === 'launch_timed_out'));
+    const pickup = rows.find((m) => m.eventPattern === 'item_picked_up:launch-device');
+    assert.match(pickup.condition, /!globalVars\.launch_timed_out/);
+});
