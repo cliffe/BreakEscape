@@ -141,3 +141,13 @@ test('ending question: the "+N more" toggle is 40px, and the clock and question 
     atLeast40(css, ['.ending-check-more']);
     assert.match(decls(css, '.ending-check-foot'), /flex:\s*0 0 auto/);
 });
+
+test('ending question sideways: the space round the parts is tightened, and only where the foot is', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/notifications.css', import.meta.url), 'utf8');
+    const block = /@media \(max-height: 450px\) \{\n([\s\S]*?)\n\}/.exec(css)[1];
+    assert.match(block, /ending-check-overlay:has\(\.ending-check-foot\) \{ padding: 4px 12px/);
+    assert.match(block, /:has\(\.ending-check-foot\) \.ending-check-dialog \{ padding: 10px 20px/);
+    assert.match(block, /\.ending-check-ask \{ margin-bottom: 0/);
+    for (const rule of block.split('}').filter((r) => r.includes('{'))) assert.match(rule, /ending-check-foot/);
+    assert.ok(css.indexOf(block) > css.indexOf('padding: 16px 20px'), 'after the shared short-screen rule');
+});
