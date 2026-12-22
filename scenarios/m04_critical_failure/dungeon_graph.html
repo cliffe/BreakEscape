@@ -251,7 +251,7 @@
   battery_hall_1 --> h_gas_detector_panel
   battery_hall_1 --> duty_round_panel
   duty_round_panel --> door_plant_room
-  battery_hall_2 --> npc_entropy_operative_relay
+  battery_hall_1 --> npc_entropy_operative_relay
   npc_entropy_operative_relay --> workshop_keycard_level_2
   workshop_keycard_level_2 --> door_engineering_workshop
   battery_hall_2 --> npc_entropy_operative_relay
@@ -430,7 +430,7 @@
   battery_hall_1 --> h_gas_detector_panel
   battery_hall_1 --> duty_round_panel
   duty_round_panel --> door_plant_room
-  battery_hall_2 --> npc_entropy_operative_relay
+  battery_hall_1 --> npc_entropy_operative_relay
   npc_entropy_operative_relay --> workshop_keycard_level_2
   workshop_keycard_level_2 --> door_engineering_workshop
   battery_hall_2 --> npc_entropy_operative_relay
@@ -613,14 +613,14 @@
   rc_hall1_round_panel_51{"Duty Round Panel"}
   rc_npc_entropy_operative_cipher_52("ENTROPY Operative 'Cipher'")
   rc_obj53_53{"Cipher's Intelligence Note"}
-  rc_obj54_54{"Rack Bank Maintenance Manifest"}
-  rc_bms_bypass_module_55{"BMS Interlock-Bypass Module"}
-  rc_obj56_56{"Emergency Procedures"}
-  rc_npc_entropy_operative_relay_57("ENTROPY Operative 'Relay'")
-  rc_obj58_58{"Workshop Keycard (Level 2)"}
-  rc_obj59_59{"OptiGrid Operations Log"}
-  rc_npc_entropy_operative_relay_60("ENTROPY Operative 'Relay'")
-  rc_obj61_61{"Workshop Keycard (Level 2)"}
+  rc_npc_entropy_operative_relay_54("ENTROPY Operative 'Relay'")
+  rc_obj55_55{"Workshop Keycard (Level 2)"}
+  rc_obj56_56{"Rack Bank Maintenance Manifest"}
+  rc_bms_bypass_module_57{"BMS Interlock-Bypass Module"}
+  rc_obj58_58{"Emergency Procedures"}
+  rc_npc_entropy_operative_relay_59("ENTROPY Operative 'Relay'")
+  rc_obj60_60{"Workshop Keycard (Level 2)"}
+  rc_obj61_61{"OptiGrid Operations Log"}
   rc_npc_voltage_critical_mass_62("Voltage (Critical Mass)")
   rc_npc_gareth_price_63("Gareth Price")
   rc_npc_dee_okafor_64("Dee Okafor")
@@ -698,14 +698,14 @@
   battery_hall_1 --> rc_hall1_round_panel_51
   battery_hall_1 --> rc_npc_entropy_operative_cipher_52
   rc_npc_entropy_operative_cipher_52 --> rc_obj53_53
-  battery_hall_2 --> rc_obj54_54
-  battery_hall_2 --> rc_bms_bypass_module_55
+  battery_hall_1 --> rc_npc_entropy_operative_relay_54
+  rc_npc_entropy_operative_relay_54 --> rc_obj55_55
   battery_hall_2 --> rc_obj56_56
-  battery_hall_2 --> rc_npc_entropy_operative_relay_57
-  rc_npc_entropy_operative_relay_57 --> rc_obj58_58
-  rc_npc_entropy_operative_relay_57 --> rc_obj59_59
-  battery_hall_2 --> rc_npc_entropy_operative_relay_60
-  rc_npc_entropy_operative_relay_60 --> rc_obj61_61
+  battery_hall_2 --> rc_bms_bypass_module_57
+  battery_hall_2 --> rc_obj58_58
+  battery_hall_2 --> rc_npc_entropy_operative_relay_59
+  rc_npc_entropy_operative_relay_59 --> rc_obj60_60
+  rc_npc_entropy_operative_relay_59 --> rc_obj61_61
   battery_hall_2 --> rc_npc_voltage_critical_mass_62
   battery_hall_2 --> rc_npc_gareth_price_63
   battery_hall_2 --> rc_npc_dee_okafor_64
@@ -724,8 +724,8 @@
 
   class main_entrance,operations_office,scada_control_room,security_office,battery_hall_1 room
   class engineering_workshop,battery_hall_2,plant_room,loading_dock lock
-  class rc_obj1_1,rc_obj2_2,rc_reception_cooler_3,rc_safetynet_field_guide_rfid_cloning_9,rc_safetynet_field_guide_lockpicking_10,rc_safetynet_field_guide_recon_network_mapping_11,rc_safetynet_field_guide_vuln_analysis_12,rc_safetynet_field_guide_erlang_ssh_13,rc_safetynet_field_guide_cyberchef_14,rc_safetynet_field_guide_proftpd_15,rc_relayed_workshop_keycard_16,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_ops_kettle_25,rc_vance_level1_keycard_27,rc_scada_hmi_display_28,rc_obj29_29,rc_obj30_30,rc_vm_launcher_bms_jump_server_32,rc_flag_station_dropsite_33,rc_workshop_first_aid_kit_34,rc_obj35_35,rc_obj36_36,rc_obj38_38,rc_obj39_39,rc_mercer_config_sheet_40,rc_obj41_41,rc_obj42_42,rc_obj43_43,rc_security_spare_keycard_l1_45,rc_obj46_46,rc_analog_thermometer_47,rc_rack_status_panel_48,rc_hydrogen_detector_49,rc_obj50_50,rc_hall1_round_panel_51,rc_obj53_53,rc_obj54_54,rc_bms_bypass_module_55,rc_obj56_56,rc_obj58_58,rc_obj59_59,rc_obj61_61,rc_esd_pushbutton_66,rc_obj67_67,rc_obj68_68,rc_obj69_69,rc_obj70_70,rc_obj73_73,rc_obj74_74,rc_obj76_76 item
-  class rc_npc_agent_hax_4,rc_npc_director_magnus_netherton_5,rc_npc_agent_0x47_nightshade_6,rc_npc_security_guard_7,rc_npc_agent_hax_8,rc_npc_robert_vance_ops_desk_17,rc_npc_agent_hax_18,rc_npc_ibrahim_diallo_19,rc_npc_joanne_pell_20,rc_npc_robert_vance_26,rc_npc_dee_okafor_31,rc_npc_entropy_operative_cipher_52,rc_npc_entropy_operative_relay_57,rc_npc_entropy_operative_relay_60,rc_npc_voltage_critical_mass_62,rc_npc_gareth_price_63,rc_npc_dee_okafor_64,rc_npc_sam_whitlock_65,rc_npc_voltage_critical_mass_71,rc_npc_entropy_operative_static_72 npc
+  class rc_obj1_1,rc_obj2_2,rc_reception_cooler_3,rc_safetynet_field_guide_rfid_cloning_9,rc_safetynet_field_guide_lockpicking_10,rc_safetynet_field_guide_recon_network_mapping_11,rc_safetynet_field_guide_vuln_analysis_12,rc_safetynet_field_guide_erlang_ssh_13,rc_safetynet_field_guide_cyberchef_14,rc_safetynet_field_guide_proftpd_15,rc_relayed_workshop_keycard_16,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_ops_kettle_25,rc_vance_level1_keycard_27,rc_scada_hmi_display_28,rc_obj29_29,rc_obj30_30,rc_vm_launcher_bms_jump_server_32,rc_flag_station_dropsite_33,rc_workshop_first_aid_kit_34,rc_obj35_35,rc_obj36_36,rc_obj38_38,rc_obj39_39,rc_mercer_config_sheet_40,rc_obj41_41,rc_obj42_42,rc_obj43_43,rc_security_spare_keycard_l1_45,rc_obj46_46,rc_analog_thermometer_47,rc_rack_status_panel_48,rc_hydrogen_detector_49,rc_obj50_50,rc_hall1_round_panel_51,rc_obj53_53,rc_obj55_55,rc_obj56_56,rc_bms_bypass_module_57,rc_obj58_58,rc_obj60_60,rc_obj61_61,rc_esd_pushbutton_66,rc_obj67_67,rc_obj68_68,rc_obj69_69,rc_obj70_70,rc_obj73_73,rc_obj74_74,rc_obj76_76 item
+  class rc_npc_agent_hax_4,rc_npc_director_magnus_netherton_5,rc_npc_agent_0x47_nightshade_6,rc_npc_security_guard_7,rc_npc_agent_hax_8,rc_npc_robert_vance_ops_desk_17,rc_npc_agent_hax_18,rc_npc_ibrahim_diallo_19,rc_npc_joanne_pell_20,rc_npc_robert_vance_26,rc_npc_dee_okafor_31,rc_npc_entropy_operative_cipher_52,rc_npc_entropy_operative_relay_54,rc_npc_entropy_operative_relay_59,rc_npc_voltage_critical_mass_62,rc_npc_gareth_price_63,rc_npc_dee_okafor_64,rc_npc_sam_whitlock_65,rc_npc_voltage_critical_mass_71,rc_npc_entropy_operative_static_72 npc
   class rc_optigrid_tool_case_37,rc_security_equipment_locker_44,rc_extraction_gobag_75 container
   class node_start start`
     };

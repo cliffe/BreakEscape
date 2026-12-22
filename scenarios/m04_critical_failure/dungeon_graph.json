@@ -447,7 +447,7 @@
       "soft": false
     },
     {
-      "from": "battery_hall_2",
+      "from": "battery_hall_1",
       "to": "npc_entropy_operative_relay",
       "soft": false
     },
