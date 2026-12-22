@@ -339,7 +339,7 @@ Owner is the knot and line in `ink/m02_closing_debrief.ink` (lines at build/mi3-
 | Cover repair route | `cover_restored`; `bernie_vouched`, `val_vouched`, `val_opened_office` (`val`, `bernie`) | credits; `closing:staff_thanks`; Reeves |
 | Violence against staff or patients | `*_ko`, `attacked_guard`, `patient_assaulted`, `night_staff_attacked` | HaX texts, debrief, credits; a KO'd Pryce cannot call out |
 | Debrief stance on Ghost's arithmetic | `player_cold` / `player_shaken` | `closing:final_reflection` |
-| m01 carry-over | `m01_final_choice`, `found_casualty_projections`, `player_launched_attack` | `brief` Derek callback; `closing:q_entropy_link` |
+| m01 carry-over | `m01_final_choice`, `found_casualty_projections`, `player_launched_attack`, `launch_timed_out` (checked before `player_launched_attack`: a timeout is not the player's doing), `m01_completed` | `brief` Derek callback; `closing:q_entropy_link`; the Derek comparison in `closing`'s stance choice (needs `m01_completed`) |
 
 ## 8. Story-state globals
 
@@ -361,7 +361,7 @@ Only those that stand for a story fact. Setter first.
 | `ghost_clinical_cut` | port 17 lead pulled | object | Ghost, Gary, lights, debrief |
 | `left_lobby`, `bed4_crisis_live` | first exit from the lobby; Bed 4's slow-path crisis is live (set with the offline route, cleared by timer `bed4_news_settled` 15 s after `bed4_window_closed`) | HaX mappings, the timer | HaX texts only (R4 m7) |
 | `bed4_news_settled` | the Bed 4 outcome news has been heard (15 s after `bed4_window_closed`) | timer `bed4_news_settled` | nothing reads it; it keeps the timer alive at init |
-| `naming_nudge_due` | a naming nudge was owed at the decision (badge found, Reeves not named) | HaX setter on `ransom_decision_made` | Bed 4 outcome texts |
+| `naming_nudge_due` | a naming nudge was owed at the decision (badge found, Reeves not named) | HaX setter on `ransom_decision_made`, or on flag 4 when the decision came first | Bed 4 outcome texts; the late nudge after the strike |
 | `ransom_decision_made` | restore route chosen | HaX mappings | nearly everyone |
 | `paid_ransom`, `ghost_keys_used` | route | HaX mappings | exported to m03 (`sc` importGlobals comment "Exports: m03 reads paid_ransom, ghost_keys_used..."). S11: paying skips `locate_safe`, `gather_pin_clues` and `crack_safe_pin` if still open |
 | `ward_recovering` | any route but offline-only | HaX mappings (three routes set it true in `sc`) | patients, Doyle, debrief, credits |

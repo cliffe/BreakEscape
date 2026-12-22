@@ -30,7 +30,7 @@ test('m2: the scenario has catchHint false; Gary\'s cabinet permission completes
     assert.equal(m.completeTask, 'investigate_gary_office');
     assert.equal(m.onceOnly, true);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));
-    assert.equal(HAX.indexOf(m), HAX.length - 19, 'then the three offline-keys twins, the three left_lobby setters, the B2 cabinet-opened flag, the vestibule setter and the ten PX lift rows');
+    assert.equal(HAX.indexOf(m), HAX.length - 24, 'then the five late naming-nudge rows, the three offline-keys twins, the three left_lobby setters, the B2 cabinet-opened flag, the vestibule setter and the ten PX lift rows');
 });
 
 test('m3: Reeves voices the grievance once in the ambush', () => {
@@ -94,7 +94,7 @@ test('m7: left_lobby drops the ransom-note text; Val\'s-safe and drill texts wai
         assert.ok(m.sendTimedMessage.delay >= 12000, String(m.sendTimedMessage.delay));
     }
     const nudges = HAX.filter(x => x.holdWhileGlobal === 'bed4_crisis_live');
-    assert.equal(nudges.length, 3);
+    assert.equal(nudges.length, 6, 'the drill text, both naming nudges and the three late no-strike nudges');
     assert.ok(nudges.some(x => /^Tonight's 'drill'/.test(x.sendTimedMessage?.message || '')));
     assert.ok(HAX.some(x => x.setGlobal?.bed4_crisis_live === true && x.setGlobal?.slow_path_window_open === true));
     const closers = HAX.filter(x => x.setGlobal && 'bed4_window_closed' in x.setGlobal);

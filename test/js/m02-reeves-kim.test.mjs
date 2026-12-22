@@ -149,7 +149,7 @@ test('Reeves hub: the probe names the post log, once, and sets nothing; it never
     for (const v of [{ asked_badge: true }, { read_night_rota: true }]) {
         const r = open(reevesSrc, 'cover_hub', { ...base, ...v });
         r.s.ChooseChoiceIndex(r.labels().findIndex((t) => t.includes(PROBE))); r.pump();
-        assert.match(r.out.text, /Then bring me that post's log\./);
+        assert.match(r.out.text, /It'd be on the post's own log\./);
         assert.ok(!r.out.tags.some((t) => /^(complete_task|set_global)/.test(t)), 'sets nothing');
         assert.ok(r.labels().some((t) => t.includes('Nothing for now.')), 'returns to the hub');
         assert.ok(!r.labels().some((t) => t.includes(PROBE)), 'asked once');
