@@ -34,7 +34,7 @@ test('every identity ring unlocks the task on the same event, before the ring', 
             && clauses(u).every(c => clauses(ring).includes(c))
             // the only extra gates a ring may have are its own "not already taken" latches
             && clauses(ring).filter(c => !clauses(u).includes(c)).every(c => /^!globalVars\.identity_/.test(c)));
-        assert.equal(covering.length, 1, `${ring.eventPattern}: one unlock covers the ring`);
+        assert.equal(covering.length, 1, `${ring.eventPattern}: one unlock covers the ring (ring gates: ${clauses(ring).join(' && ')})`);
         assert.ok(!covering[0].delayMs, `${ring.eventPattern}: the unlock is immediate`);
     }
 });
