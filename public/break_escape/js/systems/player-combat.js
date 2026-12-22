@@ -484,7 +484,7 @@ export class PlayerCombat {
     this.calmTurnAt = Date.now();
     // No swing follows, so show the turn. Legacy sprites have no left poses; they flip the right one instead
     const native = this.scene.anims.exists(`idle-${foe.direction}`);
-    if (!native) window.player.setFlipX?.(foe.direction.includes('left'));
+    window.player.setFlipX?.(!native && foe.direction.includes('left'));
     this.resumeMovementAnimation(native ? foe.direction : foe.direction.replace('left', 'right'));
     return true;
   }

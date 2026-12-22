@@ -151,6 +151,10 @@ test('a legacy sprite turns left with the flipped right pose', () => {
   assert.equal(pc.faceCalmFoe(64), true);
   assert.deepEqual(window.player.shown, ['idle-right']);
   assert.equal(window.player.flipX, true);
+  window.player.lastDirection = 'left';
+  window.rooms.r.npcSprites = [npc('relay', 128, 100)];
+  assert.equal(pc.faceCalmFoe(64), true);
+  assert.equal(window.player.flipX, false, 'a flip left over from the walk is cleared');
 });
 
 test('a right-click aims where it was pointed, a queued press never turns, and a hostile comes first and is hit at once', () => {
