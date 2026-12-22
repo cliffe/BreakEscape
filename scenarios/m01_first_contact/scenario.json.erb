@@ -1020,7 +1020,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "conversation_closed:derek_lawson",
-              "condition": "globalVars.found_casualty_projections && !globalVars.entropy_reveal_read && !globalVars.derek_confronted",
+              "condition": "globalVars.server_room_entered === true && !globalVars.entropy_reveal_read && !globalVars.derek_confronted",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,

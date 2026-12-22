@@ -1,0 +1,10 @@
+{
+ "steps": [
+  {"note": "R74 PX lift D1: Derek's brush-off greets a stranger as the IT contractor, and someone he has already warned off as one."},
+  {"talk": "derek", "picks": []},
+  {"said": ["Oh, you must be the IT contractor. Security audit, right?"], "notSaid": ["Found anything in my server room"]},
+  {"set": {"m01_derek_walk_heard": true}},
+  {"talk": "derek", "reload": "wipe", "picks": []},
+  {"said": ["You again. Found anything in my server room, or just wandering?"], "notSaid": ["you must be the IT contractor"]}
+ ]
+}

@@ -447,6 +447,32 @@ const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
 // remove (apply-actions reads window.pcPolicy and window.pcSessions; no import is added).
 // The options object itself is kept whole for the deduction route form (grant_fact or grant_facts
 // with a numeric `route`), which hands it unread to window.deductionRuntime.claimRoute.
+// The catch cue (an influence action with reason "caught"): one short warning line, so it
+// does not sit long over the lockpick feedback box.
+export const CATCH_CUE_TITLE = 'Seen';
+export const CATCH_CUE_MS = 6000;   // the fallback when window.hintToastMs (utils/locked-hint.js) is missing
+// An NPC who had a cue this recently gets no second cue unless it carries a cost (one sitting, two catch triggers).
+export const CATCH_CUE_REPEAT_MS = 10000;
+const lastCatchCueAt = new Map();
+
+/**
+ * "Ravi Menon saw you picking a lock. Influence -20." The cost is worded as the influence
+ * bar words a change (its "Influence" label, a signed number) and the stage crossed as the
+ * bar's legend names it ("Wary"). outcome is socialInfluence.applyAction's return: no cost
+ * unless it applied and the value fell.
+ */
+export function catchCueLine(name, doing, outcome) {
+    const what = typeof doing === 'string' && doing.trim() ? ` ${doing.trim()}` : '';
+    let line = `${name} saw you${what}.`;
+    const r = outcome?.applied === true ? outcome.result : null;
+    if (r && typeof r.delta === 'number' && r.delta < 0) {
+        const crossed = Array.isArray(r.crossed) ? r.crossed : [];
+        const stage = crossed.length ? String(crossed[crossed.length - 1]).replace(/[_-]+/g, ' ') : '';
+        line += ` Influence ${r.delta}${stage ? `, now ${stage[0].toUpperCase()}${stage.slice(1)}` : ''}.`;
+    }
+    return line;
+}
+
 export function applyActions(actions, options = {}) {
     const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
@@ -1063,7 +1089,25 @@ export function applyActions(actions, options = {}) {
                 const svc = window.socialInfluence;
                 if (!svc || typeof svc.applyAction !== 'function') { console.warn('[applyActions] influence: no social influence service'); break; }
                 if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] influence: no npc'); break; }
-                try { svc.applyAction(action, { source }); } catch (e) { console.warn('[applyActions] influence failed:', e); }
+                let outcome = null;
+                try { outcome = svc.applyAction(action, { source }); } catch (e) { console.warn('[applyActions] influence failed:', e); }
+                // A catch (reason "caught") always says who saw the player and, from the
+                // action's `doing`, what they were doing. The cost is the change actually
+                // applied: none when the catch window or cap skipped it or the value sat at
+                // its floor. Toast only; the "-N" over the NPC is ui/npc-influence-pips.js.
+                if (action.reason === 'caught' && outcome) {
+                    const cfg = svc.getCharacterConfig?.(action.npc);
+                    let name = window.npcManager?.getNPC?.(action.npc)?.displayName || cfg?.displayName;
+                    // The service falls back to the id when a character has no displayName: never show that
+                    if (!name || name === action.npc || name === cfg?.id) name = 'Someone';
+                    const line = catchCueLine(name, action.doing, outcome);
+                    const now = Date.now();
+                    const costed = outcome.applied === true && outcome.result?.delta < 0;
+                    if (costed || !(now - (lastCatchCueAt.get(action.npc) ?? -Infinity) < CATCH_CUE_REPEAT_MS)) {
+                        lastCatchCueAt.set(action.npc, now);
+                        window.gameAlert?.(line, 'warning', CATCH_CUE_TITLE, window.hintToastMs?.(line) || CATCH_CUE_MS, { immediate: true, hint: true });
+                    }
+                }
                 break;
             }
 

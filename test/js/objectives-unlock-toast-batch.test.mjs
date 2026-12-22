@@ -103,9 +103,19 @@ test('on a phone the merged unlock pulses the pill once and raises no toast', as
     assert.deepEqual(folds, [['New tasks', '2 new optional tasks']]);
 });
 
-test('toast order is kept: a task completing after unlocks shows after them', async () => {
+// P (R3 M2, m4): unlocks and a completion raised in one run are one batch, the completion first.
+test('unlocks and a task completing in the same run are one batch, completion first', async () => {
     const m = manager(aims());
     m.unlockTask('o1'); m.unlockTask('o2');
+    m.showTaskCompleteNotification({ title: 'Done one' });
+    await tick();
+    assert.deepEqual(toasts, [{ message: '✓ Done one\nNew Task: Title o1\nNew Task: Title o2', type: 'success', title: '3 updates' }]);
+});
+
+test('toast order is kept: a task completing in a later run shows after the unlocks', async () => {
+    const m = manager(aims());
+    m.unlockTask('o1'); m.unlockTask('o2');
+    await tick();
     m.showTaskCompleteNotification({ title: 'Done one' });
     await tick();
     assert.equal(toasts.length, 2);
@@ -133,20 +143,22 @@ test('phone: mixed optional and core unlocks make one foldToast with the "N new 
     assert.equal(toasts.length, 0);
 });
 
-test('toast order is kept: a queued unlock shows before an aim unlocked in the same tick', async () => {
+// P (m4): one batch, new aims before new tasks. The aim is active: a batch member's own staleIf
+// (aim not active) drops it at paint (F5), as notifications.js already dropped a stale lone toast.
+test('an unlock and an aim unlocked in the same run are one batch, the new aim first', async () => {
     const m = manager(aims());
     m.unlockTask('o1');
-    m.showAimUnlockedNotification({ title: 'Aim B' });
+    m.showAimUnlockedNotification({ aimId: 'b', title: 'Aim B', status: 'active', tasks: [] });
     await tick();
-    assert.deepEqual(toasts.map((x) => x.message), ['New Task: Title o1', 'New Objective: Aim B']);
+    assert.deepEqual(toasts, [{ message: 'New Objective: Aim B\nNew Task: Title o1', type: 'info', title: '2 updates' }]);
 });
 
-test('toast order is kept: a queued unlock shows before an aim completing in the same tick', async () => {
+test('an unlock and an aim completing in the same run are one batch, the completion first', async () => {
     const m = manager(aims());
     m.unlockTask('o1');
     m.showAimCompleteNotification({ title: 'Aim B' });
     await tick();
-    assert.deepEqual(toasts.map((x) => x.message), ['New Task: Title o1', '🏆 Aim B']);
+    assert.deepEqual(toasts, [{ message: '🏆 Aim B\nNew Task: Title o1', type: 'success', title: '2 updates' }]);
 });
 
 // ---- real scenarios, rendered by the validator's ERB path ----
@@ -166,11 +178,18 @@ test('m01 real objectives: one onComplete unlock shows the single usual toast', 
     const target = Object.values(m.taskIndex).find((tk) => tk.status === 'locked'
         && JSON.stringify(sc.objectives).includes(`"unlockTask":"${tk.taskId}"`));
     assert.ok(target, 'a locked task that an onComplete unlocks');
+    const aim = m.aimIndex[target.aimId];
+    const aimWasHidden = aim.status === 'locked';
     m.unlockTask(target.taskId);
     await tick();
-    // A task in a still-hidden aim also reveals that aim: its own toast, unchanged and first
-    assert.deepEqual(unlockToasts(), [{ message: `New Task: ${target.title}`, type: 'info', title: 'Objective Updated' }]);
-    assert.ok(toasts.every((x) => x.title === 'Objective Updated' || x.title === 'Mission Updated'));
+    // A task in a still-hidden aim also reveals that aim. P (m4): both are raised in one run, so they
+    // show as one batch, the new aim first; a task in a visible aim is the single usual toast.
+    if (aimWasHidden) {
+        assert.deepEqual(toasts, [{ message: `New Objective: ${aim.title}\nNew Task: ${target.title}`, type: 'info', title: '2 updates' }]);
+    } else {
+        assert.deepEqual(unlockToasts(), [{ message: `New Task: ${target.title}`, type: 'info', title: 'Objective Updated' }]);
+        assert.ok(toasts.every((x) => x.title === 'Objective Updated'));
+    }
 });
 
 test('lab_physical_pentest: several unlocks in one mapping give one toast', { skip }, async () => {

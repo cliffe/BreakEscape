@@ -128,18 +128,18 @@ test('the lies are flat: no hedge on any hearsay line, no tell; the truths read 
     }
 });
 
-test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the press grants H14 then H15, then nothing', () => {
+test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the first press grants the vestry hearsay, then nothing', () => {
     assert.ok(!/kwame_tattoo|kwame_quayle_tattoo/.test(src('barman')), 'the tattoo knot is gone');
     const b = play('barman', 'kwame_terrace', { pq_ded_l_barman_tool: true });
     assert.equal(b.v('se_intel_lodge_hs_kwame_wrona_terrace'), true);
     for (const id of ['lodge_quayle_have_1', 'lodge_wrona_where']) assert.ok(!new RegExp(`#grant_fact:${id}\\b`).test(src('barman')), `no ${id} grant`);
     const p1 = play('barman', 'kwame_press', { ded_l_barman_questions: 0 });
-    assert.equal(p1.v('se_intel_lodge_hs_kwame_oduya_deepone'), true);
-    assert.equal(p1.v('se_intel_lodge_hs_kwame_quayle_vestry'), false);
+    assert.equal(p1.v('se_intel_lodge_hs_kwame_quayle_vestry'), true);
+    assert.match(p1.text, /Hearsay\. Noted, unconfirmed/);
     const p2 = play('barman', 'kwame_press', { ded_l_barman_questions: 1, ded_l_barman_influence: -20 });
-    assert.equal(p2.v('se_intel_lodge_hs_kwame_quayle_vestry'), true);
-    assert.equal(p2.v('se_intel_lodge_hs_kwame_oduya_deepone'), false);
-    const p3 = play('barman', 'kwame_press', { ded_l_barman_questions: 2, ded_l_barman_influence: -20, se_intel_lodge_hs_kwame_oduya_deepone: true, se_intel_lodge_hs_kwame_quayle_vestry: true });
+    assert.equal(p2.v('se_intel_lodge_hs_kwame_quayle_vestry'), false);
+    assert.ok(/That's all I know/.test(p2.text) && !/Hearsay\. Noted/.test(p2.text), p2.text);
+    const p3 = play('barman', 'kwame_press', { ded_l_barman_questions: 2, ded_l_barman_influence: -20, se_intel_lodge_hs_kwame_quayle_vestry: true });
     assert.ok(/That's all I know/.test(p3.text), p3.text);
     // Kwame keeps his own model: wary -20, refuses -40, reports -60.
     assert.match(sc, /"id": "reports", "at": -60/);

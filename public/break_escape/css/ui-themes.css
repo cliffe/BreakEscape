@@ -256,6 +256,8 @@
   --ui-bar-track: #160f1e;
   --ui-bar-fill: #b3264f;
   --ui-bar-fill-hi: #ff6f8e;
+  /* the phone keeps its green screen; this is the time under a message on it (4.5:1 on both bubbles) */
+  --ui-phone-time: #061208;
 }
 
 /* ===== Theme: circuit =====
@@ -1418,7 +1420,8 @@
 }
 
 [data-ui-theme] .person-chat-choice-button,
-[data-ui-theme] .person-chat-continue-button {
+[data-ui-theme] .person-chat-continue-button,
+[data-ui-theme] .person-chat-skipall-button {
   border-style: solid;
   border-width: var(--ui-button-px);
   border-image-source: var(--ui-button-image);
@@ -1437,7 +1440,9 @@
 [data-ui-theme] .person-chat-choice-button:hover,
 [data-ui-theme] .person-chat-choice-button:focus,
 [data-ui-theme] .person-chat-continue-button:hover,
-[data-ui-theme] .person-chat-continue-button:focus {
+[data-ui-theme] .person-chat-continue-button:focus,
+[data-ui-theme] .person-chat-skipall-button:hover,
+[data-ui-theme] .person-chat-skipall-button:focus {
   background: none;
   border-color: transparent;
   /* The 9-slice skin is the button's edge: no square ring around it (slice 7 R1 m3) */
@@ -1451,6 +1456,7 @@
    shape, not just a colour or glow, and the caption's 20px padding keeps it from being clipped. */
 [data-ui-theme] .person-chat-choice-button:focus-visible,
 [data-ui-theme] .person-chat-continue-button:focus-visible,
+[data-ui-theme] .person-chat-skipall-button:focus-visible,
 [data-ui-theme] .minigame-button:focus-visible,
 [data-ui-theme] .minigame-close-button:focus-visible,
 [data-ui-theme] .se-overlay-close:focus-visible,
@@ -1472,7 +1478,8 @@
 }
 
 [data-ui-theme] .person-chat-choice-button:active,
-[data-ui-theme] .person-chat-continue-button:active {
+[data-ui-theme] .person-chat-continue-button:active,
+[data-ui-theme] .person-chat-skipall-button:active {
   background: none;
   color: var(--ui-accent);
   filter: brightness(0.9);
@@ -1725,4 +1732,10 @@
     animation: none;
     display: none;
   }
+}
+
+/* --- Eldritch: the time under a phone message was too faint on the green bubbles. The social
+   (DM) skin has its own paper and muted colour, so it is left alone. --- */
+[data-ui-theme="eldritch"] .phone-messages-container:not(.phone-social-theme) .message-time {
+  color: var(--ui-phone-time);
 }

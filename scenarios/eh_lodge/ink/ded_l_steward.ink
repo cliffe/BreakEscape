@@ -94,7 +94,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 === hub ===
 { pq_ded_l_steward_ready and not pq_ded_l_steward_handed and not gwen_ready_noted:
     ~ gwen_ready_noted = true
-    Gwen Pryce: You've read that cloakroom card mail, love. Come and tell me when you're ready.
+    Gwen Pryce: You've read that hatch card mail, love. Come and tell me when you're ready.
 }
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
@@ -116,7 +116,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
     ~ gwen_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     { ded_l_wrona_burned and not ded_l_secretary_burned:
         Gwen Pryce: Tomasz told me about you. I'll keep this quick. #delivery: guarded
@@ -182,7 +182,7 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + {lodge_cloak_ticket_found and gwen_night_heard and not steward_trick_done and not steward_trick_won and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_burned and not se_intel_lodge_oduya_o} [I've come for Delphine Oduya's bag. Here's her ticket.] -> gwen_trick
 + [Anything in lost property?] -> gwen_lost_property
-+ {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
++ {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
 + {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
@@ -192,9 +192,9 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 { not ded_l_steward_cold and not gwen_went_cold:
     ~ se_influence(5, "talk")
 }
-Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
+Gwen Pryce: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
 Gwen Pryce: No ticket, no coat. Show me a ticket and I'll fetch whatever's on it.
-Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
+Gwen Pryce: And the tide bell went at thirteen minutes past nine. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
 -> hub.topics
 
 === gwen_witness ===
@@ -216,7 +216,7 @@ Gwen Pryce: I gave her a biscuit. Students never eat properly.
 === gwen_witness_price ===
 Gwen Pryce: I don't gossip about people I've only just met, love.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> gwen_witness_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> gwen_witness_push
 
 === gwen_witness_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -244,7 +244,7 @@ Gwen Pryce: Go on, then, love. #delivery: reluctant
 === gwen_trick_price ===
 Gwen Pryce: I'd rather Delphine came for it herself, love.
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> gwen_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> gwen_trick_push
 
 === gwen_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -278,7 +278,7 @@ Gwen Pryce: Oh, all right, love. A ticket's a ticket. #delivery: reluctant
 // The page in the bag is dealt (roleSets.texts): the scene shows the fact, she does not say it. The give is gated on the ticket being held.
 ~ steward_trick_won = true
 Gwen Pryce: Number twenty-seven. One carrier bag, coming up.
-Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down, then hand the bag back and tell her it isn't yours after all. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
+Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked inside is a page printed from the Society forum. You copy it down and pass the bag back for Delphine to collect. #give_item:notes:lodge_hatch_printout #grant_fact:lodge_oduya_o #set_global:steward_trick_won:true
 -> gwen_push_close
 
 // What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
@@ -371,7 +371,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_quayle = true
     #give_item:checklist:lodge_lv_quayle_2
     Gwen Pryce: The evening's running order, hers.
-    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
+    Gwen Pryce: She's in the library, love. She'll be glad of it.
 - not gwen_lp2_quayle:
     ~ gwen_lp2_quayle = true
     #give_item:checklist:lodge_lv_quayle_4
@@ -403,7 +403,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_oduya = true
     #give_item:checklist:lodge_lv_oduya_2
     Gwen Pryce: A label off the display case, Delphine's.
-    Gwen Pryce: Take it through to her in the bar, would you? She'll want it.
+    Gwen Pryce: She's in the bar, love. Take it over.
 - not gwen_lp2_oduya:
     ~ gwen_lp2_oduya = true
     #give_item:checklist:lodge_lv_oduya_4
@@ -419,7 +419,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_wrona = true
     #give_item:clipboard:lodge_lv_wrona_2
     Gwen Pryce: The harbour notice, Tomasz's.
-    Gwen Pryce: Take it through to him in the bar, would you? He'll want it.
+    Gwen Pryce: He's in the bar, love. He'll be wanting it.
 - not gwen_lp2_wrona:
     ~ gwen_lp2_wrona = true
     #give_item:clipboard:lodge_lv_wrona_4
@@ -435,7 +435,7 @@ Narrator: She passes a carrier bag of sale catalogues through the hatch. Tucked 
     ~ gwen_lp_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_2
     Gwen Pryce: A bookplate with Mei Lin's name on.
-    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
+    Gwen Pryce: Try the library, love. She'll want it.
 - not gwen_lp2_hargreaves:
     ~ gwen_lp2_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_4
@@ -462,7 +462,7 @@ Narrator: You tell Gwen what the office mail about the card system said. #quest:
 { pq_ded_l_steward_refused != "":
     -> gwen_quest_refused
 }
-Gwen Pryce: Ta, love. I've unlocked the cloakroom for you. Look through the coats if you like.
+Gwen Pryce: Ta, love. That's the cloakroom door working again. Go through if you need anything off your coat.
 -> hub.topics
 
 === gwen_quest_refused ===

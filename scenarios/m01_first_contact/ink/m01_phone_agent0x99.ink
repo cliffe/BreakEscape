@@ -176,7 +176,7 @@ They'll be a while, so finish up in there.
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
 + {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
-+ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed} [Derek's framing Kevin. What do I do?]
++ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not derek_confronted} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
 + {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_planted_briefed} [These files point at Kevin. Do I trust them?]
     -> framing_evidence_briefing.planted
@@ -464,8 +464,10 @@ Ask away.
     Report what the archive showed first, here in this thread. Then go after Derek.
 - entropy_reveal_read:
     You've got the proof. Confront Derek.
+- server_room_entered:
+    Get that encrypted archive in the server room open. That's what puts Derek away.
 - else:
-    Derek's our primary suspect, but gather proof before confronting.
+    Derek's our lead suspect. We need proof before you go near him. {not talked_to_kevin and not kevin_ko: Start with Kevin in IT.|The proof's in the server room.}
 }
 -> support_hub
 
@@ -490,8 +492,6 @@ Tell me. What exactly are they planning?
     -> shatter_casualties
 
 === shatter_casualties ===
-I'm reading their projections now.
-
 -> shatter_reaction
 
 === shatter_reaction ===
@@ -503,7 +503,7 @@ Forty-two to eighty-five people. Calculated. Deliberate.
 -> updated_objectives
 
 === updated_objectives ===
-New priority: stop Operation Shatter before those messages go out, and get proof Derek is behind it.
+New priority: stop Operation Shatter before those messages go out.
 
 + [What about those 42 to 85 people?]
     -> people_at_stake
@@ -512,8 +512,6 @@ New priority: stop Operation Shatter before those messages go out, and get proof
 
 === people_at_stake ===
 They're counting on you, {player_name}. Even if they don't know it.
-
-People in the segments ENTROPY treated as statistics, and everyone downstream when switchboards flood and seconds decide outcomes.
 
 -> mission_commitment
 
@@ -610,7 +608,7 @@ If you warn him, keep it quiet. If he panics, Derek notices.
     - player_launched_attack:
         I saw. Stay on the line, we'll do the debrief now.
     - else:
-        Shatter's dead in the water. Stay on the line, let's do the debrief now.
+        Good work in there. If you're finished, we'll do the debrief now.
 }
 
 + [Go ahead. #ending_check]
