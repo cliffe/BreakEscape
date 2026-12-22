@@ -215,7 +215,7 @@ def room_hq_intel():
     against the back wall: INTELLIGENCE plate, an analysis console under a SIEM
     screen, the four-site tactical board still up with clear floor under it,
     Phantom's desk (his notebook, a laptop) under the threat map, a steel cabinet.
-    Doors: S (bottom-left, x 32-64): the lane x 32-76 stays clear.
+    Doors: S (bottom-left, x 32-64): the lane x 32-76 stays clear (the pinboard is on the wall above it).
     NPC: Phantom at (5.2,3.95): frame x 126-206, y 56-135, feet ~122, just below the
     board, clear of it and of the notebook (c2 C2-2, c3 C3-3).
     Slots: hq_tactical_board1 (as-type, Four-Site Night Tactical Board),
@@ -223,9 +223,14 @@ def room_hq_intel():
     """
     r = G._Uni()
     r.item("hq_intel_sign1", 80.0, 24.0)
+    # Phantom's own hunt (art pass, Dec 2026): a cork evidence board on the bare wall left of
+    # the console, photos with no faces and notes with no letters, red string between them
+    r.item("hq_evidence_pinboard1", 32.0, 54.0)       # x 32-78, y 24-54
     r.item("siem_dashboard", 84.0, 56.0)
     r.solid("hq_console1", 80.0, 98.0)                # x 80-132
-    r.item("exec_chair_back1", 88.0, 126.0)           # at the console, outside Phantom's frame
+    # at the console, outside Phantom's frame: the S1 task chair from behind, a seat
+    # (seating.js STATIC_SEATS hq_intel_chair_n1; the ops floor's hq_task_chair_n1 stays decor)
+    r.item("hq_intel_chair_n1", 97.0, 124.0)          # x 97-117, y 89-124
     r.item("hq_tactical_board1", 138.0, 56.0)         # x 138-200
     r.item("threat_map1", 206.0, 54.0)
     d = r.table("smalldesk1", 204.0, 100.0)           # x 204-254

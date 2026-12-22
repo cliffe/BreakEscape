@@ -95,6 +95,22 @@ test('only known chairs are seats; trolleys and carts are not', () => {
     assert.ok(!isStaticSeatTexture('chair-grey-1')); // a static image that becomes a swivel chair
 });
 
+test('m08 intel console chair: the seat copy is a north seat, the ops task chair stays decor', () => {
+    // hq_intel_chair_n1 is a pixel copy of hq_task_chair_n1 (20x35). The seat sits 18 rows above
+    // the castor row (34), as the office40 swivels' north seat does (19 of 40), so the north
+    // sitter's heels land about 3 rows above the floor line (SEATED_SCALE_AUDIT.md).
+    const spec = seatSpec({ texture: { key: 'hq_intel_chair_n1' } });
+    assert.equal(spec?.kind, 'static');
+    assert.equal(spec.facing, 'north');
+    assert.deepEqual(spec.seat, [10, 16]);
+    assert.ok(isStaticSeatTexture('hq_intel_chair_n1'));
+    // the ops floor's analyst chair and the rest of the S1 set are plain decor
+    for (const key of ['hq_task_chair_n1', 'hq_task_chair_s1', 'hq_task_chair_e1', 'hq_task_chair_w1']) {
+        assert.equal(seatSpec({ texture: { key } }), null, key);
+        assert.ok(!isStaticSeatTexture(key), key);
+    }
+});
+
 test('a static image placed as a swivel chair is not also a static seat', () => {
     // exec_chair_back1 used as a texture by a swivel sprite must read as swivel
     const s = { isSwivelChair: true, originalTexture: 'chair-exec-rotate5', currentFrame: 4, texture: { key: 'exec_chair_back1' } };

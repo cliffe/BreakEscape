@@ -262,3 +262,8 @@ Checks: slot_audit 0 problems; check_room_walls all 64; validator no errors; doo
 - Screen wall: `hq_ops_feed1` (44x28, four camera feeds, no text) left of the status wall under the OPERATIONS plate; the world clocks move east of the status wall (x 244), the SHH poster into the NW corner (x 14). The status wall stays the largest and only red screen.
 - S1 chair: `hq_task_chair_s1/_n1/_e1/_w1` (PixelLab, 20x35-36, grey fabric, front/back/side). Cipher's chair is now `hq_task_chair_w1` pushed aside (208,160); the analyst's desk has `hq_task_chair_n1` tucked in (252,180). Both decor, not seats. The duty officers' fixed `chair-exec-rotate3` swivels stay: Julian and Agnieszka sit on them and a new swivel family would need engine seat tables.
 - Bottom two rows (y 256+) are under the archives' wall in play; nothing new placed there.
+
+## Art pass, 22 Dec 2026 (intelligence analysis)
+
+- Evidence pinboard: `hq_evidence_pinboard1` (46x30, hand-drawn in `make_hq_props.py pinboard`, wall item) on the bare back wall left of the console, x 32-78, y 24-54. Cork, four photos with no faces (a building at night, a parked car, a half-open door, one figure from behind), index cards and stickies scribbled with lines, no letters, red string pin to pin. It is Phantom's off-book hunt and points at nobody.
+- Console chair: `exec_chair_back1` (88,126) replaced by `hq_intel_chair_n1` (97,124), a pixel copy of the S1 back view `hq_task_chair_n1` with its own STATIC_SEATS entry (north, seat [10, 16]), so the player can still sit at the console while the ops analyst's `hq_task_chair_n1` stays decor.

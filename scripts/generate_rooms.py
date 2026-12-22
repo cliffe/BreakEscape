@@ -1161,6 +1161,7 @@ WALL_MOUNTED_EXTRAS = {
     "lodge_robe_row",
     "lodge_sigil_banner",
     "hq_ops_feed",
+    "hq_evidence_pinboard",
 }
 
 
