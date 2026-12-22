@@ -15,11 +15,17 @@ const OLD_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'he
 const hasFlock = spawnSync('bash', ['-c', 'command -v flock']).status === 0;
 const opts = { skip: hasFlock ? false : 'flock is not installed', timeout: 60000 };
 
+// Whether a memory-capped scope can be made here. The merge bot's sandbox has the bus variables and the socket,
+// but no bus answers, so ask by making one.
+const canScope = hasFlock && existsSync(join(process.env.XDG_RUNTIME_DIR ?? '/nonexistent', 'bus'))
+    && spawnSync('systemd-run', ['--user', '--scope', '--quiet', '--collect', '-p', 'MemoryMax=8G', '--', 'true'], { timeout: 10000 }).status === 0;
+
 let root;
 let n = 0;
 const started = [];
 const freshDir = () => { const d = join(root, `d${n += 1}`); mkdirSync(d); return d; };
-const env = (dir, extra = {}) => ({ ...trainEnv(), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
+// Where no scope can be made the cap is off, or the script's own "without one" line would land in every stderr check.
+const env = (dir, extra = {}) => ({ ...trainEnv(), ...(canScope ? {} : { HEAVY_SLOT_MEM_CAP: 'off' }), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
 
 // Start a command in a slot; .err collects this script's lines, .done resolves with the exit code.
 function start(dir, args, extra = {}) {
@@ -574,6 +580,77 @@ test('--hold waiters behind the head do not rescan the queue at the head\'s rate
     for (const w of [c, b]) { w.stdin.end(); assert.equal(await w.done, 75); }
     h.stdin.end();
     assert.equal(await h.done, 0);
+});
+
+// The memory-capped scope. The tests that make one need a user bus, and skip without it.
+const scopeOpts = { ...opts, skip: canScope ? false : 'no user bus that can make a scope' };
+const run = (dir, args, extra = {}, more = {}) => spawnSync('bash', [SCRIPT, ...args], { env: env(dir, extra), encoding: 'utf8', cwd: dir, ...more });
+// The v2 line only: a host may list v1 hierarchies such as net_cls as well.
+const CGROUP = "grep ^0:: /proc/self/cgroup";
+const ownCgroup = () => readFileSync('/proc/self/cgroup', 'utf8').match(/^0::.*\n/m)[0];
+const SCOPED = /\/heavy-(tests|browser)-\d+-\d+\.scope$/m;
+
+test('the command runs in its own capped scope, with status, stdin, arguments and --out unchanged', scopeOpts, () => {
+    const dir = freshDir();
+    const script = `${CGROUP}; cat "/sys/fs/cgroup$(${CGROUP} | cut -d: -f3)/memory.max"; cat; echo "$1"; [ -e /proc/$$/fd/9 ] && echo fd9; exit 7`;
+    const r = run(dir, ['bash', '-c', script, 'x', '$HOME ${USER} $$'], { HEAVY_SLOT_MEM_CAP: '512M' }, { input: 'from stdin\n' });
+    assert.equal(r.status, 7, r.stderr);
+    assert.match(r.stdout, SCOPED);
+    assert.deepEqual(r.stdout.split('\n').slice(1), [String(512 * 1024 * 1024), 'from stdin', '$HOME ${USER} $$', '']);
+    assert.equal(r.stderr, '');
+    const o = run(dir, ['--out', 'o.txt', 'bash', '-c', `${CGROUP}; echo err >&2`]);
+    assert.equal(o.status, 0, o.stderr);
+    assert.equal(o.stdout + o.stderr, '');
+    assert.match(readFileSync(join(dir, 'o.txt'), 'utf8'), SCOPED);
+    assert.match(readFileSync(join(dir, 'o.txt'), 'utf8'), /^err$/m);
+    assert.equal(run(dir, ['no-such-command-here']).status, 127);
+});
+
+test('a skipped queue still gets the scope; cap off and a nested call make no new one', scopeOpts, () => {
+    const dir = freshDir();
+    const skip = run(dir, ['bash', '-c', CGROUP], { HEAVY_SLOT_SKIP: '1' });
+    assert.equal(skip.status, 0, skip.stderr);
+    assert.match(skip.stdout, SCOPED);
+    const off = run(dir, ['bash', '-c', CGROUP], { HEAVY_SLOT_MEM_CAP: 'off' });
+    assert.equal(off.stdout, ownCgroup(), off.stderr);
+    const nested = run(dir, ['bash', '-c', `${CGROUP}; bash '${SCRIPT}' --pool browser bash -c '${CGROUP}'`]);
+    assert.equal(nested.status, 0, nested.stderr);
+    const [outer, inner] = nested.stdout.trim().split('\n');
+    assert.match(outer, SCOPED);
+    assert.equal(inner, outer);
+});
+
+test('exit 137 in a scope names the cap; a process left running is not stopped', scopeOpts, async () => {
+    const dir = freshDir();
+    const k = run(dir, ['bash', '-c', 'kill -9 $$']);
+    assert.equal(k.status, 137);
+    assert.match(k.stderr, /^heavy-slot: bash was killed \(exit 137\).*8G \(HEAVY_SLOT_MEM_CAP\)$/m);
+    const left = run(dir, ['bash', '-c', 'sleep 30 >/dev/null 2>&1 & echo $!']);
+    assert.equal(left.status, 0, left.stderr);
+    const pid = Number(left.stdout);
+    await pause(500);
+    assert.doesNotThrow(() => process.kill(pid, 0), 'the background process was stopped with the scope');
+    process.kill(pid, 'SIGKILL');
+});
+
+test('with no bus, or a scope that cannot be made, the command runs directly and once', opts, () => {
+    const dir = freshDir();
+    const here = ownCgroup();
+    const noBus = run(dir, ['bash', '-c', CGROUP], { XDG_RUNTIME_DIR: dir, HEAVY_SLOT_MEM_CAP: '8G' });
+    assert.equal(noBus.status, 0, noBus.stderr);
+    assert.equal(noBus.stdout, here);
+    assert.equal(noBus.stderr, '');
+    // A socket for a bus and a systemd-run that always fails, noting each call.
+    const bin = join(dir, 'bin'); mkdirSync(bin);
+    writeFileSync(join(bin, 'systemd-run'), `#!/bin/sh\necho "$*" >> '${dir}/calls'\nexit 1\n`, { mode: 0o755 });
+    const sock = spawnSync('python3', ['-c', 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])', 'bus'], { cwd: dir });
+    assert.equal(sock.status, 0);
+    const failed = run(dir, ['bash', '-c', `echo ran >> marks; ${CGROUP}; exit 3`], { XDG_RUNTIME_DIR: dir, HEAVY_SLOT_MEM_CAP: '8G', PATH: `${bin}:${process.env.PATH}` });
+    assert.equal(failed.status, 3, failed.stderr);
+    assert.equal(failed.stdout, here);
+    assert.equal(readFileSync(join(dir, 'marks'), 'utf8'), 'ran\n');
+    assert.match(failed.stderr, /without one/);
+    for (const call of readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n')) assert.match(call, / -- true$/);
 });
 
 test('a give-up drops its ticket, is logged with its pool, and --status counts it', opts, async () => {

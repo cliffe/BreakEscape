@@ -64,6 +64,16 @@
 #                         waiter that gives up after the max wait sets it to "gave-up", so a nested call in
 #                         that pool goes straight on too; a nested call in the other pool still queues. Anything
 #                         the command leaves running (a server) inherits the mark, so it skips that queue too
+#   HEAVY_SLOT_MEM_CAP    memory cap for the command's systemd scope (default 8G, any MemoryMax value; "off"
+#                         for no scope)
+#   HEAVY_SLOT_SCOPED     set for a command that has its own scope, so a nested call makes no second one
+#
+# Memory: each command runs in its own user scope (heavy-POOL-*.scope) with MemoryMax, so that running out of
+# memory kills that run alone and not the editor's scope with every session in it. Without systemd-run or a
+# user bus (CI, containers), or if a trial scope cannot be made, the command runs directly. Swap is off for
+# the run (swapping is what stalls the whole PC). An exit of 137 in a scope prints one line naming the cap.
+# After the command, a scope that is still loaded with no process in it (systemd can miss the emptying when
+# inotify runs short) is stopped; one with processes left running is left alone.
 set -uo pipefail
 
 usage() {
@@ -126,6 +136,39 @@ use_pool "$POOL"
 
 say() { echo "heavy-slot: $*" >&2; }
 
+# Sets SCOPE (the systemd-run command line that goes before CMD) and UNIT, empty to run CMD directly. The trial
+# runs "true", so a scope that cannot be made never loses or repeats the command.
+plan_scope() {
+  SCOPE=() UNIT=""
+  local cap="${HEAVY_SLOT_MEM_CAP:-8G}" exe flag
+  [ "$cap" != off ] && [ -z "${HEAVY_SLOT_SCOPED:-}" ] || return 0
+  command -v systemd-run >/dev/null && [ -S "${XDG_RUNTIME_DIR:-}/bus" ] || return 0
+  # A missing or non-executable command (or a shell builtin) runs directly, to keep bash's 127 and 126.
+  exe="$(type -P -- "${CMD[0]}")" && [ -x "$exe" ] || return 0
+  # Newer systemd-run can rewrite $VAR in the arguments unless told not to; older ones lack the option.
+  for flag in --expand-environment=no ""; do
+    SCOPE=(systemd-run --user --scope --quiet --collect ${flag:+"$flag"} -p "MemoryMax=$cap" -p MemorySwapMax=0)
+    if timeout 10 "${SCOPE[@]}" -- true </dev/null >/dev/null 2>&1 9>&-; then
+      UNIT="heavy-$POOL-$$-$RANDOM$RANDOM"
+      SCOPE+=("--unit=$UNIT" --)
+      return 0
+    fi
+  done
+  say "cannot make a memory-capped scope (HEAVY_SLOT_MEM_CAP=$cap); running $LABEL without one"
+}
+
+# Stop scope $UNIT if it is still loaded but has no process in it.
+drop_empty_scope() {
+  local cg
+  cg="$(timeout 10 systemctl --user show -p ControlGroup --value "$UNIT.scope" 2>/dev/null 9>&-)" && [ -n "$cg" ] || return 0
+  if grep -qx 'populated 1' "/sys/fs/cgroup$cg/cgroup.events" 2>/dev/null; then return 0; fi
+  timeout 10 systemctl --user stop --no-block "$UNIT.scope" >/dev/null 2>&1 9>&-
+}
+
+run_command() {
+  if [ -z "$UNIT" ]; then "${CMD[@]}"; else HEAVY_SLOT_SCOPED="$UNIT" "${SCOPE[@]}" "${CMD[@]}"; fi
+}
+
 # Go ahead: run the command, or for --hold print $1 on stdout. With a slot ($2 = slot, fd 9 locked) --hold keeps
 # it until stdin closes. Fd 9 is closed for the command, so only this process holds the slot.
 proceed() {
@@ -134,8 +177,15 @@ proceed() {
     if [ "${2:-}" = slot ]; then while IFS= read -r _; do :; done; fi
     exit 0
   fi
-  if [ -n "$OUT" ]; then "${CMD[@]}" > "$OUT" 2>&1 9>&-; else "${CMD[@]}" 9>&-; fi
-  exit $?
+  plan_scope
+  local rc
+  if [ -n "$OUT" ]; then run_command > "$OUT" 2>&1 9>&-; else run_command 9>&-; fi
+  rc=$?
+  if [ -n "$UNIT" ]; then
+    [ "$rc" != 137 ] || say "$LABEL was killed (exit 137); if it ran out of memory, its cap is ${HEAVY_SLOT_MEM_CAP:-8G} (HEAVY_SLOT_MEM_CAP)"
+    drop_empty_scope
+  fi
+  exit "$rc"
 }
 
 if [ "$STATUS" = 0 ]; then
