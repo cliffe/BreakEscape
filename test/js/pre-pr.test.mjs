@@ -1,5 +1,5 @@
 // tools/pre-pr.sh against a throwaway git repo: happy path, --list changing nothing,
-// --quick skipping test runs, and each refusal (trailers, foreign graphs, stale graphs,
+// --quick skipping test runs, route scope and test picks, and each refusal (trailers, foreign graphs, stale graphs,
 // mapping drift, usage).
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -403,4 +403,102 @@ exit ${code}
     assert.equal(s.status, 1, s.stdout + s.stderr);
     assert.match(s.stderr, /queue skipped for pre-pr js-tests/);
     assert.equal(readFileSync(join(repo, 'slots.ran'), 'utf8'), 'ink none\njs none\nrails none\n');
+});
+
+// ---- JS and Rails picks for scenario and ink changes (train-check.sh's selection) ----
+// The selector stub logs each call and its ids, then prints what SEL_OUT says (or exits SEL_RC).
+const SELECTOR = `#!/usr/bin/env ruby
+File.open(File.expand_path('../../selector.calls', __dir__), 'a') { |f| f.puts ARGV.join(' ') }
+exit Integer(ENV.fetch('SEL_RC', '0')) if ENV.fetch('SEL_RC', '0') != '0'
+puts ENV.fetch('SEL_OUT', "test/js/alpha.test.mjs\\ntest/alpha_test.rb").split('\\n')
+`;
+function pickRepo(base = {}) {
+    const repo = makeRepo();
+    put(repo, 'tools/playtest/scenario-tests.rb', SELECTOR);
+    put(repo, 'test/js/alpha.test.mjs', '// reads alpha_one\n');
+    put(repo, 'test/alpha_test.rb', '# reads alpha_one\n');
+    put(repo, 'test/js/inkish.test.mjs', '// compiles ink for every scenario\n');
+    put(repo, 'test/inkish_test.rb', '# loads /ink/ files\n');
+    for (const [rel, body] of Object.entries(base)) put(repo, rel, body);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'base tests');
+    git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    return repo;
+}
+function picks(repo, files, env = {}) {
+    for (const [rel, body] of Object.entries(files)) put(repo, rel, body);
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'change');
+    const r = run(repo, ['--picks'], env);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const block = (name) => {
+        const m = r.stdout.match(new RegExp(`^picks ${name} \\d+\\n((?:  .*\\n)*)`, 'm'));
+        assert.ok(m, r.stdout);
+        return m[1].split('\n').map((l) => l.trim()).filter(Boolean);
+    };
+    return { r, js: block('js'), rails: block('rails') };
+}
+
+test('picks: a scenario change runs the selector\'s tests, not every test that mentions ink', () => {
+    const { r, js, rails } = picks(pickRepo(), SCEN);
+    assert.deepEqual(js, ['test/js/alpha.test.mjs']);
+    assert.deepEqual(rails, ['test/alpha_test.rb']);
+    assert.match(r.stdout, /broad pick: no$/m);
+});
+
+test('picks: a runtime id (named by app/) keeps the broad pick, as the bot does', () => {
+    const { r, js, rails } = picks(pickRepo({ 'app/models/thing.rb': "ID = 'alpha_one'\n" }), SCEN);
+    assert.ok(js.includes('test/js/inkish.test.mjs'), r.stdout);
+    assert.ok(rails.includes('test/inkish_test.rb'), r.stdout);
+    assert.match(r.stdout, /broad pick: runtime ids alpha_one$/m);
+});
+
+test('picks: a failing or empty selector falls back to the broad pick', () => {
+    const repo = pickRepo();
+    const failed = picks(repo, SCEN, { SEL_RC: '3' });
+    assert.ok(failed.js.includes('test/js/inkish.test.mjs'));
+    assert.ok(failed.js.includes('test/js/alpha.test.mjs'), 'the id grep still finds the id test');
+    assert.match(failed.r.stdout, /broad pick: scenario-tests\.rb exit 3$/m);
+    const empty = picks(repo, { 'scenarios/alpha_one/scenario.json.erb': '{ "id": "alpha_one", "v": 2 }\n' }, { SEL_OUT: '' });
+    assert.ok(empty.rails.includes('test/inkish_test.rb'));
+    assert.match(empty.r.stdout, /broad pick: selector picked nothing$/m);
+});
+
+test('picks: a changed ink file adds tests naming it, and its includers go to the selector', () => {
+    const repo = pickRepo({
+        'scenarios/gamma_three/scenario.json.erb': '{ "story": "scenarios/alpha_one/ink/hub_talk.json" }\n',
+        'test/js/hub.test.mjs': "// loads hub_talk.json\n",
+    });
+    const { js } = picks(repo, { 'scenarios/alpha_one/ink/hub_talk.ink': '== start\n' });
+    assert.deepEqual(js, ['test/js/alpha.test.mjs', 'test/js/hub.test.mjs']);
+    assert.equal(readFileSync(join(repo, 'selector.calls'), 'utf8'), 'alpha_one gamma_three\n');
+});
+
+test('picks: kit ink and shared scenarios/ink keep the broad pick', () => {
+    const kit = picks(pickRepo(), { 'scenarios/_office_kit/ink/chat.ink': '== a\n' });
+    assert.ok(kit.js.includes('test/js/inkish.test.mjs'));
+    assert.match(kit.r.stdout, /broad pick: no scenario of their own: _office_kit$/m);
+    const shared = picks(pickRepo(), { 'scenarios/ink/shared.ink': '== a\n' });
+    assert.ok(shared.js.includes('test/js/inkish.test.mjs'));
+    assert.match(shared.r.stdout, /^plan ink-routes .*all \(shared ink/m);
+    assert.match(shared.r.stdout, /broad pick: shared scenarios\/ink changed$/m);
+});
+
+test('picks: engine JS and changed tests are picked as before, beside a narrow scenario pick', () => {
+    const repo = pickRepo({ 'test/js/door.test.mjs': "import '../../public/break_escape/js/systems/doors.js';\n" });
+    const { js } = picks(repo, { ...SCEN, 'public/break_escape/js/systems/doors.js': '//\n', 'test/js/new.test.mjs': '//\n' });
+    for (const t of ['test/js/alpha.test.mjs', 'test/js/door.test.mjs', 'test/js/new.test.mjs']) assert.ok(js.includes(t), t);
+    assert.ok(!js.includes('test/js/inkish.test.mjs'));
+});
+
+test('a full run calls scenario-tests.rb once and runs only the picked tests', () => {
+    const repo = pickRepo();
+    stub(repo, 'bin/test-js', '#!/usr/bin/env bash\necho "$*" > "$(dirname "$0")/../test-js.ran"\necho "Files: 1 passed"\n');
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "ok": true }\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario');
+    const r = run(repo, []);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(readFileSync(join(repo, 'selector.calls'), 'utf8'), 'alpha_one\n');
+    assert.equal(readFileSync(join(repo, 'test-js.ran'), 'utf8').trim(), 'test/js/alpha.test.mjs');
 });

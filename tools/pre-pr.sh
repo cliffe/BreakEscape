@@ -6,6 +6,8 @@
 #
 #   tools/pre-pr.sh              run the checks the branch needs
 #   tools/pre-pr.sh --list       print the plan and exit 0; change nothing
+#   tools/pre-pr.sh --picks      print the plan and the JS and Rails tests it would run, then
+#                                exit 0; runs no test (it does run scenario-tests.rb)
 #   tools/pre-pr.sh --quick      static checks only (skip node and Rails test runs)
 #   tools/pre-pr.sh --apply      same as the default (accepted for callers that
 #                                treat a dry run as the default of other scripts)
@@ -35,10 +37,14 @@
 #                    ids and edited line text; hits print as "check these tests"
 #                    (warning, not a failure)
 #   Ruby             bin/rubocop on the changed .rb files
-#   JS engine        node tests that import the changed modules (or the tests
-#                    tools/playtest/scenario-tests.rb picks, when the tier is
-#                    scenario). Warn when a newly imported file is missing from
-#                    a test harness copy list
+#   scenario or ink  JS and Rails tests as train-check.sh picks them: what
+#                    tools/playtest/scenario-tests.rb picks for the touched ids (run
+#                    once) plus tests naming a changed ink file; the broad pick
+#                    (every test mentioning ink or a touched id) is added for
+#                    train-tier.sh --runtime-ids ids, kits, scenarios/ink, a failed or
+#                    empty selector, or PRE_PR_BROAD_PICK=1
+#   JS engine        node tests that import the changed modules. Warn when a newly
+#                    imported file is missing from a test harness copy list
 #   eventMappings    covered by the mapping-index drift tool (new rows must be
 #                    appended last)
 #   combat golden    node tools/combat-stats-dump.mjs --check when a scenario,
@@ -59,6 +65,7 @@
 #                        <main checkout>/vendor/bundle, with the main checkout
 #                        taken from `git rev-parse --git-common-dir`
 #   RUBY                 ruby binary (default: /usr/bin/ruby3.2 if present, else ruby)
+#   PRE_PR_BROAD_PICK=1  add the broad ink/id test pick for scenario and ink changes
 #   HEAVY_SLOT_SKIP=1    the same as --no-queue (more settings in tools/heavy-slot.sh)
 #   HLS_DIR              unused here; sibling HacktivityLabSheets is not required
 #
@@ -68,17 +75,19 @@
 set -uo pipefail
 
 usage() {
-  echo "usage: tools/pre-pr.sh [--quick] [--list] [--apply] [--no-queue] [--base REF]" >&2
+  echo "usage: tools/pre-pr.sh [--quick] [--list] [--picks] [--apply] [--no-queue] [--base REF]" >&2
   exit 2
 }
 
 QUICK=0
 LIST=0
+PICKS=0
 BASE_REF="${PRE_PR_BASE:-origin/main}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --quick) QUICK=1; shift ;;
     --list) LIST=1; shift ;;
+    --picks) PICKS=1; shift ;;
     --apply) shift ;;
     --no-queue) export HEAVY_SLOT_SKIP=1; shift ;;
     --base) BASE_REF="${2:-}"; [ -n "$BASE_REF" ] || usage; shift 2 ;;
@@ -251,6 +260,9 @@ NEED_TEXT_GREP=0
 [ "${#INK_IDS[@]}" -gt 0 ] && NEED_INK=1 && NEED_VALIDATOR=1
 [ "${#SCENARIO_IDS[@]}" -gt 0 ] && NEED_INK=1 && NEED_VALIDATOR=1 && NEED_DRIFT=1 && NEED_GRAPH=1 && NEED_TEXT_GREP=1
 [ "${#INK_IDS[@]}" -gt 0 ] && NEED_TEXT_GREP=1
+# Shared ink under scenarios/ink/ (no scenario of its own): every route and the broad test pick.
+SHARED_INK=0
+printf '%s\n' "${CHANGED[@]+"${CHANGED[@]}"}" | grep -q '^scenarios/ink/' && SHARED_INK=1 && NEED_INK=1
 
 # Combined ids for validator / grep
 ALL_SCENARIO_IDS=()
@@ -330,7 +342,7 @@ if [ "$QUICK" != 1 ]; then
   if [ "${#JS_ENGINE[@]}" -gt 0 ] || [ "${#JS_TESTS_CHANGED[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
     PLAN+=("js-tests")
   fi
-  if [ "${#RUBY_FILES[@]}" -gt 0 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
+  if [ "${#RUBY_FILES[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
     PLAN+=("rails-tests")
   fi
 fi
@@ -345,6 +357,113 @@ print_plan() {
   for p in "${PLAN[@]}"; do echo "plan $p"; done
   echo "BUNDLE_PATH=${BUNDLE_PATH:-(unset)}"
 }
+
+# ---- scenario and ink test selection (as tools/playtest/train-check.sh picks for its ink and scenario tiers) ----
+# For scenario and ink changes: the tests tools/playtest/scenario-tests.rb picks for the touched ids (plus any
+# scenario whose source points into a touched ink folder), plus tests naming a changed ink file. The broad
+# pick (every test mentioning ink or a touched id) runs as well when an id is one runtime code, a fixture
+# or the dummy app names (train-tier.sh --runtime-ids), an ink folder has no scenario of its own (a kit),
+# scenarios/ink changed, or the selector fails or picks nothing. scenario-tests.rb runs once per run.
+SEL_TESTS=()
+SEL_BROAD=""
+SEL_IDS=()
+select_scenario_tests() {
+  local id f g stem rt rc
+  SEL_IDS=("${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}")
+  for id in "${INK_IDS[@]+"${INK_IDS[@]}"}"; do
+    while IFS= read -r g; do
+      [[ "$g" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]] && SEL_IDS+=("${BASH_REMATCH[1]}")
+    done < <(grep -lF -e "scenarios/$id/ink/" -- scenarios/*/scenario.json.erb 2>/dev/null)
+  done
+  if [ "${#SEL_IDS[@]}" -gt 0 ]; then mapfile -t SEL_IDS < <(printf '%s\n' "${SEL_IDS[@]}" | sort -u); fi
+  [ "$SHARED_INK" = 1 ] && SEL_BROAD="shared scenarios/ink changed"
+  local kits=() real=()
+  for id in "${SEL_IDS[@]+"${SEL_IDS[@]}"}"; do
+    if [ -f "scenarios/$id/scenario.json.erb" ]; then real+=("$id"); else kits+=("$id"); fi
+  done
+  [ "${#kits[@]}" -gt 0 ] && SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }no scenario of their own: ${kits[*]}"
+  if [ "${#real[@]}" -gt 0 ]; then
+    if rt="$(bash "$ROOT/tools/playtest/train-tier.sh" --runtime-ids "${real[@]}" 2>/dev/null)"; then
+      [ -n "$rt" ] && SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }runtime ids $(echo $rt)"
+    else
+      SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }runtime-id check failed"
+    fi
+    if [ -f "$ROOT/tools/playtest/scenario-tests.rb" ]; then
+      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${real[@]}" > "$WORKDIR/scenario_tests.txt" 2> "$WORKDIR/scenario_tests.err"
+      rc=$?
+      if [ "$rc" -ne 0 ]; then SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }scenario-tests.rb exit $rc"; : > "$WORKDIR/scenario_tests.txt"; fi
+    else
+      SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }scenario-tests.rb missing"; : > "$WORKDIR/scenario_tests.txt"
+    fi
+  else
+    : > "$WORKDIR/scenario_tests.txt"
+  fi
+  for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] || continue
+    stem="${BASH_REMATCH[1]}"
+    git grep -lF -e "$stem.ink" -e "$stem.json" -- 'test/**/*_test.rb' 'test/*_test.rb' 'test/js/*.test.mjs' >> "$WORKDIR/scenario_tests.txt" 2>/dev/null
+  done
+  mapfile -t SEL_TESTS < <(sed '/^$/d' "$WORKDIR/scenario_tests.txt" | sort -u)
+  [ "${#SEL_TESTS[@]}" -eq 0 ] && [ "${#SEL_IDS[@]}" -gt 0 ] && [ -z "$SEL_BROAD" ] && SEL_BROAD="selector picked nothing"
+  [ "${PRE_PR_BROAD_PICK:-0}" = 1 ] && SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }PRE_PR_BROAD_PICK=1"
+  return 0
+}
+SEL_NEEDED=0
+if [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then SEL_NEEDED=1; fi
+
+# ---- pick JS tests ----
+pick_js_tests() {
+  local t id eng base
+  {
+    if [ "$SEL_NEEDED" = 1 ]; then
+      printf '%s\n' "${SEL_TESTS[@]+"${SEL_TESTS[@]}"}" | grep -E '^test/js/.*\.test\.mjs$'
+      if [ -n "$SEL_BROAD" ]; then
+        git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/js/*.test.mjs' 2>/dev/null
+        for id in "${SEL_IDS[@]+"${SEL_IDS[@]}"}"; do
+          git grep -lF -e "$id" -- 'test/js/*.test.mjs' 2>/dev/null
+        done
+      fi
+    fi
+    for eng in "${JS_ENGINE[@]+"${JS_ENGINE[@]}"}"; do
+      base="$(basename "$eng")"
+      git grep -lF -e "$base" -- 'test/js/*.test.mjs' 2>/dev/null
+      git grep -lF -e "${eng#public/break_escape/js/}" -- 'test/js/*.test.mjs' 2>/dev/null
+    done
+    for t in "${JS_TESTS_CHANGED[@]+"${JS_TESTS_CHANGED[@]}"}"; do
+      echo "$t"
+    done
+  } | sed '/^$/d' | sort -u
+}
+
+pick_rails_tests() {
+  local id rf base
+  {
+    if [ "$SEL_NEEDED" = 1 ]; then
+      printf '%s\n' "${SEL_TESTS[@]+"${SEL_TESTS[@]}"}" | grep -E '_test\.rb$'
+      if [ -n "$SEL_BROAD" ]; then
+        git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+        for id in "${SEL_IDS[@]+"${SEL_IDS[@]}"}"; do
+          git grep -lF -e "$id" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+        done
+      fi
+    fi
+    for rf in "${RUBY_FILES[@]+"${RUBY_FILES[@]}"}"; do
+      base="$(basename "$rf" .rb)"
+      git grep -lF -e "$base" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+    done
+  } | sed '/^$/d' | grep -v '^test/dummy/' | sort -u
+}
+
+if [ "$PICKS" = 1 ]; then
+  print_plan
+  [ "$SEL_NEEDED" = 1 ] && select_scenario_tests
+  echo "test pick for ${SEL_IDS[*]:-no id}: ${#SEL_TESTS[@]} from scenario-tests.rb and ink names; broad pick: ${SEL_BROAD:-no}"
+  mapfile -t JS_PICK < <(pick_js_tests)
+  mapfile -t RB_PICK < <(pick_rails_tests)
+  echo "picks js ${#JS_PICK[@]}"; printf '  %s\n' "${JS_PICK[@]+"${JS_PICK[@]}"}"
+  echo "picks rails ${#RB_PICK[@]}"; printf '  %s\n' "${RB_PICK[@]+"${RB_PICK[@]}"}"
+  exit 0
+fi
 
 if [ "$LIST" = 1 ]; then
   print_plan
@@ -650,49 +769,11 @@ if [ "${#JS_ENGINE[@]}" -gt 0 ]; then
   fi
 fi
 
-# ---- pick JS tests ----
-pick_js_tests() {
-  local t id eng base
-  {
-    if [ "$TIER" = scenario ] && [ -f "$ROOT/tools/playtest/scenario-tests.rb" ] && [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
-      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${SCENARIO_IDS[@]}" 2>/dev/null | grep -E '\.test\.mjs$'
-    fi
-    if [ "$TIER" = ink ] || [ "$NEED_INK" = 1 ]; then
-      git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/js/*.test.mjs' 2>/dev/null
-      for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do
-        git grep -lF -e "$id" -- 'test/js/*.test.mjs' 2>/dev/null
-      done
-    fi
-    for eng in "${JS_ENGINE[@]+"${JS_ENGINE[@]}"}"; do
-      base="$(basename "$eng")"
-      git grep -lF -e "$base" -- 'test/js/*.test.mjs' 2>/dev/null
-      git grep -lF -e "${eng#public/break_escape/js/}" -- 'test/js/*.test.mjs' 2>/dev/null
-    done
-    for t in "${JS_TESTS_CHANGED[@]+"${JS_TESTS_CHANGED[@]}"}"; do
-      echo "$t"
-    done
-  } | sed '/^$/d' | sort -u
-}
-
-pick_rails_tests() {
-  local id rf base
-  {
-    if [ "$TIER" = scenario ] && [ -f "$ROOT/tools/playtest/scenario-tests.rb" ] && [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
-      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${SCENARIO_IDS[@]}" 2>/dev/null | grep -E '_test\.rb$'
-    fi
-    if [ "$TIER" = ink ] || [ "$NEED_INK" = 1 ]; then
-      git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
-      for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do
-        git grep -lF -e "$id" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
-      done
-    fi
-    for rf in "${RUBY_FILES[@]+"${RUBY_FILES[@]}"}"; do
-      base="$(basename "$rf" .rb)"
-      git grep -lF -e "$base" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
-    done
-  } | sed '/^$/d' | grep -v '^test/dummy/' | sort -u
-}
-
+if [ "$QUICK" != 1 ] && [ "$SEL_NEEDED" = 1 ]; then
+  sel_t0=$SECONDS
+  select_scenario_tests
+  echo "test pick for ${SEL_IDS[*]:-no id}: ${#SEL_TESTS[@]} from scenario-tests.rb and ink names ($((SECONDS - sel_t0)) s); broad pick: ${SEL_BROAD:-no}"
+fi
 # ---- JS tests ----
 if [ "$QUICK" = 1 ]; then
   if printf '%s\n' "${PLAN[@]}" | grep -q '^js-tests\|^rails-tests'; then
