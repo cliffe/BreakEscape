@@ -11,6 +11,7 @@
   {"note": "second time: waive first, then preserve; the changed flag compares with this visit's first pick"},
   {"talk": "eleanor", "knot": "start", "picks": ["Let's decide the act-of-war exclusion", "Expressly waive it", "Change to preserving our right"]},
   {"expect": {"war_exclusion_position": "preserve", "war_exclusion_invoked": false, "war_position_changed": true}},
+  {"said": ["Noted. We reserve our rights"]},
   {"note": "a reload after the decision: settled, the form is the next step"},
   {"talk": "eleanor", "knot": "start", "reload": "page"},
   {"notSaid": ["[choice] Let's decide the act-of-war exclusion", "[choice] I'm ready to make the coverage decision"]}

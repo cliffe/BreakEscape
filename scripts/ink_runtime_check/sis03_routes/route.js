@@ -8,7 +8,9 @@
 // A talk ends when an #exit_conversation tag has been seen and the story waits at choices,
 // or when picks run out (reported), or at END/DONE.
 // Assertions (they set the exit code):
-//   {"said": [...]} / {"notSaid": [...]}  substrings of lines and choices since the last check
+//   {"said": [...]} / {"notSaid": [...]}  substrings of lines and choices since the last check.
+//                                         Checks with no talk between them read the same text.
+//   {"notSpoken": [...]}                  as notSaid, but spoken lines only (choices left out)
 //   {"expect": {"global": value}}         assert globals
 //   {"maxRun": 9}                         the longest run without a choice so far is <= 9
 //   {"stopAfterChoice": true}             after the last pick, play only the first reply line and stop
@@ -40,6 +42,7 @@ const G = Object.assign({}, gv, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
+let checked = false; // the text is dropped when the next talk starts, not after each check
 function fail() { stats.fails++; }
 function vs(s, k) { try { return s.variablesState.$(k); } catch (e) { return undefined; } }
 function syncIn(s) { for (const k of Object.keys(G)) { if (s.variablesState.GlobalVariableExistsWithName(k)) s.variablesState[k] = G[k]; } }
@@ -53,17 +56,23 @@ function out(t) { console.log(t); heard.push(t); }
 for (const step of route.steps) {
   if (step.set) { Object.assign(G, step.set); out(`   {set ${JSON.stringify(step.set)}}`); continue; }
   if (step.note) { out(`\n## ${step.note}`); continue; }
+  if (step.notSpoken) {
+    const text = heard.filter(l => !l.startsWith('[choice]') && !l.startsWith(' >')).join('\n').toLowerCase();
+    for (const x of step.notSpoken) { const ok = !text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] not spoken: "${x}"`); }
+    checked = true; continue;
+  }
   if (step.said || step.notSaid) {
     const text = heard.join('\n').toLowerCase();
     for (const x of step.said || []) { const ok = text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] said: "${x}"`); }
     for (const x of step.notSaid || []) { const ok = !text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] not said: "${x}"`); }
-    heard = []; continue;
+    checked = true; continue;
   }
   if (step.expect) {
     for (const [k, v] of Object.entries(step.expect)) { const ok = G[k] === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${k} = ${JSON.stringify(G[k])} (expected ${JSON.stringify(v)})`); }
     continue;
   }
   if (step.maxRun !== undefined) { const ok = stats.maxRun <= step.maxRun; if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] longest run ${stats.maxRun} (${stats.maxAt}) <= ${step.maxRun}`); continue; }
+  if (checked) { heard = []; checked = false; }
   const name = step.talk; const f = FILES[name];
   let s = stories[name];
   out(`\n--- ${name}${step.knot ? ' @' + step.knot : ''} ---`);
