@@ -52,10 +52,11 @@ test('scenario wires the call to the task', () => {
     const npc = sc.rooms.test_room.npcs[0];
     assert.equal(npc.timedConversation.targetKnot, 'line_call');
     assert.equal(sc.objectives[0].tasks[0].taskId, 'match_hand');
+    assert.equal(sc.objectives[0].tasks[0].toastDuringCall, true, 'opted in: its toast paints over the call');
 });
 
-test('mission objective states the phone-chat per-line flush and the person-chat hold', () => {
+test('mission objective states the toastDuringCall opt-in and the person-chat hold', () => {
     const mission = JSON.parse(readFileSync(join(dir, 'mission.json'), 'utf8'));
-    assert.match(mission.test_objective, /Phone-chat: Task Complete toast appears with the 'Same hand.' line, not at call close/);
+    assert.match(mission.test_objective, /match_hand carries toastDuringCall, so its Task Complete toast appears with the 'Same hand.' line, not at call close; other toasts wait for the close/);
     assert.match(mission.test_objective, /Person-chat holds toasts until close/);
 });

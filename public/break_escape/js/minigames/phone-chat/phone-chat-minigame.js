@@ -646,9 +646,14 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         
         console.log(`💬 Opening conversation with ${npc.displayName || npcId}`);
+        // Opened from the contact list, where toasts paint: the thread is now a chat (chatOpen), so
+        // a toast just painted is pulled back and the waiting and deferred ones go into the hold,
+        // shown spaced once the thread closes (toast plan P, M1)
+        const fromList = this.ui?.getCurrentView?.() === 'contact-list';
         
         // Update current NPC
         this.currentNPCId = npcId;
+        if (fromList) window.holdRecentNotifications?.();
         this._menuHoldChose = false;
         
         // Track NPC context for tag processing and minigame return flow
@@ -3476,12 +3481,15 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * E5: run the tags that went with a line that has just been shown, then release the toasts the
-     * open call is holding, so "Task Complete" arrives with the line. Flushed again once the tags
-     * finish, since a complete_task asks the server first.
+     * E5: run the tags that went with a line that has just been shown, then ask for the held toasts.
+     * While the call or thread is open (chatOpen in notifications.js) the flush is a no-op: toasts wait
+     * for the close and show spaced, the earned Task Complete first (toast plan P, reversing m09 F10).
+     * The calls stay for a flush that lands after the phone closes, and for "toastDuringCall" tasks,
+     * which paint over the call when raised. Flushed again once the tags finish, since a
+     * complete_task asks the server first.
      */
     _runLineTags(tags, npcId, conversation) {
-        // A line with no tags still releases what is held (an aim toast the task toast kept waiting)
+        // A line with no tags still asks (a no-op while the chat is open, see above)
         window.flushHeldNotifications?.();
         if (!tags || tags.length === 0) return;
         this._applyLineTags(tags, npcId, conversation);

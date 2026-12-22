@@ -1,7 +1,7 @@
-// Hold HUD toasts while a person-chat is open, then show them in order when it closes.
+// Hold HUD toasts while a chat is open (chatOpen: a person-chat, a phone call or thread), then
+// show them spaced when it closes: the earned Complete first, the rest TOAST_STAGGER_MS apart.
 // A line flush must not dump "Note Added" over the open person-chat (m02 Sarah Kim,
-// #give_item:notes:kim_statement). Phone-chat keeps the E5 per-line flush: a Task
-// Complete shows with the line that earns it (m09 F10).
+// #give_item:notes:kim_statement), nor a Task Complete over a call (toast plan P, reversing m09 F10).
 // Run with: bin/test-js test/js/chat-toast-hold.test.mjs
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
@@ -67,7 +67,11 @@ test.afterEach(async () => {
     closeChat();
     T.clearExpectedPanel?.();
     await wait(450);
+    // a spaced release leaves stamped toasts in the waiting line: none may leak into the next test
+    T.clearWaitingToasts();
 });
+// One stagger of a spaced release, plus the hold poll
+const stagger = () => wait(T.TOAST_STAGGER_MS + 350);
 
 // The phone open on its contact list (no thread showing) is not a conversation: toasts show there
 // (EH proof m1, 21 Dec: held toasts waited until the whole phone closed after a call ended).
@@ -93,7 +97,9 @@ test('phone list: toasts held during a phone thread show once the player goes ba
     const m = window.MinigameFramework.currentMinigame;
     Object.assign(m, phoneList());
     await wait(450);
-    assert.deepEqual(titles(appended).sort(), ['Handler', 'New post'], 'released on the contact list');
+    assert.deepEqual(titles(appended), ['Handler'], 'released on the contact list, spaced: the first now');
+    await stagger();
+    assert.deepEqual(titles(appended), ['Handler', 'New post'], 'the second a stagger later');
 });
 
 test('phone list: a CyberChef popup open over the list still holds toasts until it closes', async () => {
@@ -186,7 +192,7 @@ test('queued while talking: note, item, task and objective toasts stay off the o
     assert.equal(T.conversationHoldsToasts(), true);
 });
 
-test('flushed in order on close', async () => {
+test('released spaced on close: the earned Complete first, the rest in order a stagger apart', async () => {
     const appended = stubDom();
     openChat('person-chat');
     T.showNotification('Added "Kim statement" to your notes.', 'info', 'Note Added', 0);
@@ -194,7 +200,12 @@ test('flushed in order on close', async () => {
     T.showNotification('✓ Meet Dr Kim', 'success', 'Task Complete', 0);
     closeChat();
     await wait(450);
-    assert.deepEqual(titles(appended), ['Note Added', 'Item', 'Task Complete']);
+    assert.deepEqual(titles(appended), ['Task Complete'], 'item 0 now');
+    assert.equal(T.waitingToastCount(), 2, 'the other two wait their stamps');
+    await stagger();
+    assert.deepEqual(titles(appended), ['Task Complete', 'Note Added']);
+    await stagger();
+    assert.deepEqual(titles(appended), ['Task Complete', 'Note Added', 'Item']);
 });
 
 test('nothing held when not talking', async () => {
@@ -206,16 +217,19 @@ test('nothing held when not talking', async () => {
     assert.equal(T.conversationHoldsToasts(), false);
 });
 
-test('phone-chat per-line flush shows a held Task Complete while the call is still open', () => {
+test('phone-chat line flush leaves a held Task Complete held until the call closes', async () => {
     const appended = stubDom();
     openChat('phone-chat');
-    assert.equal(T.conversationHoldsToasts(), false, 'phone-chat does not hold until close');
+    assert.equal(T.chatOpen(), true, 'a call is a chat');
     assert.equal(T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0), null);
     T.showNotification('Could not take the note.', 'error', 'Item Not Received', 0);
     assert.equal(appended.length, 1, 'the error shows at once; the completion is held');
     assert.equal(appended[0]._toast.type, 'error');
-    T.flushHeldNotifications();
-    assert.equal(appended.length, 2, 'the line flush paints the Task Complete');
+    assert.equal(T.flushHeldNotifications(), 0);
+    assert.equal(appended.length, 1, 'the line flush paints nothing over the call');
+    closeChat();
+    await wait(450);
+    assert.equal(appended.length, 2, 'shown once the call closes');
     assert.equal(appended[1]._toast.title, 'Task Complete');
 });
 
@@ -257,19 +271,26 @@ test('no loss or duplicate when person-chats open back to back', async () => {
     assert.equal(appended.length, 0, 'still held while the next person-chat is open');
     closeChat();
     await wait(450);
-    assert.deepEqual(titles(appended), ['Note Added', 'Task Complete']);
+    assert.deepEqual(titles(appended), ['Task Complete'], 'spaced release: the Complete first');
+    await stagger();
+    assert.deepEqual(titles(appended), ['Task Complete', 'Note Added']);
     assert.equal(appended.length, 2, 'each toast once');
 });
 
-test('person-chat close then a phone-chat line flush shows the held toasts', () => {
+test('person-chat close then a phone call: the call\'s line flush is a no-op, all shown spaced after the call', async () => {
     const appended = stubDom();
     openChat('person-chat');
     T.showNotification('first', 'info', 'Note Added', 0);
     T.showNotification('second', 'success', 'Task Complete', 0);
     closeChat();
     openChat('phone-chat');
-    T.flushHeldNotifications();
-    assert.deepEqual(titles(appended), ['Note Added', 'Task Complete']);
+    assert.equal(T.flushHeldNotifications(), 0);
+    assert.equal(appended.length, 0, 'nothing over the call');
+    closeChat();
+    await wait(450);
+    assert.deepEqual(titles(appended), ['Task Complete']);
+    await stagger();
+    assert.deepEqual(titles(appended), ['Task Complete', 'Note Added']);
 });
 
 test('a minigame start during a hold does not drop the queue', async () => {
@@ -307,17 +328,17 @@ test('a game reload drops the in-memory queue; the reward is already in state so
     assert.match(src, /_receiveNote\(item\)/, 'give_item notes land in the notepad before the toast');
 });
 
-test('objective type is held only while a person-chat is open', () => {
+test('objective type is held while a chat (person-chat, call or thread) is open, not over other minigames', () => {
     const appended = stubDom();
     closeChat();
     window.MinigameFramework = { currentMinigame: { _sceneType: 'pin' }, isOpen: () => true };
     const shown = T.showNotification('New Objective: elsewhere', 'objective', '', 0);
     assert.ok(shown, 'no conversation: objective toast still shows over another minigame');
     assert.equal(appended.length, 1);
-    stubDom();
+    const fresh = stubDom();
     openChat('phone-chat');
-    const phoneShown = T.showNotification('New Objective: on a call', 'objective', '', 0);
-    assert.ok(phoneShown, 'phone-chat: objective toast still shows at once');
+    assert.equal(T.showNotification('New Objective: on a call', 'objective', '', 0), null, 'phone call: held');
+    assert.equal(fresh.length, 0);
 });
 
 test('person-chat close lets a Complete toast skip the waiting line', async () => {
@@ -330,7 +351,8 @@ test('person-chat close lets a Complete toast skip the waiting line', async () =
     await wait(450);
     const complete = appended.find((n) => n._toast?.title === 'Task Complete');
     assert.ok(complete, 'Task Complete is shown on close');
-    assert.equal(complete._toast.immediate, true, 'Complete skips the waiting line, as flushHeldEntries does');
+    assert.equal(complete._toast.immediate, true, 'Complete skips the waiting line');
+    assert.equal(appended[0], complete, 'and is shown first');
 });
 
 test('Note Added held through a 20 s person-chat is still shown on close', async () => {
@@ -368,18 +390,20 @@ test('other feedback held 20 s is still dropped on close', async () => {
     }
 });
 
-test('an untilClose toast stays held through phone-chat line flushes and shows once the call closes; an ordinary toast still flushes per line', async () => {
+test('an untilClose toast and an ordinary toast both stay held through phone-chat line flushes and show once the call closes', async () => {
     const appended = stubDom();
     openChat('phone-chat');
     assert.equal(T.showNotification('Jake Brooks posted on Friendface', 'info', 'New post', 0, { verbatim: true, untilClose: true }), null);
     assert.equal(T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0), null);
     T.flushHeldNotifications();
-    assert.deepEqual(titles(appended), ['Task Complete'], 'the ordinary toast flushes with the line; the post toast stays held');
+    assert.equal(appended.length, 0, 'nothing flushes with the line');
     T.flushHeldNotifications();
-    assert.equal(appended.length, 1, 'a second line flush still leaves the post toast held');
+    assert.equal(appended.length, 0, 'nor with a second line');
     closeChat();
     await wait(450);
-    assert.deepEqual(titles(appended), ['Task Complete', 'New post'], 'the post toast shows after the call closes');
+    assert.deepEqual(titles(appended), ['Task Complete'], 'the earned Complete first');
+    await stagger();
+    assert.deepEqual(titles(appended), ['Task Complete', 'New post'], 'the post toast a stagger later');
 });
 
 test('a hint toast (a trigger hint such as the Handler\'s bar report) stays held through phone-chat line flushes and shows once the call closes (EH proof2 m1)', async () => {
@@ -388,12 +412,14 @@ test('a hint toast (a trigger hint such as the Handler\'s bar report) stays held
     assert.equal(T.showNotification('Oduya and Wrona have both left the bar.', 'info', 'Handler', 0, { hint: true }), null);
     assert.equal(T.showNotification('✓ Match the hand', 'success', 'Task Complete', 0), null);
     T.flushHeldNotifications();
-    assert.deepEqual(titles(appended), ['Task Complete'], 'the earned toast flushes with the line; the hint stays held');
+    assert.equal(appended.length, 0, 'neither flushes with the line');
     T.flushHeldNotifications();
-    assert.equal(appended.length, 1, 'a second line flush still leaves the hint held');
+    assert.equal(appended.length, 0, 'nor with a second line');
     closeChat();
     await wait(450);
-    assert.deepEqual(titles(appended), ['Task Complete', 'Handler'], 'the hint shows after the call closes');
+    assert.deepEqual(titles(appended), ['Task Complete'], 'the earned Complete first');
+    await stagger();
+    assert.deepEqual(titles(appended), ['Task Complete', 'Handler'], 'the hint a stagger later');
 });
 
 test('a hint toast pulled back by a phone chat opening stays held through the line flush', async () => {
