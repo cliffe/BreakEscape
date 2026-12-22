@@ -2,9 +2,11 @@
 // sheets and lodge maps through helpers/door-caps-world.mjs. Run with: node test/js/door-caps.test.mjs
 import assert from 'node:assert';
 import { makeWorld, lodgeScenario, doorSprite, shownFrame, LODGE_RECTS } from './helpers/door-caps-world.mjs';
-import { isCapPixel, isCapKey, behindPixels, bandColourAt } from '../../public/break_escape/js/systems/door-caps.js';
+import { isCapKey,behindPixels, bandColourAt } from '../../public/break_escape/js/systems/door-caps.js';
 import { wallCutDrawList } from '../../public/break_escape/js/systems/door-styles.js';
 
+// The test's own reading of "the white cap" (opaque, every channel 240 or more), so a change to the module's shows.
+const isCapPixel = (d, i) => d[i + 3] === 255 && d[i] >= 240 && d[i + 1] >= 240 && d[i + 2] >= 240;
 let passed = 0, failed = 0;
 const test = (name, fn) => {
     try { fn(); passed++; }
