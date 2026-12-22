@@ -197,7 +197,7 @@
    }
   },
   {
-   "id": "stakes_athena",
+   "id": "stakes_netherton",
    "type": "gameplay",
    "duration": 5.1667,
    "snap": false,
@@ -205,11 +205,11 @@
     "type": "cut"
    },
    "source": {
-    "file": "t10_athena_hook.trimmed.mkv",
-    "in": 10.25,
-    "out": 15.4167
+    "file": "t15_netherton_ending.trimmed.mkv",
+    "in": 47.9,
+    "out": 53.0667
    },
-   "note": "stakes: 'Director Netherton has three names,' 10.38-12.30, 'and one of them got two of your colleagues killed.' 12.80-15.28. UI-free in every aspect (bar shows the whole line). Frames 10.3 and 15.4 viewed",
+   "note": "stakes: 'Two of ours are dead at the sites the team could not reach.' voice 48.24-52.45, silent either side (next line starts 54.17). His portrait throughout, the bar shows only this line. Frames 47.6, 48.0, 50.5, 52.9 and 53.2 viewed",
    "framing": {
     "16:9": {
      "cx": 0.5,
@@ -223,7 +223,7 @@
     },
     "1:1": {
      "cx": 0.72,
-     "cy": 0.26,
+     "cy": 0.27,
      "zoom": 2
     }
    },
@@ -240,7 +240,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "stakes figure (two dead), no suspect named"
+    "note": "stakes (two dead), no suspect named"
    },
    "caption": {
     "16:9": false,
@@ -250,16 +250,10 @@
    "dialogue": true,
    "lines": [
     {
-     "speaker": "ATHENA",
-     "text": "Director Netherton has three names,",
-     "start": 0.13,
-     "end": 2.05
-    },
-    {
-     "speaker": "ATHENA",
-     "text": "and one of them got two of your colleagues killed.",
-     "start": 2.55,
-     "end": 5.03
+     "speaker": "Director Magnus Netherton",
+     "text": "Two of ours are dead at the sites the team could not reach.",
+     "start": 0.34,
+     "end": 4.55
     }
    ]
   },
@@ -297,7 +291,7 @@
     "in": 31.9,
     "out": 34.7
    },
-   "note": "suspect interview opener (m08_suspect_nightshade.ink:46), voice 32.00-34.50; the bar shows only this line, so 16:9 keeps it. Frames 31.9 and 34.7 viewed (no player name)",
+   "note": "suspect interview opener (m08_suspect_nightshade.ink:64), voice 32.00-34.50; the bar shows only this line, so 16:9 keeps it. Frames 31.9 and 34.7 viewed (no player name)",
    "framing": {
     "16:9": {
      "cx": 0.5,
