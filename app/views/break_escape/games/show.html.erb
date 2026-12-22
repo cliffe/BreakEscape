@@ -573,5 +573,7 @@
       }, { passive: false });
     });
   </script>
+  <%# Owner-only dev feedback panel (lib/break_escape/companion.rb): nothing at all unless every gate passes %>
+  <%= render 'break_escape/games/companion' if companion_for?(@game) %>
 </body>
 </html>
