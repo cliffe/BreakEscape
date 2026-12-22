@@ -113,3 +113,10 @@ User decision 2026-10-02: commit each mission as it completes.
 - Terminal-look phone, ringer call: a greeting the call says is no longer kept a second time as an unread copy, so the badge clears after the call is heard.
 - A second call over a person chat: the call-waiting card keeps off the speaker when another clear spot exists. Phone held sideways: the objectives pill stops short of the ringing card and gets its width back afterwards.
 - Phone held sideways: a caption too long for the left column takes the full width instead of being hidden.
+## Small-screen apps and fights (fix/small-screen-apps-fights), all missions
+
+- Mail: the window's X stays above the composer on small and touch screens and in the phone layout; the composer's title is a fixed band beside it.
+- Activity logs with no `flaggedNote`: after a right flag, a second line names the row ("Row flagged: ...").
+- Info line: a door's sign (the room name) is hidden while a fight is on.
+- Combat: a punch at air with a standing hostile in sight but out of reach shows "Too far away", at most once every 4 s. No timing or damage change.
+- Containers: a bag type (bag, briefcase, suitcase, handbag, backpack) never opens in the computer frame for a word in its name or sprite; a sign-in lock is unchanged. This affects Wrona's tablet case and Menon's laptop bag in eh_lodge.
