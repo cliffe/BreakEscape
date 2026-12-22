@@ -373,7 +373,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         },
         introLine: (anyMarked || closed) ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
         notesMode,
-        notesLine: notesMode ? fillString(S.notesLine, { how: notesHow }).trim() : null,
+        // a quests board draws no mark controls, so its line only says how a call is made
+        notesLine: !notesMode ? null : iconBoard?.quests ? (String(notesHow || '').trim() || null) : fillString(S.notesLine, { how: notesHow }).trim(),
         notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
         knockoutLine: allowed.includes('ko') ? S.firstPunchAttacksOn : null,
         progress,

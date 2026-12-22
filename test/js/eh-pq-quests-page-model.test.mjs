@@ -181,3 +181,10 @@ test('a staff quest with no people name uses the quest title, then the raw id', 
     social.deduction.quests[h] = { title: '  ', want: 'Wants the phone checked', room: 'lobby' };
     assert.equal(named(social), h);
 });
+
+test('a quests board has no mark controls, so its footer never talks about marks', () => {
+    const { social } = questsCase();
+    assert.equal(M.buildDeductionModel(social, {}, {}, {}).notesLine, 'To name a cultist, accuse them to their face.');
+    delete social.deduction.quests;
+    assert.match(M.buildDeductionModel(social, {}, {}, {}).notesLine, /^Your marks are notes, not calls\. /);
+});
