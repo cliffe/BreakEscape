@@ -273,7 +273,7 @@ export function calculateChairSpinDirection(player, chair) {
 // not at all when both are still): a chair shoved by the player moves by the player-chair
 // separation, not its own velocity, so it sinks past that window and through the box (m01
 // reception, BL1 item 10). So, after each physics step, any pushable whose body overlaps a back
-// wall band is put back out by the shortest move that clears every band.
+// wall band is put back out by the shortest move that clears every band, towards home first.
 
 const BACK_WALL_ROWS = 2;
 
@@ -314,9 +314,10 @@ const overlapsRect = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y +
 
 /**
  * The shortest move { dx, dy } (one axis) that takes `rect` ({ x, y, w, h }) clear of every band,
- * or null when it overlaps none (or no single move clears them all).
+ * or null when it overlaps none (or no single move clears them all). With `home` (the rect on its
+ * map spot), a move up or down away from home's side is used only when no other move will do.
  */
-export function bandPushOut(rect, bands) {
+export function bandPushOut(rect, bands, home = null) {
     const hit = bands.filter(b => overlapsRect(rect, b));
     if (!hit.length) return null;
     const moves = [];
@@ -324,7 +325,8 @@ export function bandPushOut(rect, bands) {
         moves.push({ dx: 0, dy: b.y - (rect.y + rect.h) }, { dx: 0, dy: b.y + b.h - rect.y },
                    { dx: b.x - (rect.x + rect.w), dy: 0 }, { dx: b.x + b.w - rect.x, dy: 0 });
     }
-    moves.sort((m, n) => (Math.abs(m.dx) + Math.abs(m.dy)) - (Math.abs(n.dx) + Math.abs(n.dy)));
+    const away = m => (home && m.dy && (home.y - rect.y) * m.dy < 0) ? 1 : 0;
+    moves.sort((m, n) => away(m) - away(n) || (Math.abs(m.dx) + Math.abs(m.dy)) - (Math.abs(n.dx) + Math.abs(n.dy)));
     for (const m of moves) {
         const moved = { x: rect.x + m.dx, y: rect.y + m.dy, w: rect.w, h: rect.h };
         if (!bands.some(b => overlapsRect(moved, b))) return m;
@@ -333,11 +335,23 @@ export function bandPushOut(rect, bands) {
 }
 
 /**
+ * A band as it stops a chair whose map spot `home` already reaches into its rows: only the part
+ * deeper than home is left. Map spots are reached from the room to the north, so deeper is south;
+ * one hanging below the band is reached from the south. null when nothing is left.
+ */
+function bandBeyondHome(band, home) {
+    const top = band.y, bottom = band.y + band.h;
+    if (home.y >= bottom || home.y + home.h <= top) return band;
+    const [y, end] = home.y + home.h > bottom ? [top, home.y] : [home.y + home.h, bottom];
+    return end > y ? { ...band, y, h: end - y } : null;
+}
+
+/**
  * Put every free pushable (window.chairs: chairs, carts, trolleys) that a push left inside a back
  * wall band back out of it. Only a pushable that has moved from where it was first seen is
  * touched: maps place some chairs in the bottom 64 px of a room (room_lw_records, the lw open
  * plans and others), which a room to the south draws its back wall over, and those must stay on
- * their map spots (and one the map placed there is never thrown out by a nudge either). A chair
+ * their map spots; they may be pushed about, but no deeper into the wall than that spot. A chair
  * someone sits on moves with its sitter and is left alone.
  * Runs in the scene update, after the physics step and before the body-to-sprite write-back, so
  * the sprite and the body are moved together. Returns how many were moved.
@@ -370,9 +384,8 @@ export function keepPushablesInView(chairs = window.chairs, rooms = window.rooms
             bands.push(...bandsOf.get(room));
         }
         if (!bands.length) continue;
-        // A chair the map put under a back wall stays the map's call: a nudge never throws it out
-        if (bands.some(bd => overlapsRect(home, bd))) continue;
-        const m = bandPushOut(rect, bands);
+        // A chair the map put under a back wall keeps that much of it, and no more
+        const m = bandPushOut(rect, bands.map(bd => bandBeyondHome(bd, home)).filter(Boolean), home);
         if (!m) continue;
         chair.x += m.dx;
         chair.y += m.dy;
@@ -382,6 +395,7 @@ export function keepPushablesInView(chairs = window.chairs, rooms = window.rooms
         if (m.dx) b.velocity.x = 0;
         if (m.dy) b.velocity.y = 0;
         b.updateCenter?.();
+        updateSpriteDepth(chair, chair.elevation || 0);
         moved++;
     }
     return moved;

@@ -1031,7 +1031,7 @@ export function onMoveIntent(dir = null) {
     if (stepOff && !stepOff.proxy) endStep();
     if (state && state.phase === 'seated' && (state.seat.kind === 'static' || isFixed(state.chair))) {
         // A move key on a sofa or armchair whose base is in the way (the driver stopped behind
-        // it): stand on the far side of the base, the key's way first (BL1 item 1)
+        // it): stand just past the base, the key's way (BL1 item 1)
         let spot = null;
         if (state.seat.kind === 'static' && dir && (dir.x || dir.y)) {
             try { spot = staticKeySpot(dir); } catch (e) { console.error('🪑 static key stand failed, standing where the driver is', e); }
@@ -1046,51 +1046,57 @@ export function onMoveIntent(dir = null) {
     }
 }
 
+// About the base's depth plus half the walk box: standing up reads as a step, not a jump
+export const STATIC_KEY_STAND_PX = 20;
+
 /**
  * Where a move key stands the player off a static seat (BL1 item 1). Pure, for the tests.
- * null when the key's way is open from where the driver is (today's behaviour: the player walks
- * off that way), or when nothing is clear anywhere (stay where the driver is: behind the base).
- * Otherwise walk out from the seat foot (fx, fy) in 2 px steps, up to `reach`, in the key's
- * compass direction, then 45, 90 and 135 degrees either side, then straight back; the seat's
- * back (opposite `facing`) goes last unless it is the key's way. The first point where
- * io.boxClear (an 18 x 10 walking box), io.lineClear (nothing between the foot and it but the
- * seat's own base) and io.sameRoom all hold wins: { x, y, via: 'key', dir }.
- * io.blocked(ux, uy): the driver's seated block is stopped within 6 px that way.
+ * null (stand where the driver is) when the seat's own base isn't what stops the driver that way
+ * (io.blocked), or when no point straight along the key from the seat foot (fx, fy), within
+ * STATIC_KEY_STAND_PX, passes io.boxClear (an 18 x 10 walking box), io.lineClear (nothing but
+ * the seat's own base between) and io.sameRoom. Otherwise the first that does: { x, y, dir }.
  */
-export function pickStaticKeySpot({ fx, fy, key, facing, reach }, io) {
+export function pickStaticKeySpot({ fx, fy, key }, io) {
     const len = Math.hypot(key?.x || 0, key?.y || 0);
     if (!len) return null;
-    if (!io.blocked(key.x / len, key.y / len)) return null;
-    const start = COMPASS.indexOf(compassToward(key.x, key.y));
-    const back = COMPASS[(Math.max(0, COMPASS.indexOf(facing)) + 4) % 8];
-    const dirs = [0, 1, -1, 2, -2, 3, -3, 4].map(k => COMPASS[(start + k + 8) % 8]);
-    const order = dirs.filter((d, i) => i === 0 || d !== back);
-    if (dirs[0] !== back) order.push(back);
-    for (const d of order) {
-        const a = forwardRad(d), ux = Math.cos(a), uy = Math.sin(a);
-        for (let r = 2; r <= reach; r += 2) {
-            const x = Math.round(fx + ux * r), y = Math.round(fy + uy * r);
-            if (io.boxClear(x, y) && io.lineClear(x, y) && io.sameRoom(x, y)) return { x, y, via: 'key', dir: d };
-        }
+    const ux = key.x / len, uy = key.y / len;
+    if (!io.blocked(ux, uy)) return null;
+    for (let r = 2; r <= STATIC_KEY_STAND_PX; r += 2) {
+        const x = Math.round(fx + ux * r), y = Math.round(fy + uy * r);
+        if (io.boxClear(x, y) && io.lineClear(x, y) && io.sameRoom(x, y)) return { x, y, dir: compassToward(key.x, key.y) };
     }
     return null;
+}
+
+/**
+ * A static seat's own solids: the seat, and its base. A base is a collision rectangle of the room
+ * map (rooms.js, room.collisionBodies), not linked to the seat's sprite; it is the seat's when it
+ * lies wholly inside that sprite's frame.
+ */
+function ownSolids(chair) {
+    const own = [chair];
+    for (const room of Object.values(window.rooms || {})) {
+        for (const go of room?.collisionBodies || []) {
+            const b = go.body;
+            if (b && b.left >= chair.x - 1 && b.right <= chair.x + chair.width + 1
+                && b.top >= chair.y - 1 && b.bottom <= chair.y + chair.height + 1) own.push(go);
+        }
+    }
+    return own;
 }
 
 /** pickStaticKeySpot on the live scene for the seat the player is on (call before standUp). */
 function staticKeySpot(dir) {
     const player = window.player;
-    const { chair, facing } = state;
+    const { chair } = state;
     const scene = chair.scene || window.pathfindingManager?.scene;
-    const world = scene?.physics?.world;
-    if (!world || !player?.body) return null;
+    if (!scene?.physics?.world || !player?.body) return null;
     const F = mountTarget();
-    // The seat's own solids: the base rect(s) under its foot (a static seat has no sprite body)
-    const own = [chair, player];
-    world.staticBodies?.iterate?.(b => {
-        if (b.enable && b.gameObject && b.right > F.x - 2 && b.left < F.x + 2 && b.bottom > F.y - 2 && b.top < F.y + 2) own.push(b.gameObject);
-    });
+    const own = [...ownSolids(chair), player];
     const feet = playerFeet(player), B = STATIC_SEATED_BLOCK;
     const block = { x: feet.x - B.w / 2, y: feet.y - B.h / 2, w: B.w, h: B.h };
+    // Pushable chairs are movable bodies, which walkBoxClear doesn't count
+    const chairs = (window.chairs || []).filter(c => c !== chair && c.body?.enable).map(chairRect);
     // The floor of the room the seat is in: never a spot in another room
     let floor = null;
     for (const room of Object.values(window.rooms || {})) {
@@ -1100,9 +1106,14 @@ function staticKeySpot(dir) {
         const r = { x: pos.x, y: pos.y + 2 * th, w: m.width * tw, h: (m.height - 2) * th };
         if (F.x >= r.x && F.x < r.x + r.w && F.y >= r.y && F.y < r.y + r.h) { floor = r; break; }
     }
-    return pickStaticKeySpot({ fx: F.x, fy: F.y, key: dir, facing, reach: Math.max(chair.width, chair.height) + 12 }, {
-        blocked: (ux, uy) => sweepBlock(scene, block, ux * 6, uy * 6, { ignore: [player], max: 6 }) < 6,
-        boxClear: (x, y) => walkBoxClear(scene, x, y, { ignore: [chair, player] }),
+    return pickStaticKeySpot({ fx: F.x, fy: F.y, key: dir }, {
+        // The seat's own base stops the driver within 6 px, before any desk, wall or NPC does
+        blocked: (ux, uy) => {
+            const stop = ignore => sweepBlock(scene, block, ux * 6, uy * 6, { ignore, max: 6 });
+            const first = stop([player]);
+            return first < 6 && stop(own) > first;
+        },
+        boxClear: (x, y) => walkBoxClear(scene, x, y, { ignore: [chair, player], extra: chairs }),
         lineClear: (x, y) => pathClear(scene, F, { x, y }, { ignore: own }),
         sameRoom: (x, y) => !floor || (x - 9 >= floor.x && x + 9 <= floor.x + floor.w && y - 5 >= floor.y && y + 5 <= floor.y + floor.h)
     });

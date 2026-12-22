@@ -21,7 +21,8 @@ function room(x, y, { gap = [] } = {}) {
 function chair(x, y, extra = {}) {
     const p = { x: x + 11, y: y + 31 };
     return {
-        x, y, active: true,
+        x, y, active: true, height: 40, scaleY: 1,
+        setDepth(d) { this.depth = d; },
         body: { enable: true, width: 18, height: 8, position: { ...p }, prev: { ...p }, prevFrame: { ...p },
                 velocity: { x: 0, y: 120 }, updateCenter() {} },
         ...extra
@@ -65,11 +66,20 @@ test('the m01 case: a chair pushed from the north into the wall band goes back o
     assert.equal(c.y, -39, 'the sprite moves with the body');
     assert.equal(c.body.prevFrame.y, c.body.position.y, 'prevFrame moves with it');
     assert.equal(c.body.velocity.y, 0);
-    // Already deep in the band (the reported spot, top-left 191,22: body 53..61): out by the shortest way
+});
+
+test('a chair past the band\'s midpoint still comes back to its home side', () => {
+    const rooms = { office: { position: { x: 0, y: -256 }, map: { width: 10 }, wallsLayers: [] }, reception: room(0, 0) };
+    // The reported spot, top-left 191,22: body 53..61, nearer reception's floor than the office
     const d = chair(191, -80);
-    guardAfterPush(d, rooms, 191, 22);
+    assert.equal(guardAfterPush(d, rooms, 191, 22), 1);
     assert.equal(inBand(bodyRect(d), backWallBands(rooms.reception)), false);
-    assert.equal(d.body.position.y, 64, 'onto reception\'s floor, below the wall');
+    assert.equal(d.body.position.y + 8, 0, 'back on the office side');
+    assert.equal(d.depth, d.y + 40.5, 'depth follows the move');
+    // A chair from reception's own floor goes back down
+    const own = chair(191, 100);
+    guardAfterPush(own, rooms, 191, -20);           // body 11..19
+    assert.equal(own.body.position.y, 64);
 });
 
 test('a chair clear of the band, or in a door gap, is not moved', () => {
@@ -111,9 +121,20 @@ test('a chair the map put under a south room\'s back wall is not moved on load, 
     const c = chair(104, -1);                       // records chair 23: body 115..133 x 30..38 in world terms
     for (let i = 0; i < 3; i++) assert.equal(keepPushablesInView([c], rooms), 0, 'no push: left alone');
     assert.equal(c.y, -1);
-    pushTo(c, 106, 1);                              // nudged 2 px
-    assert.equal(keepPushablesInView([c], rooms), 0, 'its map spot is in the band: a nudge keeps it');
-    assert.equal(c.y, 1);
+    pushTo(c, 106, -1);                             // nudged sideways at its own depth
+    assert.equal(keepPushablesInView([c], rooms), 0);
+    assert.equal(c.x, 106);
+    pushTo(c, 106, -11);                            // pulled out towards its room
+    assert.equal(keepPushablesInView([c], rooms), 0);
+    assert.equal(c.y, -11);
+});
+
+test('a map-placed chair pushed deeper is held at its home overlap', () => {
+    const rooms = { records: { position: { x: 0, y: -256 }, map: { width: 10 }, wallsLayers: [] }, south: room(0, 0) };
+    const c = chair(104, -1);                       // body 30..38
+    assert.equal(guardAfterPush(c, rooms, 104, 25), 1);   // body 56..64
+    assert.equal(c.y, -1);
+    assert.equal(c.body.position.y, 30);
 });
 
 // B1: opening a door can take a back-wall tile away after the room loaded (collision.js

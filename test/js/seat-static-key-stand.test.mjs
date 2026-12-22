@@ -1,8 +1,8 @@
 // A move key on a sofa or armchair (BL1 item 1). Tapped from the north, the hidden driver walks at the
 // seat's foot, which is inside the seat's base, and stops behind it; Down then stood the player up
-// behind the sofa, walking into the base. Now Down lands in front when that is free, else the
-// nearest free side, behind only as the last resort; a key whose way is open from the driver
-// (Left/Up from behind) works as before. Real seating.js and seat-box.js against fake bodies,
+// behind the sofa, walking into the base. Now Down stands the player just in front, when that is
+// free and the seat's own base is what is in the way; otherwise the player stands where the driver
+// is, as before. Real seating.js and seat-box.js against fake bodies,
 // with a rig that stops the player on static bodies the way Arcade does (the move is undone).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,7 +41,9 @@ function dynBody(go, ox, oy, w, h) {
 }
 
 /** A player sat on the sofa from `approach` (north of it by default), with `statics` round it. */
-function rig({ statics = [BASE(), TABLE()], approach = { x: 150, y: 220 }, floor = { y: 0, h: 12 } } = {}) {
+function rig({ statics = [BASE(), TABLE()], approach = { x: 150, y: 220 }, floor = { y: 0, h: 12 }, chairs = [] } = {}) {
+    // The sofa's base is a map collision rect; everything else in `statics` is some other solid
+    const bases = statics.filter(s => s.gameObject.name === 'sofa_base').map(s => Object.assign(s.gameObject, { body: s }));
     const fakeImg = () => { const o = { texture: { key: 'x' }, frame: { name: '' }, depth: 0, x: 0, y: 0,
         anims: { stop() {} }, play() {}, setOrigin() { return o; }, setVisible(v) { o.visible = v; return o; }, setAlpha() { return o; },
         setDepth(d) { o.depth = d; return o; }, setPosition(x, y) { o.x = x; o.y = y; return o; }, setCrop() { return o; },
@@ -66,9 +68,9 @@ function rig({ statics = [BASE(), TABLE()], approach = { x: 150, y: 220 }, floor
     player.x += approach.x - f0.x; player.y += approach.y - f0.y; player.body.updateFromGameObject();
     const hits = () => { const b = player.body; return statics.some(s => s.enable && b.right > s.left && b.left < s.right && b.bottom > s.top && b.top < s.bottom); };
     const saved = {};
-    for (const k of ['player', 'game', 'gameAlert', 'rooms']) saved[k] = window[k];
-    Object.assign(window, { player, game: { textures: { get: () => ({ has: () => true }) } }, gameAlert() {},
-        rooms: { reception: { position: { x: 0, y: floor.y }, map: { width: 10, height: floor.h, tileWidth: 32, tileHeight: 32 } } } });
+    for (const k of ['player', 'game', 'gameAlert', 'rooms', 'chairs']) saved[k] = window[k];
+    Object.assign(window, { player, chairs, game: { textures: { get: () => ({ has: () => true }) } }, gameAlert() {},
+        rooms: { reception: { position: { x: 0, y: floor.y }, map: { width: 10, height: floor.h, tileWidth: 32, tileHeight: 32 }, collisionBodies: bases } } });
     const r = {
         chair, player, feet, statics,
         /** Frames: seating's own update, the player moved by its velocity and stopped by any static body, place(). */
@@ -117,52 +119,53 @@ test('Down with the front free: the player stands just in front of the sofa and 
     } finally { r.restore(); }
 });
 
-test('Down with something right in front: the nearest free side, never behind', () => {
-    const block = rect('crate', 120, 262, 80, 20);   // under the whole base and past both ends
-    const r = rig({ statics: [BASE(), block] });
-    try {
-        seating.onMoveIntent({ x: 0, y: 1 });
-        const f = r.feet();
-        assert.ok(f.y >= 250, `not behind the base: ${f.x},${f.y}`);
-        assert.ok(f.x <= 131 - 9 || f.x >= 189 + 9, `beside the base: ${f.x},${f.y}`);
-        assert.ok(clearOf(f, r.statics));
-        assert.match(window.seating.lastStand.via, /^key-(east|west)$/);
-        const side = f.x < 150 ? -1 : 1;
-        r.run(4, { x: side, y: 0 });
-        assert.notEqual(r.feet().x, f.x, 'the player can walk away');
-    } finally { r.restore(); }
-});
-
-test('front and both sides shut: behind, the last resort; nothing free at all: the driver stays', () => {
-    const walls = () => [BASE(), rect('front', 100, 262, 120, 40), rect('west', 100, 200, 31, 62), rect('east', 189, 200, 31, 62)];
-    let r = rig({ statics: walls() });
-    try {
-        seating.onMoveIntent({ x: 0, y: 1 });
-        const f = r.feet();
-        assert.ok(f.y + 5 <= 250, `behind the base: ${f.x},${f.y}`);
-        assert.ok(clearOf(f, r.statics));
-        assert.match(window.seating.lastStand.via, /^key-north/, 'a back diagonal or straight back');
-    } finally { r.restore(); }
-    // Behind shut too (a wall right at the driver's back): no spot, the driver's own place
-    r = rig({ statics: [...walls(), rect('back', 100, 200, 120, 40)], approach: { x: 150, y: 245 } });
+/** Press `key` and expect the player to stand where the driver is. */
+function noMove(opts, key, why) {
+    const r = rig(opts);
     try {
         const at = r.feet();
         window.seating.lastStand = null;
-        seating.onMoveIntent({ x: 0, y: 1 });
+        seating.onMoveIntent(key);
         assert.equal(seating.isSeated(), false);
-        assert.deepEqual(r.feet(), at, 'stays where the driver was');
+        assert.deepEqual(r.feet(), at, why);
         assert.equal(window.seating.lastStand, null);
+    } finally { r.restore(); }
+}
+
+const DOWN = { x: 0, y: 1 };
+
+test('a table in the key\'s way: no move, never sideways', () => {
+    // Behind the sofa, with a table against its front
+    noMove({ statics: [BASE(), rect('table', 120, 262, 80, 20)] }, DOWN, 'behind, table past the base');
+    // Sat from the front with the table just beyond the driver: the base isn't in the way
+    noMove({ statics: [BASE(), rect('table', 120, 272, 80, 8)], approach: { x: 150, y: 290 - 20 } }, DOWN, 'front, table ahead');
+});
+
+test('the long sofa entered from its west end, then Right: no move to the far end', () => {
+    const r = rig({ statics: [BASE()], approach: { x: 100, y: 256 } });
+    try {
+        r.run();
+        const at = r.feet();
+        assert.ok(at.x + 6 <= 131 && at.x > 115, `driver against the base's west end: ${at.x},${at.y}`);
+        seating.onMoveIntent({ x: 1, y: 0 });
+        assert.deepEqual(r.feet(), at);
     } finally { r.restore(); }
 });
 
-test('the front lies in another room: a side instead (never a spot past the room\'s floor)', () => {
-    // The room's floor ends at y 270 (map 9 tiles at y -18): the front spot (box to 273) is outside it
-    const r = rig({ floor: { y: -18, h: 9 } });
+test('a pushable chair or another room where the spot would be: no move', () => {
+    const pushable = { x: 130, y: 255, body: { enable: true, width: 40, height: 20, offset: { x: 0, y: 8 } } };
+    noMove({ chairs: [pushable] }, DOWN, 'chair on the spot');
+    noMove({ floor: { y: -18, h: 9 } }, DOWN, 'spot past the room\'s floor');
+});
+
+test('a key pair goes along the pressed vector', () => {
+    const r = rig({ statics: [BASE()] });
     try {
-        seating.onMoveIntent({ x: 0, y: 1 });
+        seating.onMoveIntent({ x: 1, y: 1 });
         const f = r.feet();
-        assert.ok(f.y + 5 <= 270, `inside the floor: ${f.x},${f.y}`);
-        assert.ok(f.y >= 250 && (f.x <= 122 || f.x >= 198), `beside the base: ${f.x},${f.y}`);
+        assert.equal(f.x - FOOT.x, f.y - FOOT.y);
+        assert.ok(f.y - 5 >= 262, `past the base: ${f.x},${f.y}`);
+        assert.equal(window.seating.lastStand.via, 'key-south-east');
     } finally { r.restore(); }
 });
 
@@ -188,22 +191,12 @@ test('a tap (no direction) is unchanged: the player stands where the driver is',
     } finally { r.restore(); }
 });
 
-test('pickStaticKeySpot: order is key way, then 45/90/135 either side, the seat\'s back last', () => {
+test('pickStaticKeySpot: only the key\'s own direction, within the limit; nothing when not blocked', () => {
     const tried = [];
-    const io = { blocked: () => true, boxClear: () => false, lineClear: () => true, sameRoom: () => true };
-    const spy = { ...io, boxClear: (x, y) => { const d = seating.compassToward(Math.round(x - FOOT.x), Math.round(y - FOOT.y));
-        if (!tried.includes(d)) tried.push(d); return false; } };
-    assert.equal(seating.pickStaticKeySpot({ fx: FOOT.x, fy: FOOT.y, key: { x: 0, y: 1 }, facing: 'south', reach: 20 }, spy), null);
-    assert.equal(tried[0], 'south');
-    assert.deepEqual(new Set(tried.slice(1, 3)), new Set(['south-east', 'south-west']));
-    assert.deepEqual(new Set(tried.slice(3, 5)), new Set(['east', 'west']));
-    assert.equal(tried[tried.length - 1], 'north', 'behind the sofa last');
-    // Up on a south-facing seat: the key's way is the seat's back, so it is tried first
+    const io = { blocked: () => true, boxClear: (x, y) => { tried.push([x, y]); return false; }, lineClear: () => true, sameRoom: () => true };
+    assert.equal(seating.pickStaticKeySpot({ fx: 150, fy: 260, key: DOWN }, io), null);
+    assert.ok(tried.every(([x, y]) => x === 150 && y > 260 && y <= 260 + seating.STATIC_KEY_STAND_PX));
     tried.length = 0;
-    seating.pickStaticKeySpot({ fx: FOOT.x, fy: FOOT.y, key: { x: 0, y: -1 }, facing: 'south', reach: 20 }, spy);
-    assert.equal(tried[0], 'north');
-    // Not blocked: null at once, nothing searched
-    tried.length = 0;
-    assert.equal(seating.pickStaticKeySpot({ fx: 0, fy: 0, key: { x: 0, y: 1 }, facing: 'south', reach: 20 }, { ...spy, blocked: () => false }), null);
+    assert.equal(seating.pickStaticKeySpot({ fx: 150, fy: 260, key: DOWN }, { ...io, blocked: () => false }), null);
     assert.equal(tried.length, 0);
 });
