@@ -399,7 +399,7 @@ for (const pool of ['tests', 'browser']) {
         assert.match(ws[3].err, /3 ahead of it in the queue/);
         const st = status(dir, one);
         assert.match(st, new RegExp(`^${pool} queue: 4 waiting`, 'm'), st);
-        assert.match(st, new RegExp(`^${pool} waiter 1: w1, pid \\d+, .*, waited \\d+ s$`, 'm'), st);
+        assert.match(st, new RegExp(`^${pool} waiter 1: w1, pid \\d+, .*, waited \\d+ s, needs ${pool === 'tests' ? 8 : 3} GB$`, 'm'), st);
         assert.match(st, new RegExp(`^${pool} waiter 4: w4, pid `, 'm'), st);
         let prev = 'a';
         for (let i = 0; i < names.length; i += 1) {
@@ -490,8 +490,8 @@ for (const pool of ['tests', 'browser']) {
         await until('c runs although b, ahead of it, is stopped', () => on(dir, 'c'), 10000);
         assert.equal(on(dir, 'd'), false);
         const st = status(dir, one);
-        assert.match(st, new RegExp(`^${pool} waiter 1: b, .*, not responding$`, 'm'), st);
-        assert.match(st, new RegExp(`^${pool} waiter 2: d, .*, waited \\d+ s$`, 'm'), st);
+        assert.match(st, new RegExp(`^${pool} waiter 1: b, .*, needs \\d+ GB, not responding$`, 'm'), st);
+        assert.match(st, new RegExp(`^${pool} waiter 2: d, .*, waited \\d+ s, needs \\d+ GB$`, 'm'), st);
         assert.equal(tickets(dir).length, 2, 'the stopped waiter keeps its ticket');
         ws.b.kill('SIGCONT');
         await until('b responds again', () => !/not responding/.test(status(dir, one)));
@@ -716,7 +716,7 @@ test('low memory waits, holds no slot, and starts when memory frees; the lines s
     const st = status(dir, extra);
     assert.match(st, /^tests slot 1 free$/m);
     assert.match(st, /^tests slot 2 free$/m);
-    assert.match(st, /^memory: 2\.5 GB free, tests needs 8 GB, browser needs 3 GB, pressure 0; could start now: tests no \(2\.5 GB free, 8 GB needed\), browser no \(2\.5 GB free, 3 GB needed\)$/m);
+    assert.match(st, /^memory: 2\.5 GB free, tests head needs 8 GB, browser needs 3 GB, pressure 0; could start now: tests no \(2\.5 GB free, 8 GB needed\), browser no \(2\.5 GB free, 3 GB needed\)$/m);
     assert.equal(on(dir, 'a'), false);
     mem.set({ gb: 40 });
     await until('a runs', () => on(dir, 'a'));
