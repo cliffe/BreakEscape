@@ -1284,6 +1284,7 @@ export class LightingSystem {
       .setScale(1 / RES)
       .setDepth(LIGHT_DEPTH)
       .setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.lightMap.sceneWide = true;   // not part of the room under its corner (systems/room-dormancy.js)
 
     scene.scale.on('resize', () => this.resizeLightMap());
   }

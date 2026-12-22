@@ -2,6 +2,7 @@
 // Run with: node --test test/js/room-dormancy.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRoomDormancy } from '../../public/break_escape/js/systems/room-dormancy.js';
 import { createRoomPreload, createPacer } from '../../public/break_escape/js/systems/room-preload.js';
 
@@ -51,6 +52,27 @@ test('the player, HUD objects and other rooms are never filtered', () => {
     d.endBuild('b');
     assert.equal(win.player.cameraFilter, 0);
     assert.equal(hud.cameraFilter, 0);
+});
+
+test('a scene-wide object (the light map) is not hidden with, or destroyed with, the room under its corner', () => {
+    const { win, add } = world();
+    const d = createRoomDormancy({ win });
+    const map = add({ x: 150, y: 50, sceneWide: true });
+    d.beginBuild('b');
+    const late = add({ x: 150, y: 50, sceneWide: true });
+    const prop = add({ x: 150, y: 50 });
+    d.endBuild('b');
+    assert.equal(prop.cameraFilter & 1, 1, 'a prop at the same point is hidden');
+    assert.equal(map.cameraFilter, 0, 'found by the scan');
+    assert.equal(late.cameraFilter, 0, 'found by the added-to-scene queue');
+    d.discardRoom('b');
+    assert.equal(prop.destroyed, true);
+    assert.equal(map.destroyed, false);
+});
+
+test('the lighting system marks its light map as scene-wide', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/lighting.js', import.meta.url), 'utf8');
+    assert.match(src, /this\.lightMap = scene\.add\.renderTexture\([\s\S]{0,400}this\.lightMap\.sceneWide = true/);
 });
 
 test('R3 M4: a door between the awake room and a preview stays visible; a door between two previews is hidden', () => {
