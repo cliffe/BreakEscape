@@ -1,0 +1,104 @@
+{
+ "steps": [
+  {
+   "note": "a cell earned before the player opts in: its onEarn wrote who and what (no nudge, lesson_on was false); taking the lesson sets waiting, so that clue is taught at once. Then two cells in quick succession: the latest is taught, once"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3,
+    "se_intel_lodge_menon_o": true,
+    "lodge_lesson_who": "Ravi Menon",
+    "lodge_lesson_what": "Online"
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Go on",
+    "Talk me through"
+   ]
+  },
+  {
+   "said": [
+    "Yes, this is the tutorial",
+    "You've found something already. Open my thread after this call"
+   ],
+   "notSaid": [
+    "Find Professor Quayle in the library",
+    "Find Mei Lin Hargreaves in the library",
+    "I'll text you"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_on": true,
+    "lodge_lesson_waiting": true,
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "It shows the sign",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's Ravi Menon's Online tile",
+    "that's one. One proves nothing",
+    "Next, Mei Lin Hargreaves"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 1,
+    "lodge_lesson_waiting": false
+   }
+  },
+  {
+   "note": "two cells land together: the first onEarn's write sets waiting (one nudge); the second overwrites who and what before the thread opens"
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Tomasz Wrona",
+    "lodge_lesson_what": "Where"
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_who": "Delphine Oduya",
+    "lodge_lesson_what": "Mail"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "something else",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's Delphine Oduya's Mail tile",
+    "Three ruled out"
+   ],
+   "notSaid": [
+    "Tomasz Wrona's"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 2,
+    "lodge_lesson_waiting": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

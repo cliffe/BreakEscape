@@ -59,8 +59,7 @@
   {
    "expect": {
     "lodge_lesson_n": 1,
-    "lodge_lesson_waiting": false,
-    "lodge_lesson_done": false
+    "lodge_lesson_waiting": false
    }
   },
   {
@@ -124,7 +123,6 @@
   {
    "expect": {
     "lodge_lesson_n": 3,
-    "lodge_lesson_done": true,
     "lodge_lesson_waiting": false
    }
   },

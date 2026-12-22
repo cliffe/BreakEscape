@@ -47,18 +47,20 @@ VAR handler_tip_forum_seen = false
 VAR handler_tip_key_seen = false
 VAR handler_tip_deduced_seen = false
 VAR handler_errands_told = false
-// The opening lesson (OPENING_LESSON_R1): the call offers it; each of the 20 cell mappings on this phone sets
-// waiting, who and what (literal strings) and sends one nudge text; the hub routes to `lesson` while one waits.
+// The opening lesson (OPENING_LESSON_R1, DL32 redesign): the call offers it. Earning a cell runs the case's
+// onEarn.<cell> on the server, which writes who and what (literal strings; server-owned, never written here).
+// Two mappings on this phone watch who and what: the first to change sets waiting and sends one nudge text.
+// A cell earned before the player opts in is taught at once: the opt-in sets waiting when what is already set.
+// The hub routes to `lesson` while one waits; the lesson teaches whichever cell was earned last.
 // Every write sits in a choice branch, so a reopen that re-runs a knot top never counts twice.
-VAR lodge_lesson_on = false
-VAR lodge_lesson_off = false
-VAR lodge_lesson_waiting = false
-VAR lodge_lesson_done = false
-VAR lodge_lesson_n = 0
-VAR lodge_lesson_who = ""
-VAR lodge_lesson_what = ""
-VAR se_intel_lodge_quayle_b = false
-VAR se_intel_lodge_hargreaves_b = false
+VAR lodge_lesson_on = false // Synced scenario global
+VAR lodge_lesson_off = false // Synced scenario global
+VAR lodge_lesson_waiting = false // Synced scenario global
+VAR lodge_lesson_n = 0 // Synced scenario global
+VAR lodge_lesson_who = "" // Synced scenario global
+VAR lodge_lesson_what = "" // Synced scenario global
+VAR se_intel_lodge_quayle_b = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
@@ -90,13 +92,19 @@ Your tide gauge: the wave means robed members on the stair, the eye means Dagon 
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
     Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
-    { not se_intel_lodge_quayle_b:
+    {
+    - lodge_lesson_what != "":
+        // A cell earned before the opt-in: teach it (its onEarn ran before lesson_on, so no nudge came)
+        ~ lodge_lesson_waiting = true
+        You've found something already. Open my thread after this call and I'll go through it. #set_global:lodge_lesson_waiting:true
+    - not se_intel_lodge_quayle_b:
         Find Professor Quayle in the library. Ask her one friendly question, then ask what's in her cuff pocket.
         If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
+        When you've found something, I'll text you.
     - else:
         Find Mei Lin Hargreaves in the library. Ask her one friendly question, then ask about her folder.
+        When you've found something, I'll text you.
     }
-    When you've found something, I'll text you.
 + [I'll work it out myself.]
     ~ lodge_lesson_off = true
     Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
@@ -290,8 +298,7 @@ Does it show the sign?
     Next, try a bag or a phone. Members leave them about. "How does the kit work?" here covers the tools.
 - else:
     Your casebook's Quests page says it short: two marks, in the circle; three clean, cleared.
-    ~ lodge_lesson_done = true
-    That's the lot. You can count now, which puts you ahead of most of the lodge. #set_global:lodge_lesson_done:true
+    That's the lot. You can count now, which puts you ahead of most of the lodge.
     -> hub.choices
 }
 // Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
