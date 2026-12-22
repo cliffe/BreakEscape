@@ -735,3 +735,229 @@
         transform: translate(-50%, -50%);
     }
 }
+
+/* ── Notice paper (noticeStyle 'paper' or 'aged', js/systems/notice-style.js) ─────────────
+   The page is a pinned sheet in the style of the porch notice instead of the spiral notepad.
+   notes-minigame.js puts .notice-paper or .notice-aged on the minigame container; with
+   neither (noticeStyle 'notepad') every rule above stands. The sheet is a 9-slice drawn by
+   tools/draw_notice_paper.py: 128x128 art, 16px corners, shown at 2x (border-image-width
+   32px), repeated, never stretched. The pin is its own image (::before), so the slicing never
+   touches it. The sheet fits its text, grows to the window, then the text scrolls inside it
+   with the paper-coloured scrollbar and the MORE cue. Flat colours, square corners, no blur. */
+/* The look's colours, shared by the notes viewer, the examine card (examine-minigame.css) and
+   the gameDisplay popup (notifications.css): on the element with the class, and on the examine
+   card that holds such a panel */
+.notice-paper,
+.notice-aged,
+.minigame-game-container:has(> .examine-panel:is(.notice-paper, .notice-aged)) {
+    --notice-art: url('../assets/mini-games/notice_paper.png');
+    --notice-pin: url('../assets/mini-games/notice_pin.png');
+    --notice-ink: #1f1f1f;
+    --notice-ink-soft: #3d3d3d;
+    --notice-hint: #6b6555; /* prompt text in an empty box */
+    --notice-rule: #2f5d8a;
+    --notice-line: #a8a08c;
+    --notice-raised: #faf8f2;
+    --notice-flat: #f4f1e8; /* the art's centre colour (notice_paper.png) */
+    --notice-track: #e6e1d3;
+    --notice-thumb: #a8a08c;
+    --notice-edge: #6b6352;
+}
+.notice-aged,
+.minigame-game-container:has(> .examine-panel.notice-aged) {
+    --notice-art: url('../assets/mini-games/notice_aged.png');
+    --notice-ink: #2b2116;
+    --notice-ink-soft: #46361f;
+    --notice-hint: #65502f;
+    --notice-rule: #8a3f14;
+    --notice-line: #9c7c4c;
+    --notice-raised: #eedbb4;
+    --notice-flat: #e5cda0; /* the art's centre colour (notice_aged.png) */
+    --notice-track: #d9bf8c;
+    --notice-thumb: #9c7c4c;
+    --notice-edge: #5e3f1f;
+}
+
+.minigame-container:is(.notice-paper, .notice-aged) {
+    /* the sheet's widest, and the room under it for the navigation row and Continue */
+    --notice-width: min(600px, 92vw);
+    --notice-chrome: 176px;
+}
+/* A short sheet sits in the middle of the space, not glued to the top of a tall screen */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-game-container {
+    align-items: center;
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-notepad {
+    background: none;
+    aspect-ratio: auto;
+    min-width: 0;
+    width: var(--notice-width);
+    height: auto;
+    max-height: calc(100vh - var(--notice-chrome));
+    max-height: calc(100dvh - var(--notice-chrome));
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    /* 2px of real border so the 9-slice draws; the art reaches 32px in, over the padding */
+    border: 2px solid transparent;
+    border-image-source: var(--notice-art);
+    border-image-slice: 16 fill;
+    border-image-width: 32px;
+    border-image-repeat: repeat;
+    /* top: the pin and the X (38px box, 4px gap) above the first line; bottom: the MORE cue */
+    padding: 46px 22px 38px 28px;
+    image-rendering: pixelated;
+}
+
+/* Turning pages with a sheet among them: the space is held at its full height and the page
+   starts at its top, so the title stays put and so does the row underneath */
+.minigame-container.notes-steady .notes-minigame-game-container {
+    min-height: calc(100vh - 176px);
+    min-height: calc(100dvh - 176px);
+    align-items: flex-start;
+}
+/* Portrait phones: the game area has 8px of padding above and below, so the tallest sheet
+   and the notepad are 16px shorter or they would push the row down. The row is two lines in one order on every page:
+   search and counter, then Previous and Next. */
+@media (orientation: portrait) and (max-width: 768px) {
+    .minigame-container.notes-steady:is(.notice-paper, .notice-aged) { --notice-chrome: 192px; }
+    .minigame-container.notes-steady .notes-minigame-search { flex: 1 1 120px; width: auto; min-width: 0; }
+    .minigame-container.notes-steady .notes-minigame-counter { order: 1; }
+    .minigame-container.notes-steady .notes-minigame-nav-button { order: 2; }
+    .minigame-container.notes-steady:not(.notice-paper, .notice-aged) .notes-minigame-notepad {
+        width: min(92vw, calc((100vh - 192px) * 165 / 205));
+        width: min(92vw, calc((100dvh - 192px) * 165 / 205));
+    }
+}
+/* Short landscape: the row sits beside the page, so only the top needs holding, and the row
+   keeps one width whichever page is open (beside a sheet it was narrower than beside the
+   notepad, so its lines broke in different places and Next moved) */
+@media (orientation: landscape) and (max-height: 640px) {
+    .minigame-container.notes-steady .notes-minigame-game-container { min-height: 0; }
+    .minigame-container.notes-steady .notes-minigame-nav-container {
+        max-width: calc(50vw - min(560px, 48vw) / 2 - 40px);
+    }
+}
+
+/* The brass pin, top centre: 9x9 art at 2x */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-notepad::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: calc(50% - 9px);
+    width: 18px;
+    height: 18px;
+    background: var(--notice-pin) 0 0 / 18px 18px no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* The X's anchor: the paper itself, a little in from the rim so the X sits on the sheet */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-page-edge {
+    top: 4px;
+    right: 6px;
+    left: 0;
+    bottom: 0;
+}
+
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-content-area {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    height: auto;
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 0 6px 0 0;
+    color: var(--notice-ink);
+    --pixel-scroll-track: var(--notice-track);
+    --pixel-scroll-thumb: var(--notice-thumb);
+    --pixel-scroll-edge: var(--notice-edge);
+    --pixel-scroll-hover: var(--notice-rule);
+}
+
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-binder-holes { display: none; }
+/* The pencil overhangs its box by no more than the content area's 6px of right padding */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-edit-btn { right: -6px; }
+
+/* No slip and no tape on a sheet: the text is written on the paper itself */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text-box {
+    margin: 0 0 16px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    clip-path: none;
+    min-height: 0;
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text-box::before { display: none; }
+
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-title {
+    margin: 0 0 16px;
+    color: var(--notice-ink);
+    text-decoration-color: var(--notice-rule);
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-title.important {
+    text-decoration-color: #b8321f;
+}
+
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text {
+    margin-left: 0;
+    color: var(--notice-ink);
+}
+
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation-container {
+    margin: 0 0 8px;
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation {
+    color: var(--notice-ink-soft);
+    border: 2px dashed var(--notice-line);
+    background: transparent;
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: var(--notice-edge);
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation.empty {
+    color: var(--notice-hint);
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-edit-textarea {
+    color: var(--notice-ink-soft);
+}
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text .note-md-code,
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text .note-md-table {
+    color: var(--notice-ink);
+}
+
+/* The MORE cue in the sheet's bottom margin, right */
+.minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-more {
+    right: 28px;
+    bottom: 8px;
+}
+
+/* Short landscape screens: the sheet takes the screen's height less a margin, the navigation
+   row sits in the gap on its left and Continue on its right (as for the notepad) */
+@media (orientation: landscape) and (max-height: 640px) {
+    .minigame-container:is(.notice-paper, .notice-aged) {
+        --notice-width: min(560px, 48vw);
+        --notice-chrome: 24px;
+    }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-notepad {
+        padding: 44px 18px 34px 24px;
+    }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-content-area {
+        padding: 0 6px 0 0;
+    }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text-box { margin: 0 0 12px; padding: 0; }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-title { margin: 0 0 12px; }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation-container { margin: 0 0 8px; }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container {
+        max-width: calc(50vw - var(--notice-width) / 2 - 40px);
+    }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container--container {
+        width: calc(50vw - var(--notice-width) / 2 - 40px);
+    }
+    .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container.notes-pager-row--file { width: auto; max-width: none; }
+}

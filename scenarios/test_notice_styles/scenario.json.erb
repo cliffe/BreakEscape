@@ -1,0 +1,209 @@
+{
+  "scenario_brief": "TEST: Notice styles\n\nRead the notes and look at the things on the walls. Written things show on paper; the brass plaque keeps the plain panel.",
+  "endGoal": "Use the Mission Terminal to finish.",
+  "startRoom": "test_room",
+  "objectives": [
+    {
+      "aimId": "complete_mission",
+      "title": "Complete the Mission",
+      "description": "Interact with the Mission Terminal.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "end_screen"
+      },
+      "tasks": [
+        {
+          "taskId": "activate_terminal",
+          "title": "Activate the Mission Terminal",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {},
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "notes",
+          "id": "short_note",
+          "name": "Short note",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "Back in five minutes.",
+          "observations": "A torn-off scrap."
+        },
+        {
+          "type": "notes2",
+          "id": "long_note",
+          "name": "Long note",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "Caretaker's rounds, the long version.\n\n1. Check the windows on floor 1, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n2. Check the windows on floor 2, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n3. Check the windows on floor 3, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n4. Check the windows on floor 4, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n5. Check the windows on floor 5, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n6. Check the windows on floor 6, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n7. Check the windows on floor 7, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n8. Check the windows on floor 8, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n9. Check the windows on floor 9, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n10. Check the windows on floor 10, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n11. Check the windows on floor 11, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\n12. Check the windows on floor 12, empty the bins, look in on the plant cupboard and write down anything that rattles, drips or hums when it should not. Initial the sheet by the stairs before you move on.\n\nEND OF ROUNDS.",
+          "observations": "Several pages clipped together."
+        },
+        {
+          "type": "notes4",
+          "id": "aged_note",
+          "name": "Old note",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "Found behind the radiator.\n\nMeter read on the first of the month.",
+          "observations": "A yellowed sheet.",
+          "noticeStyle": "aged"
+        },
+        {
+          "type": "notes5",
+          "id": "notepad_note",
+          "name": "Notebook page",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "This one is marked notepad, so it opens on the spiral notepad.",
+          "observations": "A page from a spiral notebook.",
+          "noticeStyle": "notepad"
+        },
+        {
+          "type": "hq_poster_postit1",
+          "id": "kitchen_poster",
+          "name": "Poster",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A poster: WASH YOUR OWN MUG. Someone has underlined OWN twice."
+        },
+        {
+          "type": "plaque1",
+          "id": "metal_plaque",
+          "name": "Brass plaque",
+          "position": {
+            "x": 4,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A small brass plaque screwed to a stand. A plain object, so the plain panel."
+        },
+        {
+          "type": "notice_board1",
+          "id": "aged_notice",
+          "name": "Old notice board",
+          "position": {
+            "x": 6,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Curled flyers for a fête that has been and gone. Marked aged.",
+          "noticeStyle": "aged"
+        },
+        {
+          "type": "whiteboard1",
+          "id": "panel_board",
+          "name": "Wiped whiteboard",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Written on, but a board is not paper, so the plain panel."
+        },
+        {
+          "type": "lw_evac_plan1",
+          "id": "popup_plan",
+          "name": "Evacuation plan",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A printed evacuation plan: assemble in the car park. Printed, so paper, in a popup.",
+          "observationDisplay": "gameDisplay"
+        },
+        {
+          "type": "rota_board1",
+          "id": "popup_rota",
+          "name": "Rota board",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "Monday: Sam\nTuesday: Alex\nWednesday: Priya\n<b>Thursday</b>: nobody",
+          "observations": "The week's rota.",
+          "readDisplay": "gameDisplay",
+          "addToNotes": false
+        },
+        {
+          "type": "pc",
+          "id": "success_terminal",
+          "name": "Mission Terminal",
+          "position": {
+            "x": 7,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Completes the test.",
+          "triggerOnInteract": [
+            {
+              "type": "complete_task",
+              "taskId": "activate_terminal"
+            },
+            {
+              "type": "show_end_screen",
+              "outcome": "success",
+              "title": "MISSION COMPLETE",
+              "body": "<strong>Test passed.</strong>",
+              "buttonText": "Return to Missions"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
