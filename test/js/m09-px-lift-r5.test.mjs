@@ -139,6 +139,13 @@ test('Dillard: ten-seconds rows and cut-off rows, last, && only, never during th
   assert.equal(holdsWith(ten[0], { ...base, player_in_open_stacks: false }), false);
 });
 
+test('room trackers have no cooldown, so quick doorway crossings never leave them stale', () => {
+  const hax = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99');
+  const rows = hax.eventMappings.filter(m => m.setGlobal && ('player_in_open_stacks' in m.setGlobal || 'player_in_server_closet' in m.setGlobal));
+  assert.equal(rows.length, 7);
+  for (const r of rows) assert.equal(r.cooldown, 0, `${r.eventPattern} needs "cooldown": 0`);
+});
+
 test('Dillard: tapped again after backing off, start goes straight to the fight', () => {
   const ink = readFileSync(join(mission, 'ink/m09_archive_guard.ink'), 'utf8');
   const start = ink.slice(ink.indexOf('=== start ==='), ink.indexOf('=== back_again ==='));
