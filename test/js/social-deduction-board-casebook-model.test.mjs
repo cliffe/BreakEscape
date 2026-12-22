@@ -332,9 +332,11 @@ test('a quiet entry that is not a string, or not a cell, marks nothing; a second
     assert.equal(okafor(two).progressLine, okafor(one).progressLine, 'no count on the card');
 });
 
-test('mood: a wronged member shows no mood label, in the words model and whatever the influence flags say', () => {
+test('mood: a wronged or beaten member shows no mood label, in the words model and whatever the influence flags say', () => {
     const base = { ded_a_okafor_influence: 10 };
     assert.equal(okafor(build(FA, [], { globals: base })).mood.id, 'friendly');
     const m = build(FA, [], { globals: { ...base, pq_ded_a_okafor_wronged: true } });
     assert.equal(okafor(m).mood, null);
+    assert.equal(okafor(build(FA, [], { globals: { ...base, pq_ded_a_okafor_beaten: true } })).mood, null, 'beaten: no mood either');
+    assert.equal(okafor(build(FA, [], { globals: { ...base, pq_ded_a_okafor_revealed: true } })).mood.id, 'friendly', 'revealed alone keeps it');
 });
