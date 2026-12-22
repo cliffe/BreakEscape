@@ -134,6 +134,8 @@ test('runningClockLines: visible started timers only, soonest first, formatted, 
         // an overdue clock never shows a negative time
         ui._timerStartTimes.set('sterling_leaves', t0 - 500000);
         assert.ok(!ui.runningClockLines().some((l) => /-/.test(l)), 'no negative time');
+        // at 00:00 it only waits to fire (held for a knockout or a chat), so it is not listed as running
+        assert.deepEqual(ui.runningClockLines(), ['NEXT HOSPITAL SALE 19:59'], 'an expired, held clock is left out');
         // fired timer drops out
         ui.firedTimers.add('sterling_leaves');
         assert.deepEqual(ui.runningClockLines(), ['NEXT HOSPITAL SALE 19:59', 'DEADLINE 1 h left']);
