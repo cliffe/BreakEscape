@@ -9379,7 +9379,7 @@
             "countsToGate": true
           },
           "ded_l_steward": {
-            "title": "The cloakroom card mail",
+            "title": "The hatch card mail",
             "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
             "room": "lodge_foyer",
             "steps": [
@@ -17525,7 +17525,7 @@
                   ]
                 },
                 "ded_l_steward": {
-                  "title": "The cloakroom card mail",
+                  "title": "The hatch card mail",
                   "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
                   "room": "lodge_foyer",
                   "stepLabels": [
@@ -30887,7 +30887,7 @@
                   ]
                 },
                 "ded_l_steward": {
-                  "title": "The cloakroom card mail",
+                  "title": "The hatch card mail",
                   "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
                   "room": "lodge_foyer",
                   "stepLabels": [
