@@ -230,6 +230,13 @@
     border: 2px solid #5a4632;
 }
 
+/* The Stakes line and the brief under it sit on the paper (#f4ecd8 in the text board, --ded-paper in the icon board's
+   info box). The shared .se-notice took the UI theme's dim text (#a8b2c8 general, #a4b39c eldritch), about 2:1 on the
+   paper; the brief inherited whatever the page had. Both take the board's ink: at least 4.5:1 in every UI theme, and the
+   safetynet skin's text on its dark panel (it remaps --ded-ink). Checked in test/js/deduction-stakes-contrast.test.mjs. */
+.ded-root .ded-stakes { color: var(--ded-ink, #2a2118); border-color: var(--ded-edge, #5a4632); }
+.ded-root .ded-brief { color: var(--ded-ink, #2a2118); }
+
 .ded-root .ded-marks-notes .ded-radio {
     background: #fbf6ea;
     color: #5a4632;
