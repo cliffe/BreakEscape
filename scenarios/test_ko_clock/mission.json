@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: clock held while knocked out",
+  "description": "Engine check: a scenario timer that comes due while the player is knocked out fires once, after Respawn or a reload, where the player can see it.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

@@ -14,7 +14,7 @@
  * Writes go through writeGlobal, so cached ink stories and the open chat see them.
  */
 
-import { writeGlobal } from './global-writer.js';
+import { writeGlobal, emitHeldGlobalEvents } from './global-writer.js';
 
 export const INTEL_PREFIX = 'se_intel_';
 export const READY_PREFIX = 'target_ready_';
@@ -72,18 +72,21 @@ export function evaluateReadiness(readinessSlots, globals = globalsOf(), { peopl
     if (!readinessSlots || !globals) return result;
     const { ready, osintDone } = computeReadiness(readinessSlots, globals, people);
     const opts = { engine, npcId };
+    // Written first, announced after: jsonb sorts the slot map's keys.
+    const events = [];
     for (const [id, isReady] of Object.entries(ready)) {
         const name = `${READY_PREFIX}${id}`;
         if (isReady && globals[name] !== true) {
-            writeGlobal(name, true, opts);
+            events.push(...writeGlobal(name, true, { ...opts, deferEmit: true }).events);
             result.newlyReady.push(id);
         }
     }
     result.osintDone = osintDone || globals.osint_done === true;
     if (osintDone && globals.osint_done !== true) {
-        writeGlobal('osint_done', true, opts);
+        events.push(...writeGlobal('osint_done', true, { ...opts, deferEmit: true }).events);
         result.osintDoneSet = true;
     }
+    emitHeldGlobalEvents(events);
     return result;
 }
 
