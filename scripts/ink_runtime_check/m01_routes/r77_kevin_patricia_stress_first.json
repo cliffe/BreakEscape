@@ -1,7 +1,9 @@
 {
  "steps": [
   {"note": "R77: the stress talk is Kevin's first mention of Patricia (full intro), so the audit debrief later just says Patricia."},
-  {"talk": "kevin", "picks": ["You seem stressed", "What was she investigating", "I'll take all of it", "preliminary security audit update",
+  {"talk": "kevin", "picks": ["You seem stressed", "What was she investigating", "I'll take all of it"]},
+  {"expect": {"m01_kevin_chat_closed": true, "security_audit_completed": false}},
+  {"talk": "kevin", "picks": ["preliminary security audit update",
     "The old mechanical locks", "Derek's credentials being used", "Staff are using predictable patterns", "A manager investigating security concerns", "Derek's encrypted comms", "I'll keep investigating"]},
   {"said": ["Ever since they fired Patricia, our old manager, things have felt... off", "Patricia was asking the right questions. Then she was gone"], "notSaid": ["Patricia, our old manager, was asking"]}
  ]

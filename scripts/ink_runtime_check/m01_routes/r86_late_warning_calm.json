@@ -1,0 +1,100 @@
+{
+ "steps": [
+  {
+   "note": "E20/E20b: Derek already dealt with. HaX still offers the topic, then Kevin is warned (calm) and the debrief reads it as a late warning."
+  },
+  {
+   "set": {
+    "derek_confronted": true,
+    "final_choice": "arrest",
+    "player_aborted_attack": true,
+    "contingency_file_read": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Derek's framing Kevin",
+    "Understood"
+   ]
+  },
+  {
+   "said": [
+    "Tell him now, before our teams go through those systems",
+    "they'll arrest whoever the logs name"
+   ],
+   "notSaid": [
+    "Derek notices"
+   ]
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here to investigate",
+    "I'll take all of it",
+    "need to tell you something about Derek",
+    "Derek set you up",
+    "Stay put"
+   ]
+  },
+  {
+   "said": [
+    "He's been dealt with, but the logs are still there",
+    "And I was next"
+   ],
+   "notSaid": [
+    "If this investigation closes in on him",
+    "ready-made scapegoat",
+    "[choice] Act normal"
+   ]
+  },
+  {
+   "expect": {
+    "kevin_choice": "warn",
+    "kevin_advice": "calm",
+    "m01_kevin_warned_after_derek": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "said": [
+    "You got to him before our team got to the logs",
+    "He stayed put"
+   ],
+   "notSaid": [
+    "That was risky",
+    "They're arresting Kevin Park now"
+   ]
+  }
+ ]
+}
