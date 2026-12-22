@@ -318,7 +318,11 @@ Dr Adrian Tesseract: Then every vendor on earth patches at once. Your service si
 }
 // Pace (blind 1218 round 3): no choice here any more (both buttons led to the same answer); one line says why he needs the player.
 Dr Adrian Tesseract: It has to be one of you. I won't press it myself. If you do, SAFETYNET admits it hoards weaknesses. If you won't, I stand trial and say it there. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
-{ m01_player_launched_attack:
+// m01's timed-out route also sets player_launched_attack, so it is checked first.
+{
+- m01_launch_timed_out:
+    Dr Adrian Tesseract: You were there when Shatter went out, on your first day. You know what it costs. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final
+- m01_player_launched_attack:
     Dr Adrian Tesseract: You pressed it once, on your first day. You know what it costs, and you know you could.
 }
 // F7 (playtest 16 Dec): the click-through pair here is gone; his next lines follow at once.
