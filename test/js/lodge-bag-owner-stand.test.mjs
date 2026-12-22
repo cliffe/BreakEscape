@@ -73,3 +73,33 @@ test('ded_l_menon defers a blocked need for 1 minute, not the default 4', () => 
     assert.ok(menon, 'ded_l_menon is in a room');
     assert.equal(menon.needsDeferMin, 1);
 });
+
+// T4FIX forum minors (forumreuse-live REPORT m2-m4), checked on the rendered scenario
+const mappingsOf = () => rooms.flatMap((rm) => rm.npcs || []).flatMap((n) => n.eventMappings || []);
+const objectsOf = () => rooms.flatMap((rm) => rm.objects || []);
+
+test('m2: each keylogger capture (a lodge_dock_* target) tells the player once with a plain hint, never after:held', () => {
+    const maps = mappingsOf().filter((m) => /^lodge_dock_/.test(m.addCapture?.targetId || ''));
+    assert.equal(maps.length, 2);
+    for (const m of maps) {
+        assert.equal(m.onceOnly, true);
+        const hints = (m.actions || []).filter((a) => a.type === 'hint');
+        assert.equal(hints.length, 1, m.addCapture.targetId);
+        assert.match(hints[0].message, /Capture log/);
+        assert.ok(!hints[0].tone || hints[0].tone === 'warning');
+        assert.notEqual(hints[0].after, 'held');
+    }
+});
+
+test('m3: Oduya\'s mail relay step names both places that tick it', () => {
+    const q = (sc.social?.quests || []).flatMap((x) => x.steps || []).find((s) => s.id === 'oduya_mail_relay');
+    assert.ok(q, 'oduya_mail_relay step');
+    assert.match(q.label, /Mail relay panel/);
+    assert.match(q.label, /forum mailer log/i);
+});
+
+test('m4: the door controller says it needs a signed-in session on the lodge network', () => {
+    const o = objectsOf().find((x) => typeof x.observations === 'string' && x.observations.startsWith('A small box under the desk that runs the door cards.'));
+    assert.ok(o, 'door controller object');
+    assert.match(o.observations, /signed-in session on the lodge network/);
+});

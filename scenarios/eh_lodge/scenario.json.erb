@@ -1535,7 +1535,8 @@
                 "address": "r.menon",
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
-              }
+              },
+              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded a sign-in. It is in the Capture log." }]
             },
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
@@ -3569,7 +3570,8 @@
                 "address": "s.doyle",
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
-              }
+              },
+              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded a sign-in. It is in the Capture log." }]
             },
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
@@ -3631,7 +3633,7 @@
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
-          "observations": "A small box under the desk that runs the door cards.",
+          "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
           "contents": [
             {
               "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
@@ -6691,7 +6693,7 @@ CREDITS
             {
               "kind": "log_read",
               "id": "oduya_mail_relay",
-              "label": "Read the Mail relay panel in the foyer"
+              "label": "Read the Mail relay panel in the foyer or the forum mailer log in the office"
             },
             {
               "kind": "feed_fact",
