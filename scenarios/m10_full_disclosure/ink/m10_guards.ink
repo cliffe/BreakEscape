@@ -466,26 +466,32 @@ Guard: You're the one they're after.
 // ---------------------------------------------------------------
 === monitor ===
 // Both hall guards down after the console kill was traced: he is waiting for you (a mapping opens this once).
-~ temp waiting = zd_guards_recalled and hall_a_ko and hall_b_ko and not gallery_camera_blinded and not closing_done
+// Once the scene has opened (monitor_waiting) he stays waiting, whatever the camera does next.
+~ temp waiting = monitor_waiting or (zd_guards_recalled and hall_a_ko and hall_b_ko and not gallery_camera_blinded and not closing_done)
 {waiting:
-    Guard: Desk says you were on that console. Now the hall's not answering.
+    // He is a fight already: closing the chat does not get the player past him.
+    ~ monitor_fought = true
+    Guard: Desk says you were on that console. Now the hall's not answering. #hostile:monitor_guard
 - else:
     Guard: Shift's not over. Who let you up here?
 }
 + [Netherton's orders. (Fight him.)]
     #hostile:monitor_guard
+    ~ monitor_fought = true
     Guard: Never heard of him.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
-+ {waiting} [It won't. (Fight him.)]
++ {waiting} [They won't be answering. (Fight him.)]
     #hostile:monitor_guard
+    ~ monitor_fought = true
     Guard: Then it's you and me.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
 + {not waiting} [Nobody. I let myself up. (Fight him.)]
     #hostile:monitor_guard
+    ~ monitor_fought = true
     Guard: Then you can let yourself down.
     ~ grd_quiet = true
     #exit_conversation

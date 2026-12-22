@@ -4403,21 +4403,20 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('gallery') %>
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && !globalVars.zd_guards_recalled", "onceOnly": true, "bark": "Camera's dead again. I'll go and look." },
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "walkOut": { "to": "server_hall" }, "delayMs": 1500 },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && !globalVars.monitor_waiting", "walkOut": { "to": "server_hall" }, "delayMs": 1500 },
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.imran_outcome === 'talked_round' && !globalVars.gallery_camera_blinded && !globalVars.core_entered && !globalVars.monitor_waiting", "onceOnly": true, "delayMs": 4000, "bark": "Where's Farah? She was on till six." },
             { "eventPattern": "room_entered:gallery", "condition": "globalVars.voltage_outcome === 'his_hands' && !globalVars.gallery_camera_blinded && !globalVars.closing_done && !globalVars.monitor_waiting", "onceOnly": true, "delayMs": 1500, "bark": "Camera had you on the stair. I'm watching you." },
-<%# Both hall guards down after the console kill was traced: he waits where he stands, just inside the server hall door, and opens his chat once (monitor_waiting). Kill and second KO come in either order, so there is a row for entry and one per global; player_in_gallery keeps the global rows from opening it in another room (also cleared by hall_guard_a's row, for a reload). Appended last so no saved once index moves. %>
-<% hall_down = "globalVars.zd_guards_recalled === true && globalVars.hall_a_ko === true && globalVars.hall_b_ko === true && !globalVars.gallery_camera_blinded && !globalVars.closing_done && !globalVars.monitor_waiting && globalVars.player_in_gallery === true" %>
+<%# Both hall guards down after the console kill was traced: he waits where he stands, just inside the server hall door, and opens his chat once (monitor_waiting), unless the player has already had his fight (monitor_fought). The kill happens in the server hall, so the scene waits for entry; a second guard can be chased in and KO'd here, so there is a row per KO global too; player_in_gallery keeps those rows from opening it in another room (also cleared by hall_guard_a's row, for a reload). Appended last so no saved once index moves. %>
+<% hall_down = "globalVars.zd_guards_recalled === true && globalVars.hall_a_ko === true && globalVars.hall_b_ko === true && !globalVars.gallery_camera_blinded && !globalVars.closing_done && !globalVars.monitor_waiting && !globalVars.monitor_fought && globalVars.player_in_gallery === true" %>
             { "eventPattern": "room_entered:gallery", "cooldown": 0, "setGlobal": { "player_in_gallery": true } },
             { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'gallery'", "setGlobal": { "player_in_gallery": false } },
             { "eventPattern": "room_entered:gallery", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
-            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
             { "eventPattern": "global_variable_changed:hall_a_ko", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
             { "eventPattern": "global_variable_changed:hall_b_ko", "condition": "<%= hall_down %>", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "monitor", "delayMs": 1000, "setGlobal": { "monitor_waiting": true } },
 <%# Camera blinded and recalled: he still walks out, with one line that carries the recall. monitor_left stops it once he has gone. %>
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && globalVars.zd_guards_recalled === true && !globalVars.monitor_left && !globalVars.closing_done", "onceOnly": true, "bark": "Desk says someone's been at the console, and the camera's dead. I'll go and look." },
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && globalVars.zd_guards_recalled === true && !globalVars.monitor_left && !globalVars.monitor_waiting && !globalVars.closing_done", "onceOnly": true, "bark": "Camera's dead and the desk wants eyes on the hall. I'm going." },
 <%# He has gone, once either line has had time to show. A separate row: a bark whose condition reads a flag its own row sets is dropped. %>
-            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true", "onceOnly": true, "delayMs": 8000, "setGlobal": { "monitor_left": true } }
+            { "eventPattern": "room_entered:gallery", "condition": "globalVars.gallery_camera_blinded === true && !globalVars.monitor_waiting", "onceOnly": true, "delayMs": 8000, "setGlobal": { "monitor_left": true } }
           ],
           "observations": "The monitor post's guard, B. Haugen by the rota, with one eye on a small screen."
         },
@@ -5156,6 +5155,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "monitor_waiting": false,
     "player_in_gallery": false,
     "monitor_left": false,
+    "monitor_fought": false,
     "hall_a_wave_refused": false,
     "hall_b_wave_refused": false,
     "hax_rest_promised": false,

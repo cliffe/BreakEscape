@@ -72,11 +72,36 @@ test('gallery guard: the waiting menu only when recalled, both down, camera live
     const on = { zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true, gallery_camera_blinded: false, closing_done: false };
     const waiting = run(open('monitor', on));
     assert.ok(waiting.text.includes("Desk says you were on that console. Now the hall's not answering."));
-    assert.ok(waiting.choices.includes("[It won't. (Fight him.)]") || waiting.choices.includes("It won't. (Fight him.)"), waiting.choices.join(' | '));
+    assert.ok(waiting.choices.includes("They won't be answering. (Fight him.)"), waiting.choices.join(' | '));
     for (const key of Object.keys(on)) {
         const r = run(open('monitor', { ...on, [key]: !on[key] }));
         assert.ok(!r.text.includes("the hall's not answering"), `${key} flipped`);
     }
+});
+
+test('gallery guard: the waiting opener itself turns him hostile, so X does not get past him', () => {
+    const on = { zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true };
+    const s = open('monitor', on);
+    const r = run(s);
+    assert.ok(r.tags.includes('hostile:monitor_guard'), 'on the opener, before any pick');
+    assert.equal(s.variablesState.monitor_fought, true);
+    const ordinary = open('monitor', {});
+    assert.ok(!run(ordinary).tags.some((t) => t.startsWith('hostile')));
+    assert.equal(ordinary.variablesState.monitor_fought, false);
+});
+
+test('gallery guard: each fight choice records the fight', () => {
+    for (const [vars, label] of [[{}, "Netherton's orders. (Fight him.)"], [{}, 'Nobody. I let myself up. (Fight him.)']]) {
+        const s = open('monitor', vars);
+        run(s);
+        pick(s, label);
+        assert.equal(s.variablesState.monitor_fought, true, label);
+    }
+});
+
+test('gallery guard: once waiting, a re-tap with the camera blinded still gives the waiting opener', () => {
+    const r = run(open('monitor', { monitor_waiting: true, gallery_camera_blinded: true }));
+    assert.ok(r.text.includes("the hall's not answering"), r.text);
 });
 
 // The scene's mapping rows, read from the rendered scenario and run under the engine's own condition
@@ -115,7 +140,8 @@ const npc = (id) => { const n = npcs.find((x) => x.id === id); assert.ok(n, id);
 // One game's worth of listeners: rows run in list order, setGlobal applies as each fires
 const game = (globals = {}) => {
     const vars = { ...scenario.globalVariables, ...globals };
-    const spent = new Set(), chats = [], lines = [];
+    const spent = new Set(), chats = [], lines = [], walks = [];
+    let at = null;
     const rows = [...npc('hall_guard_a').eventMappings.filter((m) => m.setGlobal && 'player_in_gallery' in m.setGlobal), ...npc('monitor_guard').eventMappings];
     const emit = (event, data = {}) => {
         rows.forEach((m, i) => {
@@ -126,16 +152,24 @@ const game = (globals = {}) => {
             Object.assign(vars, m.setGlobal || {});
             if (m.targetKnot) chats.push(m.targetKnot);
             if (m.bark) lines.push(m.bark);
+            if (m.walkOut) walks.push(m.walkOut.to);
         });
     };
     const set = (name) => { vars[name] = true; emit(`global_variable_changed:${name}`, { name, value: true }); };
-    const enter = (room) => { emit('room_entered', { roomId: room }); emit(`room_entered:${room}`, { roomId: room }); };
-    const leave = (room) => emit('room_exited', { roomId: room });
-    return { vars, chats, lines, set, enter, leave, emit };
+    // As rooms.js does: the new room's entry events fire before the old room's exit
+    const enter = (room) => {
+        const from = at;
+        at = room;
+        emit('room_entered', { roomId: room });
+        emit(`room_entered:${room}`, { roomId: room });
+        if (from && from !== room) emit('room_exited', { roomId: from });
+    };
+    return { vars, chats, lines, walks, set, enter, emit };
 };
 const ALL = ['zd_guards_recalled', 'hall_a_ko', 'hall_b_ko'];
 
-for (const last of ALL) {
+// The kill is always in the server hall, so only a KO can come last with the player in the gallery
+for (const last of ['hall_a_ko', 'hall_b_ko']) {
     test(`the gallery scene opens once when ${last} comes last with the player in the gallery`, () => {
         const g = game();
         g.enter('gallery');
@@ -144,16 +178,18 @@ for (const last of ALL) {
         g.set(last);
         assert.deepEqual(g.chats, ['monitor']);
         assert.equal(g.vars.monitor_waiting, true);
-        g.leave('gallery'); g.enter('gallery'); g.set(last);
+        g.enter('core'); g.enter('gallery'); g.set(last);
         assert.deepEqual(g.chats, ['monitor'], 'once only');
     });
+}
 
+for (const last of ALL) {
     test(`the gallery scene waits for entry when ${last} comes last in the hall`, () => {
         const g = game();
-        g.enter('gallery'); g.leave('gallery'); g.enter('server_hall');
+        g.enter('gallery'); g.enter('server_hall');
         for (const name of [...ALL.filter((n) => n !== last), last]) g.set(name);
         assert.deepEqual(g.chats, [], 'not while the player is in the hall');
-        g.leave('server_hall'); g.enter('gallery');
+        g.enter('gallery');
         assert.deepEqual(g.chats, ['monitor']);
     });
 }
@@ -161,7 +197,7 @@ for (const last of ALL) {
 test('each condition false in turn keeps the gallery scene shut', () => {
     const on = { zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true };
     for (const off of [{ zd_guards_recalled: false }, { hall_a_ko: false }, { hall_b_ko: false },
-        { gallery_camera_blinded: true }, { closing_done: true }, { monitor_waiting: true }]) {
+        { gallery_camera_blinded: true }, { closing_done: true }, { monitor_waiting: true }, { monitor_fought: true }]) {
         const g = game({ ...on, ...off });
         g.enter('gallery');
         assert.deepEqual(g.chats, [], JSON.stringify(off));
@@ -176,7 +212,7 @@ test('after a reload in the gallery the stale room flag clears in the hall, and 
     g.enter('server_hall');
     g.set('hall_b_ko');
     assert.deepEqual(g.chats, []);
-    g.leave('server_hall'); g.enter('gallery');
+    g.enter('gallery');
     assert.deepEqual(g.chats, ['monitor'], 'and opens when they walk in');
     const reloaded = game({ zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true, monitor_waiting: true });
     reloaded.enter('gallery');
@@ -186,7 +222,8 @@ test('after a reload in the gallery the stale room flag clears in the hall, and 
 test('the chat opens about a second after entry and the other entry barks stay quiet over it', () => {
     const rows = npc('monitor_guard').eventMappings;
     const chats = rows.filter((m) => m.targetKnot === 'monitor' && m.conversationMode === 'person-chat');
-    assert.equal(chats.length, 4);
+    assert.equal(chats.length, 3);
+    assert.ok(!chats.some((m) => m.eventPattern.endsWith('zd_guards_recalled')), 'the kill cannot come with the player here');
     for (const m of chats) assert.deepEqual([m.delayMs, m.onceOnly], [1000, true]);
     for (const m of rows.filter((x) => /Farah|Camera had you/.test(x.bark || ''))) assert.match(m.condition, /!globalVars\.monitor_waiting/);
 });
@@ -199,5 +236,31 @@ test('blinded camera: one line, carrying the recall only when recalled, and noth
     assert.equal(quietBlind.lines.length, 1, 'he has gone');
     const recalled = game({ gallery_camera_blinded: true, zd_guards_recalled: true });
     recalled.enter('gallery');
-    assert.deepEqual(recalled.lines, ["Desk says someone's been at the console, and the camera's dead. I'll go and look."]);
+    assert.deepEqual(recalled.lines, ["Camera's dead and the desk wants eyes on the hall. I'm going."]);
+});
+
+test('an earlier fight keeps the scene off him when both guards go down later', () => {
+    const s = open('monitor', {});
+    run(s);
+    pick(s, 'Nobody. I let myself up. (Fight him.)');
+    const g = game({ monitor_fought: s.variablesState.monitor_fought, zd_guards_recalled: true, hall_a_ko: true });
+    g.enter('gallery');
+    g.set('hall_b_ko');
+    assert.deepEqual(g.chats, []);
+});
+
+test('camera blinded after the scene: no bark, no walk-out, and he is not marked as gone', () => {
+    const g = game({ zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true });
+    g.enter('gallery');
+    assert.deepEqual(g.chats, ['monitor']);
+    g.vars.gallery_camera_blinded = true;
+    g.enter('server_hall');
+    g.enter('gallery');
+    assert.deepEqual([g.lines, g.walks, g.vars.monitor_left], [[], [], false]);
+});
+
+test('blinded before the scene he still walks out', () => {
+    const g = game({ gallery_camera_blinded: true, zd_guards_recalled: true });
+    g.enter('gallery');
+    assert.deepEqual(g.walks, ['server_hall']);
 });
