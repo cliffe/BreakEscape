@@ -35,7 +35,8 @@ import { workstationPopupOpen } from '../../utils/overlay-open.js';
 import {
     clickWorld, pressKey as rawPressKey, keyDown, keyUp,
     sleepFrames, sleep, worldToClient, isWorldPointOnScreen,
-    clickElement as clickElementDom, getScene
+    clickElement as clickElementDom, getScene,
+    setHeld, isHeld, releaseAll, assertLive, syntheticCount
 } from './input.js';
 import { chooseAimPoint, rivalsAt } from './aim.js';
 import { opaqueAt } from '../tap-pick.js';
@@ -58,8 +59,8 @@ import { doorNotOpenReason, isConversationMinigame } from './door-reason.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
 // Imported directly rather than read off window: player.js exports this but
 // never assigns it globally. Used only by moveTo's documented off-screen
-// exception — see moveTo below.
-import { movePlayerToPoint } from '../../core/player.js';
+// exception — see moveTo below. The other two serve the companion's take-back.
+import { movePlayerToPoint, stopClickToMove, getPlayerPathRequestId } from '../../core/player.js';
 import { isGone } from '../../utils/phaser-alive.js';
 
 const TILE_SIZE = 32;
@@ -1054,7 +1055,45 @@ function startNpcPinLoop() {
     if (!npcPinRaf && typeof requestAnimationFrame === 'function') npcPinRaf = requestAnimationFrame(tickNpcPins);
 }
 
+// The play companion's hold on synthetic input (input.js). takeBack() is the only thing that sets it.
+const companion = {
+    /**
+     * Hand the controls to the player: hold, release our keys, drop every walk and
+     * pending action. Synchronous, so it finishes before the game sees the event
+     * that caused it. Each cancel stands alone.
+     */
+    takeBack() {
+        if (isHeld()) return;
+        setHeld(true);
+        for (const cancel of [
+            () => releaseAll(),
+            () => window.__clearPendingTapUse(),
+            () => window.__clearPendingGateWalk(),
+            () => window.cancelClickToMove(),
+            () => stopClickToMove()
+        ]) {
+            try { cancel(); } catch (e) { console.warn('companion take-back:', e); }
+        }
+    },
+    hold(on) { setHeld(!!on); },
+    isHeld() { return isHeld(); },
+    syntheticCount() { return syntheticCount(); },
+    pathRequestId() { return getPlayerPathRequestId(); },
+    /** Contact id of a call that is ringing, held or connected but unopened, else null. */
+    ringing() {
+        try {
+            const call = window.phoneRinger?.current?.();
+            if (call && (call.state === 'ringing' || call.state === 'held' || (call.state === 'connected' && !call.opened))) {
+                return call.npcId ?? null;
+            }
+        } catch (e) { /* no ringer state to read */ }
+        return null;
+    }
+};
+
 const bridge = {
+    companion,
+
     version: '1.0.0',
 
     // ── Doom bar (DB-D1): read the level, apply a source, send one real tick ─────────
@@ -1249,7 +1288,8 @@ const bridge = {
         const chairs0 = (window.chairs || []).filter(c => c && c.active).map(c => [c, c.x, c.y]);
         const checked = (res) => {
             const seating = window.seating;
-            if (seating && (seating.isSeated?.() || seating.isMounting?.())) {
+            // Not once the player has taken over: where they sit is their business
+            if (seating && !isHeld() && (seating.isSeated?.() || seating.isMounting?.())) {
                 try { seating.standUp?.(null, { step: false }); res.satOnFurniture = true; } catch (e) { /* leave seated */ }
             }
             const moved = chairs0.filter(([c, cx, cy]) => c.active && Math.hypot(c.x - cx, c.y - cy) > 8)
@@ -1261,6 +1301,7 @@ const bridge = {
         const onScreen = isWorldPointOnScreen(x, y);
         let via;
         if (!pointer) {
+            assertLive(); // before the guard, which drops pending actions that may be the player's
             const refused = noClickMoveGuard();
             if (refused) { logAction('moveTo', { x, y }, refused); return refused; }
             via = 'pathfinder-direct(no-click)';
@@ -1334,6 +1375,7 @@ const bridge = {
         } else {
             // Documented exception — see above. Still pathfinding + per-tick
             // physics, never a teleport.
+            assertLive();
             const refused = noClickMoveGuard();
             if (refused) { logAction('moveTo', { x, y }, refused); return refused; }
             via = 'pathfinder-direct(offscreen)';

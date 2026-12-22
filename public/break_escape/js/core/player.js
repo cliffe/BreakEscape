@@ -51,6 +51,9 @@ let playerPath = [];           // Array of world {x, y} waypoints from EasyStar 
 let playerPathIndex = 0;       // Next waypoint index to head toward
 let playerPathRequestId = 0;   // Incremented on each click to discard stale async callbacks
 
+/** Read-only: lets the test bridge show that a pending path was discarded. */
+export function getPlayerPathRequestId() { return playerPathRequestId; }
+
 // Hold-to-walk state — when the player presses to move and keeps the button held,
 // the character continuously walks toward the live cursor position (joystick-like)
 // once the press has been held past HOLD_WALK_DELAY. A quick click still does a
