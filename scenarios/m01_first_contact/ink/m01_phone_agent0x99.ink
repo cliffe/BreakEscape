@@ -176,7 +176,7 @@ They'll be a while, so finish up in there.
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
 + {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
-+ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not derek_confronted} [Derek's framing Kevin. What do I do?]
++ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not kevin_ko} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
 + {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_planted_briefed} [These files point at Kevin. Do I trust them?]
     -> framing_evidence_briefing.planted
@@ -589,9 +589,15 @@ Who filed what. Who signed off. Whether the headers actually match what they cla
 ~ framing_contingency_briefed = true
 #speaker:agent_0x99
 
-Warn him, or leave it for the investigators.
-Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
-If you warn him, keep it quiet. If he panics, Derek notices.
+{
+- derek_confronted:
+    Tell him now, before our teams go through those systems.
+    The forged logs name him, and they'll arrest whoever the logs name.
+- else:
+    Warn him, or leave it for the investigators.
+    Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
+    If you warn him, keep it quiet. If he panics, Derek notices.
+}
 
 + [Understood.]
     #exit_conversation

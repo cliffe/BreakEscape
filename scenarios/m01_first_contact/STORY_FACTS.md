@@ -20,7 +20,7 @@ Before the mission
 | About 18 months ago | Derek joins | briefing:questions "Eighteen months in post."; kevin:ask_about_derek "about 18 months" |
 | About a year ago | Maya joins as content analyst | sarah:ask_about_staff "She's been here about a year." |
 | Six months ago | Kevin asks for modern locks | kevin:audit_question_1 "six months ago" |
-| Months, ongoing | Derek's server room visits at night | kevin:derek_suspicion "at 2 AM"; sarah:ask_about_staff "after midnight" |
+| Months, ongoing | Derek's server room visits at night | kevin:derek_suspicion "at 2 AM"; Visitor Sign-In Log (reception) |
 | About a month ago | Patricia Wells (department manager) fired; Derek's name on the file request | sarah:ask_about_manager "about a month ago"; fatima:hub "Derek's name was on the request." |
 | Weeks ago | Maya's anonymous tip naming Operation Shatter (HaX does not know the name until the player reports it) | briefing:questions "An anonymous tip from someone inside."; maya:reveal_check "About Operation Shatter." |
 
@@ -87,7 +87,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 47 hospitals, 11,000 bogus calls in the first hour | launch-route harm | debrief:launch_assumed_derek (only source) |
 | Eleven thousand a month | partner-services budget | graham:hub |
 | 18 months | Derek's tenure | briefing:questions, kevin |
-| 2 AM / after midnight | Derek's night access | kevin, sarah |
+| 2 AM / after midnight | Derek's night access | kevin, Visitor Sign-In Log |
 | Three times | Kevin's reports to management | kevin:security_situation |
 | Two kids | Kevin's children | kevin:warn_kevin_details |
 | Six hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
@@ -116,7 +116,7 @@ Derek axis (final_choice)
 | surrender | derek:choice_surrender "I won't resist." | "Surrendered, in custody" |
 | KO unprovoked | sc npc_ko mapping sets final_choice fight and derek_ko_unprovoked; debrief "That was luck." | "Knocked out, in custody" |
 
-Kevin axis (kevin_choice): warn (protected; debrief "his timeline is already with a solicitor" †), evidence (cleared by investigators), ignore (inferred by debrief:start; "arrested this morning", "His kids watched."), wrongly_accused (reported, being cleared), KO (removed). Credits sc 161-166.
+Kevin axis (kevin_choice): warn (protected; debrief "his timeline is already with a solicitor" †), evidence (cleared by investigators), ignore (inferred by debrief:start; "They're arresting Kevin Park now", "His kids will hear about it tonight."), wrongly_accused (reported, being cleared), KO (removed). Credits sc 161-166.
 
 Maya axis: protected (default), compromised (expose route only), removed (KO), not contacted. Credits sc 157-160.
 
@@ -149,6 +149,8 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
 
 m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants and the debrief). When the walk ends (`m01_derek_walk_done`) exactly one of three speaks: Kevin's bark (player in the IT room, Kevin up), or a HaX text (Kevin KO'd, or the player has left the IT room). There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe. At the confrontation (derek:start) a wipe can be thrown at Derek: with the paper log, "Kevin kept a paper copy" goes straight to the decision as evidence_based (Derek: "Kevin. Of course he kept paper."); without it, the accusation fails once ("there's nothing to say I was ever in there") and the player opens with something else.
+
+Lift 2 slice E: `m01_kevin_wipe_greeted` (Kevin has opened a chat on the wipe; his ink), `m01_kevin_chat_closed` (a first chat has ended; the audit quiz opens from the next), `m01_kevin_warned_after_derek` (warned once Derek was dealt with; debrief). `security_audit_completed` now means the quiz was finished. A reload during Derek's walk clears `m01_derek_walk_heard` (HaX's `game_loaded` row). `m01_floor_cleared` is set when Fatima's line shows, and her walk-out follows it.
 
 ## 9. Open inconsistencies
 
