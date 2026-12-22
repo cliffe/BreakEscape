@@ -78,32 +78,55 @@ test('the dealt case is not in the base data: no solution, no graded hearsay', (
     for (const i of items) assert.equal(facts[i.id].deduction, undefined, i.id);
 });
 
-// Every card is granted by two ink grant tags, one in each branch of its dealt stance global ({<saysGlobal>: mark - else:
-// clean}), so the line spoken is the side the deal recorded; no tag names a hearsay id the scenario does not have.
-test('all ten hearsay cards are granted once per stance, inside a branch on their own saysGlobal', () => {
+// Every card is granted by two ink grant tags, one in each branch of its dealt stance VAR ({<saysGlobal>: mark - else:
+// clean}), so the line spoken is the side the deal recorded; no tag names a hearsay id the scenario does not have. The stance
+// names are ink-only VARs that the engine sets before the first line: never scenario globals (a declared global's false
+// default would be synced over the dealt value, and would ship at load). Every grant also sits under a hearsay_dealt gate,
+// so with no stance known nothing is spoken or recorded.
+test('all ten hearsay cards are granted once per stance, inside a branch on their own ink-only stance VAR, under hearsay_dealt', () => {
     const ids = cards.map((c) => c.id);
     const inkDir = join(root, 'scenarios/eh_lodge/ink');
     const grants = {};
+    const declared = {};
     for (const f of readdirSync(inkDir).filter((f) => /\.ink$/.test(f))) {
         const src = readFileSync(join(inkDir, f), 'utf8');
+        for (const m of src.matchAll(/^VAR (lodge_hs_mark_\w+|hearsay_dealt) = (\w+)/gm)) (declared[f] = declared[f] || {})[m[1]] = m[2];
+        // A stack of multi-line conditionals: each entry holds the branch condition in force.
         const stack = [];
         for (const line of src.replace(/\/\/.*$/gm, '').split('\n')) {
-            const open = line.match(/^\s*\{(lodge_hs_mark_\w+):\s*$/);
-            if (open) { stack.push({ g: open[1], side: 'mark' }); continue; }
-            if (stack.length && /^\s*- else:\s*$/.test(line)) { stack[stack.length - 1].side = 'clean'; continue; }
+            const open = line.match(/^\s*\{\s*([^{}]*?)\s*:?\s*$/);
+            if (open) { stack.push({ cond: open[1] }); continue; }
+            const branch = line.match(/^\s*-\s*([^>]*?):\s*$/);
+            if (stack.length && branch) {
+                const top = stack[stack.length - 1];
+                top.cond = branch[1] === 'else' && /^lodge_hs_mark_/.test(top.cond) ? `${top.cond}:clean` : branch[1];
+                continue;
+            }
             if (stack.length && /^\s*\}\s*$/.test(line)) { stack.pop(); continue; }
             for (const m of line.matchAll(/#grant_fact:(lodge_hs_\w+)/g)) {
-                const top = stack[stack.length - 1];
-                (grants[m[1]] = grants[m[1]] || []).push(top ? `${top.g}:${top.side}` : 'none');
+                const stance = [...stack].reverse().find((e) => /^lodge_hs_mark_\w+(:clean)?$/.test(e.cond));
+                const gated = stack.some((e) => /(^|\band )hearsay_dealt\b/.test(e.cond));
+                (grants[m[1]] = grants[m[1]] || []).push({
+                    file: f,
+                    side: stance ? (stance.cond.endsWith(':clean') ? stance.cond : `${stance.cond}:mark`) : 'none',
+                    gated
+                });
             }
         }
     }
     for (const id of Object.keys(grants)) assert.ok(ids.includes(id), `${id} is not a hearsay card`);
     assert.deepEqual(Object.keys(grants).sort(), [...ids].sort(), 'every hearsay card is granted');
     for (const c of cards) {
-        assert.equal(sc.globalVariables[c.saysGlobal], false, `${c.id}: saysGlobal declared, default false`);
-        assert.deepEqual(grants[c.id].sort(), [`${c.saysGlobal}:clean`, `${c.saysGlobal}:mark`], `${c.id}: one line per stance, true = mark`);
+        assert.equal(c.saysGlobal, `lodge_hs_mark_${c.id.replace(/^lodge_hs_/, '')}`, `${c.id}: saysGlobal named after the card`);
+        assert.ok(!(c.saysGlobal in sc.globalVariables), `${c.id}: ${c.saysGlobal} is not a scenario global`);
+        assert.deepEqual(grants[c.id].map((g) => g.side).sort(), [`${c.saysGlobal}:clean`, `${c.saysGlobal}:mark`], `${c.id}: one line per stance, true = mark`);
+        for (const g of grants[c.id]) {
+            assert.ok(g.gated, `${c.id} (${g.file}): grant sits under hearsay_dealt`);
+            assert.equal(declared[g.file]?.[c.saysGlobal], 'false', `${c.id}: ${g.file} declares VAR ${c.saysGlobal} = false`);
+            assert.equal(declared[g.file]?.hearsay_dealt, 'false', `${g.file} declares VAR hearsay_dealt = false`);
+        }
     }
+    assert.ok(!('hearsay_dealt' in sc.globalVariables), 'hearsay_dealt is not a scenario global');
 });
 
 test('an ungranted hearsay fact is a validator error (no hearsay warning or error on the lodge)', () => {

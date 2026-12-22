@@ -1,0 +1,167 @@
+// Hearsay deal: the compiled lodge ink speaks each dealt card's line for its stance. The engine sets the ink-only VARs
+// lodge_hs_mark_<card> (true = the card says mark) and hearsay_dealt before the first line; all default to false. With
+// hearsay_dealt true, each grant knot speaks the stance's line and fires exactly one grant_fact tag for that card. With it
+// false (no stance known, e.g. a game dealt before stances were sent), no claim is spoken, nothing is granted and the
+// card's se_intel_ flag stays false: a topic that holds only dealt claims is hidden, an aside is skipped, and Kwame's
+// second push falls through to "Enough".
+// Run with: node test/js/lodge-hearsay-stance-ink.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const inkDir = join(root, 'scenarios/eh_lodge/ink');
+const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+
+// card -> ink file, grant knot, vars to set before it, and the line each stance speaks.
+const CARDS = {
+    lodge_hs_kwame_quayle_vestry: {
+        ink: 'barman', knot: 'kwame_press', pre: { ded_l_barman_questions: 1 },
+        mark: 'The professor left the bar at the bell and headed for the vestry.',
+        clean: 'The professor sat at the bar right through the bell. She never went near the vestry.'
+    },
+    lodge_hs_hargreaves_menon_codex: {
+        ink: 'hargreaves', knot: 'hargreaves_gossip_grant',
+        mark: 'Oh, and I saw Ravi slip a Codex page into his bag in the library.',
+        clean: "Oh, and I saw Ravi's bag open in the library. Just cables and chargers in it."
+    },
+    lodge_hs_menon_wrona_flask: {
+        ink: 'menon', knot: 'menon_gossip_grant',
+        mark: 'There was a torn old page in it. It looked like a Codex leaf.',
+        clean: 'Just a hip flask and his pipe. Nothing odd.'
+    },
+    lodge_hs_menon_wrona_vestry: {
+        ink: 'menon', knot: 'menon_gossip_grant',
+        mark: 'As for the vestry at the bell, Tomasz was there. I saw him at the door.',
+        clean: "As for the vestry at the bell, Tomasz was nowhere near it. I'd have seen him."
+    },
+    lodge_hs_oduya_hargreaves_deepone: {
+        ink: 'oduya', knot: 'oduya_gossip_grant',
+        mark: 'And Mei Lin and the forum? She posts on the hidden board. She told me so herself.',
+        clean: "And Mei Lin and the forum? She's never been on the hidden board, as far as I know."
+    },
+    lodge_hs_quayle_oduya_own_name: {
+        ink: 'quayle', knot: 'quayle_gossip_grant',
+        mark: 'Delphine has an account on that hidden board, the one called Below. Ask her about it.',
+        clean: 'I post as myself, now and then, and so does Delphine.'
+    },
+    lodge_hs_siobhan_menon_deepone: {
+        ink: 'secretary', knot: 'siobhan_menon_grant',
+        mark: 'And yes, he made himself one on the hidden board too.',
+        clean: "He's never had an account on the hidden board, mind. I'd know."
+    },
+    lodge_hs_siobhan_oduya_deepone: {
+        ink: 'secretary', knot: 'siobhan_oduya_grant',
+        mark: 'Delphine posts on the hidden board, on a login Ravi lent her.',
+        clean: "Delphine only ever posts under her own name. I've checked the logins."
+    },
+    lodge_hs_gwen_hargreaves_vestry: {
+        ink: 'steward', knot: 'gwen_witness_grant',
+        mark: "Came back right after the tide bell. I didn't ask where she'd been.",
+        clean: 'She was back in two minutes, well before the tide bell.'
+    },
+    lodge_hs_wrona_quayle_own_name: {
+        ink: 'wrona', knot: 'wrona_gossip_grant',
+        mark: "Not on the forum myself, but Kwame showed me the professor's posts on the hidden board.",
+        clean: "Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. All under her own name."
+    }
+};
+const stanceVar = (id) => id.replace(/^lodge_hs_/, 'lodge_hs_mark_');
+
+// Topics that hold only dealt claims: hidden until hearsay_dealt. Asides (Mei Lin, Delphine) keep their topic.
+const HIDDEN = {
+    menon: ['Who here likes a drink on the quiet?'],
+    quayle: ['Who here posts on the forum?'],
+    secretary: ['Who moderates the forum?', 'Does anyone share the forum login?'],
+    steward: ['Did anyone slip out during the lecture?'],
+    wrona: ["Do you follow the Society's forum?"]
+};
+const KEPT = { hargreaves: 'Who runs the forum?', oduya: 'Who here handles rare books, or posts on the forum?' };
+
+function load(s) {
+    const story = new inkjs.Story(readFileSync(join(inkDir, `ded_l_${s}.json`), 'utf8'));
+    story.allowExternalFunctionFallbacks = true;
+    return story;
+}
+// Run a path to the next choice; return the spoken lines and every tag fired.
+function run(story, path, vars = {}) {
+    for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
+    story.ChoosePathString(path);
+    const lines = [], tags = [];
+    while (story.canContinue) {
+        const t = story.Continue().trim();
+        if (t) lines.push(t);
+        tags.push(...story.currentTags.map((x) => x.trim()));
+    }
+    return { lines, tags, text: lines.join('\n') };
+}
+const grantsOf = (tags, id) => tags.filter((t) => t === `grant_fact:${id}`).length;
+const spoke = (lines, line) => lines.some((l) => l.endsWith(`: ${line}`));
+
+test('the table covers every dealt grant in the lodge ink, and every stance VAR and hearsay_dealt default to false', () => {
+    const inInk = new Set();
+    for (const f of readdirSync(inkDir).filter((f) => /^ded_l_.*\.ink$/.test(f))) {
+        for (const m of readFileSync(join(inkDir, f), 'utf8').matchAll(/#grant_fact:(lodge_hs_\w+)/g)) inInk.add(m[1]);
+    }
+    assert.deepEqual([...inInk].sort(), Object.keys(CARDS).sort());
+    for (const [id, c] of Object.entries(CARDS)) {
+        const story = load(c.ink);
+        assert.equal(story.variablesState[stanceVar(id)], false, `${id}: stance VAR declared, default false`);
+        assert.equal(story.variablesState.hearsay_dealt, false, `${c.ink}: hearsay_dealt declared, default false`);
+    }
+});
+
+test('dealt, stance true then false: the stance line is spoken, the other is not, and exactly one grant fires', () => {
+    for (const [id, c] of Object.entries(CARDS)) {
+        for (const mark of [true, false]) {
+            const story = load(c.ink);
+            const { lines, tags } = run(story, c.knot, { ...(c.pre || {}), hearsay_dealt: true, [stanceVar(id)]: mark });
+            const want = mark ? c.mark : c.clean, other = mark ? c.clean : c.mark;
+            assert.ok(spoke(lines, want), `${id} mark=${mark}: speaks "${want}"\n${lines.join('\n')}`);
+            assert.ok(!spoke(lines, other), `${id} mark=${mark}: not the other stance`);
+            assert.equal(grantsOf(tags, id), 1, `${id} mark=${mark}: one grant_fact tag`);
+            assert.equal(story.variablesState[`se_intel_${id}`], true, `${id} mark=${mark}: se_intel_ set`);
+        }
+    }
+});
+
+test('not dealt: no claim line, no grant, se_intel_ stays false, whatever the stance VAR holds', () => {
+    for (const [id, c] of Object.entries(CARDS)) {
+        for (const mark of [true, false]) {
+            const story = load(c.ink);
+            const { lines, tags } = run(story, c.knot, { ...(c.pre || {}), hearsay_dealt: false, [stanceVar(id)]: mark });
+            assert.ok(!spoke(lines, c.mark) && !spoke(lines, c.clean), `${id}: no claim\n${lines.join('\n')}`);
+            assert.equal(tags.filter((t) => t.startsWith('grant_fact:lodge_hs_')).length, 0, `${id}: no hearsay grant`);
+            assert.equal(story.variablesState[`se_intel_${id}`], false, `${id}: se_intel_ untouched`);
+        }
+    }
+});
+
+test('not dealt: topics holding only dealt claims are hidden; aside topics stay and still answer', () => {
+    const choices = (s, dealt) => {
+        const story = load(s);
+        run(story, 'hub.topics', { hearsay_dealt: dealt });
+        return story.currentChoices.map((ch) => ch.text);
+    };
+    for (const [s, topics] of Object.entries(HIDDEN)) {
+        for (const t of topics) {
+            assert.ok(choices(s, true).includes(t), `${s}: "${t}" offered when dealt`);
+            assert.ok(!choices(s, false).includes(t), `${s}: "${t}" hidden when not dealt`);
+        }
+    }
+    for (const [s, t] of Object.entries(KEPT)) {
+        assert.ok(choices(s, false).includes(t), `${s}: "${t}" still offered`);
+    }
+    // the asides' lead-ins still play
+    assert.match(run(load('hargreaves'), 'hargreaves_gossip_grant').text, /I asked Ravi who moderates the forum/);
+    assert.match(run(load('oduya'), 'oduya_gossip_grant').text, /photocopied leaf of the Codex/);
+});
+
+test("not dealt: Kwame's second push says Enough instead of the claim", () => {
+    const { lines, tags } = run(load('barman'), 'kwame_press', { ded_l_barman_questions: 1 });
+    assert.ok(spoke(lines, "Enough. That's all I know."), lines.join('\n'));
+    assert.equal(tags.filter((t) => t.startsWith('grant_fact:')).length, 0);
+});
