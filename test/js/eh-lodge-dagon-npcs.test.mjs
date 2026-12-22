@@ -87,7 +87,7 @@ const tier = (t) => npcs.find((n) => n.id === `ded_l_manifest_${t}`);
 const hostileOf = (t) => tier(t).behavior.hostile;
 
 test('every Dreamer tier has a boss bar, kept damage and its line', () => {
-    const titles = { dim: 'The shadow of Dagon', waking: 'Dagon', risen: 'Dagon of the Deep', stands: 'Father Dagon' };
+    const titles = { dim: 'The shadow of Dagon - low tide', waking: 'Dagon - rising tide', risen: 'Dagon of the Deep - high tide', stands: 'Father Dagon - full tide' }; // tide-story: the bar names the tide
     for (const t of TIERS) {
         const h = hostileOf(t);
         assert.equal(h.bossBar, titles[t], t);
@@ -97,8 +97,8 @@ test('every Dreamer tier has a boss bar, kept damage and its line', () => {
     }
 });
 
-test('HP pins: dim 100 (full start), then 120, 90, 80 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
-    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [100, undefined]);
+test('HP pins: dim 80 (full start), then 120, 90, 80 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
+    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [80, undefined]); // tide-story: was 100; low water now has the fewest HP (tied with stands), no phases and no guard
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [120, 90, 80]); // round 6: risen and stands cut from 125 and 140 to shorten careful fights; R7d: stands 90 to 80
     assert.deepEqual(TIERS.map((t) => hostileOf(t).blockChip), [2, 2, 3, 3], 'a blocked hit lets only a few HP through, whatever the swing damage');
     const stands = hostileOf('stands');

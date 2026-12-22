@@ -1029,8 +1029,8 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 100,
-     "currentHP": 100,
+     "maxHP": 80,
+     "currentHP": 80,
      "startHP": null,
      "attackDamage": 50,
      "attackRange": 32,
@@ -1051,7 +1051,7 @@
       "cooldownMs": 6000,
       "hitMessage": "Get out of the ring, or hit back!"
      },
-     "bossBar": "The shadow of Dagon",
+     "bossBar": "The shadow of Dagon - low tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1109,7 +1109,7 @@
        }
       }
      },
-     "bossBar": "Dagon",
+     "bossBar": "Dagon - rising tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1175,7 +1175,7 @@
        }
       }
      },
-     "bossBar": "Dagon of the Deep",
+     "bossBar": "Dagon of the Deep - high tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1244,7 +1244,7 @@
        }
       }
      },
-     "bossBar": "Father Dagon",
+     "bossBar": "Father Dagon - full tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },

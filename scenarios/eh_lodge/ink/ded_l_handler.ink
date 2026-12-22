@@ -96,8 +96,10 @@ VAR call_is_callback = false
 - As far as the lodge knows, you're a hopeful new member. Five members are under suspicion. The staff aren't. Leave them out of it.
 Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
 What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
-When you're sure, fight them. You'll confirm first. Fight an honest member and the tide comes in fast. #delivery: slow, dry
-High water calls up Dagon. You've about an hour before the last bell.
+The tide isn't weather. The circle's rite is waking Dagon, and the water rises as he gets stronger.
+There's a counter-ritual. When you're sure, fight a cultist. You'll accuse them first. Beat them: the rite weakens, the water drops, and so does Dagon.
+Fight an honest member and the tide comes in fast. #delivery: slow, dry
+The higher the tide when you go below, the stronger he is. You've about an hour before the last bell.
 Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
@@ -167,6 +169,7 @@ Answer my call. I'll explain the job there.
 + { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
 + { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Go on, then. Show me how the clues work.] -> late_opt_in
 + [Where do I start?] -> tips
++ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [How does the tide work?] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
 
 = late_opt_in
@@ -287,6 +290,15 @@ An errand pays off differently by member. An honest member helps you back.
 Do one for a cultist and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
+-> hub.choices
+
+=== tide_how ===
+// Hub only (hidden once the way below is open). Voiced; repeatable. What moves the tide, when it is fixed, and the
+// fourth-wall line: the gauge is the difficulty. Matches the doom sources (tide-story PLAN §7.4).
+The rite raises it. So does a cultist's errand, a fight with an honest member, or a fight you lose.
+Beating a cultist takes it down. So does an errand for an honest member.
+It's fixed when you go below. Low water, you fight his shadow. Full tide, you fight all of him.
+Yes, the gauge is the difficulty setting. #delivery: dry
 -> hub.choices
 
 === lesson ===
