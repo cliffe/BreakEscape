@@ -256,6 +256,8 @@
   --ui-bar-track: #160f1e;
   --ui-bar-fill: #b3264f;
   --ui-bar-fill-hi: #ff6f8e;
+  /* the phone keeps its green screen; this is the time under a message on it (4.5:1 on both bubbles) */
+  --ui-phone-time: #061208;
 }
 
 /* ===== Theme: circuit =====
@@ -1725,4 +1727,10 @@
     animation: none;
     display: none;
   }
+}
+
+/* --- Eldritch: the time under a phone message was too faint on the green bubbles. The social
+   (DM) skin has its own paper and muted colour, so it is left alone. --- */
+[data-ui-theme="eldritch"] .phone-messages-container:not(.phone-social-theme) .message-time {
+  color: var(--ui-phone-time);
 }
