@@ -2,8 +2,6 @@
 // Run with: node test/js/atmosphere-window-rain.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import v8 from 'node:v8';
-import vm from 'node:vm';
 
 const { windowRainEffect, buildFrames, tricklesPerPane, hashString, FRAMES, FPS, GRID_COLS, MAX_WINDOWS, TONES } =
     await import('../../public/break_escape/js/systems/atmosphere/window-rain.js');
@@ -324,20 +322,66 @@ test('a room with lighting.atmosphere windowRain false gets nothing', () => {
     assert.deepEqual(reg.roomsOf('windowRain'), ['office']);
 });
 
-test('no per-tick allocation to speak of over 20000 updates', { todo: 'heap reading is noisy (74 KB to 1.2 MB between runs); needs a steadier measure' }, () => {
-    v8.setFlagsFromString('--expose-gc');
-    const gc = vm.runInNewContext('gc');
+test('steady state creates no textures, images or arrays over 600 updates (counted through stubs)', () => {
     const scene = fakeScene();
+    const counts = { createCanvas: 0, addImage: 0, createImageData: 0, putImageData: 0, textureAdd: 0, track: 0, arrays: 0, typed: 0 };
+    const baseCreateCanvas = scene.textures.createCanvas;
+    scene.textures.createCanvas = (...a) => {
+        counts.createCanvas++;
+        const t = baseCreateCanvas(...a);
+        const baseCtx = t.getContext;
+        t.getContext = () => {
+            const c = baseCtx();
+            const { createImageData, putImageData } = c;
+            c.createImageData = (...b) => { counts.createImageData++; return createImageData(...b); };
+            c.putImageData = (...b) => { counts.putImageData++; return putImageData(...b); };
+            return c;
+        };
+        const baseAdd = t.add;
+        t.add = (...b) => { counts.textureAdd++; return baseAdd(...b); };
+        return t;
+    };
+    const baseImage = scene.add.image;
+    scene.add.image = (...a) => { counts.addImage++; return baseImage(...a); };
     setupRoom(scene, 'office', 2);
     const ctx = ctxFor(scene, 'office');
+    const baseTrack = ctx.track;
+    ctx.track = (o) => { counts.track++; return baseTrack.call(ctx, o); };
     const state = windowRainEffect.build('office', true, ctx);
     const rooms = new Map([['office', { state, ctx }]]);
-    for (let i = 0; i < 2000; i++) windowRainEffect.update(i * 33, 33, rooms);
-    gc(); gc();
-    // No gc between the reads: garbage made by the loop stays counted (a scavenge mid-loop could hide some,
-    // so this catches steady allocation, not every byte)
-    const before = process.memoryUsage().heapUsed;
-    for (let i = 0; i < 20000; i++) windowRainEffect.update(i * 33, 33, rooms);
-    const grown = process.memoryUsage().heapUsed - before;
-    assert.ok(grown < 64 * 1024, `heap grew ${grown} bytes over 20000 updates`);
+    assert.equal(counts.createCanvas, 1, 'one strip texture per room');
+    assert.equal(counts.addImage, 2, 'one pooled image per window');
+    for (let i = 0; i < 60; i++) windowRainEffect.update(i * 33, 33, rooms);
+    const settled = { ...counts };
+
+    // Count what the update can allocate: array and typed-array constructors, and the array-returning methods
+    const restore = [];
+    const wrapCtor = (name, key) => {
+        const Orig = globalThis[name];
+        const Counting = new Proxy(Orig, {
+            construct(t, args, nt) { counts[key]++; return Reflect.construct(t, args, nt); },
+            apply(t, self, args) { counts[key]++; return Reflect.apply(t, self, args); },
+            get(t, p) {
+                if (p === 'from' || p === 'of') return (...a) => { counts[key]++; return t[p](...a); };
+                return Reflect.get(t, p);
+            },
+        });
+        globalThis[name] = Counting;
+        restore.push(() => { globalThis[name] = Orig; });
+    };
+    wrapCtor('Array', 'arrays');
+    for (const n of ['Uint8Array', 'Uint8ClampedArray', 'Uint16Array', 'Uint32Array', 'Float32Array']) wrapCtor(n, 'typed');
+    for (const m of ['map', 'filter', 'slice', 'concat', 'flat', 'flatMap', 'splice']) {
+        const orig = Array.prototype[m];
+        Array.prototype[m] = function (...a) { counts.arrays++; return orig.apply(this, a); };
+        restore.push(() => { Array.prototype[m] = orig; });
+    }
+    try {
+        for (let i = 60; i < 660; i++) windowRainEffect.update(i * 33, 33, rooms);
+    } finally {
+        restore.reverse().forEach(fn => fn());
+    }
+    assert.deepEqual(counts, settled, 'no texture, image or array creation during 600 steady updates');
+    assert.equal(liveImages(scene).length, 2);
+    assert.equal(scene.textureMap.size, 1);
 });
