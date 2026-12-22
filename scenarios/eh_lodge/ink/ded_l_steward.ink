@@ -42,6 +42,7 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_gwen_hargreaves_vestry = false // Synced scenario global (hearsay H3)
+VAR lodge_hs_mark_gwen_hargreaves_vestry = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR gwen_cool_noted = false
 VAR gwen_burned_noted = false
 VAR gwen_cold_noted = false
@@ -204,7 +205,11 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time.
 
 === gwen_witness_grant ===
 Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
-Gwen Pryce: Came back right after the tide bell. I didn't ask where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+{lodge_hs_mark_gwen_hargreaves_vestry:
+    Gwen Pryce: Came back right after the tide bell. I didn't ask where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+- else:
+    Gwen Pryce: She was back in two minutes, well before the tide bell. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+}
 ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 Gwen Pryce: I gave her a biscuit. Students never eat properly.
 { not lodge_nar_hs_heard:

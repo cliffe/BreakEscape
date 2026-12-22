@@ -66,6 +66,7 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_wrona_quayle_own_name = false // Synced scenario global (hearsay H11)
+VAR lodge_hs_mark_wrona_quayle_own_name = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR wrona_cool_noted = false
 VAR wrona_burned_noted = false
 VAR wrona_cold_noted = false
@@ -347,7 +348,11 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 -> wrona_gossip_grant
 
 === wrona_gossip_grant ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
+{lodge_hs_mark_wrona_quayle_own_name:
+    Tomasz Wrona: Not on the forum myself, but Kwame showed me the professor's posts on that hidden board, the one called Below. #grant_fact:lodge_hs_wrona_quayle_own_name
+- else:
+    Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
+}
 ~ se_intel_lodge_hs_wrona_quayle_own_name = true
 Tomasz Wrona: A pilot reads everything twice. Habit.
 { not lodge_nar_hs_heard:

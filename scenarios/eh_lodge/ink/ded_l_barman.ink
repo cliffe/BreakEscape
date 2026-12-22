@@ -26,6 +26,7 @@ VAR ded_l_barman_kind_given = false
 VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
 VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
+VAR lodge_hs_mark_kwame_quayle_vestry = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
@@ -199,7 +200,11 @@ Kwame Mensah: Forgotten already.
     Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_oduya_deepone = true
 - ded_l_barman_questions == 2:
-    Kwame Mensah: The professor left the bar at the bell. I didn't see where she went. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    {lodge_hs_mark_kwame_quayle_vestry:
+        Kwame Mensah: The professor left the bar at the bell. I didn't see where she went. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    - else:
+        Kwame Mensah: The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    }
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
 - else:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it

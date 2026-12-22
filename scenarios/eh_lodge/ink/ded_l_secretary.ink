@@ -43,7 +43,9 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_siobhan_menon_deepone = false // Synced scenario global (hearsay H4)
+VAR lodge_hs_mark_siobhan_menon_deepone = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR se_intel_lodge_hs_siobhan_oduya_deepone = false // Synced scenario global (hearsay H5)
+VAR lodge_hs_mark_siobhan_oduya_deepone = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR siobhan_cool_noted = false
 VAR siobhan_burned_noted = false
 VAR siobhan_cold_noted = false
@@ -193,7 +195,12 @@ Siobhan Doyle: Most of them use the same password for everything here. Portal, f
 -> siobhan_menon_grant
 
 === siobhan_menon_grant ===
-Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it came in. #grant_fact:lodge_hs_siobhan_menon_deepone
+Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it came in.
+{lodge_hs_mark_siobhan_menon_deepone:
+    Siobhan Doyle: And yes, he made himself one on the hidden board too. #grant_fact:lodge_hs_siobhan_menon_deepone
+- else:
+    Siobhan Doyle: He's never had an account on the hidden board, mind. I'd know. #grant_fact:lodge_hs_siobhan_menon_deepone
+}
 ~ se_intel_lodge_hs_siobhan_menon_deepone = true
 Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 { not lodge_nar_hs_heard:
@@ -231,7 +238,11 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
 
 === siobhan_oduya_grant ===
-Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+{lodge_hs_mark_siobhan_oduya_deepone:
+    Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+- else:
+    Siobhan Doyle: Delphine only ever posts under her own name. I've checked the logins. #grant_fact:lodge_hs_siobhan_oduya_deepone
+}
 ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
 Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
 { not lodge_nar_hs_heard:

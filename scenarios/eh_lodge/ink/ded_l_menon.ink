@@ -60,7 +60,9 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_menon_wrona_flask = false // Synced scenario global (hearsay H7)
+VAR lodge_hs_mark_menon_wrona_flask = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR se_intel_lodge_hs_menon_wrona_vestry = false // Synced scenario global (hearsay H8)
+VAR lodge_hs_mark_menon_wrona_vestry = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR menon_cool_noted = false
 VAR menon_burned_noted = false
 VAR menon_cold_noted = false
@@ -330,9 +332,18 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 -> menon_gossip_grant
 
 === menon_gossip_grant ===
-Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only passing on what I saw. #grant_fact:lodge_hs_menon_wrona_flask
+Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only passing on what I saw.
+{lodge_hs_mark_menon_wrona_flask:
+    Ravi Menon: There was a torn old page in it. It looked like a Codex leaf. #grant_fact:lodge_hs_menon_wrona_flask
+- else:
+    Ravi Menon: Just a hip flask and his pipe. Nothing odd. #grant_fact:lodge_hs_menon_wrona_flask
+}
 ~ se_intel_lodge_hs_menon_wrona_flask = true
-Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
+{lodge_hs_mark_menon_wrona_vestry:
+    Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
+- else:
+    Ravi Menon: As for the vestry at the bell, Tomasz was nowhere near it. I'd have seen him. #grant_fact:lodge_hs_menon_wrona_vestry
+}
 ~ se_intel_lodge_hs_menon_wrona_vestry = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

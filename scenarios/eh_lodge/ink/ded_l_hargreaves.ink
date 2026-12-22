@@ -71,6 +71,7 @@ VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_hargreaves_menon_deepone = false // Synced scenario global (hearsay H12)
 VAR se_intel_lodge_hs_hargreaves_menon_codex = false // Synced scenario global (hearsay H13)
+VAR lodge_hs_mark_hargreaves_menon_codex = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR hargreaves_cool_noted = false
 VAR hargreaves_burned_noted = false
 VAR hargreaves_cold_noted = false
@@ -354,7 +355,11 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 === hargreaves_gossip_grant ===
 Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. He told me, and I'm only repeating it.
 ~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his hand. I couldn't tell you which page. #grant_fact:lodge_hs_hargreaves_menon_codex
+{lodge_hs_mark_hargreaves_menon_codex:
+    Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his hand. I couldn't tell you which page. #grant_fact:lodge_hs_hargreaves_menon_codex
+- else:
+    Mei Lin Hargreaves: Oh, and I saw Ravi's bag open in the library. Just cables and chargers in it. #grant_fact:lodge_hs_hargreaves_menon_codex
+}
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

@@ -77,6 +77,7 @@ VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
 VAR se_intel_lodge_hs_quayle_oduya_own_name = false // Synced scenario global (hearsay H6)
+VAR lodge_hs_mark_quayle_oduya_own_name = false // Synced scenario global (dealt hearsay stance: true when the card says mark)
 VAR quayle_cool_noted = false
 VAR quayle_burned_noted = false
 VAR quayle_cold_noted = false
@@ -358,7 +359,11 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 -> quayle_gossip_grant
 
 === quayle_gossip_grant ===
-Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+{lodge_hs_mark_quayle_oduya_own_name:
+    Prof. Harriet Quayle: Delphine has an account on that hidden board, the one called Below. Ask her about it. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+- else:
+    Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+}
 ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
 { not lodge_nar_hs_heard:
