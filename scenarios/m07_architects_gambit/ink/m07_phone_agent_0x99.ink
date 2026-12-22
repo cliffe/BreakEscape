@@ -44,6 +44,8 @@ VAR park_ko = false
 VAR park_resolved = ""
 VAR backup_cut = false // Synced scenario global: Park opened the transfer switch
 VAR relay_powered = true // Synced scenario global: false while the plant is dark and the relay down
+VAR mercer_sabotage_started = false // Synced scenario global: Mercer is opening breakers
+VAR mercer_sabotage_reversed = false // Synced scenario global: the feeders are closed again
 // PASS 4 round 3: synced. Set by HaX's "let it hurt" text (scenario mapping on
 // the commit, or on first ops-floor entry); also set by "How do you carry that?".
 VAR hurt_line_said = false
@@ -503,6 +505,15 @@ You're in a fight. Close this and deal with Hollis.
     }
 - not relay_powered:
     The relay's dead until the feeders are closed. The panel's on the pedestal in the SCADA room, north of the server hall.
+    {not scada_door_reached:
+        -> password_line ->
+    }
+- backup_cut and mercer_sabotage_started and not mercer_sabotage_reversed and not flag4_submitted:
+    Close the feeders first, or the server hall goes dark. The panel's on the pedestal in the SCADA room, north of the server hall.
+    {not scada_door_reached:
+        -> password_line ->
+    }
+    Then get root on their host.
 - not vm_terminal_used and not flag1_submitted:
     The Kali box in the server hall is your way onto their network. Start there.
 - not flag1_submitted:
