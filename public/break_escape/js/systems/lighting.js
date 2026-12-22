@@ -506,6 +506,29 @@ const GLINT_AREA = 48 * 48;
 const GLINT_STILL_LEVEL = 0.5;
 const GLOW_MAX_RADIUS = 160;
 const BACK_WALL_PX = 2 * TILE_SIZE;   // a room's top two tile rows are its back wall
+// Wall surfaces (wallRegions): a 32 px wall tile is 2 px outline, 8 px top, 2 px outline, then the face.
+const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column cap x..x+12
+const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
+const WALL_CAP_SOUTH_PX = 12;      // bottom wall cap rows y+h-12..y+h (outline, 8 px top, outline: m01, m02, lodge maps)
+const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
+const SLOPED_GAP_ROWS = 32;
+const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
+const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
+const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
+const DOOR_SHADE_KEEP = 0.5;       // a shut door in a darker room's wall keeps this share of the brighter room's light
+const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
+const SHADE_TEX = 'be_light_shade'; // a white block under its own key, for wall caps and door shades (fill counts read be_light_block)
+// Back-wall faces at the Full effects level: refilled in the room ambient after the floor lights, then one wash
+// per pool that crosses the face's base (faceWashes). Reduced and Off keep today's pools up the face.
+// Dark room: a wash fades to one of these shares of its base light at the face's top, the least that keeps it at
+// or above the pool itself (washTopIndex); 0.5 is the deepest fade. One texture per share (WASH_KEYS).
+const WASH_TOPS = [0.5, 0.625, 0.75, 0.875, 1];
+const WASH_FLAT_LEVEL = 0.5;       // at this room level or above a face keeps the pool's base light, no fade
+const FACE_TEX = 'be_light_face';  // a white block under its own key, for the face refill
+const WASH_KEYS = ['be_light_wash', 'be_light_wash_625', 'be_light_wash_75', 'be_light_wash_875', 'be_light_wash_flat'];
+const WASH_FLAT_TEX = WASH_KEYS[WASH_KEYS.length - 1];
+const WASH_SIZE = 64;              // wash texture columns (the chord) and rows (the face)
+const CONE_HALF = Math.PI / 7;     // the torch cone's half angle (CONE_TEX)
 const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
 const RECT_MAX = 8;                // rects per fog or shimmer key
 const FOG_ROOM_MAX_SPRITES = 48;   // all wisps in one room
@@ -910,6 +933,221 @@ function doorwayKey(props) {
   return `${Math.round(props.worldX)}|${Math.round(props.worldY)}`;
 }
 
+/**
+ * The wall bands of a room rect g as its art draws them, disjoint: caps (wall tops seen from above) and faces
+ * (the vertical wall). Back wall: cap rows y..y+12, face y+12..y+64. West column: cap x..x+12, face x+12..x+32.
+ * East column: face x+w-32..x+w-10, cap x+w-10..x+w. Bottom wall: cap rows y+h-12..y+h (seen only from above,
+ * no face); the side columns stop above it. An open side (outdoor room) has no wall. A face carries its base
+ * (the floor edge it stands on: y for north, x for west and east) and depth (px from base to cap).
+ */
+export function wallRegions(g, open = null) {
+  const n = !open?.has?.('north'), w = !open?.has?.('west'), e = !open?.has?.('east'), s = !open?.has?.('south');
+  const top = n ? WALL_CAP_PX : 0, faceTop = n ? BACK_WALL_PX : 0, bot = s ? WALL_CAP_SOUTH_PX : 0;
+  const cw = w ? WALL_CAP_PX : 0, ce = e ? WALL_CAP_EAST_PX : 0;
+  const out = [];
+  // The back and bottom caps' corners over a side column are their own pieces: a corner joins two wall tops and
+  // takes the darker of their colours, so one wall's lift doesn't poke round the corner (drawn caps).
+  if (n) {
+    if (cw) out.push({ kind: 'cap', side: 'north', corner: 'west', x: g.x, y: g.y, w: cw, h: WALL_CAP_PX });
+    out.push({ kind: 'cap', side: 'north', x: g.x + cw, y: g.y, w: g.w - cw - ce, h: WALL_CAP_PX });
+    if (ce) out.push({ kind: 'cap', side: 'north', corner: 'east', x: g.x + g.w - ce, y: g.y, w: ce, h: WALL_CAP_PX });
+  }
+  if (s) {
+    const y = g.y + g.h - bot;
+    if (cw) out.push({ kind: 'cap', side: 'south', corner: 'west', x: g.x, y, w: cw, h: bot });
+    out.push({ kind: 'cap', side: 'south', x: g.x + cw, y, w: g.w - cw - ce, h: bot });
+    if (ce) out.push({ kind: 'cap', side: 'south', corner: 'east', x: g.x + g.w - ce, y, w: ce, h: bot });
+  }
+  if (w) out.push({ kind: 'cap', side: 'west', x: g.x, y: g.y + top, w: WALL_CAP_PX, h: g.h - top - bot });
+  if (e) out.push({ kind: 'cap', side: 'east', x: g.x + g.w - WALL_CAP_EAST_PX, y: g.y + top, w: WALL_CAP_EAST_PX, h: g.h - top - bot });
+  if (n) {
+    const x0 = g.x + cw, x1 = g.x + g.w - ce;
+    out.push({ kind: 'face', side: 'north', base: g.y + BACK_WALL_PX, depth: BACK_WALL_PX - WALL_CAP_PX, x: x0, y: g.y + WALL_CAP_PX, w: x1 - x0, h: BACK_WALL_PX - WALL_CAP_PX });
+  }
+  if (w) out.push({ kind: 'face', side: 'west', base: g.x + TILE_SIZE, depth: TILE_SIZE - WALL_CAP_PX, x: g.x + WALL_CAP_PX, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_PX, h: g.h - faceTop - bot });
+  if (e) out.push({ kind: 'face', side: 'east', base: g.x + g.w - TILE_SIZE, depth: TILE_SIZE - WALL_CAP_EAST_PX, x: g.x + g.w - TILE_SIZE, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_EAST_PX, h: g.h - faceTop - bot });
+  return out.filter(r => r.w > 0 && r.h > 0);
+}
+
+/**
+ * Fill pieces split by wallRegions into floor, face and cap pieces, appended to `out`. Together they cover the
+ * pieces exactly once. Face and cap pieces keep their band's side (and a face its base and depth).
+ */
+export function splitWallPieces(pieces, regions, out = { floor: [], face: [], cap: [] }) {
+  for (const p of pieces) {
+    let rest = [p];
+    for (const r of regions) {
+      const c = intersectRect(p, r);
+      if (!c) continue;
+      c.side = r.side;
+      if (r.corner) c.corner = r.corner;
+      if (r.kind === 'face') { c.base = r.base; c.depth = r.depth; out.face.push(c); } else out.cap.push(c);
+      rest = rest.flatMap(q => subtractRect(q, r));
+    }
+    for (const q of rest) out.floor.push(q);
+  }
+  return out;
+}
+
+/** Each channel the smaller of a and b. */
+export function minColor(a, b) {
+  return (Math.min((a >> 16) & 255, (b >> 16) & 255) << 16) | (Math.min((a >> 8) & 255, (b >> 8) & 255) << 8) | Math.min(a & 255, b & 255);
+}
+
+/** Each channel the larger of a and b. */
+function maxColor(a, b) {
+  return (Math.max((a >> 16) & 255, (b >> 16) & 255) << 16) | (Math.max((a >> 8) & 255, (b >> 8) & 255) << 8) | Math.max(a & 255, b & 255);
+}
+
+/** A colour times k, each channel. */
+function scaleColor(c, k) {
+  return (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(((c >> 8) & 255) * k) << 8) | Math.round((c & 255) * k);
+}
+
+/**
+ * A shown object's drawn rect in whole world px (its origin applied), or null (inactive or hidden). A rotated
+ * object gives the box round its rotated rect and `rotated: true` (its holes are then that whole box).
+ */
+export function objectRect(o) {
+  if (!o?.active || o.visible === false || !(o.displayWidth > 0) || !(o.displayHeight > 0)) return null;
+  const w = o.displayWidth, h = o.displayHeight, ax = w * (o.originX ?? 0.5), ay = h * (o.originY ?? 0.5);
+  if (o.rotation) {
+    const cs = Math.cos(o.rotation), sn = Math.sin(o.rotation);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [px, py] of [[-ax, -ay], [w - ax, -ay], [-ax, h - ay], [w - ax, h - ay]]) {
+      const rx = o.x + px * cs - py * sn, ry = o.y + px * sn + py * cs;
+      x0 = Math.min(x0, rx); y0 = Math.min(y0, ry); x1 = Math.max(x1, rx); y1 = Math.max(y1, ry);
+    }
+    const x = Math.floor(x0), y = Math.floor(y0);
+    return { x, y, w: Math.ceil(x1) - x, h: Math.ceil(y1) - y, rotated: true };
+  }
+  return { x: Math.round(o.x - ax), y: Math.round(o.y - ay), w: Math.round(w), h: Math.round(h) };
+}
+
+const OPAQUE_ROWS = 2;   // texture rows per band of an object's silhouette
+const opaqueCache = new Map();
+/**
+ * The opaque rows of a texture frame as bands { y0, y1, x0, x1 }, fractions of the frame's size, rows with the
+ * same extent merged; read once per frame and cached. null when the pixels can't be read (trimmed atlas frame,
+ * no canvas): callers then use the whole rect.
+ */
+export function opaqueBands(frame) {
+  const key = frame?.texture?.key != null ? `${frame.texture.key}|${frame.name}` : null;
+  if (key == null) return null;
+  if (opaqueCache.has(key)) return opaqueCache.get(key);
+  let out = null;
+  try {
+    const img = frame.source?.image, w = frame.cutWidth, h = frame.cutHeight;
+    if (img && w > 0 && h > 0 && !frame.trimmed) {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const g = cv.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, frame.cutX, frame.cutY, w, h, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      out = [];
+      for (let y0 = 0; y0 < h; y0 += OPAQUE_ROWS) {
+        const y1 = Math.min(h, y0 + OPAQUE_ROWS);
+        let x0 = w, x1 = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x + 1 > x1) x1 = x + 1; }
+        }
+        if (x1 <= x0) continue;
+        const last = out[out.length - 1];
+        if (last && last.y1 === y0 / h && last.x0 === x0 / w && last.x1 === x1 / w) last.y1 = y1 / h;
+        else out.push({ y0: y0 / h, y1: y1 / h, x0: x0 / w, x1: x1 / w });
+      }
+    }
+  } catch (e) { out = null; }
+  opaqueCache.set(key, out);
+  return out;
+}
+
+/** The world rects an object's opaque pixels cover: its silhouette bands, else its whole rect. */
+export function objectHoles(o, b) {
+  const bands = b.rotated ? null : opaqueBands(o.frame);
+  if (!bands) return [{ x: b.x, y: b.y, w: b.w, h: b.h }];
+  const out = [];
+  for (const q of bands) {
+    const fx0 = o.flipX ? 1 - q.x1 : q.x0, fx1 = o.flipX ? 1 - q.x0 : q.x1;
+    const fy0 = o.flipY ? 1 - q.y1 : q.y0, fy1 = o.flipY ? 1 - q.y0 : q.y1;
+    const x = Math.floor(b.x + fx0 * b.w), y = Math.floor(b.y + fy0 * b.h);
+    out.push({ x, y, w: Math.ceil(b.x + fx1 * b.w) - x, h: Math.ceil(b.y + fy1 * b.h) - y });
+  }
+  return out;
+}
+
+/** A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's. */
+export function capColor(own, neighbour = null) {
+  const c = neighbour == null ? own : maxColor(own, lerpColor(own, neighbour, CAP_BLEND));
+  return scaleColor(c, CAP_K);
+}
+
+/** Per channel, the multiply tint that takes `from` to `to` (1 where `to` is not darker). */
+export function shadeTint(from, to) {
+  const ch = (s) => { const f = (from >> s) & 255, t = (to >> s) & 255; return f <= 0 ? 255 : Math.min(255, Math.round((255 * t) / f)); };
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/** The light texture's falloff at t = distance / radius (createLightTexture). */
+export function poolFalloff(t) {
+  return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
+}
+
+/**
+ * Face washes (Full level): for each pool { x, y, radius, alpha } whose circle crosses the base of a north face
+ * piece (centre on the floor side, within the radius), the part of the piece the pool's chord covers. Along the
+ * base the pool is min(1, alpha) x poolFalloff(dy / r) x (1 - u²)^2.7 across the chord (u -1..1), so a stamp of
+ * the wash texture (that profile across, WASH_SIZE columns) over columns c0..c1 meets the floor exactly.
+ * Returns [{ x, y, w, h, c0, c1, alpha, color, top }], clipped to the piece. Face pieces leave out shared door
+ * cells but not a north doorway's arch, so a wash can cover an arch; the door spill is drawn over it later.
+ * top (index into WASH_TOPS) is the least fade, for a dark room, that keeps the wash at or above the pool itself at
+ * eight sample heights up the face (washTopIndex), so a fixture high on the wall gets no less light than on main.
+ * Between samples, for a pool centred at or just under the base, it can fall short by about 1.5% of full light
+ * (about 4/255) a few px up the face: not visible.
+ */
+export function faceWashes(pools, faces, out = [], n = pools.length) {
+  for (let i = 0; i < n; i++) {
+    const p = pools[i];
+    for (const f of faces) {
+      if (f.side !== 'north') continue;
+      const dy = p.y - f.base;
+      if (dy < 0 || dy >= p.radius) continue;
+      const alpha = Math.min(1, p.alpha) * poolFalloff(dy / p.radius);
+      if (alpha <= 0.01) continue;
+      const c = Math.sqrt(p.radius * p.radius - dy * dy), left = p.x - c, span = 2 * c;
+      const x0 = Math.max(f.x, left), x1 = Math.min(f.x + f.w, left + span);
+      if (x1 - x0 < 0.5) continue;
+      const c0 = Math.max(0, Math.floor(((x0 - left) / span) * WASH_SIZE));
+      const c1 = Math.min(WASH_SIZE, Math.max(c0 + 1, Math.ceil(((x1 - left) / span) * WASH_SIZE)));
+      out.push({ x: x0, y: f.y, w: x1 - x0, h: f.h, c0, c1, alpha, color: p.color, top: washTopIndex(p.radius, dy, f.h) });
+    }
+  }
+  return out;
+}
+
+/**
+ * The smallest WASH_TOPS index whose straight fade (1 at the base to WASH_TOPS[i] at the top, over face height h)
+ * stays at or above the pool's own fall up the face's centre line, (r² - (dy+z)²) / (r² - dy²) to the 2.7, at
+ * z = h/8 .. h. Off the centre line the pool falls faster than that (the ratio is largest at the centre), so the
+ * wash covers it there too. Not sampled below h/8: a pool centred at or just under the base can sit up to about
+ * 1.5% of full light above the wash a few px up the face.
+ */
+export function washTopIndex(r, dy, h) {
+  const d2 = r * r - dy * dy;
+  let need = 0;
+  for (let k = 1; k <= 8; k++) {
+    const t = k / 8, z = h * t;
+    const g = Math.pow(Math.max(0, (r * r - (dy + z) * (dy + z)) / d2), 2.7);
+    need = Math.max(need, 1 - (1 - g) / t);
+  }
+  for (let i = 0; i < WASH_TOPS.length; i++) if (WASH_TOPS[i] >= need - 1e-9) return i;
+  return WASH_TOPS.length - 1;
+}
+
+/** A wash texture's alpha at column u (-1..1 across the chord) and row v (0 top .. 1 base); top: its share at v 0. */
+export function washAlpha(u, v, top) {
+  return poolFalloff(Math.abs(u)) * (top + (1 - top) * v);
+}
+
 // Behind-the-wall fade (planning_notes/behind_wall_fade/DESIGN.md 8.1): while a south room's back
 // wall is faded, its strip takes a blend of the north room's light. The north room's stamps are
 // recorded as they are drawn and replayed into this texture, which is then blended back.
@@ -1017,6 +1255,31 @@ export class LightingSystem {
       bctx.fillRect(0, 0, BLOCK_SIZE, BLOCK_SIZE);
       block.refresh();
     }
+    for (const key of [SHADE_TEX, FACE_TEX]) {
+      if (this.scene.textures.exists(key)) continue;
+      const shade = this.scene.textures.createCanvas(key, BLOCK_SIZE, BLOCK_SIZE);
+      const sctx = shade.getContext();
+      sctx.fillStyle = '#ffffff';
+      sctx.fillRect(0, 0, BLOCK_SIZE, BLOCK_SIZE);
+      shade.refresh();
+    }
+    for (let t = 0; t < WASH_KEYS.length; t++) {
+      const key = WASH_KEYS[t], top = WASH_TOPS[t];
+      if (this.scene.textures.exists(key)) continue;
+      const wash = this.scene.textures.createCanvas(key, WASH_SIZE, WASH_SIZE);
+      const wctx = wash.getContext();
+      const img = wctx.createImageData(WASH_SIZE, WASH_SIZE);
+      for (let y = 0; y < WASH_SIZE; y++) {
+        for (let x = 0; x < WASH_SIZE; x++) {
+          const i = (y * WASH_SIZE + x) * 4;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+          img.data[i + 3] = Math.round(255 * washAlpha(((x + 0.5) / WASH_SIZE) * 2 - 1, (y + 0.5) / WASH_SIZE, top));
+        }
+      }
+      wctx.putImageData(img, 0, 0);
+      wash.refresh();
+      wash.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
     if (!this.scene.textures.exists(LED_TEX)) {
       const led = this.scene.textures.createCanvas(LED_TEX, 3, 3);
       const lctx = led.getContext();
@@ -1032,7 +1295,7 @@ export class LightingSystem {
       const cone = this.scene.textures.createCanvas(CONE_TEX, s, s);
       const cctx = cone.getContext();
       const img = cctx.createImageData(s, s);
-      const half = Math.PI / 7;
+      const half = CONE_HALF;
       for (let y = 0; y < s; y++) {
         for (let x = 0; x < s; x++) {
           const dx = x, dy = y - s / 2;
@@ -1920,6 +2183,7 @@ export class LightingSystem {
   }
 
   update(time) {
+    this.nowMs = time;
     this.subscribe();
     this.checkNpcMotion(time);
     const cam = this.scene.cameras.main;
@@ -1985,8 +2249,47 @@ export class LightingSystem {
 
     const stampOpts = { blendMode: Phaser.BlendModes.ADD, skipBatch: true };
     const multOpts = { blendMode: Phaser.BlendModes.MULTIPLY, skipBatch: true, tint: 0xffffff, alpha: 1, scale: 1 };
+    const multStamp = (tint, alpha, radius, x, y) => {
+      multOpts.tint = tint;
+      multOpts.alpha = alpha;
+      multOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
+      drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, multOpts);
+    };
+    const washOpts = this.washOpts || (this.washOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    const faceFillOpts = this.faceFillOpts || (this.faceFillOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    // Full effects level: while a room's floor lights are drawn, each pool is also recorded (pools[0..poolCount))
+    // for its face washes. poolCount -1: not recording.
+    const faceFull = (window.atmosphere?.effectiveLevel?.() ?? 'full') === 'full';
+    const pools = this.washPools || (this.washPools = []);
+    let poolCount = -1;
+    // Back-wall lights held until after the face refill: pooled records (mul false: ADD stamp, true: MULTIPLY).
+    const deferred = this.wallDeferred || (this.wallDeferred = []);
+    let deferCount = 0;
+    const defer = (mul, x, y, radius, color, alpha) => {
+      const d = deferred[deferCount] || (deferred[deferCount] = { mul: false, x: 0, y: 0, radius: 0, color: 0, alpha: 0 });
+      d.mul = mul; d.x = x; d.y = y; d.radius = radius; d.color = color; d.alpha = alpha;
+      deferCount++;
+    };
+    // Main's order holds wherever a MULTIPLY meets an ADD: a later light whose circle meets a held record waits
+    // with it (an ADD waits for a held MULTIPLY; a MULTIPLY for any held record). ADD/ADD and MULTIPLY/MULTIPLY
+    // pairs commute, so a floor pool by a held wall lamp still washes.
+    const meetsDeferred = (x, y, radius, mulOnly) => {
+      for (let i = 0; i < deferCount; i++) {
+        const d = deferred[i];
+        if (mulOnly && !d.mul) continue;
+        const dx = x - d.x, dy = y - d.y, rr = radius + d.radius;
+        if (dx * dx + dy * dy < rr * rr) return true;
+      }
+      return false;
+    };
     const stamp = (x, y, radius, color, alpha) => {
       if (alpha <= 0.01) return;
+      if (poolCount >= 0 && deferCount > 0 && meetsDeferred(x, y, radius, true)) { defer(false, x, y, radius, color, alpha); return; }
+      if (poolCount >= 0) {
+        const p = pools[poolCount] || (pools[poolCount] = { x: 0, y: 0, radius: 0, color: 0, alpha: 0 });
+        p.x = x; p.y = y; p.radius = radius; p.color = color; p.alpha = alpha;
+        poolCount++;
+      }
       stampOpts.tint = color;
       stampOpts.alpha = Math.min(1, alpha);
       stampOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
@@ -2058,13 +2361,27 @@ export class LightingSystem {
           c.done = true;
           for (const r of c.pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, c.color);
         }
-        for (const r of this.drawnAreas(st.roomId, liveIds, doorCells)) {
-          fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
-        }
+        // The room's fill, as drawnAreas (cached with its wall surfaces). Pools still run up the wall face;
+        // the wall tops (caps) are painted over after the door spill, so no light stays on them.
+        const surf = st.wallSurf = this.wallSurfaces(st.roomId, liveIds, doorCells);
+        for (const r of surf.fill) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
         drawTarget = tgt;
       }
+      // Full level: the floor lights are recorded, the back-wall faces refilled after them and each pool that
+      // crosses a face's base washes up it (faceWashes), so no round pool edge climbs the wall. Lights on the
+      // back wall itself (centre in its top two tile rows) wait until after the refill and light it as before.
+      const faces = faceFull ? state.wallSurf?.face : null;
+      let faceMode = false;
+      if (faces) for (let i = 0; i < faces.length && !faceMode; i++) faceMode = faces[i].side === 'north';
+      const wallY = window.rooms[state.roomId].position.y + BACK_WALL_PX;
+      deferCount = 0;
+      poolCount = faceMode ? 0 : -1;
       for (const p of state.panels) stamp(p.x, p.y, p.radius, state.panelColor, state.panelAdd * p.level * dip);
-      for (const l of state.extraLights) stamp(l.x, l.y, l.radius, l.color, l.intensity * (state.on ? 1 : 0.6) * dip);
+      for (const l of state.extraLights) {
+        const a = l.intensity * (state.on ? 1 : 0.6) * dip;
+        if (faceMode && l.y < wallY) defer(false, l.x, l.y, l.radius, l.color, a);
+        else stamp(l.x, l.y, l.radius, l.color, a);
+      }
       const glowFade = 0.6 - 0.35 * state.level * state.glowLitFade;
       const ledLevel = 0.95 - 0.35 * state.level;
       const darkRoom = state.level < GLOW_ABOVE_LEVEL;
@@ -2105,7 +2422,10 @@ export class LightingSystem {
           e.glow.setTint(glowColor);
         }
         const radius = def.ransom ? def.radius + (RANSOM_LIT_RADIUS - def.radius) * state.level : def.radius;
-        stamp(x, y, radius, glowColor, def.intensity * k * e.stampK);
+        const onWall = faceMode && y < wallY;
+        const sa = def.intensity * k * e.stampK;
+        if (onWall) defer(false, x, y, radius, glowColor, sa);
+        else stamp(x, y, radius, glowColor, sa);
         // In a dark room (and for ransom screens) the glow draws above the light map so
         // it blooms, and fades when a character stands in front of it: screens when the
         // figure covers their centre (so the screen you're using stays lit), racks when
@@ -2133,10 +2453,12 @@ export class LightingSystem {
         // Keep an `above` glow's hue in a lit room (reds stayed red, not pink): multiply
         // its colour into the map under it first. Ransom screens have their own tint.
         if (def.above && !def.ransom && def.hueKeep !== false && this.preserveHue !== false && state.level > 0.05) {
-          multOpts.tint = lerpColor(0xffffff, lightColorFor(glowColor), HUE_KEEP_MIX);
-          multOpts.alpha = Math.min(1, state.level * Math.min(1, def.intensity * k) * e.fade);
-          multOpts.scale = (radius * HUE_KEEP_RADIUS * RES) / (LIGHT_TEX_SIZE / 2);
-          drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, multOpts);
+          const mt = lerpColor(0xffffff, lightColorFor(glowColor), HUE_KEEP_MIX);
+          const ma = Math.min(1, state.level * Math.min(1, def.intensity * k) * e.fade);
+          // A MULTIPLY whose circle reaches the face waits for the refill too, so its hue stays on the wall.
+          const hr = radius * HUE_KEEP_RADIUS;
+          if (faceMode && (y - hr < wallY || (deferCount > 0 && meetsDeferred(x, y, hr, false)))) defer(true, x, y, hr, mt, ma);
+          else multStamp(mt, ma, hr, x, y);
         }
         // Flame tongues: small yellow-orange blooms rising across the fire's width
         const burning = def.effect === 'fire';
@@ -2156,22 +2478,77 @@ export class LightingSystem {
         // into the map: red round a ransom screen, green on the floor in front of a rack.
         if (def.floorTint && state.level > 0.05) {
           const fy = def.ransom ? y : top + obj.displayHeight + 4;
-          multOpts.tint = def.ransom ? RANSOM_FLOOR_TINT : lerpColor(0xffffff, def.color, FLOOR_TINT_MIX);
-          multOpts.alpha = Math.min(1, def.floorTint * state.level * (def.ransom ? 0.8 + 0.2 * k : 1));
-          multOpts.scale = (radius * 1.2 * RES) / (LIGHT_TEX_SIZE / 2);
-          drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (fy - oy) * RES, multOpts);
+          const mt = def.ransom ? RANSOM_FLOOR_TINT : lerpColor(0xffffff, def.color, FLOOR_TINT_MIX);
+          const ma = Math.min(1, def.floorTint * state.level * (def.ransom ? 0.8 + 0.2 * k : 1));
+          const tr = radius * 1.2;
+          if (faceMode && (fy - tr < wallY || (deferCount > 0 && meetsDeferred(x, fy, tr, false)))) defer(true, x, fy, tr, mt, ma);
+          else multStamp(mt, ma, tr, x, fy);
         }
+      }
+      if (faceMode) {
+        const n = poolCount;
+        poolCount = -1;
+        // Own key (not BLOCK_TEX or the caps' key): a refill over the room's one ambient fill, not a second fill.
+        faceFillOpts.tint = ambient;
+        for (const f of faces) {
+          if (f.side !== 'north') continue;
+          faceFillOpts.scaleX = (f.w * RES) / BLOCK_SIZE;
+          faceFillOpts.scaleY = (f.h * RES) / BLOCK_SIZE;
+          drawTarget.stamp(FACE_TEX, null, Math.round(f.x - ox) * RES, Math.round(f.y - oy) * RES, faceFillOpts);
+        }
+        const washes = faceWashes(pools, faces, this.washOut || (this.washOut = []), n);
+        const flatFace = lv >= WASH_FLAT_LEVEL;
+        for (const w of washes) {
+          const key = flatFace ? WASH_FLAT_TEX : WASH_KEYS[w.top];
+          const frame = this.washFrame(key, w.c0, w.c1);
+          washOpts.tint = w.color;
+          washOpts.alpha = w.alpha;
+          washOpts.scaleX = (w.w * RES) / (w.c1 - w.c0);
+          washOpts.scaleY = (w.h * RES) / WASH_SIZE;
+          drawTarget.stamp(key, frame, (w.x - ox) * RES, (w.y - oy) * RES, washOpts);
+        }
+        washes.length = 0;
+        for (let i = 0; i < deferCount; i++) {
+          const d = deferred[i];
+          if (d.mul) multStamp(d.color, d.alpha, d.radius, d.x, d.y);
+          else stamp(d.x, d.y, d.radius, d.color, d.alpha);
+        }
+        deferCount = 0;
       }
       if (this.flashes.size) this.drawFlashes(state, time, drawTarget, multOpts, ox, oy);
       if (state === here) this.stampTorch(drawTarget, stamp, ox, oy, here, player);
       if (state === here) this.stampLantern(stamp, state, player, time);
       this.stampNpcTorches(drawTarget, stamp, ox, oy, state, ambient, time);
+      // NPC glows are figure lights: after the face refill at every level (main's order), so a hologram by the
+      // back wall keeps its glow on the face rows its body covers.
       this.stampNpcGlows(stamp, state);
     }
+    // A shut shared door in a darker west room's wall comes down to that wall's level. Before the spill, so
+    // the leak strip on the dark side still marks the door.
+    this.drawDoorShades(doorCells, rt, ox, oy);
     // Spill goes on after every fill, since it is meant to cross the doorway.
     drawTarget = segments.length ? this.teeFor('__spill') : rt;
     for (const state of visible) this.stampDoorSpill(state, stamp, drawTarget, ox, oy);
     drawTarget = rt;
+    // Wall tops last, on the light map only (a strip segment blends over them like any wall pixel): no lamp,
+    // pool, torch or spill lights a cap. Its colour lifts toward a brighter room it separates, never past it.
+    // Own key (not BLOCK_TEX): a cap is an overlay on the room's one ambient fill, not a second fill.
+    const capOpts = this.capOpts || (this.capOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    for (const state of visible) {
+      const surf = state.wallSurf;
+      if (!surf) continue;
+      for (const c of surf.cap) {
+        const nb = c.nb ? this.rooms.get(c.nb) : null;
+        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null);
+        if (c.corner) {
+          const nb2 = c.nb2 ? this.rooms.get(c.nb2) : null;
+          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null));
+        }
+        capOpts.scaleX = (c.w * RES) / BLOCK_SIZE;
+        capOpts.scaleY = (c.h * RES) / BLOCK_SIZE;
+        rt.stamp(SHADE_TEX, null, Math.round(c.x - ox) * RES, Math.round(c.y - oy) * RES, capOpts);
+      }
+    }
     // Phaser 3.60: a batch whose last stamp is a MULTIPLY one (an emitter's floorTint)
     // is lost at endDraw and the whole map comes out white (every room unlit). Ending
     // on an ADD stamp avoids it; a black ADD adds nothing.
@@ -2494,7 +2871,7 @@ export class LightingSystem {
    * `visible` count. The brighter of the two (luma of the ambient now) lights the door so it is never a dark
    * slot in a lit room's wall; a tie goes to W, whose frame shows. A sloped door is 32x64, a plain one 32x32.
    * The cells come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
-   * Returns [{ pieces, rooms, by, color, done }]: `by` is the room whose ambient (`color`) it takes.
+   * Returns [{ pieces, rooms, by, color, done, westId, open }]: `by` is the room whose ambient (`color`) it takes.
    */
   sharedDoorCells(visible, ambientOf) {
     const out = [];
@@ -2525,7 +2902,10 @@ export class LightingSystem {
           const l = luma(ambientOf(live.get(id)));
           if (l > bestLuma) { best = id; bestLuma = l; }
         }
-        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false });
+        // The opening: a flat door's whole cell; a sloped door's square block, rows y-36..y-5 (SD2_SQUARE_BLOCK
+        // rows 12-43 of the leaf frame whose top is y-48, door-styles.js). The rest of the cell is wall top.
+        const gap = p.sloped ? { x: foot.x, y: p.worldY - SLOPED_GAP_ABOVE, w: TILE_SIZE, h: SLOPED_GAP_ROWS } : foot;
+        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open), gap });
       }
     }
     return out;
@@ -2553,6 +2933,278 @@ export class LightingSystem {
     }
     for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
     return pieces;
+  }
+
+  /**
+   * drawnAreas (`fill`) and the same cut into floor, face and cap pieces (together exactly `fill`). Each piece
+   * is cut by the wall bands of the room whose art shows there: a stacked west neighbour's for the shared-column
+   * cells it would have drawn, else this room's. Caps leave out north/south doorways (the arch keeps today's
+   * light) and carry `nb`, the room on the far side of that wall top, or null. Cached per room until the rooms,
+   * the door cells touching the room or the liveness of a stacked west neighbour change.
+   */
+  wallSurfaces(roomId, liveIds, doorCells) {
+    this.fillAreas(roomId);   // replaces fillCache when a room is added
+    if (this.surfCacheOf !== this.fillCache) {
+      this.surfCache = new Map();
+      this.westCache = new Map();
+      this.nearCache = new Map();
+      this.stripCache = new Map();
+      this.surfCacheOf = this.fillCache;
+    }
+    const all = window.rooms || {};
+    const me = all[roomId];
+    const rect = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
+    let west = this.westCache.get(roomId);
+    if (!west) {
+      west = [];
+      for (const [wid, w] of Object.entries(all)) {
+        if (wid === roomId || !w?.map || ((w.map.width ?? Math.round(w.map.widthInPixels / TILE_SIZE)) % 5) !== 1) continue;
+        if (w.position.x + w.map.widthInPixels - TILE_SIZE === me.position.x) west.push(wid);
+      }
+      this.westCache.set(roomId, west);
+    }
+    const mx = me.position.x, my = me.position.y, mw = me.map.widthInPixels, mh = me.map.heightInPixels;
+    // Rooms whose rect touches this one (itself included): their objects may hang on this room's wall tops.
+    let near = this.nearCache.get(roomId);
+    if (!near) {
+      near = [];
+      for (const [nid, n] of Object.entries(all)) {
+        if (!n?.map) continue;
+        const nx = n.position.x, ny = n.position.y;
+        if (nx > mx + mw || nx + n.map.widthInPixels < mx || ny > my + mh || ny + n.map.heightInPixels < my) continue;
+        near.push(nid);
+      }
+      this.nearCache.set(roomId, near);
+    }
+    // Sloped doorways' wall-top strips over this room's rect (doors.js ensureWallTopStrip: an image, texture
+    // sd2top_*, on the shared column at that wall's depth). Found once per room, as its neighbours are: a strip is
+    // made in the same step as the room that brings it. It is shown or hidden as rooms load and seams are given
+    // back, so its shown flag is part of the cache check.
+    let strips = this.stripCache.get(roomId);
+    if (!strips) {
+      strips = [];
+      for (const g of this.scene?.sys?.displayList?.list || []) {
+        const key = g?.texture?.key;
+        if (typeof key !== 'string' || !key.startsWith('sd2top_') || !(g.displayWidth > 0) || !(g.displayHeight > 0)) continue;
+        const gx = g.x - g.displayWidth * (g.originX ?? 0.5), gy = g.y - g.displayHeight * (g.originY ?? 0.5);
+        if (gx >= mx + mw || gx + g.displayWidth <= mx || gy >= my + mh || gy + g.displayHeight <= my) continue;
+        strips.push(g);
+      }
+      this.stripCache.set(roomId, strips);
+    }
+    const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
+    let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
+    for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    for (let i = 0; i < strips.length; i++) sig = (sig * 3 + (stripShown(strips[i]) ? 1 : 2)) % 2147483647;
+    // Objects are made after their room joins window.rooms too, and can be picked up, hidden or removed: count
+    // the shown ones. Recounted at most every OBJ_SIG_MS per room (this.nowMs, set by update), since a change
+    // is a few times a minute and the walk over every touching room's objects is the cost; with no clock
+    // (tests calling wallSurfaces alone) it is recounted on every call.
+    const os = (this.objSigs || (this.objSigs = new Map())).get(roomId);
+    const now = this.nowMs;
+    let osig;
+    if (os && now != null && os.at != null && now - os.at < OBJ_SIG_MS && now >= os.at) osig = os.v;
+    else {
+      osig = 0;
+      for (let i = 0; i < near.length; i++) {
+        const objs = all[near[i]]?.objects;
+        let n = 0;
+        for (const k in objs) if (objs[k]?.active && objs[k].visible !== false) n++;
+        osig = (osig * 37 + n) % 2147483647;
+      }
+      if (os) { os.at = now; os.v = osig; } else this.objSigs.set(roomId, { at: now, v: osig });
+    }
+    sig = (sig * 37 + osig) % 2147483647;
+    for (const c of doorCells) {
+      for (const q of c.pieces) {
+        if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
+        sig = (sig * 31 + q.x * 7 + q.y * 13 + q.w * 3 + q.h) % 2147483647;
+      }
+    }
+    const hit = this.surfCache.get(roomId);
+    if (hit && hit.sig === sig) return hit;
+
+    const openOf = (id) => {
+      const sides = window.gameScenario?.rooms?.[id]?.outdoor?.openSides;
+      return Array.isArray(sides) && sides.length ? new Set(sides) : null;
+    };
+    const fill = this.drawnAreas(roomId, liveIds, doorCells);
+    const out = { sig, fill, floor: [], face: [], cap: [] };
+    const split = (p, into) => {
+      let gid = roomId;
+      for (const wid of west) {
+        const g = rect(all[wid]);
+        if (p.x >= g.x && p.y >= g.y && p.x + p.w <= g.x + g.w && p.y + p.h <= g.y + g.h) { gid = wid; break; }
+      }
+      const from = into.cap.length;
+      splitWallPieces([p], wallRegions(rect(all[gid]), openOf(gid)), into);
+      for (let i = from; i < into.cap.length; i++) into.cap[i].room = gid;
+    };
+    for (const p of fill) split(p, out);
+    // A shared door cell is filled once by sharedDoorCells, not by a room, but outside its opening (c.gap) it is
+    // still wall top: the room that would have drawn it caps it there, so the column's shade runs up to the gap.
+    let own = null;
+    for (const c of doorCells) {
+      if (!c.gap) continue;
+      for (const q of c.pieces) {
+        if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
+        own = own || this.drawnAreas(roomId, liveIds, []);
+        for (const a of own) {
+          const r = intersectRect(a, q);
+          if (!r) continue;
+          const tmp = { floor: [], face: [], cap: [] };
+          for (const s of subtractRect(r, c.gap)) split(s, tmp);
+          for (const k of tmp.cap) out.cap.push(k);
+        }
+      }
+    }
+    // North/south doorways (32x64 on worldX, worldY) keep their light: no cap over the arch below its lintel.
+    // The door sprite's top NS_DOOR_LINTEL_ROWS rows are wall top (every N/S door sheet, every frame), so they
+    // are capped like the wall tops either side; the leaf and its lock light start below them.
+    const arches = [];
+    for (const r of Object.values(all)) {
+      for (const d of r?.doorSprites || []) {
+        const dp = d?.doorProperties;
+        if (!dp || (dp.direction !== 'north' && dp.direction !== 'south') || !Number.isFinite(dp.worldX)) continue;
+        arches.push({ x: dp.worldX - TILE_SIZE / 2, y: dp.worldY - TILE_SIZE + NS_DOOR_LINTEL_ROWS, w: TILE_SIZE, h: TILE_SIZE * 2 - NS_DOOR_LINTEL_ROWS });
+      }
+    }
+    let caps = out.cap;
+    for (const a of arches) {
+      caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })));
+    }
+    // An object hung on a wall top (a robe on a pillar between two rooms) keeps the light under it, as before
+    // caps: no cap under its opaque pixels (row bands of its silhouette, so no bright box round it). Only where
+    // it is drawn over the wall that paints that cap (its depth above the cap room's wall layers): an object of
+    // the room to the north standing in the rows this room's back wall covers is hidden, so it cuts no hole.
+    // With either depth unknown the hole is cut.
+    const wallDepths = new Map();
+    const wallDepthOf = (id) => {
+      if (wallDepths.has(id)) return wallDepths.get(id);
+      let d = null;
+      for (const l of all[id]?.wallsLayers || []) if (Number.isFinite(l?.depth) && (d == null || l.depth > d)) d = l.depth;
+      wallDepths.set(id, d);
+      return d;
+    };
+    const drawnOver = (o, c) => {
+      const d = c.room != null ? wallDepthOf(c.room) : null;
+      return d == null || !Number.isFinite(o.depth) || o.depth > d;
+    };
+    // A shown wall-top strip hides an object drawn under it (the lodge foyer coat rack under the strip on the
+    // foyer/office column): no hole where the strip is opaque. Its pixels are read afresh on each rebuild, as its
+    // canvas is repainted under the same key.
+    const stripRects = [];
+    for (const g of strips) {
+      const b = stripShown(g) && Number.isFinite(g.depth) ? objectRect(g) : null;
+      if (!b) continue;
+      if (g.frame?.texture?.key != null) opaqueCache.delete(`${g.frame.texture.key}|${g.frame.name}`);
+      stripRects.push({ depth: g.depth, rects: objectHoles(g, b) });
+    }
+    const holesOf = (o, b) => {
+      let hs = objectHoles(o, b);
+      if (!Number.isFinite(o.depth)) return hs;
+      for (const s of stripRects) {
+        if (s.depth <= o.depth) continue;
+        for (const r of s.rects) hs = hs.flatMap(h => subtractRect(h, r));
+      }
+      return hs;
+    };
+    for (const id of near) {
+      const objs = all[id].objects;
+      for (const k in objs) {
+        const o = objs[k];
+        const b = objectRect(o);
+        if (!b) continue;
+        let on = false;
+        for (let i = 0; i < caps.length && !on; i++) {
+          const c = caps[i];
+          on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y && drawnOver(o, c);
+        }
+        if (!on) continue;
+        for (const h of holesOf(o, b)) caps = caps.flatMap(c => (drawnOver(o, c) ? subtractRect(c, h).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })) : [c]));
+      }
+    }
+    // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
+    const holder = (x, y, not, not2 = null) => {
+      for (const [id, r] of Object.entries(all)) {
+        if (id === not || id === not2 || !r?.map) continue;
+        const g = rect(r);
+        if (x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h) return id;
+      }
+      return null;
+    };
+    // As holder, but where two rooms hold the point (a north room overlaps the room below by its back wall) the
+    // lower one wins: a room owns its back-wall rows. Of two at the same height (two rooms side by side sharing a
+    // seam column) the west one wins, as it paints that column. So the answer does not depend on room load order.
+    const owner = (x, y, not, not2 = null) => {
+      let best = null, bestY = -Infinity, bestX = Infinity;
+      for (const [id, r] of Object.entries(all)) {
+        if (id === not || id === not2 || !r?.map) continue;
+        const g = rect(r);
+        if (!(x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h)) continue;
+        if (g.y > bestY || (g.y === bestY && g.x < bestX)) { best = id; bestY = g.y; bestX = g.x; }
+      }
+      return best;
+    };
+    for (const c of caps) {
+      const g = rect(all[c.room]);
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      if (c.corner) {
+        // A corner's centre can lie in two rooms (one stacked beside, one over the back wall), so each
+        // neighbour is asked at its own point, whatever order the rooms loaded in: nb just above the room,
+        // nb2 just past the side, skipping nb (a wide north room can reach past the side too); of two rooms
+        // there (a room beside and its own north room), the one that owns those rows. Both use owner().
+        // A bottom corner asks just below the room instead of just above.
+        c.nb = owner(cx, c.side === 'south' ? g.y + g.h : g.y - 1, c.room);
+        c.nb2 = owner(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room, c.nb);
+        continue;
+      }
+      c.nb = holder(cx, cy, c.room);
+      if (!c.nb) {
+        if (c.side === 'north') c.nb = holder(cx, g.y - 1, c.room);
+        else if (c.side === 'south') c.nb = owner(cx, g.y + g.h, c.room);
+        else if (c.side === 'west') c.nb = holder(g.x - 1, cy, c.room);
+        else c.nb = holder(g.x + g.w + 1, cy, c.room);
+      }
+      c.nb2 = null;
+    }
+    out.cap = caps;
+    this.surfCache.set(roomId, out);
+    return out;
+  }
+
+  /** The frame of wash texture `key` holding columns c0..c1 (all rows), added on first use. */
+  washFrame(key, c0, c1) {
+    // Names cached per key and column span: a string is built (and the frame added) once, not per redraw.
+    const names = (this.washNames || (this.washNames = {}))[key] || (this.washNames[key] = []);
+    const i = c0 * (WASH_SIZE + 1) + c1;
+    let name = names[i];
+    if (name === undefined) {
+      name = names[i] = `c${c0}_${c1}`;
+      const tex = this.scene?.textures?.get?.(key);
+      if (tex?.has && !tex.has(name)) tex.add(name, 0, c0, 0, c1 - c0, WASH_SIZE);
+    }
+    return name;
+  }
+
+  /**
+   * A shut shared door whose west room W (the column's painter) is visible and darker than the door's fill: one
+   * MULTIPLY over each cell piece takes it part way to W's ambient (DOOR_SHADE_KEEP), so it is not a bright slot
+   * in W's dark wall and the leaf can still be found from the lit side. The fill itself stays the brighter ambient, once, before any light (sharedDoorCells). Open doors are left alone.
+   */
+  drawDoorShades(doorCells, rt, ox, oy) {
+    const o = this.shadeOpts || (this.shadeOpts = { blendMode: Phaser.BlendModes.MULTIPLY, originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    for (const c of doorCells) {
+      if (c.open || c.by === c.westId || !c.rooms.includes(c.westId)) continue;
+      const w = this.rooms.get(c.westId);
+      if (w?.drawAmbient == null || luma(w.drawAmbient) >= luma(c.color)) continue;
+      o.tint = shadeTint(c.color, lerpColor(w.drawAmbient, c.color, DOOR_SHADE_KEEP));
+      for (const r of c.pieces) {
+        o.scaleX = (r.w * RES) / BLOCK_SIZE;
+        o.scaleY = (r.h * RES) / BLOCK_SIZE;
+        rt.stamp(SHADE_TEX, null, Math.round(r.x - ox) * RES, Math.round(r.y - oy) * RES, o);
+      }
+    }
   }
 
   /**
