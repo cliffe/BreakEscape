@@ -2,7 +2,7 @@
 
 # test_play_companion — Scenario Graph Reference
 
-A small test room for the feedback panel. Talk to Robin, read the note and open the store room.
+A small test office for the play companion. Talk to Robin and Sam, read the note and open the store room.
 
 ## Scenario Statistics
 
@@ -13,8 +13,8 @@ A small test room for the feedback panel. Talk to Robin, read the note and open 
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 1 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Rooms | 6 |
+| Puzzle graph nodes / edges | 7 / 5 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -71,12 +71,20 @@ flowchart TD
 
   door_store_room["Store room<br/>PIN lock"]
   store_room("Store room")
-  front_office("Front Office")
+  front_office("Front office")
+  lobby("Lobby")
+  guard_room("Guard room")
+  kitchen("Kitchen")
+  far_office("Back office")
 
   door_store_room --> store_room
+  front_office --> lobby
+  front_office --> guard_room
+  front_office --> kitchen
+  lobby --> far_office
 
   class door_store_room lock
-  class store_room,front_office room
+  class store_room,front_office,lobby,guard_room,kitchen,far_office room
   class node_start start
 ```
 
@@ -136,15 +144,23 @@ flowchart TD
 
   door_store_room["Store room<br/>PIN lock"]
   store_room("Store room")
+  front_office("Front office")
+  lobby("Lobby")
+  guard_room("Guard room")
+  kitchen("Kitchen")
+  far_office("Back office")
   aim_say_hello{{"Say hello"}}
   aim_open_store{{"Open the store room"}}
-  front_office("Front Office")
 
   door_store_room --> store_room
+  front_office --> lobby
+  front_office --> guard_room
+  front_office --> kitchen
+  lobby --> far_office
   door_store_room -.-> aim_open_store
 
   class door_store_room lock
-  class store_room,front_office room
+  class store_room,front_office,lobby,guard_room,kitchen,far_office room
   class aim_say_hello,aim_open_store aim
   class node_start start
 ```
@@ -176,10 +192,18 @@ flowchart TD
 
   front_office("Front office")
   store_room["Store room<br/>(locked)"]
+  lobby("Lobby")
+  far_office("Back office")
+  guard_room("Guard room")
+  kitchen("Kitchen")
 
   front_office --> store_room
+  front_office --> lobby
+  front_office --> guard_room
+  front_office --> kitchen
+  lobby --> far_office
 
-  class front_office room
+  class front_office,lobby,far_office,guard_room,kitchen room
   class store_room lock
   class node_start start
 ```
@@ -211,16 +235,35 @@ flowchart TD
 
   front_office("Front office")
   store_room["Store room<br/>(locked)"]
+  lobby("Lobby")
+  far_office("Back office")
+  guard_room("Guard room")
+  kitchen("Kitchen")
   rc_store_note_1{"Sticky note"}
-  rc_npc_robin_2("Robin")
+  rc_kit_bag_2[["Kit bag"]]
+  rc_kit_list_3{"Kit list"}
+  rc_npc_robin_4("Robin")
+  rc_npc_jo_5("Jo")
+  rc_npc_sam_6("Sam")
+  rc_npc_guard_7("Guard")
 
   front_office --> store_room
+  front_office --> lobby
+  front_office --> guard_room
+  front_office --> kitchen
+  lobby --> far_office
   front_office --> rc_store_note_1
-  front_office --> rc_npc_robin_2
+  front_office --> rc_kit_bag_2
+  rc_kit_bag_2 --> rc_kit_list_3
+  front_office --> rc_npc_robin_4
+  front_office --> rc_npc_jo_5
+  far_office --> rc_npc_sam_6
+  guard_room --> rc_npc_guard_7
 
-  class front_office room
+  class front_office,lobby,far_office,guard_room,kitchen room
   class store_room lock
-  class rc_store_note_1 item
-  class rc_npc_robin_2 npc
+  class rc_store_note_1,rc_kit_list_3 item
+  class rc_kit_bag_2 container
+  class rc_npc_robin_4,rc_npc_jo_5,rc_npc_sam_6,rc_npc_guard_7 npc
   class node_start start
 ```
