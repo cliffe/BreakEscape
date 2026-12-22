@@ -213,7 +213,8 @@ function markedCounts(s, ctx, counting) {
         const box = ctx.cells[s][y];
         k += box.revealed.filter((c) => ctx.clues[c].marked === true).length;
         let M = 0;
-        let bounded = true; // a marked clue with no count leaves the slot's supply unknown: no bound, nothing forced
+        // Counted clues still force cells (a lower bound); an uncounted marked clue only removes the upper bound.
+        let bounded = true;
         for (const [c, d] of Object.entries(ctx.clues)) {
             if (d.slot !== y || d.marked !== true) continue;
             if (counted(ctx, c)) M += Math.max(0, ctx.remaining[c]); else bounded = false;
@@ -221,7 +222,7 @@ function markedCounts(s, ctx, counting) {
         const h = hiddenOf(ctx, s, y);
         const cnt = counting && bounded;
         extra += cnt ? Math.min(h, M) : h;
-        const fy = cnt ? Math.min(h, Math.max(0, M - othersOf(ctx, s, y))) : 0;
+        const fy = counting ? Math.min(h, Math.max(0, M - othersOf(ctx, s, y))) : 0;
         if (fy > 0) {
             forcedBySlot.push({ slot: y, n: fy });
             if (!firstForcedClue) {

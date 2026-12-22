@@ -301,13 +301,14 @@ module BreakEscape
         box = ctx[:cells][sid][y]
         k += box[:revealed].count { |c| marked_clue?(clues, c) }
         marked_here = clues.keys.select { |c| clue_def(clues, c)['slot'] == y && marked_clue?(clues, c) }
-        # a marked clue with no count leaves the slot's supply unknown: no bound, nothing forced
-        bounded = marked_here.all? { |c| counted?(ctx, c) }
-        supply = bounded ? marked_here.sum { |c| [0, ctx[:remaining][c]].max } : 0
+        # Counted clues still force cells (a lower bound); an uncounted marked clue only removes the upper bound.
+        counted_here = marked_here.select { |c| counted?(ctx, c) }
+        bounded = counted_here.length == marked_here.length
+        supply = counted_here.sum { |c| [0, ctx[:remaining][c]].max }
         h = hidden_of(ctx, sid, y)
         cnt = counting && bounded
         extra += cnt ? [h, supply].min : h
-        fy = cnt ? [h, [0, supply - others_of(ctx, sid, y)].max].min : 0
+        fy = counting ? [h, [0, supply - others_of(ctx, sid, y)].max].min : 0
         if fy.positive?
           forced_by_slot << { 'slot' => y, 'n' => fy }
           first_forced_clue ||= clues.keys.find do |c|
