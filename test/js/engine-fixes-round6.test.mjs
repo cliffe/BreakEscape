@@ -173,6 +173,7 @@ function phoneUnderTest({ closeDuringChoice }) {
         conversation, currentNPCId: 'hax', isConversationActive: true, phoneId: 'player_phone',
         npcManager: { getNPC: () => npc, addMessage: (id, type, text) => history.push({ id, type, text }) },
         history: { addMessage() {} },
+        _syncHomeStubHint() {},
         ui: {
             elements: { choicesContainer: { querySelectorAll: () => [button] } },
             addMessage() {}, clearChoices() {}, addChoices() {}, showNotification() {}

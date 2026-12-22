@@ -88,6 +88,10 @@ VAR mercer_signature_found = false
 // started its own clock), and that clock is what vented the bank. Read only.
 VAR crew_warned_early = false
 VAR vented_by_alarm_clock = false
+// R8: the print kit was picked up from the tool case; Vance's print was lifted
+// (the debrief's kit and HV-door lines read them). Synced, read only.
+VAR fingerprint_kit_found = false
+VAR vance_print_lifted = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -363,10 +367,11 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
     And that card from the go-bag. It decodes to Calder Wharf, Social Fabric's regional safehouse. That goes on the board.
 }
 
-// C3: "crew" now follows the nine dead, so the kit is named as OptiGrid's. m05's
-// briefing depends on it ("the print kit you brought back from Albion",
-// m05_insider_trading_opening.ink:218): keep on every route.
-Keep the OptiGrid print kit. Forensics can have the case it came in.
+// R8: only when the player took the kit from the tool case (a player who never
+// picked it up has no kit to keep). m05's opening still mentions the kit ungated.
+{fingerprint_kit_found:
+    Keep the OptiGrid print kit. Forensics can have the case it came in.
+}
 
 // PLAYTEST ROUND: second player beat before the what-failed lesson.
 + [And how did they get in? How did I?]
@@ -381,7 +386,11 @@ Keep the OptiGrid print kit. Forensics can have the case it came in.
 #speaker:agent_0x99
 
 Agent HaX: Before you write it up: nearly everything that let them in let you in too.
-Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
+// R8: real play always lifts the print (the plant door takes only Vance's);
+// gated so a seeded or debug ending does not claim it.
+{vance_print_lifted:
+    Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
+}
 Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 
 // F7: one beat, not two buttons that led to the same place.
@@ -400,8 +409,8 @@ Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge
 // VM weave fix R36 (m04): one beat naming the player's own access arc, at the
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
-// documents; the foothold is a separate way back in (no escalation stage).
-Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and their unpatched remote-access daemon got you back in.
+// documents (no escalation stage); since the 20 Nov SecGen change the foothold alone is root.
+Agent HaX: You used their own mistakes against them. One weak file service gave you root, and the charge-ceiling override came with it. Their unpatched remote-access daemon was another way in.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation

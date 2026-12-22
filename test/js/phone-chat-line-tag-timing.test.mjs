@@ -58,6 +58,7 @@ function harness() {
         processGameActionTags: async (tags) => { for (const t of tags) events.push(`tag ${t}`); }
     };
     const mg = {
+        _syncHomeStubHint() {},
         _resetSkip() {}, _beginBatch() { return 0; }, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),
         conversation: null, isConversationActive: true, currentNPCId: 'hax', params: {},
         presented: [], kept: [], shown: [],
