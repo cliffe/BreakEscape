@@ -257,6 +257,31 @@ module BreakEscape
       assert_not lobby_objects(game)['terminal'].key?('routeHeld')
     end
 
+    test 'a sign-in PC with a live session has its desktop files named and flagged' do
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << {
+        'id' => 'terminal', 'type' => 'pc', 'name' => 'Terminal', 'lockType' => 'login',
+        'contents' => [{ 'id' => 'logfile', 'type' => 'text_file', 'name' => 'Log', 'routeFacts' => %w[c_a_motive] }]
+      }
+      state = { 'sessions' => { 'terminal' => { 'id' => 'witness', 'via' => 'claim' } } }
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s, state: state)
+      assert_includes claim(game, via: 'object', id: 'desk', n: 0)['routeHeld'], 'logfile'
+    end
+
+    test 'a box behind a closed second step is not flagged held until the step is open' do
+      s = scenario_with_routes
+      s.dig('rooms', 'lobby', 'objects') << {
+        'id' => 'gated', 'type' => 'safe', 'name' => 'Gated', 'routeFacts' => %w[c_a_motive], 'contents' => [],
+        'secondStep' => { 'kind' => BreakEscape::LockStepModel::LOCK_KINDS.first }
+      }
+      build = lambda do |unlocked|
+        state = { 'deduction' => { 'v' => 1, 'earned' => %w[c_a_motive] }, 'unlockedObjects' => unlocked }
+        DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s.deep_dup, state: state)
+      end
+      assert_not lobby_objects(build.call([]))['gated'].key?('routeHeld')
+      assert_equal true, lobby_objects(build.call(%w[gated]))['gated']['routeHeld']
+    end
+
     def route_game_with_lockbox_unheld
       s = scenario_with_routes
       s.dig('rooms', 'lobby', 'objects') << { 'id' => 'lockbox', 'type' => 'safe', 'name' => 'Lockbox', 'routeFacts' => %w[c_a_motive],

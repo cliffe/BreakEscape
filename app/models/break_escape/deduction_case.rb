@@ -456,7 +456,8 @@ module BreakEscape
 
       Array(contents).any? do |item|
         next false unless item.is_a?(Hash)
-        next true if item['takeable'] == true && !route_item_held?(item)
+        # A takeable item (box or not) counts until it is held; one in hand, opened or not, leaves nothing behind
+        next !route_item_held?(item) if item['takeable'] == true
 
         box = item.key?('contents') || item['hasContents'] == true
         next true if box && (BreakEscape::Game.login_pc?(item) || route_container_closed?(item))
@@ -469,7 +470,8 @@ module BreakEscape
     def route_item_held?(item)
       return deduction_holds_item?(item['id']) if item['id'].is_a?(String) && !item['id'].empty?
 
-      BreakEscape::ItemIdentity.held_in?(item, Array(player_state['inventory']))
+      rows = Array(player_state['inventory']).map { |r| r.is_a?(Hash) && r['scenarioData'].is_a?(Hash) ? r['scenarioData'] : r }
+      BreakEscape::ItemIdentity.held_in?(item, rows)
     end
 
     # The authored contents of the room object (or nested item) with this id, or nil.
