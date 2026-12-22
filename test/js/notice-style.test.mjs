@@ -27,11 +27,11 @@ const { gameDisplay } = await load('systems/notifications.js');
 const { startExamine, observationNoticeClass } = await load('systems/examine.js');
 
 test('written and posted things count; devices and solid things do not', () => {
-    for (const n of ['notice_board1', 'hq_poster_postit', 'whiteboard1', 'chalkboard', 'clipboard_chart1', 'wet_floor_sign',
+    for (const n of ['notice_board1', 'hq_poster_postit', 'clipboard_chart1', 'wet_floor_sign',
         'qr_card', 'lw_guest_card', 'technique_card', 'uni_doorcard1', 'notes4', 'lw_evac_plan1', 'm10_map_board1']) {
         assert.equal(isWrittenObject(n, null), true, n);
     }
-    for (const n of ['plaque1', 'keycard', 'pc1_locked_note', 'm01_paper_tray1', 'leaflet_holder1', 'hce_chart_screen1',
+    for (const n of ['whiteboard1', 'chalkboard', 'chalkboard5', 'plaque1', 'keycard', 'pc1_locked_note', 'm01_paper_tray1', 'leaflet_holder1', 'hce_chart_screen1',
         'helpdesk_form', 'paper_shredder1', 'rfid_tag', 'visitor_tag', 'access_card', 'sim_card', 'bank_card', 'id_card', 'banknote', 'safe1']) {
         assert.equal(isWrittenObject(n, null), false, n);
     }

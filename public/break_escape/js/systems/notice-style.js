@@ -15,8 +15,9 @@
  *
  * Notes (the notes viewer, the player's Notepad, the Mission Brief) use paper by default.
  * Observations (the examine view and the gameDisplay popup) use paper only for something
- * written or posted (a notice, poster, sign, letter, memo, label, whiteboard and the like,
- * decided from the object's type and texture); everything else keeps the panel.
+ * written or posted on paper (a notice, poster, sign, letter, memo, label and the like,
+ * decided from the object's type and texture); everything else, whiteboards and chalkboards
+ * included, keeps the panel.
  *
  * Pure: no DOM, no window.
  */
@@ -32,7 +33,7 @@ export const WRITTEN_WORDS = Object.freeze(new Set([
     'sign', 'signs', 'signage', 'doorcard', 'card',
     'letter', 'letters', 'memo', 'memos', 'envelope', 'printout', 'printouts', 'receipt',
     'label', 'labels', 'sticker',
-    'whiteboard', 'chalkboard', 'corkboard', 'pinboard', 'cork', 'rota', 'timetable', 'schedule',
+    'corkboard', 'pinboard', 'cork', 'rota', 'timetable', 'schedule',
     'note', 'notes', 'paper', 'papers', 'document', 'documents', 'form', 'certificate',
     'newspaper', 'calendar', 'map', 'chart', 'clipboard', 'evac', 'menu', 'ticket', 'checklist'
 ]));
