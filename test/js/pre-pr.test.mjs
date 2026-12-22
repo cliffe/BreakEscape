@@ -690,3 +690,73 @@ for (const [what, ink, setup] of [
         assert.match(r.stdout, /validator\s+PASS\s+2 scenario/);
     });
 }
+
+// ---- scenario data files, and renamed route folders ----
+const dataChange = (file) => branch((repo) => put(repo, file, '{ "changed": true }\n'));
+
+test('ink routes: a scenario data file alone runs that scenario\'s routes', () => {
+    const { r, ran } = dataChange('scenarios/alpha_one/credits_sections.json');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(ran, /^ran \S+ --only alpha_one$/);
+});
+
+test('ink routes: an unknown file type in a scenario folder runs that scenario\'s routes', () => {
+    const { ran } = dataChange('scenarios/beta_two/table.xyz');
+    assert.match(ran, /^ran \S+ --only beta_two$/);
+});
+
+test('ink routes: a data file in a shared folder runs every route', () => {
+    allRoutes(dataChange('scenarios/_office_kit/people.yml'), 'shared ink or no scenario of its own: scenarios/_office_kit/people.yml');
+});
+
+test('ink routes: graph and mission.json changes plan no routes, a data file beside them does', () => {
+    const none = ['dungeon_graph.json', 'dungeon_graph.html', 'dungeon_graph.md', 'mission.json'];
+    const { repo } = branch((repo) => {
+        for (const n of none) put(repo, `scenarios/alpha_one/${n}`, '{"ok":true,"x":1}\n');
+    });
+    assert.doesNotMatch(run(repo, ['--list']).stdout, /^plan ink-routes/m);
+    put(repo, 'scenarios/alpha_one/data.json', '{}\n');
+    assert.match(run(repo, ['--list']).stdout, /^plan ink-routes .*\(keys: alpha_one\)$/m);
+});
+
+test('ink routes: a scenario with no routes passes on a data file', () => {
+    const { r } = branch((repo) => put(repo, 'scenarios/beta_two/data.json', '{}\n'), (repo) => {
+        put(repo, 'tools/run-ink-routes.sh', readFileSync(RUNNER_SRC, 'utf8'));
+        for (const d of CHATTER_FOLDERS) put(repo, `scripts/ink_runtime_check/${d}/r1.json`, '{ "mission": "scenarios/alpha_one" }\n');
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /ink-routes\s+PASS\s+.*0 routes, 0 failed.*scope 0 of 4 routes \(keys: beta_two\)/);
+});
+
+const OLD = 'scripts/ink_runtime_check/old_routes';
+const NEW = 'scripts/ink_runtime_check/new_routes';
+const withOld = (repo) => {
+    put(repo, 'scenarios/old/scenario.json.erb', '{ "id": "old" }\n');
+    put(repo, `${OLD}/route.js`, `${FIXTURE_ROUTE}// scenarios/old: long enough for git to pair the move\n`);
+    put(repo, `${OLD}/r1.json`, '{ "mission": "scenarios/old", "n": 1 }\n');
+    put(repo, `${OLD}/r2.json`, '{ "mission": "scenarios/old", "n": 2 }\n');
+};
+const move = (files, to = NEW) => (repo) => {
+    mkdirSync(join(repo, to), { recursive: true });
+    for (const n of files) renameSync(join(repo, OLD, n), join(repo, to, n));
+};
+
+test('a route folder renamed whole is a note and runs under its new name', () => {
+    const { r, ran } = branch(move(['route.js', 'r1.json', 'r2.json']), withOld);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, new RegExp(`^plan route-folders note: ${OLD} moved to ${NEW}$`, 'm'));
+    assert.match(ran, /^ran \S+ --folder new_routes$/);
+});
+
+for (const [what, change] of [
+    ['with a route left behind', move(['route.js', 'r1.json'])],
+    ['split between two folders', (repo) => { move(['route.js', 'r1.json'])(repo); move(['r2.json'], 'scripts/ink_runtime_check/two_routes')(repo); }],
+    ['moved into a folder that runs nothing', move(['r1.json', 'r2.json'])],
+    ['moved outside the route folders', move(['route.js', 'r1.json', 'r2.json'], 'scripts/ink_runtime_check/parked')],
+]) {
+    test(`a route folder ${what} still fails`, () => {
+        const { r } = branch(change, withOld);
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+        assert.match(r.stdout, new RegExp(`^FAIL route-folders: .*${OLD} runs no route`, 'm'));
+    });
+}
