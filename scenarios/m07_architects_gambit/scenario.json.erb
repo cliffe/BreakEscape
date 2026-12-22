@@ -1043,7 +1043,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "conversation_closed:elena_rodriguez",
               "condition": "globalVars.projection_revised === true && !globalVars.verdict_sent && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && globalVars.redirect_window_closed === true && globalVars.team_assigned === true",
               "onceOnly": true,
-              "setGlobal": { "verdict_sent": true, "verdict_from_elena": true },
+              "setGlobal": { "verdict_sent": true, "verdict_from_elena": true, "redirect_closed_discussed": true },
               "sendTimedMessage": { "delay": 1500, "message": "One frightened engineer, but it fits. The window's shut. If she's right, it goes in the report." }
             },
             {
@@ -1278,7 +1278,7 @@ scada_password = "CascadeWindow19"
             {
               "eventPattern": "npc_ko:elena_rodriguez",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "She's not talking now. You don't need her. The vault code and the control room login are both findable on their host." }
+              "sendTimedMessage": { "delay": 2000, "message": "Elena's down. You don't need her. The vault code and the control room login are both findable on their host." }
             },
             {
               "eventPattern": "npc_ko:thomas_park",
@@ -3631,6 +3631,7 @@ scada_password = "CascadeWindow19"
     "team_redirected": false,
     "redirect_window_closed": false,
     "redirect_declined": false,
+    "redirect_closed_discussed": false,
     "redirect_call_done": false,
     "redirect_call_missed": false,
     "redirect_call_rung": false,

@@ -79,6 +79,7 @@ VAR privesc_guide_hint_given = false
 VAR first_contact = true
 VAR delegation_registered = false
 VAR moral_discussed = false
+// Synced scenario global: HaX's text after Elena turns sets it too, so nobody is told twice.
 VAR redirect_closed_discussed = false
 VAR redirect_handoff_done = false // S4: HaX has handed the player to the Architect's call
 VAR hollis_discussed = false
@@ -802,8 +803,10 @@ One authority signs for all four. It's one operation, run in four places.
 - else:
     {
     - redirect_window_closed and team_assigned and (decode_read_open or decode_before_commit):
+        ~ redirect_closed_discussed = true
         The window's shut. You had their schedule while it was open. It goes in the report as late.
     - redirect_window_closed and team_assigned:
+        ~ redirect_closed_discussed = true
         The window's shut. It goes in the report as found, not as ignored.
     - else:
         {team_assigned:

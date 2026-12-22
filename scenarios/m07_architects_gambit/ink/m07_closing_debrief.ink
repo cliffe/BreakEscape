@@ -269,7 +269,7 @@ Director Magnus Netherton: Their backup server gave away an operator's name, rea
     // that nobody read it.
     // Fix round 5 (pace): the analysis note and the evidence line are one line.
     {found_coordination_traffic:
-        Director Magnus Netherton: Analysis says the Trojan Horse projection was wrong. Their own schedule was in your hands tonight, the Austin row said nine days, and nobody put it next to the brief.
+        Director Magnus Netherton: Analysis says the Trojan Horse projection was wrong. Their own schedule was in your hands tonight, and nobody put it next to the brief.
     - else:
         Director Magnus Netherton: Analysis says the Trojan Horse projection was wrong, and two copies of their schedule were in that building tonight. Nobody read them.
     }
@@ -627,7 +627,7 @@ Director Magnus Netherton: Then you will be read into something I would rather n
     - revision_found_open and not team_redirected and not redirect_declined:
         Director Magnus Netherton: The numbers you had changed while the window was open, and the team stayed where it was. That answer will need more than one sentence in a review room.
     - found_coordination_traffic and not projection_revised and team_assignment != "trojan_horse":
-        Director Magnus Netherton: That answer will stand up in a review room, until someone asks why their schedule never went next to the brief.
+        Director Magnus Netherton: That answer will stand up in a review room until somebody reads tonight's log.
     - else:
         Director Magnus Netherton: Good. That answer will stand up in any review room you ever sit in.
     }
@@ -669,7 +669,7 @@ Director Magnus Netherton: Then you will be read into something I would rather n
     // PASS 5 puzzle chains r1 (N3, fixer's addition): the same speed praise
     // would follow "Nobody put it next to the brief".
     - found_coordination_traffic and not projection_revised and team_assignment != "trojan_horse":
-        Director Magnus Netherton: Yes. Next time their schedule goes next to the brief.
+        Director Magnus Netherton: Yes. Next time, use what you find.
     // Phase 4 dialogue C1 (D7-4)
     - team_assignment == "":
         Director Magnus Netherton: Yes. Next time, make the call while you work it out.
