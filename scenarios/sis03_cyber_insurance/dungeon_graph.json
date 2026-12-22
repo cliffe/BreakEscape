@@ -75,8 +75,8 @@
       "optional": false
     },
     {
-      "id": "coverage_recommendation_form",
-      "label": "Coverage Recommendation Form",
+      "id": "coverage_decision_form",
+      "label": "Coverage Decision Form",
       "kind": "item",
       "optional": false
     },
@@ -230,7 +230,7 @@
     },
     {
       "from": "npc_eleanor_vance",
-      "to": "coverage_recommendation_form",
+      "to": "coverage_decision_form",
       "soft": false
     },
     {
@@ -319,7 +319,7 @@
       "soft": false
     },
     {
-      "from": "coverage_recommendation_form",
+      "from": "coverage_decision_form",
       "to": "andgate3",
       "soft": false
     }

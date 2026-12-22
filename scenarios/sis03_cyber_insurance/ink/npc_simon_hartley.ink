@@ -2,7 +2,7 @@
 // NPC: Simon Hartley — Loss Adjuster, Fairbridge Associates
 // Scenario: Meridian Cyber Insurance Coverage Determination
 // Role: Independent loss quantification; evidence gaps discussion
-// Triggered: Called via phone after loss_quantum_reviewed = true
+// On the phone from the start; more to say once his report is read (loss_quantum_reviewed)
 // ===========================================
 
 // Global variables managed by scenario

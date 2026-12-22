@@ -168,7 +168,8 @@ Eleanor Vance: So the question isn't just "did a cyber event cause this loss." I
     -> policy_review_intro
     
 * [What are the specific issues I need to resolve?]
-    Eleanor Vance: Three. First: confirm the forensic chain — cyber event to physical damage. Second: assess four warranty positions, W-03 through W-12. Third: the NCSC is attributing post-exploitation activity to a state-sponsored group. We need to decide whether that changes anything.
+    Eleanor Vance: Three. First, confirm the forensic chain from cyber event to physical damage. Second, assess four warranties: W-03, W-07, W-09 and W-12.
+    Eleanor Vance: Third, the NCSC links the later stage of the attack to a state-sponsored group. We need to decide whether that changes anything.
     Eleanor Vance: Start with the policy binder. It sets the frame for everything else.
     -> policy_review_intro
 
@@ -181,9 +182,13 @@ Eleanor Vance: So the question isn't just "did a cyber event cause this loss." I
 #speaker:eleanor
 ~ policy_briefing_delivered = true
 
-Eleanor Vance: The policy binder is there on the table. You'll need to review three sections: the insuring clause itself, the warranty schedule, and the act-of-war exclusion. Whitworth's incident notification is on the table as well — check it for the claim quantum breakdown and the containment timeline.
+Eleanor Vance: The policy binder is on the left-hand desk. Read three sections: the insuring clause, the warranty schedule and the act-of-war exclusion.
 
-Eleanor Vance: The insuring clause confirms whether cyber-physical damage is covered. The warranty schedule shows what conditions Albion needed to meet to keep full coverage. The exclusion tells us whether state-sponsored attribution takes this outside our remit entirely.
+Eleanor Vance: Whitworth's incident notification is on mine. Check it for the claim breakdown and the containment times.
+
+Eleanor Vance: The insuring clause says whether physical damage from a cyber event is covered. The warranty schedule lists the conditions Albion agreed to keep.
+
+Eleanor Vance: The exclusion is where a state-sponsored attack could take this outside our cover.
 
 Eleanor Vance: Find those sections. Read them. Then we'll talk about what they mean.
 
@@ -192,7 +197,7 @@ Eleanor Vance: Find those sections. Read them. Then we'll talk about what they m
     -> hub
     
 * [Before I dive in — are there any hints?]
-    Eleanor Vance: One: the act-of-war section is deliberately vague. That's not Meridian's fault — it's Lloyd's Market standard. You'll see why it matters when the NCSC attribution brief comes out.
+    Eleanor Vance: One: the act-of-war section is vague. That's standard wording in the Lloyd's market. You'll see why it matters when the NCSC brief arrives.
     Eleanor Vance: Two: read Warranty W-07 carefully, IT-to-OT segmentation. Compare its wording with what the logs show.
     -> hub
 
@@ -204,13 +209,15 @@ Eleanor Vance: Find those sections. Read them. Then we'll talk about what they m
 === forensic_chain_briefing ===
 #speaker:eleanor
 
-Eleanor Vance: The Forensic Data Platform terminal — the laptop on the left — has the attack timeline, access logs, and evidence from the on-site investigation.
+Eleanor Vance: The Forensic Data Platform is the computer on the left-hand desk. It has the attack timeline, the access logs and the evidence from the site.
 
 Eleanor Vance: Your task: trace the causal chain from the initial breach all the way through to the physical safety consequence.
 
-Eleanor Vance: Look for three things: (1) How did the attacker cross from enterprise IT into the operational technology zone? (2) What evidence shows the attacker reached the safety-critical systems? (3) What specific manipulation did they perform that created the physical hazard?
+Eleanor Vance: Look for three things. How did the attacker cross from enterprise IT into the control network? What shows they reached the safety system?
 
-Eleanor Vance: When you can answer all three, and connect them to a cyber event as defined in our policy, the coverage question shifts from "Did this happen?" to "What were the conditions Albion was supposed to maintain?"
+Eleanor Vance: And what did they change that created the physical hazard?
+
+Eleanor Vance: Once you can answer all three, the question moves on from what happened. It becomes what Albion had promised to maintain.
 
 ~ forensic_challenge_briefing_delivered = true
 
@@ -293,7 +300,7 @@ Eleanor Vance: It's the 03:22 change to the SIS thresholds, over the engineering
     Eleanor Vance: I've written the archive code on this access slip. Use it on the north door.
 
     * [Thank you. We'll review the evidence.]
-        Eleanor Vance: Thorough is what we need. Not defensive. Just thorough.
+        Eleanor Vance: Be thorough. We're not building a case for either side.
         -> hub
 }
 
@@ -679,7 +686,7 @@ Eleanor Vance: Counsel thinks invoking is unlikely to succeed.
 
 Eleanor Vance: And the access was bought from a criminal broker first. Albion will say the attack ran in two stages, and only the second involved a state.
 
-Eleanor Vance: Where do you land?
+Eleanor Vance: Do you still invoke it, with the criminal broker on the record?
 
 + [Hold: invoke it]
     -> war_record("invoke")
@@ -697,7 +704,7 @@ Eleanor Vance: Let me be Albion's solicitor for a minute.
 
 Eleanor Vance: You've no government attribution, yet you keep the exclusion hanging over my client. That reads as pressure to settle low.
 
-Eleanor Vance: Where do you land?
+Eleanor Vance: Do you still keep the right open, if Albion calls that pressure to settle?
 
 + {ngata_war_heard} [Hold: no minister has attributed it yet, and one still could]
     -> war_record("preserve")
@@ -718,7 +725,7 @@ Eleanor Vance: Now I'm one of our capacity providers.
 
 Eleanor Vance: Say the government attributes the attack to a state next month. If you've waived, the right is gone for good. Why give it up now?
 
-Eleanor Vance: Where do you land?
+Eleanor Vance: Do you still waive it, if a government attribution might follow?
 
 + [Hold: waive it]
     -> war_record("waive")
@@ -846,7 +853,7 @@ Eleanor Vance: Right. Let's go through it the way legal will, one call at a time
     Eleanor Vance: Without a waiver argument on the file, I can't answer them.
 - coverage_decision == "A1" and w07_waiver_argued:
     Eleanor Vance: Full payment, resting on waiver. That's a position I can defend.
-    Eleanor Vance: There's a second leg if legal want one. The 03:22 weakness is W-03's, and that deferral was a legitimate IEC 61511 call.
+    Eleanor Vance: There's a second leg if legal want one. The 03:22 weakness is W-03's, and there's a fair case that the deferral was legitimate under IEC 61511.
     Eleanor Vance: The cost is ours. £8.2 million, well past the five million where reinsurance attaches, so the syndicates will read every line.
 - coverage_decision == "A1":
     {w07_final == "":
@@ -1018,7 +1025,7 @@ Eleanor Vance: What would change the answer on that exclusion?
 {ngata_disclosure_heard:
     -> disclosure_question
 - else:
-    Eleanor Vance: Only Ofgem can make Albion share, and only with Ofgem.
+    Eleanor Vance: Ofgem is the only body that can require it, and then only Ofgem gets to see it.
 }
 -> debrief_trent
 
@@ -1208,8 +1215,11 @@ Eleanor Vance: I'll close the file now. Thanks for today.
     -> claim_briefing
 
 + [Leave conversation]
-    {not policy_reviewed:
-        Eleanor Vance: The policy binder and Whitworth's notification are on the desk. Review them before we move to the forensics.
+    {not policy_reviewed and not forensic_chain_verified:
+        Eleanor Vance: Read the policy binder and Whitworth's notification before the forensics.
+    }
+    {not policy_reviewed and forensic_chain_verified:
+        Eleanor Vance: You still need to read the policy binder. We can't judge the warranties without it.
     }
     {policy_reviewed and not forensic_chain_verified:
         Eleanor Vance: The FDP terminal is waiting. Trace the causal chain — breach to physical damage. Come back when you have it.

@@ -548,7 +548,7 @@ cabinet_pin = 5857 # @random_pin
               // Eleanor's chat only (act_of_war_decision), so the form has no section for it.
               "type": "coverage_decision_form",
               "id": "coverage_decision_form",
-              "name": "Coverage Recommendation Form",
+              "name": "Coverage Decision Form",
               "takeable": true,
               "puzzle_graph_role": "action",
               "puzzle_graph_unlocks": "lock_closing_debrief",
@@ -557,7 +557,7 @@ cabinet_pin = 5857 # @random_pin
               "puzzle_graph_aim": "closing_debrief",
               "observations": "A one-page form on Meridian letterhead. COVERAGE RECOMMENDATION — MC-2023-ALBE-007. Three sections await completion.",
               "minigameData": {
-                "formTitle": "Coverage Recommendation Form",
+                "formTitle": "Coverage Decision Form",
                 "headerRef": "MC-2023-ALBE-007",
                 "claimsManager": "Eleanor Vance",
                 "openVar": "coverage_form_reviewed",
@@ -708,7 +708,7 @@ cabinet_pin = 5857 # @random_pin
               "completeTask": "read_packet_b",
               "sendTimedMessage": {
                 "delay": 8000,
-                "message": "Note the evidence gap in Exhibit B — the PLC registers were overwritten when the ESD fired. A safety action destroyed forensic evidence. We'll need to address that in the loss assessment."
+                "message": "Note the evidence gap in Exhibit B. The emergency shutdown overwrote the PLC registers, so a safety action destroyed forensic evidence. We'll need to address that in the loss assessment."
               }
             },
             {
@@ -937,15 +937,15 @@ cabinet_pin = 5857 # @random_pin
                 "label": "Claim Record",
                 "heading": "Albion Incident Notification",
                 "status": "Open - Pending Review",
-                "relevance": "Confirms scope and quantum for investigate_claim progression.",
+                "relevance": "What Albion told us, when, and what it's asking for.",
                 "summary": [
                   { "label": "Claim Ref", "value": "MC-2023-ALBE-007" },
                   { "label": "Provisional Loss", "value": "8.2M GBP" }
                 ],
                 "relevanceHighlights": [
-                  "Initial quantum anchors indemnity exposure.",
-                  "ICS impact confirms cyber-physical loss context.",
-                  "Containment timeline supports causation sequencing."
+                  "The £8.2M is Albion's own figure. Fairbridge has reviewed it line by line.",
+                  "The attack reached control systems, so the physical damage has to be traced back to it.",
+                  "Check the containment times against the forensic timeline."
                 ],
                 "content": [
                   "Filed by James Whitworth (Albion General Manager).",
@@ -959,16 +959,16 @@ cabinet_pin = 5857 # @random_pin
                 "id": "policy",
                 "label": "Policy Info",
                 "heading": "Policy Lifecycle Snapshot",
-                "status": "Renewal Decision Pending",
-                "relevance": "Warranty context for W-03/W-07/W-09/W-12 assessment.",
+                "status": "Renewed from 15 Jan 2026",
+                "relevance": "The terms in force on the day of the incident.",
                 "summary": [
                   { "label": "Inception", "value": "January 2025" },
                   { "label": "Renewal", "value": "15 Jan 2026" }
                 ],
                 "relevanceHighlights": [
-                  "Sets governing terms for affirmative cyber cover.",
-                  "Establishes warranty obligations and remediation windows.",
-                  "Defines exclusion posture for war attribution branch."
+                  "The policy covers physical damage that arises directly from a cyber event.",
+                  "The warranty conditions carried over at renewal.",
+                  "The act-of-war exclusion is in the binder. Read its wording before relying on it."
                 ],
                 "content": [
                   "Policy activation: January 2025.",
@@ -983,15 +983,15 @@ cabinet_pin = 5857 # @random_pin
                 "label": "Quarterly Reports",
                 "heading": "Security Posture Reporting (Q1-Q4)",
                 "status": "Q4 Remediation Outstanding",
-                "relevance": "Primary timeline context for IT/OT segmentation reasoning.",
+                "relevance": "What Albion reported about its IT/OT separation, quarter by quarter.",
                 "summary": [
                   { "label": "Latest Report", "value": "Q4" },
                   { "label": "Control State", "value": "Remediation Outstanding" }
                 ],
                 "relevanceHighlights": [
-                  "Confirms unresolved segmentation before incident date.",
-                  "Relevant to W-07 and related controls.",
-                  "Shows compensating controls were interim only."
+                  "Q4 still lists the segmentation work as outstanding.",
+                  "Read alongside W-07 and its 31 December 2025 deadline.",
+                  "Albion describes its monitoring and VLANs as interim controls."
                 ],
                 "content": [
                   "Q1: IT/OT remediation programme initiated; architecture review commissioned.",
@@ -1007,15 +1007,15 @@ cabinet_pin = 5857 # @random_pin
                 "label": "Correspondence",
                 "heading": "Claims and Renewal Correspondence Log",
                 "status": "Material Communications Logged",
-                "relevance": "Captures formal insurer-policyholder communications relevant to warranty interpretation and timeline challenge.",
+                "relevance": "What Albion told Meridian, and what Meridian did with it.",
                 "summary": [
                   { "label": "Key Ref", "value": "WW-006 Extension Request" },
                   { "label": "Current State", "value": "Under Review at Incident Time" }
                 ],
                 "relevanceHighlights": [
-                  "Confirms documentary history between Whitworth and Meridian.",
-                  "Provides extension-request context for warranty defence arguments.",
-                  "Links renewal awareness to post-deadline remediation status."
+                  "Both sides can be expected to rely on these letters.",
+                  "The extension request had no answer when the incident happened.",
+                  "Compare the November meeting note with the renewal date."
                 ],
                 "content": [
                   "Incident notified by James Whitworth by phone at 07:49 on 21 Mar 2026, about 75 minutes after the ESD; written notice the same day.",
@@ -1030,7 +1030,7 @@ cabinet_pin = 5857 # @random_pin
                 "label": "Warranty Status",
                 "heading": "Warranty Snapshot",
                 "status": "Pending Investigation",
-                "relevance": "Connects CMS review to checklist and archive evidence workflow.",
+                "relevance": "Nobody has assessed these four yet.",
                 "summary": [
                   { "label": "W-03", "value": "Pending: claims team assessment" },
                   { "label": "W-07", "value": "Pending: claims team assessment" },
@@ -1038,9 +1038,9 @@ cabinet_pin = 5857 # @random_pin
                   { "label": "W-12", "value": "Pending: claims team assessment" }
                 ],
                 "relevanceHighlights": [
-                  "Lists the four warranties under assessment.",
-                  "Points player toward archive and checklist corroboration.",
-                  "Feeds the coverage determination."
+                  "Four warranties could bear on this loss.",
+                  "The forensic exhibits are in the evidence archive.",
+                  "Record your view on the warranty checklist."
                 ],
                 "content": [
                   "W-03 Patch Management: Pending: claims team assessment.",
@@ -1089,12 +1089,15 @@ cabinet_pin = 5857 # @random_pin
           "id": "simon_hartley_report_envelope",
           "type": "notes",
           "name": "Loss Adjustment Report (Fairbridge Associates)",
+          // on Eleanor's desk (right-hand desk)
+          "sprite": "notes3",
+          "position": "as-type:office-misc-headphones",
           "takeable": false,
           "readable": true,
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "make_recommendation",
           "puzzle_graph_reveals": "£8.2M quantum breakdown with the contested business interruption, module replacement and betterment items; Insurance Act 2015 sections 10 and 11 and the negotiated A2 settlement (about £6.1M): informs coverage position selection",
-          "text": "FAIRBRIDGE ASSOCIATES: Loss Adjustment Report, MC-2023-ALBE-007\nPrepared by: Simon Hartley, Senior Loss Adjuster\n\nTOTAL CLAIMED LOSS: £8,200,000\n\n(a) Incident response and forensics: £1,100,000. Covered; invoiced and verified.\n(b) Business interruption: £900,000. CONTESTED IN PART. The whole 100 MW site was offline for six weeks (21 March to 2 May): lost frequency response and trading revenue, less costs saved, plus NESO non-delivery charges. Meridian's adjusters argue that two to three weeks of a planned recertification were owed anyway because of the deferred SIS patch. My view: the full six weeks follow from the incident; a tampered safety system is revalidated whether or not it was ever patched.\n(c) Physical damage: £5,000,000. Replacement battery modules for Racks A1-A4 (Hall 1, 100 MWh). Halden Cell Systems withdrew its warranty on every module in those racks after the overcharge and temperatures of up to about 58°C. CONTESTED IN PART: Meridian's engineers say some modules could be requalified rather than replaced.\n(d) Revalidation and recommissioning: £800,000. SIS revalidation (including firmware 2.4.1), Hall 1 recommissioning and grid compliance retests. Meridian may treat about £180,000 (the patch work Albion had deferred) as betterment.\n(e) Third-party liability, Trent Water Services: £400,000, PROVISIONAL. A file the attacker wrote to the shared file server was opened on a Trent Water workstation. Trent Water has claimed from Albion its costs of cleaning that workstation and checking its pumping station control system. Liability and quantum depend on Trent Water's forensic findings.\n\nWARRANTIES AND THE INSURANCE ACT 2015 (for counsel; quantum is my remit, coverage is not):\n- The Act does not reduce cover in proportion to a warranty breach. Proportionate remedies apply to a failure of fair presentation at placement (section 8, Schedule 1), and nobody suggests Albion misrepresented the risk.\n- Section 10: cover is suspended while a warranty breach is unremedied. If you find a warranty was breached and still unremedied on 21 March, Meridian can argue it has no liability for the loss.\n- Section 11: Meridian cannot rely on a breach of a term aimed at a particular kind of loss if Albion shows the breach could not have increased the risk of the loss as it happened. So for each breach you find, ask whether it had anything to do with how the attacker got in and what they changed.\n- Albion will also argue waiver and estoppel, because Meridian renewed in November 2025. The renewal memo is in the underwriting file.\n\nTHE THREE POSITIONS, AS I SEE THE MONEY (the choice is yours):\nA1, full coverage: £8.2M, no dispute with Albion. Meridian gives up any warranty argument.\nA2, negotiated settlement: about £6.1M. It prices the risk on both sides of the section 10, section 11 and waiver arguments, plus the contested modules and betterment.\nA3, decline on W-07: nothing paid now. It rests on section 10, and Albion would answer with section 11 and the renewal memo. Expect arbitration and the regulator's interest.",
+          "text": "FAIRBRIDGE ASSOCIATES: Loss Adjustment Report, MC-2023-ALBE-007\nPrepared by: Simon Hartley, Senior Loss Adjuster\n\nTOTAL CLAIMED LOSS: £8,200,000\n\n(a) Incident response and forensics: £1,100,000. Covered; invoiced and verified.\n(b) Business interruption: £900,000. CONTESTED IN PART. The whole 100 MW site was offline for six weeks (21 March to 2 May): lost frequency response and trading revenue, less costs saved, plus NESO non-delivery charges. Meridian's adjusters argue that two to three weeks of a planned recertification were owed anyway because of the deferred SIS patch. My view: the full six weeks follow from the incident; a tampered safety system is revalidated whether or not it was ever patched.\n(c) Physical damage: £5,000,000. Replacement battery modules for Racks A1-A4 (Hall 1, 100 MWh). Halden Cell Systems withdrew its warranty on every module in those racks after the overcharge and temperatures of up to about 58°C. CONTESTED IN PART: Meridian's engineers say some modules could be requalified rather than replaced.\n(d) Revalidation and recommissioning: £800,000. SIS revalidation (including firmware 2.4.1), Hall 1 recommissioning and grid compliance retests. Meridian may treat about £180,000 (the patch work Albion had deferred) as betterment.\n(e) Third-party liability, Trent Water Services: £400,000, PROVISIONAL. A file the attacker wrote to the shared file server was opened on a Trent Water workstation. Trent Water has claimed from Albion its costs of cleaning that workstation and checking its pumping station control system. Liability and quantum depend on Trent Water's forensic findings.\n\nWARRANTIES AND THE INSURANCE ACT 2015 (for counsel; quantum is my remit, coverage is not):\n- The Act does not reduce cover in proportion to a warranty breach. Proportionate remedies apply to a failure of fair presentation at placement (section 8, Schedule 1), and nobody suggests Albion misrepresented the risk.\n- Section 10: cover is suspended while a warranty breach is unremedied. If you find a warranty was breached and still unremedied on 21 March, Meridian can argue it has no liability for the loss.\n- Section 11: Meridian cannot rely on a breach of a term aimed at a particular kind of loss if Albion shows the breach could not have increased the risk of the loss as it happened. So for each breach you find, ask whether it had anything to do with how the attacker got in and what they changed.\n- Albion will also argue waiver and estoppel, because Meridian decided in November 2025 to renew. The renewal memo is in the underwriting file.\n\nTHE THREE POSITIONS, AS I SEE THE MONEY (the choice is yours):\nA1, full coverage: £8.2M, no dispute with Albion. Meridian gives up any warranty argument.\nA2, negotiated settlement: about £6.1M. It prices the risk on both sides of the section 10, section 11 and waiver arguments, plus the contested modules and betterment.\nA3, decline on W-07: nothing paid now. It rests on section 10, and Albion would answer with section 11 and the renewal memo. Expect arbitration and the regulator's interest.",
           "observations": "A sealed envelope. 'FAIRBRIDGE ASSOCIATES — INDEPENDENT LOSS ADJUSTMENT — PRIVILEGED AND CONFIDENTIAL'",
           "onRead": { "setVariable": { "loss_quantum_reviewed": true } }
         },
@@ -1107,6 +1110,8 @@ cabinet_pin = 5857 # @random_pin
           "id": "warranty_checklist",
           "type": "checklist",
           "name": "Warranty Compliance Checklist",
+          "sprite": "clipboard1",
+          "position": "as-type:office-misc-speakers",
           "takeable": false,
           "puzzle_graph_role": "action",
           "puzzle_graph_unlocks": "lock_make_recommendation",
@@ -1190,6 +1195,7 @@ cabinet_pin = 5857 # @random_pin
           "type": "forensic_data_platform",
           "id": "fdp_terminal",
           "name": "Forensic Data Platform Terminal",
+          "position": "as-type:pc",
           "takeable": false,
           "puzzle_graph_role": "tool",
           "puzzle_graph_unlocks": "meridian_evidence_archive",
@@ -1714,6 +1720,7 @@ cabinet_pin = 5857 # @random_pin
           "type": "notes3",
           "id": "network_diagram_pinboard",
           "name": "Network Architecture Diagram (Annotated)",
+          "position": "as-type:hq_evidence_pinboard",
           "takeable": false,
           "readable": true,
           "text": "ALBION ENERGY STORAGE — NETWORK ARCHITECTURE\nAnnotated by Meridian Underwriting Team — January 2025\n\n[ENTERPRISE IT] — Corporate VLAN, Active Directory, Email, ERP\n    DOWN (RDP — BIDIRECTIONAL)\n[DMZ] — Jump Server (JS-ALBION-01) HIGH RISK annotation in red marker\n    DOWN (Modbus/TCP — UNRESTRICTED)\n[OPERATIONS / SCADA] — Historian (DUAL-HOMED), HMI-OPS-01, HMI-ENG-02\n    DOWN\n[CONTROL NETWORK] — PLC-BMS, PLC-GRID, RTUs\n    DOWN\n[SAFETY LAYER] — SIS (SIL 2), Hardwired ESD, Analog Thermometers\n\nRED MARKER ANNOTATIONS:\nJump Server: HIGH RISK — bidirectional RDP, no session recording\nHistorian: DUAL-HOMED — direct IT-to-OT data path, segmentation exception\nW-07 deadline note: REMEDIATION REQUIRED Q4 2025\nTrent Water: SHARED FILE SERVER — cross-sector exposure",
@@ -1729,6 +1736,7 @@ cabinet_pin = 5857 # @random_pin
           "id": "underwriting_cabinet",
           "type": "safe",
           "name": "Underwriting File Cabinet (UW-CAB)",
+          "position": "as-type:filing_cabinet_locked",
           "takeable": false,
           "locked": true,
           "lockType": "pin",

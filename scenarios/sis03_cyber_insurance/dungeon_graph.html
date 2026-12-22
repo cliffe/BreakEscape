@@ -183,7 +183,7 @@
   lock_lock_make_recommendation["Lock Make Recommendation"]
   forensic_data_platform_terminal{"Forensic Data Platform Terminal"}
   npc_eleanor_vance{"Eleanor Vance"}
-  coverage_recommendation_form{"Coverage Recommendation Form"}
+  coverage_decision_form{"Coverage Decision Form"}
   action_receive_claim_briefing>"Receive claims briefing from Eleanor Vance"]
   action_discuss_warranty_positions>"Go through the four warranty scenes with Eleanor Vance"]
   action_closing_debrief_with_eleanor>"Closing debrief with Eleanor Vance"]
@@ -211,7 +211,7 @@
   warranty_compliance_checklist --> lock_lock_make_recommendation
   meridian_claims_suite --> forensic_data_platform_terminal
   meridian_claims_suite --> npc_eleanor_vance
-  npc_eleanor_vance --> coverage_recommendation_form
+  npc_eleanor_vance --> coverage_decision_form
   npc_eleanor_vance --> action_receive_claim_briefing
   npc_eleanor_vance --> action_discuss_warranty_positions
   npc_eleanor_vance --> action_closing_debrief_with_eleanor
@@ -229,11 +229,11 @@
   andgate2 --> door_meridian_evidence_archive
   forensic_data_platform_terminal --> andgate2
   andgate3 --> lock_lock_closing_debrief
-  coverage_recommendation_form --> andgate3
+  coverage_decision_form --> andgate3
 
   class door_meridian_evidence_archive,lock_lock_underwriting_cabinet,lock_lock_make_recommendation,lock_lock_warranty_assessment,lock_lock_act_of_war_decision,lock_underwriting_cabinet,lock_lock_coverage_decision,lock_lock_closing_debrief lock
   class meridian_evidence_archive,meridian_claims_suite room
-  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_recommendation_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2023_albe_007 item
+  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_decision_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2023_albe_007 item
   class npc_eleanor_vance key
   class action_receive_claim_briefing,action_discuss_warranty_positions,action_closing_debrief_with_eleanor action
   class andgate1,andgate2,andgate3 gate
@@ -303,7 +303,7 @@
   lock_lock_make_recommendation["Lock Make Recommendation"]
   forensic_data_platform_terminal{"Forensic Data Platform Terminal"}
   npc_eleanor_vance{"Eleanor Vance"}
-  coverage_recommendation_form{"Coverage Recommendation Form"}
+  coverage_decision_form{"Coverage Decision Form"}
   action_receive_claim_briefing>"Receive claims briefing from Eleanor Vance"]
   action_discuss_warranty_positions>"Go through the four warranty scenes with Eleanor Vance"]
   action_closing_debrief_with_eleanor>"Closing debrief with Eleanor Vance"]
@@ -338,7 +338,7 @@
   warranty_compliance_checklist --> lock_lock_make_recommendation
   meridian_claims_suite --> forensic_data_platform_terminal
   meridian_claims_suite --> npc_eleanor_vance
-  npc_eleanor_vance --> coverage_recommendation_form
+  npc_eleanor_vance --> coverage_decision_form
   npc_eleanor_vance --> action_receive_claim_briefing
   npc_eleanor_vance --> action_discuss_warranty_positions
   npc_eleanor_vance --> action_closing_debrief_with_eleanor
@@ -356,7 +356,7 @@
   andgate2 --> door_meridian_evidence_archive
   forensic_data_platform_terminal --> andgate2
   andgate3 --> lock_lock_closing_debrief
-  coverage_recommendation_form --> andgate3
+  coverage_decision_form --> andgate3
   aim_initial_briefing -.-> aim_investigate_claim
   aim_investigate_claim -.-> aim_access_evidence_archive
   aim_access_evidence_archive -.-> aim_assess_warranties
@@ -378,7 +378,7 @@
 
   class door_meridian_evidence_archive,lock_lock_underwriting_cabinet,lock_lock_make_recommendation,lock_lock_warranty_assessment,lock_lock_act_of_war_decision,lock_underwriting_cabinet,lock_lock_coverage_decision,lock_lock_closing_debrief lock
   class meridian_evidence_archive,meridian_claims_suite room
-  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_recommendation_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2023_albe_007 item
+  class claims_management_system_terminal,albion_policy_binder,albion_incident_notification,loss_adjustment_report_fairbridge_associates,warranty_compliance_checklist,forensic_data_platform_terminal,coverage_decision_form,exhibit_a_it_forensics_summary,exhibit_b_ot_ics_forensics_summary,exhibit_c_warranty_compliance_evidence,ncsc_attribution_brief_tlp_amber,meridian_underwriting_file_mc_2023_albe_007 item
   class npc_eleanor_vance key
   class action_receive_claim_briefing,action_discuss_warranty_positions,action_closing_debrief_with_eleanor action
   class andgate1,andgate2,andgate3 gate
@@ -443,7 +443,7 @@
   rc_fdp_terminal_6{"Forensic Data Platform Terminal"}
   rc_npc_eleanor_vance_7("Eleanor Vance")
   rc_evidence_archive_access_slip_8{"Evidence Archive Access Slip"}
-  rc_coverage_decision_form_9{"Coverage Recommendation Form"}
+  rc_coverage_decision_form_9{"Coverage Decision Form"}
   rc_npc_james_whitworth_10("James Whitworth")
   rc_npc_simon_hartley_11("Simon Hartley")
   rc_npc_robert_ngata_12("Robert Ngata")
