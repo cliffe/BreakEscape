@@ -790,17 +790,18 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         "disableClose": true,
         "fade": true,
         "closingCard": {
+          "_comment": "Only the first 5 lines that hold are shown (MAX_CARD_LINES), so the three that always show come first.",
           "lines": [
             { "text": "The Architect: Dr Adrian Tesseract. Proved." },
             { "text": "The Publication: 06:00 UTC, day 13." },
+            { "text": "The Montana order: signed. Sun River." },
             { "text": "WREN: Halina Kowalczyk. She doesn't know you know.", "condition": "globalVars.recruiter_offer === 'taken'" },
             { "text": "WREN: Halina Kowalczyk. She walked off the apron at Helena.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
             { "text": "WREN: one of two names on a dead firm's placement record.", "condition": "!globalVars.sleeper_named && globalVars.sleeper_shortlist" },
             { "text": "WREN: one of Netherton's four agents. Going to Sun River with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
             { "text": "His vendor notice: sent tonight.", "condition": "globalVars.albion_notified" },
             { "text": "His vendor notice: held, unsent.", "condition": "!globalVars.albion_notified" },
-            { "text": "Tomb Beta: wiped on his word.", "condition": "globalVars.beta_wiped" },
-            { "text": "The Montana order: signed. Sun River." }
+            { "text": "Tomb Beta: wiped on his word.", "condition": "globalVars.beta_wiped" }
           ]
         },
         "credits": [
@@ -1169,17 +1170,22 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "onceOnly": true
             },
             {
-              "eventPattern": "room_entered",
-              "condition": "globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.hand_before_name",
-              "unlockTask": "hear_the_name",
-              "onceOnly": true
+              "_comment": "Field guide nudge for the last step, after the identity call. The room_entered identity ring needs no unlock of its own: a file held at flag 3 is unlocked above, and a later pickup sets hand_before_name, which rules that ring out.",
+              "eventPattern": "conversation_closed:agent_0x99",
+              "condition": "globalVars.identity_scene_done && globalVars.flag3_submitted && !globalVars.flag4_submitted && !globalVars.tomb_root_guide_hint_given && !globalVars.tomb_root_guide_offered",
+              "onceOnly": true,
+              "delayMs": 15000,
+              "setGlobal": { "tomb_root_guide_offered": true },
+              "sendTimedMessage": { "delay": 0, "message": "Field guide for the last step on Tomb Beta is ready. Ask me." }
             },
             {
-              "_comment": "File taken after flag 3: the only ring is the room_entered one, which is immediate, so unlock at the pickup, ahead of the next room.",
-              "eventPattern": "global_variable_changed:nightshade_file_held",
-              "condition": "value === true && globalVars.flag3_submitted && !globalVars.hand_before_name",
-              "unlockTask": "hear_the_name",
-              "onceOnly": true
+              "_comment": "The same nudge when flag 3 goes in without the file, so no identity call follows.",
+              "eventPattern": "global_variable_changed:flag3_submitted",
+              "condition": "value === true && !globalVars.nightshade_file_held && !globalVars.flag4_submitted && !globalVars.tomb_root_guide_hint_given && !globalVars.tomb_root_guide_offered",
+              "onceOnly": true,
+              "delayMs": 15000,
+              "setGlobal": { "tomb_root_guide_offered": true },
+              "sendTimedMessage": { "delay": 0, "message": "Field guide for the last step on Tomb Beta is ready. Ask me." }
             }
           ]
         },
@@ -1896,7 +1902,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "eventPattern": "room_entered:server_closet", "condition": "globalVars.tran_outcome === 'talked'", "setVisible": false },
             { "_comment": "PX lift R5: latch the first entry into the closet (the reader's text turns only while the player has never been in).", "eventPattern": "room_entered:server_closet", "onceOnly": true, "setGlobal": { "server_closet_entered": true } },
             { "_comment": "PX lift R5 (review S1): the in-room act. Tran speaks to the player's face when they walk into his closet during the race. No movement, no hostility, no timing cost (a bark never stops the clock). He is registered because the player is in his room.", "eventPattern": "room_entered:server_closet", "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "That's my uplink. Touch it and we've got a problem." },
-            { "_comment": "Fix R1 M1: pays off the closet bark. Fires once when the lead is pulled with Tran still in and not hostile. He acts (rings his handler, the Bozeman number, on screen); no global, no hostility, so the letters-deal route stays open. Appended last; && only.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "You pulled my line. I'm ringing the Bozeman number." }
+            { "_comment": "Fix R1 M1: pays off the closet bark. Fires once when the lead is pulled with Tran still in and not hostile. He acts (rings his handler, the Bozeman number, on screen); no global, no hostility, so the letters-deal route stays open. Appended last; && only.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "You pulled my line. I'm ringing the Bozeman number." },
+            { "_comment": "A punch makes Tran hostile without going through his ink, so latch tran_hostile from the engine's own hostile turn. Appended last.", "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'jesse_tran' && data.isHostile === true", "setGlobal": { "tran_hostile": true } }
           ],
           "observations": "A contractor at the console, a degausser whining beside him."
         }
@@ -3147,6 +3154,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "tomb_beta_guide_offered": false,
     "tomb_beta_guide_hint_given": false,
     "tomb_root_guide_hint_given": false,
+    "tomb_root_guide_offered": false,
     "archive_code_guide_offered": false,
     "archive_code_guide_hint_given": false,
 

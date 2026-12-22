@@ -1,6 +1,6 @@
 // m09: "Take the call with HaX and Netherton" (hear_the_name) is unlocked before the identity call rings,
-// so its New Task toast is seen first. Every trigger that rings identity_scene must unlock the task at
-// once, under a condition at least as wide as the ring's. Read from the rendered scenario.
+// so its New Task toast is seen first. Every trigger that rings identity_scene must have the task
+// unlocked by then. Read from the rendered scenario.
 // Run with: node test/js/m09-take-call-unlock.test.mjs
 
 import { readFileSync } from 'node:fs';
@@ -24,14 +24,13 @@ walk(scenario);
 const maps = npcs.find(n => n.id === 'agent_0x99').eventMappings;
 const clauses = (m) => String(m.condition || '').split('&&').map(c => c.trim()).filter(Boolean);
 const rings = maps.filter(m => m.targetKnot === 'identity_scene');
+const delayed = rings.filter(m => m.eventPattern !== 'room_entered');
 const unlocks = maps.filter(m => [].concat(m.unlockTask || []).includes('hear_the_name'));
 
-test('every identity ring unlocks the task on the same event, before the ring', () => {
-    assert.ok(rings.length >= 3, `rings ${rings.length}`);
-    for (const ring of rings) {
-        // a delayed ring lets the same-event unlock toast first; the immediate room_entered one is
-        // covered by the unlocks on the two globals it reads (next test)
-        if (ring.eventPattern !== 'room_entered') assert.ok(Number(ring.delayMs) > 0, `${ring.eventPattern}: the ring waits`);
+test('every delayed identity ring unlocks the task on the same event, before the ring', () => {
+    assert.equal(delayed.length, 2);
+    for (const ring of delayed) {
+        assert.ok(Number(ring.delayMs) > 0, `${ring.eventPattern}: the ring waits`);
         const covering = unlocks.filter(u => u.eventPattern === ring.eventPattern
             && clauses(u).every(c => clauses(ring).includes(c))
             // the only extra gates a ring may have are its own "not already taken" latches
@@ -41,20 +40,19 @@ test('every identity ring unlocks the task on the same event, before the ring', 
     }
 });
 
-test('the immediate room_entered ring finds the task already unlocked, whichever global came last', () => {
-    // the pickup unlock carries the room_entered ring's !hand_before_name gate, so it never fires
-    // without that ring to follow
-    for (const [last, gates] of [['flag3_submitted', ['value === true', 'globalVars.nightshade_file_held']],
-        ['nightshade_file_held', ['value === true', 'globalVars.flag3_submitted', '!globalVars.hand_before_name']]]) {
-        const u = unlocks.filter(m => m.eventPattern === `global_variable_changed:${last}`);
-        assert.equal(u.length, 1, last);
-        assert.deepEqual(clauses(u[0]), gates);
-        assert.ok(!u[0].delayMs, last);
-    }
+test('the room_entered ring only follows a file held at flag 3', () => {
+    // It needs no unlock of its own: a file held at flag 3 is unlocked by the flag-3 mapping, and a
+    // later pickup sets hand_before_name (or hand_matched already has), which rules the ring out.
+    const ring = rings.filter(m => m.eventPattern === 'room_entered');
+    assert.equal(ring.length, 1);
+    assert.ok(clauses(ring[0]).includes('!globalVars.hand_before_name'));
+    const latch = (event) => maps.filter(m => m.eventPattern === `global_variable_changed:${event}` && m.setGlobal?.hand_before_name === true);
+    assert.equal(latch('nightshade_file_held').length, 1);
+    assert.equal(latch('hand_matched').length, 1);
 });
 
 test('no unlock is wider than the call: each needs the flag and the file', () => {
-    assert.equal(unlocks.length, rings.length + 1);
+    assert.equal(unlocks.length, delayed.length);
     for (const u of unlocks) {
         const event = u.eventPattern.split(':')[1];
         for (const g of ['flag3_submitted', 'nightshade_file_held']) {
