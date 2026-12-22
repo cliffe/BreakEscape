@@ -269,6 +269,59 @@ for (const [how, breakIt] of [['errors', (t) => { t.knobs.failFinish = true; }],
     });
 }
 
+/** m08's real case (`finishEnds: false`): the board finishes, then the debrief's own question is answered "Keep going". */
+async function finishedThenKept() {
+    const t = withOptional({ kase: { ...lockedIn, finishEnds: false } });
+    const { fin } = await ROUTES.boardClose(t);
+    assert.deepEqual(await fin, { ok: true, settled: true });
+    await wait(60);
+    assert.equal(t.open(), true, 'the debrief asks once the board has finished');
+    t.answer('keep');
+    await wait(20);
+    assert.equal(EC_API.hasHeld(), true);
+    assert.equal(t.rt.case.finished, true);
+    return t;
+}
+/** The board on the finished debrief, left by `leave(board)`. */
+async function reread(t, leave) {
+    const { DeductionBoard } = await import(pathToFileURL(join(js, 'minigames/intel-board/deduction-view.js')).href);
+    const board = Object.create(DeductionBoard.prototype, Object.fromEntries(
+        Object.entries({ view: 'debrief', runtime: t.rt, scene: { close() {} }, caseView: () => t.rt.case })
+            .map(([k, value]) => [k, { value, writable: true }])));
+    leave(board);
+    await wait(20);
+}
+
+test('m08: Finish on a finished debrief with an ending held asks again; End now opens the debrief once', { skip: !hasRuby }, async () => {
+    const t = await finishedThenKept();
+    await reread(t, (b) => b.finish({ pressed: true }));
+    assert.equal(t.open(), true, 'Finish asks');
+    t.answer('keep');
+    await wait(20);
+    assert.deepEqual(t.runs, [], 'Keep going still holds it');
+    assert.equal(EC_API.hasHeld(), true);
+    await reread(t, (b) => b.finish({ pressed: true }));
+    t.answer('end');
+    await wait(40);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+    assert.equal(EC_API.hasHeld(), false);
+    assert.equal(t.asked, 3);
+    done(t);
+});
+
+test('m08: closing a finished debrief with X or Esc asks nothing, and neither does Finish with no ending held', { skip: !hasRuby }, async () => {
+    const t = await finishedThenKept();
+    await reread(t, (b) => b.requestClose());
+    assert.equal(t.open(), false, 'the X only closes it');
+    assert.equal(EC_API.hasHeld(), true);
+    EC_API.endHeld();
+    await wait(20);
+    await reread(t, (b) => b.finish({ pressed: true }));
+    assert.equal(t.open(), false);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+    done(t);
+});
+
 /** A Finish that never returns must not leave the test hanging. */
 const settles = (p, ms = 500) => Promise.race([p, wait(ms).then(() => 'still pending')]);
 const assertStopped = (t, out, said) => {

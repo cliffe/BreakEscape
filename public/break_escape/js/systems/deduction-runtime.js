@@ -1260,6 +1260,17 @@ export function installDeductionRuntime({
         }
     }
 
+    /**
+     * Finish pressed on a debrief that is already finished while an ending is held ("Keep going" to a question
+     * that came after the board, when `finishEnds` is false): ask again, so the button never does nothing.
+     */
+    async function askHeldEnding() {
+        const check = window.endingCheck;
+        if (!installed || finishing || kase.finished !== true || missionConcluded() || check?.hasHeld?.() !== true) return false;
+        if (!(await check.confirm({ reason: 'deduction' }, { noGate: true }))) return false;
+        return check.hasHeld() ? check.endHeld() : true;
+    }
+
     // ---- listeners (after the gate) ---------------------------------------------------------------
     const listeners = [];
     function on(event, fn) {
@@ -2144,6 +2155,7 @@ export function installDeductionRuntime({
         retryCall,
         declineRetry,
         finishDebrief,
+        askHeldEnding,
         openDebrief,
         /** True until every `holdDebriefUntil` global is true: the debrief does not launch by itself. */
         debriefHeld: () => debriefHeld(),
