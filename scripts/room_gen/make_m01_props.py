@@ -10,13 +10,15 @@ the front desk of Viral Dynamics Media, a trendy marketing agency.
                           Sarah shows above the worktop. Honey oak worktop (rows
                           12-25) under the phone and the two notes slots, a white
                           lip, a fluted coral front panel, a charcoal plinth.
-  m01_vdm_sign1           96x35 wall sign: the company mark (a coral disc with three
-                          linked nodes) and VIRAL / DYNAMICS / MEDIA in the 3x5 font
-                          (the first two lines drawn with 2x2 blocks), on charcoal.
+  m01_vdm_sign1           96x37 wall sign: the company mark (a coral disc with three
+                          linked nodes) and VIRAL / DYNAMICS (10 px letters) / MEDIA
+                          (5x7), on charcoal.
+  fire_alarm_point2       16x20 manual call point: red case, white element with four
+                          arrows to a centre dot. A symbol, no lettering.
   m01_signin_stand1       24x40 visitor sign-in kiosk: a tablet on a steel pole with
                           a round base. The screen shows a form layout, no text.
 
-Drawn pixel by pixel at native size with the Canvas and 3x5 font from
+Drawn pixel by pixel at native size with the Canvas from
 make_uni_props.py. Nothing is rescaled. PixelLab's counter try (174x48,
 create_map_object) came back as a small box with almost no worktop, so the counter
 is drawn here instead.
@@ -31,7 +33,6 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import make_uni_props as U  # noqa: E402
 from make_uni_props import Canvas  # noqa: E402
 from make_uni_tileset import hashxy  # noqa: E402
 
@@ -103,33 +104,51 @@ def counter():
     c.save(OBJ, "m01_reception_counter1")
 
 
-# 6x10 shapes for the two letters the 3x5 font cannot draw well at 2x
+# The sign's own letter shapes. The name is 10 rows with 2 px strokes: N and M are wide
+# enough to carry a real diagonal and a V. MEDIA is 5x7 with 1 px strokes.
+def _rows(*pairs):
+    return [row for row, n in pairs for _ in range(n)]
+
+
 BIG = {
-    "V": ["##..##"] * 6 + [".#..#.", ".##.##", "..##..", "..##.."],
-    "M": ["##..##", "###.##", "######", "##.###", "##..##", "##..##", "##..##",
-          "##..##", "##..##", "##..##"],
+    "A": _rows(("######", 2), ("##..##", 2), ("######", 2), ("##..##", 4)),
+    "C": _rows(("######", 2), ("##....", 6), ("######", 2)),
+    "D": _rows(("####..", 2), ("##..##", 6), ("####..", 2)),
+    "I": _rows(("####", 2), (".##.", 6), ("####", 2)),
+    "L": _rows(("##....", 8), ("######", 2)),
+    "R": _rows(("####..", 2), ("##..##", 2), ("####..", 2), ("##..##", 4)),
+    "S": _rows(("######", 2), ("##....", 2), ("######", 2), ("....##", 2), ("######", 2)),
+    "V": _rows(("##..##", 6), (".#..#.", 1), (".####.", 1), ("..##..", 2)),
+    "Y": _rows(("##..##", 4), (".####.", 1), ("..##..", 5)),
+    "N": ["##....##", "###...##", "###...##", "####..##", "##.#..##",
+          "##..#.##", "##..####", "##...###", "##...###", "##....##"],
+    "M": ["##......##", "###....###", "####..####", "##.####.##", "##..##..##",
+          "##..##..##", "##......##", "##......##", "##......##", "##......##"],
+}
+
+SMALL = {
+    "M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+    "E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+    "D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+    "I": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+    "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
 }
 
 
-def text2x(c, x, y, s, col):
-    """3x5 glyphs drawn with 2x2 blocks (6x10, 8 px advance); V and M from BIG."""
+def lettering(c, x, y, s, col, font, gap):
+    """Draw s left to right in the given glyphs; returns the x of the last column drawn."""
     for ch in s:
-        if ch in BIG:
-            for j, row in enumerate(BIG[ch]):
-                for i, v in enumerate(row):
-                    if v == "#":
-                        c.px(x + i, y + j, col)
-            x += 8
-            continue
-        for j, row in enumerate(U.FONT[ch]):
+        glyph = font[ch]
+        for j, row in enumerate(glyph):
             for i, v in enumerate(row):
                 if v == "#":
-                    c.rect(x + 2 * i, y + 2 * j, x + 2 * i + 1, y + 2 * j + 1, col)
-        x += 8
+                    c.px(x + i, y + j, col)
+        x += len(glyph[0]) + gap
+    return x - gap - 1
 
 
 def sign():
-    w, h = 96, 35
+    w, h = 96, 37
     c = Canvas(w, h)
     c.rect(0, 0, w - 1, h - 1, OUTLINE)
     c.rect(1, 1, w - 2, h - 2, (60, 58, 60))
@@ -153,13 +172,10 @@ def sign():
         c.rect(nx - 1, ny - 1, nx + 1, ny + 1, WHITE)
     c.px(centre[0], centre[1], CORAL_LIGHT)
     # the name
-    text2x(c, 29, 3, "VIRAL", WHITE)
-    text2x(c, 29, 15, "DYNAMICS", WHITE)
-    # MEDIA in coral, letter-spaced, under DYNAMICS's right half
-    x = 61
-    for ch in "MEDIA":
-        c.text(x, 26, ch, CORAL_LIGHT)
-        x += 6
+    lettering(c, 27, 3, "VIRAL", WHITE, BIG, 2)
+    lettering(c, 27, 15, "DYNAMICS", WHITE, BIG, 2)
+    # MEDIA in coral, letter-spaced, ending level with DYNAMICS
+    lettering(c, 60, 27, "MEDIA", CORAL_LIGHT, SMALL, 2)
     c.save(OBJ, "m01_vdm_sign1")
 
 
@@ -195,7 +211,27 @@ def signin_stand():
     c.save(OBJ, "m01_signin_stand1")
 
 
+def fire_point():
+    w, h = 16, 20
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, h - 1, (110, 24, 28))
+    c.rect(1, 1, w - 2, h - 2, (214, 40, 40))
+    c.hline(1, w - 2, 1, (244, 92, 80))
+    c.hline(1, w - 2, h - 2, (158, 30, 34))
+    c.rect(2, 4, 13, 15, WHITE)
+    ink = (40, 32, 32)
+    c.rect(7, 9, 8, 10, ink)                     # the press point
+    for k, half in ((0, 2), (1, 1)):             # four arrows pointing in at it
+        c.hline(7 - (half - 1), 8 + (half - 1), 5 + k, ink)
+        c.hline(7 - (half - 1), 8 + (half - 1), 14 - k, ink)
+        for y in range(9 - (half - 1), 11 + (half - 1)):
+            c.px(3 + k, y, ink)
+            c.px(12 - k, y, ink)
+    c.save(OBJ, "fire_alarm_point2")
+
+
 def main():
+    fire_point()
     counter()
     sign()
     signin_stand()

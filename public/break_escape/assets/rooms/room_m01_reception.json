@@ -85,7 +85,7 @@
                 {
                  "gid":1006,
                  "height":30,
-                 "id":19,
+                 "id":23,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -107,7 +107,7 @@
          "objects":[
                 {
                  "gid":1583,
-                 "height":35,
+                 "height":37,
                  "id":11,
                  "name":"",
                  "rotation":0,
@@ -142,9 +142,9 @@
                  "y":118
                 }, 
                 {
-                 "gid":828,
+                 "gid":1628,
                  "height":20,
-                 "id":14,
+                 "id":15,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -156,7 +156,7 @@
                 {
                  "gid":818,
                  "height":28,
-                 "id":15,
+                 "id":16,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -168,7 +168,7 @@
                 {
                  "gid":813,
                  "height":41,
-                 "id":16,
+                 "id":17,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -180,7 +180,7 @@
                 {
                  "gid":1025,
                  "height":48,
-                 "id":17,
+                 "id":19,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -192,7 +192,7 @@
                 {
                  "gid":994,
                  "height":38,
-                 "id":18,
+                 "id":21,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -204,7 +204,7 @@
                 {
                  "gid":1019,
                  "height":46,
-                 "id":20,
+                 "id":24,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -216,7 +216,7 @@
                 {
                  "gid":1020,
                  "height":46,
-                 "id":21,
+                 "id":26,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -229,7 +229,7 @@
                 {
                  "gid":1024,
                  "height":61,
-                 "id":22,
+                 "id":28,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -241,7 +241,7 @@
                 {
                  "gid":1024,
                  "height":61,
-                 "id":23,
+                 "id":30,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -264,7 +264,7 @@
                 {
                  "gid":125,
                  "height":21,
-                 "id":24,
+                 "id":32,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -305,7 +305,7 @@
                  "type":"",
                  "visible":true,
                  "width":14,
-                 "x":159.8,
+                 "x":194,
                  "y":65.8
                 }, 
                 {
@@ -317,7 +317,7 @@
                  "type":"",
                  "visible":true,
                  "width":16,
-                 "x":135.2,
+                 "x":173,
                  "y":69.5
                 }, 
                 {
@@ -400,7 +400,7 @@
                  "type":"",
                  "visible":true,
                  "width":20,
-                 "x":189.5,
+                 "x":213,
                  "y":66.5
                 }],
          "opacity":1,
@@ -413,7 +413,95 @@
          "draworder":"topdown",
          "id":13,
          "name":"Object Layer 1",
-         "objects":[],
+         "objects":[
+                {
+                 "height":10,
+                 "id":14,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":20,
+                 "x":264,
+                 "y":108
+                }, 
+                {
+                 "height":10,
+                 "id":18,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":22,
+                 "x":260,
+                 "y":226
+                }, 
+                {
+                 "height":10,
+                 "id":20,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":40,
+                 "x":38,
+                 "y":218
+                }, 
+                {
+                 "height":12,
+                 "id":22,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":58,
+                 "x":131,
+                 "y":250
+                }, 
+                {
+                 "height":10,
+                 "id":25,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":90,
+                 "y":288
+                }, 
+                {
+                 "height":10,
+                 "id":27,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":198,
+                 "y":288
+                }, 
+                {
+                 "height":10,
+                 "id":29,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":28,
+                 "x":38,
+                 "y":290
+                }, 
+                {
+                 "height":10,
+                 "id":31,
+                 "name":"collision",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":28,
+                 "x":254,
+                 "y":290
+                }],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -421,7 +509,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":25,
+ "nextobjectid":33,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -2893,7 +2981,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":746,
+         "tilecount":747,
          "tileheight":124,
          "tiles":[
                 {
@@ -7443,8 +7531,14 @@
                 {
                  "id":782,
                  "image":"..\/objects\/m01_vdm_sign1.png",
-                 "imageheight":35,
+                 "imageheight":37,
                  "imagewidth":96
+                }, 
+                {
+                 "id":827,
+                 "image":"..\/objects\/fire_alarm_point2.png",
+                 "imageheight":20,
+                 "imagewidth":16
                 }],
          "tilewidth":252
         }],

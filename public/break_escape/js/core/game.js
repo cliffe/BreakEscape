@@ -580,6 +580,7 @@ export function preload() {
     this.load.image('m01_reception_counter1', 'objects/m01_reception_counter1.png');
     this.load.image('m01_signin_stand1', 'objects/m01_signin_stand1.png');
     this.load.image('m01_vdm_sign1', 'objects/m01_vdm_sign1.png');
+    this.load.image('fire_alarm_point2', 'objects/fire_alarm_point2.png');
     this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
