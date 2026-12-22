@@ -140,31 +140,44 @@ export function buildFrames(spec, seed, intensity) {
     return frames;
 }
 
-/** Draw the frames into one canvas texture (GRID_COLS a row) and name each frame by its index. */
+/** The bounding box of a window type's panes in sprite pixels: { x, y, w, h }. Strip frames cover only this. */
+export function paneBounds(spec) {
+    let x0 = spec.w, y0 = spec.h, x1 = 0, y1 = 0;
+    for (const [px, py, pw, ph] of spec.panes) {
+        if (px < x0) x0 = px;
+        if (py < y0) y0 = py;
+        if (px + pw > x1) x1 = px + pw;
+        if (py + ph > y1) y1 = py + ph;
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** Draw the frames, cropped to the pane bounds, into one canvas texture (GRID_COLS a row); each frame is named by its index. */
 function makeTexture(scene, ctx, key, spec, frames) {
     const textures = scene.textures;
     if (textures.exists(key)) textures.remove(key);    // a leftover from a build that was never torn down
     ctx.trackTexture(key);
+    const b = paneBounds(spec);
     const rows = Math.ceil(FRAMES / GRID_COLS);
-    const tex = textures.createCanvas(key, spec.w * GRID_COLS, spec.h * rows);
+    const tex = textures.createCanvas(key, b.w * GRID_COLS, b.h * rows);
     const g = tex.getContext();
-    const img = g.createImageData(spec.w * GRID_COLS, spec.h * rows);
+    const img = g.createImageData(b.w * GRID_COLS, b.h * rows);
     const data = img.data;
-    const rowPx = spec.w * GRID_COLS;
+    const rowPx = b.w * GRID_COLS;
     for (let f = 0; f < FRAMES; f++) {
-        const ox = (f % GRID_COLS) * spec.w;
-        const oy = Math.floor(f / GRID_COLS) * spec.h;
+        const ox = (f % GRID_COLS) * b.w;
+        const oy = Math.floor(f / GRID_COLS) * b.h;
         const buf = frames[f];
-        for (let y = 0; y < spec.h; y++) {
-            for (let x = 0; x < spec.w; x++) {
-                const tone = buf[y * spec.w + x];
+        for (let y = 0; y < b.h; y++) {
+            for (let x = 0; x < b.w; x++) {
+                const tone = buf[(b.y + y) * spec.w + b.x + x];
                 if (!tone) continue;
                 const c = TONES[tone];
                 const i = ((oy + y) * rowPx + ox + x) * 4;
                 data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255;
             }
         }
-        tex.add(f, 0, ox, oy, spec.w, spec.h);
+        tex.add(f, 0, ox, oy, b.w, b.h);
     }
     g.putImageData(img, 0, 0);
     tex.refresh();
@@ -177,6 +190,9 @@ const textureKeyOf = (spr) => spr?.texture?.key;
 /** True while a window sprite can still be followed. */
 const alive = (spr) => !!spr && spr.active !== false && !!spr.scene;
 
+/** A rotated window is skipped: the pane rectangles only hold for an upright sprite (flips are followed). */
+const upright = (spr) => !spr.rotation;
+
 /**
  * Fill state.windows with the room's live window sprites that have pane data (up to MAX_WINDOWS), reusing the
  * pooled images. Images for which there is no window are hidden.
@@ -186,16 +202,18 @@ function scan(s, objects) {
     if (objects) {
         for (const id in objects) {
             const spr = objects[id];
-            if (!alive(spr) || textureKeyOf(spr) !== s.textureName) continue;
+            if (!alive(spr) || textureKeyOf(spr) !== s.textureName || !upright(spr)) continue;
             if (n >= MAX_WINDOWS) break;
             let e = s.windows[n];
             if (!e) {
                 const img = s.scene.add.image(0, 0, s.key, 0).setOrigin(0, 0).setVisible(false);
                 if (!s.ctx.track(img)) break;
-                e = { spr: null, img, offset: 0, frame: -1 };
+                e = { spr: null, img, offset: 0, frame: -1, cx: 0, cy: 0, mx: 0, my: 0 };
                 s.windows.push(e);
             }
             e.spr = spr;
+            e.cx = s.bounds.x; e.cy = s.bounds.y;                                   // crop offset, upright
+            e.mx = s.spec.w - s.bounds.x - s.bounds.w; e.my = s.spec.h - s.bounds.y - s.bounds.h;   // and mirrored
             e.offset = hashString(spr.objectId ?? id) % FRAMES;
             e.frame = -1;
             n++;
@@ -210,17 +228,20 @@ function scan(s, objects) {
 function follow(e, frameNow) {
     const spr = e.spr;
     const img = e.img;
-    const show = spr.visible !== false && spr.alpha > 0;
+    const show = spr.visible !== false && spr.alpha > 0 && upright(spr);
     if (img.visible !== show) img.setVisible(show);
     if (!show) return;
     const sx = spr.scaleX ?? 1;
     const sy = spr.scaleY ?? 1;
-    const x = Math.round(spr.x - (spr.displayOriginX || 0) * sx);
-    const y = Math.round(spr.y - (spr.displayOriginY || 0) * sy);
+    const flip = spr.flipX === true;
+    const flipY = spr.flipY === true;
+    // The cropped strip sits at the pane bounds, mirrored inside the sprite's rectangle when the sprite is flipped
+    const x = Math.round(spr.x - (spr.displayOriginX || 0) * sx + (flip ? e.mx : e.cx) * sx);
+    const y = Math.round(spr.y - (spr.displayOriginY || 0) * sy + (flipY ? e.my : e.cy) * sy);
     if (img.x !== x || img.y !== y) img.setPosition(x, y);
     if (img.scaleX !== sx || img.scaleY !== sy) img.setScale(sx, sy);
-    const flip = spr.flipX === true;
     if (img.flipX !== flip) img.setFlipX(flip);
+    if (img.flipY !== flipY) img.setFlipY(flipY);
     const depth = (spr.depth || 0) + DEPTH_STEP;
     if (img.depth !== depth) img.setDepth(depth);
     if (img.alpha !== spr.alpha) img.setAlpha(spr.alpha);
@@ -259,15 +280,15 @@ export const windowRainEffect = {
         if (objects) {
             for (const id in objects) {
                 const k = textureKeyOf(objects[id]);
-                if (k && WINDOW_PANES[k]) { textureName = k; break; }
+                if (k && WINDOW_PANES[k] && upright(objects[id])) { textureName = k; break; }
             }
         }
-        if (!textureName) textureName = Object.keys(WINDOW_PANES)[0];
+        if (!textureName) return null;                // no pane window here: no texture, no images
         const spec = WINDOW_PANES[textureName];
         const key = `atmo_window_rain_${roomId}`;
         const frames = buildFrames(spec, hashString(`${roomId}:${textureName}`), cfg?.intensity);
         makeTexture(scene, ctx, key, spec, frames);
-        const s = { roomId, scene, ctx, key, textureName, windows: [], count: 0, wait: 0, dead: false };
+        const s = { roomId, scene, ctx, key, textureName, spec, bounds: paneBounds(spec), windows: [], count: 0, wait: 0, dead: false };
         scan(s, objects);
         return s;
     },

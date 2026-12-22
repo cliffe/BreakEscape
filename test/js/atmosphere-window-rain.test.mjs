@@ -2,8 +2,10 @@
 // Run with: node test/js/atmosphere-window-rain.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
 
-const { windowRainEffect, buildFrames, tricklesPerPane, hashString, FRAMES, FPS, GRID_COLS, MAX_WINDOWS, TONES } =
+const { windowRainEffect, buildFrames, paneBounds, tricklesPerPane, hashString, FRAMES, FPS, GRID_COLS, MAX_WINDOWS, TONES } =
     await import('../../public/break_escape/js/systems/atmosphere/window-rain.js');
 const { WINDOW_PANES } = await import('../../public/break_escape/js/systems/atmosphere/window-panes.js');
 const { createRegistry } = await import('../../public/break_escape/js/systems/atmosphere/registry.js');
@@ -14,13 +16,14 @@ const spec = WINDOW_PANES[SASH];
 const inPane = (x, y) => spec.panes.some(([px, py, pw, ph]) => x >= px && x < px + pw && y >= py && y < py + ph);
 
 function fakeImage(scene, x, y, key, frame) {
-    const s = { x, y, key, frame, alpha: 1, visible: true, depth: 0, scaleX: 1, scaleY: 1, flipX: false, active: true, scene, calls: 0 };
+    const s = { x, y, key, frame, alpha: 1, visible: true, depth: 0, scaleX: 1, scaleY: 1, flipX: false, flipY: false, active: true, scene, calls: 0 };
     const call = (fn) => (...a) => { s.calls++; fn(...a); return s; };
     s.setOrigin = call(() => {});
     s.setVisible = call((v) => { s.visible = v; });
     s.setPosition = call((px, py) => { s.x = px; s.y = py; });
     s.setScale = call((a, b) => { s.scaleX = a; s.scaleY = b; });
     s.setFlipX = call((f) => { s.flipX = f; });
+    s.setFlipY = call((f) => { s.flipY = f; });
     s.setDepth = call((d) => { s.depth = d; });
     s.setAlpha = call((a) => { s.alpha = a; });
     s.setFrame = call((f) => { s.frame = f; });
@@ -98,6 +101,7 @@ test('panes only: every drawn pixel of every frame lies inside a pane (many seed
 });
 
 test('the painted texture keeps every opaque pixel inside a pane of its own frame cell', () => {
+    const b = paneBounds(spec);
     const scene = fakeScene();
     setupRoom(scene, 'office', 1);
     const ctx = ctxFor(scene, 'office');
@@ -111,12 +115,69 @@ test('the painted texture keeps every opaque pixel inside a pane of its own fram
         opaque++;
         const px = (i / 4) % width;
         const py = Math.floor(i / 4 / width);
-        assert.ok(inPane(px % spec.w, py % spec.h), `texture pixel ${px},${py}`);
+        assert.ok(inPane(b.x + px % b.w, b.y + py % b.h), `texture pixel ${px},${py}`);
         const tone = [data[i], data[i + 1], data[i + 2]];
         assert.ok(TONES.slice(1).some(c => c.every((v, k) => v === tone[k])), 'only the muted tones');
     }
     assert.ok(opaque > 0);
-    assert.deepEqual(t.frames.get(GRID_COLS + 1), { x: spec.w, y: spec.h, w: spec.w, h: spec.h });
+    assert.deepEqual(t.frames.get(GRID_COLS + 1), { x: b.w, y: b.h, w: b.w, h: b.h });
+    assert.ok(b.w < spec.w && b.h < spec.h, 'the strip is cropped to the panes');
+    assert.equal(width, b.w * GRID_COLS);
+});
+
+/** Decode an 8-bit RGBA, non-interlaced PNG to { w, h, data } (the sprite is exactly that). */
+function decodePng(buf) {
+    let off = 8;
+    let w = 0, h = 0;
+    const idat = [];
+    while (off < buf.length) {
+        const len = buf.readUInt32BE(off);
+        const type = buf.toString('latin1', off + 4, off + 8);
+        const body = buf.subarray(off + 8, off + 8 + len);
+        if (type === 'IHDR') {
+            w = body.readUInt32BE(0); h = body.readUInt32BE(4);
+            assert.deepEqual([body[8], body[9], body[12]], [8, 6, 0], 'RGBA 8-bit, not interlaced');
+        } else if (type === 'IDAT') idat.push(body);
+        off += 12 + len;
+    }
+    const raw = zlib.inflateSync(Buffer.concat(idat));
+    const stride = w * 4;
+    const data = Buffer.alloc(stride * h);
+    for (let y = 0; y < h; y++) {
+        const ft = raw[y * (stride + 1)];
+        for (let i = 0; i < stride; i++) {
+            const x = raw[y * (stride + 1) + 1 + i];
+            const a = i >= 4 ? data[y * stride + i - 4] : 0;
+            const b = y ? data[(y - 1) * stride + i] : 0;
+            const c = y && i >= 4 ? data[(y - 1) * stride + i - 4] : 0;
+            let v = x;
+            if (ft === 1) v = x + a;
+            else if (ft === 2) v = x + b;
+            else if (ft === 3) v = x + ((a + b) >> 1);
+            else if (ft === 4) {
+                const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+                v = x + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+            }
+            data[y * stride + i] = v & 255;
+        }
+    }
+    return { w, h, data };
+}
+
+test('the pane table matches the real sprite PNG: every glass pixel is in a pane, every pane pixel is glass', () => {
+    const png = decodePng(fs.readFileSync(new URL('../../public/break_escape/assets/objects/eh_lodge_sash_window.png', import.meta.url)));
+    assert.deepEqual([png.w, png.h], [spec.w, spec.h]);
+    let glass = 0;
+    for (let y = 0; y < png.h; y++) {
+        for (let x = 0; x < png.w; x++) {
+            const i = (y * png.w + x) * 4;
+            // Glass is the opaque blue-leaning dark pixel; the frame, bars and sill lean red or grey
+            const isGlass = png.data[i + 3] === 255 && png.data[i + 2] >= png.data[i] + 8;
+            if (isGlass) glass++;
+            assert.equal(isGlass, inPane(x, y), `pixel ${x},${y}: glass ${isGlass}, in a pane ${inPane(x, y)}`);
+        }
+    }
+    assert.ok(glass > 400);
 });
 
 test('low contrast: every tone is a dark, muted blue-grey', () => {
@@ -170,7 +231,8 @@ test('build: one image per window at its top-left, just above its depth, out of 
     const rooms = new Map([['office', { state, ctx }]]);
     windowRainEffect.update(5000, 33, rooms);
     const [a, b] = state.windows;
-    assert.equal(a.img.x, objects.office_w0.x); assert.equal(a.img.y, objects.office_w0.y);
+    const pb = paneBounds(spec);   // the cropped strip sits at the pane bounds
+    assert.equal(a.img.x, objects.office_w0.x + pb.x); assert.equal(a.img.y, objects.office_w0.y + pb.y);
     assert.ok(a.img.depth > 7.5 && a.img.depth < 7.51);
     assert.notEqual(hashString(objects.office_w0.objectId) % FRAMES, hashString(objects.office_w1.objectId) % FRAMES);
     assert.notEqual(a.img.frame, b.img.frame);
@@ -189,7 +251,19 @@ test('follows the live window: position, depth, visibility, alpha and flip', () 
     windowRainEffect.update(0, 33, rooms);
     w.x = 333; w.y = 21; w.depth = 12; w.alpha = 0.4; w.flipX = true;
     windowRainEffect.update(33, 33, rooms);
-    assert.deepEqual([img.x, img.y, img.alpha, img.flipX], [333, 21, 0.4, true]);
+    const b = paneBounds(spec);
+    assert.deepEqual([img.x, img.y, img.alpha, img.flipX], [333 + spec.w - b.x - b.w, 21 + b.y, 0.4, true]);
+    w.flipX = false; w.flipY = true;
+    windowRainEffect.update(40, 33, rooms);
+    assert.deepEqual([img.x, img.y, img.flipX, img.flipY], [333 + b.x, 21 + spec.h - b.y - b.h, false, true]);
+    w.flipY = false; w.rotation = 0.5;
+    windowRainEffect.update(50, 33, rooms);
+    assert.equal(img.visible, false, 'a rotated window gets no rain');
+    w.rotation = 0;
+    windowRainEffect.update(60, 33, rooms);
+    assert.equal(img.visible, true);
+    w.flipX = true;
+    windowRainEffect.update(61, 33, rooms);
     assert.ok(img.depth > 12 && img.depth < 12.01);
     w.visible = false;
     windowRainEffect.update(66, 33, rooms);
@@ -199,20 +273,21 @@ test('follows the live window: position, depth, visibility, alpha and flip', () 
     assert.equal(img.visible, true);
     w.displayOriginX = 20; w.displayOriginY = 20;   // a centred origin still lands on the top-left
     windowRainEffect.update(132, 33, rooms);
-    assert.deepEqual([img.x, img.y], [313, 1]);
+    w.flipX = false;
+    windowRainEffect.update(133, 33, rooms);
+    assert.deepEqual([img.x, img.y], [313 + b.x, 1 + b.y]);
 });
 
-test('a room with no window builds a texture but shows nothing, and picks up a window placed later', () => {
+test('a room with no pane window, or only a rotated one, builds nothing: no texture, no image', () => {
     const scene = fakeScene();
     setupRoom(scene, 'hall', 0);
     const ctx = ctxFor(scene, 'hall');
-    const state = windowRainEffect.build('hall', true, ctx);
-    assert.equal(state.count, 0);
-    const rooms = new Map([['hall', { state, ctx }]]);
-    window.rooms.hall.objects.late = windowSprite(scene, 50, 10, 'hall_late');
-    for (let i = 0; i < 40; i++) windowRainEffect.update(i * 33, 33, rooms);
-    assert.equal(state.count, 1);
-    assert.equal(state.windows[0].img.x, 50);
+    assert.equal(windowRainEffect.build('hall', true, ctx), null);
+    window.rooms.hall.objects.tilted = windowSprite(scene, 50, 10, 'hall_tilted', { rotation: 1.57 });
+    assert.equal(windowRainEffect.build('hall', true, ctx), null);
+    assert.equal(scene.textureMap.size, 0);
+    assert.equal(scene.images.length, 0);
+    assert.equal(ctx.tracked.length + ctx.textures.length, 0);
 });
 
 test('room rebuild: a destroyed window is dropped and the new sprite is followed', () => {
@@ -227,7 +302,7 @@ test('room rebuild: a destroyed window is dropped and the new sprite is followed
     windowRainEffect.update(33, 33, rooms);
     assert.equal(state.count, 1);
     assert.equal(state.windows[0].spr.objectId, 'office_fresh');
-    assert.equal(state.windows[0].img.x, 140);
+    assert.equal(state.windows[0].img.x, 140 + paneBounds(spec).x);
     assert.equal(ctx.tracked.length, 1, 'the pooled image is reused');
 });
 
