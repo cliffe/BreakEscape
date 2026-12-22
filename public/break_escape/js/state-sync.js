@@ -432,6 +432,9 @@ export class StateSync {
       const confirmed = this.confirmed.globalVariables ||= {};
       const held = this._held.globalVariables ||= new Set();
       const writeTs = this._serverWriteTs ||= {};
+      // Announced after the loop: the answer's keys are in no useful order, so a row
+      // on one must see the rest.
+      const events = [];
       for (const [name, value] of Object.entries(globals)) {
         if (SERVER_OWNED_GLOBALS.has(name)) continue;
         if (typeof clientTs === 'number') {
@@ -442,12 +445,18 @@ export class StateSync {
         held.add(name);
         try {
           if (typeof this.writeGlobal === 'function') {
-            this.writeGlobal(name, value, { openChat: true });
+            const written = this.writeGlobal(name, value, { openChat: true, deferEmit: true });
+            events.push(...(written?.events || []));
           } else if (typeof window !== 'undefined' && window.gameState?.globalVariables) {
             window.gameState.globalVariables[name] = value;
           }
         } catch (e) {
           console.warn(`State sync: could not apply the server's ${name}:`, e?.message || e);
+        }
+      }
+      for (const { event, data } of events) {
+        try { window.eventDispatcher?.emit(event, data); } catch (e) {
+          console.warn(`State sync: a listener on ${event} threw:`, e?.message || e);
         }
       }
     }

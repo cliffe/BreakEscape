@@ -2911,6 +2911,9 @@ export class ContainerMinigame extends MinigameScene {
         const readAction = item.onRead || item.onPickup;
         let deferredNoteEmit = false;
         if (readAction?.setVariable && window.gameState?.globalVariables) {
+            // Every key is written before any is announced: jsonb sorts the keys, so a row
+            // on one key must already see the others.
+            const announce = [];
             Object.entries(readAction.setVariable).forEach(([varName, value]) => {
                 const oldValue = window.gameState.globalVariables[varName];
                 window.gameState.globalVariables[varName] = value;
@@ -2919,12 +2922,11 @@ export class ContainerMinigame extends MinigameScene {
                     window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
                 }
                 if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`global_variable_changed:${varName}`, {
-                        name: varName, value, oldValue
-                    });
+                    announce.push({ name: varName, value, oldValue });
                     console.log(`📡 Emitted event: global_variable_changed:${varName}`);
                 }
             });
+            announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
 
             // Emit item_picked_up so collect_items tasks can track reads of non-takeable files.
             // A note is announced only once the server has stored it, so who emits depends on the route:

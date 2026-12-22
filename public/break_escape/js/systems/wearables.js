@@ -122,9 +122,9 @@ function defaults(deps = {}) {
         w,
         post: deps.post ?? ((body) => w.ApiClient.post('/wear', body)),
         costume: deps.costume ?? (() => import('./costume-actions.js')),
-        write: deps.write ?? (async (k, v) => {
+        write: deps.write ?? (async (k, v, opts = {}) => {
             const { writeGlobal } = await import('./global-writer.js');
-            writeGlobal(k, v, { emitAlways: false, openChat: false });
+            return writeGlobal(k, v, { emitAlways: false, openChat: false, ...opts });
         }),
         confirm: deps.confirm ?? ((text, labels = PUT_ON_LABELS) => (w.gameConfirm
             ? w.gameConfirm(text, labels[0], labels[1]) : Promise.resolve(true))),
@@ -178,9 +178,14 @@ async function settle(body, d, { costumeId }) {
 // pp_disguise is written by the costume module itself; the rest here
 async function writeGlobals(globals, d, skip = []) {
     const all = globals && typeof globals === 'object' ? globals : {};
+    // All written before any is announced: a row on one must see the others.
+    const events = [];
     for (const [k, v] of Object.entries(all)) {
-        if (k !== 'pp_disguise' && !skip.includes(k)) await d.write(k, v);
+        if (k === 'pp_disguise' || skip.includes(k)) continue;
+        const written = await d.write(k, v, { deferEmit: true });
+        events.push(...(written?.events || []));
     }
+    for (const { event, data } of events) window.eventDispatcher?.emit(event, data);
 }
 
 // The refusal for changing this item (and the one worn now, which comes off) here, or null

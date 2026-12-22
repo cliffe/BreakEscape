@@ -44,7 +44,7 @@
  *   bookkeeping, inside one ledgered unit per call so a replay never doubles.
  */
 
-import writeGlobalDefault from '../../systems/global-writer.js';
+import writeGlobalDefault, { emitGlobalEvents } from '../../systems/global-writer.js';
 import { getSocialInfluence } from '../../systems/social-influence.js';
 import { grantFact as grantFactDefault } from '../../systems/social-intel.js';
 
@@ -196,6 +196,16 @@ export async function resolveJudge(judge = injectedJudge) {
 
 // -------------------------------------------------------------- grants
 
+// Write a whole setGlobal map before announcing any of it: jsonb sorts the keys, so a
+// row on one must already see the others.
+function writeAll(map, opts, writeGlobal) {
+    const events = [];
+    for (const [name, value] of Object.entries(map)) {
+        events.push(...(writeGlobal(name, value, { ...opts, deferEmit: true })?.events || []));
+    }
+    emitGlobalEvents(events);
+}
+
 /**
  * Apply one ask's grants (00 §8 "Outputs are generic"): any number of `setGlobal`
  * flags and any number of `intel` facts, all through the shared writer so the open
@@ -205,7 +215,7 @@ export function applyGrants(grants, ctx, { writeGlobal = writeGlobalDefault, gra
     if (!isObject(grants)) return;
     const w = { engine: ctx?.engine || null, npcId: ctx?.npcId || null };
     if (isObject(grants.setGlobal)) {
-        for (const [name, value] of Object.entries(grants.setGlobal)) writeGlobal(name, value, w);
+        writeAll(grants.setGlobal, w, writeGlobal);
     }
     const intel = Array.isArray(grants.intel) ? grants.intel : [];
     if (intel.length) {
@@ -458,7 +468,7 @@ export function finalisePretext({ session, spec, service, ctx, writeGlobal = wri
 
     const outcomeSpec = spec?.outcomes?.[outcome];
     if (isObject(outcomeSpec?.setGlobal)) {
-        for (const [name, value] of Object.entries(outcomeSpec.setGlobal)) writeGlobal(name, value, w);
+        writeAll(outcomeSpec.setGlobal, w, writeGlobal);
     }
 
     session.open = false;

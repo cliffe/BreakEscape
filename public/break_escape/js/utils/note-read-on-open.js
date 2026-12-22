@@ -37,11 +37,15 @@ export function fireNoteReadOnOpen(note, win = (typeof window !== 'undefined' ? 
     delete note.pendingRead;
     const vars = win?.gameState?.globalVariables;
     if (!vars || !pending.setVariable) return true;
+    // Every key is written before any is announced: jsonb sorts the keys, so a row
+    // on one key must already see the others.
+    const announce = [];
     Object.entries(pending.setVariable).forEach(([varName, value]) => {
         const oldValue = vars[varName];
         vars[varName] = value;
         win.npcConversationStateManager?.broadcastGlobalVariableChange?.(varName, value, null);
-        win.eventDispatcher?.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
+        announce.push({ name: varName, value, oldValue });
     });
+    announce.forEach(data => win.eventDispatcher?.emit?.(`global_variable_changed:${data.name}`, data));
     return true;
 }

@@ -1732,6 +1732,8 @@ export default class PhoneChatConversation {
         if (!deferred || typeof deferred !== 'object' || !globals) return out;
         const stateManager = window.npcConversationStateManager;
         const norm = v => (v === undefined ? null : v);
+        // Announced after the loop: jsonb sorts the keys, so a row on one must see the rest.
+        const announce = [];
         for (const [name, value] of Object.entries(deferred)) {
             if (stateManager?.isGlobalVariable && !stateManager.isGlobalVariable(name)) {
                 out.kept.push(name);
@@ -1751,9 +1753,10 @@ export default class PhoneChatConversation {
             }
             globals[name] = value;
             stateManager?.broadcastGlobalVariableChange?.(name, value, npc.id);
-            window.eventDispatcher?.emit(`global_variable_changed:${name}`, { name, value, oldValue: current });
+            announce.push({ name, value, oldValue: current });
             out.applied.push(name);
         }
+        announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
         return out;
     }
 

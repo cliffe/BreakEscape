@@ -806,12 +806,16 @@ export function installPhoneRinger(win = window) {
         setGlobal(map) {
             const globals = win.gameState?.globalVariables;
             if (!globals || !map) return;
+            // Every key is written before any is announced: jsonb sorts the keys, so a row
+            // on one key must already see the others.
+            const announce = [];
             for (const [name, value] of Object.entries(map)) {
                 const oldValue = globals[name];
                 globals[name] = value;
                 win.npcConversationStateManager?.broadcastGlobalVariableChange?.(name, value, null);
-                win.eventDispatcher?.emit?.(`global_variable_changed:${name}`, { name, value, oldValue });
+                announce.push({ name, value, oldValue });
             }
+            announce.forEach(data => win.eventDispatcher?.emit?.(`global_variable_changed:${data.name}`, data));
         },
         // R2: put a dropped `ringWhile` ring's own setGlobal latch back. The map is { name: { wrote,
         // prev } }. Restore only a key still holding `wrote`, so a write after the offer stands (n2),

@@ -1302,9 +1302,12 @@ export class LogFilterMinigame extends MinigameScene {
 
         // Fire onView setVariable
         if (tab.onView?.setVariable) {
+            // Written first, announced after: jsonb sorts the keys.
+            const announce = [];
             for (const [key, val] of Object.entries(tab.onView.setVariable)) {
-                this._setGlobalAndNotify(key, val);
+                this._setGlobalAndNotify(key, val, announce);
             }
+            announce.forEach(data => window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data));
         }
 
         // Fire matching progressActions
@@ -1487,7 +1490,8 @@ export class LogFilterMinigame extends MinigameScene {
 
     // ── Global state ───────────────────────────────────────────────────────
 
-    _setGlobalAndNotify(name, value) {
+    // With `announce`, the event is pushed there for the caller to emit.
+    _setGlobalAndNotify(name, value, announce = null) {
         if (window.npcManager?.setGlobalVariable) {
             window.npcManager.setGlobalVariable(name, value);
             return;
@@ -1497,7 +1501,8 @@ export class LogFilterMinigame extends MinigameScene {
             window.gameState.globalVariables[name] = value;
         }
         window.npcConversationStateManager?.broadcastGlobalVariableChange(name, value, null);
-        window.eventDispatcher?.emit(`global_variable_changed:${name}`, { name, value, oldValue });
+        if (announce) announce.push({ name, value, oldValue });
+        else window.eventDispatcher?.emit(`global_variable_changed:${name}`, { name, value, oldValue });
     }
 
     // ── Status bar ─────────────────────────────────────────────────────────

@@ -106,3 +106,132 @@ for (const [writer, run] of Object.entries(writers)) {
             [['handler', 'written'], ['written', '']]);
     });
 }
+
+// ---------------------------------------------------------------- the other writers
+
+// As a live game hands the map over: jsonb orders object keys by length, then bytes
+const jsonb = (map) => Object.fromEntries(Object.entries(map)
+    .sort(([a], [b]) => a.length - b.length || Buffer.compare(Buffer.from(a), Buffer.from(b))));
+
+// A stand-in for anything a module imports and the writer under test does not use
+const anything = () => new Proxy(function () {}, {
+    get: (t, p) => (p === 'prototype' ? t.prototype : p === 'then' || typeof p === 'symbol' ? undefined : anything()),
+    apply: () => anything()
+});
+globalThis.__anything = anything;
+
+// Import a source file on its own: the modules in `real` are loaded, every other import is a stand-in
+function load(src, { real = {}, append = '' } = {}) {
+    const body = read(src).replace(/^import\s+([^;'"]*?)\s+from\s+['"]([^'"]+)['"];?/gm, (all, names, from) => {
+        const spec = from.split('/').pop();
+        if (real[spec]) return `import ${names} from '${real[spec]}';`;
+        const out = [];
+        const braces = names.match(/\{([^}]*)\}/);
+        for (const n of braces ? braces[1].split(',').map(s => s.trim()).filter(Boolean) : []) {
+            out.push(`const ${n.split(/\s+as\s+/).pop()} = globalThis.__anything();`);
+        }
+        const rest = names.replace(/\{[^}]*\}/, '').replace(/,/g, '').trim();
+        if (rest) out.push(`const ${rest.replace('* as ', '')} = globalThis.__anything();`);
+        return out.join(' ');
+    });
+    return import(dataUrl(body + append));
+}
+
+const writerUrl = dataUrl(read('systems/global-writer.js'));
+const { writeGlobal } = await import(writerUrl);
+
+// The map both kinds of test write: `aa` is announced first and `bbbb` second on the old code
+const pair = () => jsonb({ bbbb: true, aa: true });
+
+// A fresh game in which each listener records what the other key held when it was told
+function watch() {
+    const seen = [];
+    window.gameState = { globalVariables: { aa: false, bbbb: false } };
+    window.eventDispatcher = makeDispatcher();
+    window.stateSync = { writeGlobal };
+    window.npcManager = undefined;
+    window.npcConversationStateManager = undefined;
+    const g = window.gameState.globalVariables;
+    for (const name of ['aa', 'bbbb']) {
+        window.eventDispatcher.on(`global_variable_changed:${name}`, () => seen.push([name, g.aa, g.bbbb]));
+    }
+    return seen;
+}
+const bothWritten = [['aa', true, true], ['bbbb', true, true]];
+
+test('the jsonb helper re-sorts an .erb-order map', () => {
+    assert.deepEqual(Object.keys(jsonb({ bbbb: 1, cc: 1, aa: 1 })), ['aa', 'cc', 'bbbb']);
+});
+
+const other = {
+    'note read on open': async () => {
+        const { fireNoteReadOnOpen } = await load('utils/note-read-on-open.js');
+        return () => fireNoteReadOnOpen({ pendingRead: { setVariable: pair() } }, window);
+    },
+    'onPickup.setVariable (inventory)': async () => {
+        const { applyPickupAction } = await load('systems/inventory.js');
+        return () => applyPickupAction({ scenarioData: { onPickup: { setVariable: pair() } } });
+    },
+    'BLE onPairSetGlobal': async () => {
+        const m = await load('minigames/ble-scanner/ble-scanner-minigame.js');
+        return () => m.applyBlePairEffects({ onPairSetGlobal: pair() });
+    },
+    'log filter tab onView': async () => {
+        const { LogFilterMinigame: M } = await load('minigames/log-filter/log-filter-minigame.js');
+        return () => M.prototype._onAdditionalTabVisited.call({
+            _tabsVisited: new Set(), _dom: { tabBar: { querySelector: () => null } },
+            _setGlobalAndNotify: M.prototype._setGlobalAndNotify,
+            _fireTriggerActions() {}, _checkCompletion() {}
+        }, { id: 't', onView: { setVariable: pair() } });
+    },
+    'backup recovery variantSetsGlobal': async () => {
+        const { BackupRecoveryMinigame: M } = await load('minigames/backup-recovery/backup-recovery-minigame.js');
+        return () => M.prototype.applyVariantGlobals.call(
+            { setGlobalAndNotify: M.prototype.setGlobalAndNotify, isSourceAvailable: () => true },
+            { id: 's', variantIndex: 0, variantSetsGlobal: pair() });
+    },
+    'Wi-Fi portal answer': async () => {
+        const { wifiPanel } = await load('systems/wifi-panel.js', { real: { 'global-writer.js': writerUrl } });
+        return () => wifiPanel.answerPortal({ submitGlobals: pair() }, true);
+    },
+    'pretext grants.setGlobal': async () => {
+        const { applyGrants } = await load('minigames/person-chat/person-chat-pretext.js', { real: { 'global-writer.js': writerUrl } });
+        return () => applyGrants({ setGlobal: pair() }, {});
+    },
+    'server writes (state sync)': async () => {
+        const { StateSync } = await load('state-sync.js');
+        return () => StateSync.prototype.applyServerWrites.call(
+            { confirmed: {}, _held: {}, writeGlobal }, { serverGlobals: pair() });
+    },
+    'help desk answer globals': async () => {
+        const m = await load('systems/helpdesk-client.js');
+        m.configure({ request: async () => ({ granted: true, globals: pair() }), onGranted() {} });
+        return () => m.send({ username: 'u' });
+    },
+    'wearable server globals': async () => {
+        const m = await load('systems/wearables.js', { append: '\nexport { writeGlobals as __writeGlobals };' });
+        return () => m.__writeGlobals(pair(), { write: (k, v, o) => writeGlobal(k, v, { openChat: false, ...o }) });
+    },
+    'intro deferred globals (phone chat)': async () => {
+        const { default: Chat } = await load('minigames/phone-chat/phone-chat-conversation.js');
+        return () => Chat.applyDeferredGlobals({ id: 'n', deferredGlobals: pair() });
+    },
+    'ringer setGlobalOnStart': async () => {
+        const stub = dataUrl('export function createPhoneRinger({ adapter }) { globalThis.__ringerAdapter = adapter; return globalThis.__anything(); }');
+        const m = await load('minigames/phone-chat/phone-ringer-dom.js', { real: { 'phone-ringer.js': stub } });
+        // The window, with a stand-in for whatever else the install reaches for
+        m.installPhoneRinger(new Proxy(window, { get: (t, p) => (p in t ? t[p] : anything()) }));
+        const adapter = globalThis.__ringerAdapter;
+        return () => adapter.setGlobal(pair());
+    }
+};
+
+for (const [writer, make] of Object.entries(other)) {
+    test(`${writer}: every key is written before any is announced`, async () => {
+        watch();
+        const run = await make();
+        const seen = watch();
+        await run();
+        assert.deepEqual(seen, bothWritten);
+    });
+}
