@@ -232,3 +232,52 @@ test('game.js installs it', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /installCombatHintOnHostile\(\)/);
 });
+
+// Timer quietMs (scenario-timer-dispatcher.js): the reveal of a hostile plays in a quiet moment. The hint waits
+// until it ends, then shows as a short brief line, so it does not cover the change.
+test('in a quiet moment the hint waits, then shows brief and shorter', async () => {
+    let left = 60;
+    const { bus, shown } = setup({ extra: { quietLeftMs: () => left } });
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(shown.length, 0, 'held in the quiet moment');
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined, 'still owed');
+    left = 0;
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(shown.length, 1);
+    assert.deepEqual(shown[0], [HINT, 'warning', '', mod.HINT_AFTER_QUIET_MS, { brief: true }]);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, true);
+});
+
+test('a quiet moment ended early by a window: the hint waits for that window to close', async () => {
+    let left = 40;
+    const { bus, shown, state } = setup({ extra: { quietLeftMs: () => left } });
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    left = 0; state.open = true;
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(shown.length, 0, 'not over the window');
+    state.open = false;
+    bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(shown.length, 1);
+});
+
+test('knocked out when the quiet moment ends: the hint stays owed', async () => {
+    let left = 40;
+    const { bus, shown } = setup({ extra: { quietLeftMs: () => left } });
+    window.playerIsKnockedOut = () => true;
+    bus.emit('npc_became_hostile', { npcId: 'g' });
+    left = 0;
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(shown.length, 0);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+});
+
+test('a tap on the hostile in a quiet moment is answered without the hint, which stays owed', () => {
+    setup();
+    const said = [];
+    mod.showPastTalkingToast('g', { now: 1e12, notify: (...a) => said.push(a), npc: { displayName: 'Eddie' }, quietLeftMs: () => 500,
+        tutorial: { hasDeclinedTutorial: () => true, hasCompletedTutorial: () => false } });
+    assert.equal(said.length, 1);
+    assert.ok(!said[0][0].includes('Punch') && !said[0][0].includes('punch'), said[0][0]);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+});
