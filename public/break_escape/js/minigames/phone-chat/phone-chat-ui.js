@@ -2195,8 +2195,11 @@ export default class PhoneChatUI {
 
     hideIncomingCall() {
         if (this._incomingCallPanel) {
+            const covered = this.incomingCallCoversThread();
             this._incomingCallPanel.remove();
             this._incomingCallPanel = null;
+            // A double tap on Decline must not pick the reply under it
+            if (covered) this.elements?.choicesContainer?.choiceTaps?.uncovered();
         }
     }
 

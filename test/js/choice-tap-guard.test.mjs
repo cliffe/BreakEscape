@@ -11,7 +11,7 @@ const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true 
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.MutationObserver = dom.window.MutationObserver;
-const { ChoiceTapGuard, guardChoiceTaps } = await import(pathToFileURL(join(js, 'minigames/helpers/chat-helpers.js')).href);
+const { ChoiceTapGuard, guardChoiceTaps, holdChoicesWhileAsking } = await import(pathToFileURL(join(js, 'minigames/helpers/chat-helpers.js')).href);
 
 const X = 100, Y = 350;
 function after(presses, shownAt = 1000) {
@@ -53,38 +53,75 @@ test('the same replies drawn again keep their time; a new set starts a new one',
     assert.equal(g.isStray(), true, 'emptied, then offered again');
 });
 
-test('wired up: a stray tap never reaches the pick handler, keyboard and later taps do', async () => {
-    document.body.innerHTML = '<div id="c"><button id="skip"></button><div id="box"></div></div>';
+/** The guard on a real document, with the clock in hand. `press` is a finger down and its click. */
+function rig(t) {
+    const real = globalThis.performance;
+    let now = 1000;
+    Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true, writable: true });
+    document.body.innerHTML = '<div id="c"><button id="skip"></button><div id="box"></div></div><button id="keep"></button>';
     const container = document.getElementById('c'), box = document.getElementById('box');
-    const picks = [];
-    const scene = { container, addEventListener: (el, t, h, o) => el.addEventListener(t, h, o) };
-    guardChoiceTaps(scene, box, '.r');
+    const picks = [], added = [];
+    guardChoiceTaps({ container, addEventListener: (el, ty, h, o) => { added.push([el, ty, h, o]); el.addEventListener(ty, h, o); } }, box, '.r');
     box.addEventListener('click', (e) => picks.push(e.target.textContent));
+    t.after(() => {
+        added.forEach(([el, ty, h, o]) => el.removeEventListener(ty, h, o));
+        Object.defineProperty(globalThis, 'performance', { value: real, configurable: true, writable: true });
+    });
     const fire = (el, type, detail) => {
         const e = new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: X, clientY: Y, detail });
-        Object.defineProperty(e, 'timeStamp', { value: performance.now() });   // jsdom stamps epoch time, browsers this clock
         el.dispatchEvent(e);
     };
-    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    return {
+        box, picks, fire,
+        at: (ms) => { now = ms; },
+        press: (el, detail = 1) => { fire(el, 'pointerdown', 0); fire(el, 'click', detail); },
+        offer: async (html) => { box.innerHTML = html; await new Promise(r => setImmediate(r)); },
+        el: (id) => document.getElementById(id)
+    };
+}
 
-    fire(document.getElementById('skip'), 'pointerdown', 0);
-    await wait(20);
-    box.innerHTML = '<button class="r">1. Yes</button>';
-    await wait(300);
-    const reply = box.querySelector('.r');
-    fire(reply, 'pointerdown', 0); fire(reply, 'click', 2);
-    assert.deepEqual(picks, [], 'second tap of a double tap');
-    fire(reply, 'click', 0);
-    assert.deepEqual(picks, ['1. Yes'], 'keyboard or scripted click');
-    await wait(560);
-    fire(reply, 'pointerdown', 0); fire(reply, 'click', 1);
-    assert.equal(picks.length, 2, 'a tap of its own');
+test('wired up: a stray tap never reaches the pick handler, keyboard and later taps do', async (t) => {
+    const r = rig(t);
+    r.press(r.el('skip'));
+    r.at(1020); await r.offer('<button class="r">1. Yes</button>');
+    const reply = r.box.querySelector('.r');
+    r.at(1320); r.press(reply, 2);
+    assert.deepEqual(r.picks, [], 'second tap of a double tap');
+    r.fire(reply, 'click', 0);
+    assert.deepEqual(r.picks, ['1. Yes'], 'keyboard or scripted click');
+    r.at(1900); r.press(reply);
+    assert.equal(r.picks.length, 2, 'a tap of its own');
 });
 
-test('both chats use the guard and take a held key as one pick', () => {
+test('a double tap on "Keep going" does not pick the reply under the ending question', async (t) => {
+    const r = rig(t);
+    await r.offer('<button class="r">1. Finish</button>');
+    holdChoicesWhileAsking(r.box, true);
+    r.at(9000); r.press(r.el('keep'));
+    r.at(9010); holdChoicesWhileAsking(r.box, false);
+    r.at(9310); r.press(r.box.querySelector('.r'), 2);
+    assert.deepEqual(r.picks, []);
+    r.at(9900); r.press(r.box.querySelector('.r'));
+    assert.deepEqual(r.picks, ['1. Finish']);
+});
+
+test('taking the full call panel away counts as showing the replies again; the held strip covered nothing', () => {
+    const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-ui.js'), 'utf8');
+    const body = (name) => src.match(new RegExp(`\\n    ${name}\\(\\) \\{([\\s\\S]*?)\\n    \\}`))[1];
+    for (const covers of [true, false]) {
+        let shown = 0;
+        const ui = { _incomingCallPanel: { remove() {} }, incomingCallCoversThread: () => covers,
+            elements: { choicesContainer: { choiceTaps: { uncovered: () => { shown++; } } } } };
+        new Function(body('hideIncomingCall')).call(ui);
+        assert.equal(shown, covers ? 1 : 0);
+        assert.equal(ui._incomingCallPanel, null);
+    }
+});
+
+test('both chats use the guard, and ignore a repeated number key', () => {
     for (const [file, sel, rep] of [
-        ['minigames/person-chat/person-chat-minigame.js', '.person-chat-choice-button', /if \(e\.repeat\) return;\s+\/\/ a held key is one pick/],
-        ['minigames/phone-chat/phone-chat-minigame.js', '.choice-button', /if \(event\.repeat\) break;\s+\/\/ a held key is one pick/]
+        ['minigames/person-chat/person-chat-minigame.js', '.person-chat-choice-button', /if \(e\.repeat\) return;[^\n]*\s+\/\/ numKey/],
+        ['minigames/phone-chat/phone-chat-minigame.js', '.choice-button', /if \(event\.repeat\) break;[^\n]*\s+this\._chooseOnce/]
     ]) {
         const src = readFileSync(join(js, file), 'utf8');
         assert.ok(src.includes(`guardChoiceTaps(this, this.ui.elements.choicesContainer, '${sel}')`), file);
