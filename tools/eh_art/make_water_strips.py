@@ -10,6 +10,7 @@ then a nearest-colour snap to the loop's palette.
   python3 tools/eh_art/make_water_strips.py chain <dir> <name> "<action>" --loop shore --seed S [--prefix k]
   python3 tools/eh_art/make_water_strips.py wrap  <dir> <name> --loop shore [--band B]
   python3 tools/eh_art/make_water_strips.py snap  <dir> <name> --loop shore
+  python3 tools/eh_art/make_water_strips.py fix   <dir> <name> --loop shore   (hand fixes in FIXES)
   python3 tools/eh_art/make_water_strips.py check <dir> <name> --loop shore [--room r.png --rect x,y,w,h] [--fps 8]
   python3 tools/eh_art/make_water_strips.py sheet <dir> <name> <out.png>
 PixelLab sees a 128x128 field: the strip tiled twice along x and stacked in bands down the canvas
@@ -266,6 +267,51 @@ def cmd_snap(a):
     print("snapped", d)
 
 
+# Hand fixes per candidate, applied after snap in this order (each op is idempotent):
+#   ("clear_rows", y0, y1)        clear rows y0..y1 in every frame (stray PixelLab rows)
+#   ("mix", t, a, b)              frame t = 2-step checker dither of frames a and b (replaces a hold)
+#   ("over", t, a, b)             frame t = frame a laid over frame b (replaces a hold)
+#   ("add_shifted", t, s, dy)     add frame s, moved dy rows down, under frame t's own pixels
+# Run wrap and snap again before fix: fix reads frames it may already have changed.
+FIXES = {
+    ("shore", "b"): [("mix", 1, 0, 2), ("add_shifted", 10, 11, 3), ("clear_rows", 14, 15)],
+    ("channel", "b"): [("clear_rows", 21, 23)],   # rows 21-23 lie against the bank: keep them clear
+}
+
+
+def cmd_fix(a):
+    d = Path(a.out_dir) / a.name
+    paths = sorted(d.glob("f[0-9][0-9].png"))
+    fr = [Image.open(p).convert("RGBA") for p in paths]
+    for op in FIXES.get((a.loop, a.name), []):
+        if op[0] == "clear_rows":
+            for f in fr:
+                px = f.load()
+                for y in range(op[1], min(op[2] + 1, f.height)):
+                    for x in range(f.width):
+                        px[x, y] = (0, 0, 0, 0)
+        elif op[0] == "mix":
+            t, pa, pb = fr[op[1]].load(), fr[op[2]].load(), fr[op[3]].load()
+            for y in range(fr[op[1]].height):
+                for x in range(W):
+                    t[x, y] = pa[x, y] if (x + y) % 2 == 0 else pb[x, y]
+        elif op[0] == "over":
+            t, pa, pb = fr[op[1]].load(), fr[op[2]].load(), fr[op[3]].load()
+            for y in range(fr[op[1]].height):
+                for x in range(W):
+                    t[x, y] = pa[x, y] if pa[x, y][3] else pb[x, y]
+        elif op[0] == "add_shifted":
+            t, s, dy = fr[op[1]].load(), fr[op[2]].load(), op[3]
+            h = fr[op[1]].height
+            for y in range(h - dy):
+                for x in range(W):
+                    if s[x, y][3] and not t[x, y + dy][3]:
+                        t[x, y + dy] = s[x, y]
+    for p, f in zip(paths, fr):
+        f.save(p)
+    print("fixed", d, FIXES.get((a.loop, a.name), "(no fixes)"))
+
+
 def diff(a, b):
     return sum(abs(p - q) for pa, pb in zip(a, b) for p, q in zip(pa, pb)) / max(1, len(a))
 
@@ -330,7 +376,7 @@ def cmd_sheet(a):
 
 ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="cmd", required=True)
-for name, fn in (("keys", cmd_keys), ("chain", cmd_chain), ("wrap", cmd_wrap), ("snap", cmd_snap), ("check", cmd_check), ("sheet", cmd_sheet)):
+for name, fn in (("keys", cmd_keys), ("chain", cmd_chain), ("wrap", cmd_wrap), ("snap", cmd_snap), ("fix", cmd_fix), ("check", cmd_check), ("sheet", cmd_sheet)):
     p = sub.add_parser(name)
     p.add_argument("out_dir")
     if name != "keys":
