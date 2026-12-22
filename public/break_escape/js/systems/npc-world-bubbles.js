@@ -89,6 +89,7 @@ const HEAD_H = 22;                  // px: the player's head box, down from the 
 const TAIL_HALF = 6;                // px: tail half width plus border; the body must cover it
 const TAIL = 4;           // px: the stepped pointer under the bubble, towards the head
 const HUD_EVERY_MS = 200;          // how often the HUD panels' screen rects are read again
+const BAR_CLEAR = 9;                 // px: a hostile health bar's half height (7) and a 2 px gap
 const HUD_GAP = 2;                  // px: kept between a bubble and a HUD panel
 export const HUD_SELECTORS = ['.objectives-panel', '#inventory-container', '#health-ui-container', '#hud-info-label',
     '#scenario-timer-display', '#music-widget-btn-anchor', '#toggle-buttons-container', '#combat-buttons',
@@ -222,6 +223,11 @@ export function speechPosition(at) {
  * Pure: is this head anchor on camera? `view` is the camera's worldView ({ x, y, width, height });
  * with no view (no camera yet, tests) the answer is yes. The anchor must be `margin` inside.
  */
+/** The point the tail ends at, raised over the speaker's health bar (`barY`, its centre) when one is shown. */
+export function clearOfHealthBar(pos, barY) {
+    return Number.isFinite(barY) && barY - BAR_CLEAR < pos.y ? { x: pos.x, y: Math.round(barY - BAR_CLEAR) } : pos;
+}
+
 export function onCamera(at, view, margin = CAMERA_MARGIN) {
     if (!at || !view || !(view.width > 0) || !(view.height > 0)) return true;
     return at.x >= view.x + margin && at.x <= view.x + view.width - margin
@@ -1149,7 +1155,8 @@ export class NpcWorldBubbles {
             let bb = this.bubbles.get(id);
             if (!bb || !bb.box.scene) { bb = this._make(sprite.scene); this.bubbles.set(id, bb); }
             this._render(bb, line, picture);
-            const pos = speechPosition(npcIconAnchor(sprite));
+            const bar = win().npcHealthBars?.healthBars?.get(id)?.graphics;   // drawn over the bubbles
+            const pos = clearOfHealthBar(speechPosition(npcIconAnchor(sprite)), bar?.visible ? bar.y : null);
             const others = [...heads].filter(([k]) => k !== id).map(([, r]) => r);
             const place = placeBubble(pos, bb.w, bb.h, [...taken, ...others],
                 { prefer: bb.layout, view: sprite.scene?.cameras?.main?.worldView || view });
