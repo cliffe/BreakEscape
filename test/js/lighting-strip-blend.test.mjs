@@ -325,7 +325,9 @@ const withJoin = (rooms, fn) => {
 };
 const threeRooms = (open) => ({ ...joinScenario(open), annex: {} });
 const annexRig = () => makeRig({ weights: [], serverLevel: 1, extra: [{ id: 'annex', level: 1, rect: [200, 128, 320, 256], panel: [100, 300] }] });
+// The Full-level face pass (face refill and washes, own keys) is left out: it sits inside each room's own lights.
 const kindsWithAnnex = (r) => rtStamps(r.log, 0, r.log.findIndex(e => e.t === 'rt' && e.op === 'end')).slice(1, -1)
+  .filter(e => !/^be_light_(face|wash)/.test(e.key))
   .map(e => (e.key === 'be_light_block' ? 'fill' : e.opts.scale > 0.2 && e.opts.scale < 0.3 ? 'annexLight' : 'light'));
 
 test('open join, third room sorted between: its lights are drawn before the mate\'s fill, as before the join logic', () => {
