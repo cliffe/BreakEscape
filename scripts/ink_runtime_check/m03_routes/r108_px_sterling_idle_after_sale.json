@@ -1,0 +1,17 @@
+{"steps":[
+{"note": "PX C7 (idle): the first look-in came before the sale. Not alerted, sale true: idle says the narrator line then T7 once; the next idle the old line only. Alerted: old line. Confrontation ready: no call line."},
+{"set": {"clone_call_done": true, "night_confrontation_ready": false, "sterling_alerted": false, "sterling_on_call_seen": true, "victoria_fate": "", "next_site_sold": true, "sterling_gone": false, "idle_quiet": false}},
+{"talk": "victoria", "knot": "idle", "picks": []},
+{"said": ["Sterling's still on the phone, her back to the door.", "The buyer gets the notes. If Danny won't send them, I will."]},
+{"talk": "victoria", "knot": "idle", "picks": []},
+{"said": ["Sterling's still on the phone, her back to the door."], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will."]},
+{"note": "alerted"},
+{"set": {"sterling_alerted": true}},
+{"talk": "victoria", "reload": "wipe", "knot": "idle", "picks": []},
+{"said": ["Her laptop's gone from the table."], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will."]},
+{"note": "confrontation ready: no call line at all"},
+{"set": {"sterling_alerted": false, "night_confrontation_ready": true}},
+{"talk": "victoria", "reload": "wipe", "knot": "idle", "picks": []},
+{"said": ["Sterling hasn't left."], "notSaid": ["The buyer gets the notes. If Danny won't send them, I will.", "still on the phone"]},
+{"maxRun": 9}
+]}

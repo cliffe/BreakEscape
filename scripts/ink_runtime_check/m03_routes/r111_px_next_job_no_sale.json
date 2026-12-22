@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "PX C9: no sale, the list choice keeps the old next_job line (exposed and unmet)."},
+{"set": {"danny_fate": "exposed", "danny_scene_opened": true, "flag_ftp_submitted": true, "danny_named_sites": false, "next_site_sold": false}},
+{"talk": "danny", "knot": "after_choice", "picks": ["Which of your sites"]},
+{"said": ["Take them. Get them patched before she sells the next one."], "notSaid": ["And get them patched."]},
+{"set": {"danny_fate": "", "danny_scene_opened": false, "danny_named_sites": false}},
+{"talk": "danny", "reload": "wipe", "knot": "start", "picks": ["There's a next one"]},
+{"said": ["Take them. Get them patched before she sells the next one."], "notSaid": ["And get them patched.", "new message from Sterling"]},
+{"maxRun": 9}
+]}

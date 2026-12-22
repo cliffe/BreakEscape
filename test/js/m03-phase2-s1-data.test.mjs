@@ -168,3 +168,27 @@ test('bag in the executive office: existing sprite, readable, sets bag_seen, not
     assert.match(bag.text, /Friday circled/);
     assert.ok(Number.isFinite(bag.position.x) && Number.isFinite(bag.position.y));
 });
+
+// m03 PX lift C2: Danny's workstation shows Sterling's request once the sale has run.
+const dannyPc = () => { for (const r of Object.values(sc.rooms)) for (const o of r.objects || []) if (o.type === 'pc' && o.name === "Danny's Workstation") return o; };
+test('PX C2: Danny\'s Inbox is a third, untakeable file; its mail shows only after the sale and names no site', () => {
+    const pc = dannyPc();
+    assert.equal(pc.contents.length, 3);
+    const inbox = pc.contents[2];
+    assert.equal(inbox.name, 'Inbox'); assert.equal(inbox.type, 'text_file');
+    assert.equal(inbox.takeable, false); assert.equal(inbox.readable, true);
+    assert.equal(inbox.text, 'No new messages.');
+    const text = (g) => resolveConditionalText(inbox.text, inbox.textVariants, { ...baseGlobals(), ...g });
+    assert.equal(text({}), 'No new messages.');
+    assert.equal(text({ next_site_sold: false }), 'No new messages.');
+    const mail = text({ next_site_sold: true });
+    assert.match(mail, /^From: V\. Sterling\nThe client wants your network notes for the next site\. Send them tonight\.$/);
+    assert.doesNotMatch(mail, /\d|sold|St\. Catherine|Regional|hospital/i, 'the mail names no hospital, number or sale');
+});
+test('PX C2: the workstation header points at the flagged inbox only after the sale', () => {
+    const pc = dannyPc();
+    const head = (g) => resolveConditionalText(pc.observations, pc.observationVariants, { ...baseGlobals(), ...g });
+    assert.equal(head({}), "Danny's computer, unlocked. Open on his own files. Click a file to read it.");
+    assert.equal(head({ next_site_sold: true }), "Danny's computer, unlocked. Open on his own files, with the inbox flagged. Click a file to read it.");
+    assert.match(head({ next_site_sold: true }), /Click a file to read it\./);
+});
