@@ -17,7 +17,7 @@ You have been deployed to investigate the attack and restore hospital operations
 
 1. **Gain access to the hospital backup server** - The server is running a vulnerable ProFTPD service
 2. **Locate Ghost's operational files** - Evidence of the infiltration is on the system
-3. **Recover the offline backup keys** - These keys can decrypt patient data without paying the ransom
+3. **Find the backup catalogue** - The hospital's recovery console needs it to restore patient data without paying the ransom
 4. **Identify the insider** - Find the evidence that points to who helped ENTROPY in
 5. **Trace ENTROPY's attack methodology** - Understand how they penetrated hospital security
 
@@ -383,7 +383,7 @@ round -- a grievance, not a wage. No money has changed hands. If anyone ever
 traces the badge, let them: SC-4471 leads to a post, not to a payroll.
 
 KEY MATERIAL:
-Ghost's session keys are in the steel lockbox in the server-room rack, behind
+Ghost's per-host keys are in the steel lockbox in the server-room rack, behind
 the sealed case. Its keypad takes the code at the foot of this log.
 
 CONTINGENCY:

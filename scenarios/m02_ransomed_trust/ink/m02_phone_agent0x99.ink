@@ -171,6 +171,10 @@ Front desk first. Then Gary in IT.
 + {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
+// The locked keypad's text says "Ask me if you're stuck" (S7); this is where the player asks.
++ {keypad_nudge_sent and not found_boardroom_code and not inspected_asset_post and not relay_decision_sent} [Who'd have the boardroom code?]
+    -> hint_boardroom_keypad
+
 + {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
@@ -232,6 +236,14 @@ Front desk first. Then Gary in IT.
     Copy that. I'm here, {player_name()}.
     #exit_conversation
     -> DONE
+
+=== hint_boardroom_keypad ===
+#speaker:agent_0x99
+Kim's desk diary has the keypad code.
+{pin_cracker_found:
+    Or clamp the cracker on it.
+}
+-> support_hub
 
 // Choices-only: the guides on offer and not yet sent.
 === field_guides ===

@@ -1,0 +1,14 @@
+{
+  "key": "7f4c0eaec1e3c3f41485b9289ecc6196",
+  "npc": "kevin_park",
+  "text": "Patricia. Our old manager.",
+  "delivery": "quietly",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:06Z"
+}

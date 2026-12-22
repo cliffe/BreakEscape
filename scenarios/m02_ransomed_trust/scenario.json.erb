@@ -1105,6 +1105,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "global_variable_changed:read_handover_board",
               "condition": "value === true",
+              "holdWhileGlobal": "bed4_crisis_live",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "waitUntilIdle": true, "message": "Tonight's 'drill': doors on free egress, half two to three. Dark at 02:47. Someone held them open on a security override. Find out who." }
             },

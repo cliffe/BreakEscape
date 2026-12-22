@@ -41,6 +41,7 @@ VAR cover_probed = false
 VAR asked_guarding = false
 VAR asked_plainclothes = false
 VAR asked_badge = false
+VAR asked_whose_post = false // local, saved: he has answered the post question once
 VAR asked_drill_doors = false
 VAR read_handover_board = false
 VAR reeves_safe_opened = false // Synced: the player has read the drill override form from the wall safe
@@ -104,8 +105,9 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 // R4 M2: the post log is the only document that opens this (the rota lists one badge, not
 // this post's). A player with the number and no post log gets one plain answer instead of
 // "Nothing for now". Shown where the deflection below is not (its mirror condition), so
-// the hub never carries two versions of the same question. Sets nothing.
-+ {cover_burned and insider_badge_id_found and not inspected_asset_post and (asked_badge or read_night_rota or reeves_safe_opened) and not insider_identified} [Ghost's log gives me a number. Whose post is it?]
+// the hub never carries two versions of the same question. Asked once: he has nothing to add.
++ {cover_burned and insider_badge_id_found and not inspected_asset_post and (asked_badge or read_night_rota or reeves_safe_opened) and not asked_whose_post and not insider_identified} [Ghost's log gives me a number. Whose post is it?]
+    ~ asked_whose_post = true
     Graham Reeves: Then bring me that post's log.
     -> cover_hub
 

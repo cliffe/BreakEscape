@@ -24,7 +24,7 @@
   {
    "talk": "steward",
    "picks": [
-    "I read that cloakroom card mail"
+    "I read that hatch card mail"
    ]
   },
   {
@@ -32,7 +32,7 @@
     "You've not had a proper look"
    ],
    "notSaid": [
-    "unlocked the cloakroom for you"
+    "cloakroom door working again"
    ]
   },
   {
@@ -45,12 +45,12 @@
   {
    "talk": "steward",
    "picks": [
-    "I read that cloakroom card mail"
+    "I read that hatch card mail"
    ]
   },
   {
    "said": [
-    "unlocked the cloakroom for you"
+    "cloakroom door working again"
    ]
   },
   {
@@ -67,7 +67,7 @@
   },
   {
    "notSaid": [
-    "I read that cloakroom card mail"
+    "I read that hatch card mail"
    ]
   },
   {
