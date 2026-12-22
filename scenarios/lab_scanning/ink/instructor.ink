@@ -1019,3 +1019,18 @@ In professional penetration testing, you'll have a scope document that clearly d
 
 - -> scanning_hub
 
+// ===========================================
+// ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)
+// ===========================================
+
+=== flags_completed_congrats ===
+~ instructor_rapport += 10
+#influence_increased
+
+That's the last flag in. Nicely done.
+
+You found the live hosts, scanned every port, high ones included, and got each service to tell you what it was running.
+
+With service names and versions in hand, you can check them against known vulnerabilities. That's where the next stage of a test begins.
+
+-> scanning_hub

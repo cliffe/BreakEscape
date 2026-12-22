@@ -511,3 +511,18 @@ Now go break some crypto challenges. Good luck, Agent.
 #exit_conversation
 -> END
 
+// ===========================================
+// ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)
+// ===========================================
+
+=== flags_completed_congrats ===
+~ instructor_rapport += 10
+#influence_increased
+
+Every challenge cracked. Well done.
+
+You can tell encoding from encryption on sight now, and you've unlocked data with a shared key and with a key pair.
+
+Next time you find scrambled text in a file or a capture, you'll know whether you need a key or just the right decoder.
+
+-> crypto_hub
