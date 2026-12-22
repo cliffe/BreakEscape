@@ -80,7 +80,10 @@ for (const fed of [true, false]) {
 test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
-    const tail = handler.eventMappings.slice(-10);
+    // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
+    const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
+    assert.ok(handler.eventMappings.slice(-12).every(lesson), 'the lesson mappings are last');
+    const tail = handler.eventMappings.filter((m) => !lesson(m)).slice(-10);
     assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));

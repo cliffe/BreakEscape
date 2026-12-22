@@ -102,7 +102,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
     "id": "narrator",
@@ -560,7 +560,19 @@
               "condition": "globalVars.doom_threshold_rite === true && globalVars.pq_finale !== true",
               "unlockTask": "lodge_ready_below",
               "skipTask": "lodge_open_way"
-            }
+            },
+              {"eventPattern": "global_variable_changed:lodge_lesson_what", "cooldown": 0, "condition": "value && globalVars.lodge_lesson_on === true && !globalVars.deduction_closed && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_waiting && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_waiting": true, "lodge_lesson_quiet": false}, "sendTimedMessage": {"message": "New on your board. Open my thread and I'll go through it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_quiet"}},
+              {"eventPattern": "global_variable_changed:lodge_lesson_who", "cooldown": 0, "condition": "value && globalVars.lodge_lesson_on === true && !globalVars.deduction_closed && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_waiting && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_waiting": true, "lodge_lesson_quiet": false}, "sendTimedMessage": {"message": "New on your board. Open my thread and I'll go through it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_quiet"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_gwen_hargreaves_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_siobhan_menon_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_siobhan_oduya_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_quayle_oduya_own_name", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_menon_wrona_flask", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_menon_wrona_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_oduya_hargreaves_deepone", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_wrona_quayle_own_name", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_hargreaves_menon_codex", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}},
+              {"eventPattern": "global_variable_changed:se_intel_lodge_hs_kwame_quayle_vestry", "onceOnly": true, "cooldown": 0, "condition": "value === true && globalVars.lodge_lesson_on === true && !globalVars.lodge_lesson_off && !globalVars.lodge_lesson_hs_told && globalVars.lodge_lesson_n < 3 && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale", "setGlobal": {"lodge_lesson_hs_told": true}, "sendTimedMessage": {"message": "What you were just told is hearsay. Nobody showed you, so it can be wrong. Only a tile settles it.", "delay": 1500, "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "lodge_lesson_off"}}
           ]
         },
         {
@@ -5976,6 +5988,7 @@ CREDITS
         "clear": "Not a cultist"
       },
       "boardView": "icons",
+       "showMarked": "key",
       "cultists": {
         "min": 1,
         "max": 2
@@ -7235,6 +7248,7 @@ CREDITS
       ],
       "clues": {
         "w_mark": {
+           "marked": true,
           "slot": "W",
           "icon": "door-vestry",
           "label": "Vestry reader at the bell",
@@ -7254,6 +7268,7 @@ CREDITS
           "short": "Library"
         },
         "o_mark": {
+           "marked": true,
           "slot": "O",
           "icon": "forum",
           "label": "On the hidden Below board",
@@ -7273,6 +7288,7 @@ CREDITS
           "short": "Not on forum"
         },
         "b_mark": {
+           "marked": true,
           "slot": "B",
           "icon": "leaf",
           "label": "A Codex leaf in the bag",
@@ -7292,6 +7308,7 @@ CREDITS
           "short": "Glasses"
         },
         "m_mark": {
+           "marked": true,
           "slot": "M",
           "icon": "envelope-out",
           "label": "Followed the rite-moved link",
@@ -7315,11 +7332,11 @@ CREDITS
         {
           "id": "cultist",
           "label": "Cultist",
-          "text": "Two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
+          "text": "Two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
           "parts": {
             "join": "all",
             "items": [
-              "Two of the four marks"
+              "Two of the four signs"
             ]
           },
           "rule": {
@@ -7418,8 +7435,26 @@ CREDITS
       "closeRoute": "How this case closes: when you have the circle read, tell your handler. Once the circle is sealed, you go below.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
-        "lodge_menon_w": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true } ],
-        "lodge_oduya_w": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true } ]
+        "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "lodge_quayle_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_quayle_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_quayle_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
+        "lodge_menon_w": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "lodge_menon_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_menon_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_menon_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
+        "lodge_oduya_w": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "lodge_oduya_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_oduya_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_oduya_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
+        "lodge_wrona_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "lodge_wrona_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_wrona_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_wrona_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
+        "lodge_hargreaves_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "lodge_hargreaves_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "lodge_hargreaves_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "lodge_hargreaves_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ]
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "nudge": false,
@@ -7427,10 +7462,11 @@ CREDITS
       "witnesses": ["ded_l_barman"],
       "strings": {
         "keyHeading": "The circle's signs",
-        "keyMark": "A mark is a find with a star on it. A find without one is only a fact.",
+        "keyMark": "A sign is a kind of find with a star below. Any other find is only a fact.",
         "legendHeading": "What the icons mean",
-        "legendStar": "Star: this kind of find is a mark.",
-        "legendMail": "Mail: what each member did with the post. A result with a star is a mark.",
+        "legendStar": "Star: this kind of find is a sign.",
+        "supplyMarkedWord": "a sign",
+        "legendMail": "Mail: what each member did with the post. A result with a star is a sign.",
         "legendNew": "New: found since you last opened the casebook.",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
@@ -7443,7 +7479,7 @@ CREDITS
         "heldNone": "Not a scrap on <name>."
       },
       "debrief": {
-        "closingLine": "Two marks damned a member. One mark alone proved nothing.",
+        "closingLine": "Two signs damned a member. One sign alone proved nothing.",
         "finishGoesOnLine": "Finish closes your case file. The way below opens; the night isn't over."
       }
     },
@@ -8452,6 +8488,14 @@ CREDITS
     "ded_l_barman_questions": 0,
     "ded_l_barman_kind_given": false,
     "eh_briefing_done": false,
+    "lodge_lesson_on": false,
+    "lodge_lesson_off": false,
+    "lodge_lesson_waiting": false,
+    "lodge_lesson_n": 0,
+    "lodge_lesson_who": "",
+    "lodge_lesson_what": "",
+    "lodge_lesson_hs_told": false,
+    "lodge_lesson_quiet": false,
     "call_answer_seconds": 0,
     "call_is_callback": false,
     "lodge_alarm_firm_seen": false,

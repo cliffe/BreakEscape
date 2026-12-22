@@ -47,12 +47,40 @@ VAR handler_tip_forum_seen = false
 VAR handler_tip_key_seen = false
 VAR handler_tip_deduced_seen = false
 VAR handler_errands_told = false
+// The opening lesson (OPENING_LESSON_R1, DL32 redesign): the call offers it. Earning a cell runs the case's
+// onEarn.<cell> on the server, which writes who and what (literal strings; server-owned, never written here).
+// Two mappings on this phone watch who and what: the first to change sets waiting and sends one nudge text.
+// A cell earned before the player opts in is taught at once: the opt-in sets waiting when what is already set.
+// The hub routes to `lesson` while one waits; the lesson teaches whichever cell was earned last.
+// Every write sits in a choice branch, so a reopen that re-runs a knot top never counts twice.
+VAR lodge_lesson_on = false // Synced scenario global
+VAR lodge_lesson_off = false // Synced scenario global
+VAR lodge_lesson_waiting = false // Synced scenario global
+VAR lodge_lesson_n = 0 // Synced scenario global
+VAR lodge_lesson_who = "" // Synced scenario global
+VAR lodge_lesson_what = "" // Synced scenario global
+VAR lodge_lesson_quiet = false // Synced scenario global: holds back a nudge for a lesson already read
+VAR se_intel_lodge_quayle_b = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_b = false // Synced scenario global
+VAR ded_l_quayle_show_refused = false // Synced scenario global
+VAR ded_l_quayle_cold = false // Synced scenario global
+VAR ded_l_hargreaves_show_refused = false // Synced scenario global
+VAR ded_l_hargreaves_cold = false // Synced scenario global
+VAR lodge_inside = false // Synced scenario global
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
 
+=== function will_show(shown, refused, cold, beaten) ===
+// Worth sending the player to: not shown yet, and nothing has closed the request for the evening
+~ return not shown and not refused and not cold and not beaten
+
 === function any_public ===
 ~ return pq_ded_l_quayle_handed or pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_menon_handed or pq_ded_l_menon_revealed or pq_ded_l_menon_beaten or pq_ded_l_menon_wronged or pq_ded_l_oduya_handed or pq_ded_l_oduya_revealed or pq_ded_l_oduya_beaten or pq_ded_l_oduya_wronged or pq_ded_l_wrona_handed or pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_hargreaves_handed or pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged
+
+=== function lesson_pending() ===
+// Driven by the waiting flag alone (R1 M1), and never in front of anything urgent (R1 B3)
+~ return lodge_lesson_waiting and lodge_lesson_on and not lodge_lesson_off and lodge_lesson_n < 3 and lodge_lesson_who != "" and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale)
 
 === brief_call ===
 // lint: call-knot
@@ -65,15 +93,50 @@ VAR call_is_callback = false
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
 + [Go on.]
     Cultists, a sea god and a bar. I've had worse evenings. Here's what I know.
-- As far as the lodge knows, you're a hopeful new member. Five are under suspicion. The staff aren't members. Leave them out of it.
-Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
-To accuse someone, hit them; you'll confirm first. Hit an honest member and the tide rises fast. You've about an hour before the last bell. #delivery: slow, dry
+- As far as the lodge knows, you're a hopeful new member. Five members are under suspicion. The staff aren't. Leave them out of it.
+Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
+What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
+When you're sure, fight them. You'll confirm first. Fight an honest member and the tide comes in fast. #delivery: slow, dry
+High water calls up Dagon. You've about an hour before the last bell.
 Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
-High water calls up Dagon.
-~ eh_briefing_done = true
-Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
++ [Talk me through the first few clues.]
+    ~ lodge_lesson_on = true
+    Fine. Yes, this is the tutorial. I'll keep it short. #set_global:lodge_lesson_on:true
+    {
+    - lodge_lesson_what != "":
+        // A cell earned before the opt-in: teach it (its onEarn ran before lesson_on, so no nudge came)
+        ~ lodge_lesson_waiting = true
+        You've found something already. Open my thread after this call and I'll go through it. #set_global:lodge_lesson_waiting:true
+    - else:
+        -> lesson_directions ->
+    }
++ [I'll work it out myself.]
+    ~ lodge_lesson_off = true
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
+- ~ eh_briefing_done = true
+{
+- lodge_inside:
+    Open your casebook and get to work. Call me when you're ready. #set_global:eh_briefing_done:true
+- else:
+    Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
+}
 #exit_conversation
 -> DONE
+
+=== lesson_directions ===
+// Where to get the first clue: said in the call, and again by the thread's late opt-in
+{
+- not se_intel_lodge_quayle_b:
+    Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
+    When you've found something, I'll text you.
+- else:
+    Once you're inside, find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
+    When you've found something, I'll text you.
+}
+->->
 
 === start ===
 { pq_finale:
@@ -82,21 +145,18 @@ Open your casebook, go north through the porch into the foyer. The door bolts be
 { eh_briefing_done:
     -> hub
 }
-The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open. #set_global:eh_briefing_done:true
-As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
-The staff aren't members. Leave them out of it.
-Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
-To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
-On your gauge, the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
-~ eh_briefing_done = true
-Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
+// Before the call is answered: a pointer only. It does not set eh_briefing_done, so the call keeps ringing
+// (untilAnswered, callback on a miss, and a hang-up mid-call leaves Call back), and the lesson offer stays reachable.
+Answer my call. I'll explain the job there.
+#exit_conversation
 -> hub
 
 === hub ===
 { pq_finale:
     -> after_finale
+}
+{ lesson_pending():
+    -> lesson
 }
 -> choices
 
@@ -105,8 +165,25 @@ Open your casebook, go north through the porch into the foyer. The door bolts be
 + { any_public() } [Report in] -> report_in
 + { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
 + { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
++ { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Go on, then. Show me how the clues work.] -> late_opt_in
 + [Where do I start?] -> tips
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
+
+= late_opt_in
+// Same writes as accepting in the call. A clue already waiting is taught at once, through the hub.
+~ lodge_lesson_on = true
+~ lodge_lesson_off = false
+#set_global:lodge_lesson_on:true
+#set_global:lodge_lesson_off:false
+{
+- lodge_lesson_what != "":
+    ~ lodge_lesson_waiting = true
+    Fine. You've found something already. #set_global:lodge_lesson_waiting:true
+    -> hub
+- else:
+    -> lesson_directions ->
+    -> hub.choices
+}
 
 === hub_wait ===
 // The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
@@ -193,12 +270,12 @@ Ask people to show you things. What you see counts. What they claim doesn't.
 = key
 ~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
-Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
+Read the key on the board closely. Any two of its four signs make a cultist. One proves nothing.
 -> hub.choices
 
 = deduced
 ~ handler_tip_deduced_seen = true
-If a line needs two signs, and nobody else can hold the second one, that person is Deduced. The board stamps them.
+If someone has two signs, they're in the circle. Three ruled out, and they're cleared. Count it yourself; the board won't do it for you.
 -> hub.choices
 
 = errands
@@ -211,6 +288,73 @@ Do one for a cultist and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
 -> hub.choices
+
+=== lesson ===
+// Thread text, unvoiced. The knot top only shows text; the writes are in the answers (R1 M2).
+New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} tile.
+{ lodge_lesson_n == 0:
+    Look at "What the icons mean" in your casebook. A picture with a star is a sign. Any other is only a fact.
+}
+Does it show the sign?
+-> ask
+
+= ask
++ [It shows the sign.]
+    ~ lodge_lesson_n = lodge_lesson_n + 1
+    ~ lodge_lesson_waiting = false
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    #set_global:lodge_lesson_n:{lodge_lesson_n}
+    #set_global:lodge_lesson_waiting:false
+    { lodge_lesson_n:
+    - 1: If you're right, add it to any others on their row. One proves nothing. Honest members can carry one; the lodge isn't fussy.
+    - 2: If you've read that right, count their row. Two signs, they're in the circle. Three ruled out, they're cleared.
+    - else: If you've read that right, that counts toward two.
+    }
+    -> after
++ [It shows something else.]
+    ~ lodge_lesson_n = lodge_lesson_n + 1
+    ~ lodge_lesson_waiting = false
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    #set_global:lodge_lesson_n:{lodge_lesson_n}
+    #set_global:lodge_lesson_waiting:false
+    { lodge_lesson_n:
+    - 1: If you've read that right, that sign's ruled out for them. Count their row: three ruled out, and they're cleared.
+    - 2: If you've read that right, keep count. Three ruled out, and they can't reach two any more. That clears them.
+    - else: If you've read that right, that's one more ruled out.
+    }
+    -> after
++ [I'm not sure.]
+    Find the same picture under "What the icons mean". A star there makes it a sign. No star, and it isn't.
+    -> ask
+
+= after
+{ lodge_lesson_n:
+- 1:
+    {
+    - will_show(se_intel_lodge_hargreaves_b, ded_l_hargreaves_show_refused, ded_l_hargreaves_cold, pq_ded_l_hargreaves_beaten):
+        Next, Mei Lin Hargreaves. Something friendly, then her folder.
+    - will_show(se_intel_lodge_quayle_b, ded_l_quayle_show_refused, ded_l_quayle_cold, pq_ded_l_quayle_beaten):
+        Next, Professor Quayle. Something friendly, then her cuff pocket.
+    - else:
+        Next, get another member to show you something. Be friendly first.
+    }
+- 2:
+    Next, try a bag or a phone. Members leave them about. "How does the kit work?" here covers the tools.
+- else:
+    Short version: two signs, in the circle. Three ruled out, cleared.
+    That's the lot. Two signs on a row, fight them. You can count now, which puts you ahead of most of the lodge.
+    -> hub.choices
+}
+// Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
++ [Thanks.] -> hub
++ [That's enough lessons.]
+    ~ lodge_lesson_off = true
+    ~ lodge_lesson_quiet = true
+    #set_global:lodge_lesson_quiet:true
+    Fine. Two signs, in the circle. Three ruled out, cleared. Call me if you're stuck. #set_global:lodge_lesson_off:true
+    -> hub.choices
 
 === kit_menu ===
 + [That's enough for now.] -> hub.choices
