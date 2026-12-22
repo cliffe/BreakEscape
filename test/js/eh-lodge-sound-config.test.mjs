@@ -77,7 +77,7 @@ test('the threat music gives way to the lodge playlist when Dagon is beaten, and
     const lines = erb.split('\n').filter((l) => /^\s*\{"trigger": .*"playlist": "eh/.test(l));
     const events = lines.map((l) => JSON.parse(l.trim().replace(/,$/, '')));
     const down = events.find((e) => e.trigger === 'global_variable_changed:lodge_dreamer_down');
-    assert.deepEqual([down.playlist, down.condition], ['eh', 'value === true']);
+    assert.deepEqual([down.playlist, down.condition], ['eh', "value === true && window.MusicController.getState().playlist !== 'eh'"]);
     for (const t of ['game_loaded', 'npc_hostile_state_changed']) {
         const threat = events.find((e) => e.trigger === t && e.playlist === 'eh_threat');
         assert.match(threat.condition, /globalVars\.lodge_dreamer_down !== true/, t);

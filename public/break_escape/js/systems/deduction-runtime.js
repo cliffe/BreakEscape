@@ -1464,6 +1464,24 @@ export function installDeductionRuntime({
         return runEffects(list); // runEffects runs every action with source 'deduction_server'
     }
     /**
+     * The solved task the server settled at the stamp. A completion shows its notice only after the stamp's effects, so
+     * it does not cover the finale's opening; applyServerCompletedTask is a no-op for a task already completed here, so
+     * a repeat answer or a reload shows nothing twice. A skip mirrors as the settle answer's does.
+     */
+    async function mirrorGoBelowTasks(answer) {
+        const manager = window.objectivesManager;
+        for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+            try { await manager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+        }
+        for (const id of Array.isArray(answer.completedTasks) ? answer.completedTasks : []) {
+            try { manager?.applyServerCompletedTask?.(id); } catch (e) { console.warn('[deduction] completed task failed', id, e); }
+        }
+    }
+    function runGoBelowTail(list, answer) {
+        return runGoBelowEffects(list).catch((e) => console.warn('[deduction] go below effects failed', e))
+            .then(() => (installed ? mirrorGoBelowTasks(answer) : undefined));
+    }
+    /**
      * After the stamp the finale room and its figures differ, so a copy of an unloaded room cached before it is dropped.
      * A room already in window.rooms is kept on purpose: the finale room is locked until the stamp, so it cannot be loaded
      * yet, and dropping a live room's data would pull it from under its sprites. It would show the new payload on a reload.
@@ -1487,8 +1505,9 @@ export function installDeductionRuntime({
                     if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
                     evictFinaleRoomCache();
                     const list = Array.isArray(answer.effects) ? answer.effects : [];
-                    if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = list;
-                    else setTimeout(() => { runGoBelowEffects(list); }, 0);
+                    const tasks = { skippedTasks: answer.skippedTasks, completedTasks: answer.completedTasks };
+                    if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = () => runGoBelowTail(list, tasks);
+                    else setTimeout(() => { runGoBelowTail(list, tasks); }, 0);
                 }
                 return { ok: answer.ok === true, trigger: answer.trigger };
             } finally {
@@ -2034,7 +2053,7 @@ export function installDeductionRuntime({
                 onRestart: restart,
                 confirm: window.gameConfirm,
                 // The go-below effects wait for the screen to close, so the scene is already running when doors open
-                onClose: () => { const list = afterRiteClose; afterRiteClose = null; if (list) runGoBelowEffects(list); }
+                onClose: () => { const tail = afterRiteClose; afterRiteClose = null; if (tail) tail(); }
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);

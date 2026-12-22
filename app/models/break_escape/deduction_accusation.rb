@@ -135,6 +135,8 @@ module BreakEscape
       trigger = deduction_finale_trigger
       return accusation_refusal('no_trigger') unless trigger
 
+      # Read before the open records close: an innocent knocked out whose settle has not landed counts as wronged here
+      solved = deduction_case_solved_at_go_below?
       (rec['accusations'] || {}).each_value { |a| a['state'] = 'closed' if a.is_a?(Hash) && a['state'] == 'open' }
       finale = deduction_finale_record(trigger)
       rec['finale'] = finale
@@ -144,6 +146,7 @@ module BreakEscape
       room = deduction_accusation_config['finaleRoom']
       unlock_room!(room) if room.is_a?(String) && !room.empty?
       run_go_below_effects!(finale)
+      settle_solved_task_at_go_below!(solved)
       save!
       go_below_answer(trigger)
     end
@@ -333,7 +336,49 @@ module BreakEscape
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       effects = effects.reject { |e| g["ded_ran:#{e['token']}"] == true }.map(&:deep_dup)
       credits = Array(deduction_record&.dig('finale', 'credits')).map(&:deep_dup)
-      { status: :ok, body: { ok: true, finale: true, trigger: trigger, effects: effects, credits: credits } }
+      body = { ok: true, finale: true, trigger: trigger, effects: effects, credits: credits }
+      solved = deduction_solved_task_id
+      status = solved && player_state.dig('objectivesState', 'tasks', solved, 'status')
+      body[:completedTasks] = [solved] if status == 'completed'
+      body[:skippedTasks] = [solved] if status == 'skipped'
+      { status: :ok, body: body }
+    end
+
+    def deduction_solved_task_id
+      id = deduction_config.dig('stakes', 'solvedTask').to_s
+      id.empty? ? nil : id
+    end
+
+    # stakes.solvedTask in a quests case ("accuse every cultist, and no innocent"): every cultist beaten in an accusation
+    # fight (handed in does not count), and no innocent knocked out in one, settled ('wronged') or not yet (an open or
+    # lost record whose member is down). Read at the stamp, when the finale record makes every part of it public: the
+    # standing and altar members (credits, perStanding, finaleGlobals) and the wrong knockouts.
+    def deduction_case_solved_at_go_below?
+      cultists = deduction_suspects.select { |s| deduction_guilty?(s) }
+      return false if cultists.empty?
+
+      accusations = deduction_accusations
+      all_beaten = cultists.all? { |s| accusations.dig(s, 'result') == 'beaten' }
+      wronged = (deduction_suspects - cultists).any? do |s|
+        a = accusations[s]
+        a.is_a?(Hash) && (a['result'] == 'wronged' || (SETTLEABLE_STATES.include?(a['state']) && npc_defeated?(s)))
+      end
+      all_beaten && !wronged
+    end
+
+    # Once, at the stamp (a repeat go_below returns before it, and the answer reads the stored task status). The
+    # completion is left off this request's serverCompletedTasks: the runtime shows its notice after the stamp's effects,
+    # not over the finale's opening (go_below answer completedTasks).
+    def settle_solved_task_at_go_below!(solved)
+      id = deduction_solved_task_id
+      return unless id
+
+      if solved
+        complete_task!(id, {}, trusted: true)
+        server_write_record[:tasks].delete(id)
+      else
+        skip_task!(id, trusted: true)
+      end
     end
 
     def accusation_refusal(reason)
