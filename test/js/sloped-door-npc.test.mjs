@@ -161,14 +161,14 @@ test('depth table: the real updatePlayerDepth and npc-sprites updateNPCDepth giv
     assert.equal(SPRITE_PADDING_BOTTOM_ATLAS, 6);
 });
 
-test('depth table: a figure sorts over the leaf, under the cut and square from the north frame edge to the south edge', () => {
+test('depth table: a figure sorts over the leaf and the square (the floor of the gap), under the cut from the north frame edge to the south edge', () => {
     const doorY = 400;
     const d = dsMod.slopedDoorDepths(doorY);
     for (const [name, make] of [['npc 6', (l) => npcDepth(l, 6, 80)], ['npc -1', (l) => npcDepth(l, -1, 96)], ['npc 5', (l) => npcDepth(l, 5, 128)], ['player', (l) => playerDepth(l, 128, 1)], ['npc-sprites 6', (l) => npcSpriteDepth(l, 6, 80)], ['npc-sprites 5', (l) => npcSpriteDepth(l, 5, 128)]]) {
         for (const line of [doorY - 2, doorY + 12]) {
             const f = make(line);
             assert.ok(d.leaf < f && f < d.cut, `${name} at ${line - doorY}: leaf < figure < cut`);
-            assert.ok(f < d.square, `${name} at ${line - doorY}: under the square`);
+            assert.ok(d.square < f, `${name} at ${line - doorY}: over the square, which lies on the floor of the gap`);
         }
         for (const line of [doorY + 30, doorY + 60]) {
             const f = make(line);
@@ -188,5 +188,5 @@ test('depth table: a figure north of the gap sorts over the north wall layer and
 
 test('depth table: both column edges of the gap keep the same ordering (the depths do not depend on x)', () => {
     const d1 = dsMod.slopedDoorDepths(320); const d2 = dsMod.slopedDoorDepths(416);
-    assert.equal(d2.leaf - d1.leaf, 96); assert.equal(d2.cut - d1.cut, 96); assert.equal(d2.square, d2.cut);
+    assert.equal(d2.leaf - d1.leaf, 96); assert.equal(d2.cut - d1.cut, 96); assert.equal(d2.square, d2.leaf);
 });

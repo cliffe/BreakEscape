@@ -177,6 +177,8 @@
 }
 #doom-bar.doom-bar--strip .doom-label { display: block; left: calc(var(--ui-square-px) + 4px); }
 #doom-bar.doom-bar--strip .doom-cap { right: calc(var(--ui-square-px) + 4px); left: auto; width: auto; }
+/* the tide's last mark (the skull) sits on the track's very end: keep the reading clear of it */
+#doom-bar.doom-bar--strip.doom-bar--style-tide .doom-cap { right: calc(var(--ui-square-px) + 16px); }
 #doom-bar.doom-bar--strip .doom-label,
 #doom-bar.doom-bar--strip .doom-readout {
   color: var(--ui-text);

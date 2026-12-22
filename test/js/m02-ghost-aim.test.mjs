@@ -69,7 +69,7 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
     const npcs = findAll(SC.rooms, n => n.id === 'ghost' && n.eventMappings);
     assert.ok(npcs.length >= 1, 'found the Ghost NPC');
     const texts = npcs[0].eventMappings.filter(m => m.sendTimedMessage).map(m => m.sendTimedMessage.message);
-    assert.equal(texts.length, 19); // 15 plus the two S2-10 flag-4 texts, the S10 deal-then-paid text and the S11 deal-accepted strike text
+    assert.equal(texts.length, 20); // 15 plus the two S2-10 flag-4 texts, the S10 deal-then-paid text, the S11 deal-accepted strike text and the R4 m4 paid-route text
     for (const t of texts) {
         assert.ok(wc(t) <= 25, t);
         assert.doesNotMatch(t, /physical keys|Clever|Nobody will follow|Interesting choice|reach the bedside too|whatever your manual restore/);
@@ -179,10 +179,10 @@ test('12: m2 the ECMO choice is not offered once Mrs Hargreaves has died', () =>
 
 test('13: m5 "You\'ve had my voice all night" only when the player has heard Ghost', () => {
     const heard = run('on_recovery_console', { ghost_contacted_player: true }).text;
-    assert.ok(heard.includes("You've had my voice all night. For this, you can look at me."));
+    assert.ok(heard.includes("You've had my voice all night. For this, you can see me."));
     const unheard = run('on_recovery_console', {}).text;
     assert.ok(!unheard.includes('had my voice all night'));
-    assert.ok(unheard.includes('For this, you can look at me.'));
+    assert.ok(unheard.includes('For this, you can see me.'));
 });
 
 test('14: A56 the strike line says what Ghost did, not what the player saw', () => {
