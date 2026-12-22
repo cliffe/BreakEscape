@@ -125,7 +125,8 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 ~ pq_ded_l_wrona_taken = true
-Tomasz Wrona: While you are here, a hand? My tablet has locked me out, case and all, and the code is in my other coat. I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
+Tomasz Wrona: While you are here, a hand? My tablet has locked me out, case and all, and the code is in my other coat.
+Tomasz Wrona: I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
 { ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
@@ -319,7 +320,7 @@ Narrator: He opens his tide log at tonight's page and holds it out. #grant_fact:
 === wrona_trick_price ===
 Tomasz Wrona: Plenty of people use the office's name. I do not know you yet. #delivery: wary
 + [Not yet.] -> hub.topics
-+ [Try anyway (risk: he refuses for the night, trust drops, and he goes to warn Gwen).] -> wrona_trick_push
++ [Try anyway (risk: refused for the night, trust drops, and he warns Gwen).] -> wrona_trick_push
 
 === wrona_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.

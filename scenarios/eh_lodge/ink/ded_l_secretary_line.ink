@@ -200,7 +200,7 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 // lint: call-knot
 // A Narrator line, voiced like the others (plan :882; R1 m7). The desk answers with this knot while it is wary (lodge_desk_wary; a timer clears the flag after about 45 s, or a trigger when the player changes room). It is its own `call` entry, with `when` the wary flag, so it connects at once; `unavailable` is only a ring-out mode and never names a knot (PQ S8 R3).
 { lodge_desk_wary_4:
-    Narrator: Engaged. Siobhan is still on the phone to the firm. Try again after a walk. #exit_conversation
+    Narrator: Engaged. Siobhan is still on the phone to the firm. Try again once you've moved on to another room. #exit_conversation
 - else:
     Narrator: Engaged. Siobhan is still on the phone to the firm. Try again in a minute. #exit_conversation
 }

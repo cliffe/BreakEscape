@@ -112,7 +112,8 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 
 === kwame_till ===
 ~ kwame_till_asked = true
-Kwame Mensah: The till takes a four-digit PIN. The admin screen is the one with the password I never set. The float tally is in the till, and I only open it at close.
+Kwame Mensah: The till takes a four-digit PIN. The admin screen is the one with the password I never set.
+Kwame Mensah: The float tally is in the till, and I only open it at close.
 -> hub.topics
 
 === kwame_printout ===
