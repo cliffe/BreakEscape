@@ -188,6 +188,39 @@ test('legacy files already saved by the campaign deal: clock and chat as before,
     assert.equal(t.boxSprite(), 'm09_box_open1');
 }));
 
+test('recruiter list found in m05, deal declined: opening the cage saves the files, so nothing is shredded', () => {
+    for (const leave of [false, true]) {
+        run({ m05_found_pipeline_list: true, m05_recruiter_deal_accepted: false, cage_opened: false }, (t) => {
+            t.setVar('cage_opened', true);
+            assert.equal(t.G().legacy_files_saved, true, 'the last box never came up');
+            t.advance(20000);
+            const before = t.log.length;
+            if (leave) { t.setVar('in_cage', false); t.emit('room_exited', { roomId: 'restricted_cage' }); }
+            else t.setVar('nightshade_file_held', true);
+            t.advance(30000);
+            assert.equal(t.G().legacy_clock_run, true);
+            assert.deepEqual(t.log.slice(before).map(e => e.kind), leave ? [] : ['chat']);
+        });
+    }
+});
+
+test('reload with the plan cabinet still open: the shred plays on the next load, once', () => {
+    run({ nightshade_file_held: true, legacy_clock_run: false }, (t) => {
+        t.emit('game_loaded', {});
+        t.advance(30000);
+        assert.equal(t.G().legacy_clock_run, true);
+        assert.equal(t.log.filter(e => e.kind === 'text' && /shredder/.test(JSON.stringify(e))).length, 1);
+        assert.equal(t.boxSprite(), 'm09_box_empty1');
+    });
+    for (const g of [{ sorensen_fate: 'talked' }, { sorensen_fate: 'ko' }, { nightshade_file_held: false }, { cage_opened: false }]) {
+        run({ nightshade_file_held: true, legacy_clock_run: false, ...g }, (t) => {
+            t.emit('game_loaded', {});
+            t.advance(30000);
+            assert.equal(t.G().legacy_clock_run, false, JSON.stringify(g));
+        });
+    }
+});
+
 test('the box is empty only when shredded and not saved', () => {
     for (const run_ of [false, true]) for (const saved of [false, true]) {
         const vars = { legacy_clock_run: run_, legacy_files_saved: saved };

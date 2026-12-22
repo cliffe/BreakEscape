@@ -1191,6 +1191,13 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "delayMs": 45000,
               "setGlobal": { "tomb_root_guide_offered": true },
               "sendTimedMessage": { "delay": 0, "message": "Field guide for the last step on Tomb Beta is ready. Ask me." }
+            },
+            {
+              "_comment": "A reload with the plan cabinet still open loses the take row's wait, so the clock runs on the next load instead. Appended last.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.nightshade_file_held && globalVars.cage_opened && !globalVars.legacy_clock_run && globalVars.sorensen_fate === 'left'",
+              "onceOnly": true,
+              "setGlobal": { "legacy_clock_run": true }
             }
           ]
         },
