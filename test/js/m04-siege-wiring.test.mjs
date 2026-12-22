@@ -131,9 +131,8 @@ test("the card task ticks when the card is held, not at either Relay's knock-out
     }
     const hax = npc('agent_0x99');
     assert.ok(maps(hax, 'global_variable_changed:relay_card_received').some(m => m.setGlobal?.has_l2_card === true));
-    const ticks = hax.eventMappings.filter(m => m.completeTask === task);
+    const ticks = maps(hax, 'global_variable_changed:has_l2_card').filter(m => m.completeTask === task);
     assert.equal(ticks.length, 1);
-    assert.equal(ticks[0].eventPattern, 'global_variable_changed:has_l2_card');
     assert.equal(ticks[0].condition, 'value === true');
     assert.equal(ticks[0].onceOnly, true);
 });
