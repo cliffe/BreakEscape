@@ -352,3 +352,56 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt
     const across = Math.sign(best.across) * Math.min(mag, Math.abs(best.across) / Math.max(dt, 1 / 240));
     return best.ew ? { x: 0, y: across, doorway: best.d } : { x: across, y: 0, doorway: best.d };
 }
+
+/**
+ * A person standing in the only gap (an open doorway, BL1). The player's search avoids people, so with
+ * the gap taken it found nothing and the walk fell back to a straight line at a cell past the door,
+ * which from an angle ran into the wall beside it and stopped with no word. routeThroughPeople searches
+ * once more without avoiding people: the route goes through the gap and the walk nudges the person
+ * aside, as a straight walk at them already does. It refuses (callback(null), so the old fallback runs):
+ *  - when the goal itself is in a person's berth (a stand point beside someone: the old fallback owns it);
+ *  - when the route passes within the berth of anyone the player cannot shove today (an immovable or
+ *    unpushable body, or a hostile, per `holdsGround`): the route must not lead into a guard.
+ * The berth matches npc-pathfinding.js _npcBerthBoxes (two cells each side, one above and below).
+ * pm: the pathfinding manager (real findWorldPath). sprites: every NPC sprite.
+ * callback(path, people): people are the sprites the route passes.
+ */
+export function routeThroughPeople(pm, from, to, sprites, holdsGround, callback) {
+    const g = pm?.worldGridBounds;
+    if (!g || typeof pm.findWorldPath !== 'function') { callback(null, []); return; }
+    if (pm.isPlayerAvoidedCell?.(to.x, to.y, from.x, from.y)) { callback(null, []); return; }
+    const live = (sprites || []).filter(s => s?.body && s.body.enable !== false && s.visible !== false && s.active !== false);
+    if (!live.length) { callback(null, []); return; }
+    pm.findWorldPath(from.x, from.y, to.x, to.y, (path) => {
+        if (!(path?.length > 0)) { callback(null, []); return; }
+        const people = live.filter(s => path.some(p => inBerth(s.body, p, g)));
+        if (people.some(s => holdsGround(s))) { callback(null, people); return; }
+        callback(path, people);
+    }, false);
+}
+
+function inBerth(body, p, { minX, minY, step }) {
+    const cx = Math.floor((p.x - minX) / step), cy = Math.floor((p.y - minY) / step);
+    return cx >= Math.floor((body.left - minX) / step) - 2 && cx <= Math.floor((body.right - minX - 1) / step) + 2
+        && cy >= Math.floor((body.top - minY) / step) - 1 && cy <= Math.floor((body.bottom - minY - 1) / step) + 1;
+}
+
+/**
+ * Whether a person's body is against the player's (within `margin` px on both axes): the walk stopped
+ * because of them, not a wall or a desk. sprites: every NPC sprite; down(sprite): knocked out (a body on
+ * the floor is not "someone" in the way, as game.js npcBesidePlayer has it).
+ */
+export function personAgainst(playerBody, sprites, down = () => false, margin = 3) {
+    if (!playerBody) return false;
+    return (sprites || []).some(s => {
+        const b = s?.body;
+        if (!b || b.enable === false || s.visible === false || s.active === false || down(s)) return false;
+        return playerBody.left < b.right + margin && playerBody.right > b.left - margin
+            && playerBody.top < b.bottom + margin && playerBody.bottom > b.top - margin;
+    });
+}
+
+/** No progress for this long (wall time) on a route through people ends the walk: someone holds the gap. */
+export const THROUGH_PEOPLE_STALL_MS = 1000;
+/** A nudge that moves the body at a quarter of walking speed or more is still working. */
+export const THROUGH_PEOPLE_STALL_SHARE = 1 / 4;

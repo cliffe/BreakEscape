@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -96,6 +96,11 @@ let directWalk = { armed: false, hist: [], replanned: false };
 let walkArrival = ARRIVAL_THRESHOLD;
 let waypointApproach = { target: null, distSq: Infinity }; // last frame's distance to targetPoint
 let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path overlay
+// Per tap (BL1, a person in a doorway): the one search that may route through people, and the
+// caller's "someone's in the way" (opts.onPersonBlocks, said at most once). A replan keeps it.
+let tapPeople = { tried: false, onBlocked: null, said: false };
+// The stall watch of a route through people ({ hist } for directWalkStall), or null on any other walk
+let throughPeople = null;
 
 /**
  * Returns the world position of the player's physics body centre (feet collider).
@@ -796,6 +801,28 @@ function drawPathDebug(fromX, fromY, smoothed, raw) {
     }
 }
 
+// Every NPC sprite in the loaded rooms
+function npcSpritesForPath() {
+    const out = [];
+    for (const id in (window.rooms || {})) for (const s of window.rooms[id]?.npcSprites || []) out.push(s);
+    return out;
+}
+const npcIsDown = (s) => !!(s?.npcId && window.npcHostileSystem?.isNPCKO?.(s.npcId));
+// Someone the player cannot shove today: the route must not lead into them (a guard in a gap stays a guard)
+function npcHoldsGround(s) {
+    const b = s?.body;
+    if (!b || npcIsDown(s)) return false;
+    return !!(b.immovable || b.pushable === false || s._holdsGround
+        || (s.npcId && window.npcHostileSystem?.isNPCHostile?.(s.npcId)));
+}
+// The walk stopped short: if a person is against the player, say so once per tap (the caller's words)
+function notePersonBlocked() {
+    if (!tapPeople.onBlocked || tapPeople.said) return;
+    if (!personAgainst(player?.body, npcSpritesForPath(), npcIsDown)) return;
+    tapPeople.said = true;
+    tapPeople.onBlocked();
+}
+
 export function movePlayerToPoint(x, y, opts = null) {
     const replan = !!opts?.replan; // a stalled direct walk going through the grid once (R1 m4)
     if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
@@ -806,6 +833,8 @@ export function movePlayerToPoint(x, y, opts = null) {
     directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
+    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false };
+    throughPeople = null;
     const worldBounds = gameRef.physics.world.bounds;
 
     // Ensure coordinates are within bounds
@@ -853,7 +882,7 @@ export function movePlayerToPoint(x, y, opts = null) {
 
             // Apply a returned path: smooth it and start following. `goal` is the
             // point used for the LOS shortcut once on the last leg.
-            const applyPath = (path, goal) => {
+            const applyPath = (path, goal, through = false) => {
                 const { x: cx, y: cy } = playerBodyPos();
                 // Pin the centre line of every doorway the route passes through,
                 // so the feet go through the opening square instead of clipping
@@ -866,6 +895,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                 drawPathDebug(cx, cy, smoothed, path);
 
                 playerFinalGoal = goal;
+                throughPeople = through ? { hist: [] } : null;
                 playerPath = smoothed;
                 playerPathIndex = 0;
                 playerFollowingPath = true;
@@ -873,17 +903,8 @@ export function movePlayerToPoint(x, y, opts = null) {
                 isMoving = true;
             };
 
-            // Route via the unified world grid (works across room boundaries)
-            pathfindingManager.findWorldPath(px, py, snappedDest.x, snappedDest.y, (path) => {
-                // Ignore if player has already clicked somewhere else
-                if (requestId !== playerPathRequestId) return;
-
-                if (path && path.length > 0) {
-                    console.log(`  → EasyStar returned ${path.length} raw waypoints`);
-                    applyPath(path, { x, y }); // original click for LOS shortcut
-                    return;
-                }
-
+            // No route at all: walk to the nearest cell the player can reach instead (the old fallback).
+            const noRouteFallback = () => {
                 // The click target sits in a region the player can't reach (e.g.
                 // walled-off area). Instead of bee-lining, walk to the nearest cell
                 // that is actually reachable from the player and path there.
@@ -920,6 +941,33 @@ export function movePlayerToPoint(x, y, opts = null) {
                     isMoving = true;
                     directWalk = directWalkNextLeg(directWalk);
                 }
+            };
+
+            // Route via the unified world grid (works across room boundaries)
+            pathfindingManager.findWorldPath(px, py, snappedDest.x, snappedDest.y, (path) => {
+                // Ignore if player has already clicked somewhere else
+                if (requestId !== playerPathRequestId) return;
+
+                if (path && path.length > 0) {
+                    console.log(`  → EasyStar returned ${path.length} raw waypoints`);
+                    applyPath(path, { x, y }); // original click for LOS shortcut
+                    return;
+                }
+
+                // Nothing round the people: maybe one stands in the only gap (a doorway). One search
+                // per tap goes through them instead, before the straight-line fallback below, which
+                // from an angle walks into the wall beside the door (BL1).
+                if (!tapPeople.tried) {
+                    tapPeople.tried = true;
+                    routeThroughPeople(pathfindingManager, { x: px, y: py }, snappedDest, npcSpritesForPath(), npcHoldsGround, (tp) => {
+                        if (requestId !== playerPathRequestId) return;
+                        if (!tp) { noRouteFallback(); return; }
+                        console.log(`  → Route through people: ${tp.length} raw waypoints`);
+                        applyPath(tp, { x, y }, true);
+                    });
+                    return;
+                }
+                noRouteFallback();
             }, true);
         }
     } else {
@@ -1012,6 +1060,8 @@ function updateHoldWalk() {
     ++playerPathRequestId; // discard any pending EasyStar callback from the initial click
     moveSerial++; lastMoveTarget = null; // a held button steers him now
     directWalk.armed = false;
+    throughPeople = null;
+    tapPeople.onBlocked = null; // a held walk is steered into whatever he likes: no toast
     targetPoint = { x: worldX, y: worldY };
     isMoving = true;
 
@@ -1431,6 +1481,7 @@ function updatePlayerMouseMovement() {
             // replans, instead of ending the walk. A fresh leg gets its own replan; the tap's total is
             // capped (directWalkNextLeg), and the tap watchers say why if it still stops short.
             directWalk = directWalkNextLeg(directWalk);
+            throughPeople = null; // past the gap: the direct leg's own stall watch takes over
             if (window.pathfindingDebug) console.log(`✂️ LOS shortcut to final goal (${targetPoint.x.toFixed(0)},${targetPoint.y.toFixed(0)})`);
         }
     }
@@ -1567,6 +1618,26 @@ function updatePlayerMouseMovement() {
     // under a third of the free-walk gain over DIRECT_WALK_STALL_MS (wall time, so a 360 Hz display is no different) it replans through the grid
     // (up to DIRECT_WALK_MAX_REPLANS per tap); blocked on one axis while sliding along a wall still gains ground, so that walk goes on.
     // Once the replans are spent a contact stops it as before; the tap watchers explain the stop.
+    // A route through people (routeThroughPeople) is followed like any other, but if the nudge stops
+    // working (someone who will not budge, or keeps walking into him) it ends after
+    // THROUGH_PEOPLE_STALL_MS without progress, and says why if a person is the reason.
+    if (playerFollowingPath && throughPeople && !holdWalkActive) {
+        let remaining = Math.sqrt(distanceSq), from = targetPoint;
+        for (let i = playerPathIndex; i < playerPath.length; i++) {
+            remaining += Math.hypot(playerPath[i].x - from.x, playerPath[i].y - from.y);
+            from = playerPath[i];
+        }
+        const verdict = directWalkStall(throughPeople, { blocked: false, dist: remaining, now: gameRef?.loop?.time ?? performance.now() },
+            { windowMs: THROUGH_PEOPLE_STALL_MS, speed: MOVEMENT_SPEED, share: THROUGH_PEOPLE_STALL_SHARE });
+        if (verdict === 'replan') {
+            console.log(`🖱️ Route through people stalled at feet(${px.toFixed(0)},${py.toFixed(0)}): stopping`);
+            throughPeople = null;
+            playerFollowingPath = false;
+            stopMouseWalk();
+            notePersonBlocked();
+            return;
+        }
+    }
     if (!playerFollowingPath && !holdWalkActive && directWalk.armed) {
         const verdict = directWalkStall(directWalk, { blocked: player.body.blocked.none === false, dist: Math.sqrt(distanceSq), now: gameRef?.loop?.time ?? performance.now() }, { speed: MOVEMENT_SPEED });
         if (verdict === 'wait') return;
@@ -1580,20 +1651,26 @@ function updatePlayerMouseMovement() {
         }
     }
     if (!playerFollowingPath && !holdWalkActive && player.body.blocked.none === false) {
-        isMoving = false;
-        playerPath = [];
-        playerPathIndex = 0;
-        playerFollowingPath = false;
-        playerFinalGoal = null;
-        player.body.setVelocity(0, 0);
-        player.isMoving = false;
-        
-        // Switch walk animations to idle, but preserve special animations
-        const currentAnim = player.anims.currentAnim?.key || '';
-        if (currentAnim.includes('walk')) {
-            const animDir = getAnimationKey(player.direction);
-            player.anims.play(`idle-${animDir}`, true);
-        }
+        stopMouseWalk();
+        notePersonBlocked();
+    }
+}
+
+// End a click-to-move walk where the feet are (a contact, or a stalled route through people)
+function stopMouseWalk() {
+    isMoving = false;
+    playerPath = [];
+    playerPathIndex = 0;
+    playerFollowingPath = false;
+    playerFinalGoal = null;
+    player.body.setVelocity(0, 0);
+    player.isMoving = false;
+
+    // Switch walk animations to idle, but preserve special animations
+    const currentAnim = player.anims.currentAnim?.key || '';
+    if (currentAnim.includes('walk')) {
+        const animDir = getAnimationKey(player.direction);
+        player.anims.play(`idle-${animDir}`, true);
     }
 }
 
