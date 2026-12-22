@@ -310,6 +310,8 @@ export function refreshToastText(args) {
     if (now === null) return false;
     if (typeof now?.message === 'string') args[0] = now.message;
     if (typeof now?.title === 'string') args[2] = now.title;
+    // how many updates it holds now (a batch that shrank to one reads, and is held, as a single toast)
+    if (typeof now?.count === 'number' && args[5]) args[5].batchCount = now.count;
     return true;
 }
 
@@ -561,13 +563,27 @@ function pushHeld(entry, heldAt = Date.now()) {
 // toast slid in, the phone opened 0.3 to 0.7 s later, the toast vanished and came back when
 // the phone closed). A toast that has been up for 0.3 s has finished sliding in and its title
 // has been read, so one that old is dismissed when a panel opens, never replayed. Only a toast
-// the panel covered before it could be read is shown again.
+// the panel covered before it could be read is shown again. A batch of several updates has a longer
+// window from its paint (glimpsedBatch, below).
 export const RECENT_TOAST_MS = 300;
 
+// A batch of more than one update (options.batchCount, objectives-manager.js) is held to a longer
+// window, counted from its actual paint: several lines take longer to read than a title, and losing
+// the batch loses every update in it. In m09 "Same hand" closed a chat, the batch painted after its
+// deferral and the identity call opened 313 to 414 ms after the raise, so the batch had been up
+// under 0.12 s yet counted as read (raisedAt) and was dismissed: two updates gone at once. The
+// window is TOAST_MIN_READ_MS, the time a toast is on screen before it may be closed to make room.
+// A single toast keeps the 300 ms rule from the raise, and a replay (seen) is never pulled again.
+// batchWindowMs 0 turns this off (a modal dialog, which pauses toasts in place instead).
+function glimpsedBatch(e, now, batchWindowMs) {
+    return e.batchCount > 1 && typeof e.shownAt === 'number' && now - e.shownAt < batchWindowMs;
+}
+
 /** Shown info/success toasts not to hold again: dismissed when a panel opens. */
-export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
+export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS, batchWindowMs = TOAST_MIN_READ_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type)
-        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs)));
+        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs
+            && !glimpsedBatch(e, now, batchWindowMs))));
 }
 
 // A toast painted after its deferral counts its age from when it was raised: the deferral already
@@ -578,9 +594,9 @@ function toastAgeBase(e) {
 }
 
 /** Which shown toasts to pull back when a panel opens. entries: [{ type, shownAt, seen? }] */
-export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
+export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS, batchWindowMs = TOAST_MIN_READ_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type) && e.seen !== true
-        && typeof e.shownAt === 'number' && now - toastAgeBase(e) < windowMs);
+        && typeof e.shownAt === 'number' && (now - toastAgeBase(e) < windowMs || glimpsedBatch(e, now, batchWindowMs)));
 }
 
 /**
@@ -619,7 +635,10 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) or over a call (options.toastDuringCall) is meant
     // to be read there: a screen opening a moment later neither pulls it back nor dismisses it
     const readHere = (e) => e.overChat !== true && e.toastDuringCall !== true;
-    const pulled = pickRecentHoldable(shown, now).filter(readHere);
+    // A modal dialog pauses older toasts in place rather than dismissing them, so a batch it covers
+    // stays on screen and carries on after; only the 300 ms glimpse rule applies there
+    const batchWindowMs = dismissStale ? TOAST_MIN_READ_MS : 0;
+    const pulled = pickRecentHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere);
     pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
@@ -647,7 +666,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Toasts still deferred were never painted: they go in behind, and show once after the close
     const moved = holdDeferred();
     if (pulled.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
-    if (dismissStale) pickStaleHoldable(shown, now).filter(readHere).forEach(({ el }) => {
+    if (dismissStale) pickStaleHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere).forEach(({ el }) => {
         el._toast.pulled = true;
         removeNotification(el);
     });
@@ -1650,7 +1669,8 @@ function renderNotification(message, type, title, duration, seen = false, option
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         untilClose: options?.untilClose === true, toastDuringCall: options?.toastDuringCall === true,
         originAt: typeof options?.originAt === 'number' ? options.originAt : Date.now(),
-        foldCount: options?.foldCount > 0 ? options.foldCount : null };
+        foldCount: options?.foldCount > 0 ? options.foldCount : null,
+        batchCount: options?.batchCount > 1 ? options.batchCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
     notification._onLaneYield = laneYieldHandler(notification);
