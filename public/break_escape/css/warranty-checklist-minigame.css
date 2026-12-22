@@ -127,6 +127,16 @@
     padding: 7px 12px;
 }
 
+/* Feedback held back by feedbackGateVar */
+.wcc-pending-note {
+    margin-top: 8px;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.5;
+    color: #445;
+    text-align: right;
+}
+
 /* ── Scrollable document body ────────────────────────────── */
 
 .wcc-doc-body {

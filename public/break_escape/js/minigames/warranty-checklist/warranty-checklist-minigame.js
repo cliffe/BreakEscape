@@ -10,6 +10,8 @@ const VERDICT_LABELS = {
     breached: 'Breached'
 };
 
+const DEFAULT_PENDING_TEXT = 'Submitted. Notes on your marks will appear here later.';
+
 function escapeHtml(value) {
     return String(value || '')
         .replace(/&/g, '&amp;')
@@ -83,6 +85,11 @@ export class WarrantyChecklistMinigame extends MinigameScene {
 
         this.caseRef = String(params.caseRef || minigameData.caseRef || '');
 
+        // Opt-in: holds row feedback back until this global is true (read at render time)
+        this.feedbackGateVar = String(params.feedbackGateVar || minigameData.feedbackGateVar || '');
+        this.feedbackPendingText = String(params.feedbackPendingText || minigameData.feedbackPendingText
+            || DEFAULT_PENDING_TEXT);
+
         this.verdicts = {};
         this.submitted = false;
         this.openHints = new Set();
@@ -135,6 +142,10 @@ export class WarrantyChecklistMinigame extends MinigameScene {
 
     isEvidenceGatePassed() {
         return readGlobal('warranty_evidence_reviewed') === true;
+    }
+
+    isFeedbackHeld() {
+        return !!this.feedbackGateVar && readGlobal(this.feedbackGateVar) !== true;
     }
 
     allVerdictsSet() {
@@ -228,7 +239,7 @@ export class WarrantyChecklistMinigame extends MinigameScene {
             }
         }
 
-        const feedback = this.submitted && verdict ? warranty.feedback?.[verdict] : '';
+        const feedback = this.submitted && verdict && !this.isFeedbackHeld() ? warranty.feedback?.[verdict] : '';
         const feedbackHtml = feedback
             ? `<div class="wcc-feedback wcc-feedback-${verdict}">${escapeText(feedback)}</div>`
             : '';
@@ -256,6 +267,10 @@ export class WarrantyChecklistMinigame extends MinigameScene {
 
         const gateNote = !this.isEvidenceGatePassed() && !this.submitted
             ? `<div class="wcc-gate-note">Review the Claims Management System quarterly reports and all three evidence packets (Exhibits A, B &amp; C) in the Evidence Archive before submitting this assessment.</div>`
+            : '';
+
+        const pendingNote = this.submitted && this.isFeedbackHeld()
+            ? `<div class="wcc-pending-note">${escapeText(this.feedbackPendingText)}</div>`
             : '';
 
         const submitDisabled = !this.canSubmit() ? 'disabled' : '';
@@ -290,6 +305,7 @@ export class WarrantyChecklistMinigame extends MinigameScene {
                             <div class="wcc-header-actions">
                                 <button id="wcc-submit-btn" class="wcc-header-btn wcc-header-btn-submit" type="button" ${submitDisabled}>${escapeText(submitLabel)}</button>
                             </div>
+                            ${pendingNote}
                         </div>
                         <div class="wcc-doc-body pixel-scroll">
                             ${emptyState}

@@ -110,5 +110,6 @@ User decision 2026-10-02: commit each mission as it completes.
 
 ## sis03 engine: E1 warranty checklist and E3 radio fill (sis/sis03-engine)
 - E1: warranty rows take optional `verdictVar` (the verdict is written to that global on submit), `feedback: {compliant, arguable, breached}` (shown under the row after submit, restored from the verdict globals after a reload) and `hintOnRequest: true` (hint behind a "Hint" button). Without them the checklist behaves as before. Validator: `check_warranty_checklists` errors on an undeclared or shared `verdictVar` and on an unknown `feedback` key, and warns on `feedback` without `verdictVar`.
+- E1 addition: optional checklist-level `feedbackGateVar` holds row feedback until the checklist is submitted and that global is true, with a pending line (`feedbackPendingText`, neutral default); reopening shows it. The validator errors on an undeclared gate and warns if nothing sets it or no row has feedback.
 - E3: coverage decision form radios are square, 2px border, filled when picked, with a keyboard focus outline. CSS only. The form is shared with social deduction cases, so the PR notifies EH1.
 - Not done here: scenario content for the new fields, live check and screenshots.

@@ -9114,20 +9114,37 @@ def check_engine_limits(json_data)
   issues.concat(check_stale_object_refs(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
-  issues.concat(check_warranty_checklists(json_data))
   issues
 end
 
 # hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
 # Warranty checklist rows (warranty-checklist-minigame.js): verdictVar and feedback are opt-in and
 # fail silently when mistyped. The object is matched by id or type, as interactions.js dispatches it.
-def check_warranty_checklists(json_data)
+def check_warranty_checklists(json_data, repo_root = File.expand_path('..', __dir__))
   issues = []
+  written = nil # names the scenario JSON or its ink sets; collected only if a gate needs it
   declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
   verdicts = %w[compliant arguable breached]
   check = lambda do |obj, path|
     rows = obj['minigameData'].is_a?(Hash) ? obj['minigameData']['warranties'] : nil
     next unless rows.is_a?(Array)
+
+    if obj['minigameData'].key?('feedbackGateVar')
+      gate = obj['minigameData']['feedbackGateVar']
+      where_gate = "'#{path}/minigameData/feedbackGateVar'"
+      if !gate.is_a?(String) || !declared.key?(gate)
+        issues << "❌ ERROR: #{where_gate} #{gate.inspect} is not declared in globalVariables, so the feedback never shows."
+      else
+        written ||= carry_over_json_writes(json_data).keys |
+                    carry_over_ink_writes(carry_over_ink_files(json_data, repo_root), repo_root).keys
+        unless written.include?(gate)
+          issues << "⚠️ WARNING: #{where_gate} '#{gate}' is never set by the scenario or its ink, so the feedback never shows."
+        end
+      end
+      unless rows.any? { |row| row.is_a?(Hash) && row.key?('feedback') }
+        issues << "⚠️ WARNING: #{where_gate} is set but no row has feedback, so there is nothing to hold back."
+      end
+    end
 
     used = {}
     rows.each_with_index do |row, i|
@@ -12543,6 +12560,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_action_keys') { check_action_keys(json_data) }
   run.call('check_revoke_card_globals') { check_revoke_card_globals(json_data) }
   run.call('check_engine_limits') { check_engine_limits(json_data) }
+  run.call('check_warranty_checklists') { check_warranty_checklists(json_data, repo_root) }
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }

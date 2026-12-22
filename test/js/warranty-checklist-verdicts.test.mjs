@@ -48,10 +48,10 @@ function fresh(globals = {}) {
     window.npcConversationStateManager = { broadcastGlobalVariableChange: (n, v) => broadcast.push([n, v]) };
 }
 
-function open(warranties) {
+function open(warranties, extra = {}) {
     document.body.innerHTML = '<div id="mg"></div>';
     const mg = new WarrantyChecklistMinigame(document.getElementById('mg'),
-        { lockable: { scenarioData: { minigameData: { warranties } } } });
+        { lockable: { scenarioData: { minigameData: { warranties, ...extra } } } });
     mg.init();
     return mg;
 }
@@ -159,6 +159,52 @@ test('hostile text in feedback and hint shows as text', () => {
     pick('w2', 'compliant');
     submit();
     assert.equal($('.wcc-feedback').textContent, HOSTILE);
+    assert.equal($('#mg u, #mg img'), null);
+    assert.equal(window.__pwned, undefined);
+});
+
+function submitAll(extra) {
+    open(rich(), extra);
+    pick('w1', 'compliant');
+    pick('w2', 'arguable');
+    submit();
+}
+const pending = () => $('.wcc-pending-note')?.textContent;
+const DEFAULT_PENDING = 'Submitted. Notes on your marks will appear here later.';
+
+test('no feedbackGateVar: feedback on submit and no pending line', () => {
+    fresh();
+    submitAll({ feedbackPendingText: 'unused' });
+    assert.deepEqual(feedbackText(), ['c0', 'a1']);
+    assert.equal($('.wcc-pending-note'), null);
+});
+
+test('gate false holds feedback out of the page; true on reopen shows it', () => {
+    fresh({ talked: false });
+    const extra = { feedbackGateVar: 'talked' };
+    open(rich(), extra);
+    assert.equal($('.wcc-pending-note'), null, 'nothing before submit');
+    submitAll(extra);
+    assert.equal($('.wcc-feedback'), null);
+    assert.ok(!document.body.textContent.includes('c0'));
+    assert.equal(pending(), DEFAULT_PENDING);
+    window.gameState.globalVariables.talked = true;
+    open(rich(), extra);
+    assert.deepEqual(feedbackText(), ['c0', 'a1']);
+    assert.equal($('.wcc-pending-note'), null);
+});
+
+test('gate true before submit: feedback on submit', () => {
+    fresh({ talked: true });
+    submitAll({ feedbackGateVar: 'talked' });
+    assert.deepEqual(feedbackText(), ['c0', 'a1']);
+    assert.equal($('.wcc-pending-note'), null);
+});
+
+test('pending text comes from the scenario and shows as text', () => {
+    fresh();
+    submitAll({ feedbackGateVar: 'talked', feedbackPendingText: HOSTILE });
+    assert.equal(pending(), HOSTILE);
     assert.equal($('#mg u, #mg img'), null);
     assert.equal(window.__pwned, undefined);
 });
