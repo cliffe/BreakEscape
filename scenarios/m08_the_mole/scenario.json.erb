@@ -1655,7 +1655,9 @@ CREDITS
      maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 5500, message: "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. Click open floor to get clear before you read your phone." } }
      maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. Whatever he is, he isn't answering questions tonight. The door logs still can.", waitUntilIdle: true } }
      maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. The proof's on the server. His face can wait. Get me the flags and we'll have this out in the interrogation room.", waitUntilIdle: true } }
-   end %>
+   end
+   # PX regrade N6: HaX says where he went. She has just been asked out of the break room.
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && globalVars.ns_in_break_room !== true && globalVars.mole_identified !== true && globalVars.hax_ko !== true && globalVars.hax_hostile !== true", onceOnly: true, sendTimedMessage: { delay: 3000, message: "Nightshade just asked me for the break room to himself. He's at his locker.", skipIfGlobal: "clearout_met" } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [

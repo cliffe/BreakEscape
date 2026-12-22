@@ -26,6 +26,7 @@ VAR asked_database = false
 VAR asked_next = false
 VAR accused_vector = false
 VAR accused_phantom = false
+VAR accused_nightshade = false // Synced scenario global: named out loud at his bench
 // Blind A (M1): the apology is remembered.
 VAR vector_apologised = false
 VAR phantom_apologised = false
@@ -230,7 +231,19 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 - clearout_outcome == "stopped":
     Director Magnus Netherton: You made him put the bag back, so we have his passport and his ticket. He also had time to warn ENTROPY that he was burned.
 - clearout_outcome == "let":
-    Director Magnus Netherton: You let him empty that bag in front of you. The passport went with him. ENTROPY doesn't know he's burned, though.
+    Director Magnus Netherton: You let him empty that bag in front of you.
+    // PX regrade N1: on the arrest route he is in custody, so the loss is stated as it stands.
+    { nightshade_triple_agent:
+        Director Magnus Netherton: The passport went with him.
+    - else:
+        Director Magnus Netherton: By the time we had him, the passport was gone.
+    }
+    // PX regrade N3
+    { accused_nightshade:
+        Director Magnus Netherton: You also accused him out loud, so he had time to warn ENTROPY that he was burned.
+    - else:
+        Director Magnus Netherton: ENTROPY doesn't know he's burned, though.
+    }
 - nightshade_tipped_off:
     Director Magnus Netherton: And he knew we were coming before we came. Whatever he had time to clear, we will never see now.
 }
@@ -248,7 +261,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: And you've kept him in play. A triple agent.
     Director Magnus Netherton: I approved it, and that is on the record.
     Director Magnus Netherton: We are using a man who trades lives.
-    { clearout_outcome == "stopped":
+    { clearout_outcome == "stopped" or (clearout_outcome == "let" and accused_nightshade):
         Director Magnus Netherton: With ENTROPY warned, we'll have to check everything he gives us.
     }
     Director Magnus Netherton: Watch him as you would a live wire. If he burns you, it is on my signature.

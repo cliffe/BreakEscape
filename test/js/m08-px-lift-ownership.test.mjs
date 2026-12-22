@@ -376,3 +376,23 @@ test('handover: the bench walk ends on the lobby copy\'s own tile, and only whil
     w.g.ns_move = 'done';
     assert.equal(w.m.callConditionHolds(out.endInView), false);
 });
+
+test('N6: HaX texts where he went, once, and not to a player already there or when she could not', { skip }, () => {
+    const hax = Object.values(scenario.rooms).flatMap(r => [...(r.npcs || []), ...(r.phoneNPCs || [])]).concat(scenario.phoneNPCs || [], scenario.npcs || []).find(n => n.id === 'agent_0x99');
+    const sent = (globals) => {
+        const w = world({ ns_move: 'lobby', ...globals });
+        const texts = [];
+        w.m.scheduleTimedMessage = (t) => texts.push(t);
+        w.m.registerNPC(structuredClone(hax));
+        w.set('ns_move', 'locker');
+        w.tick(6000);
+        w.set('ns_move', 'lobby');
+        w.set('ns_move', 'locker');
+        return texts.filter(t => /at his locker/.test(t.text ?? t.message));
+    };
+    const [one, ...rest] = sent({});
+    assert.ok(one);
+    assert.equal(rest.length, 0);
+    assert.equal(one.skipIfGlobal, 'clearout_met');
+    for (const g of ['ns_in_break_room', 'mole_identified', 'hax_ko', 'hax_hostile']) assert.equal(sent({ [g]: true }).length, 0, g);
+});
