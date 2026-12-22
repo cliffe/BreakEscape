@@ -393,6 +393,19 @@ test('N6: HaX texts where he went, once, and not to a player already there or wh
     const [one, ...rest] = sent({});
     assert.ok(one);
     assert.equal(rest.length, 0);
-    assert.equal(one.skipIfGlobal, 'clearout_met');
+    assert.equal(one.skipIfGlobal, 'ns_locker_over');
     for (const g of ['ns_in_break_room', 'mole_identified', 'hax_ko', 'hax_hostile']) assert.equal(sent({ [g]: true }).length, 0, g);
+});
+
+test('N6: a held locker text is dropped once the phase is over: met, named, or tidied', { skip }, () => {
+    const at = () => { const w = world({ ns_move: 'locker', ns_next: 'locker', found_badge_audit: true, clock_known: true }); assert.ok(!w.g.ns_locker_over); return w; };
+    const met = at(); met.enter('break_room'); met.emit('npc_arrived:nightshade_clearout'); met.tick(1000);
+    assert.equal(met.g.clearout_met, true);
+    assert.equal(met.g.ns_locker_over, true);
+    const named = at(); named.set('mole_identified', true); named.tick(1000);
+    assert.equal(named.g.ns_move, 'done');
+    assert.equal(named.g.ns_locker_over, true);
+    const tidied = at(); tidied.enter('operations_floor'); tidied.tick(16000);
+    assert.equal(tidied.g.nightshade_tidied, true);
+    assert.equal(tidied.g.ns_locker_over, true);
 });

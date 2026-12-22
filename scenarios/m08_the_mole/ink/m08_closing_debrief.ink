@@ -236,7 +236,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     { nightshade_triple_agent:
         Director Magnus Netherton: The passport went with him.
     - else:
-        Director Magnus Netherton: By the time we had him, the passport was gone.
+        Director Magnus Netherton: By the time we had him, he'd got rid of the passport.
     }
     // PX regrade N3
     { accused_nightshade:
