@@ -6820,6 +6820,7 @@
                 "description": "Event pattern to wait for before sending this timed message"
               },
               "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."},
+              "overMinigame": {"type": "boolean", "default": false, "description": "Show this text's toast over an open lock, keypad or terminal, with no Open button. For countdown warnings only; set urgent too. Person-chats, calls, dialogs, the CyberChef and lab-sheet popups and forced scenes still hold it."},
               "urgent": {"type": "boolean", "default": false, "description": "Do not hold this text while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Its row and the phone badge land on time; its toast still waits while a chat or minigame is open and is dropped if that lasts over 8 s more. Absent: the text is held; a connected call holds every non-urgent text until the call ends."},
               "deliverWhileTalking": {"type": "boolean", "description": "Alias of urgent, kept for existing scenarios."}
             }
@@ -7079,7 +7080,7 @@
         },
         "overMinigame": {
           "type": "boolean",
-          "description": "With bark: show the line over an open minigame (lockpicking, a container) instead of holding it until the minigame closes. For a warning the player has to see in time, such as an owner about to come back (npc_return_warning). Absent: held, as for every other bark."
+          "description": "With bark: show the line over an open minigame (lockpicking, a container) instead of holding it until the minigame closes. For a warning the player has to see in time, such as an owner about to come back (npc_return_warning). Absent: held, as for every other bark. For a phone text, set overMinigame inside sendTimedMessage instead."
         },
         "applyOnShow": {
           "type": "boolean",
@@ -7230,6 +7231,7 @@
             "message": { "type": "string" },
             "targetKnot": { "type": "string" },
             "skipIfGlobal": { "type": "string" },
+            "overMinigame": {"type": "boolean", "default": false, "description": "Show this text's toast over an open lock, keypad or terminal, with no Open button. For countdown warnings only; set urgent too. Person-chats, calls, dialogs, the CyberChef and lab-sheet popups and forced scenes still hold it."},
             "urgent": {"type": "boolean", "default": false, "description": "Do not hold this text while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Its row and the phone badge land on time; its toast still waits while a chat or minigame is open and is dropped if that lasts over 8 s more. Absent: the text is held; a connected call holds every non-urgent text until the call ends."},
             "deliverWhileTalking": {"type": "boolean", "description": "Alias of urgent, kept for existing scenarios."},
             "waitUntilIdle": { "type": "boolean", "default": false, "description": "Hold this text while the player is busy (any open minigame, a chat, notes, the VM context, a modal), even if it is urgent or holdTimedTexts is false. Non-urgent texts are held this way by default." },
