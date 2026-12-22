@@ -156,7 +156,10 @@
           "currentKnot": "ben",
           "needsRooms": ["mci_hall"],
           "needs": {},
-          "interests": { "mci_ben_papers": { "weight": 4, "noticeRooms": ["mci_hall"] } }
+          "interests": { "mci_ben_papers": { "weight": 4, "noticeRooms": ["mci_hall"] } },
+          "eventMappings": [
+            { "eventPattern": "lockpick_used_in_view", "condition": "data.lockable.scenarioData.id === 'mci_ben_cabinet'", "targetKnot": "ben", "conversationMode": "person-chat", "onceOnly": false, "cooldown": 0 }
+          ]
         },
         {
           "id": "mci_gwen",
@@ -524,6 +527,23 @@
           }
         },
         {
+          "type": "suitcase",
+          "id": "mci_ben_cabinet",
+          "name": "Ben's locked case",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "mci_ben_cabinet_key",
+          "keyPins": [30, 45, 35, 50],
+          "difficulty": "easy",
+          "position": { "x": 7.5, "y": 4.2 },
+          "observations": "A key-locked case beside Ben. Picking it in his view is a catch.",
+          "_why": "Catch-cue fixture (EH catch cues): pick this lock with Ben in the hall and in view and he catches you, which fires t_mci_catch_ben_pick. Nobody holds the key, so the pick is the only way in.",
+          "contents": [
+            { "type": "notes", "id": "mci_ben_cabinet_note", "name": "Ben's case note", "takeable": true, "readable": true, "text": "Nothing here. The pick was the point." }
+          ]
+        },
+        {
           "type": "notes",
           "id": "mci_lost_property",
           "name": "Lost property box",
@@ -582,6 +602,16 @@
     {
       "id": "t_mci_press_gwen", "on": "global_variable_changed:mci_gwen_press", "where": { "value": true }, "once": false,
       "actions": [ { "type": "influence", "npc": "mci_gwen", "delta": -25, "reason": "press", "window": 60, "cap": 2, "oneStage": true } ]
+    },
+    {
+      "id": "t_mci_catch_ben_pick", "on": "lockpick_used_in_view", "where": { "npcId": "mci_ben" }, "once": false,
+      "_why": "Catch-cue fixture: Ben sees the player pick a lock. -20, counted once inside 60 s, at most twice, never more than one stage; the engine's Seen cue names who and what (and the cost, or none inside the window).",
+      "actions": [ { "type": "influence", "npc": "mci_ben", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "picking a lock" } ]
+    },
+    {
+      "id": "t_mci_catch_ada_machine", "on": "item_unlocked", "where": { "itemId": "mci_locked_cloak_laptop" }, "once": false,
+      "_why": "Catch-cue fixture: Ada sees the player unlock the cloakroom laptop. Same shape as a lodge machine catch.",
+      "actions": [ { "type": "influence", "npc": "mci_ada", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "unlocking the cloakroom laptop" } ]
     },
     {
       "id": "t_mci_lure_ada_1", "on": "item_dropped:lodge_lv_mci_ada_1", "where": { "into": { "present": false } }, "once": false,

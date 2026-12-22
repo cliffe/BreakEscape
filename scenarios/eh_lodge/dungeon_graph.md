@@ -13,7 +13,7 @@ Stakes: Help a member with their errand and their file fills in, but if they ser
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 8 (2 optional) |
+| Total tasks | 9 (2 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 30 |
 | AND-gate convergences | 0 |
