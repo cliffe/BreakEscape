@@ -296,7 +296,7 @@ for (const [already, extra, shown, earlier] of [
         }
         chat();
         // the post on screen counts as read ("two"), or was only glimpsed and comes back ("none")
-        T.holdRecentNotifications(Date.now() + (already === 'two' ? 5000 : 0));
+        T.holdRecentNotifications(already === 'two' ? Date.now() + 5000 : 0);
         for (let k = 0; k < extra; k++) post(6 + k);
         await shut();
         const run = [];
