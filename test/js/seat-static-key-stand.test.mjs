@@ -158,6 +158,20 @@ test('a pushable chair or another room where the spot would be: no move', () => 
     noMove({ floor: { y: -18, h: 9 } }, DOWN, 'spot past the room\'s floor');
 });
 
+test('Up from the front of a south-facing sofa: no move through its back', () => {
+    for (const key of [{ x: 0, y: -1 }, { x: 1, y: -1 }]) {
+        noMove({ statics: [BASE()], approach: { x: 150, y: 280 } }, key, `key ${JSON.stringify(key)}`);
+    }
+});
+
+test('a north-facing seat: Down is its back (no search), Up and sideways are not', () => {
+    const io = { blocked: () => true, boxClear: () => true, lineClear: () => true, sameRoom: () => true };
+    const pick = (key, facing) => seating.pickStaticKeySpot({ fx: 0, fy: 0, key, facing }, io);
+    for (const key of [DOWN, { x: -1, y: 1 }]) assert.equal(pick(key, 'north'), null);
+    for (const key of [{ x: 0, y: -1 }, { x: -1, y: 0 }, { x: 1, y: 0 }]) assert.ok(pick(key, 'north'), JSON.stringify(key));
+    assert.ok(pick(DOWN, undefined), 'no known facing: as before');
+});
+
 test('a key pair goes along the pressed vector', () => {
     const r = rig({ statics: [BASE()] });
     try {

@@ -1051,15 +1051,18 @@ export const STATIC_KEY_STAND_PX = 20;
 
 /**
  * Where a move key stands the player off a static seat (BL1 item 1). Pure, for the tests.
- * null (stand where the driver is) when the seat's own base isn't what stops the driver that way
+ * null (stand where the driver is) when the key points at all towards the back of a seat facing
+ * `facing`, when the seat's own base isn't what stops the driver that way
  * (io.blocked), or when no point straight along the key from the seat foot (fx, fy), within
  * STATIC_KEY_STAND_PX, passes io.boxClear (an 18 x 10 walking box), io.lineClear (nothing but
  * the seat's own base between) and io.sameRoom. Otherwise the first that does: { x, y, dir }.
  */
-export function pickStaticKeySpot({ fx, fy, key }, io) {
+export function pickStaticKeySpot({ fx, fy, key, facing }, io) {
     const len = Math.hypot(key?.x || 0, key?.y || 0);
     if (!len) return null;
     const ux = key.x / len, uy = key.y / len;
+    // Never through or past the seat's back (the margin keeps a square-on side key out of it)
+    if (COMPASS.includes(facing) && ux * Math.cos(forwardRad(facing)) + uy * Math.sin(forwardRad(facing)) < -0.01) return null;
     if (!io.blocked(ux, uy)) return null;
     for (let r = 2; r <= STATIC_KEY_STAND_PX; r += 2) {
         const x = Math.round(fx + ux * r), y = Math.round(fy + uy * r);
@@ -1088,7 +1091,7 @@ function ownSolids(chair) {
 /** pickStaticKeySpot on the live scene for the seat the player is on (call before standUp). */
 function staticKeySpot(dir) {
     const player = window.player;
-    const { chair } = state;
+    const { chair, facing } = state;
     const scene = chair.scene || window.pathfindingManager?.scene;
     if (!scene?.physics?.world || !player?.body) return null;
     const F = mountTarget();
@@ -1106,7 +1109,7 @@ function staticKeySpot(dir) {
         const r = { x: pos.x, y: pos.y + 2 * th, w: m.width * tw, h: (m.height - 2) * th };
         if (F.x >= r.x && F.x < r.x + r.w && F.y >= r.y && F.y < r.y + r.h) { floor = r; break; }
     }
-    return pickStaticKeySpot({ fx: F.x, fy: F.y, key: dir }, {
+    return pickStaticKeySpot({ fx: F.x, fy: F.y, key: dir, facing }, {
         // The seat's own base stops the driver within 6 px, before any desk, wall or NPC does
         blocked: (ux, uy) => {
             const stop = ignore => sweepBlock(scene, block, ux * 6, uy * 6, { ignore, max: 6 });
