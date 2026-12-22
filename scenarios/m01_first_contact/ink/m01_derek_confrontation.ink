@@ -95,7 +95,7 @@ You're not an IT contractor. And you've found Operation Shatter.
 {entropy_reveal_read:
     -> start
 }
-Oh, you must be the IT contractor. Security audit, right?
+{m01_derek_walk_heard: You again. Found anything in my server room, or just wandering? | Oh, you must be the IT contractor. Security audit, right?}
 // The engine reads ahead past an #exit_conversation tag and saves the story here, after this
 // line and before the next, so a reopen resumes at this point. Recheck the archive flag
 // here too, or a reopen after the archive was read shows this stale hub (m01 deploy-gate finding).

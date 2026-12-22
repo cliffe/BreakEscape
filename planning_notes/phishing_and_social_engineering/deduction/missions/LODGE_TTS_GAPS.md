@@ -43,7 +43,7 @@ Each line: the source file and knot (the extractor's path), then the text. `[del
 - `ded_l_steward.json:root.hub[3].b` [delivery]: Folk are on edge tonight, love. Somebody's been saying things.
 - `ded_l_steward.json:root.hub[3].b[10].b`: And I'm keeping my keys on me tonight, love. Sorry.
 - `ded_l_steward.json:root.hub[4].b`: Hello again, love. Need anything?
-- `ded_l_steward.json:root.gwen_talk_night`: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
+- `ded_l_steward.json:root.gwen_talk_night`: Busy! Full house, one speaker, and a cloak hatch that sticks if you look at it wrong.
 - `ded_l_steward.json:root.gwen_talk_night` [delivery]: And the tide bell went at thirteen minutes past nine, right on time. Gives me the shivers every turn of the tide.
 - `ded_l_steward.json:root.gwen_witness`: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
 - `ded_l_steward.json:root.gwen_witness`: Came back up the vestry corridor right after the tide bell, white as a sheet.
@@ -103,7 +103,7 @@ Each line: the source file and knot (the extractor's path), then the text. `[del
 - `ded_l_secretary.json:root.start`: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 - `ded_l_secretary.json:root.hub[3].b` [delivery]: You've a habit of turning up where you shouldn't. Make it quick.
 - `ded_l_secretary.json:root.hub[4].b`: Back again? Go on, I've a minute.
-- `ded_l_secretary.json:root.siobhan_talk_night`: Forty members, one door system, and a volunteer who installed it from a manual in three languages.
+- `ded_l_secretary.json:root.siobhan_talk_night`: One door system, and a volunteer who installed it from a manual in three languages.
 - `ded_l_secretary.json:root.siobhan_talk_night`: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 - `ded_l_secretary.json:root.siobhan_reuse`: Most of them use the same password for everything here. Portal, forum, the lot.
 - `ded_l_secretary.json:root.siobhan_menon`: Ravi posts as DeepOne. I set the account up for him myself.
