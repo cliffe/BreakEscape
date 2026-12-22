@@ -34,10 +34,8 @@ Welcome to the lockpicking practice room. I'm here to teach you the fundamentals
 === hub ===
 What would you like to know?
 
-{not lockpicking_tutorial_given:
-  * [Can you teach me about lockpicking?]
-      -> lockpicking_tutorial
-}
++ [Can you teach me about lockpicking?]
+    -> lockpicking_tutorial
 
 {lockpicking_tutorial_given and not all_locks_picked:
   + [I'm working on picking the locks]
