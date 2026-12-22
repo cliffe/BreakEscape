@@ -171,6 +171,7 @@ for (const [what, answer, message] of [
         const a = pc();
         handleUnlock(a, 'item');
         await pass(400);
+        assert.equal(line(), 'Front desk PC: Opening...');
         answer(posts[0]);
         await flush();
         assert.equal(line(), null);
@@ -260,6 +261,7 @@ test('a room change drops the caption for good, before or after it appears', asy
         reset();
         handleUnlock(pc(), 'item');
         await pass(before ? 100 : 400);
+        assert.equal(line(), before ? null : 'Front desk PC: Opening...');
         window.currentPlayerRoom = 'hall';
         await pass(300);
         tick();
