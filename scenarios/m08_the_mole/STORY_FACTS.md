@@ -320,6 +320,8 @@ Struck-and-left-standing lines (office-life delta), each printed when the NPC's 
 | found_deep_state_manual | torn recruitment page taken | pickup | `conf:opening` "Not well enough" gate |
 | nightshade_tipped_off / tipoff_source | the mole knows we are looking, and the first cause | `sc` mappings; `neth:audit_wrong` | `conf:opening`; credits "Tipped off before he was named" |
 | nightshade_tidied | lab and locker cleared after a tip-off, before the naming and before the fate | `sc` room_entered mappings | `haxp:hub`, `conf:opening` |
+| found_go_bag with ns_move "done", no key from him, not tidied | the player emptied his locker first | locker search | `ns:hub` once: "You've been through my locker. A packed bag isn't evidence. Ask your questions." The after-locker line covers the other order; a player hears only one |
+| found_nightshade_profile false at the evidence wall | the player never read his evaluation | archive search | `conf:wall`: the heading now has one name on it, his (with the profile found, the wall shows the pinned evaluation detail instead) |
 | locker_breach_logged | witness saw a locker pick; HaX warned; starts the 240 s timer | `sc` locker_seen_picked mappings (fresh clock, or same clock if the breach is already logged) | `sc` timer mapping |
 | breach_logged | HaX warned on server-room entry; starts the 240 s timer | `sc` server_room_entered mapping | `sc` timer mapping only (no ink VAR) |
 | asked_recruit | player asked how he was recruited | `conf` reply (`#set_global`) | `conf`, `debrief` |

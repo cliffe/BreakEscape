@@ -86,6 +86,16 @@ test('Nightshade scene resumes in the hub on a reload once the scene has opened'
     const resumed = run(true);
     assert.doesNotMatch(resumed.out, /The room records everything/);
     assert.ok(resumed.choices.some((c) => /Two people are dead/.test(c)), 'hub topics offered');
+    // PX T3: the topics open with a line on screen, never a blank speech area.
+    assert.match(resumed.out, /^Narrator: Nightshade hasn't moved from the table\./);
+    // stepping out at the choice still has a line of its own
+    const held = new Story(J);
+    Object.assign(held.variablesState, { nightshade_scene_opened: true, held_at_choice: true });
+    held.ChoosePathString('start');
+    const h = [];
+    while (held.canContinue) h.push(held.Continue().trim());
+    assert.ok(h.join('').length > 0);
+    assert.doesNotMatch(h.join('\n'), /hasn't moved from the table/);
     // first choice sets the latch
     const s = new Story(J);
     s.ChoosePathString('start');
