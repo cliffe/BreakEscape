@@ -1,7 +1,9 @@
 // Which timed texts must not wait behind a chat or minigame ("urgent": true), and which are
-// dropped once a global has made them out of date ("skipIfGlobal"). Rows are found by contact
+// dropped once a global has made them out of date ("skipIfGlobal"), and which countdown warnings
+// show over a lock or terminal ("overMinigame"). Rows are found by contact
 // and a fragment of the text, in the rendered scenario.
 // Run with: node test/js/timed-text-urgent-marks.test.mjs
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -127,4 +129,53 @@ test('out-of-date texts are skipped by a declared global', () => {
         assert.ok(n >= marked, `${name} ${contact} "${fragment}": ${n} skip on ${global}, want ${marked}`);
         assert.ok(Object.hasOwn(rendered(name).globalVariables, global), `${name}: ${global} is not declared`);
     }
+});
+
+// Countdown warnings shown over an open minigame: a clock is running, or a threat must be acted on
+// in time. Keyed by the audit's mapping index (new mappings go last, so these stay put).
+// [scenario, contact, mapping indices]
+const OVER = [
+  ['m03_ghost_in_the_machine', 'agent_0x99', [71, 72, 81, 86, 90, 92]],
+  ['m04_critical_failure', 'agent_0x99', [17, 18, 19, 20, 103, 104, 112, 133, 135, 136, 137, 138, 139, 140, 141, 142, 157, 158]],
+  ['m06_follow_the_money', 'agent_0x99_handler', [152, 153, 154]],
+  ['m07_architects_gambit', 'agent_0x99', [31, 98]],
+  ['m08_the_mole', 'agent_0x99', [82, 98]],
+  ['m09_digital_archaeology', 'agent_0x99', [168, 173]],
+  ['sis02_energy', 'helen_marsh_phone', [12, 20, 21]],
+];
+// The demo scenario for this feature carries the flag too; its mappings are not mission rows
+const DEMO = 'test_timed_text_default_hold';
+
+// Every text with the flag in one scenario, as the audit ids them
+function flagged(node, out = []) {
+    if (Array.isArray(node)) node.forEach(v => flagged(v, out));
+    else if (node && typeof node === 'object') {
+        (node.timedMessages || []).forEach((t, i) => { if (t.overMinigame !== undefined) out.push([`npc:${node.id}:${i}`, t]); });
+        if (Array.isArray(node.eventMappings)) {
+            node.eventMappings.forEach((m, i) => { const t = m.sendTimedMessage; if (t?.overMinigame !== undefined) out.push([`map:${node.id}:${i}`, t]); });
+        }
+        Object.values(node).forEach(v => flagged(v, out));
+    }
+    return out;
+}
+
+test('only the countdown rows show over a minigame, each urgent and classed c', () => {
+    const scenarios = join(root, 'scenarios');
+    const using = readdirSync(scenarios).filter((name) => {
+        const file = join(scenarios, name, 'scenario.json.erb');
+        return name !== DEMO && existsSync(file) && /overMinigame|over_minigame/.test(readFileSync(file, 'utf8'));
+    });
+    const classes = readFileSync(join(root, 'tools/timed_text_chat_audit_classes.yml'), 'utf8');
+    const got = [];
+    for (const name of using) {
+        const block = classes.split(/^(?=\S)/m).find(b => b.startsWith(`"${name}":`) || b.startsWith(`${name}:`)) || '';
+        for (const [id, text] of flagged(rendered(name))) {
+            assert.equal(text.overMinigame, true, `${name} ${id}`);
+            assert.equal(text.urgent, true, `${name} ${id} is not urgent`);
+            assert.match(block, new RegExp(`"${id}": (c\\b|\\{ class: c\\b)`), `${name} ${id} is not class c`);
+            got.push(`${name} ${id}`);
+        }
+    }
+    const want = OVER.flatMap(([name, contact, rows]) => rows.map(i => `${name} map:${contact}:${i}`));
+    assert.deepEqual(got.sort(), want.sort());
 });
