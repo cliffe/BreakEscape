@@ -2,7 +2,7 @@
 
 require 'json'
 
-# Room objects the game would drop at a random spot: no free map slot and no "position".
+# Room objects the game would have to find a spot for itself: no free map slot and no "position".
 # Mirrors the slot matching in core/rooms.js (TiledItemPool and
 # processScenarioObjectsWithConditionalMatching): an object claims a free map sprite of its base
 # type, trying "as-type:X" alone, else its "sprite" then its "type"; tableItems claim by "type".
@@ -71,7 +71,7 @@ def check_unplaced_objects(json_data, repo_root)
       end
 
       issues << "⚠️ WARNING: rooms/#{room_id} '#{object['name'] || object['id'] || object['type']}' has no map slot " \
-                'and no "position", so the game drops it at a random spot. Add a "position" (tiles from the ' \
+                'and no "position", so the game picks a spot for it, which can be anywhere on the floor. Add a "position" (tiles from the ' \
                 'room\'s top-left) on or beside the furniture it belongs to.'
     end
   end
