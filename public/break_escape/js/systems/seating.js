@@ -120,6 +120,12 @@ const FAMILIES = {
                 'north': [19, 20], 'north-east': [17, 20], 'east': [16, 21], 'south-east': [17, 21] },
         front: { 'south': [[6, 15, 6, 12], [28, 15, 6, 12]] }
     },
+    // oak banker's swivel chair (lodge office), 32 x 44 frames; arms drawn over the sitter facing south
+    oak32: {
+        seat: { 'south': [16, 24], 'south-east': [16, 23], 'east': [15, 24], 'north-east': [16, 22],
+                'north': [16, 22], 'north-west': [16, 22], 'west': [17, 24], 'south-west': [16, 23] },
+        front: { 'south': [[1, 13, 6, 10], [25, 13, 6, 10]] }
+    },
     white32: {
         seat: { 'south': [16, 11], 'south-west': [17, 11], 'west': [18, 11], 'north-west': [17, 10],
                 'north': [16, 10], 'north-east': [15, 10], 'east': [14, 11], 'south-east': [15, 11] }
@@ -135,6 +141,7 @@ const FAMILIES = {
 // test/js/seating.test.mjs pins every table.
 const SWIVEL_SEATS = {
     'chair-exec-rotate':       { family: 'exec',     order: 'cw',  start: 'south' },
+    'chair-oak-rotate':        { family: 'oak32',    order: 'cw',  start: 'south' },
     'chair-darkgray-1-rotate': { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-1-rotate':     { family: 'office40', order: 'ccw', start: 'south' },
     'chair-grey-4-rotate':     { family: 'office40', order: 'ccw', start: 'south' },

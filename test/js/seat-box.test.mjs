@@ -38,6 +38,7 @@ test('blockFor: each swivel chair family has its measured block (slice 5)', () =
         for (let f = 1; f <= 8; f++) assert.equal(sb.seatFamilyOf({ originalTexture: `${base}${f}` }), 'white32', `${base}${f}`);
     }
     for (let f = 1; f <= 8; f++) assert.deepEqual(sb.blockFor({ originalTexture: `chair-exec-rotate${f}` }), { w: 18, h: 8, cx: 19, cy: 61 });
+    for (let f = 1; f <= 8; f++) assert.deepEqual(sb.blockFor({ originalTexture: `chair-oak-rotate${f}` }), { w: 18, h: 6, cx: 16, cy: 39 });
     // not swivel chairs, or not measured: none
     for (const key of ['desk1', 'chair-grey-2', 'exec_chair_back1', 'crash-cart-rotate1', 'chair-white-3-rotate1']) {
         assert.equal(sb.blockFor({ texture: { key } }), null, key);
@@ -53,6 +54,7 @@ test('blockFor: each swivel chair family has its measured block (slice 5)', () =
 test('bodyOfBlock: the body rooms.js sets for each family', () => {
     assert.deepEqual(sb.bodyOfBlock(sb.SEAT_BLOCKS.office40), { w: 18, h: 8, x: 11, y: 31 });
     assert.deepEqual(sb.bodyOfBlock(sb.SEAT_BLOCKS.exec), { w: 18, h: 8, x: 10, y: 57 });
+    assert.deepEqual(sb.bodyOfBlock(sb.SEAT_BLOCKS.oak32), { w: 18, h: 6, x: 7, y: 36 });
     assert.equal(sb.bodyOfBlock(null), null);
     // white32 keeps the generic box rooms.js gives a 32 x 32 frame (width - 10, bottom third, 5 px inset)
     const w = sb.bodyOfBlock(sb.SEAT_BLOCKS.white32), H = 32;

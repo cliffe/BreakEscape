@@ -1791,6 +1791,15 @@ export function preload() {
     this.load.image('chair-exec-rotate7', 'objects/chair-exec-rotate7.png');
     this.load.image('chair-exec-rotate8', 'objects/chair-exec-rotate8.png');
     
+    // Oak banker's swivel chair rotation images (lodge office), frame 1 south, clockwise
+    this.load.image('chair-oak-rotate1', 'objects/chair-oak-rotate1.png');
+    this.load.image('chair-oak-rotate2', 'objects/chair-oak-rotate2.png');
+    this.load.image('chair-oak-rotate3', 'objects/chair-oak-rotate3.png');
+    this.load.image('chair-oak-rotate4', 'objects/chair-oak-rotate4.png');
+    this.load.image('chair-oak-rotate5', 'objects/chair-oak-rotate5.png');
+    this.load.image('chair-oak-rotate6', 'objects/chair-oak-rotate6.png');
+    this.load.image('chair-oak-rotate7', 'objects/chair-oak-rotate7.png');
+    this.load.image('chair-oak-rotate8', 'objects/chair-oak-rotate8.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
