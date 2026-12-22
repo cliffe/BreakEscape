@@ -48,7 +48,7 @@ export function advanceDelayMs(text, audioDurationMs) {
  * shown, voiced and paced as if the player had reached it one press at a time.
  */
 export const SKIP_STOP_TAGS = Object.freeze([
-    'give_item', 'give_npc_inventory_items', 'trigger_minigame', 'clone_keycard',
+    'give_item', 'give_npc_inventory_items', 'trigger_minigame', 'clone_keycard', 'helpdesk_request',
     'transition_to_person_chat', 'ending_check', 'verdict', 'verdict_close', 'hostile',
     'remove_npc', 'exit_conversation'
 ]);
