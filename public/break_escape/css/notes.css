@@ -709,6 +709,7 @@
     --notice-pin: url('../assets/mini-games/notice_pin.png');
     --notice-ink: #1f1f1f;
     --notice-ink-soft: #3d3d3d;
+    --notice-hint: #6b6555; /* prompt text in an empty box */
     --notice-rule: #2f5d8a;
     --notice-line: #a8a08c;
     --notice-raised: #faf8f2;
@@ -722,6 +723,7 @@
     --notice-art: url('../assets/mini-games/notice_aged.png');
     --notice-ink: #2b2116;
     --notice-ink-soft: #46361f;
+    --notice-hint: #65502f;
     --notice-rule: #8a3f14;
     --notice-line: #9c7c4c;
     --notice-raised: #eedbb4;
@@ -844,7 +846,7 @@
     border-color: var(--notice-edge);
 }
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-observation.empty {
-    color: var(--notice-ink-soft);
+    color: var(--notice-hint);
 }
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text .note-md-code,
 .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-text .note-md-table {
