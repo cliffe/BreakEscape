@@ -9024,6 +9024,21 @@ def check_engine_limits(json_data)
     if t.key?('quietMs') && (!t['quietMs'].is_a?(Integer) || t['quietMs'].negative? || t['quietMs'] > 15_000)
       issues << "❌ ERROR: 'timers[#{i}]' quietMs must be a whole number of milliseconds from 0 to 15000."
     end
+    if t.key?('holdCardsUntil')
+      hold = t['holdCardsUntil']
+      if !hold.is_a?(Hash) || !hold['global'].is_a?(String) || hold['global'].strip.empty? ||
+         (hold.key?('maxMs') && (!hold['maxMs'].is_a?(Integer) || hold['maxMs'].negative? || hold['maxMs'] > 60_000)) ||
+         (hold.keys - %w[global maxMs]).any?
+        issues << "❌ ERROR: 'timers[#{i}]' holdCardsUntil must be {\"global\": name, \"maxMs\": 0-60000} " \
+                  '(maxMs a whole number of milliseconds, 60000 when left out, no other keys).'
+      elsif !(t['quietMs'].is_a?(Integer) && t['quietMs'].positive?)
+        issues << "❌ ERROR: 'timers[#{i}]' has holdCardsUntil without quietMs. The card hold opens with the " \
+                  "timer's quiet moment, so it never opens; add quietMs or remove holdCardsUntil."
+      elsif json_data['globalVariables'].is_a?(Hash) && !json_data['globalVariables'].key?(hold['global'])
+        issues << "⚠️ WARNING: 'timers[#{i}]' holdCardsUntil global '#{hold['global']}' is not a declared global. " \
+                  'Bark cards would stay held for the whole maxMs.'
+      end
+    end
     if (bad = unsupported_condition_syntax(t['condition'], allow_includes: false))
       issues << "❌ ERROR: 'timers[#{i}]' condition \"#{t['condition']}\" uses #{bad}. scenario-timer.js " \
                 "_evaluateCondition supports only '&&'-joined terms (globalVars.x, !globalVars.x, ===, !==, >, <, >=, <=); " \

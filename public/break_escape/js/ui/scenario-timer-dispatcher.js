@@ -13,6 +13,45 @@ export function scenarioQuietLeftMs(now = Date.now()) {
   return Math.max(0, quietEndsAt - now);
 }
 
+// `holdCardsUntil` (a timer key beside quietMs): {"global": name, "maxMs": n}. From the moment the timer's quiet
+// moment opens, bark cards (systems/npc-barks.js) stay held until that global is true, the player goes down, or maxMs
+// (from the opening, clamped 0-60000, 60000 when left out) has passed. A minigame opening does not end it (the panel
+// hold covers that). It holds cards only: captions, toasts and the combat hint follow the quiet moment alone.
+// Module memory only, like the quiet moment: a reload starts with none.
+let cardHold = null;   // { endsAt, global }
+
+/** Milliseconds left of the `holdCardsUntil` hold (0 when none, or its global is set, or the player is down). */
+export function scenarioCardHoldLeftMs(now = Date.now()) {
+  if (!cardHold) return 0;
+  const left = cardHold.endsAt - now;
+  let over = !(left > 0);
+  try { if (!over && window.gameState?.globalVariables?.[cardHold.global]) over = true; } catch (error) { /* keep */ }
+  try { if (!over && (window.breakEscapeRespawning === true || window.playerIsKnockedOut?.() === true)) over = true; } catch (error) { /* keep */ }
+  if (over) { cardHold = null; return 0; }
+  return left;
+}
+
+/** How long bark cards are held: the longer of the quiet moment left and the `holdCardsUntil` hold left. */
+export function scenarioCardsHeldMs(now = Date.now()) {
+  return Math.max(scenarioQuietLeftMs(now), scenarioCardHoldLeftMs(now));
+}
+
+/** Open a `holdCardsUntil` hold (spec as in the timer). A spec with no global, or maxMs 0, opens none. */
+export function beginScenarioCardHold(spec, now = Date.now()) {
+  if (!spec || typeof spec !== 'object' || typeof spec.global !== 'string' || !spec.global) return;
+  const max = spec.maxMs === undefined ? CARD_HOLD_MAX_MS : Math.round(Number(spec.maxMs)) || 0;
+  const ms = Math.min(Math.max(max, 0), CARD_HOLD_MAX_MS);
+  if (!ms) return;
+  try { if (window.gameState?.globalVariables?.[spec.global]) return; } catch (error) { /* open it */ }
+  cardHold = { endsAt: now + ms, global: spec.global };
+}
+
+/** Drop any `holdCardsUntil` hold (tests, teardown). */
+export function endScenarioCardHold() { cardHold = null; }
+
+// `holdCardsUntil.maxMs`: the longest a card hold can last
+const CARD_HOLD_MAX_MS = 60000;
+
 /** End the quiet moment now and let held toasts go. Safe with none running. */
 export function endScenarioQuiet() {
   if (!quietEndsAt) return;
@@ -522,6 +561,8 @@ class ScenarioTimerDispatcher {
     // Toasts held by the window that just closed are let go moments before this: clear them as an opening screen
     // does (one barely seen is shown again afterwards).
     try { window.holdRecentNotifications?.(now); } catch (error) { /* they time out by themselves */ }
+    // `holdCardsUntil`: cards stay held past the quiet moment, counted from now
+    if (timer.holdCardsUntil) beginScenarioCardHold(timer.holdCardsUntil, now);
   }
 
   /**
@@ -957,4 +998,5 @@ if (typeof window !== 'undefined') {
   window.ScenarioTimerDispatcher = ScenarioTimerDispatcher;
   window.scenarioQuietLeftMs = scenarioQuietLeftMs;
   window.endScenarioQuiet = endScenarioQuiet;
+  window.scenarioCardsHeldMs = scenarioCardsHeldMs;
 }

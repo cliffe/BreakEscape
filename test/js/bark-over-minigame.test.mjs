@@ -438,3 +438,75 @@ test('EH1 stale cards: a card that waits through showBark has its clock restarte
     await sleep(40);
     assert.ok(cardTexts().some(t => /Handed on again/.test(t)));
 });
+
+// ---- EH1 card hold: a timer's holdCardsUntil (scenarioCardsHeldMs) keeps cards past the quiet moment ----
+function holdSystem(quietMs) {
+    const sys = quietSystem(quietMs);
+    const quietEnds = Date.now() + quietMs;
+    const hold = { on: true };
+    window.scenarioCardsHeldMs = () => Math.max(Math.max(0, quietEnds - Date.now()), hold.on ? 60000 : 0);
+    return { sys, hold };
+}
+after(() => { delete dom.window.scenarioCardsHeldMs; });
+
+test('EH1 card hold: a phone text stays held past the quiet moment, and comes out within half a second of the release', async () => {
+    const { sys, hold } = holdSystem(100);
+    sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: 'phone' }), getConversationHistory: () => [] };
+    sys.showBark(payload({ npcId: 'handler', npcName: 'Handler', message: 'Bags are on the train.', channel: 'phone' }));
+    await sleep(800);
+    assert.equal(window.scenarioQuietLeftMs(), 0, 'the quiet moment is over');
+    assert.equal(cardTexts().length, 0, 'still held: the fight is on');
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    hold.on = false;                                 // the foe is down
+    await sleep(650);
+    assert.ok(cardTexts().some(t => /Bags are on the train/.test(t)), 'released without waiting for maxMs');
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    delete window.scenarioCardsHeldMs;
+});
+
+test('EH1 card hold: a line that goes to its speaker\'s bubble is still said at once', async () => {
+    const { sys } = holdSystem(0);
+    sys._routeFor = () => 'bubble';
+    const said = [];
+    window.npcWorldBubbles = { say: (id, text) => { said.push(text); return { setAudioMs() {} }; } };
+    sys.showBark(payload({ npcId: 'eddie', message: 'Mind the step.' }));
+    await sleep(40);
+    assert.deepEqual(said, ['Mind the step.']);
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    window.npcWorldBubbles = null;
+    delete window.scenarioCardsHeldMs;
+});
+
+test('EH1 card hold: held cards come out one after another, and a stale spoken card is dropped while a phone text is kept', async () => {
+    const { sys, hold } = holdSystem(0);
+    sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: id === 'handler' ? 'phone' : 'person' }), getConversationHistory: () => [] };
+    sys.showBark(payload({ npcId: 'handler', message: 'Old text, still wanted.', channel: 'phone' }));
+    sys.showBark(payload({ npcId: 'wrona', message: 'Right. Where was I?' }));
+    sys.showBark(payload({ npcId: 'handler', message: 'Second text.', channel: 'phone' }));
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 3);
+    for (const p of sys.deferredBarkQueue) p.heldAt = p._queuedAt = Date.now() - 45000;   // held through a long fight
+    hold.on = false;
+    const seen = [];
+    const t0 = Date.now();
+    while (Date.now() - t0 < 6000 && (sys.deferredBarkQueue.length > 0 || sys.isDrainingDeferred)) {
+        for (const t of cardTexts()) if (!seen.includes(t)) seen.push(t);
+        await sleep(50);
+    }
+    await sleep(300);
+    for (const t of cardTexts()) if (!seen.includes(t)) seen.push(t);
+    assert.ok(seen.some(t => /Old text/.test(t)), 'phone text kept');
+    assert.ok(seen.some(t => /Second text/.test(t)), 'phone text kept');
+    assert.ok(!seen.some(t => /Where was I/.test(t)), 'stale spoken card dropped');
+    assert.ok(seen.findIndex(t => /Old text/.test(t)) < seen.findIndex(t => /Second text/.test(t)), 'in order');
+    delete window.scenarioCardsHeldMs;
+});
+
+test('EH1 card hold: with no hold the poll changes nothing; cards come out when the quiet moment ends', async () => {
+    const sys = quietSystem(700);
+    sys.showBark(payload({ npcId: 'wrona', message: 'Back in a minute.' }));
+    await sleep(500);
+    assert.equal(cardTexts().length, 0, 'held through the quiet moment, past the first poll');
+    await sleep(500);
+    assert.ok(cardTexts().some(t => /Back in a minute/.test(t)));
+});

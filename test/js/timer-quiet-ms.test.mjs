@@ -1,7 +1,7 @@
 // Scenario timers: waitForScreens also holds while a panel is expected (the contents window that follows a lock),
 // and the `quietMs` key opens a quiet moment when the timer fires (captions blank, info/success toasts held
 // through expectPanelWithin, the combat hint waits). It ends early on a minigame or a knockout and never
-// survives a reload. Run with: node test/js/timer-quiet-ms.test.mjs
+// survives a reload. `holdCardsUntil` keeps bark cards held past it (scenarioCardsHeldMs). Run with: node test/js/timer-quiet-ms.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const dSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
     .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'))}'`);
 const load = (tag) => import(dataUrl(dSrc + `\n// ${tag}`));
 const mod = await load('first');
-const { ScenarioTimerDispatcher, scenarioQuietLeftMs, endScenarioQuiet } = mod;
+const { ScenarioTimerDispatcher, scenarioQuietLeftMs, endScenarioQuiet, scenarioCardsHeldMs, endScenarioCardHold } = mod;
 const hush = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };
 const make = (timers) => {
     window.gameState.globalVariables = {};
@@ -40,7 +40,7 @@ const make = (timers) => {
     return d;
 };
 const reset = () => {
-    endScenarioQuiet(); expectedUntil = 0; expects.length = 0; cleared = 0; downed = false;
+    endScenarioQuiet(); endScenarioCardHold(); expectedUntil = 0; expects.length = 0; cleared = 0; downed = false;
     window.MinigameFramework.currentMinigame = null;
 };
 const lock = () => { window.MinigameFramework.currentMinigame = { params: {} }; };
@@ -158,4 +158,96 @@ test('quietMs: toasts already on screen are pulled back once, after the hold is 
     assert.deepEqual(d.fired, ['a', 'b']);
     assert.deepEqual(calls, [true], 'once, for the quiet timer only, with toasts already held');
     delete window.holdRecentNotifications;
+});
+
+// holdCardsUntil: bark cards stay held past the quiet moment until a global, a knockout or maxMs
+const HOLD = { quietMs: 5700, holdCardsUntil: { global: 'foe_ko', maxMs: 60000 } };
+const fireHold = (extra = HOLD) => {
+    const d = make([T('a', extra), T('b', { delayMs: 999999 })]);
+    const t0 = Date.now();
+    hush(() => d.update(d.startTime + 1000));
+    return { d, t0 };
+};
+
+test('holdCardsUntil: cards stay held past the quiet moment; the quiet moment itself (captions, combat hint) is unchanged', () => {
+    reset();
+    const { t0 } = fireHold();
+    assert.ok(scenarioCardsHeldMs(t0 + 1000) > 50000);
+    const quietEnd = t0 + 5800;
+    assert.equal(scenarioQuietLeftMs(quietEnd), 0, 'the quiet moment ends on time: the combat hint is not delayed');
+    assert.ok(scenarioCardsHeldMs(quietEnd) > 50000, 'cards still held');
+    assert.equal(typeof window.scenarioCardsHeldMs, 'function', 'readable through window (a later load replaces it)');
+});
+
+test('holdCardsUntil: released when its global is set', () => {
+    reset();
+    const { t0 } = fireHold();
+    assert.ok(scenarioCardsHeldMs(t0 + 10000) > 0);
+    window.gameState.globalVariables.foe_ko = true;
+    assert.equal(scenarioCardsHeldMs(t0 + 10000), 0);
+    window.gameState.globalVariables.foe_ko = false;
+    assert.equal(scenarioCardsHeldMs(t0 + 10000), 0, 'a released hold stays released');
+});
+
+test('holdCardsUntil: released when the player goes down, or Respawn is under way', () => {
+    reset();
+    let { t0 } = fireHold();
+    downed = true;
+    assert.equal(scenarioCardsHeldMs(t0 + 10000), 0);
+    reset();
+    ({ t0 } = fireHold());
+    window.breakEscapeRespawning = true;
+    assert.equal(scenarioCardsHeldMs(t0 + 10000), 0);
+    delete window.breakEscapeRespawning;
+});
+
+test('holdCardsUntil: released at maxMs, counted from the opening, clamped to 60 s', () => {
+    reset();
+    let { t0 } = fireHold({ quietMs: 5700, holdCardsUntil: { global: 'foe_ko', maxMs: 20000 } });
+    assert.ok(scenarioCardsHeldMs(t0 + 19000) > 0);
+    assert.equal(scenarioCardsHeldMs(t0 + 20100), 0);
+    reset();
+    ({ t0 } = fireHold({ quietMs: 5700, holdCardsUntil: { global: 'foe_ko', maxMs: 999999 } }));
+    assert.ok(scenarioCardsHeldMs(t0 + 59000) > 0);
+    assert.equal(scenarioCardsHeldMs(t0 + 60100), 0);
+    reset();
+    ({ t0 } = fireHold({ quietMs: 5700, holdCardsUntil: { global: 'foe_ko' } }));
+    assert.ok(scenarioCardsHeldMs(t0 + 59000) > 0, 'maxMs left out: 60 s');
+    reset();
+    ({ t0 } = fireHold({ quietMs: 5700, holdCardsUntil: { global: 'foe_ko', maxMs: 0 } }));
+    assert.equal(scenarioCardsHeldMs(t0 + 5800), 0, 'maxMs 0: no hold past the quiet moment');
+});
+
+test('holdCardsUntil: a minigame ends the quiet moment but not the card hold', () => {
+    reset();
+    const { d, t0 } = fireHold();
+    lock();
+    hush(() => d.update(d.startTime + 1100));
+    assert.equal(scenarioQuietLeftMs(), 0);
+    assert.ok(scenarioCardsHeldMs(t0 + 2000) > 0);
+});
+
+test('holdCardsUntil: absent, or its global already set, cards are held for the quiet moment only', () => {
+    reset();
+    let { t0 } = fireHold({ quietMs: 5700 });
+    assert.ok(scenarioCardsHeldMs(t0 + 1000) > 0 && scenarioCardsHeldMs(t0 + 1000) <= 5700);
+    assert.equal(scenarioCardsHeldMs(t0 + 5800), 0);
+    reset();
+    const d = make([T('a', HOLD)]);
+    window.gameState.globalVariables.foe_ko = true;
+    t0 = Date.now();
+    hush(() => d.update(d.startTime + 1000));
+    assert.equal(scenarioCardsHeldMs(t0 + 5800), 0);
+});
+
+test('holdCardsUntil: opens only with its quiet moment (a failed condition opens neither), and never survives a reload', async () => {
+    reset();
+    const d = make([T('a', { ...HOLD, condition: 'globalVars.never === true' })]);
+    hush(() => d.update(d.startTime + 1000));
+    assert.equal(scenarioCardsHeldMs(), 0);
+    reset();
+    fireHold();
+    assert.ok(scenarioCardsHeldMs() > 0);
+    const fresh = await load('reload-hold');
+    assert.equal(fresh.scenarioCardsHeldMs(), 0);
 });
