@@ -51,9 +51,47 @@ class SeaStepsShell(unittest.TestCase):
             lips.append(a[ty, 70:150, :3].mean() - a[ty + 3, 70:150, :3].mean())
             risers.append(a[ty + 9:ty + 12, 70:150, :3].mean())
         self.assertTrue(all(b < c for c, b in zip(means, means[1:])), means)       # darker each tread
-        self.assertGreater(means[0] - means[-1], 0.25 * means[0])                  # a clear gradient, 25 % or more
+        self.assertGreater(means[0], 2.4 * means[-1])                              # lit top, deep shadow at the foot
         self.assertTrue(all(l > 0 for l in lips), lips)                            # the lip is lighter than the tread
         self.assertTrue(all(r < 0.6 * m for r, m in zip(risers, means)), (risers, means))
+
+    def test_descent_reads_under_the_room_ambient_without_going_flat_black(self):
+        a = built().astype(float)
+        amb = np.array((0x6c, 0x7a, 0x98)) / 255.0                                 # sea steps lit ambient
+        top = (a[M.TREAD_Y0 + 2:M.TREAD_Y0 + 6, 70:150, :3] * amb).mean()
+        ty = M.TREAD_Y0 + M.PITCH * (M.N_TREADS - 1)
+        foot = (a[ty + 2:ty + 6, 70:150, :3] * amb).mean()
+        riser = (a[ty + 9:ty + 12, 70:150, :3] * amb).mean()
+        self.assertGreater(top, 2.4 * foot)
+        self.assertGreater(foot, 18)                                               # not flat black
+        self.assertGreater(foot, 2 * riser)                                        # the lowest treads stay countable
+
+    def test_top_lips_are_torch_warm(self):
+        a = built()
+
+        def warmth(i):
+            lip = a[M.TREAD_Y0 + M.PITCH * i, 70:150, :3].mean(axis=0)
+            return lip[0] - lip[2]
+        w = [warmth(i) for i in range(len(M.WARM_LIP) + 1)]
+        self.assertGreater(w[0], 0, w)                                             # the top lip is warm (red over blue)
+        self.assertTrue(all(b < c for c, b in zip(w, w[1:])), w)                   # cooling step by step
+        self.assertLess(warmth(5), 0)                                              # lower lips keep the cool stone
+
+    def test_rails_step_down_with_the_treads(self):
+        a = built()
+        for xa, xb in M.RAIL_X:
+            top = a[M.TREAD_Y0:M.TREAD_Y0 + M.PITCH, xa:xb + 1, :3].mean()
+            foot = a[M.TREAD_Y0 + M.PITCH * (M.N_TREADS - 1):M.TREAD_Y0 + M.PITCH * M.N_TREADS, xa:xb + 1, :3].mean()
+            self.assertGreater(top, 2 * foot, (xa, top, foot))
+
+    def test_landing_carries_the_shade_but_stays_lighter_than_the_foot(self):
+        a, s = built(), source()
+        body_new, body_src = a[262:280, 80:140, :3].mean(), s[262:280, 80:140, :3].mean()
+        self.assertLess(body_new, 0.8 * body_src)                                  # shaded
+        ty = M.TREAD_Y0 + M.PITCH * (M.N_TREADS - 1)
+        self.assertGreater(body_new, a[ty + 2:ty + 6, 70:150, :3].mean())          # coil and post still read on it
+        edge = a[262:280, 202:208, :3].mean()                                      # the band by the water is darker
+        self.assertLess(edge, a[262:280, 120:180, :3].mean())
 
     def test_moss_on_the_lowest_treads_only(self):
         a = built()
