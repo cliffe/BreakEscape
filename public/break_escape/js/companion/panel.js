@@ -2,7 +2,8 @@
  * companion/panel.js - the drawer, its HUD button and keyboard isolation.
  *
  * Slice 2b: a short chat (guide lines and the owner's own), and one choice above the field:
- * "Ask guide" or "Feedback". Chips belong to feedback. A guide line that arrives while the
+ * "Ask guide" or "Feedback". Chips belong to feedback. While no guide is listening the action
+ * button reads "Save" in both. A guide line that arrives while the
  * drawer is closed marks the button as unread; it never opens the drawer by itself.
  *
  * Plain DOM, built with createElement; every string from the server or the player goes in
@@ -41,18 +42,24 @@ function el(doc, tag, attrs = {}, text = null) {
 /**
  * Builds the button and drawer and appends them to body.
  * `onOpen()` runs before the drawer is shown (the picture is taken there).
- * `onSubmit({ kind, text })` resolves to { ok, n } or { ok:false, message }.
+ * `onSubmit({ mode, kind, text })` resolves to { ok, n, message?, said? } or { ok:false, message };
+ * `said` is the line to add to the chat as the owner's.
  */
 export const CHAT_MAX = 40;
 export const MODES = { ask: 'ask', feedback: 'feedback' };
+/** How far above the end, in pixels, still counts as reading the newest line. */
+const NEAR_BOTTOM_PX = 24;
 
-export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), onDraft = () => {}, chat: withChat = false } = {}) {
+export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), chat: withChat = false } = {}) {
     const passThrough = new WeakSet();
     let open = false;
     let kind = null;
     let mode = withChat ? MODES.ask : MODES.feedback;
     let unread = 0;
     let sending = false;
+    let listening = false;
+    // Whether the chat stays at its newest line: false once the owner scrolls up
+    let follow = true;
     let prevFocus = null;
 
     const button = el(doc, 'button', { type: 'button', id: 'be-companion-button', className: 'be-companion-button', 'aria-label': 'Guide panel (F8)', title: 'Guide (F8)' });
@@ -60,7 +67,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const badge = el(doc, 'span', { className: 'be-companion-badge', hidden: '' }, '');
     button.append(buttonLabel, badge);
 
-    const root = el(doc, 'aside', { id: 'be-companion-panel', className: 'be-companion-panel', role: 'dialog', 'aria-label': 'Feedback', hidden: '' });
+    const root = el(doc, 'aside', { id: 'be-companion-panel', className: 'be-companion-panel', role: 'dialog', 'aria-label': withChat ? 'Guide' : 'Feedback', hidden: '' });
     const header = el(doc, 'div', { className: 'be-companion-header' });
     const title = el(doc, 'span', { className: 'be-companion-title' }, withChat ? 'Guide (F8)' : 'Feedback (F8)');
     const more = el(doc, 'button', { type: 'button', className: 'be-companion-more' }, 'Write more');
@@ -105,7 +112,18 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         if (mode === MODES.ask) setKind(null);
         field.setAttribute('placeholder', mode === MODES.ask ? 'Ask the guide' : 'What did you notice?');
         field.setAttribute('aria-label', mode === MODES.ask ? 'Question for the guide' : 'Feedback text');
-        save.textContent = mode === MODES.ask ? 'Ask' : 'Save';
+        labelSave();
+    }
+
+    function labelSave() {
+        const text = mode === MODES.ask && listening ? 'Ask' : 'Save';
+        if (save.textContent !== text) save.textContent = text;
+    }
+
+    const isStrip = () => root.classList.contains('be-companion--strip');
+    const nearBottom = () => chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight <= NEAR_BOTTOM_PX;
+    function keepAtEnd() {
+        if (follow && !isStrip()) chatList.scrollTop = chatList.scrollHeight;
     }
 
     function setUnread(n) {
@@ -120,9 +138,14 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     function addLine(who, text, { quiet = false } = {}) {
         const li = el(doc, 'li', { className: 'be-companion-line be-companion-line--' + (who === 'guide' ? 'guide' : 'you') });
         li.append(el(doc, 'span', { className: 'be-companion-who' }, who === 'guide' ? 'Guide: ' : 'You: '), el(doc, 'span', { className: 'be-companion-text' }, String(text)));
+        // Measured before the line goes in; a closed drawer or the strip has nothing to measure
+        if (open && !isStrip()) follow = nearBottom();
+        if (who !== 'guide') follow = true;
         chatList.append(li);
         while (chatList.children.length > CHAT_MAX) chatList.firstElementChild.remove();
-        try { chatList.scrollTop = chatList.scrollHeight; } catch (e) { /* headless */ }
+        // The strip shows the start of the newest line
+        if (isStrip()) chatList.scrollTop = 0;
+        else keepAtEnd();
         // An open drawer shows it (the phone strip shows the last line), so only a closed one marks it
         if (who === 'guide' && !open && !quiet) setUnread(unread + 1);
         return li;
@@ -168,6 +191,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     function expand() {
         root.classList.remove('be-companion--strip');
         try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); }
+        keepAtEnd();
     }
 
     function show() {
@@ -197,6 +221,14 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         }
     }
 
+    // Text typed while the send was out stays: only what was sent goes
+    function clearSent(typed) {
+        const sent = typed.trim();
+        const now = field.value;
+        if (now.trim() === sent) field.value = '';
+        else if (sent && now.trimStart().startsWith(sent)) field.value = now.trimStart().slice(sent.length).trimStart();
+    }
+
     async function submit(chipKind = null) {
         if (sending) return;
         const text = field.value.trim();
@@ -206,6 +238,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         if (asking && !text) { showResult('Type a question first.', false); return; }
         if (!text && !k) { showResult('Type something or pick a chip.', false); return; }
         sending = true;
+        const typed = field.value;
         save.disabled = true;
         showResult(asking ? 'Sending...' : 'Saving...', true);
         let r;
@@ -214,14 +247,14 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         save.disabled = false;
         if (r?.ok) {
             showResult(r.message || ('Saved #' + String(r.n)), true);
-            if (asking && r.asked) addLine('you', text);
-            field.value = '';
-            try { onDraft(''); } catch (e) { /* storage */ }
+            if (r.said) addLine('you', r.said);
+            clearSent(typed);
             setKind(null);
-            if (narrow()) {
+            if (narrow() && !field.value) {
                 // A phone: drop the keyboard and leave a one-line strip
                 if (root.contains(doc.activeElement)) doc.activeElement.blur();
                 root.classList.add('be-companion--strip');
+                chatList.scrollTop = 0;
             }
         } else {
             showResult(r?.message || 'Not saved.', false);
@@ -268,7 +301,12 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     close.addEventListener('click', () => hide());
     askMode.addEventListener('click', () => { setMode(MODES.ask); try { field.focus({ preventScroll: true }); } catch (e) { /* headless */ } });
     fbMode.addEventListener('click', () => { setMode(MODES.feedback); try { field.focus({ preventScroll: true }); } catch (e) { /* headless */ } });
-    field.addEventListener('input', () => { try { onDraft(field.value); } catch (e) { /* storage */ } });
+    // A tap on these keeps the focus in the field: on a phone the chat is shorter while it has
+    // the focus, and a blur would move the button from under the finger before the click
+    for (const b of [askMode, fbMode, save, ...chipButtons]) b.addEventListener('mousedown', (e) => e.preventDefault());
+    chatList.addEventListener('scroll', () => { if (open && !isStrip()) follow = nearBottom(); });
+    field.addEventListener('focus', keepAtEnd);
+    field.addEventListener('blur', keepAtEnd);
     more.addEventListener('click', () => expand());
     save.addEventListener('click', () => submit());
     for (const b of chipButtons) {
@@ -294,7 +332,8 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         close: hide,
         toggle,
         isOpen: () => open,
-        setStatus(text) { status.textContent = text; },
+        setStatus(text) { if (status.textContent !== text) status.textContent = text; },
+        setListening(on) { listening = !!on; labelSave(); },
         showResult,
         submit,
         addLine,

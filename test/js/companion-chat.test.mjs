@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { createPoller, startPoint, guideStatusText } from '../../public/break_escape/js/companion/transport.js';
+import { createPoller, startPoint, guideStatusText, parseSeq, createChatStore } from '../../public/break_escape/js/companion/transport.js';
 import { startCompanion } from '../../public/break_escape/js/companion/index.js';
 
 const FEEDBACK = '/g/1/companion/feedback';
@@ -170,7 +170,9 @@ test('poller: asks from its last seq; lines arrive in order, none twice; 404 sto
 test('where a load starts reading', () => {
     assert.deepEqual(startPoint(7, 12), { after: 7, minTime: 0 });
     assert.deepEqual(startPoint(7, 200), { after: 200, minTime: 0 });
-    assert.deepEqual(startPoint(30, 2), { after: 2, minTime: 0 });
+    assert.deepEqual(startPoint(30, 2, 1000000), { after: 0, minTime: 1000000 - 600000 }, 'a new outbox');
+    assert.deepEqual(startPoint(30, 12, 1000000), { after: 7, minTime: 1000000 - 600000 }, 'a new outbox');
+    assert.deepEqual(startPoint(30, 30), { after: 30, minTime: 0 });
     assert.deepEqual(startPoint(null, 12, 1000000), { after: 7, minTime: 1000000 - 600000 });
 });
 
@@ -188,8 +190,14 @@ function fakeServer() {
         gone: false, // every route 404s
         fail: null, // a reply for POSTs: { status, error } or 'network'
         statusReply: null,
+        statusFail: null, // a status code for GET status
+        noTop: false, // the outbox reply has no X-Be-Outbox-Seq
+        mask: (text) => text, // what the server's mask makes of a question
+        top: () => server.lines.reduce((m, l) => Math.max(m, l.seq), 0),
+        /** The outbox file is moved away: seq starts from 1 again. */
+        restart() { server.lines = []; },
         say(text, extra = {}) {
-            const seq = server.lines.length + 1;
+            const seq = server.top() + 1;
             server.lines.push({ seq, t: new Date().toISOString(), kind: 'say', text, ...extra });
         },
         async fetch(url, opts = {}) {
@@ -204,21 +212,24 @@ function fakeServer() {
             const age = { 'X-Be-Guide-Age': server.guideAge === null ? 'none' : String(server.guideAge) };
             const listening = server.guideAge !== null && server.guideAge <= 35;
             if (path === STATUS) {
-                return reply(200, server.statusReply || { listening, guide_age: server.guideAge, outbox_seq: server.lines.length, last_seq: 0 });
+                if (server.statusFail) return reply(server.statusFail);
+                return reply(200, server.statusReply || { listening, guide_age: server.guideAge, outbox_seq: server.top(), last_seq: 0 });
             }
             if (path === OUTBOX) {
                 const after = Number(new URLSearchParams(query).get('after'));
                 server.polls.push(after);
                 const lines = server.lines.filter(l => l.seq > after);
                 if (server.reverse) lines.reverse();
-                return lines.length ? reply(200, { lines, last_seq: server.lines.length }, age) : reply(204, null, age);
+                const head = server.noTop ? age : { ...age, 'X-Be-Outbox-Seq': String(server.top()) };
+                return lines.length ? reply(200, { lines, last_seq: server.top() }, head) : reply(204, null, head);
             }
             if (server.fail === 'network') throw new TypeError('failed to fetch');
             if (server.fail) return reply(server.fail.status, server.fail.error ? { ok: false, error: server.fail.error } : null);
             const list = path === SAY ? server.said : server.saved;
             list.push(JSON.parse(opts.body));
             const n = server.said.length + server.saved.length;
-            return reply(201, { ok: true, n, seq: n, listening });
+            const text = path === SAY ? { text: server.mask(list.at(-1).text) } : {};
+            return reply(201, { ok: true, n, seq: n, listening, ...text });
         }
     };
     return server;
@@ -304,8 +315,6 @@ test('chat: a reload shows nothing twice and catches lines sent meanwhile', asyn
     server.say('one');
     server.say('two');
     await first.clock.advance(1000);
-    first.panel.field.value = 'half typed';
-    first.panel.field.dispatchEvent(new first.win.Event('input'));
     first.c.shutDown();
 
     server.say('three, while reloading');
@@ -313,7 +322,6 @@ test('chat: a reload shows nothing twice and catches lines sent meanwhile', asyn
     const again = await load(server, first.win);
     assert.equal(server.polls[0], 2, 'from the last line this tab showed');
     assert.deepEqual(again.chat(), ['You: hello?', 'Guide: one', 'Guide: two', 'Guide: three, while reloading']);
-    assert.equal(again.panel.field.value, 'half typed');
     assert.equal(again.badge.textContent, '1', 'only the new line is unread');
     again.c.shutDown();
 
@@ -440,5 +448,261 @@ test('chat: on a phone a sent question leaves the strip with the chat in it', as
     await p.clock.advance(1000);
     assert.ok(p.panel.root.classList.contains('be-companion--strip'));
     assert.equal(p.chat().at(-1), 'Guide: yes');
+    p.c.shutDown();
+});
+
+// --- the outbox starting again, and the other review fixes ---
+
+const fill = (server, n, prefix = 'line ') => { for (let i = 1; i <= n; i++) server.say(prefix + i); };
+const old = { t: new Date(Date.now() - 11 * 60 * 1000).toISOString() };
+
+test('outbox restart while the page is open: the new lines show, old ones do not pour in', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    fill(server, 7, 'first ');
+    await p.clock.advance(1000);
+    server.restart();
+    server.say('long ago', old);
+    server.say('fresh one');
+    await p.clock.advance(1000);
+    await p.clock.advance(1000);
+    assert.deepEqual(p.chat().slice(7), ['Guide: fresh one']);
+    server.say('fresh two');
+    await p.clock.advance(1000);
+    await p.clock.advance(5000);
+    assert.deepEqual(p.chat().slice(7), ['Guide: fresh one', 'Guide: fresh two']);
+    assert.equal(p.c.poller.after, 3);
+    p.c.shutDown();
+});
+
+test('outbox restart: history older than the window stays out past the first batch', async () => {
+    const p = manualPoller({ after: 9 });
+    p.poller.start();
+    await p.clock.advance(0);
+    await p.answer({ status: 204, lines: [], guideAge: 0, top: 6 });
+    await p.clock.advance(0);
+    assert.equal(p.calls[1].after, 0);
+    const batch = (seqs, t) => ({ status: 200, lines: seqs.map(seq => ({ seq, t, kind: 'say', text: 'l' + seq })), guideAge: 0, top: 6 });
+    await p.answer(batch([1, 2], old.t));
+    await p.clock.advance(1000);
+    await p.answer(batch([3, 4], old.t));
+    await p.clock.advance(1000);
+    await p.answer(batch([5, 6], new Date().toISOString()));
+    assert.deepEqual(p.got.map(l => l.seq), [5, 6]);
+    p.poller.stop();
+});
+
+test('outbox restart: the reset is kept, so a reload does not undo it', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    fill(server, 7, 'first ');
+    await p.clock.advance(1000);
+    server.restart();
+    await p.clock.advance(1000);
+    p.c.shutDown();
+    // Past the old seq by the time the page is back, so only the kept reset shows them all
+    fill(server, 8, 'new ');
+    server.polls.length = 0;
+    const again = await load(server, p.win);
+    assert.equal(server.polls[0], 0);
+    assert.deepEqual(again.chat().slice(7), [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'Guide: new ' + i));
+    again.c.shutDown();
+});
+
+test('outbox restart across a reload: the new outbox\'s last lines show', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    fill(server, 9, 'first ');
+    await p.clock.advance(1000);
+    p.c.shutDown();
+    server.restart();
+    server.say('long ago', old);
+    fill(server, 2, 'new ');
+    const again = await load(server, p.win);
+    assert.deepEqual(again.chat().slice(9), ['Guide: new 1', 'Guide: new 2']);
+    again.c.shutDown();
+});
+
+test('outbox seq header missing or malformed changes nothing', async () => {
+    for (const top of [undefined, null]) {
+        const p = manualPoller({ after: 9 });
+        p.poller.start();
+        await p.clock.advance(0);
+        await p.answer({ status: 204, lines: [], guideAge: 0, top });
+        await p.clock.advance(1000);
+        assert.equal(p.calls[1].after, 9);
+        p.poller.stop();
+    }
+    for (const bad of ['', '-1', '1.5', '07', 'x', '9'.repeat(19), null]) assert.equal(parseSeq(bad), null, String(bad));
+    assert.equal(parseSeq('0'), 0);
+
+    const server = fakeServer();
+    server.noTop = true;
+    const p = await load(server);
+    fill(server, 3);
+    await p.clock.advance(1000);
+    server.restart();
+    await p.clock.advance(1000);
+    assert.equal(p.c.poller.after, 3);
+    p.c.shutDown();
+});
+
+test('nothing restarted: no line repeated or lost over many polls and reloads', async () => {
+    const server = fakeServer();
+    let p = await load(server);
+    const want = [];
+    for (let i = 1; i <= 12; i++) {
+        server.say('n' + i);
+        want.push('Guide: n' + i);
+        if (i % 4 === 0) { p.c.shutDown(); p = await load(server, p.win); }
+        await p.clock.advance(1000);
+        await p.clock.advance(5000);
+    }
+    assert.deepEqual(p.chat(), want);
+    p.c.shutDown();
+});
+
+test('the chat and the tab keep the masked question, and no draft', async () => {
+    const server = fakeServer();
+    server.mask = (t) => t.replace('7391', '[masked]');
+    const win = page();
+    const key = 'be-companion:' + OUTBOX;
+    win.sessionStorage.setItem(key, JSON.stringify({ after: 0, log: [], draft: 'old 7391' }));
+    const p = await load(server, win);
+    assert.doesNotMatch(win.sessionStorage.getItem(key), /draft|7391/, 'an older page\'s draft is cleared');
+    assert.equal(p.panel.field.value, '');
+    p.panel.open();
+    p.panel.field.value = 'half 7391';
+    p.panel.field.dispatchEvent(new win.Event('input'));
+    assert.doesNotMatch(win.sessionStorage.getItem(key), /7391/);
+    await p.send('is it 7391?');
+    assert.deepEqual(p.chat(), ['You: is it [masked]?']);
+    assert.doesNotMatch(win.sessionStorage.getItem(key), /7391/);
+    p.c.shutDown();
+});
+
+test('opening the store clears an older page\'s draft, before anything else is written', () => {
+    const win = page();
+    win.sessionStorage.setItem('be-companion:k', JSON.stringify({ after: 3, log: [], draft: 'old 7391' }));
+    const store = createChatStore(win, 'k');
+    assert.equal(store.after, 3);
+    assert.deepEqual(JSON.parse(win.sessionStorage.getItem('be-companion:k')), { after: 3, log: [] });
+});
+
+test('a say reply with no text puts no line in the chat or the tab', async () => {
+    const server = fakeServer();
+    server.mask = () => undefined;
+    const p = await load(server);
+    await p.send('secret words');
+    assert.equal(p.result(), 'Sent.');
+    assert.deepEqual(p.chat(), []);
+    assert.doesNotMatch(p.win.sessionStorage.getItem('be-companion:' + OUTBOX), /secret words/);
+    p.c.shutDown();
+});
+
+test('a failed first status is retried with back-off before polling starts', async () => {
+    const server = fakeServer();
+    fill(server, 30);
+    server.statusFail = 500;
+    const p = await load(server);
+    assert.equal(server.polls.length, 0);
+    await p.clock.advance(2000);
+    assert.equal(p.panel.status.textContent, 'Server not reachable.');
+    assert.equal(server.polls.length, 0);
+    server.statusFail = null;
+    await p.clock.advance(4000);
+    assert.equal(server.polls[0], 25);
+    assert.equal(p.chat().length, 5, 'no history poured in');
+    assert.equal(p.panel.status.textContent, 'Guide listening.');
+    p.c.shutDown();
+});
+
+test('text typed while a send is out is kept', async () => {
+    for (const [during, left] of [['first', ''], ['first and more', 'and more'], ['something else', 'something else']]) {
+        const server = fakeServer();
+        const real = server.fetch;
+        let release;
+        server.fetch = async (url, opts) => {
+            if (url === SAY) await new Promise((r) => { release = r; });
+            return real(url, opts);
+        };
+        const p = await load(server, page({ narrow: true }));
+        p.panel.open();
+        p.panel.field.value = 'first';
+        const done = p.panel.submit();
+        await flush();
+        p.panel.field.value = during;
+        release();
+        await done;
+        assert.equal(p.panel.field.value, left, during);
+        assert.equal(p.panel.root.classList.contains('be-companion--strip'), !left, 'the field stays in view while it holds text');
+        p.c.shutDown();
+    }
+});
+
+test('two failed polls say the server is not reachable; a good one takes it back', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    let down = true;
+    p.c.transport.fetchOutbox = ((orig) => (after) => down ? Promise.resolve({ status: 0, lines: [] }) : orig(after))(p.c.transport.fetchOutbox);
+    await p.clock.advance(1000);
+    assert.equal(p.panel.status.textContent, 'Guide listening.', 'one failure is not enough');
+    await p.clock.advance(2000);
+    assert.equal(p.panel.status.textContent, 'Server not reachable.');
+    down = false;
+    await p.clock.advance(4000);
+    assert.equal(p.panel.status.textContent, 'Guide listening.');
+    p.c.shutDown();
+});
+
+test('the status is written only when it changes', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    const node = p.panel.status.firstChild;
+    await p.clock.advance(5000);
+    assert.ok(server.polls.length > 3);
+    assert.equal(p.panel.status.firstChild, node);
+    p.c.shutDown();
+});
+
+test('the chat follows new lines only near the end, or after the owner sends one', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    p.panel.open();
+    const list = p.panel.chatList;
+    let at = 0;
+    Object.defineProperties(list, {
+        scrollHeight: { get: () => 100 + 20 * list.children.length },
+        clientHeight: { get: () => 100 },
+        scrollTop: { get: () => at, set: (v) => { at = Math.max(0, Math.min(v, list.scrollHeight - 100)); } }
+    });
+    const end = () => list.scrollHeight - 100;
+    for (let i = 0; i < 4; i++) p.panel.addLine('guide', 'g' + i);
+    assert.equal(at, end());
+    at = 0;
+    p.panel.addLine('guide', 'while reading back');
+    assert.equal(at, 0);
+    p.panel.addLine('you', 'mine');
+    assert.equal(at, end());
+    p.c.shutDown();
+});
+
+test('the button reads Save while nobody listens, in either mode; the drawer is labelled Guide', async () => {
+    const server = fakeServer();
+    server.guideAge = null;
+    const p = await load(server);
+    const save = p.panel.root.querySelector('.be-companion-save');
+    assert.equal(p.panel.root.getAttribute('aria-label'), 'Guide');
+    for (const mode of ['ask', 'feedback']) {
+        p.panel.setMode(mode);
+        assert.equal(save.textContent, 'Save', mode);
+    }
+    server.guideAge = 0;
+    p.panel.setMode('ask');
+    await p.clock.advance(5000);
+    assert.equal(save.textContent, 'Ask');
+    server.guideAge = 90;
+    await p.clock.advance(1000);
+    assert.equal(save.textContent, 'Save');
     p.c.shutDown();
 });

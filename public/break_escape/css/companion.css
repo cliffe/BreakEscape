@@ -263,13 +263,20 @@
         max-height: 18vh;
     }
 
+    /* Typing: a shorter chat leaves room for the field and buttons above the keyboard */
+    .be-companion-panel:has(.be-companion-field:focus) .be-companion-chat {
+        max-height: 12vh;
+    }
+
     /* The strip keeps the latest chat line and the thinking note */
     .be-companion--strip .be-companion-modes {
         display: none;
     }
 
+    /* Three lines of the chat's 1.1 line height, the rest hidden */
     .be-companion--strip .be-companion-chat {
-        max-height: none;
+        max-height: 3.3em;
+        overflow: hidden;
         border: 0;
         padding: 0;
     }

@@ -11,7 +11,7 @@
  * is saved as feedback instead, and the panel says so. No pause, no driving.
  */
 import { createPanel } from './panel.js';
-import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening } from './transport.js';
+import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT } from './transport.js';
 import { buildContext, installErrorRing, noteDialogue, pictureAllowed } from './context.js';
 import { takePicture } from './picture.js';
 
@@ -102,15 +102,16 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         if (r.status === 404) return offAfterSave(r);
         if (!r.ok) return { ok: false, message: errorMessage(r) };
         capture();
-        store?.add({ who: 'you', text });
+        // The chat shows and keeps the server's masked copy only
+        const said = r.text || null;
+        if (said) store?.add({ who: 'you', text: said });
         if (r.listening === false) {
-            guideAge = null;
-            panel.setStatus(guideStatusText(null));
-            return { ok: true, n: r.n, asked: true, message: 'Saved as #' + r.n + '. The guide has stopped listening.' };
+            setAge(null);
+            return { ok: true, n: r.n, said, message: 'Saved as #' + r.n + '. The guide has stopped listening.' };
         }
         startWaiting(r.n);
         poller?.poke();
-        return { ok: true, n: r.n, asked: true, message: 'Sent.' };
+        return { ok: true, n: r.n, said, message: 'Sent.' };
     }
 
     async function submit({ mode, kind, text }) {
@@ -118,15 +119,15 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         return saveFeedback(kind, text);
     }
 
-    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit, chat, onDraft: (t) => store?.setDraft(t) });
+    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit, chat });
     if (store) {
         for (const e of store.log) panel.addLine(e.who, e.text, { quiet: true });
-        if (store.draft && !panel.field.value) panel.field.value = store.draft;
     }
 
     function setAge(age) {
         guideAge = Number.isFinite(age) ? age : null;
         panel.setStatus(guideStatusText(guideAge));
+        panel.setListening(isListening(guideAge));
     }
 
     function setListening(s) {
@@ -157,7 +158,8 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
             onLines: onGuideLines,
             onAge: setAge,
             onAfter: (seq) => store?.setAfter(seq),
-            onOff: () => offAfterPoll()
+            onOff: () => offAfterPoll(),
+            onUnreachable: () => panel.setStatus(UNREACHABLE_TEXT)
         });
         store?.setAfter(from.after);
         poller.start();
@@ -181,14 +183,35 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
 
     // With chat, the outbox poll carries the heartbeat age; without it, status every 30 s
     const statusTimer = chat ? null : win.setInterval(async () => setListening(await transport.status()), STATUS_POLL_MS);
-    transport.status().then((s) => {
-        if (!transport.off) { setListening(s); startPolling(s); return; }
-        if (!panel.field.value.trim()) { shutDown(); return; }
-        stopTimers();
-        panel.setStatus(errorMessage({ error: 'off' }));
-    });
+    // With chat, polling needs the status reply's outbox_seq to know where to start, so a failed
+    // first status is asked again, with the poller's back-off
+    let statusRetry = null;
+    let statusFailures = 0;
+    let stopped = false;
+    function firstStatus() {
+        transport.status().then((s) => {
+            if (stopped) return;
+            if (transport.off) {
+                if (!panel.field.value.trim()) { shutDown(); return; }
+                stopTimers();
+                panel.setStatus(errorMessage({ error: 'off' }));
+                return;
+            }
+            if (!s && chat) {
+                statusFailures++;
+                if (statusFailures >= UNREACHABLE_AFTER) panel.setStatus(UNREACHABLE_TEXT);
+                statusRetry = win.setTimeout(firstStatus, backoffMs(statusFailures));
+                return;
+            }
+            setListening(s);
+            startPolling(s);
+        });
+    }
+    firstStatus();
 
     function stopTimers() {
+        stopped = true;
+        if (statusRetry !== null) win.clearTimeout(statusRetry);
         win.clearInterval(dialogueTimer);
         if (statusTimer !== null) win.clearInterval(statusTimer);
         poller?.stop();

@@ -54,6 +54,12 @@ export function parseGuideAge(value) {
     return Number(value);
 }
 
+/** The outbox's highest seq from a header value, or null for a missing or odd one. */
+export function parseSeq(value) {
+    if (typeof value !== 'string' || !/^(0|[1-9]\d{0,17})$/.test(value)) return null;
+    return Number(value);
+}
+
 export const POLL_TIMEOUT_MS = 10000;
 
 export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxUrl = null, fetchImpl, doc } = {}) {
@@ -90,7 +96,12 @@ export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxU
         }
         if (res.status === 404) { off = true; return { ok: false, status: 404, error: 'off' }; }
         const json = await readJson(res);
-        if (res.status === 201 && json?.ok) return { ok: true, n: json.n, seq: json.seq, listening: json.listening };
+        if (res.status === 201 && json?.ok) {
+            const reply = { ok: true, n: json.n, seq: json.seq, listening: json.listening };
+            // say only: the question as the server saved it, secrets masked
+            if (typeof json.text === 'string') reply.text = json.text;
+            return reply;
+        }
         return { ok: false, status: res.status, error: (json && typeof json.error === 'string') ? json.error : 'http_' + res.status };
     }
 
@@ -105,14 +116,15 @@ export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxU
             return r;
         },
 
-        /** A question for the guide: { ok:true, n, seq, listening } or { ok:false, status, error }. */
+        /** A question for the guide: { ok:true, n, seq, listening, text } or { ok:false, status, error }. */
         async sendSay(item) {
             return post(sayUrl, sayBody(item));
         },
 
         /**
-         * One outbox read. { status:200, lines, lastSeq, guideAge } with lines sorted by seq;
-         * { status:204, lines:[], guideAge }; { status:404 } (sets off); { status:0|other, error }.
+         * One outbox read. { status:200, lines, lastSeq, guideAge, top } with lines sorted by seq;
+         * { status:204, lines:[], guideAge, top }; { status:404 } (sets off); { status:0|other, error }.
+         * top is the outbox's highest seq, or null when the header is missing or odd.
          */
         async fetchOutbox(after) {
             if (off) return { status: 404, lines: [] };
@@ -131,14 +143,15 @@ export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxU
             }
             if (res.status === 404) { off = true; return { status: 404, lines: [] }; }
             const guideAge = parseGuideAge(res.headers?.get?.('X-Be-Guide-Age') ?? null);
-            if (res.status === 204) return { status: 204, lines: [], guideAge };
+            const top = parseSeq(res.headers?.get?.('X-Be-Outbox-Seq') ?? null);
+            if (res.status === 204) return { status: 204, lines: [], guideAge, top };
             if (res.status !== 200) return { status: res.status, lines: [], error: 'http_' + res.status };
             const json = await readJson(res);
             if (!json || !Array.isArray(json.lines)) return { status: 0, lines: [], error: 'bad_reply' };
             const lines = json.lines
                 .filter(l => l && typeof l === 'object' && Number.isInteger(l.seq) && l.seq > 0 && typeof l.kind === 'string')
                 .sort((a, b) => a.seq - b.seq);
-            return { status: 200, lines, lastSeq: Number.isInteger(json.last_seq) ? json.last_seq : 0, guideAge };
+            return { status: 200, lines, lastSeq: Number.isInteger(json.last_seq) ? json.last_seq : 0, guideAge, top };
         },
 
         /** The status reply, or null (404 sets off). */
@@ -179,6 +192,14 @@ export const POLL_IDLE_MS = 5000;
 export const POLL_HIDDEN_MS = 15000;
 export const POLL_BUSY_MS = 1000;
 export const POLL_ERROR_MAX_MS = 30000;
+/** Failed polls in a row before the panel says the server is not reachable. */
+export const UNREACHABLE_AFTER = 2;
+export const UNREACHABLE_TEXT = 'Server not reachable.';
+
+/** The gap after this many failures in a row: 2 s doubling to 30 s. */
+export function backoffMs(errors) {
+    return Math.min(POLL_ERROR_MAX_MS, 2000 * 2 ** (errors - 1));
+}
 /** On a first load (nothing stored for this tab), lines this recent are shown again. */
 export const REPLAY_LINES = 5;
 export const REPLAY_MAX_AGE_MS = 10 * 60 * 1000;
@@ -187,9 +208,11 @@ export const REPLAY_MAX_AGE_MS = 10 * 60 * 1000;
  * Polls the outbox, one request at a time, from `after`. Lines with a seq at or below the
  * highest seen are never passed on twice. Stops for good on a 404 (companion off).
  * `onLines(lines)` gets new lines in seq order; `onAge(age)` the heartbeat age;
- * `onAfter(seq)` the new highest seq, for the store.
+ * `onAfter(seq)` the new highest seq, for the store; `onUnreachable()` after failures in a row.
+ * An outbox whose top seq is below the highest seen has started again: read it from 0, leaving
+ * out lines older than the replay window.
  */
-export function createPoller({ transport, win = globalThis.window, doc = globalThis.document, after = 0, minTime = 0, onLines = () => {}, onAge = () => {}, onAfter = () => {}, onOff = () => {} } = {}) {
+export function createPoller({ transport, win = globalThis.window, doc = globalThis.document, after = 0, minTime = 0, onLines = () => {}, onAge = () => {}, onAfter = () => {}, onOff = () => {}, onUnreachable = () => {} } = {}) {
     let last = Math.max(0, Math.floor(Number(after) || 0));
     let age = null;
     let errors = 0;
@@ -197,13 +220,14 @@ export function createPoller({ transport, win = globalThis.window, doc = globalT
     let inFlight = false;
     let stopped = false;
     let soon = false;
-    // Lines written before this time (a first load's replay window) are dropped once
+    // Lines written before this time are never shown: history from before a first load's, or a
+    // restarted outbox's, replay window. It stays set, as later batches can hold such lines too.
     let replayCutoff = minTime;
 
     const hidden = () => doc?.visibilityState === 'hidden';
 
     function gap() {
-        if (errors > 0) return Math.min(POLL_ERROR_MAX_MS, 2000 * 2 ** (errors - 1));
+        if (errors > 0) return backoffMs(errors);
         if (hidden()) return POLL_HIDDEN_MS;
         return isListening(age) ? POLL_FAST_MS : POLL_IDLE_MS;
     }
@@ -229,18 +253,25 @@ export function createPoller({ transport, win = globalThis.window, doc = globalT
         if (r.status === 200 || r.status === 204) {
             errors = 0;
             if ('guideAge' in r) { age = r.guideAge; try { onAge(age); } catch (e) { /* panel gone */ } }
+            const restarted = Number.isInteger(r.top) && r.top < last;
+            if (restarted) {
+                last = 0;
+                replayCutoff = Date.now() - REPLAY_MAX_AGE_MS;
+                soon = true;
+                try { onAfter(last); } catch (e) { /* storage full */ }
+            }
             const fresh = [];
-            for (const line of r.lines) {
+            for (const line of restarted ? [] : r.lines) {
                 if (line.seq <= last) continue;
                 last = line.seq;
                 if (replayCutoff && Date.parse(line.t || '') < replayCutoff) continue;
                 fresh.push(line);
             }
-            replayCutoff = 0;
-            if (r.lines.length) { try { onAfter(last); } catch (e) { /* storage full */ } }
+            if (!restarted && r.lines.length) { try { onAfter(last); } catch (e) { /* storage full */ } }
             if (fresh.length) { try { onLines(fresh); } catch (e) { /* panel gone */ } }
         } else {
             errors++;
+            if (errors >= UNREACHABLE_AFTER) { try { onUnreachable(); } catch (e) { /* panel gone */ } }
         }
         const now = soon;
         soon = false;
@@ -277,6 +308,8 @@ export function createPoller({ transport, win = globalThis.window, doc = globalT
 /**
  * Per-tab memory (sessionStorage) of the chat and the last outbox seq shown, so a reload
  * shows the same chat and polls on from where it was: no line lost, none shown twice.
+ * Nothing unmasked goes in: the owner's lines are the server's masked copy, and there is no
+ * draft.
  */
 export const CHAT_KEEP = 40;
 
@@ -288,34 +321,35 @@ export function createChatStore(win, key) {
             const v = JSON.parse(storage?.getItem(k) || 'null');
             if (!v || typeof v !== 'object') return null;
             const log = Array.isArray(v.log) ? v.log.filter(e => e && typeof e.text === 'string' && (e.who === 'guide' || e.who === 'you')).slice(-CHAT_KEEP) : [];
-            return { after: Number.isInteger(v.after) && v.after >= 0 ? v.after : null, log, draft: typeof v.draft === 'string' ? v.draft.slice(0, TEXT_MAX) : '' };
+            return { after: Number.isInteger(v.after) && v.after >= 0 ? v.after : null, log };
         } catch (e) { return null; }
     }
-    let state = read() || { after: null, log: [], draft: '' };
-    const had = read() !== null;
+    const found = read();
+    const had = found !== null;
+    let state = found || { after: null, log: [] };
     function write() {
         try { storage?.setItem(k, JSON.stringify(state)); } catch (e) { /* full or blocked: memory only */ }
     }
+    // An older page kept the unsent draft here, unmasked: rewrite without it
+    try { if (storage?.getItem(k)?.includes('"draft":')) write(); } catch (e) { /* blocked */ }
     return {
         had,
         get after() { return state.after; },
         get log() { return state.log.slice(); },
-        get draft() { return state.draft; },
         setAfter(seq) { state.after = seq; write(); },
-        add(entry) { state.log.push({ who: entry.who, text: String(entry.text) }); state.log = state.log.slice(-CHAT_KEEP); write(); },
-        setDraft(text) { state.draft = String(text || '').slice(0, TEXT_MAX); write(); }
+        add(entry) { state.log.push({ who: entry.who, text: String(entry.text) }); state.log = state.log.slice(-CHAT_KEEP); write(); }
     };
 }
 
 /**
  * Where a page load starts reading the outbox. With this tab's own memory, from there (lines
- * sent during the reload still arrive), unless the outbox has moved on by more than a batch
- * or gone back (a new session). On a first load, the last few lines, if recent.
+ * sent during the reload still arrive), unless the outbox has moved on by more than a batch.
+ * On a first load, or when the outbox has gone back (a new one), the last few lines, if recent.
  */
 export function startPoint(stored, outboxSeq, now = Date.now()) {
     const top = Number.isInteger(outboxSeq) && outboxSeq >= 0 ? outboxSeq : 0;
     if (Number.isInteger(stored) && stored <= top && top - stored <= 50) return { after: stored, minTime: 0 };
-    if (Number.isInteger(stored)) return { after: top, minTime: 0 };
+    if (Number.isInteger(stored) && stored < top) return { after: top, minTime: 0 };
     return { after: Math.max(0, top - REPLAY_LINES), minTime: now - REPLAY_MAX_AGE_MS };
 }
 
