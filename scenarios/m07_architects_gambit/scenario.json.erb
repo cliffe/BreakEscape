@@ -1087,7 +1087,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.scada_password_found === true && !globalVars.flag2_submitted && !globalVars.flag3_submitted && !globalVars.reuse_hint_sent",
               "onceOnly": true,
               "setGlobal": { "reuse_hint_sent": true },
-              "sendTimedMessage": { "delay": 9000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts." }
+              "sendTimedMessage": { "delay": 9000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts.", "urgent": true }
             },
             {
               "_comment": "Elena turned after flag 1: keyed on her chat closing, never mid-scene, and after her verdict toast (1.5 s).",
@@ -1095,14 +1095,14 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.scada_password_found === true && globalVars.flag1_submitted === true && !globalVars.flag2_submitted && !globalVars.flag3_submitted && !globalVars.reuse_hint_sent",
               "onceOnly": true,
               "setGlobal": { "reuse_hint_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts." }
+              "sendTimedMessage": { "delay": 6000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts.", "urgent": true }
             },
             {
               "_comment": "R5 (VM weave): once the operator password is in hand, submitting the login flag is what closes the redirect window. Fire a can't-miss warning the instant flag 2 lands while the window is still open, for every player (not only one who already revised the projection and assigned a team), so nobody loses the chance to move the team without warning. R4: the trigger is the flag going through the relay, not the act of logging in on the host.",
               "eventPattern": "global_variable_changed:flag2_submitted",
               "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && !globalVars.reuse_hint_sent",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good." }
+              "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good.", "urgent": true }
             },
             {
               "_comment": "PASS 5 alignment r1 (M3): the debrief tells a player who found the correction with the window open from one who found it after it shut. Set when the correction lands with the window open and the team on something other than Trojan Horse...",
@@ -1207,7 +1207,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:countdown_expired",
               "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay. That puts the abort in." }
+              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay. That puts the abort in.", "urgent": true }
             },
             {
               "eventPattern": "global_variable_changed:countdown_expired",
@@ -1488,7 +1488,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.debrief_requested && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true",
               "onceOnly": true,
               "setGlobal": { "debrief_requested": true },
-              "sendTimedMessage": { "delay": 500, "message": "Netherton's done waiting. Next door you go through, he's on the link. Anything left to do here, finish it before you take that door." }
+              "sendTimedMessage": { "delay": 500, "message": "Netherton's done waiting. Next door you go through, he's on the link. Anything left to do here, finish it before you take that door.", "urgent": true }
             },
 <% [1, 2, 3].each do |n| %>
             {
@@ -1497,7 +1497,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.debrief_requested && !globalVars.flag<%= n %>_submitted",
               "onceOnly": true,
               "setGlobal": { "debrief_requested": true },
-              "sendTimedMessage": { "delay": 500, "message": "Netherton's done waiting. The moment the last of it is through the relay, he's on. Finish anything else here first." }
+              "sendTimedMessage": { "delay": 500, "message": "Netherton's done waiting. The moment the last of it is through the relay, he's on. Finish anything else here first.", "urgent": true }
             },
 <% end %>
 <% %w[security_checkpoint operations_floor server_room scada_control generator_room cable_vault].each do |r| %>
@@ -1604,7 +1604,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through.", "urgent": true }
             },
             {
               "_comment": "S6-W8 B: the clock ran out.",
@@ -1748,7 +1748,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:breakers_warned",
               "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Root first. The feeders are a bonus if you have the seconds." }
+              "sendTimedMessage": { "delay": 500, "message": "Root first. The feeders are a bonus if you have the seconds.", "urgent": true }
             },
             {
               "_comment": "Abort confirmation, feeders kept (appended last; replaces the retired grid_saved row above). Same text as before. Disjoint from the next row on breakers_lost.",
@@ -1947,7 +1947,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.vault_entered && !globalVars.park_cut_hint_sent",
               "onceOnly": true,
               "setGlobal": { "park_cut_hint_sent": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Park. Plant contractor on the June visitor log. He's in the cable vault, south of the server hall." }
+              "sendTimedMessage": { "delay": 2500, "message": "Park. Plant contractor on the June visitor log. He's in the cable vault, south of the server hall.", "urgent": true }
             },
             {
               "_comment": "M7: the backup drop is felt even if the player never went south.",
@@ -2037,7 +2037,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:flag2_submitted",
               "condition": "value === true && globalVars.team_assigned === true && globalVars.team_assignment !== 'trojan_horse' && globalVars.projection_revised === true && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved && !globalVars.reuse_hint_sent",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 10000, "message": "If you're moving them, now's the time." }
+              "sendTimedMessage": { "delay": 10000, "message": "If you're moving them, now's the time.", "skipIfGlobal": "redirect_window_closed" }
             },
             {
               "_comment": "m3: the call has rung, so sc:1025 does not latch the verdict. Latch it here with no text, so a later Elena close after the window shuts does not send a stale verdict, and the share confirmation can still fire after a redirect.",

@@ -1663,7 +1663,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "data.minigameName === 'PinMinigame' && data.result.maxAttemptsReached === true && globalVars.at_console === true && globalVars.found_architects_fund !== true && globalVars.console_warned !== true",
               "onceOnly": true,
               "setGlobal": { "console_warned": true },
-              "sendTimedMessage": { "delay": 2000, "message": "That console just logged a slot that wasn't the fund. One more and somebody's phone goes.", "skipIfGlobal": "found_architects_fund" }
+              "sendTimedMessage": { "delay": 2000, "message": "That console just logged a slot that wasn't the fund. One more and somebody's phone goes.", "urgent": true, "skipIfGlobal": "found_architects_fund" }
             },
             <%# Puzzle chains R3 (M-R3-1, m-R3-1): at_console is true only while the
                 player is in the data centre. %>
@@ -1733,13 +1733,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'satoshi_minder' && data.isHostile === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's coming, and he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk." }
+              "sendTimedMessage": { "delay": 1000, "message": "He's coming, and he won't wait while you read this. F punches, keep pressing for harder. Hold Q to block, but you can't walk.", "urgent": true }
             },
             {
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'satoshi_nakamoto' && data.isHostile === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "He's fighting, and he won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely." }
+              "sendTimedMessage": { "delay": 1000, "message": "He's fighting, and he won't wait while you read this. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely.", "urgent": true }
             },
             <%# Puzzle chains R2 (M-R2-1): a turned Irina checks one slot per visit, and
                 a visit is a trip back to the console. slot_checked_visit is synced
@@ -1878,19 +1878,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:transfer_started",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets, a quarter at a time. Get to him." }
+              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets, a quarter at a time. Get to him.", "urgent": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_1_lost",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "A quarter of the balance, $3.2 million, into wallets we can't see." }
+              "sendTimedMessage": { "delay": 2500, "message": "A quarter of the balance, $3.2 million, into wallets we can't see.", "urgent": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_2_lost",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Half of it now. $6.4 million gone." }
+              "sendTimedMessage": { "delay": 2500, "message": "Half of it now. $6.4 million gone.", "urgent": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_3_lost",
