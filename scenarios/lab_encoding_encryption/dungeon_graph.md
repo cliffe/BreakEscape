@@ -231,7 +231,7 @@ flowchart TD
   rc_npc_crypto_instructor_4("Crypto Instructor")
   rc_encoding_commands_card_5{"Encoding and Encryption Command Card"}
   rc_vm_launcher_desktop_6{"Desktop Terminal"}
-  rc_flag_station_lab_7{"Lab Flag Submission Terminal"}
+  rc_flag_station_lab_7{"Flag Submission Terminal"}
 
   instruction_room --> vm_lab_room
   instruction_room --> rc_lab_workstation_1
