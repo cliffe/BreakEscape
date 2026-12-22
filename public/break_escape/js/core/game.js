@@ -2782,7 +2782,7 @@ export async function create() {
         document.addEventListener('click', notePanelPress, true);
     }
     this.input.on('pointerdown', (pointer) => {
-        // A repeat tap on the far thing on its way (repeatsFarTap) leaves the walk and the use alone
+        // A repeat tap on a far thing on its way changes nothing
         if (repeatsFarTap(pointer, this)) return;
         lastTapScreen = { x: pointer.x, y: pointer.y, at: Date.now() };
         pendingGateWalk.clear();// any new click replaces a far click on a gate
