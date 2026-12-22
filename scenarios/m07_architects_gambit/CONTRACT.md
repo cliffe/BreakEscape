@@ -313,6 +313,7 @@ what they read and write it back with `#set_global`. **Nothing may be added with
 |---|---|
 | `park_cut_started` | the Architect has released Park to cut the backup power (set on `architect_t10_played`) |
 | `backup_cut` | Park's cut went through (timer; not set if Park is KO'd or talked down) |
+| `relay_powered` | False while Mercer's feeder loss has the plant dark with the backup cut; the relay terminal will not open. Set back to true by the feeder reclose |
 | `mercer_sabotage_started` | Mercer has begun opening breakers in the SCADA room |
 | `mercer_sabotage_reversed` | the player reclosed the feeders at the ESD panel |
 | `breakers_lost` | the sabotage clock ran out; a block of substations is dark about two hours |
