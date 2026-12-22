@@ -45,6 +45,7 @@ module BreakEscape
     }.freeze
 
     NOTE_MAX_LINES = 4
+    SAID_MAX = 60
     PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*)\}/.freeze
 
     # Raised for a range the validator has not proven (or a malformed one).
@@ -985,9 +986,26 @@ module BreakEscape
         %w[mark clean].each do |k|
           f << fail_('R10', "card #{c['id']} has no '#{k}' text") unless c['text'].is_a?(Hash) && c['text'][k].is_a?(String) && !c['text'][k].empty?
         end
+        f.concat(r10_said(c)) if c.key?('said')
       end
       p = m.rules['hearsayTrue']
       f << fail_('R10', 'hearsayTrue must be a number from 0 to 1') unless p.is_a?(Numeric) && p >= 0 && p <= 1
+      f
+    end
+
+    # R10 (static) the optional `said` (what the casebook tile shows): both stances, different, at most SAID_MAX characters.
+    def r10_said(card)
+      said = card['said']
+      f = []
+      %w[mark clean].each do |k|
+        line = said.is_a?(Hash) ? said[k] : nil
+        if !line.is_a?(String) || line.strip.empty?
+          f << fail_('R10', "card #{card['id']} has no '#{k}' said")
+        elsif line.length > SAID_MAX
+          f << fail_('R10', "card #{card['id']} '#{k}' said is over #{SAID_MAX} characters")
+        end
+      end
+      f << fail_('R10', "card #{card['id']} said is the same for a mark and a clean cell") if said.is_a?(Hash) && said['mark'].is_a?(String) && said['mark'] == said['clean']
       f
     end
 

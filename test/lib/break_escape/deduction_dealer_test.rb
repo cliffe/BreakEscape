@@ -407,6 +407,20 @@ module BreakEscape
       shares.each_value { |v| assert_in_delta 0.5, v, 0.08 }
     end
 
+    test 'R10 checks a card said: both stances, different, at most 60 characters; no said passes' do
+      r10 = lambda do |said|
+        sc = mutated { |rs, _d, _s| rs['hearsay'][0]['said'] = said }
+        D.run(sc)[:failures].select { |f| f.rule == 'R10' }.map(&:message).grep(/said/)
+      end
+      assert_empty D.run(base)[:failures].select { |f| f.rule == 'R10' }
+      assert_empty r10.call({ 'mark' => 'a' * 60, 'clean' => 'b' })
+      assert(r10.call({ 'mark' => 'a' * 61, 'clean' => 'b' }).any? { |m| m.include?('over 60') })
+      assert(r10.call({ 'mark' => 'a' }).any? { |m| m.include?("no 'clean' said") })
+      assert(r10.call({ 'mark' => ' ', 'clean' => 'b' }).any? { |m| m.include?("no 'mark' said") })
+      assert(r10.call({ 'mark' => 'a', 'clean' => 'a' }).any? { |m| m.include?('same for a mark and a clean') })
+      assert_equal 2, r10.call('a line').size
+    end
+
     # Hearsay deal R1: a card's saysGlobal is an ink VAR GET /ink sets, so declaring it as a scenario global fails R10.
     test 'R10 fails a saysGlobal declared in globalVariables and passes an undeclared one' do
       r10 = ->(sc) { D.run(sc)[:failures].select { |f| f.rule == 'R10' }.map(&:message) }
