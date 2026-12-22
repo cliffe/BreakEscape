@@ -84,11 +84,16 @@ VAR wall_read = false
 === start ===
 { fate_decided: -> after_choice }
 { held_at_choice: -> the_choice.again }
-{ nightshade_scene_opened: -> hub }
+{ nightshade_scene_opened: -> back_at_table }
 ~ wall_read = false // a reload before the pick offers the wall again
 #complete_task:confront_nightshade
 Narrator: The room records everything. Nightshade stands at the table with both hands flat on it. Behind him the evidence wall is lit.
 -> evidence
+
+// PX T3: a reload mid-scene lands on the topics with a line on screen, not a blank speech area.
+=== back_at_table ===
+Narrator: Nightshade hasn't moved from the table. His hands are still flat on it.
+-> hub
 
 // The player opens the case with what they hold (PX row 2, 22 Dec). All three
 // replies admit the same facts, so nothing later depends on the pick.
@@ -117,7 +122,7 @@ Narrator: The root log and the mail to the Architect, pinned up in the order you
     Narrator: Under it, Okafor's evaluation, with the Director's seal across the recommendation.
 - else:
     // PX T2: without the evaluation the wall still has something of its own (evidence_display's heading).
-    Narrator: The heading used to read three persons of interest. Now it's one name, his.
+    Narrator: The heading used to read three persons of interest. Now there's one name on it: his.
 }
 -> evidence
 
