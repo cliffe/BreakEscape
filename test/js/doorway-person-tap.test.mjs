@@ -60,14 +60,17 @@ const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bot
  * pocket: a walled-off square in room B whose inside no one can reach.
  */
 function world({ people = [], door = 'open', hostile = [], gridPeople = true, secondGap = false } = {}) {
+    const split = secondGap ? [rect(GAP.right, WALL.top, GAP2.left, WALL.bottom), rect(GAP2.right, WALL.top, 320, WALL.bottom)] : [];
     const walls = [rect(0, 0, 320, 8), rect(0, 312, 320, 320), rect(0, 0, 8, 320), rect(312, 0, 320, 320),
-        rect(0, WALL.top, GAP.left, WALL.bottom),
-        ...(secondGap ? [rect(GAP.right, WALL.top, GAP2.left, WALL.bottom), rect(GAP2.right, WALL.top, 320, WALL.bottom)] : [rect(GAP.right, WALL.top, 320, WALL.bottom)]),
+        rect(0, WALL.top, GAP.left, WALL.bottom), ...(secondGap ? split : [rect(GAP.right, WALL.top, 320, WALL.bottom)]),
         rect(16, 16, 48, 24), rect(16, 40, 48, 48), rect(16, 24, 24, 40), rect(40, 24, 48, 40)];
     if (door === 'closed') walls.push(rect(GAP.left, WALL.top, GAP.right, WALL.bottom));
     const grid = Array.from({ length: N }, (_, cy) => Array.from({ length: N }, (_, cx) => (cx === 0 || cy === 0 || cx === N - 1 || cy === N - 1) ? 1 : 0));
     const block = (l, t, r, b) => { for (let cy = Math.floor(t / STEP); cy <= Math.floor((b - 1) / STEP); cy++) for (let cx = Math.floor(l / STEP); cx <= Math.floor((r - 1) / STEP); cx++) grid[cy][cx] = 1; };
     for (const w of walls) block(w.left, w.top, w.right, w.bottom);
+    // secondGap's wall pieces carry buildWorldGrid's padding (a cell sideways, 2 px up and down), so a
+    // search round someone keeps the body clear of the corners; the older worlds keep their bare grid
+    for (const w of split) block(w.left - STEP, w.top - 2, w.right + STEP, w.bottom + 2);
     // the grid keeps a ring of clearance round the pocket's walls: the pocket's inside is cells 3..4
     // An immovable person is a grid obstacle too (rebuildWorldGrid), one cell wider each side
     for (const p of people) if (gridPeople && p.body.immovable) block(p.body.left - STEP, p.body.top, p.body.right + STEP, p.body.bottom);
@@ -919,7 +922,7 @@ for (const [name, start, tgt] of [['straight', { x: 160, y: 215 }, { x: 160, y: 
     });
 }
 
-test('walk-blocked: a way round him (a second doorway) still wins: arrives, nothing said', { todo: 'fails: handover open item' }, async () => {
+test('walk-blocked: a way round him (a second doorway) still wins: arrives, nothing said', async () => {
     const w = world({ people: [fixedInGap()], gridPeople: false, secondGap: true });
     const s = session(w, { x: 160, y: 215 });
     await s.tap(160, 100, null, 1200);
@@ -928,13 +931,19 @@ test('walk-blocked: a way round him (a second doorway) still wins: arrives, noth
     assert.equal(s.res.toasts, 0);
 });
 
-test('walk-blocked: someone who steps aside within the second lets the walk go on, nothing said', { todo: 'fails: handover open item' }, async () => {
+test('walk-blocked: someone who steps aside within the second lets the walk go on, nothing said', async () => {
     const npc = fixedInGap();
     const w = world({ people: [npc], gridPeople: false });
     const s = session(w, { x: 160, y: 215 });
     playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
-    await s.run(600, (() => { let n = 0; return () => { if (++n === 45) { npc.x = 40; npc.y = 290; } return !playerMod.isMoving; }; })());
+    // pressed against him from about frame 20; he steps aside at frame 45, inside the 1 s stall window
+    let pressed = false;
+    await s.run(600, () => {
+        if (s.res.frame === 45) { pressed = s.player.y <= 172 && playerMod.isMoving; npc.x = 40; npc.y = 290; }
+        return !playerMod.isMoving && s.res.frame > 2;
+    });
     await s.run(30);
+    assert.ok(pressed, 'the walk was still going, pressed against him, when he stepped aside');
     assert.ok(s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
     assert.equal(s.res.toasts, 0);
 });
