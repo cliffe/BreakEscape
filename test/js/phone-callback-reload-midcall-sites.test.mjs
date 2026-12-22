@@ -247,14 +247,14 @@ test('t2b: End while still dialling leaves the original callback untouched', asy
 // ---- an answered (incoming) call, and a panel over it, against the real ringer --------------------
 
 /** An incoming call answered in the real ringer, with the real minigame standing in for its scene. */
-async function incomingCall(w, extra = {}) {
+async function incomingCall(w, extra = {}, choicePath = 'ring_call.0.c-0') {
     w.nm._handleEventMapping('caller', 'room_entered', cfg(extra), {});
     await w.advance(300);
     if (!extra.disableClose) w.click('.incoming-call-answer');
     await w.advance(extra.disableClose ? 8000 : 900);
     assert.equal(w.ringer.stateOf('caller'), 'connected');
     const id = w.fw.currentMinigame.params.ringerCall.id;
-    const { i, state } = minigameFor(w, id, { choicePath: 'ring_call.0.c-0' });
+    const { i, state } = minigameFor(w, id, { choicePath });
     i.params.ringerCall = { id, direction: 'incoming' };
     i.params.disableClose = extra.disableClose === true;
     return { i, state, id };
@@ -343,5 +343,16 @@ test('a panel opened from the read hold and forced shut: the call was heard, so 
         assert.equal(missedEvents(w), 0);
         assert.equal(w.ringer.stateOf('caller'), null);
         assert.equal(w.ringer.callbackFor('caller'), null);
+    } finally { w.restore(); tick.restore(); }
+});
+
+test('End on an answered call whose story has left the call knots: a finished call, its slot goes at once', async () => {
+    const tick = fakeClock();
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const { i } = await incomingCall(w, {}, 'start.0.c-0');
+        i.closeConversation();
+        assert.equal(i._hungUpEarly, false);
+        assert.equal(slotOf(w), null);
     } finally { w.restore(); tick.restore(); }
 });

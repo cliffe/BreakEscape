@@ -490,3 +490,18 @@ test('a call queued behind a finished one is still saved', async () => {
         assert.equal(saveOf(w).caller.pendingCall.live.knot, 'other_call');
     } finally { w.restore(); }
 });
+
+test('the story is done and the phone vanishes with no end report: ended, not missed', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        await answered(w);
+        w.ringer.callStoryDone(callId(w));
+        w.fw.currentMinigame = null;
+        await w.advance(10000);
+        assert.equal(w.ringer.stateOf('caller'), null);
+        assert.equal(w.ringer.callbackFor('caller'), null);
+        assert.deepEqual(events(w, 'phone_call_missed'), []);
+        assert.equal(rows(w).length, 1);
+        assert.notEqual(rows(w)[0].text, 'Missed call');
+    } finally { w.restore(); }
+});
