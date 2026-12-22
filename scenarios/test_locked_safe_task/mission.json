@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: safe opened before its task unlocks",
+  "description": "Take the memo to unlock the safe task; open the safe before or after. The safe task finishes whenever it unlocks. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

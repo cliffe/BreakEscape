@@ -6,7 +6,8 @@
     { "suffix": "_screen_locked", "over": "object" },
     { "suffix": "_owner_away", "over": "object" },
     { "suffix": "_accessed", "over": "object" },
-    { "suffix": "_planted", "over": "object" }
+    { "suffix": "_planted", "over": "object" },
+    { "suffix": "_snuffed", "over": "object" }
   ],
   "type": "object",
   "required": ["scenario_brief", "startRoom", "rooms"],
@@ -203,6 +204,8 @@
       "additionalProperties": false
     },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
+    "wallTop": { "$ref": "#/definitions/wallTop" },
+    "atmosphere": { "$ref": "#/definitions/atmosphere" },
     "propAnimations": {
       "type": "object",
       "description": "Animated props (systems/prop-animations.js). Present: every sheet in the PROP_ANIMATIONS catalogue in that file animates; the validator warns about a key that is not in it. Each key is a texture key: { \"fps\": 1-8 } overrides that sheet's rate, false turns it off. One rate per sheet, never per object. Reduced motion holds frame 0.",
@@ -1415,6 +1418,30 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "wallTop": {
+      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Unknown materials fall back to oak; the validator warns.",
+      "oneOf": [
+        { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] },
+        { "type": "object", "properties": { "material": { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] }, "tint": { "type": "string" } }, "required": ["material"], "additionalProperties": false }
+      ]
+    },
+    "atmosphere": {
+      "type": "object",
+      "description": "Atmosphere effects (systems/atmosphere/). Off unless the scenario sets this key, at the top level or inside a room's lighting block. Each effect is true, false or an object; in a room false switches the effect off there and an object merges over the top level. The player's Settings choice (off, reduced, full) always wins. An unknown key is ignored by the engine and warned about by the validator.",
+      "properties": {
+        "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" } }, "additionalProperties": false } ] },
+        "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } }, "additionalProperties": false } ] },
+        "ditherFalloff": { "type": "boolean" },
+        "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
+        "dust": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "rects": { "$ref": "#/definitions/lightingRects" }, "count": { "type": "integer", "minimum": 4, "maximum": 24 } }, "additionalProperties": false } ] },
+        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } } }, "additionalProperties": false } ] },
+        "rain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 }, "spray": { "type": "boolean" } }, "additionalProperties": false } ] },
+        "lightning": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "gapS": { "type": "array", "items": { "type": "number", "minimum": 8 }, "minItems": 2, "maxItems": 2 }, "strength": { "type": "number", "minimum": 0, "maximum": 0.2 } }, "additionalProperties": false } ] },
+        "roomGrade": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3 }, "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3 } }, "additionalProperties": false } ] },
+        "probe": { "type": "boolean", "description": "A test effect (systems/atmosphere/probe.js): one marker per visible room, to prove the lifecycle. Used by test scenarios only." }
+      },
+      "additionalProperties": true
+    },
     "doorStyle": {
       "description": "Door art (systems/door-styles.js): a style id, or { style, tint }. Top level, on a room, or on a doors[] entry. A doorway takes the first of: its doors[] entry (the owner room's if both have one), the owner room's doorStyle (the south room for north/south doors, the east room for east/west doors), the scenario's, then \"default\". tint is #rrggbb, multiplied over the door (the wall cut is never tinted); a bad value is ignored by the engine and warned about by the validator.",
       "oneOf": [
@@ -5949,6 +5976,7 @@
         },
         "locked": { "type": "boolean" },
         "doorStyle": { "$ref": "#/definitions/doorStyle" },
+        "wallTop": { "$ref": "#/definitions/wallTop" },
         "doors": {
           "type": "array",
           "description": "Entries for this room's doorways, matched by connectedRoom and direction (first match wins). An entry carries a gate; lock fields (locked, lockType, requires, keyPins and the rest) belong on the room the door leads into, because the game never reads them on a door entry. Optional.",
@@ -6091,6 +6119,10 @@
             "fog": { "$ref": "#/definitions/lightingFog" },
             "shimmer": { "$ref": "#/definitions/lightingShimmer" },
             "glow": { "$ref": "#/definitions/lightingGlow" },
+            "atmosphere": {
+              "description": "Per-room atmosphere. false switches every effect off in this room, true turns the scenario's block on, an object merges over the scenario's block.",
+              "oneOf": [ { "type": "boolean" }, { "$ref": "#/definitions/atmosphere" } ]
+            },
             "lights": {
               "type": "array",
               "items": {
@@ -7442,6 +7474,16 @@
             },
             "additionalProperties": false
           }
+        },
+        "snuffable": {
+          "type": "object",
+          "description": "A candle a hostile NPC puts out by walking over it (systems/candle-snuff.js). Cosmetic: no lock or objective reads it. Needs <id>_snuffed in spriteVariants and an id-keyed emitter list in the room's lighting.emitters; the validator checks both.",
+          "properties": {
+            "by": { "type": "string", "enum": ["hostile"] },
+            "relight": { "type": "string", "enum": ["tap", "never"] },
+            "relightOnRespawn": { "type": "boolean" }
+          },
+          "additionalProperties": false
         },
         "text": { "type": "string" },
         "textVariants": {

@@ -42,6 +42,20 @@ test('color_grade_ranges equals color-grade.js and the schema; every pattern mat
     assert.deepEqual([grade.contrast.minimum, grade.contrast.maximum], cg.CONTRAST_RANGE);
 });
 
+test('known_atmosphere_keys equals the engine ATMOSPHERE_KEYS ids (and is not empty)', { skip }, async () => {
+    const { ATMOSPHERE_KEYS } = await import(pathToFileURL(join(root, 'public/break_escape/js/systems/atmosphere/keys.js')).href);
+    const got = ruby('known_atmosphere_keys');
+    assert.ok(got.length >= 8, got.join(','));
+    assert.deepEqual([...got].sort(), ATMOSPHERE_KEYS.map(k => k.id).sort());
+});
+
+test('the schema roomGrade ranges equal SATURATION_RANGE and CONTRAST_RANGE in color-grade.js', async () => {
+    const cg = await import(pathToFileURL(join(root, 'public/break_escape/js/systems/color-grade.js')).href);
+    const grade = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8')).definitions.atmosphere.properties.roomGrade.oneOf.find(o => o.type === 'object').properties;
+    assert.deepEqual([grade.saturation.minimum, grade.saturation.maximum], cg.SATURATION_RANGE);
+    assert.deepEqual([grade.contrast.minimum, grade.contrast.maximum], cg.CONTRAST_RANGE);
+});
+
 test('known_prop_animation_keys equals the PROP_ANIMATIONS catalogue keys (and is not empty)', { skip }, async () => {
     const { PROP_ANIMATIONS } = await import(pathToFileURL(join(root, 'public/break_escape/js/systems/prop-animations.js')).href);
     const got = ruby('known_prop_animation_keys').sort();
