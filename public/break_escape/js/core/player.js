@@ -1196,16 +1196,17 @@ export function updatePlayerMovement() {
         return;
     }
 
+    // A KO or a cutscene (movement disabled) ends a waiting walk
+    if (peopleWait && (window.playerHealth?.isKO() || player.disableMovement)) stopMouseWalk();
+
     // Check if player is KO (knocked out) - disable movement
     if (window.playerHealth && window.playerHealth.isKO()) {
-        if (peopleWait) stopMouseWalk(); // a KO ends a waiting walk
         player.body.setVelocity(0, 0);
         return;
     }
 
     // Check if movement is explicitly disabled
     if (player.disableMovement) {
-        if (peopleWait) stopMouseWalk(); // so does a cutscene
         player.body.setVelocity(0, 0);
         return;
     }
