@@ -3803,13 +3803,8 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
-        // Get all NPCs for this phone
-        let npcs = this.npcManager.getNPCsByPhone(this.phoneId);
-        
-        // Filter to only allowed NPCs if specified
-        if (this.allowedNpcIds && this.allowedNpcIds.length > 0) {
-            npcs = npcs.filter(npc => this.allowedNpcIds.includes(npc.id));
-        }
+        // The same contacts the list shows: one outside npcIds counts once it has a thread
+        const npcs = this.ui.listContacts(this.phoneId, true);
         
         if (!npcs || npcs.length === 0) {
             console.warn('No contacts to save');

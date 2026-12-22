@@ -241,6 +241,32 @@ test('contact: listed once, with one text, after a reload following it', async (
     assertPresentOnce(after.m, 'reloaded after delivery');
 });
 
+// ---- save contacts to notes -------------------------------------------------------------
+function savedToNotes(m) {
+    const phone = new PhoneChatMinigame(document.body, { ...OPENINGS['inventory item (tray)'] });
+    phone.ui = Object.create(PhoneChatUI.prototype);
+    Object.assign(phone.ui, { npcManager: m, allowedNpcIds: phone.allowedNpcIds });
+    let note = null;
+    window.startNotesMinigame = (item) => { note = item.scenarioData.text; };
+    phone.saveContactListToNotepad();
+    return note;
+}
+
+test('save contacts to notes: Derek is left out with no thread and saved with one', async () => {
+    const w = world({});
+    register(w.m);
+    const before = savedToNotes(w.m);
+    assert.ok(before.includes(HAX.displayName));
+    assert.ok(!before.includes(CONTACT.displayName));
+    walkOn(w);
+    report(w);
+    await sleep(20);
+    deliver(w.m);
+    const after = savedToNotes(w.m);
+    assert.ok(after.includes(HAX.displayName));
+    assert.ok(after.includes(CONTACT.displayName));
+});
+
 // ---- the confrontation ------------------------------------------------------------------
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 function opening(vars) {
