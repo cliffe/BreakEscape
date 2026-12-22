@@ -1,0 +1,17 @@
+{
+ "steps": [
+  {"note": "R83 (PX lift 2 C2): R81 for a summoned player."},
+  {"set": {"entropy_reveal_read": true, "m01_door_log_wiped": true, "m01_derek_summoned": true}},
+  {"talk": "derek", "picks": []},
+  {"said": ["You came. Good.", "[choice] You wiped the server room door log."], "notSaid": ["Kevin kept a paper copy", "I've been watching you"]},
+  {"expect": {"m01_derek_talk_started": true}},
+  {"talk": "derek", "reload": true, "picks": ["You wiped the server room door log"]},
+  {"said": ["Did I? Then there's nothing to say I was ever in there.", "[choice] I know what you're planning"]},
+  {"talk": "derek", "reload": "page", "picks": ["You wiped the server room door log"]},
+  {"said": ["Did I?"]},
+  {"expect": {"confrontation_approach": "", "derek_knows_safetynet": false}},
+  {"talk": "derek", "reload": "page", "picks": ["SAFETYNET knows everything"]},
+  {"said": ["The organisation that thinks surveillance protects people"]},
+  {"expect": {"confrontation_approach": "aggressive"}}
+ ]
+}

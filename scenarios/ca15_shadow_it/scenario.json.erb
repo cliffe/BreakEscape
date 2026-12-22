@@ -246,7 +246,7 @@
         {
           "type": "hint",
           "title": "The USB drop: nobody found it",
-          "message": "Nobody picked the stick up while you watched. In a real office that proves little: an attacker would try busier spots, or leave several."
+          "message": "An attacker would leave several sticks, and it only takes one person to plug one in."
         },
         {
           "type": "give_item",
@@ -256,7 +256,7 @@
             "name": "Session note: TL-OPS-04, no pickup",
             "takeable": true,
             "readable": true,
-            "text": "Session note: TL-OPS-04, no pickup. The stick sat in the open-plan office and nobody picked it up while you watched. No plug-in, nothing reported. A real attacker would leave several, in busier spots."
+            "text": "Session note: TL-OPS-04, no pickup. You left the stick in the open-plan office, and nobody else picked it up while you watched. No plug-in, nothing reported."
           }
         }
       ]
@@ -280,7 +280,7 @@
             "name": "Session note: TL-OPS-04, picked up",
             "takeable": true,
             "readable": true,
-            "text": "Session note: TL-OPS-04, picked up. Someone picked the stick up but never plugged it in. Our tracker stayed quiet. A real attacker only needs the next person to be a little less careful."
+            "text": "Session note: TL-OPS-04, picked up. Someone picked the stick up but never plugged it in. Our tracker stayed quiet."
           }
         }
       ]
@@ -311,7 +311,7 @@
             "name": "Session note: TL-OPS-04",
             "takeable": true,
             "readable": true,
-            "text": "Session note: TL-OPS-04. She plugged the stick into her work PC to find its owner, and our tracker reported home. A real attacker's stick can run code the moment it's plugged in, before anyone opens a file."
+            "text": "Session note: TL-OPS-04. Someone plugged the stick into their work PC to find its owner, and our tracker reported home. A real attacker's stick can run code the moment it's plugged in, before anyone opens a file."
           }
         }
       ]
@@ -828,7 +828,7 @@
           },
           {
             "heading": "Nilesh's USB drop: nobody found it",
-            "text": "The stick you left in the open-plan office was ours, a harmless tracker, and nobody picked it up while you watched. That proves little. A real attacker would leave several, in busier places, and wait.",
+            "text": "The stick you left in the open-plan office was ours, a harmless tracker, and nobody picked it up while you watched. That was luck. A real attacker would leave several and wait, and it only takes one person to plug one in.",
             "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_dropped === true && globalVars.ca15_drop_found !== true && globalVars.ca15_drop_used !== true"
           },
           {
@@ -1227,7 +1227,7 @@
               "eventPattern": "global_variable_changed:ca15_drop_timeout",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "Nobody bit. Corners don't get found."
+              "bark": "No takers today. That's luck, mind."
             },
             {
               "eventPattern": "global_variable_changed:ca15_drop_nudge",

@@ -1576,6 +1576,7 @@
     "agent_0x99",
     "briefing_cutscene",
     "closing_debrief_person",
+    "derek_lawson_phone",
     "derek_lawson_walkon"
    ]
   },
@@ -6905,7 +6906,9 @@
   "test_notice_styles": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "note_giver"
+   ]
   },
   "test_npc_avoidance": {
    "fightDifficulty": "story",

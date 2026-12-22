@@ -1,6 +1,7 @@
 // Launch device (launch-abort mode): reopening it after the code was accepted restores
 // the ABORT/LAUNCH choice (or the result), instead of the code prompt. Playtest F1, m01.
 // Run with: node --test test/js/flag-station-launch-reopen.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
