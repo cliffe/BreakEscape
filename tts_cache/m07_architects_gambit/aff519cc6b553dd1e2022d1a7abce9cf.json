@@ -1,7 +1,7 @@
 {
-  "key": "098a2d6b1215c040d30aab05cfe1f355",
+  "key": "aff519cc6b553dd1e2022d1a7abce9cf",
   "npc": "closing_debrief",
-  "text": "Back to your side of it. One hundred and thirty-five substations are carrying load. Twelve south of the city went dark before you closed the feeders.",
+  "text": "Back to your side of it. One hundred and forty-seven substations are carrying load. Twelve south of the city went dark before you closed the feeders.",
   "voice": "Charon",
   "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m07_architects_gambit",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T05:35:50Z"
+  "recorded_at": "2026-12-22T06:47:55Z"
 }

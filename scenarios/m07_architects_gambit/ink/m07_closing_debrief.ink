@@ -194,7 +194,7 @@ Director Magnus Netherton: I will need an explanation in writing. Not tonight.
 {grid_saved and not countdown_expired:
     {
     - breakers_lost and mercer_sabotage_reversed:
-        Director Magnus Netherton: Back to your side of it. One hundred and thirty-five substations are carrying load. Twelve south of the city went dark before you closed the feeders.
+        Director Magnus Netherton: Back to your side of it. One hundred and forty-seven substations are carrying load. Twelve south of the city went dark before you closed the feeders.
     - breakers_lost:
         Director Magnus Netherton: Back to your side of it. One hundred and thirty-five substations are carrying load. Twelve south of the city are dark until crews reclose them by hand.
     - else:
@@ -553,7 +553,7 @@ Agent HaX: Four operations, one clock, one team, built as a controlled test. Som
     // Proof B3: the losses are told above and are still going on, so this line doesn't retell them.
     Director Magnus Netherton: Agent, look at me. Three states were meant to go dark tonight. He planned for you. You still stopped the rest.
 - else:
-    {breakers_lost:
+    {breakers_lost and not mercer_sabotage_reversed:
         Director Magnus Netherton: Agent, look at me. Almost everyone has power. He planned for you. You still held the grid.
     - else:
         Director Magnus Netherton: Agent, look at me. Eight point four million people have power. He planned for you. You still held the grid.
