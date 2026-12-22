@@ -101,13 +101,13 @@ test('B1: unshown NPC lines, a pick in progress or the ending question refuse th
     }
 });
 
-test('B1: without the choices showing (call-has-choices) the panel is refused; with them it opens', () => {
+test('B1: without the choices on screen (ui._choicesUp, the buttons\' own test) the panel is refused; with them it opens', () => {
     const w = world();
-    const classes = new Set();
-    const p = phone({ ui: { elements: { conversationView: { classList: { contains: (c) => classes.has(c) } } } } });
+    let up = false;
+    const p = phone({ ui: { _choicesUp: () => up } });
     w.fw.currentMinigame = p;
     assert.equal(openPanel.call(p, 'notes'), false);
-    classes.add('call-has-choices');
+    up = true;
     assert.equal(openPanel.call(p, 'notes'), true);
 });
 
@@ -167,7 +167,7 @@ function uiWorld({ state = 'ready', held = false, barClasses = [] } = {}) {
     const notes = fakeEl(), book = fakeEl(), view = fakeEl(), bar = fakeEl();
     barClasses.forEach(c => bar.classList.add(c));
     globalThis.document = { getElementById: (id) => (id === 'call-status-bar' ? bar : null) };
-    const ui = { elements: { callNotesButton: notes, callCasebookButton: book, conversationView: view }, panelState: () => state, casebookHeld: () => held, syncPanelButtons: syncButtons };
+    const ui = { elements: { callNotesButton: notes, callCasebookButton: book, conversationView: view }, panelState: () => state, casebookHeld: () => held, syncPanelButtons: syncButtons, choices: false, _choicesUp() { return this.choices; } };
     return { ui, notes, book, view, bar };
 }
 
@@ -175,7 +175,7 @@ test('buttons: disabled while lines are in flight, live once the choices rest, h
     let w = uiWorld({ state: 'ready' });
     w.ui.syncPanelButtons();
     assert.equal(w.notes.disabled, true, 'no choices showing yet: disabled');
-    w.view.classList.add('call-has-choices');
+    w.ui.choices = true;
     w.ui.syncPanelButtons();
     assert.equal(w.notes.disabled, false);
     assert.equal(w.notes.hidden, false);
@@ -184,16 +184,16 @@ test('buttons: disabled while lines are in flight, live once the choices rest, h
     assert.equal(w.notes.hidden, false);
     w.ui.panelState = () => 'off'; w.ui.syncPanelButtons();
     assert.equal(w.notes.hidden, true);
-    w = uiWorld({ state: 'ready', barClasses: ['call-dialling'] }); w.view.classList.add('call-has-choices');
+    w = uiWorld({ state: 'ready', barClasses: ['call-dialling'] }); w.ui.choices = true;
     w.ui.syncPanelButtons();
     assert.equal(w.notes.hidden, true, 'dialling');
-    w = uiWorld({ state: 'ready', barClasses: ['call-ended'] }); w.view.classList.add('call-has-choices');
+    w = uiWorld({ state: 'ready', barClasses: ['call-ended'] }); w.ui.choices = true;
     w.ui.syncPanelButtons();
     assert.equal(w.notes.hidden, true, 'no answer / call ended');
 });
 
 test('m4: a casebook received mid-call shows its button at the next sync', () => {
-    const w = uiWorld({ state: 'ready', held: false }); w.view.classList.add('call-has-choices');
+    const w = uiWorld({ state: 'ready', held: false }); w.ui.choices = true;
     w.ui.syncPanelButtons();
     assert.equal(w.book.hidden, true);
     assert.equal(w.view.classList.contains('call-panel-casebook'), false);

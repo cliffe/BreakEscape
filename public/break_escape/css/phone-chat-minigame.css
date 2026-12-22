@@ -2371,3 +2371,46 @@
    classes the call screen sets, so nothing here needs :has. 52px is End call alone. */
 .phone-call-mode #conversation-view.call-panel-buttons { --call-bar-room: 96px; }
 .phone-call-mode #conversation-view.call-panel-casebook { --call-bar-room: 140px; }
+
+/* A ringer call in the terminal look: the same Notepad and Casebook buttons at the right end of the
+   conversation header (no End call: the back arrow and the X stay). Drawn 36px, the back arrow's
+   height, with a 44px hit area from ::after (4px each side, so two buttons 8px apart do not overlap).
+   The name keeps its room: it may wrap, and on a header too narrow for both the buttons wrap below. */
+.phone-terminal-theme .terminal-call-header .conversation-info { min-width: 0; }
+.phone-terminal-theme .terminal-call-header .npc-name { overflow-wrap: anywhere; }
+.phone-terminal-theme .terminal-call-panel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+.phone-terminal-theme .terminal-call-panel .call-panel-button {
+    position: relative;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: #000;
+    border: 2px solid rgba(0, 255, 65, 0.6);
+    border-radius: 0;
+    color: #00ff41;
+    cursor: pointer;
+}
+.phone-terminal-theme .terminal-call-panel .call-panel-button::after { content: ''; position: absolute; inset: -4px; }
+.phone-terminal-theme .terminal-call-panel .call-panel-button[hidden] { display: none; }
+.phone-terminal-theme .terminal-call-panel .call-panel-button img { width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
+.phone-terminal-theme .terminal-call-panel .call-panel-button:hover:not(:disabled) { background: rgba(0, 255, 65, 0.15); border-color: #00ff41; }
+.phone-terminal-theme .terminal-call-panel .call-panel-button:focus-visible { outline: 2px solid #00ff41; outline-offset: 2px; }
+.phone-terminal-theme .terminal-call-panel .call-panel-button:disabled { opacity: 0.35; cursor: default; border-color: rgba(0, 255, 65, 0.3); }
+/* The shorter header (up to 820px tall, and phone landscape): 32px drawn, still 44px to the touch
+   (6px each side, so the gap grows to 12px) */
+@media (max-height: 820px) {
+    .phone-terminal-theme .terminal-call-panel { gap: 12px; }
+    .phone-terminal-theme .terminal-call-panel .call-panel-button { width: 32px; height: 32px; }
+    .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -6px; }
+    .phone-terminal-theme .terminal-call-panel .call-panel-button img { width: 20px; height: 20px; }
+}

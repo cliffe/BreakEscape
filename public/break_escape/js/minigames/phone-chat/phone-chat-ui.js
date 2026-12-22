@@ -20,7 +20,7 @@ import { headshotCandidates } from '../../utils/npc-headshot.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
 import PhoneChatConversation from './phone-chat-conversation.js';
 import { npcDmFields, onAccentColour } from './phone-app.js';
-import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, callHeaderState, applyCallHeader, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML } from './phone-call-ui.js';
+import { isPhoneCallMode, callLabelFor, formatCallDuration, callSubtitle, callHeaderState, applyCallHeader, CALL_STATUS_HTML, CALL_SPEAKING_HTML, CALL_CONTROLS_HTML, TERMINAL_CALL_BUTTONS_HTML } from './phone-call-ui.js';
 
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { escapeHtml as escHtml } from '../../utils/escape-html.js';
@@ -210,6 +210,13 @@ export default class PhoneChatUI {
             cue.hidden = true;
             hint.appendChild(cue);
             this.container.querySelector('.phone-screen')?.appendChild(hint);
+            // A ringer call in the terminal look: Notepad and Casebook at the right end of the header
+            // (no End call: the back arrow and the X stay as they are)
+            if (this.params.ringerCall) {
+                const header = this.container.querySelector('#conversation-header');
+                header?.classList.add('terminal-call-header');
+                header?.insertAdjacentHTML('beforeend', TERMINAL_CALL_BUTTONS_HTML);
+            }
         }
         if (this.isCallMode) this._renderCallChrome();
         if (this.isSocialTheme) {
@@ -303,11 +310,12 @@ export default class PhoneChatUI {
     }
 
     /**
-     * The Notepad and Casebook buttons on the call bar. The phone supplies `panelState()` ('ready' when
-     * the call rests on its choices, 'busy' while lines or a pick are in flight, 'off' while dialling,
-     * ringing out or ended) and `casebookHeld()`. Busy disables them; off hides them. The classes on the
-     * conversation view tell the CSS how much room the status bar must leave (no :has needed).
-     * End call is the last button in the row and never moves.
+     * The Notepad and Casebook buttons of a ringer call: on the call bar, or in the terminal look's header.
+     * The phone supplies `panelState()` ('ready' when the call rests on its choices, 'busy' while lines or
+     * a pick are in flight, 'off' while dialling, ringing out or ended) and `casebookHeld()`. Busy disables
+     * them; off hides them. 'ready' counts only while the choices are on screen (_choicesUp, the test
+     * _openPanelOverCall uses too). The classes on the conversation view tell the CSS how much room the
+     * status bar must leave (no :has needed). End call is the last button in the row and never moves.
      */
     syncPanelButtons() {
         const { callNotesButton: notes, callCasebookButton: book, conversationView: view } = this.elements || {};
@@ -319,7 +327,7 @@ export default class PhoneChatUI {
         const barOff = !!bar && (bar.classList.contains('call-dialling')
             || (bar.classList.contains('call-ended') && state !== 'hold' && state !== 'busy'));
         if (barOff) state = 'off';
-        if (state === 'ready' && view && !view.classList.contains('call-has-choices')) state = 'busy';
+        if (state === 'ready' && !this._choicesUp()) state = 'busy';
         const showBook = state !== 'off' && !!(typeof this.casebookHeld === 'function' && this.casebookHeld());
         const live = state === 'ready' || state === 'hold';
         if (notes) { notes.hidden = state === 'off'; notes.disabled = !live; }
@@ -1851,7 +1859,6 @@ export default class PhoneChatUI {
         if (this.isCallMode) {
             this._revertCallHeaderToCaller();   // the player answers the caller, whoever spoke last
             this.elements.conversationView?.classList.add('call-has-choices');
-            this.syncPanelButtons();
         }
 
         const box = this.elements.choicesContainer;
@@ -1881,6 +1888,8 @@ export default class PhoneChatUI {
         // once content comes back, so a reset before the append is undone (live, 844x390)
         box.scrollTop = 0;
         if (refocus) box.querySelector('.choice-button')?.focus({ preventScroll: true });
+        // Notepad and Casebook (either look) go live now the choices are on screen
+        this.syncPanelButtons();
 
         this.scrollToBottom();
         this.updateChoicesScrollCue();
@@ -1925,7 +1934,8 @@ export default class PhoneChatUI {
         this.elements.choicesContainer.innerHTML = '';
         this._homeStubMenu = false;
         this.elements.choicesMoreCue?.classList.remove('visible');
-        if (this.isCallMode) { this.elements.conversationView?.classList.remove('call-has-choices'); this.syncPanelButtons(); }
+        if (this.isCallMode) this.elements.conversationView?.classList.remove('call-has-choices');
+        this.syncPanelButtons();
         this.syncSkipHint();
     }
     

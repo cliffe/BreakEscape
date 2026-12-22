@@ -187,14 +187,27 @@ export const CALL_SPEAKING_HTML = `
         <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>`;
 
-export const CALL_CONTROLS_HTML = `
-    <div class="call-controls" id="call-controls">
+/**
+ * The Notepad and Casebook buttons of a ringer call, in one place for both looks: the call screen puts
+ * them before End call (CALL_CONTROLS_HTML), the terminal look at the right end of its header
+ * (TERMINAL_CALL_BUTTONS_HTML). The Casebook starts hidden and both start disabled: syncPanelButtons
+ * shows and enables them.
+ */
+export const CALL_PANEL_BUTTONS_HTML = `
         <button type="button" class="call-panel-button" id="call-casebook-button" aria-label="Casebook" title="Casebook" hidden disabled>
             <img src="/break_escape/assets/objects/casebook.png" alt="" width="16" height="16">
         </button>
         <button type="button" class="call-panel-button" id="call-notes-button" aria-label="Notepad" title="Notepad" disabled>
             <img src="/break_escape/assets/icons/notes.png" alt="" width="16" height="16">
-        </button>
+        </button>`;
+
+/** The terminal look's ringer call: the same two buttons at the right end of the header, no End call. */
+export const TERMINAL_CALL_BUTTONS_HTML = `
+    <div class="terminal-call-panel" id="terminal-call-panel">${CALL_PANEL_BUTTONS_HTML}
+    </div>`;
+
+export const CALL_CONTROLS_HTML = `
+    <div class="call-controls" id="call-controls">${CALL_PANEL_BUTTONS_HTML}
         <button type="button" class="call-end-button" id="call-end-button" aria-label="End call" title="End call">
             <img class="call-end-icon" src="/break_escape/assets/icons/call-end.png" alt="" width="32" height="32">
         </button>

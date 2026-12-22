@@ -630,6 +630,9 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     async openConversation(npcId) {
+        // A panel return is read once, here, so no path below can leave it for a later form return
+        this._panelReturn = this.params?.panelReturn === true;
+        if (this.params) this.params.panelReturn = false;
         this._resetSkip();   // a skip pressed in the last thread must not carry into this one
         this._ringerFirstLineShown = false;
         this._endingVisit = null;   // each thread or connected call is one visit: a "Keep going" elsewhere does not carry
@@ -2706,7 +2709,8 @@ export class PhoneChatMinigame extends MinigameScene {
      * from history, so the line is already there.
      */
     _replayLastLineAfterPanel(conversationHistory, reopen) {
-        const panel = this.params?.panelReturn === true;
+        const panel = this._panelReturn === true || this.params?.panelReturn === true;
+        this._panelReturn = false;
         if (this.params) this.params.panelReturn = false;
         if (!panel || !this.params?.ringerCall || !this.ui?.isCallMode || reopen?.renavigated) return false;
         // A return that already redrew this call's lines from history must not add the last one again
@@ -2753,8 +2757,8 @@ export class PhoneChatMinigame extends MinigameScene {
         const state = this._panelState();
         if (state !== 'ready' && state !== 'hold') return false;
         const fromHold = state === 'hold';   // the call has ended and its read hold is running
-        const cv = this.ui?.elements?.conversationView;
-        if (!fromHold && cv && !cv.classList.contains('call-has-choices')) return false;
+        // The choices on screen: the same test the buttons use (syncPanelButtons), in either look
+        if (!fromHold && this.ui && !this.ui._choicesUp?.()) return false;
         const held = kind === 'casebook' ? this._heldCasebook() : null;
         if (kind === 'casebook' && !held) return false;
         const returnTo = {
