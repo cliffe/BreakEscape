@@ -1164,6 +1164,9 @@ WALL_MOUNTED_EXTRAS = {
     "m01_art_print",
     "m01_heart_poster",
     "m01_play_poster",
+    "m01_conf_screen",
+    "m01_conf_whiteboard",
+    "m01_conf_clock",
 }
 
 

@@ -592,6 +592,13 @@ export function preload() {
     this.load.image('m01_art_print1', 'objects/m01_art_print1.png');
     this.load.image('m01_brass_lamp1', 'objects/m01_brass_lamp1.png');
     this.load.image('m01_visitor_chair1', 'objects/m01_visitor_chair1.png');
+    this.load.image('m01_conf_table1', 'objects/m01_conf_table1.png');
+    this.load.image('m01_conf_side_table1', 'objects/m01_conf_side_table1.png');
+    this.load.image('bin12', 'objects/bin12.png');
+    this.load.image('m01_conf_screen1', 'objects/m01_conf_screen1.png');
+    this.load.image('m01_conf_whiteboard1', 'objects/m01_conf_whiteboard1.png');
+    this.load.image('notes7', 'objects/notes7.png');
+    this.load.image('m01_conf_clock1', 'objects/m01_conf_clock1.png');
     this.load.image('m01_desk1', 'objects/m01_desk1.png');
     this.load.image('chalkboard4', 'objects/chalkboard4.png');
     this.load.image('chalkboard5', 'objects/chalkboard5.png');

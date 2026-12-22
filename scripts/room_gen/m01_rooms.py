@@ -37,6 +37,7 @@ M01_SHEETS = {
     "room_m01_reception": "room_m01_reception",
     "room_m01_derek": "room_m01_derek",
     "room_m01_office": "room_m01_office",
+    "room_m01_conference": "room_m01_conference",
 }
 
 
@@ -255,10 +256,60 @@ def room_m01_office():
     return room
 
 
+def room_m01_conference():
+    """
+    2x2 GU (10x10) the conference room (m01 conference_room), on the sheet from
+    room_gen/make_m01_conference_props.py: the reception's walls and floor with a
+    charcoal rug under the table. A pitch room for a media company, just after a
+    meeting: the deck still on screen, cups and papers left on the table, chairs
+    pushed back, the pastries half gone.
+
+    Doors: the one live door is north (break_room); the engine puts it at x 32-64 for
+    m01, but parity can move a north door to x 256-288, so the back wall holds wall
+    fixtures only between x 68 and 250. The lower strip (y 256-320) holds nothing.
+    Kept clear: the NW door lane x 32-78 from y 64 down, the NE lane x 252-288 down to
+    the east-end chair, the walk behind the north chairs (y 64-124).
+    Slots m01 claims: notes7 (the Meeting Calendar, a wall planner by the door) and
+    bin12 (the Paper Bin), both by base type from the items layer. Chairs are the
+    open-plan room's tan swivel chairs (chair-white-1-rotateN: 1 N, 3 E, 5 S, 7 W).
+    """
+    r = G._Uni()
+    # back wall, west to east: planner by the door, whiteboard, the pitch screen
+    # centred over the table, the clock
+    r.item("notes7", 70.0, 48.0)                                  # x 70-94, y 18-48
+    r.item("m01_conf_whiteboard1", 100.0, 52.0)                   # x 100-144
+    r.item("m01_conf_screen1", 146.0, 54.0)                       # x 146-218, centre 182
+    r.item("m01_conf_clock1", 230.0, 34.0)                        # x 230-242
+    # the table, x 110-254, top y 136-169
+    r.table("m01_conf_table1", 110.0, 188.0, kind="objects")
+    # north row, facing the table (one turned away, as its owner left)
+    r.item("chair-white-1-rotate5", 118.0, 150.0)
+    r.item("chair-white-1-rotate5", 152.0, 150.0)
+    r.item("chair-white-1-rotate6", 190.0, 142.0)
+    r.item("chair-white-1-rotate5", 220.0, 150.0)
+    # south row: two tucked in, one pulled out and turned, one eased back
+    r.item("chair-white-1-rotate1", 122.0, 204.0)
+    r.item("chair-white-1-rotate8", 158.0, 222.0)
+    r.item("chair-white-1-rotate1", 192.0, 204.0)
+    r.item("chair-white-1-rotate2", 226.0, 212.0)
+    # the ends
+    r.item("chair-white-1-rotate3", 80.0, 178.0)
+    r.item("chair-white-1-rotate7", 254.0, 178.0)
+    # SW: the refreshment cabinet and the paper bin beside it, above the lower strip
+    r.table("m01_conf_side_table1", 36.0, 250.0, kind="objects")
+    r.solid("bin12", 96.0, 250.0, inset=2, depth=6)
+    # the brand on the west side wall, above the lane
+    r.item("m01_play_poster1", 13.0, 150.0)
+    # E wall below the end chair: the fig
+    r.solid("planter_fig1", 254.0, 252.0, inset=8, depth=8)
+    return _build(r, "room_m01_conference")
+
+
 BUILDERS = {
     "room_m01_reception": room_m01_reception,
     "room_m01_derek": room_m01_derek,
     "room_m01_office": room_m01_office,
+    "room_m01_conference": room_m01_conference,
 }
 
 
