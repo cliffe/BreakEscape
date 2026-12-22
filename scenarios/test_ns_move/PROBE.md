@@ -51,18 +51,18 @@ Plan: `agent_nightshade` walkOut `to: main_lobby`, then `nightshade_lobby` walkI
 
 **1b, lab never loaded.**
 1. Fresh game. Write `found_badge_audit` and `found_timeline` true. `enter trigger_room`.
-2. Expect: `ns_move: 'lobby'`. The lab record does not exist yet (never loaded), so only the lobby record acts: `nightshade_lobby` walks in after 2.5 s from `cryptography_lab` while the player is out of its room.
+2. Expect: `ns_move: 'lobby'`. The lab record does not exist yet (never loaded), so only the lobby record acts: `nightshade_lobby` walks in after 2.5 s from offscreen (the lab is not loaded by this: the walk-in names no room).
 3. `enter main_lobby`. Expect him at the desk (reload-free backstop: `room_entered:main_lobby` with `ns_move === 'lobby'` walks him in if he is not there yet). One Nightshade only.
-4. `enter cryptography_lab`. Expect the bench empty (item 2 covers this in detail).
+4. `enter cryptography_lab`. First load of the lab: the bench copy may show for one frame (mappings do not exist until the room loads). Record the number of sampler rows it is visible. `room_entered:cryptography_lab` hides it. That residual flash is the known limit; zero rows is better, one or two rows is the expected result.
 
 ## Item 2. Lab first loaded in the lobby phase and in the locker phase: instant hide, no walk
 
 **2a, lobby phase.**
 1. Fresh game; do not enter the lab. Write `ns_move` to `'lobby'` (this is the state a load in the lobby phase leaves).
 2. Install the sampler, then `enter cryptography_lab`.
-3. Expect: `agent_nightshade` is never visible in any sampler row from the room's first frame (`setVisible: false` on `room_entered:cryptography_lab` with `ns_move === 'lobby'`), and `npcWalk.state('agent_nightshade')` is null throughout: no walk, no fade, no `npc_left`.
+3. Expect: no walk, no fade, no `npc_left` (`npcWalk.state('agent_nightshade')` null throughout). Visibility: the lab was never loaded, so no mapping exists until the room loads; the `room_entered:cryptography_lab` hide (`ns_move === 'lobby'`) is the backstop and a flash of one or two sampler rows is the known limit. Report the row count; do not fail on one or two rows. Three or more rows is a fail.
 
-**2b, locker phase.** Fresh game, write `ns_move` `'locker'`, repeat steps 2 and 3. Same expected result (the second `setVisible false` mapping).
+**2b, locker phase.** Fresh game, write `ns_move` `'locker'`, repeat steps 2 and 3. Same expected result. Add a 2d: with the lab loaded first (enter it at `ns_move` `''`, leave, write `ns_move` `'locker'`, wait 13 s for the change-time hide, re-enter): zero visible rows.
 
 **2c, contrast.** Fresh game, `ns_move` left at `''`, `enter cryptography_lab`: he is visible at the bench. This shows the hide in 2a and 2b is the mappings and not a broken load.
 

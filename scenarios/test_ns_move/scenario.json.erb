@@ -68,6 +68,11 @@
   # --- agent_nightshade (lab bench) ---
   lab_maps = hides.call("cryptography_lab")
   lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", walkOut: { to: "main_lobby" } }
+  # Probe fix 1: hide on the phase change as well, late (12 s) so it never cuts a walkOut in view (a hide cancels the walk and fades
+  # him in place). It only matters when the lab is loaded; an unloaded lab has no mappings registered, so the room_entered hide below stays.
+  %w[lobby locker].each do |ph|
+    lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}' && globalVars.ns_move === '#{ph}'", delayMs: 12000, setVisible: false }
+  end
   %w[lobby locker].each do |ph|
     lab_maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === '#{ph}'", setVisible: false }
   end
@@ -80,11 +85,14 @@
   lab_maps << { eventPattern: "room_entered:cryptography_lab",
     condition: "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.nightshade_ko !== true && globalVars.ns_move !== 'lobby' && globalVars.ns_move !== 'locker'",
     onceOnly: true, delayMs: 2000, bark: "Placeholder: a visitor in the server room." }
+  # Probe fix 1: after a reload the lab is loaded (if at all) with ns_move already set; hide the bench copy at load.
+  lab_maps << { eventPattern: "game_loaded", condition: "globalVars.ns_move !== '' && globalVars.ns_move !== 'done'", setVisible: false }
 
   # --- nightshade_lobby ---
   lobby_maps = []
-  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", delayMs: 2500, walkIn: { from: "cryptography_lab" } }
-  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "cryptography_lab" } }
+  # Probe fix 1 (E1): from 'offscreen', not from the lab: a named-room walk-in loads the lab, which spawns the bench copy visible.
+  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", delayMs: 2500, walkIn: { from: "offscreen" } }
+  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "offscreen" } }
   beat_guard = "globalVars.ns_move === 'lobby' && #{alive} && globalVars.fate_decided !== true"
   beat = ->(cond, set, extra = {}) {
     { eventPattern: "room_entered:main_lobby", condition: "#{beat_guard} && #{cond}", delayMs: 4000, whenPerceivable: true, setGlobal: set, walkOut: { to: "cryptography_lab" } }.merge(extra)
