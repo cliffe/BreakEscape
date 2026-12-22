@@ -472,7 +472,7 @@ Narrator: He takes his jacket from the chair, careful with the sleeves. At the d
     Dr. James Mercer: You closed them. Fine. That doesn't change why they were opened.
 }
 
-{flag4_submitted or grid_saved:
+{(flag4_submitted or grid_saved) and not countdown_expired:
     Dr. James Mercer: It didn't happen tonight. When the next submission is declined, agent, somebody does this. It never had to be me.
 - else:
     Dr. James Mercer: When the next submission is declined, agent, somebody does this. It never had to be me.
