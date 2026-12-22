@@ -843,7 +843,7 @@
                   "bark": "You've been in my server room. I'll want to know why.",
                   "walkIn": {
                     "to": {
-                      "x": 7,
+                      "x": 6,
                       "y": 3
                     },
                     "from": "main_office_area"
