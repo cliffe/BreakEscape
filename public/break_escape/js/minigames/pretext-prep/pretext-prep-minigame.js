@@ -22,6 +22,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { resolvePhoneApp } from '../phone-chat/phone-app.js';
+import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import {
     blankSlot, blanksPayload, briefCopy, callGate, callWords, callBeginLabel, callLaunch, cardFacts, cardLines, heldIdsFor,
     factLabel, heldOnBoard, hintLine, kindText, optionsForFact, textParts
@@ -84,6 +85,7 @@ export class PretextPrepMinigame extends SocialOverlayScene {
         this.container.classList.add('pretext-prep-container');
         this.gameContainer.classList.add('pretext-prep-game');
         this.render();
+        if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateMoreCue());
     }
 
     start() {
@@ -149,6 +151,14 @@ export class PretextPrepMinigame extends SocialOverlayScene {
         if (hint) scroll.appendChild(h('p', { class: 'pretext-hint', text: hint }));
         scroll.appendChild(this._cardBlock(facts, options, lines, factIds, labelFor));
         root.appendChild(scroll);
+        // On a short screen the card starts under the fold, and touch shows no scrollbar
+        const more = h('div', { class: 'pretext-more', 'aria-hidden': 'true' },
+            h('span', { class: 'pretext-more-arrow' }), h('span', { text: MORE_BELOW_TEXT }));
+        more.hidden = true;
+        root.appendChild(more);
+        this._scrollEl = scroll;
+        this._moreEl = more;
+        this.addEventListener(scroll, 'scroll', () => this.updateMoreCue());
 
         const bar = h('div', { class: 'pretext-bar' });
         const begin = h('button', {
@@ -175,6 +185,26 @@ export class PretextPrepMinigame extends SocialOverlayScene {
         this.beginButton = begin;
         this.gameContainer.textContent = '';
         this.gameContainer.appendChild(root);
+        this._moreObserver?.disconnect();
+        if (typeof window !== 'undefined' && typeof window.ResizeObserver === 'function') {
+            this._moreObserver = new window.ResizeObserver(() => this.updateMoreCue());
+            this._moreObserver.observe(scroll);
+        }
+        this.updateMoreCue();
+    }
+
+    /** "More below" while the brief and card run past the bottom of their box. */
+    updateMoreCue() {
+        const area = this._scrollEl;
+        const more = this._moreEl;
+        if (!area || !more) return;
+        more.hidden = !(area.scrollHeight - area.clientHeight - area.scrollTop > 2);
+    }
+
+    cleanup() {
+        this._moreObserver?.disconnect();
+        this._moreObserver = null;
+        super.cleanup?.();
     }
 
     _closeButton() {

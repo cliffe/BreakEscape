@@ -63,6 +63,34 @@
     padding: 14px 16px 8px;
 }
 
+/* "More below": in its own line under the scrolling brief and card, small screens only */
+.pretext-more {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 2px 8px;
+    border-top: 2px solid var(--ui-line, #4c5b80);
+    color: var(--ui-text, #eef1f8);
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+}
+
+.pretext-more-arrow {
+    width: 12px;
+    height: 6px;
+    background: currentColor;
+    clip-path: polygon(0 0, 12px 0, 12px 2px, 10px 2px, 10px 4px, 8px 4px, 8px 6px,
+                       4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px);
+}
+
+@media (max-width: 600px), (max-height: 520px) {
+    .pretext-more:not([hidden]) {
+        display: flex;
+    }
+}
+
 .pretext-brief,
 .pretext-card {
     margin: 0 0 16px;
