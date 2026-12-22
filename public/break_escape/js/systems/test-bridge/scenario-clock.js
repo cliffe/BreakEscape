@@ -104,6 +104,8 @@ function shiftAll(step, deps) {
     if (mail?._due instanceof Map) {
         for (const [id, at] of mail._due) if (finite(at)) mail._due.set(id, at - step);
     }
+    // Progress bars count filled time, not "now minus start": fill them by the step (a held bar stays put)
+    d.advanceProgressBars?.(step);
 }
 
 /** Milliseconds until the next thing falls due (> 0), or null when nothing is waiting on time. */
@@ -114,6 +116,10 @@ function nextDueIn(now, deps) {
     const held = forcedHold(d);
     for (const t of d.timers || []) {
         if (d.isDone(t.id) || d._inFlight?.has(t.id)) continue;
+        if (t.progressBar && typeof d.progressBarRemainingMs === 'function') {
+            if (!d._barHeld?.()) offer(d.progressBarRemainingMs(t));
+            continue;
+        }
         let start;
         if (t.startOnGlobal) {
             start = d._timerStartTimes.get(t.id);
@@ -240,6 +246,10 @@ export function advanceScenarioClock(ms, deps = {}) {
     for (const timer of d.timers || []) {
         if (d.isDone(timer.id)) continue;
         if (d._inFlight?.has(timer.id)) { waiting.push(timer.id); continue; }
+        if (timer.progressBar && typeof d.progressBarRemainingMs === 'function') {
+            if (d.progressBarRemainingMs(timer) === 0) waiting.push(timer.id);
+            continue;
+        }
         const start = timer.startOnGlobal ? d._timerStartTimes.get(timer.id) : d.startTime;
         if (finite(start) && t - start >= (Number(timer.delayMs) || 0)) waiting.push(timer.id);
     }

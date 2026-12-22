@@ -3164,10 +3164,44 @@ These are the mistakes that most often leave a mission unfinishable or silently 
   - A later timer without the key can fire first, under the open window; to keep the order, start it with `startOnGlobal` on this one's global.
   - Never put it on the only timer that closes a forced (`disableClose`) screen: that screen holds the timer for ever.
 - **Every timer holds while the player is knocked out; `fireWhileKnockedOut: true` opts out.** A timer that comes due on the knockout hit, under the KO card or during Respawn does not fire: its clock reads 00:00 and it fires once, after Respawn or any reload, when the player is up, the Mission Brief has closed and nothing that holds a `waitUntilIdle` timer is open. Its `setGlobal`, actions and the barks its globals set off then play where the player sees them. A timer that a reload restores already overdue waits the same way. `cancelOnGlobal` and `condition` behave as for `waitUntilIdle`. Set `fireWhileKnockedOut: true` only for a timer that must end the run while the player is down. Reader: `ui/scenario-timer-dispatcher.js` (`_playerDown`, `_heldForKo`). Demo: `scenarios/test_ko_clock/`.
+- **A set cancel global wins at zero.** For every timer with `cancelOnGlobal`, a cancel global that is already set when the clock reaches zero cancels the timer instead of firing it, even if it was stored without a change event.
 - **What the office kit puts on its timers.** `idleForMs` (its own delay) on the lapse timers `_t_tail`, `_t_tail_slip`, `_t_unseen`, `_t_door_tail`, `_t_screen_tail`. On `_t_done` and `_t_done_late`, `idleForMs` = the longest lapse delay in the piece (so done cannot silence a choice sooner than that after the last close) with `idleMaxWaitMs` (the same value for `_t_done`, at most 30 s for `_t_done_late`), so done arrives no later than its old time plus the cap (the bound above). Plain `waitUntilIdle` on `_t_done_out` (it runs only when the colleague never spoke, so no choice can lapse), `_t_away` and any other timer that sets a `*_done` flag (ca15's `_t_walk`, `_t_chidi`). A hand-authored timer that writes a `*_choice` needs `idleForMs` too; `social-awareness-office-kit.test.mjs` sweeps every shipped CA shell for one without.
 - **`"objectivesFocus": [{ "condition": "...", "title": "..." }, { "condition": "...", "aimId": "..." }]` (top level) sets what the folded objectives pill names while a condition holds.** The pill normally names the first active aim by `order`, which can disagree with what the handler has just said (m02: "Find whose badge" during Ghost's strike on Ward 3). The first rule that holds wins; an `aimId` rule is passed over while its aim is locked or completed. Conditions read globals only, in the action-condition grammar. It changes the pill alone, so prefer it to an extra aim for a short crisis: every aim counts in the score's aim share, even on a route where it never opens. The words must not name anything the player hasn't been told.
 - **`"timerHud": { "maxClocks": 2 }` (top level) shows two clocks.** The default, 1, shows the first pending visible timer in list order, as it always did. With 2 the HUD shows the two soonest pending visible timers (soonest first), and timers with the same `label` collapse to one clock. Reader: `ui/scenario-timer.js`.
 - **Gate HaX timed messages near scripted conversations.** A timed message can open a phone chat over a conversation in progress.
+
+#### Progress bar: an enemy preparing something
+
+A timer with `progressBar` draws a bar instead of a clock. The bar fills while the NPC works, and the player can slow it or stop it by fighting.
+
+```json
+{ "id": "send", "label": "SENDING", "startOnGlobal": "send_started", "cancelOnGlobal": "send_blocked",
+  "delayMs": 60000,
+  "progressBar": { "npc": "courier", "pauseOnHitMs": 4000, "firstPauseGlobal": "send_first_pause" },
+  "condition": "!globalVars.send_blocked",
+  "setGlobal": { "message_sent": true },
+  "actions": [] }
+```
+
+- `delayMs` is the total working time. When the bar is full the timer runs its own `setGlobal` and `actions`; `condition` is read then.
+- A landed punch on `npc` stops the fill for `pauseOnHitMs`. Another hit restarts the pause. A miss, or a hit on an NPC who is immune to knockout, does not pause it.
+- `firstPauseGlobal` (optional) is set the first time a hit pauses the bar. Declare it in `globalVariables`.
+- `revealText` (optional, up to 28 printable ASCII characters, space to `~`) is a second line under the label that appears as the bar fills, with a dot for each character still hidden. The whole text reaches the browser from the start, so it must be a prop: never a VM flag or anything the player has to work out. The line is left out while the HUD is docked beside a minigame.
+- Knocking the NPC out removes the bar for good. A `cancelOnGlobal` set on the frame the bar fills also wins.
+- The bar holds while the player is busy (as `waitUntilIdle` reads it), in any minigame, on the Mission Brief or a tutorial prompt, knocked out, or the tab is hidden.
+- A reload keeps the filled time. The pause left on the last hit is not saved.
+- Give it a `startOnGlobal`, or it starts filling as the game loads. The clock keys (`showCountdown`, `countdownHours`, `holdToasts`, `waitUntilIdle`, `idleForMs`, `idleMaxWaitMs`, `fireWhileKnockedOut`, `holdWhileForced`) do nothing on a bar.
+
+**A full bar that starts a countdown.** Give a second timer a `startOnGlobal` naming a global the bar's `setGlobal` sets:
+
+```json
+{ "id": "launch", "label": "LAUNCH", "startOnGlobal": "message_sent", "cancelOnGlobal": "launch_aborted",
+  "delayMs": 300000, "showCountdown": true, "setGlobal": { "launched": true } }
+```
+
+The countdown starts once, when the bar fills. A reload keeps the time it has left, and the full bar does not come back. If `cancelOnGlobal` is set as the countdown reaches zero, the cancel wins. A countdown is an ordinary clock timer, so it runs on through chats and minigames unless you give it `waitUntilIdle`.
+
+Readers: `ui/progress-bar-timers.js`, `ui/scenario-timer-dispatcher.js` (`_updateBar`, `_barHeld`, `_onPlayerHit`).
 
 ### Ink
 
