@@ -2,8 +2,8 @@
  "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": true, "loss_quantum_reviewed": true, "eleanor_welcomed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "preserve", "coverage_decision": "A3", "coverage_decision_made": true, "disclosure_position": "restricted", "fdp_answer": "right"},
  "steps": [
   {"note": "A3 decline; causal chain right first time is counted; war answered weakly: 3 of 4"},
-  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working compensating controls", "Proof the group is state-backed"]},
-  {"said": ["Decline. The declinature letter rests on section 10", "ICOBS says claims are handled fairly", "The NCSC already thinks it is.", "Well done. Most of that file I'd sign as it stands."]},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "Proof that GREYMANTLE"]},
+  {"said": ["Decline. The declinature letter rests on section 10", "ICOBS says claims are handled fairly", "The NCSC already assesses that it does.", "Well done. Most of that file I'd sign as it stands."]},
   {"notSaid": ["A settlement at about", "I'd put my name to every call", "Who can actually make Albion share?"]},
   {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 4, "sis03_weakest_call": "war", "debrief_complete": true}}
  ]

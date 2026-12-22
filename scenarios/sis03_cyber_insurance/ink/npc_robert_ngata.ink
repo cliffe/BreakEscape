@@ -93,8 +93,8 @@ It's not legal certainty. And it's not the legal threshold for "act of war."
     -> hub
     
 * [Is the attribution likely to change with further investigation?]
-    Possible, but I don't think material. The post-exploitation activity signatures are quite distinct. We're confident GREYMANTLE was involved.
-    What might change is the timeline — we might discover additional evidence of GREYMANTLE's involvement earlier than week five. But the attribution itself is solid.
+    Possible. The post-exploitation signatures are distinctive, which is why it's moderate-to-high and not lower.
+    What could change is the timeline. We might find GREYMANTLE earlier than week five. The confidence level is where it is for now.
     -> hub
 
 
@@ -117,9 +117,8 @@ Speaking only for myself: I'd be uneasy if intelligence confidence levels starte
 * [From a policy standpoint, what happens if insurers routinely decline state-sponsored attacks?]
     -> infrastructure_incentives_discussion
     
-* [What about Meridian's syndicate pressure?]
-    That's your business, not the NCSC's. Syndicates want to protect capital; I understand that.
-    Personally, I'd rather see premiums go up for state-backed attack risk than cover go down. But I don't price risk.
+* [Our capacity providers may want us to invoke. Your view?]
+    That's Meridian's business, not the NCSC's. I can tell you what the assessment says and what it doesn't. Whether to invoke is yours.
     -> hub
 
 
@@ -237,12 +236,11 @@ That's my view, not NCSC advice on your claim. But what Meridian decides here ma
 It sets the market expectation for how cyber insurance responds to state-sponsored attacks.
 
 * [That's a powerful argument]
-    It's not just an argument — it's a reality. Insurance is governance. It shapes behaviour. If the insurance model breaks, the governance model breaks.
+    Insurance shapes behaviour. Operators spend where their cover tells them to.
     -> hub
     
 * [How should Meridian balance that against commercial risk?]
-    Charge higher premiums for state-backed-attack coverage. Don't decline coverage outright. It's the difference between risk pricing and risk avoidance.
-    Risk pricing keeps insurance available. Risk avoidance makes insurance disappear.
+    Charge for the risk rather than exclude it. That's my view; pricing it is Meridian's job.
     -> hub
     
 * [What if Meridian's capital position doesn't allow for this risk?]
@@ -276,7 +274,6 @@ It sets the market expectation for how cyber insurance responds to state-sponsor
     -> infrastructure_incentives_discussion
 
 + [I have what I need]
-    I hope you take the systemic perspective seriously. The decision you make here will echo beyond Albion.
     The decision is Meridian's. I wanted you to understand what's at stake from where I sit.
     #exit_conversation
     -> hub

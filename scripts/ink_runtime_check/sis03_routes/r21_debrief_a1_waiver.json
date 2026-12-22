@@ -2,7 +2,7 @@
  "globals": {"policy_reviewed": true, "claim_file_reviewed": true, "forensic_chain_verified": true, "evidence_archive_unlocked": true, "evidence_archive_entered": true, "warranty_evidence_reviewed": true, "warranty_checklist_complete": true, "warranty_scenes_complete": true, "attribution_brief_reviewed": true, "underwriting_file_reviewed": false, "loss_quantum_reviewed": true, "eleanor_welcomed": true, "w07_verdict": "breached", "w03_verdict": "arguable", "w09_verdict": "breached", "w12_verdict": "breached", "w07_final": "breached", "w03_final": "arguable", "w09_final": "breached", "w12_final": "breached", "w03_reason": "deferral", "war_exclusion_position": "waive", "coverage_decision": "A1", "coverage_decision_made": true, "disclosure_position": "restricted", "w07_waiver_argued": true},
  "steps": [
   {"note": "A1 resting on waiver, decided without the renewal memo; remedy answered weakly: 2 of 3, the lower closing line"},
-  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "W-07 caused only part", "Working compensating controls", "UK Government attribution"]},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Nobody has worked out", "Working controls on the SIS", "A government attribution"]},
   {"said": ["Full payment, resting on waiver. That's a position I can defend.", "You decided without the renewal memo.", "Causation doesn't shrink the payout", "You waived it.", "Some of those calls need another look"]},
   {"notSaid": ["What was the argument?", "The renewal memo is the part", "Well done", "Who can actually make Albion share?"]},
   {"expect": {"sis03_strong_calls": 2, "sis03_calls_asked": 3, "sis03_weakest_call": "remedy", "debrief_complete": true}}

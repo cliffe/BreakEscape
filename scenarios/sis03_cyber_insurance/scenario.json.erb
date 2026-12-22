@@ -279,7 +279,7 @@ cabinet_pin = 5857 # @random_pin
           "taskId": "read_hartley_report",
           "type": "manual",
           "status": "active",
-          "title": "Review Simon Hartley's independent loss adjustment report"
+          "title": "Review Simon Hartley's loss adjustment report on Eleanor's desk"
         },
         {
           "taskId": "read_ncsc_brief",
@@ -1175,7 +1175,7 @@ cabinet_pin = 5857 # @random_pin
                 "verdictVar": "w12_verdict",
                 "feedback": {
                   "compliant": "Your checklist said compliant. CastleTech's service account had admin rights across Albion and Trent Water, dormant accounts stayed live, and its SOC contract excluded OT.",
-                  "arguable": "Your checklist said arguable. The policy asks for MSP standards equivalent to Albion's own. Meridian's assurance notes call this one likely breached.",
+                  "arguable": "Your checklist said arguable. The policy asks for MSP standards equivalent to Albion's own. CastleTech's SOC never watched OT, and its service account reached both companies.",
                   "breached": "Your checklist said breached. The cross-site service account and the unrevoked accounts support it. CastleTech's own liability is the next question."
                 }
               }
@@ -1664,9 +1664,9 @@ cabinet_pin = 5857 # @random_pin
               "body": "GREYMANTLE is a state-sponsored group assessed to work for a foreign intelligence service, with documented capability and intent to target critical infrastructure in Western Europe, with particular focus on the energy sector.",
               "bullets": [
                 "Custom implant tooling matches known GREYMANTLE tooling",
-                "DNS-over-HTTPS C2 infrastructure overlaps with confirmed GREYMANTLE campaigns active 2024&ndash;2026",
+                "DNS-over-HTTPS C2 infrastructure overlaps with previously attributed GREYMANTLE campaigns",
                 "ICS-specific targeting capability (SIS engineering interface access, setpoint manipulation) is consistent with GREYMANTLE operational profile and exceeds typical criminal threat actor capability",
-                "Targeting pattern consistent with state-aligned objectives: energy storage, grid-connected facility, NATO country"
+                "Targeting consistent with GREYMANTLE&rsquo;s strategic interest in Western European energy infrastructure"
               ]
             },
             {
@@ -1683,7 +1683,7 @@ cabinet_pin = 5857 # @random_pin
             {
               "type": "section",
               "title": "Section 3 &mdash; Two-Actor Model (IAB-to-APT Handoff)",
-              "body": "Initial access (Ferryman, weeks 1 to 4) and post-exploitation and the ICS attack (GREYMANTLE, weeks 5 to 9) are assessed as distinct actors operating sequentially. This is the IAB-to-APT handoff model: a financially motivated broker obtains and sells access; a state-sponsored actor conducts the mission.",
+              "body": "Initial access (Ferryman, weeks 1 to 4) and post-exploitation and the ICS attack (GREYMANTLE, from week 5) are assessed as distinct actors operating sequentially. This is the IAB-to-APT handoff model: a financially motivated broker obtains and sells access; a state-sponsored actor conducts the mission.",
               "note": {
                 "title": "Note for recipients",
                 "body": "The access was bought, not built. Confidence in the broker is higher than confidence in the buyer. How a two-actor intrusion bears on any contract is outside the NCSC&rsquo;s remit."

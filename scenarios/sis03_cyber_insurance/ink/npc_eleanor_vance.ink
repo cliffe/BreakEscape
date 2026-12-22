@@ -250,15 +250,15 @@ Eleanor Vance: When you can answer all three, and connect them to a cyber event 
 === causal_chain_options ===
 #speaker:eleanor
 
-+ {fdp_first_miss != "beacon"} [The beaconing from the compromised printers]
++ {fdp_first_miss != "beacon"} [The printers beaconing out to the C2 server]
     -> causal_chain_miss("beacon")
-+ [The 03:22 SIS threshold changes, sent over the engineering protocol with no authentication]
++ [The 03:22 change to the SIS thresholds]
     {fdp_answer == "":
         ~ fdp_answer = "right"
     }
-    Eleanor Vance: Agreed. That's the one.
+    Eleanor Vance: Agreed. The engineering protocol took it with no authentication.
     -> archive_slip
-+ {fdp_first_miss != "session"} [The 01:47 session from the c.ellison account]
++ {fdp_first_miss != "session"} [The 01:47 c.ellison session on the jump server]
     -> causal_chain_miss("session")
 
 
@@ -677,7 +677,7 @@ Eleanor Vance: Then Albion's solicitors take us to arbitration. It turns on whet
 
 Eleanor Vance: Counsel thinks invoking is unlikely to succeed.
 
-Eleanor Vance: And think about the precedent. If operators lose cover against state attacks, why would they spend on Cyber Security?
+Eleanor Vance: And the access was bought from a criminal broker first. Albion will say the attack ran in two stages, and only the second involved a state.
 
 Eleanor Vance: Where do you land?
 
@@ -859,7 +859,12 @@ Eleanor Vance: Right. Let's go through it the way legal will, one call at a time
     Eleanor Vance: A settlement at about £6.1 million. It prices our section 10 case against Albion's section 11 and waiver answers.
     Eleanor Vance: Albion may accept, or take it to arbitration.
 - coverage_decision == "A3":
-    Eleanor Vance: Decline. The declinature letter rests on section 10 and the unremedied W-07 breach.
+    {w07_final == "breached":
+        Eleanor Vance: Decline. The declinature letter rests on section 10 and the unremedied W-07 breach.
+    - else:
+        Eleanor Vance: Decline, with W-07 not marked breached. The letter would need a ground your marks don't give it.
+    }
+    Eleanor Vance: Albion will almost certainly take a decline to arbitration.
     Eleanor Vance: The FCA watches too. ICOBS says claims are handled fairly, and a decline on a critical infrastructure claim will be read closely.
 - else:
     Eleanor Vance: There's no coverage position on the system yet.
@@ -874,13 +879,13 @@ Eleanor Vance: Right. Let's go through it the way legal will, one call at a time
     Eleanor Vance: Albion's solicitor will put that memo in front of an arbitrator before anything else.
 }
 Eleanor Vance: One for the file. Why is there no percentage off for the W-07 breach?
-+ [Because W-07 caused only part of the loss]
++ [Nobody has worked out what share of the loss W-07 caused]
     ~ weak_remedy = true
     Eleanor Vance: Causation doesn't shrink the payout. Section 11 is all or nothing too: Albion shows the breach couldn't have mattered, or it can't.
-+ [Section 10 suspends cover while it's unremedied; the Act gives no proportionate remedy]
++ [Section 10 suspends cover; there is no partial remedy]
     ~ calls_strong += 1
     Eleanor Vance: Yes. Proportionate remedies are for fair presentation at placement. That's why A2 is a negotiation, not a sum.
-+ [Because the extension request was still open]
++ [Albion's extension request was still open at the time]
     ~ weak_remedy = true
     Eleanor Vance: An open request isn't an agreed one. It changes nothing about the remedy, only Albion's waiver story.
 - ~ calls_asked += 1
@@ -954,15 +959,15 @@ Eleanor Vance: One for the file. Why is there no percentage off for the W-07 bre
 === debrief_w03_question ===
 #speaker:eleanor
 Eleanor Vance: What would have made the W-03 deferral hold?
-+ [A later review date in the risk register]
++ [A later review date, entered in the risk register]
     ~ weak_deferral = true
     Eleanor Vance: A new date only moves the gap. Until something covered the SIS, the deferral had nothing under it.
-+ [A signed deferral from the site's management]
++ [A deferral signed off by the site's management]
     ~ weak_deferral = true
     Eleanor Vance: Whitworth signed it. A signature records the decision. It doesn't put a control in front of the SIS.
-+ [Working compensating controls on the SIS within 30 days, logged, and the March review held]
++ [Working controls on the SIS, and the review held]
     ~ calls_strong += 1
-    Eleanor Vance: Yes. Isolating the engineering interface, or monitoring that reached OT. Either would have given the deferral something to stand on.
+    Eleanor Vance: Yes. Isolate the engineering interface, or monitor OT, and log it within 30 days. Either would have given the deferral something to stand on.
 - ~ calls_asked += 1
 -> debrief_war
 
@@ -984,15 +989,15 @@ Eleanor Vance: What would have made the W-03 deferral hold?
     Eleanor Vance: You moved off your first answer when I pushed back. Fair enough, if it was the evidence that moved you.
 }
 Eleanor Vance: What would change the answer on that exclusion?
-+ [A UK Government attribution, and an impact on the state beyond one site]
++ [A government attribution and a major impact on the state]
     ~ calls_strong += 1
     Eleanor Vance: Yes. Even then, counsel would test it against the English-law standard for an act of war.
-+ [Higher confidence from the NCSC]
++ [The NCSC raising its confidence from moderate to high]
     ~ weak_war = true
     Eleanor Vance: The NCSC assesses. It doesn't attribute for the government, and it doesn't advise on insurance contracts.
-+ [Proof the group is state-backed]
++ [Proof that GREYMANTLE works for a foreign intelligence service]
     ~ weak_war = true
-    Eleanor Vance: The NCSC already thinks it is. The clause wants a government to say so, and a major impact on the state.
+    Eleanor Vance: The NCSC already assesses that it does. The clause wants a government to say so, and a major impact on the state.
 - ~ calls_asked += 1
 -> debrief_disclosure
 
@@ -1021,12 +1026,12 @@ Eleanor Vance: What would change the answer on that exclusion?
 === disclosure_question ===
 #speaker:eleanor
 Eleanor Vance: Who can actually make Albion share?
-+ [The NCSC]
++ [The NCSC, which asked for it]
     ~ weak_disclosure = true
     Eleanor Vance: Robert can only ask. Whatever the NCSC gets, it gets by agreement.
-+ [Ofgem, under the NIS Regulations, and only to Ofgem]
++ [Ofgem, as the energy regulator]
     ~ calls_strong += 1
-    Eleanor Vance: Yes. So anything that reaches other operators goes because Albion agrees to send it.
+    Eleanor Vance: Yes, under the NIS Regulations, and only to Ofgem. Anything that reaches other operators goes because Albion agrees to send it.
 + [The operators who might be hit next]
     ~ weak_disclosure = true
     Eleanor Vance: They have no hold on Albion. They get what Albion and the NCSC agree to pass on.

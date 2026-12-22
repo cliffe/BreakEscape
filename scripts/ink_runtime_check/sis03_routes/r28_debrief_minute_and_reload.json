@@ -6,10 +6,10 @@
   {"said": ["Shall we go through it now", "Of course. I'll be here."]},
   {"notSaid": ["Let's go through it the way legal will", "Ready now?", "When you are."]},
   {"expect": {"debrief_started": true, "debrief_complete": false}},
-  {"talk": "eleanor", "picks": ["I'm ready.", "Go on.", "W-07 caused only part", "signed deferral"], "stopAfterChoice": true},
+  {"talk": "eleanor", "picks": ["I'm ready.", "Go on.", "Nobody has worked out", "A deferral signed off"], "stopAfterChoice": true},
   {"said": ["Let's go through it the way legal will", "A signature records the decision"]},
   {"expect": {"debrief_complete": false, "sis03_calls_asked": 0}},
-  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working compensating controls", "UK Government attribution"], "reload": "page"},
+  {"talk": "eleanor", "knot": "start", "picks": ["I'm ready.", "Go on.", "Section 10 suspends cover", "Working controls on the SIS", "A government attribution"], "reload": "page"},
   {"said": ["Let's go through it the way legal will", "A settlement at about", "I'd put my name to every call on that file."]},
   {"notSaid": ["Some of those calls need another look"]},
   {"expect": {"sis03_strong_calls": 3, "sis03_calls_asked": 3, "sis03_weakest_call": "none", "debrief_complete": true}}
