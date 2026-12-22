@@ -394,8 +394,46 @@ module BreakEscape
       facts = node['routeFacts']
       return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
       return false if node['routeKeepsText'] == true
+      # T4 1a: "nothing here you don't already have" is false while a takeable item is still inside
+      return false if route_untaken_item?(node)
 
       facts.all? { |f| route_fact_held?(f) }
+    end
+
+    # True when the object (or a container inside it) still holds a takeable item the player does not hold. A shipped
+    # copy may have lost its contents (a locked container's are stripped), so the stored object is read by id then. An
+    # item that was taken and has since left the inventory (handed in) reads as untaken again, which only shows the
+    # object's own text, never a false line.
+    def route_untaken_item?(node)
+      contents = node['contents'].is_a?(Array) && node['contents'].any? ? node['contents'] : route_stored_contents(node['id'])
+      Array(contents).any? do |item|
+        next false unless item.is_a?(Hash)
+
+        untaken = item['takeable'] == true && item['id'].is_a?(String) && !item['id'].empty? &&
+                  !deduction_holds_item?(item['id'])
+        untaken || route_untaken_item?(item.merge('id' => nil))
+      end
+    end
+
+    # The authored contents of the room object (or nested item) with this id, or nil.
+    def route_stored_contents(id)
+      return nil unless id.is_a?(String) && !id.empty?
+
+      find = lambda do |list|
+        Array(list).each do |obj|
+          next unless obj.is_a?(Hash)
+          return obj['contents'] if obj['id'] == id
+
+          found = obj['contents'].is_a?(Array) ? find.call(obj['contents']) : nil
+          return found if found
+        end
+        nil
+      end
+      (scenario_data['rooms'] || {}).each_value do |room|
+        found = room.is_a?(Hash) ? find.call(room['objects']) : nil
+        return found if found
+      end
+      nil
     end
 
     # True when the node lists routeFacts, does not keep its own text, is not held, and every fact it still lacks is a
