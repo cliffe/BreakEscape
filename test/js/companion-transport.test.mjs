@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTransport, feedbackBody, errorMessage, BODY_MAX, CONTEXT_MAX } from '../../public/break_escape/js/companion/transport.js';
 import { dataUrlBytes, takePicture } from '../../public/break_escape/js/companion/picture.js';
+import { NpcWorldBubbles } from '../../public/break_escape/js/systems/npc-world-bubbles.js';
 import { startCompanion } from '../../public/break_escape/js/companion/index.js';
 
 const FEEDBACK = '/break_escape/games/42/companion/feedback';
@@ -105,6 +106,33 @@ test('picture: PNG under the cap, JPEG when PNG is too big, null when no rendere
     assert.equal(await takePicture({}), null);
     assert.equal(await takePicture({ game: { renderer: { snapshot() {} } } }, { timeoutMs: 10 }), null, 'a snapshot that never calls back times out');
     assert.equal(dataUrlBytes('data:image/png;base64,AAAA'), 3);
+});
+
+test('picture: speech bubbles are hidden for the frame and always put back', async () => {
+    const boxes = [true, false].map(v => ({ visible: v, scene: {}, active: true, setVisible(x) { this.visible = x; return this; } }));
+    const layer = new NpcWorldBubbles({ fontsReady: true });
+    boxes.forEach((box, i) => layer.bubbles.set('npc' + i, { box }));
+    // A frame runs the layer's pass (which shows the speaker again) just before the pixels are read
+    layer._pass = () => boxes[0].setVisible(true);
+    const seen = [];
+    const frame = (finish) => ({ snapshot: (cb) => queueMicrotask(() => { layer.update(); seen.push(boxes.map(b => b.visible)); finish(cb); }) });
+    const take = (renderer, opts) => takePicture({ game: { renderer }, npcWorldBubbles: layer }, opts);
+    const png = 'data:image/png;base64,AAAA';
+
+    assert.equal(await take(frame(cb => cb({ src: png }))), png);
+    assert.deepEqual(seen, [[false, false]]);
+    assert.deepEqual(boxes.map(b => b.visible), [true, false]);
+
+    assert.equal(await take({ snapshot() { throw new Error('lost context'); } }), null);
+    assert.deepEqual(boxes.map(b => b.visible), [true, false], 'restored after a failed snapshot');
+
+    assert.equal(await take({ snapshot() {} }, { timeoutMs: 10 }), null);
+    assert.deepEqual(boxes.map(b => b.visible), [true, false], 'restored after a snapshot that never calls back');
+
+    let taken = 0;
+    const renderer = { snapshot: (cb) => { taken++; cb({ src: png }); } };
+    assert.equal(await takePicture({ game: { renderer }, npcWorldBubbles: {} }), null, 'bubbles that cannot be hidden');
+    assert.equal(taken, 0);
 });
 
 test('index: open, type, Enter posts the item with context and picture and shows "Saved #n"', async () => {
