@@ -447,3 +447,30 @@ test('a reader closed by something else (not the player) still takes the note, a
     assert.equal(noteAlerts().length, 1);
     assert.equal(window.pendingContainerReturn, null);
 });
+
+// ---- paged from the note to a file, then the Notepad (review R1 M1) ----
+const FILE = { type: 'text_file', id: 'f1', name: 'Rota.txt', text: 'Nights: Sam', takeable: false };
+for (const [label, extra] of [['with a Notepad copy', { takeable: false }], ['with no Notepad copy', { addToNotes: false }]]) {
+    test(`a note reader ${label}, paged to a file, still offers Add to Notepad after the Notepad trip`, async () => {
+        reset();
+        await open([FILE, NOTE(extra)]);
+        await click('f1');
+        document.querySelector('.notes-pager-next').click(); // unread: handed to a note reader
+        await settle();
+        assert.equal(current().getTestState().fileName, 'Desk note');
+        document.querySelector('.notes-pager-prev').click();
+        await settle(20);
+        assert.equal(current().getTestState().fileName, 'Rota.txt', 'paged in place to the file');
+        assert.ok(offersNotepad(), 'offered before the trip');
+        addBtn().click();
+        await settle(40);
+        assert.equal(currentId(), 'notes');
+        await close();
+        assert.equal(current().getTestState().fileName, 'Rota.txt');
+        assert.ok(offersNotepad(), 'and after it');
+        // back on the note's page the rule for notes holds
+        document.querySelector('.notes-pager-next').click();
+        await settle(20);
+        assert.ok(!offersNotepad());
+    });
+}

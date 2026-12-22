@@ -150,8 +150,11 @@ export class TextFileMinigame extends MinigameScene {
         
         // Set up event listeners
         this.setupEventListeners();
-        // A note with no Notepad copy (filed in a holder, or kept in the tray) offers none
-        if (this.note && (!this.note.toNotepad || !this.note.notePage)) {
+        // By the page shown (it may have been paged to before a Notepad trip): the note's own
+        // page offers the button only with a Notepad copy (none when filed in a holder or kept
+        // in the tray); on another page only a note page offers none
+        const shown = this.pager?.session.entries.find(e => e.key === this._shownKey);
+        if (this.note && (this.note.notePage ? !this.note.toNotepad : shown?.kind === 'note')) {
             const addBtn = this.gameContainer?.querySelector?.('#minigame-notebook');
             if (addBtn) addBtn.style.display = 'none';
         }
