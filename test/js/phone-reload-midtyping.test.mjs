@@ -169,11 +169,13 @@ const STEPS = [
     { text: 'Third part.', tags: ['give_item:keycard'] }
 ];
 /** Runs handleChoice(0) up to the pause after `stopAfter` lines; resolves with the game as it was saved then. */
-async function choose(steps, stopAfter, { finish = false, closeInstead = false } = {}) {
-    globalThis.window = { gameState: { globalVariables: {} } };
+async function choose(steps, stopAfter, { finish = false, closeInstead = false, via = 'handleChoice', reRegister = false } = {}) {
+    const urgent = [];
+    globalThis.window = { gameState: { globalVariables: {} }, stateSync: { requestSoon: () => urgent.push([...(mgr.getNPC('hax').deferredTags || [])]) } };
     globalThis.__ran = [];
     const mgr = manager();
     const m = minigame(mgr);
+    m.urgent = urgent;
     m._pendingNpcMessages = [];
     let at = 0;
     const step = () => {
@@ -207,9 +209,10 @@ async function choose(steps, stopAfter, { finish = false, closeInstead = false }
             if (!finish) return new Promise(() => {});   // the tab dies here
         }
         typed.push(text);
+        if (reRegister && typed.length === 1) mgr.registerNPC({ id: 'hax', npcType: 'phone', storyPath: 'hax.json', currentKnot: 'start' });
         return show.call(this, text, ...rest);
     };
-    const run = m.handleChoice(0);
+    const run = via === 'handleChoice' ? m.handleChoice(0) : m.continueStory();
     await (finish || closeInstead ? run : reached);
     return { mgr, m, saved };
 }
@@ -264,4 +267,31 @@ test('a reply that places a call, or whose tags the save would cut, is not writt
         assert.equal(m._aheadRows, null);
         assert.equal(saved.getNPC('hax').deferredTags ?? null, null);
     }
+});
+
+test('continueStory: killed, closed or typed in full, the tags are owed or run exactly once', async () => {
+    const via = 'continueStory';
+    for (const [after, owed] of [[1, ['complete_task:ask_hax', 'give_item:keycard']], [2, ['give_item:keycard']]]) {
+        const { saved } = await choose(STEPS, after, { via });
+        assert.equal(rows(saved).length, 4, 'every line is in the thread');
+        assert.deepEqual(saved.getNPC('hax').deferredTags, owed);
+    }
+    for (const opts of [{ finish: true }, { closeInstead: true }]) {
+        const { mgr } = await choose(STEPS, 1, { via, ...opts });
+        await new Promise(r => setTimeout(r));
+        assert.deepEqual([...globalThis.__ran].sort(), ['complete_task:ask_hax', 'give_item:keycard', 'set_global:asked:true']);
+        assert.equal(mgr.getNPC('hax').deferredTags ?? null, null);
+    }
+});
+
+test('a tag that ran asks for a save at once, with the shorter list', async () => {
+    const { m } = await choose(STEPS, 1, { finish: true });
+    assert.deepEqual(m.urgent, [['give_item:keycard'], []]);
+});
+
+test('the contact registered again mid-reply: nothing is left owed', async () => {
+    const { mgr } = await choose(STEPS, 1, { finish: true, reRegister: true });
+    await new Promise(r => setTimeout(r));
+    assert.deepEqual([...globalThis.__ran].sort(), ['complete_task:ask_hax', 'give_item:keycard', 'set_global:asked:true']);
+    assert.equal(mgr.getNPC('hax').deferredTags ?? null, null);
 });

@@ -1721,11 +1721,14 @@ export class PhoneChatMinigame extends MinigameScene {
         return {
             keep: (rest) => {
                 if (!saved) return true;
-                if (npc.deferredTags !== saved) return false;
+                // looked up each time: registering the contact again replaces its entry
+                const live = this.npcManager.getNPC(npcId);
+                if (live?.deferredTags !== saved) return false;
                 if (rest.length === saved.length) return true;
-                npc.deferredTags = rest.length > 0 ? [...rest] : null;
-                saved = npc.deferredTags;
-                this._requestPhoneSync?.();   // so a reload does not run them a second time
+                live.deferredTags = rest.length > 0 ? [...rest] : null;
+                saved = live.deferredTags;
+                // at once, not at the end of the sync gap: a reload before it runs them again
+                window.stateSync?.requestSoon?.();
                 return true;
             }
         };
