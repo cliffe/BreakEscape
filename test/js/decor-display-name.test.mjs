@@ -663,6 +663,14 @@ test('R2 B: no parentheses, plain placement words', () => {
     assert.equal(decorDisplayName('pc1_ransomware'), 'Ransomware-hit PC');
 });
 
+test('m01 reception: sign and kiosk names', () => {
+    assert.equal(decorDisplayName('m01_vdm_sign1'), 'Company sign');
+    assert.equal(describeDecor('m01_vdm_sign1'), 'A company sign.');
+    assert.equal(decorDisplayName('m01_signin_stand1'), 'Visitor screen');
+    assert.equal(describeDecor('m01_signin_stand1'), 'A visitor screen.');
+    assert.equal(decorDisplayName('signin_log1'), 'Sign-in log');
+});
+
 // Follow-up 2 review R2: rule order, article head, state words that are also words, hostile keys.
 test('R2 M1 and minors: names the review asked for', () => {
     const cases = {
