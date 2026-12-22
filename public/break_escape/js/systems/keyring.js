@@ -620,7 +620,7 @@ export class Keyring {
         let gate = null;
         try {
             gate = (await import('./friendface-phone.js')).postOpenBlocked(w);
-        } catch (e) { /* no gate module: fall back to the local checks below */ }
+        } catch (e) { console.warn('[keyring] busy gate unavailable', e); } // fall back to the local checks below
         if (!gate && (w.MinigameFramework?.currentMinigame || w.isInteractionMenuOpen?.() || inConversation())) gate = 'busy';
         if (gate) {
             if (gate === 'busy') {

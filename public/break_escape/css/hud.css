@@ -1089,6 +1089,8 @@ html .game-display-dialog {
     letter-spacing: 1px;
     color: #c9a8ff;
 }
+/* The 44px X reaches below the title line: clear the bar's right end (only when an X is shown) */
+.rite-card .rite-close ~ .rite-title { min-height: 36px; padding-right: 48px; box-sizing: border-box; }
 .rite-bar {
     box-sizing: border-box;
     height: 16px;

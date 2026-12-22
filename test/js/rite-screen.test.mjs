@@ -65,6 +65,16 @@ test('only members the caller passes are named, and the names come in as text, n
   none.close();
 });
 
+test('the X comes before the title in the card, so the sibling rule that clears it applies', () => {
+  const handle = open('seal');
+  const card = doc.querySelector('.rite-card');
+  assert.ok(card.querySelector('.rite-close ~ .rite-title'));
+  handle.close();
+  const noX = open('tide');
+  assert.equal(doc.querySelector('.rite-card .rite-close ~ .rite-title'), null);
+  noX.close();
+});
+
 test('X appears for seal, last bell and a wrong KO, and not when the tide stands or all are unmasked', () => {
   for (const [trigger, hasX] of [['all_revealed', false], ['tide', false], ['seal', true], ['last_bell', true], ['wrong_ko', true]]) {
     assert.equal(triggerHasX(trigger), hasX, trigger);
@@ -170,6 +180,8 @@ test('the rite CSS keeps the pixel rules: 44px targets, a 2px rule between the r
   assert.match(rule('.rite-close'), /width:\s*44px/);
   assert.match(rule('.rite-close'), /height:\s*44px/);
   assert.match(rule('.rite-restart-row'), /border-top:\s*2px solid/);
+  // The 44px X must not cover the right end of the tide bar: when an X is shown the title line clears it
+  assert.match(css, /\.rite-card \.rite-close ~ \.rite-title\s*\{[^}]*padding-right:\s*48px/);
   const riteBlock = css.slice(css.indexOf('.rite-overlay'), css.indexOf('.rite-restart {'));
   assert.ok(!/border-radius/.test(riteBlock), 'no rounded corners on the rite screen');
 });

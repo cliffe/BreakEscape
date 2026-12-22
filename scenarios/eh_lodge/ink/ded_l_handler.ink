@@ -144,6 +144,10 @@ That's every cultist unmasked. Say when and the rite starts.
 // The "Tell your handler you're ready to go below" task is hidden until a route opens the way down (scenario eventMappings),
 // but the choice stays for a player who asks early. It checks the board the way Report in does; nothing is opened until all
 // five members are unmasked. The refusal says what opens the way, never who: it is reached only with no seal and no last bell.
+// A way that opened while the hub's choices were on screen skips the check and goes straight to Go below.
+{ pq_seal or pq_last_bell or pq_wrong_ko_finale:
+    -> go_below
+}
 Checking the board. #report_in:
 { pq_report_failed:
     The line's down. Try again.

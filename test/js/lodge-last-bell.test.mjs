@@ -57,6 +57,8 @@ import { makeSim, renderScenario } from './helpers/mapping-sim.mjs';
 
 const READY = 'lodge_ready_below';
 const ROUTES = ['pq_seal', 'pq_last_bell', 'pq_all_revealed', 'pq_wrong_ko_finale'];
+const OPEN_WAY = 'lodge_open_way';
+const COMPLETES = new Set(['pq_seal', 'pq_all_revealed']);
 const REFUSAL = "Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.";
 
 for (const fed of [true, false]) {
@@ -75,14 +77,19 @@ for (const fed of [true, false]) {
     });
 }
 
-test('the unlock mappings are the last eight on the handler, one live and one on load per route', () => {
+test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
-    const tail = handler.eventMappings.slice(-8);
+    const tail = handler.eventMappings.slice(-10);
     assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
-    assert.ok(tail.slice(4).every((m) => m.eventPattern === 'game_loaded'));
-    assert.equal(handler.eventMappings.filter((m) => m.unlockTask === READY).length, 8, 'nothing earlier in the list unlocks it');
+    assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));
+    assert.deepEqual(tail.slice(8).map((m) => m.eventPattern), ['doom_threshold:rite', 'game_loaded']);
+    assert.equal(handler.eventMappings.filter((m) => m.unlockTask === READY).length, 10, 'nothing earlier in the list unlocks it');
+    // Each route also settles the open-way task: unmasking or an errand completes it, the other routes skip it
+    const act = (m) => (m.completeTask ? 'complete' : m.skipTask ? 'skip' : 'none');
+    assert.deepEqual(tail.map((m) => [m.completeTask || m.skipTask, act(m)]).map(([t, a]) => `${t}:${a}`),
+        ['complete', 'skip', 'complete', 'skip', 'complete', 'skip', 'complete', 'skip', 'skip', 'skip'].map((a) => `${OPEN_WAY}:${a}`));
 });
 
 const { scenario: lodge, error: renderError } = renderScenario('eh_lodge');
@@ -159,4 +166,102 @@ test('with every cultist unmasked the same call goes to the rite choice, not the
 test('the early choice is gone once a route has opened the way (Go below takes its place)', () => {
     assert.equal(askReady({ pq_seal: true }), null);
     assert.equal(askReady({ pq_last_bell: true }), null);
+});
+
+// The Members' Night aim keeps one required, visible task until a route opens the way (the casebook tasks alone left only
+// the optional "Get every call right"), and every route settles it without a success message it did not earn.
+test('lodge_open_way is a required active task placed before the go-below task', () => {
+    const aim = lodge.objectives.find((a) => a.aimId === 'lodge_members_night');
+    const ids = aim.tasks.map((t) => t.taskId);
+    assert.ok(ids.indexOf(OPEN_WAY) >= 0 && ids.indexOf(OPEN_WAY) < ids.indexOf(READY));
+    const t = aim.tasks[ids.indexOf(OPEN_WAY)];
+    assert.equal(t.status, 'active');
+    assert.notEqual(t.optional, true);
+    assert.equal(t.title, 'Unmask every cultist, or do an errand for an honest member');
+});
+
+async function doEarlyTasks(sim) {
+    await sim.mgr.completeTask('lodge_answer_handler');
+    await sim.mgr.completeTask('lodge_read_profiles');
+}
+
+test('after the handler and profile tasks, a required task is still open until a route fires', async () => {
+    const sim = await makeSim(lodge);
+    await doEarlyTasks(sim);
+    assert.equal(sim.status(OPEN_WAY), 'active');
+    const open = lodge.objectives.find((a) => a.aimId === 'lodge_members_night').tasks
+        .filter((t) => t.optional !== true && sim.status(t.taskId) === 'active');
+    assert.ok(open.length >= 1, 'a non-optional task is still active');
+    assert.equal(sim.status(READY), 'locked');
+});
+
+for (const g of ROUTES) {
+    for (const onLoad of [false, true]) {
+        test(`${g} ${onLoad ? 'on load' : 'live'} ${COMPLETES.has(g) ? 'completes' : 'skips'} the open-way task, shows the go-below task, and the aim still completes`, async () => {
+            const sim = await makeSim(lodge);
+            await doEarlyTasks(sim);
+            if (onLoad) { sim.globals[g] = true; await sim.fire('game_loaded'); } else { await sim.set(g, true); }
+            assert.equal(sim.status(OPEN_WAY), COMPLETES.has(g) ? 'completed' : 'skipped');
+            assert.equal(sim.status(READY), 'active');
+            // Firing again changes nothing
+            await sim.fire('game_loaded');
+            assert.equal(sim.status(OPEN_WAY), COMPLETES.has(g) ? 'completed' : 'skipped');
+            await sim.mgr.completeTask(READY);
+            assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
+        });
+    }
+}
+
+for (const onLoad of [false, true]) {
+    test(`the tide ${onLoad ? 'on load' : 'live'} shows the go-below task and skips the open-way task, so the descent completes a task the player has seen`, async () => {
+        const sim = await makeSim(lodge);
+        await doEarlyTasks(sim);
+        if (onLoad) { sim.globals.doom_threshold_rite = true; await sim.fire('game_loaded'); } else { await sim.fire('doom_threshold:rite', { id: 'rite' }); }
+        assert.equal(sim.status(READY), 'active');
+        assert.equal(sim.status(OPEN_WAY), 'skipped');
+        await sim.mgr.completeTask(READY);
+        assert.equal(sim.mgr.aimIndex.lodge_members_night.status, 'completed');
+    });
+}
+
+test('the tide after the finale has started changes nothing', async () => {
+    const sim = await makeSim(lodge);
+    sim.globals.pq_finale = true;
+    await sim.fire('doom_threshold:rite', { id: 'rite' });
+    assert.equal(sim.status(READY), 'locked');
+    assert.equal(sim.status(OPEN_WAY), 'active');
+});
+
+test('a locked go-below task is completed by the descent, as on the tide route before the tide mapping ran', async () => {
+    const sim = await makeSim(lodge);
+    assert.equal(sim.status(READY), 'locked');
+    await sim.mgr.completeTask(READY);
+    assert.equal(sim.status(READY), 'completed');
+});
+
+test('an open-way task skipped by one route is completed, not skipped again, when an unmasking route follows', async () => {
+    const sim = await makeSim(lodge);
+    await sim.set('pq_last_bell', true);
+    assert.equal(sim.status(OPEN_WAY), 'skipped');
+    await sim.set('pq_all_revealed', true);
+    assert.equal(sim.status(OPEN_WAY), 'completed');
+});
+
+test('ready_below goes straight to Go below once a route has opened the way, and refuses before', () => {
+    for (const g of ['pq_seal', 'pq_last_bell', 'pq_wrong_ko_finale']) {
+        const story = new Story(handlerJson);
+        story.variablesState.eh_briefing_done = true;
+        story.variablesState[g] = true;
+        story.ChoosePathString('ready_below');
+        const lines = [];
+        while (story.canContinue) lines.push(story.Continue().trim());
+        assert.ok(lines.includes('Opening the way down. Go when you\'re ready, and not before.'), g);
+        assert.ok(!lines.includes(REFUSAL) && !lines.includes('Checking the board.'), g);
+    }
+    const early = new Story(handlerJson);
+    early.variablesState.eh_briefing_done = true;
+    early.ChoosePathString('ready_below');
+    const lines = [];
+    while (early.canContinue) lines.push(early.Continue().trim());
+    assert.ok(lines.includes(REFUSAL));
 });
