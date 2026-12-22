@@ -445,8 +445,14 @@ class ScenarioTimerUI {
     // frame, or one whose give_item is still settling, shows 00:00 and never flashes it.
     const nowMs = Date.now();
     const inFlight = (timer) => !!window.scenarioTimerDispatcher?._inFlight?.has?.(timer.id);
+    // A knockout hold, or a reload's overdue timer waiting for the brief, reads WAITING once the player is up
+    // (under the KO card it stays at 00:00).
+    const heldAfterKo = (timer) => {
+      const d = window.scenarioTimerDispatcher;
+      return !!d?._heldForKo?.has(timer.id) && !d._playerDown();
+    };
     const isHeld = (timer, ms) => {
-      if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0) || ms > 0 || inFlight(timer)) {
+      if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0 || heldAfterKo(timer)) || ms > 0 || inFlight(timer)) {
         this._heldSince.delete(timer.id);
         return false;
       }

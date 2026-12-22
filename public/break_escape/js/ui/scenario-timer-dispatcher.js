@@ -130,7 +130,7 @@ class ScenarioTimerDispatcher {
           }
         }
         this._timerStartTimes.set(timer.id, startedAt);
-        if (saved && typeof startedAt === 'number' && now - startedAt >= timer.delayMs) this._heldForKo.add(timer.id);
+        if (saved && !timer.fireWhileKnockedOut && typeof startedAt === 'number' && now - startedAt >= timer.delayMs) this._heldForKo.add(timer.id);
 
         if (!alreadySet) {
           const eventName = `global_variable_changed:${timer.startOnGlobal}`;
@@ -144,7 +144,7 @@ class ScenarioTimerDispatcher {
           window.eventDispatcher?.on(eventName, handler);
           this._eventSubs.push({ event: eventName, handler });
         }
-      } else if (saved && now - this.startTime >= timer.delayMs) {
+      } else if (saved && !timer.fireWhileKnockedOut && now - this.startTime >= timer.delayMs) {
         // A plain timer restored already overdue (a reload, not a new game)
         this._heldForKo.add(timer.id);
       }

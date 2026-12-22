@@ -119,6 +119,19 @@ test('fireWhileKnockedOut: true fires on time under the card', () => {
     assert.ok(d.isDone('clock'));
 });
 
+test('fireWhileKnockedOut: true restored overdue fires at once, brief or not', () => {
+    reset();
+    const log = firedLog();
+    window.gameState.globalVariables.clock_on = true;
+    window.missionBriefPending = true;
+    const d = build([
+        clock({ fireWhileKnockedOut: true }),
+        { id: 'plain', delayMs: 1000, fireWhileKnockedOut: true, setGlobal: { plain_done: true } }
+    ], { saved: { elapsedMs: 700000, fired: [], cancelled: [], started: { clock: 650000 } } });
+    tick(d, Date.now());
+    assert.deepEqual(log, ['clock_done', 'plain_done']);
+});
+
 test('a held timer is saved as started with its run time past the delay, never as fired', () => {
     reset();
     window.gameState.globalVariables.clock_on = true;
