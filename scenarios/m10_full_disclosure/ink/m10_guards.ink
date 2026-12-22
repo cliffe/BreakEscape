@@ -19,6 +19,7 @@ VAR hall_b_quiet = false
 VAR hall_b_counted = false  // the opener already counted this challenge, so its Back off does not count twice
 VAR hall_a_wave_refused = false  // a recalled guard has turned the team wave down; offered once per guard (global, so a reload keeps it)
 VAR hall_b_wave_refused = false
+VAR hall_left = false  // the player has left the hall since the last hall-guard chat (mappings in the scenario)
 
 // A copy with no currentKnot lands in the deepest room reached so far.
 === start ===
@@ -275,7 +276,11 @@ Guard: One more step and we put you on the floor.
     // Row 11: recalled by the desk after the counter-trace, not just a second catch.
     ~ zd_recall_heard = true
     ~ hall_a_warnings = hall_a_warnings + 1
-    Guard: Console's been touched, and here you are again.
+    {hall_left:
+        Guard: Console's been touched, and here you are again.
+    - else:
+        Guard: Still in here? Out. Now.
+    }
 - hall_team_present and not zd_guards_recalled:
     Guard: I told you. Floor, now.
 - hall_a_warnings < 2:
@@ -378,7 +383,11 @@ Guard: One more step and we put you on the floor.
     // Row 11: as hall_a_final.
     ~ zd_recall_heard = true
     ~ hall_b_warnings = hall_b_warnings + 1
-    Guard: Desk flagged the console. And you're back.
+    {hall_left:
+        Guard: Desk flagged the console. And you're back.
+    - else:
+        Guard: Still here? Walk. Now.
+    }
 - hall_team_present and not zd_guards_recalled:
     Guard: That was your chance. Down, now.
 - hall_b_warnings < 2:

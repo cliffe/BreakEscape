@@ -160,7 +160,10 @@ for (const [n, wv] of [[a, 'hall_a'], [b, 'hall_b']]) {
 // emits global_variable_changed at once (npc-manager.js _handleEventMapping); a delayMs row is scheduled only if it
 // would fire then, is not scheduled twice, waits while a chat is open and re-checks when it runs (_scheduleDelayedMapping);
 // the sight watcher sends nothing while a chat is open and sends a sighting that began during it when it closes
-// (npc-sight-challenge.js); a chat asked for while another is open waits its turn. The ink's writes are played by hand.
+// (npc-sight-challenge.js); a chat asked for while another is open waits its turn. A chat with nothing ahead of it
+// opens 500 ms after it is asked for, and delayed rows still run in that gap (_queueScriptedConversation). A delayed
+// row keeps the event data it was scheduled with. The watcher's own 30 s cooldown is left out, so the model lets a
+// guard sight sooner than the game would. The ink's writes are played by hand.
 class Hall {
     constructor(vars = {}) {
         this.G = { ...scenario.globalVariables, zd_counter_trace: true, zd_guards_recalled: true, hall_team_present: true, breach_open: true, ...vars };
@@ -188,15 +191,21 @@ class Hall {
         if (m.bark) this.barks.push(`${n.id}: ${m.bark}`);
         for (const [k, v] of Object.entries(m.setGlobal || {})) this.set(k, v);
         if (m.conversationMode) {
-            const c = { who: n.id, knot: m.targetKnot };
+            const c = { who: n.id, knot: m.targetKnot, delay: 500 };
             if (this.chat) this.queue.push(c); else this.open(c);
         }
     }
     set(k, v) { if (this.G[k] === v) return; this.G[k] = v; this.emit(`global_variable_changed:${k}`, { value: v }); }
     open(c) {
+        this.chat = { ...c, openAt: this.t + (c.delay || 0) };
+        if (!c.delay) this.start();
+    }
+    start() {
+        const c = this.chat;
+        delete c.openAt;
         const wv = c.who.replace('hall_guard_', 'hall_');
-        if (this.G[`${wv}_ko`]) return;   // dropped at open: a knocked-out NPC cannot chat (npcDown)
-        this.chat = c; this.opened.push(c.knot);
+        if (this.G[`${wv}_ko`]) { this.chat = null; return; }   // dropped at open: a knocked-out NPC cannot chat (npcDown)
+        this.opened.push(c.knot);
         // the knots count before the line, so an X close still counts
         if (c.knot.endsWith('_recalled') || (c.knot.endsWith('_final') && this.G[`${wv}_warnings`] < 2)) {
             this.set(`${wv}_warnings`, this.G[`${wv}_warnings`] + 1);
@@ -204,6 +213,7 @@ class Hall {
         }
     }
     choose(choice) {
+        while (this.chat?.openAt !== undefined) this.advance(100);
         const wv = this.chat.who.replace('hall_guard_', 'hall_');
         if (choice === 'backoff') this.set(`${wv}_backed_off`, true);
         if (choice === 'fight') this.set(`${wv}_engaged`, true);
@@ -213,13 +223,16 @@ class Hall {
         if (this.queue.length) this.open(this.queue.shift());
         if (!this.chat) { const seen = [...this.sightings]; this.sightings.clear(); seen.forEach((g) => this.emit(`player_spotted:${g}`)); }
     }
-    spot(gid) { if (this.chat) this.sightings.add(gid); else this.emit(`player_spotted:${gid}`); }
+    // the player taps a guard: no row, no floor claim
+    tap(who) { this.open({ who, knot: 'tapped' }); }
+    spot(gid) { if (this.chat && this.chat.openAt === undefined) this.sightings.add(gid); else this.emit(`player_spotted:${gid}`); }
     advance(ms) {
         for (const end = this.t + ms; this.t < end;) {
-            this.t += 500;
+            this.t += 100;
+            if (this.chat?.openAt <= this.t) this.start();
             for (const [key, p] of [...this.pending]) {
                 if (p.at > this.t) continue;
-                if (this.chat) { p.at = this.t + 500; continue; }
+                if (this.chat && this.chat.openAt === undefined) { p.at = this.t + 500; continue; }
                 this.pending.delete(key);
                 this.run(p.row, p.data);
             }
@@ -268,7 +281,7 @@ test('pile-up: closing with X still counts as the one warning and is no free pas
     h.spot('hall_guard_a'); h.choose('x');
     assert.equal(h.G.hall_a_warnings, 1);
     assert.deepEqual(h.barks, [], 'no backing line for a chat the player never answered');
-    h.advance(16000); h.spot('hall_guard_a');
+    h.advance(16000); h.spot('hall_guard_a'); h.advance(500);
     assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final']);
     assert.equal(h.G.hall_a_warnings, 2);
 });
@@ -276,7 +289,7 @@ test('pile-up: closing with X still counts as the one warning and is no free pas
 test('pile-up: the floor never sticks (KO, turning, a dropped chat, a reload)', () => {
     // KO of the guard holding the floor while his chat waits behind another
     const h = new Hall();
-    h.chat = { who: 'someone_else' };
+    h.chat = { who: 'someone_else' };   // already open
     h.emit('player_spotted:hall_guard_a');
     assert.equal(h.G.hall_a_has_floor, true);
     h.set('hall_a_ko', true);
@@ -306,19 +319,83 @@ test('pile-up: the floor never sticks (KO, turning, a dropped chat, a reload)', 
 
 test('pile-up: before the recall nothing changes (no floor, no grace)', () => {
     const h = new Hall({ zd_counter_trace: false, zd_guards_recalled: false, hall_a_warnings: 1, hall_recall_grace: true, hall_b_has_floor: true });
-    h.spot('hall_guard_a');
+    h.spot('hall_guard_a'); h.advance(500);
     assert.deepEqual(h.opened, ['hall_a_final']);
     h.choose('backoff');
     assert.deepEqual(h.barks, []);
 });
 
+// Review R1 F1: the backstop of A's first claim is still pending when A claims again (one timer per key), and used to
+// clear the second claim in the 500 ms before its chat opened, so that close started no grace.
+function reclaim(h, between) {
+    h.spot('hall_guard_a'); h.advance(3000); h.choose('backoff');
+    const claimedAt = 0;
+    between(h);
+    h.advance(claimedAt + 19700 - h.t);   // just short of the old 20 s backstop, so it falls in the start delay
+    h.spot('hall_guard_a'); h.advance(1000);
+    assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final'], 'A speaks again');
+    h.choose('backoff');
+    h.spot('hall_guard_b'); h.advance(5000);
+    assert.deepEqual(h.opened, ['hall_a_recalled', 'hall_a_final'], 'no back-to-back chat from B');
+    assert.equal(h.G.hall_b_warnings, 0);
+}
+
+test('pile-up F1a: after an early close and a step out and back, the next chat still starts the grace', () => {
+    reclaim(new Hall(), (h) => {
+        h.emit('room_exited', { roomId: 'server_hall' }); h.emit('room_entered:server_hall');
+        assert.equal(h.G.hall_recall_grace, false);
+    });
+});
+
+test('pile-up F1b: after the grace runs out, the old backstop does not reach into the new chat', () => {
+    reclaim(new Hall(), (h) => {
+        h.advance(16000);
+        h.set('hall_a_backed_off', false);
+        assert.equal(h.G.hall_recall_grace, false);
+    });
+});
+
+test('pile-up F1: any close of a recalled guard\'s chat starts the grace, floor or no floor', () => {
+    const h = new Hall();
+    h.tap('hall_guard_b'); h.choose('x');
+    assert.equal(h.G.hall_recall_grace, true);
+    const off = new Hall({ hall_guards_stood_down: true });
+    off.tap('hall_guard_b'); off.choose('x');
+    assert.equal(off.G.hall_recall_grace, false, 'not once stood down');
+});
+
+test('F2: hall_left is set by leaving the hall after the recall and cleared by the next hall-guard chat', () => {
+    assert.equal(scenario.globalVariables.hall_left, false);
+    const h = new Hall();
+    h.emit('room_exited', { roomId: 'server_room' });
+    assert.equal(h.G.hall_left, false);
+    h.emit('room_exited', { roomId: 'server_hall' });
+    assert.equal(h.G.hall_left, true);
+    h.tap('hall_guard_a'); h.choose('x');
+    assert.equal(h.G.hall_left, false);
+    const pre = new Hall({ zd_guards_recalled: false });
+    pre.emit('room_exited', { roomId: 'server_hall' });
+    assert.equal(pre.G.hall_left, false);
+});
+
+test('F3: no backing line from a guard whose own chat is still waiting to open', () => {
+    const h = new Hall();
+    h.spot('hall_guard_a');   // A has the floor; his chat opens in 500 ms
+    const waiting = h.chat;
+    h.tap('hall_guard_b'); h.queue.push(waiting); h.choose('backoff');
+    assert.deepEqual(h.barks, []);
+    assert.equal(h.G.hall_recall_backup_done, false, 'the line is not spent');
+});
+
 test('m-c: Quintero says once that the guards were called back, when one refuses the wave or turns', () => {
     const h = new Hall();
     h.set('hall_a_wave_refused', true);
+    assert.deepEqual(h.barks, [], 'not while the refusing chat is open');
+    h.emit('conversation_closed:hall_guard_a');
     h.set('hall_b_engaged', true);
     assert.deepEqual(h.barks, ["quintero_hall: Their desk called them back. We can't clear them for you now."]);
     const off = new Hall({ quintero_ko: true });
-    off.set('hall_b_wave_refused', true);
+    off.set('hall_b_wave_refused', true); off.emit('conversation_closed:hall_guard_b');
     assert.deepEqual(off.barks, [], 'not from a knocked-out Quintero');
     const pre = new Hall({ zd_guards_recalled: false });
     pre.set('hall_a_engaged', true);

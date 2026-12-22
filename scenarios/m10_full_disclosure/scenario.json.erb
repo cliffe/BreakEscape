@@ -3097,10 +3097,16 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
   end
   # Recall pile-up fix (PX row 11 m-c, appended last): when a recalled hall guard turns the wave down or turns on the player,
   # Quintero says once why the team can't help. Only while she is up in the hall (her raid_guard terms) and the team is there.
+  # A refusal speaks when that guard's chat closes (a bark held through the chat is dropped after 8 s); turning speaks at once.
   if id == 'quintero_hall'
     %w[hall_a hall_b].product(%w[wave_refused engaged]).each do |wv, what|
-      maps << { 'eventPattern' => "global_variable_changed:#{wv}_#{what}", 'cooldown' => 0, 'onceOnly' => true,
-                'condition' => "value === true && globalVars.zd_guards_recalled === true && globalVars.hall_team_present === true && #{raid_guard.(p)} && !globalVars.closing_done && !globalVars.quin_recall_said",
+      on = if what == 'engaged'
+             { 'eventPattern' => "global_variable_changed:#{wv}_engaged", 'when' => 'value === true' }
+           else
+             { 'eventPattern' => "conversation_closed:#{wv.sub('hall_', 'hall_guard_')}", 'when' => "globalVars.#{wv}_wave_refused === true" }
+           end
+      maps << { 'eventPattern' => on['eventPattern'], 'cooldown' => 0, 'onceOnly' => true,
+                'condition' => "#{on['when']} && globalVars.zd_guards_recalled === true && globalVars.hall_team_present === true && #{raid_guard.(p)} && !globalVars.closing_done && !globalVars.quin_recall_said",
                 'applyOnShow' => true, 'barkDelay' => 1500, 'bark' => "Their desk called them back. We can't clear them for you now.",
                 'setGlobal' => { 'quin_recall_said' => true } }
     end
@@ -4079,20 +4085,22 @@ not_tethered = '!globalVars.nightshade_tethered'
 <% end %>
 <%# Recall pile-up fix (appended last). One recalled guard speaks at a time. The recalled-era _final (the twin of the pre-recall row above) claims the floor as the recalled row does. %>
             { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.hall_a_has_floor && !globalVars.hall_b_has_floor && !globalVars.hall_recall_grace", "conversationMode": "person-chat", "targetKnot": "<%= wv %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %>, "setGlobal": { "<%= wv %>_has_floor": true } },
-            <%# The floor is released when this guard's chat closes, and a 15 s grace starts that holds both guards (the length of the Back off latch), so the player has a fair stretch to walk off after the last chat. A sighting spent during it needs a fresh one. %>
-            { "eventPattern": "conversation_closed:<%= gid %>", "cooldown": 0, "condition": "globalVars.<%= wv %>_has_floor === true", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true } },
+            <%# After the recall, every close of this guard's chat releases his floor and starts a 15 s grace that holds both guards (the length of the Back off latch), whether or not he held the floor (a chat the player opened holds none), so the player has a fair stretch to walk off after the last chat. A sighting spent during it needs a fresh one. The close also clears hall_left, so it means "left the hall since the last hall-guard chat". %>
+            { "eventPattern": "conversation_closed:<%= gid %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true, "hall_left": false } },
             <%# Released too if the guard turns or is knocked out with the floor held (a chat dropped at open never closes). KO'd NPCs still run setGlobal rows. %>
             { "eventPattern": "global_variable_changed:<%= wv %>_engaged", "cooldown": 0, "condition": "value === true && globalVars.<%= wv %>_has_floor === true", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true } },
             { "eventPattern": "global_variable_changed:<%= wv %>_ko", "cooldown": 0, "condition": "value === true && globalVars.<%= wv %>_has_floor === true", "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": true } },
-            <%# Backstop for a chat refused at open for any other reason: the floor lapses 20 s after the claim. Like every delayMs row it waits while a minigame is open, so it never lapses during the chat itself. %>
-            { "eventPattern": "global_variable_changed:<%= wv %>_has_floor", "cooldown": 0, "delayMs": 20000, "condition": "value === true", "setGlobal": { "<%= wv %>_has_floor": false } },
+            <%# Backstop for a chat refused at open for any other reason: the floor lapses 14 s after the claim, under the 15 s grace, so a pending backstop (one per key: a second claim schedules none) is spent before a normal grace ends and cannot clear a later claim. Like every delayMs row it waits while a minigame is open, so it never lapses during the chat itself. %>
+            { "eventPattern": "global_variable_changed:<%= wv %>_has_floor", "cooldown": 0, "delayMs": 14000, "condition": "value === true", "setGlobal": { "<%= wv %>_has_floor": false } },
             <%# The grace ends 15 s on. On both guards, so a KO'd guard's cancelled timer cannot strand it. %>
             { "eventPattern": "global_variable_changed:hall_recall_grace", "cooldown": 0, "delayMs": 15000, "condition": "value === true", "setGlobal": { "hall_recall_grace": false } },
             <%# A reload has no chat open and spawns outside the hall (game_loaded comes before the hall's NPCs exist), so entering the hall clears the floor and the grace; walking out and back in is the fair stretch anyway. %>
             { "eventPattern": "room_entered:server_hall", "cooldown": 0, "setGlobal": { "<%= wv %>_has_floor": false, "hall_recall_grace": false } },
 <% ov = wv == 'hall_a' ? 'hall_b' : 'hall_a' %>
-            <%# The other guard backs the speaker up once, with one line, if the player backed off and this guard is standing, not fighting and not stood down. %>
-            { "eventPattern": "conversation_closed:<%= ov.sub('hall_', 'hall_guard_') %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && globalVars.<%= ov %>_backed_off === true && !globalVars.<%= ov %>_engaged && !globalVars.<%= wv %>_ko && !globalVars.<%= wv %>_engaged && !globalVars.hall_guards_stood_down && !globalVars.closing_done && !globalVars.hall_recall_backup_done", "onceOnly": true, "applyOnShow": true, "barkDelay": 1000, "bark": "<%= wv == 'hall_a' ? 'You heard her.' : 'You heard him.' %> Desk wants you off this floor.", "setGlobal": { "hall_recall_backup_done": true } }
+            <%# The other guard backs the speaker up once, with one line, if the player backed off and this guard is standing, not fighting and not stood down. Not while this guard holds the floor: his own chat is then waiting to open. %>
+            { "eventPattern": "conversation_closed:<%= ov.sub('hall_', 'hall_guard_') %>", "cooldown": 0, "condition": "globalVars.zd_guards_recalled === true && globalVars.<%= ov %>_backed_off === true && !globalVars.<%= ov %>_engaged && !globalVars.<%= wv %>_ko && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_has_floor && !globalVars.hall_guards_stood_down && !globalVars.closing_done && !globalVars.hall_recall_backup_done", "onceOnly": true, "applyOnShow": true, "barkDelay": 1000, "bark": "<%= wv == 'hall_a' ? 'You heard her.' : 'You heard him.' %> Desk wants you off this floor.", "setGlobal": { "hall_recall_backup_done": true } },
+            <%# hall_left (appended last): the player has left the hall since the last hall-guard chat, so the recalled-era _final knots may say "back" or "again". %>
+            { "eventPattern": "room_exited", "cooldown": 0, "condition": "data.roomId === 'server_hall' && globalVars.zd_guards_recalled === true", "setGlobal": { "hall_left": true } }
           ],
           "observations": "<%= look %>"
         },
@@ -5188,6 +5196,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "hall_recall_grace": false,
     "hall_recall_backup_done": false,
     "quin_recall_said": false,
+    "hall_left": false,
     "monitor_waiting": false,
     "player_in_gallery": false,
     "monitor_left": false,
