@@ -30,6 +30,9 @@ check('before an absolute path', 'cat -- /etc/hosts', 'cat -- /etc/hosts');
 check('before a home path', 'cat -- ~/notes', 'cat -- ~/notes');
 check('before a relative path', 'cat -- ./notes', 'cat -- ./notes');
 check('before a parent path', 'cat -- ../notes', 'cat -- ../notes');
+check('in a fence', 'x -- y\n```\ncat -- notes.txt\n```\nx -- y', 'x – y\n```\ncat -- notes.txt\n```\nx – y');
+check('in <code>', 'a -- b <code>sudo -- sh</code>', 'a – b <code>sudo -- sh</code>');
+check('before "about" is prose', 'the server -- ~40 of them', 'the server – ~40 of them');
 check('before an ellipsis is prose', 'well -- ...maybe', 'well – ...maybe');
 
 // Not text
