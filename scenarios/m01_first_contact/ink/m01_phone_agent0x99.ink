@@ -181,7 +181,7 @@ They'll be a while, so finish up in there.
     #exit_conversation
     -> END
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
-+ {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
++ {entropy_reveal_read and not operation_shatter_reported} [Shatter is fake emergency alerts to millions. They expect people to die.]
     -> report_operation_shatter
 + {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not kevin_ko} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
@@ -496,48 +496,20 @@ Ask away.
 === report_operation_shatter ===
 #unlock_task:inform_safetynet_operation_shatter
 
-Shatter. {talked_to_maya: That's the name in Maya's tip.|That's the name in the tip that brought us here.} We didn't know what it meant.
+So that's Shatter. {talked_to_maya:Maya's tip|The tip} only gave us the name.
 
-+ [Operation Shatter - coordinated disinformation attack]
-    -> shatter_details_1
-+ [They're planning mass casualties]
-    -> shatter_casualties
+They worked out how many people it would kill, and signed it off anyway.
 
-=== shatter_details_1 ===
-Tell me. What exactly are they planning?
-
-+ [Fake emergency alerts to millions of profiled people. Hospital closures, bank failures.]
-    -> shatter_casualties
-
-=== shatter_casualties ===
--> shatter_reaction
-
-=== shatter_reaction ===
-Their projections say forty-two to eighty-five people. Calculated. Deliberate.
-
-// Reported after the device was used: the briefing below would order a stop that is already over.
+// Reported after the device was used: the goal below would order a stop that is already over.
 {player_aborted_attack or player_launched_attack: -> shatter_reported_after_device}
 
--> updated_objectives
-
-=== updated_objectives ===
-New priority: stop Operation Shatter before those messages go out.
-
-+ [What about those 42 to 85 people?]
-    -> people_at_stake
-+ [I'll stop it]
-    -> mission_commitment
-
-=== people_at_stake ===
-They're counting on you, {player_name}. Even if they don't know it.
-
--> mission_commitment
-
-=== mission_commitment ===
 ~ operation_shatter_reported = true
 #complete_task:inform_safetynet_operation_shatter
-
-Good work discovering this. Now we know what we're dealing with.
+{derek_confronted:
+    Abort it from the launch device before those messages go out.
+- else:
+    Stop Derek before those messages go out.
+}
 
 #exit_conversation
 -> support_hub

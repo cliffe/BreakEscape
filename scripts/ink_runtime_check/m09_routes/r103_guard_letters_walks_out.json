@@ -1,0 +1,19 @@
+{
+"imports": { "m01_maya_ko": true },
+"globals": { "cage_bin": "letters", "bin_chosen": true },
+"steps": [
+{ "note": "R103 (PX R5 N8): with the letters saved from the bins, the player shows Dillard the courier line. He walks out (walkOut to the dock), never turns hostile, and stays gone on a later entry or a reload. No KO line in the debrief." },
+{ "set": { "tran_alerted": true } },
+{ "enter": "open_stacks" },
+{ "said": ["[opens archive_guard @start"] },
+{ "talk": "guard", "picks": ["The man who called you in"] },
+{ "said": ["He reads it twice, then hands it back", "I'm going home", "[archive_guard walks out to loading_dock]"] },
+{ "expect": { "archive_guard_warned": true, "archive_guard_walked": true, "archive_guard_backed_off": false } },
+{ "hostileCount": { "archive_guard": 0 } },
+{ "enter": "loading_dock" },
+{ "enter": "open_stacks" },
+{ "notSaid": ["[opens archive_guard", "[archive_guard shown]"] },
+{ "talk": "debrief", "knot": "the_archive" },
+{ "notSaid": ["Statewide Security found their guard"] }
+]
+}
