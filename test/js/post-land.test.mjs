@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, existsSync,
-  realpathSync, readFileSync,
+  realpathSync, readFileSync, symlinkSync, readlinkSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -207,6 +207,41 @@ test('refuses to remove a worktree that holds files worth keeping', () => {
   assert.match(r.stdout, /proof-script\.sh/);
   assert.ok(existsSync(t.wt));
   assert.ok(branches(t.repo).includes('feat'));
+});
+
+test('git refuses a worktree with an untracked file: REFUSED, links put back, other branches still cleaned', () => {
+  const t = build({ merged: ['feat', 'other'] });
+  // coverage/ counts as regenerable, so the keeper check passes and git is the one to refuse.
+  mkdirSync(join(t.wt, 'coverage'));
+  writeFileSync(join(t.wt, 'coverage', 'index.html'), 'c\n');
+  const mods = join(t.T, 'shared-modules');
+  mkdirSync(mods);
+  symlinkSync(mods, join(t.wt, 'node_modules'));
+  const other = join(t.repo, '.claude', 'worktrees', 'other');
+  git(t.repo, 'worktree', 'add', '-q', '-b', 'other', other, 'feat');
+  git(t.repo, 'push', '-q', 'origin', 'other');
+  const r = run(t, ['--apply']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stdout, /REFUSED worktree \S*\/feat of feat \(.*untracked files/);
+  assert.doesNotMatch(r.stdout, /FAIL {2}/);
+  assert.equal(readFileSync(join(t.wt, 'coverage', 'index.html'), 'utf8'), 'c\n');
+  assert.equal(readlinkSync(join(t.wt, 'node_modules')), mods);
+  assert.ok(branches(t.repo).includes('feat'));
+  assert.ok(remoteHas(t.repo, 'feat'));
+  assert.equal(existsSync(other), false);
+  assert.equal(branches(t.repo).includes('other'), false);
+});
+
+test('removes a worktree whose only untracked file is a node_modules link, not its target', () => {
+  const t = build();
+  const mods = join(t.T, 'shared-modules');
+  mkdirSync(mods);
+  writeFileSync(join(mods, 'keep.js'), '1\n');
+  symlinkSync(mods, join(t.wt, 'node_modules'));
+  const r = run(t, ['--apply', '--only', 'feat']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(existsSync(t.wt), false);
+  assert.ok(existsSync(join(mods, 'keep.js')));
 });
 
 test('refuses to remove a worktree with a fresh tmp/in-use marker', () => {
