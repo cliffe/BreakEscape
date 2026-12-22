@@ -64,7 +64,7 @@ module BreakEscape
       marked = game.log_rows_for_client('marked')[:rows]
       assert_equal [nil, true], marked.map { |r| r[:own] }, 'the seed row first, then the player row'
       assert_equal %i[as at detail event id result where], marked.first.keys.sort
-      assert_equal SEVEN_KEYS + [:own], marked.last.keys.sort
+      assert_equal (SEVEN_KEYS + [:own]).sort, marked.last.keys.sort
       plain = game.log_rows_for_client('plain')[:rows]
       assert(plain.all? { |r| r.keys.sort == SEVEN_KEYS }, 'a plain source answers exactly the seven keys')
     end
