@@ -5,7 +5,7 @@
 // closing without a choice counts as "let" (scenario mapping).
 // ================================================
 
-VAR clearout_outcome = ""
+VAR clearout_outcome = "" // Synced scenario global
 
 === start ===
 { clearout_outcome != "": -> after }

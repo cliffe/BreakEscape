@@ -46,6 +46,7 @@ VAR choice_seen = false
 VAR nightshade_line_heard = false
 // PASS 5 (M3, m6): a tipped-off mole tidied his locker; the triple agent's first payment.
 VAR nightshade_tidied = false
+VAR clearout_outcome = "" // Synced scenario global (PX lift): "stopped" or "let" at the locker
 VAR found_deep_state_manual = false // Synced scenario global: the torn page 7 (PX fix 1, M3)
 VAR triple_agent_first_payment = false
 // Puzzle chains C2 (N1, N2): why he tidied, when no accusation did it.
@@ -118,10 +119,10 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // question keeps its meaning.
 {
 - nightshade_ko:
-    Agent 0x47 'Nightshade': You put me on the floor of my own lab. I've had worse from people I liked less.
+    Agent 0x47 'Nightshade': You put me on the floor before you had a case. I've had worse from people I liked less.
 - nightshade_hostile:
     // Design C2 (N3): punched and left standing.
-    Agent 0x47 'Nightshade': You hit me in my own lab and walked away. I've been deciding ever since whether that was nerves or a message.
+    Agent 0x47 'Nightshade': You hit me and walked away. I've been deciding ever since whether that was nerves or a message.
 }
 // PASS 4 (fix 10): its own block, so it plays alongside the KO or hostile line above.
 // The accusation is only on offer before he is named, so this is always early.
@@ -133,6 +134,13 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // globals that can be set later (a KO after the naming, an accusation after a
 // KO). The empty case is a game saved before the source was recorded.
 {
+// PX lift: what happened at the locker comes before any earlier cause.
+- clearout_outcome == "stopped":
+    Agent 0x47 'Nightshade': You made me put the bag back. So I told my people I was burned before I reached the lab.
+- clearout_outcome == "let":
+    Agent 0x47 'Nightshade': You stood there and let me empty that bag. I took it for nerves, so I warned nobody.
+- nightshade_tidied and tipoff_source == "archive":
+    Agent 0x47 'Nightshade': ATHENA logs the archives door too. You read the audit, and I read your entry. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "accused_nightshade":
     Agent 0x47 'Nightshade': You said it to my face before you could prove it. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and (tipoff_source == "accused_vector" or tipoff_source == "accused_phantom"):
@@ -197,7 +205,7 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
     Agent 0x47 'Nightshade': He did. Every word I taught you was true. I just never said where I'd learned it.
     Agent 0x47 'Nightshade': I'm glad it was my own lesson that caught me. I know how that sounds. It's the last lesson I've got.
     -> hub
-+ { go_bag_lining_known and not nightshade_tidied and not asked_bag } [You had a flight to Montana the morning after Portland. Why are you still here?]
++ { go_bag_lining_known and not nightshade_tidied and clearout_outcome != "let" and not asked_bag } [You had a flight to Montana the morning after Portland. Why are you still here?]
     ~ asked_bag = true
     Agent 0x47 'Nightshade': Because a man who runs has confessed. I preferred to make you prove it.
     { asked_architect:

@@ -11,6 +11,7 @@
 // never asked "Where's The Architect?").
 // ================================================
 
+VAR clearout_outcome = "" // Synced scenario global (PX lift): "stopped" or "let" at the locker
 VAR player_name = "Agent 0x00"
 VAR nightshade_arrested = false
 VAR nightshade_triple_agent = false
@@ -224,7 +225,13 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
 // audit_closed (flag 4 alone never names him), and each has a branch above,
 // so it could not run and it misstated the design.
 }
-{ nightshade_tipped_off:
+// PX lift: the locker choice is named before any earlier tip-off.
+{
+- clearout_outcome == "stopped":
+    Director Magnus Netherton: You made him put the bag back, so we have his passport and his ticket. He also had time to warn ENTROPY that he was burned.
+- clearout_outcome == "let":
+    Director Magnus Netherton: You let him empty that bag in front of you. The passport went with him. ENTROPY doesn't know he's burned, though.
+- nightshade_tipped_off:
     Director Magnus Netherton: And he knew we were coming before we came. Whatever he had time to clear, we will never see now.
 }
 -> disposition
@@ -241,6 +248,9 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: And you've kept him in play. A triple agent.
     Director Magnus Netherton: I approved it, and that is on the record.
     Director Magnus Netherton: We are using a man who trades lives.
+    { clearout_outcome == "stopped":
+        Director Magnus Netherton: And he warned ENTROPY from the break room tonight. We'll have to check everything he gives us.
+    }
     Director Magnus Netherton: Watch him as you would a live wire. If he burns you, it is on my signature.
 - else:
     {

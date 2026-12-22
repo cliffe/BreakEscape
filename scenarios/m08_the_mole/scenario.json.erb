@@ -269,10 +269,12 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "── RECOVERED ──", "style": "section-header" },
           { "text": "SEALED PSYCH EVALUATION: Taken from the Director's safe. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
           { "text": "'DEEP STATE' RECRUITMENT BRIEF: Recovered from his locker", "style": "entry", "condition": "globalVars.found_deep_state_manual" },
-          { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied" },
-          { "text": "GO-BAG: Emptied the night you tipped him off", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
+          { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied && globalVars.clearout_outcome !== 'let'" },
+          { "text": "GO-BAG: Emptied once he knew", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
+          { "text": "GO-BAG: Put back on the shelf. He sent one message on the way out.", "style": "entry", "condition": "globalVars.clearout_outcome === 'stopped'" },
+          { "text": "GO-BAG: Emptied in front of you. You let him.", "style": "warning", "condition": "globalVars.clearout_outcome === 'let'" },
           { "text": "THE USB STICK: His thumbprint on the casing. Nobody planted the mail.", "style": "entry", "condition": "globalVars.nightshade_print_lifted && !globalVars.nightshade_tidied" },
-          { "text": "THE USB STICK: Wiped after you tipped him off. His thumbprint survived it.", "style": "warning", "condition": "globalVars.nightshade_print_lifted && globalVars.nightshade_tidied" },
+          { "text": "THE USB STICK: Wiped once he knew. His thumbprint survived it.", "style": "warning", "condition": "globalVars.nightshade_print_lifted && globalVars.nightshade_tidied" },
           { "text": "THE SERVER ROOM: The Netherton Keycard, cloned off his lanyard while he watched the window", "style": "entry", "condition": "globalVars.netherton_card_cloned" },
           { "text": "THE SERVER ROOM: A badge off SAFETYNET's own visitor printer", "style": "entry", "condition": "globalVars.badge_cloned" },
           { "text": "THE SERVER ROOM: The Netherton Keycard, picked up off his office floor", "style": "warning", "condition": "globalVars.netherton_card_taken && !globalVars.netherton_card_cloned" },
@@ -289,8 +291,8 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "AGENT 0x00 TO THE DIRECTOR: Own the gap", "style": "entry", "condition": "globalVars.debrief_stance === 'owned'" },
           { "text": "DIRECTOR NETHERTON: Knocked down in his own office. He did not mention it again.", "style": "warning", "condition": "globalVars.netherton_ko" },
           { "text": "DIRECTOR NETHERTON: Struck in his own office, and left standing. He did not mention it again.", "style": "warning", "condition": "globalVars.netherton_hostile && !globalVars.netherton_ko" },
-          { "text": "NIGHTSHADE: Knocked down in his lab before the evidence was in.", "style": "warning", "condition": "globalVars.nightshade_ko" },
-          { "text": "NIGHTSHADE: Struck in his lab before the evidence was in, and left standing.", "style": "warning", "condition": "globalVars.nightshade_hostile && !globalVars.nightshade_ko" },
+          { "text": "NIGHTSHADE: Knocked down before the evidence was in.", "style": "warning", "condition": "globalVars.nightshade_ko" },
+          { "text": "NIGHTSHADE: Struck before the evidence was in, and left standing.", "style": "warning", "condition": "globalVars.nightshade_hostile && !globalVars.nightshade_ko" },
           { "text": "AGENT HAX: Put on the break-room floor by her own agent.", "style": "warning", "condition": "globalVars.hax_ko" },
           { "text": "AGENT HAX: Struck by her own agent in the break room.", "style": "warning", "condition": "globalVars.hax_hostile && !globalVars.hax_ko" },
           { "text": "AN OFF-DUTY AGENT: Knocked out in the break room. A witness, not a suspect.", "style": "warning", "condition": "globalVars.offduty_agent_ko" },
@@ -781,13 +783,13 @@ CREDITS
 <% end %>
             {
               "eventPattern": "global_variable_changed:mole_identified",
-              "condition": "value === true && globalVars.found_go_bag === true && globalVars.nightshade_tidied !== true",
+              "condition": "value === true && globalVars.found_go_bag === true && globalVars.nightshade_tidied !== true && globalVars.clearout_outcome !== 'let'",
               "onceOnly": true,
               "setGlobal": { "go_bag_lining_known": true }
             },
             {
               "eventPattern": "global_variable_changed:found_go_bag",
-              "condition": "value === true && globalVars.mole_identified === true && globalVars.nightshade_tidied !== true",
+              "condition": "value === true && globalVars.mole_identified === true && globalVars.nightshade_tidied !== true && globalVars.clearout_outcome !== 'let'",
               "onceOnly": true,
               "setGlobal": { "go_bag_read_named": true, "go_bag_lining_known": true }
             },
@@ -1606,7 +1608,19 @@ CREDITS
             { "eventPattern": "global_variable_changed:mole_identified",
               "condition": "value === true && globalVars.all_flags_submitted === true && globalVars.netherton_ko === true && globalVars.suite_code_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 11500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe.", "waitUntilIdle": true } }
+              "sendTimedMessage": { "delay": 11500, "message": "Whole chain's in. Security have walked him down to the interrogation room. The Director's still out cold, so it's your call. The suite code's in his safe.", "waitUntilIdle": true } },
+<%# PX lift, appended last: the lobby and locker records get the same hostile
+    latch, controls text and KO texts as the man at the bench. %>
+<% maps = []
+   %w[nightshade_lobby nightshade_clearout].each do |id|
+     maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true", cooldown: 0, setGlobal: { nightshade_hostile: true } }
+     maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === false && data.reset === true", cooldown: 0, setGlobal: { nightshade_hostile: false } }
+     maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 1000, message: "Nightshade's coming for you. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely." } }
+     maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true, sendTimedMessage: { delay: 5500, message: "He won't talk to you while he's like this. Put him down or keep away: he's slower than you. Click open floor to get clear before you read your phone." } }
+     maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. Whatever he is, he isn't answering questions tonight. The door logs still can.", waitUntilIdle: true } }
+     maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted !== true", onceOnly: true, sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. The proof's on the server. His face can wait. Get me the flags and we'll have this out in the interrogation room.", waitUntilIdle: true } }
+   end %>
+            <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -2912,7 +2926,57 @@ CREDITS
               the chase start (npc-behavior.js:694, :1369); 0 would fall back to 160. %>
           "behavior": { "hostile": { "leash": true, "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "aggroDistance": 1 } },
           "globalVarOnKO": "hax_ko",
+<%# PX lift: she steps out while Nightshade is at the locker, so the clear-out
+    is between him and the player. %>
+<% maps = []
+   free = "globalVars.hax_ko !== true && globalVars.hax_hostile !== true"
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && #{free}", walkOut: { to: "cryptography_lab" } }
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker' && #{free}", setVisible: false }
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.hax_ko !== true", delayMs: 3000, walkIn: {} }
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'done' && globalVars.hax_ko !== true", setVisible: true } %>
+          "eventMappings": [
+            <%= maps.map(&:to_json).join(",\n            ") %>
+          ],
           "observations": "HaX is in the corner with a coffee she has not touched. She has trained, deployed and grieved alongside all three of your suspects. One of them did this. She keeps doing the arithmetic and hating the answer."
+        },
+        <%# PX lift: the clear-out at locker 0x47. The player who follows him gets one
+    choice; walking away from the chat counts as letting him finish. %>
+<% maps = []
+   met = "globalVars.ns_move === 'locker' && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true"
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker'", walkIn: { from: "cryptography_lab" } }
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker'", walkIn: { from: "cryptography_lab" } }
+   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
+   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''", delayMs: 800, whenPerceivable: true, conversationMode: "person-chat", targetKnot: "start", background: "assets/backgrounds/rooms/m08_break_room_blended.png" }
+   maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome === ''", setGlobal: { ns_move: "done", clearout_outcome: "let" }, walkOut: { to: "cryptography_lab" } }
+   maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome !== ''", setGlobal: { ns_move: "done" }, walkOut: { to: "cryptography_lab" } }
+   %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.clearout_met !== true && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true && globalVars.#{g} !== true", walkOut: { to: "cryptography_lab" } } }
+   maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true", setVisible: false }
+   maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true", setVisible: false }
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false } %>
+        {
+          "id": "nightshade_clearout",
+          "displayName": "Agent 0x47 'Nightshade'",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 6.0, "y": 5.0 },
+          "spriteSheet": "nightshade",
+          "spriteTalk": "assets/characters/nightshade_talk.png",
+          "spriteVisemes": "assets/characters/nightshade_visemes.png",
+          "avatar": "assets/characters/nightshade_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/m08_the_mole/ink/m08_nightshade_clearout.json",
+          "voice": {
+            "name": "Enceladus",
+            "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is the mole, not yet unmasked, being interviewed by an agent he once taught: warm, unhurried, helpful to a fault. The only tell is that nothing rattles him -- in a building full of frightened people, he is serene.",
+            "language": "en-GB"
+          },
+          "currentKnot": "start",
+          "behavior": { "initiallyHidden": true, "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
+          "globalVarOnKO": "nightshade_ko",
+          "eventMappings": [
+            <%= maps.map(&:to_json).join(",\n            ") %>
+          ],
+          "observations": "Nightshade is at locker 0x47 with the door open."
         },
         {
           "id": "background_agent",
@@ -3161,11 +3225,14 @@ CREDITS
               "observationDisplay": "gameDisplay",
               "text": "A packed holdall on the top shelf. Nothing in it has his name on it.\n - A passport in a name you have never heard, with his photograph, sewn into the lining.\n - An e-ticket, one way, economy, to Helena, Montana, for the morning after Portland. Not used.\n - A change of clothes. No cash. No photographs.\n\nHe packed to leave nine days ago, and he is still at his desk.",
               "textVariants": [
+                { "condition": "globalVars.clearout_outcome === 'let' && !globalVars.mole_identified", "value": "The holdall is on the top shelf, unzipped and empty." },
+                { "condition": "globalVars.clearout_outcome === 'let'", "value": "The holdall is on the top shelf, unzipped and empty. The passport and the ticket went out in his coat." },
                 { "condition": "globalVars.nightshade_tidied && !globalVars.mole_identified", "value": "The holdall is on the top shelf, unzipped and empty. A clean outline in the dust where the contents sat.\n\nFresh scratches round the lock on the inside of the door. Someone got here before you." },
                 { "condition": "globalVars.nightshade_tidied", "value": "The holdall is on the top shelf, unzipped and empty. No passport, no ticket, no change of clothes. A clean outline in the dust where the contents sat.\n\nFresh scratches round the lock on the inside of the door. He got here before you." },
                 { "condition": "!globalVars.mole_identified", "value": "A packed holdall on the top shelf. A change of clothes, a wash bag, a paperback with an uncracked spine. Nothing with a name on it.\n\nHalf the agents on this floor keep a bag like this ready. You keep one yourself." }
               ],
               "observationVariants": [
+                { "condition": "globalVars.clearout_outcome === 'let'", "value": "A holdall on the top shelf, unzipped. It looks empty." },
                 { "condition": "globalVars.nightshade_tidied", "value": "A holdall on the top shelf, unzipped. It looks empty." }
               ],
               "onRead": { "setVariable": { "found_go_bag": true } },
