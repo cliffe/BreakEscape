@@ -20,7 +20,7 @@ VAR has_notes = false
 ~ ctf_mastery = 0
 
 #complete_task:talk_to_instructor
-Welcome back. What would you like to discuss?
+{start > 1 or intro_timed: Welcome back.} What would you like to discuss?
 
 -> feeling_blu_hub
 
@@ -51,7 +51,7 @@ Three: find the flags. A flag is a secret code word hidden on the web server. Ty
 
 Your objectives list always shows the next step.
 
-First, choose how you want to work. Guided: I teach each stage. CTF: you work it out alone. In either mode, ask me for a hint when you're stuck.
+Before you start, choose how you want to work. Guided: I teach each stage. CTF: you work it out alone. In either mode, ask me for a hint when you're stuck.
 
 -> choose_path
 
@@ -109,7 +109,7 @@ How do you want to tackle it?
 
     Tools on Kali: Nmap, Dirb, Nikto, Metasploit and OWASP ZAP.
 - else:
-    Target: A web server running on your victim VM.
+    What do you need?
 }
 
 -> ctf_mode_menu
@@ -244,7 +244,7 @@ OWASP ZAP sits between your browser and the website, so you can capture, change 
 * (asked_1) [How do I use Dirb?]
     Point it at the website's address. It tries common paths such as /admin/ and /backup/.
 
-    Open everything it finds in your browser. Forgotten files often hold usernames, passwords or settings.
+    Open what it finds in your browser to see what each file is.
 
     { asked_1 == 1:
         ~ instructor_rapport += 5
@@ -264,13 +264,15 @@ OWASP ZAP sits between your browser and the website, so you can capture, change 
 * (asked_3) [How do I use OWASP ZAP?]
     Set your browser to send its traffic through ZAP. Then every request and response shows up in ZAP's history.
 
-    From there you can change a request and send it again, or send many versions of it. That's how you brute force a login form.
+    From there you can change a request and send it again, or send many versions of it.
 
     { asked_3 == 1:
         ~ instructor_rapport += 5
         #influence_increased
     }
 
++ {challenge_mode == "guided"} [Back to scanning topics]
+    -> recon_topics
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
@@ -314,6 +316,8 @@ Every later stage builds on what you find here, so take your time.
         #influence_increased
     }
 
++ [Back to scanning topics]
+    -> recon_topics
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
@@ -365,6 +369,8 @@ Exploitation means using a known flaw in the software you found to run your own 
         #influence_increased
     }
 
++ [Back to getting-in topics]
+    -> exploit_topics
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
@@ -414,6 +420,8 @@ Many logins defend against it with CSRF tokens and rate limiting.
         #influence_increased
     }
 
++ [Back to getting-in topics]
+    -> exploit_topics
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
@@ -465,6 +473,8 @@ Once you're in, find out who you are, look around, and hunt for flags.
         #influence_increased
     }
 
++ [Back to after-break-in topics]
+    -> after_topics
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
@@ -504,6 +514,8 @@ To read everything on the server, root's files included, you need root.
         #influence_increased
     }
 
++ [Back to after-break-in topics]
+    -> after_topics
 + [Back to main menu]
     -> feeling_blu_hub
 + [That's all for now]
@@ -569,12 +581,16 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     Look for both in the files Dirb found. Only a username? Brute force the password with ZAP, as in the lab sheet's optional part.
 
 * (hint_root_1) [Becoming root]
-    Get a proper terminal, then ask sudo what your user may run as root.
+    Listing sudo rights asks for a password, and you may not have one for the web server's user.
+
+    So find one first. Which other users are on this system, and whose password might you have?
     ~ instructor_rapport += 5
     #influence_increased
 
 * (hint_root_2) {hint_root_1} [I'm still stuck becoming root]
-    sudo rights belong to a user, and the web server's user may have none. Switch to the Bludit admin's account with the password you found, then ask again.
+    Get a proper terminal, then use su to switch to the Bludit admin, with the password you found.
+
+    Then ask sudo what that account may run as root.
 
 * (hint_root_3) {hint_root_2} [I'm still stuck becoming root]
     You may run less, a pager, on one file as root. less can run a shell command from inside it.
@@ -589,7 +605,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
 * (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
     Look where you land, and in each user's home directory. Root's home directory holds the last ones.
 
-    One is inside an encrypted zip file. Look for a clue to its password, and come back to it once you're root.
+    One is inside an encrypted zip file in root's home. The file name hints at its password.
 
 + [Back to main menu]
     -> feeling_blu_hub

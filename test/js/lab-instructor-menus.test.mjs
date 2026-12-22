@@ -229,7 +229,7 @@ const said = (story, knot) => {
 
 test('feeling blu: the CTF introduction is said once, and a return is not bare', () => {
     const story = ctf();
-    assert.deepEqual(said(story, 'ctf_mode_hub'), ['Target: A web server running on your victim VM.']);
+    assert.deepEqual(said(story, 'ctf_mode_hub'), ['What do you need?']);
 });
 
 test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', () => {
@@ -272,8 +272,7 @@ const SWEPT = [
     instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
     instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu'], 'start', undefined, ['scanning_topics', 'exploit_topics', 'armitage_topics']),
     instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu'], 'start', undefined, ['foothold_topics', 'escalation_topics', 'meterpreter_topics']),
-    // No group menus in these two yet: list any added here
-    instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
+    instructor('lab_scanning', ['scanning_hub', 'scanning_menu'], 'start', undefined, ['live_host_topics', 'port_topics', 'service_topics', 'nmap_topics']),
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
     instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),

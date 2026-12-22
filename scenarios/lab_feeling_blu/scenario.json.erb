@@ -130,7 +130,7 @@
               "name": "Feeling Blu Command Card",
               "takeable": true,
               "readable": true,
-              "text": "FEELING BLU COMMAND CARD\nWords in capitals are what you fill in.\n\nSCANNING (Kali)\nnmap -sV -p- HOST - every port, with service versions\ndirb http://HOST - finds hidden files and directories on a website\nnikto -h http://HOST - checks a website for known problems\n\nMETASPLOIT\nmsfconsole - start Metasploit\nsearch NAME - find modules for some software\ninfo MODULE - what a module does and what it needs\nuse MODULE - pick a module\nshow options - what you still need to set\nset OPTION VALUE - set one option\nexploit - run it\n\nMETERPRETER\ngetuid - who you are\nsysinfo - about the system\npwd, ls, cd DIR, cat FILE - move around and read files\nshell - drop to a Linux shell (Ctrl-C to come back)\n\nLINUX SHELL\nwhoami - your user name\nid - your user ID and groups\nsu USER - switch to another user (needs their password)\nsudo -l - what you may run as root\npython3 -c 'import pty; pty.spawn(\"/bin/bash\")' - a proper terminal, which sudo needs",
+              "text": "FEELING BLU COMMAND CARD\nWords in capitals are what you fill in.\n\nSCANNING (Kali)\nnmap -sV -p- HOST - every port, with service versions\ndirb http://HOST - finds hidden files and directories on a website\nnikto -h http://HOST - checks a website for known problems\n\nMETASPLOIT\nmsfconsole - start Metasploit\nsearch NAME - find modules for some software\ninfo MODULE - what a module does and what it needs\nuse MODULE - pick a module\nshow options - what you still need to set\nset OPTION VALUE - set one option\nexploit - run it\n\nMETERPRETER\ngetuid - who you are\nsysinfo - about the system\npwd, ls, cd DIR, cat FILE - move around and read files\nshell - drop to a Linux shell (Ctrl-C to come back)\n\nLINUX SHELL\nwhoami - your user name\nid - your user ID and groups\nsu USER - switch to another user (needs their password)\nsudo -l - what you may run as root\npython3 -c 'import pty; pty.spawn(\"/bin/bash\")' - a proper terminal",
               "observations": "Every command from the coordinator's lessons, on one card."
             }
           ]
@@ -151,7 +151,7 @@
           "name": "Lab Welcome Guide",
           "takeable": true,
           "readable": true,
-          "text": "Welcome to the Feeling Blu CTF Challenge!\n\nOBJECTIVES:\n1. Pick up the Lab Sheet Workstation and open it from your inventory\n2. Go through the north door to the VM Lab Room and start the VMs at the terminals there\n3. Find the flags on the web server, guided by the lab sheet or on your own\n4. Type each flag you find into the Lab Flag Submission Terminal in the VM Lab Room\n\nThe CTF Challenge Coordinator can teach each stage, or give you a hint when you're stuck.\n\nGood luck!",
+          "text": "Welcome to the Feeling Blu CTF Challenge!\n\nSTEPS:\n1. Talk to the CTF Challenge Coordinator\n2. Pick up the Lab Sheet Workstation and open it from your inventory\n3. Go through the north door to the VM Lab Room and start the VMs at the terminals there\n4. Find the flags (secret code words) on the web server, with the lab sheet or on your own, and enter them at the Flag Submission Terminal in the VM Lab Room\n\nThe CTF Challenge Coordinator can teach each stage, or give you a hint when you're stuck.\n\nYour objectives list always shows the next step. Good luck!",
           "observations": "A guide to the lab structure and objectives"
         },
         {
@@ -159,7 +159,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Start the VMs at the terminals in the VM Lab Room (through the north door):\n   - Kali VM Terminal: your attacker machine, with Nmap, Dirb, Nikto, Metasploit and OWASP ZAP\n   - Web Server Terminal: the target\n\n2. On Kali, attack the web server from first scan to root, and hunt for flags as you go.\n\n3. There are 6 flags on the web server. Type each one into the Lab Flag Submission Terminal in the VM Lab Room, in any order.\n\nStuck? Ask the coordinator for a hint.",
+          "text": "VM Lab Practice Instructions:\n\n1. Start the VMs at the terminals in the VM Lab Room (through the north door):\n   - Kali VM Terminal: your attacker machine, with Nmap, Dirb, Nikto, Metasploit and OWASP ZAP\n   - Web Server Terminal: the target\n\n2. On Kali, attack the web server from first scan to root, and hunt for flags as you go.\n\n3. There are 6 flags on the web server. Type each one into the Flag Submission Terminal in the VM Lab Room, in any order.\n\nStuck? Ask the coordinator for a hint.",
           "observations": "Instructions for the VM lab exercises"
         }
       ]
@@ -205,7 +205,7 @@
           "type": "flag-station",
           "id": "flag_station_lab",
           "position": { "x": 6.56, "y": 5.09, "elevation": 30 },
-          "name": "Lab Flag Submission Terminal",
+          "name": "Flag Submission Terminal",
           "takeable": false,
           "observations": "Submit flags captured from the web server here",
           "acceptsVms": ["web_server"],
