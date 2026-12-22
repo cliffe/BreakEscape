@@ -282,6 +282,21 @@ test('a timed conversation stops the jump before a later idle-gated timer; the r
     assert.equal(log.filter(l => l === 'set:idle').length, 1);
 });
 
+test('a timed conversation dropped by its skipIfGlobal stops the jump once, and the rest carries on', () => {
+    window.gameState.globalVariables = { helen_gone: true };
+    const g = game([{ id: 'late', delayMs: 30000, setGlobal: { late: true } }]);
+    const npcManager = manager({ conversations: [
+        { npcId: 'helen', targetKnot: 'trace', triggerTime: 20000, skipIfGlobal: 'helen_gone', delivered: false }] });
+    const first = jump(40000, g, { npcManager });
+    assert.equal(first.stopped, 'conversation');
+    assert.equal(first.leftMs, 20000);
+    assert.equal(first.pendingConversations, 0, 'nothing is waiting to open');
+    const rest = jump(first.leftMs, g, { npcManager });
+    assert.equal(rest.stopped, null);
+    assert.equal(rest.leftMs, 0);
+    assert.deepEqual(rest.fired, ['late']);
+});
+
 test('a conversation already waiting moves nothing and is counted', () => {
     window.gameState.globalVariables = {};
     const g = game([{ id: 'a', delayMs: 1000 }]);

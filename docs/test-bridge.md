@@ -500,7 +500,9 @@ that a fired timer starts counts only the rest of the jump (a mapping's `delayMs
   play it, then jump `leftMs`. Timers due at that same moment have fired. If one is already waiting when you call,
   nothing moves (`advancedMs: 0`). A conversation that is already open does not stop the jump.
   `pendingConversations` counts what is waiting: one held by a fight, the VM or the tutorial prompt keeps every
-  jump at 0 until that ends.
+  jump at 0 until that ends. So does a call held behind an open minigame, and an `untilAnswered` ring until it is
+  answered or declined (an ordinary ring gives up after 20 real seconds). After "End the episode" in a Cyber Aware
+  episode a queued conversation never opens, so do any clock jumps before it.
 
 - **Moves:** the ScenarioTimerDispatcher (game-start timers, started `startOnGlobal` timers, idle marks), the HUD's
   own copy in `ui/scenario-timer.js`, the GameClock (in-game time, message stamps, saved `scenarioClock.elapsedMs`),
@@ -518,7 +520,8 @@ that a fired timer starts counts only the rest of the jump (a mapping's `delayMs
   pendingConversations, pendingDelayedMappings, steps, truncated }`; `fired` is in firing order (a timer skipped by
   its condition counts).
 - `texts` also lists texts dropped by their `skipIfGlobal` condition.
-- Past 500 steps the rest is applied at once (`truncated`) and due order is not kept.
+- Past 500 steps the rest is applied at once (`truncated: true`) and due order is not kept: a timer due after a
+  conversation may already have fired. Treat that jump as proving nothing, and repeat it in smaller jumps.
 - A timed conversation still pending at a reload restarts its full delay, as in play.
 - **Save and reload:** the saved clock grows by the jump and fired ids are saved, so a reload neither refires nor
   undoes it. The server keeps the larger elapsed value and caps it at 7 days total; it has no rate check against
