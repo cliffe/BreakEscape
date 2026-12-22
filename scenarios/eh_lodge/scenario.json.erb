@@ -124,6 +124,13 @@
   },
   "colorGrade": { "saturation": -0.25, "contrast": 0.06 },
   "roomTone": true,
+  "atmosphere": {
+    "dropShadows": true,
+    "vignette": { "strength": 0.35, "color": "#05080c" },
+    "fogParallax": { "layers": 2 },
+    "rain": { "intensity": 0.5, "spray": true },
+    "lightning": { "gapS": [14, 40], "strength": 0.12 }
+  },
   "roomPreload": true,
   "startRoom": "lodge_quay",
   "startPosition": {
@@ -1351,6 +1358,7 @@
       "type": "room_eh_lodge_hall",
       "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
       "lighting": {
+        "atmosphere": { "dust": { "count": 10 } },
         "ambient": "#b6b2b8",
         "lights": [
           {
@@ -2811,6 +2819,7 @@
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_library",
       "lighting": {
+        "atmosphere": { "dust": { "count": 10 } },
         "mode": "on",
         "panels": false,
         "ambient": "#6e625c",
@@ -3907,6 +3916,7 @@
           (panels off). The bulb's pool comes in by variant on lodge_cloak_bulb (t_lodge_cloak_bulb, room_entered), because an extra light
           shows at 60% in a room that is off, and an unlit cloakroom with a glowing bulb would read wrong. %>
       "lighting": {
+        "atmosphere": { "dust": { "count": 10 } },
         "mode": "motion",
         "panels": false,
         "ambient": "#a89c8c",
@@ -3979,6 +3989,7 @@
           panels: a warm pool round the candle stand and the wall torch, the reader desk lit by its own screen, and the pews and corners left dim.
           When the tide reaches the robes at 50 (lodge_codex_margin 2, "The vestry candles gutter all at once") the candles burn low and the room cools. %>
       "lighting": {
+        "atmosphere": { "dust": { "count": 10 } },
         "mode": "on",
         "panels": false,
         "ambient": "#8c7c74",
