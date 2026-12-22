@@ -610,8 +610,18 @@ module BreakEscape
       assert_equal [true, true], steps[VALE]
       assert_equal [false, false], steps[ROSS]
       assert_equal [VALE, ROSS, NKEM, 'ded_pq_handler'].sort, steps.keys.sort
-      assert_equal %w[steps], response.parsed_body.keys
+      assert_equal %w[itemIn steps], response.parsed_body.keys.sort
       assert_equal before, game.reload.player_state.to_json
+    end
+
+    # T4 1b: the Quests page can say the item is still in a container, but only one the player has unlocked
+    test 'quest_steps names the opened container that still holds a quest item, and nothing else' do
+      post deduction_quest_steps_game_url(game_for(ready: [READY[VALE]])), params: {}, as: :json
+      assert_equal({ VALE => 'Slide case' }, response.parsed_body['itemIn'], 'the slide case is unlocked and the slides are still in it')
+      post deduction_quest_steps_game_url(game_for), params: {}, as: :json
+      assert_not response.parsed_body.key?('itemIn'), 'a container the player has not opened is never named'
+      post deduction_quest_steps_game_url(game_for(ready: [READY[VALE]], extra: { 'inventory' => [ITEM.call('pq_slides')] })), params: {}, as: :json
+      assert_not response.parsed_body.key?('itemIn'), 'taken: nothing to say'
     end
 
     test 'quest_steps answers the same bytes whoever is dealt the circle' do
