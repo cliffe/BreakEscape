@@ -44,7 +44,9 @@ export function placeCombatHint({ viewport, buttons, size, player = null, hostil
         ];
     } else {
         const low = (itemBar ? itemBar.top : viewport.height) - MARGIN - h;
-        spots = [{ left: centreX, top: low }, { left: rightX, top: low }, { left: MARGIN, top: low }];
+        // the last is a row up, for a narrow screen where the whole bottom row covers someone
+        spots = [{ left: centreX, top: low }, { left: rightX, top: low }, { left: MARGIN, top: low },
+            { left: centreX, top: low - 2 * h }];
     }
     const taken = [player, ...hostiles, buttons].filter(Boolean);
     const clamp = (v, max) => Math.max(0, Math.min(v, Math.max(0, max)));

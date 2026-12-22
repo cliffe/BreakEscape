@@ -64,13 +64,13 @@ for (const { viewport, buttons, itemBar } of SCREENS) {
     });
 
     test(`${name}: no buttons: bottom centre above the item bar, moving aside for a hostile`, () => {
-        const box = place({ buttons: null });
+        const box = place({ buttons: null, player: null });
         assert.equal(box.left, (viewport.width - size.width) / 2);
         assert.ok(box.bottom <= itemBar.top);
         const hostile = rect(viewport.width / 2 - 10, itemBar.top - 50, 20, 40);
-        const moved = place({ buttons: null, hostiles: [hostile] });
+        const moved = place({ buttons: null, player: null, hostiles: [hostile] });
         assert.ok(moved.bottom <= itemBar.top);
-        assert.ok(box.left !== moved.left);
+        assert.ok(!hits(moved, hostile));
     });
 }
 
