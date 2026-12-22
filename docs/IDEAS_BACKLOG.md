@@ -182,7 +182,7 @@ From seating (systems/seating.js, 2026-11-05):
 - **Scenario action to change lights** (M). `set_lighting` for a room: off (power cut), on, alarm (red pulse). Hooks into apply-actions so ink and events can drive it.
 - **Light switches and breakers as objects** (M). A `dark` room that needs a switch, or a torch item for a blackout puzzle.
 - **Roll lighting out to other missions** (S each). m03 data centre, m06 and Tesseract are obvious fits; mostly room config.
-- **Player setting** (S). A lighting on/off toggle on the preferences page (now only `?lighting=off` or localStorage).
+- ~~**Player setting**~~ DONE on bl1/lighting-setting: "Room lighting" (Full, Steady, Off) on the menu's Display page. ~~A lighting on/off toggle on the preferences page (now only `?lighting=off` or localStorage).~~
 - **Phaser 3.60 → 3.90** (S–M). WebGL context restore and FX fixes; one animation-duration change in player.js idle frames to fix.
 - **Measure on a lab PC's GPU** (S). Headless numbers are software WebGL.
 - **Lighting tour follow-camera** (S). `--player` shots keep the camera on the room centre, so HUD panels can hide objects near the player.

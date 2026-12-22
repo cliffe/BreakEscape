@@ -529,6 +529,8 @@ An NPC can also have its own `chatBackground` (same path style), which wins over
 
 The continuous effects stay under one cycle a second (the fastest is the 0.83 Hz swell; glints take 1.8 s or more). A conditional glow is rechecked every 250 ms, so it can switch on or off at most twice a second, under the three flashes a second limit (WCAG 2.3.1). Under `prefers-reduced-motion` the lantern and glows hold steady, fog freezes and glints stand still. Try them in `test_lighting_atmosphere` and shoot every room with `tools/playtest/lighting-tour.sh`.
 
+**The player's lighting setting.** The menu's Display page has "Room lighting": Full, Steady (no flicker) or Off. Steady behaves like `prefers-reduced-motion` (flicker, pulses, flames, fog and brownouts stop) and applies at once; reduced motion in the operating system still wins over Full. Off removes the lighting system from the next load (the flicker stops at once). `?lighting=off` still works, and `?lighting=on` overrides a stored "off" for tests and captures. So never make a puzzle or clue depend on a room being dark or a light flickering.
+
 ### Starting Inventory
 
 Use the `startItemsInInventory` array at scenario root level. Players have these items automatically at game start:
