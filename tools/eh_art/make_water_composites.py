@@ -3,7 +3,7 @@
 (frame 0) and one GIF per room, to judge the art in place. Viewing only: the engine does its own
 placement (water-lap.js); rects here are the painted water measured in WATER_MAP.md.
   python3 tools/eh_art/make_water_composites.py <renders_dir> <out_dir> [--sheets DIR] [--rooms quay,culvert]
-Sheets: sea_surface.png (64x64 frames), shore_lap.png (64x16), channel_flow.png (64x24), 16 frames in
+Sheets: sea_surface.png (256x64 frames), shore_lap.png (64x16), channel_flow.png (64x24), 16 frames in
 one row. Shore tiles along a run step one frame per 64 px tile (stagger); the channel and the sea
 are unstaggered, as in the engine, so their lines join across tiles. Rotations and flips are exact pixel transposes; the teal tint is a
 multiply, as Phaser's setTint does. No resampling."""
@@ -131,7 +131,7 @@ ap.add_argument("--sheets", default=str(SHEETS))
 ap.add_argument("--rooms", default=",".join(ROOMS))
 a = ap.parse_args()
 sd = Path(a.sheets)
-S = {"sea": frames(sd / "sea_surface.png", 64), "shore": frames(sd / "shore_lap.png", 64),
+S = {"sea": frames(sd / "sea_surface.png", 256), "shore": frames(sd / "shore_lap.png", 64),
      "channel": frames(sd / "channel_flow.png", 64)}
 out = Path(a.out)
 out.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,7 @@
 // waterLap (systems/atmosphere/water-lap.js): runs, cutting, piece geometry, frame stepping, depth, door lanes, the
 // sheet load path, ellipse fonts, and a registry run on the browser's real scenario shape (rooms with no objects list).
 // Run with: node test/js/atmosphere-water-lap.test.mjs
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRegistry, TICK_MS } from '../../public/break_escape/js/systems/atmosphere/registry.js';
@@ -139,12 +140,13 @@ function texelAt(s, px, py, fh) {
     if (a < 0 || b < 0 || a >= s.width || b >= s.height) return null;
     if (s.flipX) a = s.width - 1 - a;
     if (s.flipY) b = s.height - 1 - b;
-    // A sea strip is one named frame of the sheet (64 wide); the others tile the reversed copy of the sheet. Either way
+    // A sea strip is one named frame of the sheet (the loop's fw wide); the others tile the reversed copy of the sheet. Either way
     // the answer is the column of the ORIGINAL sheet: reversed frame j holds sheet frame (-j mod 16).
     const named = s.frameName !== undefined;
-    const sheet = named ? 64 : FRAMES * 64;
+    const fw = Object.values(LOOPS).find(l => l.key === s.key || l.reversedKey === s.key).fw;
+    const sheet = named ? fw : FRAMES * fw;
     const col = (((s._tpx + a) % sheet) + sheet) % sheet;
-    const sheetCol = named ? Number(s.frameName.slice(1)) * 64 + col : ((FRAMES - Math.floor(col / 64)) % FRAMES) * 64 + (col % 64);
+    const sheetCol = named ? Number(s.frameName.slice(1)) * fw + col : ((FRAMES - Math.floor(col / fw)) % FRAMES) * fw + (col % fw);
     return { col: sheetCol, row: (((s.tpy + b) % fh) + fh) % fh };
 }
 
@@ -184,8 +186,9 @@ function checkPicture(scene, run, f, holes) {
                 const t = texelAt(s, px, py, fh);
                 const { u, v } = wanted(run, px, py);
                 // a staggered strip: tile k shows sheet frame (f - k), as make_water_composites.py run(); the sea: frame f everywhere
-                const tile = Math.floor(u / 64);
-                const col = (LOOPS[run.loop].stagger ? ((((f - tile) % FRAMES) + FRAMES) % FRAMES) : f) * 64 + (((u % 64) + 64) % 64);
+                const fw = LOOPS[run.loop].fw;
+                const tile = Math.floor(u / fw);
+                const col = (LOOPS[run.loop].stagger ? ((((f - tile) % FRAMES) + FRAMES) % FRAMES) : f) * fw + (((u % fw) + fw) % fw);
                 assert.ok(t && t.col === col && t.row === ((v % fh) + fh) % fh, `pixel ${px},${py}: got ${JSON.stringify(t)} want col ${col} row ${((v % fh) + fh) % fh}`);
             }
         }
@@ -431,15 +434,7 @@ test('build returns null for a room that is not loaded, has no runs, or has no s
 
 // ---------- frames ----------
 
-// No loop ships staggered now (the shore runs unstaggered at 8 fps, in step with the sea); the staggered path is
-// still the engine's, so these tests run it on the shore set back to staggered at 6 fps.
-function withStaggeredShore(fn) {
-    const { stagger, fps } = LOOPS.shore;
-    LOOPS.shore.stagger = true; LOOPS.shore.fps = 6;
-    try { fn(); } finally { LOOPS.shore.stagger = stagger; LOOPS.shore.fps = fps; }
-}
-
-test('update: tilePositionX changes only when the frame does, and every piece steps with it', () => withStaggeredShore(() => {
+test('update: tilePositionX changes only when the frame does, and every piece steps with it', () => {
     const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }] }, { doors: [doorAt(300, 252)] });
     const rooms = new Map([['quay', { state }]]);
     const writes = () => scene.sprites.reduce((n, s) => n + s.tpxWrites, 0);
@@ -454,9 +449,18 @@ test('update: tilePositionX changes only when the frame does, and every piece st
     const before = scene.sprites.map(s => s._tpx);
     waterLapEffect.update(340, 33, rooms);
     scene.sprites.forEach((s, i) => assert.equal(s._tpx, (before[i] - 64 + 1024) % 1024));
-}));
+});
 
-test('direction: staggered strips tile a copy of the sheet with its frames reversed, drawn once; channels need none', () => withStaggeredShore(() => {
+test('sheets: every shipped sheet is 16 frames of its loop\'s fw x fh, and none is wider than MAX_TEXTURE_PX', () => {
+    for (const [name, l] of Object.entries(LOOPS)) {
+        const png = readFileSync(new URL(`../../public/break_escape/assets/${l.url}`, import.meta.url));
+        const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+        assert.deepEqual([w, h], [l.fw * FRAMES, l.fh], name);
+        assert.ok(w <= W.MAX_TEXTURE_PX, `${name} is ${w} px wide`);
+    }
+});
+
+test('direction: the shore strips tile a copy of the sheet with its frames reversed, drawn once; channels need none', () => {
     const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }, { x: 1, y: 9.75, w: 4, side: 'n' }], channels: [{ x: 1, y: 2, len: 4, dir: 'e' }] });
     assert.equal(scene.stripCanvases.length, 1, 'one reversed copy, for shore');
     assert.equal(scene.stripCanvases[0].key, LOOPS.shore.reversedKey);
@@ -477,18 +481,6 @@ test('direction: staggered strips tile a copy of the sheet with its frames rever
     waterLapEffect.update(10, 33, new Map([['quay', { state, ctx: ctxFor(scene) }]]));
     assert.equal(scene.stripCanvases.length, 1);
     assert.ok(LOOPS.shore.stagger && !LOOPS.channel.stagger);
-}));
-
-test('shore: ships not staggered at 8 fps (the wash keeps step with the sea), every tile on the same named frame', () => {
-    const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }] }, { doors: [doorAt(300, 252)] });
-    assert.equal(LOOPS.shore.stagger, false);
-    assert.equal(LOOPS.shore.fps, LOOPS.sea.fps);
-    assert.equal(scene.stripCanvases.length, 0, 'no reversed copy');
-    assert.ok(scene.sprites.length >= 2 && scene.sprites.every(s => s.key === LOOPS.shore.key && s.frameName === 'f0'));
-    const rooms = new Map([['quay', { state }]]);
-    waterLapEffect.update(7 * 125 + 1, 33, rooms);
-    assert.ok(scene.sprites.every(s => s.frameName === 'f7'));
-    assert.equal(scene.sprites.reduce((n, s) => n + s.tpxWrites, 0), 0, 'tilePositionX is never moved for the shore');
 });
 
 test('channel: not staggered (the sheet scrolls east itself), every tile of every piece is on the same named frame', () => {
@@ -530,22 +522,20 @@ test('ellipse: wider than MAX_ELLIPSE_W (so 16 frames pass 4096 px) draws nothin
 test('shore strips are made after the open water they sit on, so they draw on top', () => {
     const { scene } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }], rects: [{ x: 1, y: 7.75, w: 19, h: 1.875 }] });
     const keys = scene.sprites.map(s => s.key);
-    assert.ok(keys.indexOf(LOOPS.shore.key) >= 0);
-    assert.ok(keys.lastIndexOf(LOOPS.sea.key) < keys.indexOf(LOOPS.shore.key));
+    assert.ok(keys.lastIndexOf(LOOPS.sea.key) < keys.indexOf(LOOPS.shore.reversedKey));
 });
 
-test('update: each loop runs at its own rate (font 6 fps; shore, sea and channel 8 fps)', () => {
+test('update: each loop runs at its own rate (shore 6 fps, sea and channel 8 fps)', () => {
     const { scene, state } = buildRoom({
         edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }],
         channels: [{ x: 1, y: 2, len: 4, dir: 'e' }],
         rects: [{ x: 8, y: 2, w: 3, h: 2 }],
     });
     const rooms = new Map([['quay', { state }]]);
-    waterLapEffect.update(1000, 33, rooms);   // 1 s: frame 8 on all three
+    waterLapEffect.update(1000, 33, rooms);   // 1 s: shore frame 6, the others frame 8
     const frames = Object.fromEntries(state.pieces.map(p => [p.fps, p.frame]));
-    assert.deepEqual(frames, { 8: 8 });
-    assert.equal(LOOPS.font.fps, 6);
-    assert.equal(LOOPS.shore.fps, 8);
+    assert.deepEqual(frames, { 6: 6, 8: 8 });
+    assert.equal(LOOPS.shore.fps, 6);
     assert.equal(LOOPS.channel.fps, 8);
     assert.equal(LOOPS.sea.fps, 8);
     assert.equal(scene.sprites.length, 3);
@@ -692,7 +682,7 @@ test('ellipse: 16 frames drawn into one canvas, nothing drawn outside the ellips
             const col = dx - f * w + i;
             assert.ok(col < w, 'a draw stays inside its frame');
             drawn[f][dy][col]++;
-            assert.equal(sx + i, f * 64 + (col % 64), 'source column follows the frame and the 64 px tile');
+            assert.equal(sx + i, f * LOOPS.sea.fw + (col % LOOPS.sea.fw), 'source column follows the frame and the sheet tile');
             assert.equal(sy, dy % 64);
         }
     }

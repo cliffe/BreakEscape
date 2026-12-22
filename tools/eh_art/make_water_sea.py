@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EH lodge open sea (sea_surface.png, 16 frames of 64x64) and shore lap (shore_lap.png, 16 frames of 64x16)
+"""EH lodge open sea (sea_surface.png, 16 frames of 256x64) and shore lap (shore_lap.png, 16 frames of 64x16)
 from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the culvert recipe).
   python3 tools/eh_art/make_water_sea.py seed  <dir> [--rng N] [--period 32] [--style 2]
   python3 tools/eh_art/make_water_sea.py keys  <dir> [--keys 4] [--period 32] [--life R]
@@ -9,13 +9,16 @@ from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the c
   python3 tools/eh_art/make_water_sea.py snap  <dir> <name> [--ramp sea|shore]
   python3 tools/eh_art/make_water_sea.py fix   <dir> <name> <frame> [--dy -2]
   python3 tools/eh_art/make_water_sea.py sheet <dir> <name> <out.png> [--h 64] [--roll R]
+  python3 tools/eh_art/make_water_sea.py scatter <sheet_64.png> <out.png>
 Shipped (sea_surface.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
   sea:   keys s11L --life 11; chain s11L a "<action>" --seed 4101 (action text not recorded); wrap s11L a; snap s11L a;
-         frames copied to s11L/ship; fix s11L ship 13 --dy -2 (the -1/-3 hitch at frames 12-14); sheet s11L ship sea_surface.png
+         frames copied to s11L/ship; fix s11L ship 13 --dy -2 (the -1/-3 hitch at frames 12-14); sheet s11L ship sea_surface_64.png;
+         scatter sea_surface_64.png sea_surface.png (no PixelLab call)
   shore: shore-keys sh1 --rng 3; chain sh1 a "<action>" --rx 4 --ry 1 --pad-h 32 --seed 2101 (action, rx and pad-h not
          recorded: the raw frames are 256x32); wrap sh1 a --h 16 --ywrap 0; snap sh1 a --ramp shore;
          sheet sh1 a shore_lap.png --h 16 --roll 1 (the full wash lands a frame after a sea crest reaches tile row 0)
-  Engine: LOOPS.shore 8 fps, not staggered (water-lap.js), so the wash keeps step with the sea's 16-frame swell.
+  Engine (water-lap.js): LOOPS.sea.fw is 256; the shore keeps 6 fps, staggered, so its wash travels along the kerb
+  (in step along the whole kerb it blinked).
 Tried and not shipped (22 Dec): style 4 (long thin crests) on a brick lattice (--brick, drift 2 px north and 2 px
 across a frame), with or without --life and --slope, and as two different swells (--pair, 4 px a frame): the stills
 broke the rows of lumps, but PixelLab's in-betweens of these thin sparse crests lost track (crests jump and vanish
@@ -32,6 +35,9 @@ wrap: each raw frame made periodic at 64 px along x (and at h rows down y when t
 resampling: a per-row (per-column) min-cut between neighbouring copies, the same in every frame.
 snap: alpha to 0 or 255 (threshold 128), colours to the nearest of the ramp. sheet: 16 frames into one row; roll R
 starts the sheet at raw frame R (sets the shore wash's phase against the sea swell).
+scatter: cuts the two swells out of each 64 px frame at their gaps and lays eight of them, some mirrored, over a 256 px
+frame, each a different number of rows down and at a different stage of its life. All travel 2 rows a frame as before, so
+the loop still closes, and the straight rows of identical lumps the 64 px tile gave are gone.
 The token is read by tools/pixellab_pipeline.py and never printed."""
 import argparse, math, os, random, sys
 from pathlib import Path
@@ -420,6 +426,38 @@ def cmd_sheet(a):
     print("wrote", a.out)
 
 
+# scatter: the columns of the 64 px frame each swell stands in, and where the copies go:
+# (x, swell, mirrored, rows down 0-31, life: frames ahead)
+SWELLS = {"A": (29, 62), "B": (1, 29)}
+SCATTER_W = 256
+SCATTER = [(0, "A", 0, 0, 0), (35, "B", 0, 9, 5), (66, "B", 1, 20, 11), (92, "A", 1, 5, 8),
+           (130, "A", 0, 24, 3), (160, "B", 1, 13, 13), (194, "A", 1, 29, 6), (226, "B", 0, 17, 10)]
+
+
+def cmd_scatter(a):
+    src = Image.open(a.sheet).convert("RGBA")
+    h = src.height
+    assert src.width == W * FRAMES, src.size
+    out = Image.new("RGBA", (SCATTER_W * FRAMES, h), CLEAR)
+    for f in range(FRAMES):
+        fr = Image.new("RGBA", (SCATTER_W, h), CLEAR)
+        for x, swell, mirrored, dy, life in SCATTER:
+            x0, x1 = SWELLS[swell]
+            g = (f + life) % FRAMES
+            # a frame `life` ahead has travelled 2 * life rows up: carry it back down, then to its own row
+            cut = roll_y(src.crop((g * W + x0, 0, g * W + x1, h)), (2 * life + dy) % h)
+            if mirrored:
+                cut = cut.transpose(Image.FLIP_LEFT_RIGHT)
+            lay = Image.new("RGBA", fr.size, CLEAR)
+            lay.paste(cut, (x, 0))
+            if x + cut.width > SCATTER_W:
+                lay.paste(cut, (x - SCATTER_W, 0))
+            fr.alpha_composite(lay)
+        out.paste(fr, (f * SCATTER_W, 0))
+    out.save(a.out)
+    print("wrote", a.out)
+
+
 ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="cmd", required=True)
 p = sub.add_parser("seed"); p.add_argument("dir"); p.add_argument("--rng", type=int, default=7)
@@ -445,6 +483,7 @@ p.add_argument("--ywrap", type=int, default=1, help="0 for the shore (its field 
 p = sub.add_parser("snap"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("--ramp", default="sea"); p.set_defaults(func=cmd_snap)
 p = sub.add_parser("fix"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("frame", type=int)
 p.add_argument("--dy", type=int, default=-2); p.set_defaults(func=cmd_fix)
+p = sub.add_parser("scatter"); p.add_argument("sheet"); p.add_argument("out"); p.set_defaults(func=cmd_scatter)
 p = sub.add_parser("sheet"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("out")
 p.add_argument("--h", type=int, default=64); p.add_argument("--roll", type=int, default=0); p.set_defaults(func=cmd_sheet)
 if __name__ == "__main__":
