@@ -1344,6 +1344,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         }
         doorSprite.setOrigin(0.5, sloped ? 0.75 : 0.5);
         applyDoorTint(doorSprite, doorAxisParts.tint);
+        // A wall-topped room's band carries over the door's white cap (systems/door-caps.js). Not the
+        // rectangle fallback, which has no frame.
+        if (!sloped && doorSprite.frame) window.DoorCaps?.bind?.(doorSprite, { axis: isSideDoor ? 'side' : 'ns', tint: doorAxisParts.tint });
         const doorBottomY = doorY + doorHeight / 2;
         // E/W side doors sit flush in the wall and should always render behind the player,
         // so pin them to the wall-layer depth (roomWorldY + 0.2) — identical to how the
@@ -2519,6 +2522,9 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
         console.warn(`Door flag and geometry disagree at (${animatedDoorX}, ${animatedDoorY}): shared=${shared}`);
     }
 
+    // Flat doors only: the painted wall top over the cap (systems/door-caps.js). Call after flip and frame are set.
+    const bindCap = (s) => window.DoorCaps?.bind?.(s, { axis: isSideDoor ? 'side' : 'ns', tint: parts.tint });
+
     try {
         if (isSideDoor && sloped) {
             // A sloped doorway: the same leaf plays the style's openAnim (door_sd2_open for sd2, frames 1-4 of the
@@ -2551,6 +2557,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             // Play the side door opening animation
             animatedDoorSprite.play(parts.openAnim);
+            bindCap(animatedDoorSprite);
 
             // The cut floor cell under it must not show the black canvas through the open frames
             ensureSideDoorBacking(animatedDoorSprite, sharedDoorway ? [roomId, fromRoomId] : [fromRoomId, roomId]);
@@ -2582,6 +2589,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             if (direction === 'west') {
                 staticDoorSprite.setFlipX(true);
             }
+            bindCap(staticDoorSprite);
 
             if (!room.animatedDoors) {
                 room.animatedDoors = [];
@@ -2605,6 +2613,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             // Play the opening animation
             animatedDoorSprite.play(parts.openAnim);
+            bindCap(animatedDoorSprite);
 
             // Create door top sprite (6th frame) at high z-index
             doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
@@ -2613,6 +2622,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             doorTopSprite.setDepth(doorBottomY + 0.55); // Bottom Y + door top layer offset
             doorTopSprite.setVisible(true);
             doorTopSprite.play(parts.topAnim);
+            bindCap(doorTopSprite);
 
             // Store references to the animated doors in the room
             if (!room.animatedDoors) {
@@ -2633,6 +2643,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             
             // Set to frame 5 (open state) for N/S doors
             staticDoorSprite.setFrame(parts.staticOpenFrame);
+            bindCap(staticDoorSprite);
 
             // Create static door top sprite
             let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
@@ -2641,6 +2652,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             staticDoorTopSprite.setDepth(oppositeDoorBottomY + 0.55);
             staticDoorTopSprite.setVisible(true);
             staticDoorTopSprite.setFrame(parts.staticTopFrame);
+            bindCap(staticDoorTopSprite);
 
             if (!room.animatedDoors) {
                 room.animatedDoors = [];
