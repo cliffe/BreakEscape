@@ -287,7 +287,7 @@ hax_maps << text_map("global_variable_changed:cage_opened", "value === true && g
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted",
                      "Open that cabinet and she'll feed the box while your back's turned.", msg_delay: 5000,
                      extra: { "sendTimedMessage" => { "delay" => 5000, "message" => "Open that cabinet and she'll feed the box while your back's turned.", "urgent" => true, "skipIfGlobal" => "legacy_clock_run" } }, urgent: true)
-hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run", "onceOnly" => true, "setGlobal" => { "legacy_clock_run" => true } }
+hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run && globalVars.sorensen_fate !== 'ko'", "onceOnly" => true, "delayMs" => 400, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run && !globalVars.cage_reentered", "delayMs" => 1500, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << text_map("room_entered:restricted_cage", "!globalVars.plan_cabinet_opened", "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000,
                      extra: { "sendTimedMessage" => { "delay" => 8000, "message" => "That cabinet takes a print. She stamps everything.", "skipIfGlobal" => "plan_cabinet_opened" } })
@@ -578,8 +578,10 @@ hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
               "condition" => "data.npcId === 'old_coyote' && data.isHostile === false && data.reset === true",
               "setGlobal" => { "old_coyote_struck" => false } }
 # PX majors, appended last (mapping indexes).
+# The shred text is urgent and back-dated, so it goes out at once and ahead of texts queued when the file was
+# taken ("Hold his file"), which would otherwise take the pacing slot and leave it behind Sorensen's chat.
 hax_maps << text_map("global_variable_changed:legacy_clock_run", "value === true && !globalVars.legacy_files_saved",
-                     "The shredder just took a full box. The legacy files.",
+                     "The legacy files just went in the shredder. Eleven names, gone.", urgent: true, msg_delay: -86_400_000,
                      extra: { "actions" => [{ "type" => "play_sound", "sound" => "shredder_run", "volume" => 0.5, "inRooms" => ["restricted_cage"] }] })
 hax_maps << text_map("global_variable_changed:recruiter_offer", "value === 'double_crossed'",
                      "She's ringing Kowalczyk. Her call will beat mine.", delay: 2000)
@@ -1189,6 +1191,13 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "delayMs": 45000,
               "setGlobal": { "tomb_root_guide_offered": true },
               "sendTimedMessage": { "delay": 0, "message": "Field guide for the last step on Tomb Beta is ready. Ask me." }
+            },
+            {
+              "_comment": "A reload with the plan cabinet still open loses the take row's wait, so the clock runs on the next load instead. Appended last.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.nightshade_file_held && globalVars.cage_opened && !globalVars.legacy_clock_run && globalVars.sorensen_fate === 'left'",
+              "onceOnly": true,
+              "setGlobal": { "legacy_clock_run": true }
             }
           ]
         },
@@ -2304,9 +2313,18 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             {
               "_comment": "Scenario design R1 m2 (MC §4.3 kept: HaX names no lever). She notices the file herself: once, as Nightshade's file is taken in the cage, her conversation opens on her re-entry glance at it. delayMs waits out the plan cabinet's container; in_cage and !flag3_submitted keep it off other rooms and off the identity scene's call.",
               "eventPattern": "global_variable_changed:nightshade_file_held",
-              "condition": "value === true && globalVars.cage_opened && globalVars.in_cage && globalVars.sorensen_fate === 'left' && !globalVars.flag3_submitted",
+              "condition": "value === true && globalVars.cage_opened && globalVars.in_cage && globalVars.sorensen_fate === 'left' && !globalVars.flag3_submitted && globalVars.legacy_clock_run",
               "onceOnly": true,
               "delayMs": 1500,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
+            },
+            {
+              "_comment": "The same glance when this taking of the file is what runs the clock: it waits out the box beat (HaX's row on nightshade_file_held sets legacy_clock_run after the cabinet closes). The row above covers a clock that had already run, so only one of the two opens her chat.",
+              "eventPattern": "global_variable_changed:legacy_clock_run",
+              "condition": "value === true && globalVars.nightshade_file_held && globalVars.cage_opened && globalVars.in_cage && globalVars.sorensen_fate === 'left' && !globalVars.flag3_submitted",
+              "onceOnly": true,
+              "delayMs": 3000,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             }
@@ -2399,6 +2417,9 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "id": "feed_table_box",
           "name": "The Last Box",
           "position": "as-type:m09_box_open",
+          "spriteVariants": [
+            { "condition": "globalVars.legacy_clock_run && !globalVars.legacy_files_saved", "value": "m09_box_empty1" }
+          ],
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
@@ -2407,14 +2428,14 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observationVariants": [
             { "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted", "value": "The feed tray is empty. The last box never came up." },
             { "condition": "globalVars.legacy_files_saved", "value": "The last box, off the feed table." },
-            { "condition": "globalVars.legacy_clock_run && globalVars.sorensen_fate === 'talked'", "value": "Strips in the bin, and the sheaf she put back in the box. She has stopped feeding." },
-            { "condition": "globalVars.legacy_clock_run", "value": "Strips in the bin. The last box is gone." }
+            { "condition": "globalVars.legacy_clock_run && globalVars.sorensen_fate === 'talked'", "value": "Strips in the bin and an empty box. She has stopped feeding." },
+            { "condition": "globalVars.legacy_clock_run", "value": "Strips in the bin. The box is empty." }
           ],
           "text": "<%= series_l %>",
           "textVariants": [
             { "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted", "value": "SERIES L. RECALLED. M.S." },
             { "condition": "globalVars.legacy_files_saved", "value": "<%= series_l %>" },
-            { "condition": "globalVars.legacy_clock_run", "value": "Lindqvist -- 20" }
+            { "condition": "globalVars.legacy_clock_run", "value": "SERIES L -- LEGACY PLACEMENTS, NOT SAFETYNET. M.S." }
           ],
           "onRead": { "setVariable": { "legacy_box_read": true } }
         },

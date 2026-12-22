@@ -64,7 +64,7 @@ import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A 
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -1711,6 +1711,7 @@ export function preload() {
     this.load.image('m09_crate_beta1', 'objects/m09_crate_beta1.png');
     this.load.image('m09_box_taped1', 'objects/m09_box_taped1.png');
     this.load.image('m09_box_open1', 'objects/m09_box_open1.png');
+    this.load.image('m09_box_empty1', 'objects/m09_box_empty1.png');
     this.load.image('m09_degausser1', 'objects/m09_degausser1.png');
     this.load.image('backup_recovery',         'objects/backup_recovery.png');
     this.load.image('dual_auth',               'objects/dual_auth.png');
@@ -2894,6 +2895,28 @@ export async function create() {
             && (isObjectInInteractionRange(n) || npcOnFigure(n))) || null;
         // In a fight the overlap walk and the pixel pick (D4) are off and menus do not hold keys
         const fight = !!hostileAtTap || roomHasActiveHostile();
+        // An NPC flagged keepsTap, tapped on her own figure where she is drawn above an object (m08
+        // Nightshade in front of a locker), takes the tap near or far, ahead of the object rules below
+        // (tap-pick.js keepsTapNpc). Unflagged NPCs keep the default: the object wins (objectOverNpcs).
+        {
+            const keepAlpha = tapAlphaAt(this);
+            const keeper = keepsTapNpc({
+                npcsUnderTap, objectsUnderTap, doorUnderTap: findDoorAtPosition(worldX, worldY)
+            }, {
+                keepsTap: (n) => !!(n.npcId && window.npcManager?.getNPC?.(n.npcId)?.keepsTap === true),
+                onFigure: (n) => opaqueAt(n, worldX, worldY, keepAlpha, { unreadable: false }),
+                onPixels: (o) => opaqueAt(o, worldX, worldY, keepAlpha),
+                hostile: yieldDeps.hostile,
+                ko: (n) => !!(n.npcId && window.npcHostileSystem?.isNPCKO?.(n.npcId)),
+                sameRoom: sameRoomAsPlayer
+            });
+            if (keeper) {
+                window.__test?.recordTapPick?.({ worldX, worldY, pointerX: pointer.x, pointerY: pointer.y,
+                    candidates: [], far: { objects: [], npcs: [] }, shown: [], keepsTap: keeper.npcId || null });
+                actOnTappedNpc(keeper, worldX, worldY);
+                return;
+            }
+        }
         let onlyHit = null;
         let farFirst = null;
         {
@@ -3032,17 +3055,7 @@ export async function create() {
             if (yieldTo) npcAtPosition = null;
         }
         if (npcAtPosition) {
-            if (isObjectInInteractionRange(npcAtPosition)) {
-                // NPC is in range - face toward them then interact.
-                facePlayerToward(npcAtPosition.x, npcAtPosition.y);
-                if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
-                if (window.tryInteractWithNPC) {
-                    window.tryInteractWithNPC(npcAtPosition);
-                }
-            } else if (sameRoomAsPlayer(npcAtPosition) || !tapThroughShutDoor(worldX, worldY, npcAtPosition)) {
-                // A person in the next room past a shut, unlocked door: through it, then to her (door-tap-through.js)
-                walkTowardNpc(npcAtPosition);
-            }
+            actOnTappedNpc(npcAtPosition, worldX, worldY);
             return;
         }
         
@@ -3970,6 +3983,19 @@ function npcLineStand(npc) {
 window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, npcLineStand(npc), playerFeet(window.player)) : null);
 // A far NPC: walk towards her to a stand point that cannot fall short of talk range (also the overlap
 // walk's hand-over, which is walk only: its next click decides, review R3 m1)
+// A tap that went to an NPC: in reach, face her and talk; out of reach, walk to her and talk on
+// arrival (pendingNpcTalk: the arrival talks to her, it never re-picks the object behind her)
+function actOnTappedNpc(npc, x = npc.x, y = npc.y) {
+    if (isObjectInInteractionRange(npc)) {
+        facePlayerToward(npc.x, npc.y);
+        if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+    } else if (!window.player || sameRoomFrom(playerFeet(window.player), npc) || !tapThroughShutDoor(x, y, npc)) {
+        // A person in the next room past a shut, unlocked door: through it, then to her (door-tap-through.js)
+        walkTowardNpc(npc);
+    }
+}
+
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
     npcRetry = { used: false, stepAt: 0, sawMove: false, altUsed: false };
     window.__npcTalkVia = null; window.__npcTalkRetried = null; window.__npcTalkOtherSide = null;   // the live proofs read these per tap

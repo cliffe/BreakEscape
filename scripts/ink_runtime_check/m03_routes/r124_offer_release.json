@@ -1,0 +1,12 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": false, "flag_ftp_submitted": true, "next_site_sold": false, "sale_offer_closed": false, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "Open sale, release: N2 before she goes. Kept first, so the debrief says she could have told us."},
+{"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
+{"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
+{"talk": "victoria", "picks": ["That offer", "Keep it."]},
+{"talk": "victoria", "picks": ["No interview"]},
+{"said": ["proof of concept", "accepts the buyer's offer in front of you", "She's past you and gone"], "notSaid": ["A seller who stops selling gets noticed.", "I'll still take their money. They'll find it patched.", "bags her phone, the offer still unanswered"]},
+{"expect": {"victoria_fate": "escaped", "sale_offer_closed": true, "next_site_sold": true}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["we don't know which", "could have told us which one"]}
+]}

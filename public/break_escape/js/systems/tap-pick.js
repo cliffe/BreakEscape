@@ -397,6 +397,52 @@ export function objectOverNpcs(menuHits, isSeat = () => false, npcSeated = () =>
     return o;
 }
 
+/**
+ * An NPC flagged `"keepsTap": true` in the scenario who takes a tap on her own figure from an object
+ * behind her (m08 Nightshade in front of a locker), or null. Off by default: without the flag an
+ * object under only NPCs keeps the tap (objectOverNpcs, the m02 nurse over a wall pump).
+ *
+ * She takes it when the tap is on an opaque pixel of her drawn figure (exact, no slop: a see-through
+ * pixel beside her is the object's), she is the topmost NPC whose figure holds the tap, and every
+ * object or shut door whose own pixels hold the tap is drawn below her. An object under the tap is
+ * required (with none the ordinary NPC branch already has the tap). Reach does not matter: the
+ * caller talks to her in reach and walks to her out of reach. Hostile, knocked-out or hidden NPCs
+ * never keep a tap (E7: a tap never strikes).
+ *
+ * @param {object} under
+ * @param {Array<object>} [under.npcsUnderTap] - NPCs whose frame holds the tap
+ * @param {Array<object>} [under.objectsUnderTap] - interactable objects whose bounds hold the tap
+ * @param {?object} [under.doorUnderTap]
+ * @param {object} deps
+ * @param {function(object): boolean} deps.keepsTap - the NPC's scenario entry has keepsTap === true
+ * @param {function(object): boolean} deps.onFigure - the tap is on an opaque pixel of her frame (strict opaqueAt)
+ * @param {function(object): boolean} deps.onPixels - the tap is on an opaque pixel of the object or door
+ * @param {function(object): boolean} [deps.hostile]
+ * @param {function(object): boolean} [deps.ko]
+ * @param {function(object): boolean} [deps.sameRoom]
+ * @param {function(object): boolean} [deps.doorOpen]
+ * @returns {?object}
+ */
+export function keepsTapNpc({ npcsUnderTap = [], objectsUnderTap = [], doorUnderTap = null } = {}, deps) {
+    if (typeof deps?.keepsTap !== 'function') return null;
+    const sameRoom = deps.sameRoom || (() => true);
+    const hostile = deps.hostile || (() => false);
+    const ko = deps.ko || (() => false);
+    const doorOpen = deps.doorOpen || ((d) => !!d?.doorProperties?.open);
+    const shown = (s) => s && !isGone(s) && s.active !== false && s.visible !== false && !(s.alpha <= 0);
+    const objects = (objectsUnderTap || []).filter(o => shown(o) && sameRoom(o));
+    const door = doorUnderTap && shown(doorUnderTap) && !doorOpen(doorUnderTap) ? doorUnderTap : null;
+    if (!objects.length && !door) return null;
+    // The topmost NPC whose figure holds the tap; a flagged one under another person does not take it
+    const onFigure = (npcsUnderTap || []).filter(n => shown(n) && sameRoom(n) && deps.onFigure(n));
+    if (!onFigure.length) return null;
+    const top = onFigure.reduce((a, b) => ((b.depth || 0) > (a.depth || 0) ? b : a));
+    if (!deps.keepsTap(top) || hostile(top) || ko(top)) return null;
+    const depth = top.depth || 0;
+    const covers = [...objects, ...(door ? [door] : [])].some(o => (o.depth || 0) >= depth && deps.onPixels(o));
+    return covers ? null : top;
+}
+
 /** Reach margins an overlap stand point is judged with, widest first (px inside the range) */
 export const OVERLAP_MARGINS = [12, 8, 4, 0];
 // Slack above this only buys a longer walk (review R3 m5): at 12 px inside the range the 8 px

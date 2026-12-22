@@ -62,3 +62,12 @@ test('player.js: the LOS shortcut arms the direct-walk stall watch as a fresh le
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
     assert.match(src, /playerFollowingPath = false;(?:\s*\/\/[^\n]*)*\s*directWalk = directWalkNextLeg\(directWalk\);/);
 });
+
+// keepsTap (m08 Nightshade at a locker): a flagged NPC drawn above the one object keeps the tap on
+// her figure; objectOverNpcs itself is unchanged for the unflagged nurse (the default above)
+test('keepsTapNpc: a flagged standing NPC drawn above the object wins; the unflagged nurse still gives the object', () => {
+    const deps = (flag) => ({ keepsTap: (n) => flag && n === nurse, onFigure: () => true, onPixels: () => true });
+    assert.equal(tapPick.keepsTapNpc({ npcsUnderTap: [nurse], objectsUnderTap: [dock] }, deps(true)), nurse);
+    assert.equal(tapPick.keepsTapNpc({ npcsUnderTap: [nurse], objectsUnderTap: [dock] }, deps(false)), null);
+    assert.equal(tapPick.objectOverNpcs([nurse, dock], () => false, seated), dock);
+});

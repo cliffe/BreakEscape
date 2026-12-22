@@ -1,0 +1,75 @@
+{
+  "scenario_id": "test_keeps_tap",
+  "scenario_name": "Test: keepsTap",
+  "scenario_brief": "Two people stand in front of two locked lockers. Tap each one on the head.",
+  "endGoal": "Engine test only: a tap on the flagged NPC's figure talks to her; a tap on the unflagged twin's figure goes to the locker behind him.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "kt_room",
+  "startPosition": { "x": 4, "y": 6 },
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "rooms": {
+    "kt_room": {
+      "type": "room_reception",
+      "door_sign": "Locker test",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "kt_keeper",
+          "displayName": "Ruth",
+          "npcType": "person",
+          "position": { "x": 2.8, "y": 4.0 },
+          "spriteSheet": "ruth_adeyemi",
+          "storyPath": "scenarios/test_keeps_tap/ink/keeps_tap_npc.ink.json",
+          "currentKnot": "start",
+          "keepsTap": true,
+          "_comment": "Flagged: a tap on her head, where she covers the left locker, talks to her (near or far)."
+        },
+        {
+          "id": "kt_twin",
+          "displayName": "Tomasz",
+          "npcType": "person",
+          "position": { "x": 6.8, "y": 4.0 },
+          "spriteSheet": "tomasz",
+          "storyPath": "scenarios/test_keeps_tap/ink/keeps_tap_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Unflagged twin: the same tap on his head goes to the right locker behind him (the default)."
+        }
+      ],
+      "objects": [
+        {
+          "type": "staff_lockers1", "id": "kt_locker_left", "name": "Left locker",
+          "position": { "x": 2, "y": 2 }, "takeable": false,
+          "locked": true, "lockType": "pin", "requires": "2468", "difficulty": "easy",
+          "observations": "A grey staff locker with a keypad.",
+          "contents": [
+            { "type": "notes4", "id": "kt_left_slip", "name": "Left slip", "takeable": true, "readable": true, "text": "Left locker open.", "observations": "A slip of paper." }
+          ]
+        },
+        {
+          "type": "staff_lockers1", "id": "kt_locker_right", "name": "Right locker",
+          "position": { "x": 6, "y": 2 }, "takeable": false,
+          "locked": true, "lockType": "pin", "requires": "2468", "difficulty": "easy",
+          "observations": "A grey staff locker with a keypad.",
+          "contents": [
+            { "type": "notes4", "id": "kt_right_slip", "name": "Right slip", "takeable": true, "readable": true, "text": "Right locker open.", "observations": "A slip of paper." }
+          ]
+        },
+        {
+          "type": "notes1", "id": "kt_code_note", "name": "Locker code",
+          "position": { "x": 4, "y": 5 }, "takeable": false, "readable": true,
+          "text": "Both lockers: 2468.",
+          "observations": "A note taped to the floor."
+        }
+      ]
+    }
+  }
+}

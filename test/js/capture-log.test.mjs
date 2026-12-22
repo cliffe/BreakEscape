@@ -149,6 +149,9 @@ function reset({ globals = {}, social = { captures: { revealSecret: true } }, pl
     initializeInventory();
 }
 const settle = (ms = 0) => new Promise(r => setTimeout(r, ms));
+// Wait for a condition instead of a fixed time, which a slow machine can miss. Gives up after 5 s,
+// so a real fault still fails on the assertion that follows.
+const until = async (ok) => { for (const t = Date.now(); !ok() && Date.now() - t < 5000;) await settle(2); };
 const add = data => addToInventory({ name: data.type, objectId: `obj_${data.id}`, scenarioData: { ...data } });
 const held = id => window.inventory.items.find(it => it.scenarioData?.id === id);
 const hidden = el => el.parentElement.classList.contains(inv.TRAY_HIDDEN_CLASS);
@@ -799,11 +802,11 @@ test('a capture made just before the tablet opens reads Loading... then the valu
     api.get = () => new Promise((res) => { release = () => res({ secrets: { hampshire: 'Recruit-2026' } }); });
     await add(HOLDER);
     await openDevice();
-    await settle();
+    await until(() => release);   // the device asks a few steps after it opens
     const text = () => device().root.querySelector('.lpb-captures-secret')?.textContent;
     assert.equal(text(), 'Loading...', 'while the fetch is outstanding');
     release();
-    await settle(5);
+    await until(() => text() !== 'Loading...');
     assert.equal(text(), 'Recruit-2026');
     closeDevice();
 });
