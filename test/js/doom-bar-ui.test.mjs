@@ -480,6 +480,20 @@ test('item 6: the notify lane keeps off the open doom card', () => {
   assert.match(src, /function closeCard\(\).*hudLanesRelayout/);
 });
 
+test('item 7: the lanes end left of the change chip while it shows beside the rail', () => {
+  const measure = (chip) => {
+    const doc = new JSDOM(`<div id="doom-bar" class="doom-bar--rail"><span class="doom-delta ${chip}"></span></div>`).window.document;
+    doc.getElementById('doom-bar').getBoundingClientRect = () => ({ left: 1203, right: 1264, top: 87, bottom: 560, width: 61, height: 473 });
+    doc.querySelector('.doom-delta').getBoundingClientRect = () => ({ left: 1142, right: 1196, top: 94, bottom: 110, width: 54, height: 16 });
+    return L.measureHud(doc, { innerWidth: 1280, innerHeight: 720 });
+  };
+  const m = measure('doom-delta--show');
+  assert.equal(m.rightRailLeft, 1142);
+  const lane = L.computeLanes(m).notify;
+  assert.ok(lane.left + lane.width <= 1142 - L.LANE_GAP, 'the toast ends left of the chip');
+  assert.equal(measure('').rightRailLeft, 1203, 'no chip: the lanes are where they were');
+});
+
 test('item 7: the lanes start under the change chip while it shows below a horizontal bar', () => {
   const measure = (form, chip) => {
     const dom = new JSDOM(`<div id="doom-bar" class="doom-bar--${form}"><span class="doom-delta ${chip}"></span></div>`);

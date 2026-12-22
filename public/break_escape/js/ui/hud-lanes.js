@@ -597,6 +597,7 @@ const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-butto
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
 const DOOM_CARD = '.doom-card.doom-card--on';
 const DOOM_DELTA = '#doom-bar:not(.doom-bar--rail) .doom-delta.doom-delta--show';
+const RAIL_DELTA = '#doom-bar.doom-bar--rail .doom-delta.doom-delta--show';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
 // measured at its last position and creep down by LANE_GAP on every relayout. It is placed by arithmetic
 // below the measured top bar instead (foldBossBar), from its fixed CSS height times the HUD zoom.
@@ -661,7 +662,12 @@ export function measureHud(doc = document, win = window) {
   let rightRailLeft = vw;
   if (!compact) {
     const rr = shownRect(doc.querySelector(RAIL_SELECTOR));
-    if (rr && rr.top < vh / 2 && rr.left > vw / 2) rightRailLeft = rr.left;
+    if (rr && rr.top < vh / 2 && rr.left > vw / 2) {
+      rightRailLeft = rr.left;
+      // The rail's "+N" chip hangs at its left: while it shows, the lanes end left of the chip
+      const chip = shownRect(doc.querySelector(RAIL_DELTA));
+      if (chip) rightRailLeft = Math.min(rightRailLeft, chip.left);
+    }
   }
   // Room for the objectives pill on a phone: up to 8 px short of the menu buttons
   let menuLeft = vw;
