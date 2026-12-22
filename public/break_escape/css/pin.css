@@ -775,12 +775,12 @@
     .pin-minigame-locked-hint { font-size: 16px; line-height: 16px; max-width: 380px; }
 }
 
-/* Phone sideways (667x375): the plate is about 330px high, so the keypad takes a column of its
-   own for the whole height, and everything else (title, hint, display, message, dusting button,
+/* Small phone sideways (667x375): too narrow for the 700px landscape layout above, and too short
+   for the stacked pad (550px of content in 331px). The keypad takes a column of its own for the whole height, and everything else (title, hint, display, message, dusting button,
    attempts log, cracker switch) goes down the other. The display and all twelve keys are on
    screen together; a long left column scrolls under a keypad that stays put. The plate's top
    padding keeps the keys clear of the close X at the window's top right. */
-@media (max-height: 420px) and (min-width: 601px) {
+@media (max-height: 520px) and (min-width: 601px) and (max-width: 699px) {
     .pin-minigame-game-container { padding: 40px 16px 12px; justify-content: flex-start; }
     .pin-minigame-interface {
         display: grid;
