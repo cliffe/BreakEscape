@@ -124,6 +124,7 @@
   },
   "colorGrade": { "saturation": -0.25, "contrast": 0.06 },
   "roomTone": true,
+  "wallTop": "oak",
   "atmosphere": {
     "dropShadows": true,
     "vignette": { "strength": 0.35, "color": "#05080c" },
@@ -1894,6 +1895,7 @@
       "ambientSound": "eh_bar_murmur",
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_taproom",
+      "wallTop": "plank",
       "chatBackground": [{ "x": [0, 0.45], "image": "assets/backgrounds/rooms/eh_lodge_bar_left_blended.png" }, { "x": [0.45, 0.75], "image": "assets/backgrounds/rooms/eh_lodge_bar_mid_blended.png" }, { "x": [0.75, 1], "image": "assets/backgrounds/rooms/eh_lodge_bar_blended.png" }],
       "lighting": {
         "ambient": "#d6d0c4",
@@ -2749,6 +2751,7 @@
       "ambientSound": "eh_sea_shore",
       "ambientVolume": 0.4,
       "type": "room_eh_lodge_terrace",
+      "wallTop": "stone",
       "outdoor": { "openSides": ["south"] },
       "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
       "lighting": {
@@ -4129,6 +4132,7 @@
       <%# T0: room_lodge_sea_steps (10x10): a narrow wet stair down to a landing at the sea's edge, no objects. The sea route is terrace (E door) - sea steps (W door in, N door out)
           - culvert - undercroft (E door); the old loop through the undercroft's west edge is gone, and S0c proved this layout with every door pair aligned (check_door_alignment.py). %>
       "type": "room_eh_lodge_sea_steps",
+      "wallTop": "stone",
       "doorStyle": { "style": "eh_lodge_stone_sd2", "tint": "#bfd1d1" },
       <%# Lighting (lodge-light): outdoors at night in a flat calm with fog on the water, so no ceiling panels and no motion sensor. The two wall
           torches throw small warm pools on the wet landing; the sea to the east gives off a pale, cold fog-and-moon glow, brightest in a band
@@ -4167,6 +4171,7 @@
       <%# LODGE_REDRESS_PLAN T0 grey box, lore only (owner culvert_tip b: no score change, the gate tip stays the cane favour's reward). The sea route runs
           terrace - sea steps - culvert - undercroft. The room is unlocked, so the server serves it at any time; it holds lore only, which is harmless. %>
       "type": "room_eh_lodge_culvert",
+      "wallTop": "stone",
       "outdoor": { "openSides": ["east"] },
       "doorStyle": { "style": "eh_lodge_iron_sd2", "tint": "#94cbcc" },
       "lighting": {
@@ -4206,6 +4211,7 @@
       <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
           (under Dagon), the robe hooks, the tide gate, and three pools along the floor. %>
       "type": "room_eh_lodge_undercroft",
+      "wallTop": "stone",
       "doorStyle": { "style": "eh_lodge_stone_sd2", "tint": "#bdebee" },
       "lighting": {
         "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 } },
