@@ -8,7 +8,7 @@ import {
 } from '../../public/break_escape/js/systems/atmosphere/registry.js';
 
 /** A fake world: rooms with maps, a dispatcher that counts listeners, a scene with textures. */
-function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced = false, governor = { warmupFrames: 0 }, view = { x: 0, y: 0, right: 100, bottom: 100 } } = {}) {
+function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced = false, governor = { warmupFrames: 0 }, view = { x: 0, y: 0, right: 100, bottom: 100 }, query = null } = {}) {
     const listeners = new Set();
     const removed = [];
     const textures = new Set();
@@ -30,7 +30,8 @@ function world({ scenario, visible = ['a'], current = 'a', mates = {}, reduced =
             isDormant: (id) => !w.visible.has(id) && id !== w.current,
             joinMates: (id) => mates[id] || [],
             dispatcher: () => ({ on: (n, f) => listeners.add(f), off: (n, f) => listeners.delete(f) }),
-            reducedMotion: () => reduced,
+            reducedMotion: () => (query ? query.matches : reduced),
+            motionQuery: () => query,
             now: () => w.clock,
         },
     });
@@ -96,6 +97,73 @@ test('prefers-reduced-motion caps the level at reduced', () => {
     assert.equal(w.reg.effectiveLevel(), 'reduced');
     w.reg.setLevel('off');
     assert.equal(w.reg.effectiveLevel(), 'off');
+});
+
+/** A fake prefers-reduced-motion query. Listeners are kept in a list, so a second add shows up. */
+function fakeMotionQuery({ legacy = false } = {}) {
+    const q = { matches: false, listeners: [] };
+    const add = (f) => q.listeners.push(f);
+    if (legacy) q.addListener = add;
+    else q.addEventListener = (name, f) => { assert.equal(name, 'change'); add(f); };
+    q.set = (on) => { q.matches = on; for (const f of q.listeners) f({ matches: on }); };
+    return q;
+}
+
+/** A Full-level world with one costly (dust) and one cheap (vignette) effect, built. */
+function motionWorld(query, scenario = { atmosphere: { dust: true, vignette: true } }) {
+    const w = world({ scenario, query });
+    w.reg.registerEffect('dust', fakeEffect(newLog()));
+    w.reg.registerEffect('vignette', fakeEffect(newLog()));
+    tick(w.reg);
+    return w;
+}
+
+test('reduced motion turned on during a game removes the not-cheap effects at once and keeps the cheap ones', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q);
+    assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
+    q.set(true);                                       // no tick: at once
+    assert.deepEqual(w.reg.roomsOf('dust'), []);
+    assert.deepEqual(w.reg.roomsOf('vignette'), ['a']);
+    assert.equal(w.reg.level, 'full', 'the player choice is untouched');
+});
+
+test('reduced motion turned off again restores the effects', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q);
+    q.set(true);
+    tick(w.reg, 2000);
+    assert.deepEqual(w.reg.roomsOf('dust'), []);
+    q.set(false);
+    tick(w.reg, 2001);
+    assert.deepEqual(w.reg.roomsOf('dust'), ['a']);
+});
+
+test('one reduced-motion listener across two scene starts, also through addListener', () => {
+    for (const legacy of [false, true]) {
+        const q = fakeMotionQuery({ legacy });
+        const w = motionWorld(q);
+        w.reg.destroyAll();                            // scene restart: rooms go, the scenario object is new
+        w.scenario = { rooms: {} };
+        tick(w.reg, 2000);
+        w.scenario = { atmosphere: { dust: true } };
+        tick(w.reg, 3000);
+        assert.equal(q.listeners.length, 1);
+    }
+});
+
+test('reduced motion is not watched unless the scenario opts in, and the listener then does nothing', () => {
+    const q = fakeMotionQuery();
+    const w = motionWorld(q, { rooms: { a: {} } });
+    assert.equal(q.listeners.length, 0);
+    let calls = 0;
+    w.reg.onChange(() => { calls++; });
+    w.scenario = { atmosphere: { dust: true } };
+    tick(w.reg, 2000);
+    w.scenario = { rooms: {} };
+    q.set(true);
+    assert.equal(q.listeners.length, 1);
+    assert.equal(calls, 0);
 });
 
 test('build for the visible rooms, destroy only when a room leaves the set', () => {

@@ -195,6 +195,7 @@ function defaultDeps() {
         },
         dispatcher: () => w.eventDispatcher,
         reducedMotion: () => motion()?.matches === true,
+        motionQuery: motion,
         now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
         onChange: null,
     };
@@ -517,6 +518,7 @@ export function createRegistry(options = {}) {
             return;
         }
         startListening();
+        watchMotion();
 
         // The governor needs the real frame time. Phaser's `delta` is a mean of the last ten frames, so a few 33 ms
         // frames among 16.7 ms ones push it over slowMs although the median frame is fine.
@@ -602,6 +604,23 @@ export function createRegistry(options = {}) {
             for (const roomId of [...byRoom.keys()]) if (!levelAllows(effectId)) destroyInstance(effectId, roomId);
         }
         deps.onChange?.();
+    }
+
+    let motionWatched = false;            // one listener for the page: the registry outlives scene restarts
+
+    function onMotionChange() {
+        if (scenarioOptsIn(deps.getScenario())) applyChange();
+    }
+
+    /** Apply a change of prefers-reduced-motion during a game at once, not at the next room change. */
+    function watchMotion() {
+        if (motionWatched) return;
+        motionWatched = true;
+        try {
+            const query = deps.motionQuery();
+            if (query?.addEventListener) query.addEventListener('change', onMotionChange);
+            else query?.addListener?.(onMotionChange);   // older Safari
+        } catch (e) { console.warn('atmosphere: cannot watch prefers-reduced-motion', e); }
     }
 
     /**
