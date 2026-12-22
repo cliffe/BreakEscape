@@ -52,6 +52,8 @@ VAR bernie_vouched = false
 // player never finished m01. Never assign these here.
 VAR m01_found_casualty_projections = false // Imported (read-only) from m01 found_casualty_projections: the player found Derek's spreadsheet
 VAR m01_player_launched_attack = false     // Imported (read-only) from m01 player_launched_attack: the player let Operation Shatter launch
+VAR m01_launch_timed_out = false           // Imported (read-only) from m01 launch_timed_out: the launch clock ran out, which also sets player_launched_attack
+VAR m01_completed = false                  // Imported (read-only): a finished m01 run exists
 VAR staff_lanyard_obtained = false
 VAR insider_method_confirmed = false
 
@@ -190,10 +192,14 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 }
 
 // The stance choice: sets player_cold / player_shaken, paid off in the final reflection.
-* [Ghost did the casualty sums before starting. So did Derek.]
+* {m01_completed} [Ghost did the casualty sums before starting. So did Derek.]
     ~ player_cold = true
     ~ derek_link_made = true
     Agent HaX: Same fingerprints, different hands. ENTROPY doesn't improvise. Somebody's teaching them.
+// Without a finished m01 run the player has never met Derek, so no comparison here.
+* {not m01_completed} [Ghost did the casualty sums before starting.]
+    ~ player_cold = true
+    Agent HaX: Before a single machine was locked. The deaths were in the plan from the start.
 * [Somebody taught Ghost to think like that. Who?]
     ~ player_shaken = true
     Agent HaX: The Architect. I'll come to them once you've heard what it cost.
@@ -606,6 +612,9 @@ Agent HaX: Yes. ENTROPY. The same network that ran Social Fabric out of Viral Dy
 // Carry-over (2026-10-17): a player who finished m01 hears what they did with
 // the spreadsheet; the else branch is the original line, word for word.
 {
+// The clock running out sets both globals and isn't the player's doing, so it comes first.
+- m01_launch_timed_out:
+    Agent HaX: Derek Lawson kept casualty projections. Operation Shatter got out before we could stop it, and people died, near enough the number on his spreadsheet.
 - m01_player_launched_attack:
     Agent HaX: Derek Lawson kept casualty projections. You let Operation Shatter launch, and people died, near enough the number on his spreadsheet.
 - m01_found_casualty_projections:
@@ -912,8 +921,11 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 === final_reflection ===
 #speaker:agent_0x99
 
-{player_cold:
+{player_cold and derek_link_made:
     Agent HaX: You named Derek before I did. That's the instinct I want.
+}
+{player_cold and not derek_link_made:
+    Agent HaX: You went to Ghost's sums before I did. That's the instinct I want.
 }
 {player_shaken:
     Agent HaX: You asked who was behind it before you asked what it cost. Good. The day this stops costing you something is the day I start worrying about you.
