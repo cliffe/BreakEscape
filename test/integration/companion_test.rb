@@ -422,6 +422,12 @@ module BreakEscape
         assert_empty session_files.grep(/items/)
         post_raw('{"text":"cut \ud83d","context":{"room":"\udc00"}}')
         assert_response :created, 'a lone surrogate is replaced, not an error'
+        item = session_files.grep(%r{items/1\.json\z}).first
+        assert_equal 'cut ?', JSON.parse(File.read(item.to_s))['text']
+        post_raw('{"text":"pair \\ud83d\\ude00, literal \\\\ud83d"}')
+        assert_response :created
+        item = session_files.grep(%r{items/2\.json\z}).first
+        assert_equal "pair \u{1F600}, literal \\ud83d", JSON.parse(File.read(item.to_s))['text']
       end
     end
 

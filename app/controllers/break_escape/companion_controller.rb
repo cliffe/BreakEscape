@@ -103,20 +103,19 @@ module BreakEscape
       raw = request.raw_post.to_s.dup.force_encoding(Encoding::UTF_8)
       return nil unless raw.valid_encoding?
 
-      parsed = JSON.parse(raw, max_nesting: BODY_NESTING_MAX)
-      parsed.is_a?(Hash) ? scrubbed(parsed) : nil
+      parsed = JSON.parse(without_lone_surrogates(raw), max_nesting: BODY_NESTING_MAX)
+      parsed.is_a?(Hash) ? parsed : nil
     rescue JSON::ParserError, JSON::NestingError
       nil
     end
 
-    # A lone surrogate escape (text the page cut inside an emoji) parses to invalid UTF-8.
-    def scrubbed(value)
-      case value
-      when String then value.valid_encoding? ? value : value.scrub('?')
-      when Array then value.map { |v| scrubbed(v) }
-      when Hash then value.to_h { |k, v| [scrubbed(k), scrubbed(v)] }
-      else value
-      end
+    # An escaped backslash, a surrogate pair, or a surrogate on its own.
+    SURROGATE_ESCAPES = /\\\\|\\u[dD][89abAB]\h{2}\\u[dD][c-fC-F]\h{2}|\\u[dD][89a-fA-F]\h{2}/.freeze
+
+    # JSON.stringify writes a lone surrogate (text the page cut inside an emoji) as an escape, which
+    # the parser refuses or turns into invalid UTF-8. It becomes '?'.
+    def without_lone_surrogates(raw)
+      raw.gsub(SURROGATE_ESCAPES) { |m| m.length == 6 ? '?' : m }
     end
   end
 end
