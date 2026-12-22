@@ -1393,11 +1393,16 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
               "sendTimedMessage": { "delay": 2000, "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
-            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. Order matters: presence and 'heard' are cleared before walk_done, which those rows key on. Appended so saved-game indices hold.",
+            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. This row clears presence and 'heard'; the next one sets walk_done, which the wipe rows key on. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_player_in_it_room": false, "m01_derek_walk_heard": false, "m01_derek_walk_done": true } }
+              "setGlobal": { "m01_player_in_it_room": false, "m01_derek_walk_heard": false } },
+            { "_comment": "Lift 2 E24, second half: runs after the row above on the same event, so presence is already cleared when the wipe rows hear walk_done.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_derek_walk_done": true } }
           ]
         },
         {
@@ -2161,11 +2166,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true, "delayMs": 5400,
               "walkOut": { "to": "main_office_area" } },
-            { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again; m01_derek_walk_done is set so nothing replays.",
+            { "_comment": "A5 (a) reload: a reload mid-walk saves the twin as visible at its start tile. Hide it again. HaX's game_loaded rows set m01_derek_walk_done, so nothing replays.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_player_in_it_room": false, "m01_derek_walk_heard": false, "m01_derek_walk_done": true },
+              "setGlobal": { "m01_player_in_it_room": false, "m01_derek_walk_heard": false },
               "setVisible": false },
             { "_comment": "Retired (S2): main-office reload guard; the it_room copy is appended below. Condition never true; kept so saved-game indices hold.",
               "eventPattern": "room_entered:main_office_area",
