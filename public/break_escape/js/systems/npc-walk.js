@@ -1387,6 +1387,12 @@ export function installNpcWalk(manager, env = {}) {
     manager.walkNPCOut = walkNPCOut;
     manager.isWalkingOut = (id) => walks.get(id)?.dir === 'out';
     manager.cancelWalk = cancelWalk;
+    // npc-hostile.js calls this as the walker turns, before it announces the turn: a walk-out has
+    // recorded him hidden, and a hidden NPC's turn is held back until a reveal that would never come.
+    manager.endWalkOutIfHostile = (id) => {
+        const w = walks.get(id);
+        return w?.dir === 'out' && endIfDownOrHostile(w);
+    };
     manager._walkTick = tick;
     return manager;
 }
