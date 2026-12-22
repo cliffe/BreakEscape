@@ -2739,15 +2739,43 @@ scada_password = "CascadeWindow19"
           ],
           "observationDisplay": "gameDisplay",
           "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n147\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F",
+<%# MI2 lift L1: the board shows the Architect's tally once he has made contact, and the backup line goes offline once Park has cut it. First-match order: expired+cut, expired, cut (one per team state), saved+cut, contact (one per team state). A cut implies contact, so the cut variants need no contact term. The last team state has no team term, so an unexpected team_assignment still gets a tally. No projection figures: they would hand over the correction. %>
+<%
+  bd_head = "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\n"
+  bd_subs = "SUBSTATIONS UNDER CONTROL\n147\n\n"
+  bd_subs_exp = "SUBSTATIONS UNDER CONTROL\n124 / 147 (23 TRIPPED)\n\n"
+  bd_reb = "AUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\n"
+  bd_brk = "BREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n"
+  bd_alert = "DISPLAY STATE: ALERT\n"
+  bd_bck_on = "SITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\n"
+  bd_bck_off = "SITE BACKUP GENERATION\nOFFLINE -- TRANSFER SWITCH FAULT\n\n"
+  bd_seq = "SCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F"
+  bd_seq_exp = "SCHEDULED SEQUENCE -- RUNNING\n01 SEATTLE METRO\nopen critical breakers\nEXECUTED\n\n02 PORTLAND\nabsorb shed load\nPENDING\n\n03 OREGON\nsafety shutdown, sequential\nPENDING\n\n04 NORTHERN CAL\nload imbalance trip\nPENDING\n\nOUTSIDE TEMPERATURE: 28 F"
+  bd_tally = lambda { |s| "REMOTE SESSION NOTE\nFOUR OPERATIONS, ONE SCHEDULE\nFRACTURE / WASHINGTON: #{s[0]}\nTROJAN HORSE / AUSTIN: #{s[1]}\nMELTDOWN / SAN FRANCISCO: #{s[2]}\nBLACKOUT / THIS SITE: PENDING\n-- A.\n\n" }
+  bd_teams = [
+    ["globalVars.team_redirected", ["UNANSWERED", "ANSWERED (SAFETYNET, MOVED)", "UNANSWERED"]],
+    ["globalVars.team_assignment === 'fracture'", ["ANSWERED (SAFETYNET)", "UNANSWERED", "UNANSWERED"]],
+    ["globalVars.team_assignment === 'trojan_horse'", ["UNANSWERED", "ANSWERED (SAFETYNET)", "UNANSWERED"]],
+    ["globalVars.team_assignment === 'meltdown'", ["UNANSWERED", "UNANSWERED", "ANSWERED (SAFETYNET)"]],
+    [nil, ["UNANSWERED", "UNANSWERED", "UNANSWERED"]]
+  ]
+  bd_obj = lambda { |cond, text| "{\n              \"condition\": #{cond.to_json},\n              \"value\": #{text.to_json}\n            }" }
+  bd_cut = bd_head + bd_subs + bd_reb + bd_brk + "\n" + bd_bck_off
+  bd_cut_alert = bd_head + bd_subs + bd_reb + bd_brk + bd_alert + "\n" + bd_bck_off
+%>
           "textVariants": [
+            <%= bd_obj.call("globalVars.countdown_expired && globalVars.backup_cut && !globalVars.grid_saved", bd_head + bd_subs_exp + bd_reb + bd_brk + "\n" + bd_bck_off + bd_seq_exp) %>,
             {
               "condition": "globalVars.countdown_expired && !globalVars.grid_saved",
               "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n124 / 147 (23 TRIPPED)\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- RUNNING\n01 SEATTLE METRO\nopen critical breakers\nEXECUTED\n\n02 PORTLAND\nabsorb shed load\nPENDING\n\n03 OREGON\nsafety shutdown, sequential\nPENDING\n\n04 NORTHERN CAL\nload imbalance trip\nPENDING\n\nOUTSIDE TEMPERATURE: 28 F"
             },
-            {
-              "condition": "globalVars.architect_contact && !globalVars.grid_saved",
-              "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL -- LIVE STATUS\n\nSERVED POPULATION\n8,412,000 (WA / OR / N.CAL)\n\nSUBSTATIONS UNDER CONTROL\n147\n\nAUTOMATED REBALANCING\nDISABLED BY OPERATOR (unauthorised)\n\nBREAKER CONTROL\nREMOTE SESSION ACTIVE -- SOURCE NOT RECOGNISED\nDISPLAY STATE: ALERT\n\nSITE BACKUP GENERATION\nONLINE, 72 HOUR RATING\n\nSCHEDULED SEQUENCE -- PENDING\n01 SEATTLE METRO\nopen critical breakers\n\n02 PORTLAND\nabsorb shed load\n\n03 OREGON\nsafety shutdown, sequential\n\n04 NORTHERN CAL\nload imbalance trip\n\nOUTSIDE TEMPERATURE: 28 F"
-            }
+<% bd_teams.each do |cond, s| %>
+            <%= bd_obj.call("globalVars.backup_cut && !globalVars.grid_saved" + (cond ? " && #{cond}" : ""), bd_cut_alert + bd_tally.call(s) + bd_seq) %>,
+<% end %>
+            <%= bd_obj.call("globalVars.grid_saved && globalVars.backup_cut", bd_cut + bd_seq) %>
+<% bd_teams.each do |cond, s| %>
+            ,<%= bd_obj.call("globalVars.architect_contact && !globalVars.grid_saved" + (cond ? " && #{cond}" : ""), bd_head + bd_subs + bd_reb + bd_brk + bd_alert + "\n" + bd_bck_on + bd_tally.call(s) + bd_seq) %>
+<% end %>
           ]
         },
         {
@@ -3160,6 +3188,22 @@ scada_password = "CascadeWindow19"
               "eventPattern": "conversation_closed:james_mercer",
               "condition": "globalVars.mercer_fate === 'escaped'",
               "setVisible": false
+            },
+            {
+              "_comment": "L7 (MI2 lift, R3-1): Mercer knew. One line on the player's first walk-in after the Architect's contact (contact is always set before the player can reach this room, so this is not tied to the contact event). Presence bark: dropped if the player leaves, held while a call or chat is open. onceOnly is the latch; no barkDelay, no setGlobal. Appended LAST.",
+              "eventPattern": "room_entered:scada_control",
+              "condition": "globalVars.architect_contact === true && !globalVars.mercer_ko && !globalVars.mercer_left && globalVars.mercer_fate === ''",
+              "onceOnly": true,
+              "bark": "You took your time."
+            },
+            {
+              "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). If the player sits in a minigame past 90 s, the tell and the vanish can land in the same tick. Appended LAST.",
+              "eventPattern": "room_exited",
+              "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.mercer_tell_told",
+              "delayMs": 60000,
+              "applyOnShow": true,
+              "bark": "I'm not waiting here to be arrested.",
+              "setGlobal": { "mercer_tell_told": true }
             }
           ]
         }
@@ -3704,6 +3748,7 @@ scada_password = "CascadeWindow19"
     "in_server_room": false,
     "hollis_fight_tips_pending": false,
     "rfid_pin_text_sent": false,
-    "hollis_told_by_call": false
+    "hollis_told_by_call": false,
+    "mercer_tell_told": false
   }
 }

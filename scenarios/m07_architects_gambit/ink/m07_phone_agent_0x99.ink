@@ -448,9 +448,10 @@ You're in a fight. Close this and deal with Hollis.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_left:
     {breakers_lost:
         It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
-        Mercer's still at the console. Face him if you want, then tell me to bring you in.
+        // MI2 lift A2: the sign-off text and the bring-in warning already say Mercer is at the console; this line says only what is next.
+        Face Mercer if you want, then tell me to bring you in.
     - else:
-        It's done. The grid's holding. Mercer's still at the console. Face him if you want, then tell me to bring you in.
+        It's done. The grid's holding. Face Mercer if you want, then tell me to bring you in.
     }
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     {breakers_lost:

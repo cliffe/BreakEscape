@@ -1,0 +1,82 @@
+// m07 lift slice B: L1 the Architect's tally and backup line on the situation board (first-match
+// textVariants), L7 Mercer's one line on the first walk-in after contact, L8 his tell 30 s before
+// he leaves. New mapping rows are appended last.
+// Run with: node test/js/m07-lift-b-board-mercer.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderScenario, npcsOf } from './helpers/mapping-sim.mjs';
+
+const { scenario, error } = renderScenario('m07_architects_gambit');
+const skip = error || false;
+const ev = (c, g) => new Function('globalVars', 'data', `return !!(${c});`)(g, {});
+const board = Object.values(scenario.rooms).flatMap((r) => r.objects || []).find((o) => o.id === 'situation_board');
+const pick = (g) => (board.textVariants.find((v) => ev(v.condition, g)) || { value: board.text }).value;
+const mercer = () => npcsOf(scenario).find((n) => n.id === 'james_mercer').eventMappings;
+
+test('L1: contact shows the tally, one team answered', { skip }, () => {
+  const c = { architect_contact: true };
+  assert.match(pick({ ...c, team_assignment: 'fracture' }), /FRACTURE \/ WASHINGTON: ANSWERED[^\n]*\nTROJAN HORSE \/ AUSTIN: UNANSWERED\nMELTDOWN \/ SAN FRANCISCO: UNANSWERED/);
+  assert.match(pick({ ...c, team_assignment: 'trojan_horse' }), /FRACTURE \/ WASHINGTON: UNANSWERED\nTROJAN HORSE \/ AUSTIN: ANSWERED/);
+  assert.match(pick({ ...c, team_assignment: 'meltdown' }), /MELTDOWN \/ SAN FRANCISCO: ANSWERED/);
+  assert.match(pick({ ...c, team_assignment: 'trojan_horse', team_redirected: true }), /AUSTIN: ANSWERED \(SAFETYNET, MOVED\)/);
+  assert.match(pick({ ...c, team_assignment: '' }), /FRACTURE \/ WASHINGTON: UNANSWERED\nTROJAN HORSE \/ AUSTIN: UNANSWERED\nMELTDOWN \/ SAN FRANCISCO: UNANSWERED/);
+  assert.match(pick({ ...c, team_assignment: 'something_else' }), /REMOTE SESSION NOTE/, 'an unexpected value still gets a tally');
+  assert.doesNotMatch(pick({}), /REMOTE SESSION NOTE/, 'pre-contact view has no tally');
+  for (const t of ['fracture', 'trojan_horse', 'meltdown', '']) assert.match(pick({ ...c, team_assignment: t }), /ONLINE, 72 HOUR RATING/);
+});
+
+test('L1: after the cut the board never says ONLINE', { skip }, () => {
+  const cut = { architect_contact: true, backup_cut: true };
+  for (const t of ['fracture', 'trojan_horse', 'meltdown', '']) {
+    const v = pick({ ...cut, team_assignment: t });
+    assert.match(v, /OFFLINE -- TRANSFER SWITCH FAULT/);
+    assert.doesNotMatch(v, /ONLINE/);
+    assert.match(v, /REMOTE SESSION NOTE/);
+  }
+  assert.match(pick({ ...cut, team_assignment: 'trojan_horse', team_redirected: true }), /MOVED/);
+  const expired = pick({ ...cut, countdown_expired: true, team_assignment: 'fracture' });
+  assert.match(expired, /OFFLINE/);
+  assert.match(expired, /01 SEATTLE METRO\nopen critical breakers\nEXECUTED/);
+  assert.doesNotMatch(expired, /ONLINE/);
+  const saved = pick({ ...cut, grid_saved: true });
+  assert.match(saved, /OFFLINE/);
+  assert.doesNotMatch(saved, /REMOTE SESSION NOTE|DISPLAY STATE/, 'saved: the default text with the backup line offline');
+  // Expired without a cut keeps the old text.
+  assert.match(pick({ countdown_expired: true, architect_contact: true }), /ONLINE, 72 HOUR RATING/);
+});
+
+test('L7: Mercer\'s walk-in line is the last-but-one row, once, no delay', { skip }, () => {
+  const m = mercer();
+  const row = m[m.length - 2];
+  assert.equal(row.eventPattern, 'room_entered:scada_control');
+  assert.equal(row.bark, 'You took your time.');
+  assert.equal(row.onceOnly, true);
+  assert.equal(row.barkDelay, undefined);
+  assert.equal(row.applyOnShow, undefined);
+  assert.ok(ev(row.condition, { architect_contact: true, mercer_fate: '' }));
+  assert.ok(!ev(row.condition, { architect_contact: false, mercer_fate: '' }));
+  assert.ok(!ev(row.condition, { architect_contact: true, mercer_fate: 'arrested' }));
+  assert.ok(!ev(row.condition, { architect_contact: true, mercer_fate: '', mercer_ko: true }));
+  assert.ok(!ev(row.condition, { architect_contact: true, mercer_fate: '', mercer_left: true }));
+});
+
+test('L8: the tell is 30 s ahead of the unchanged 90 s leave row', { skip }, () => {
+  const m = mercer();
+  const tell = m[m.length - 1];
+  const leave = m.find((x) => x.eventPattern === 'room_exited' && x.setVisible === false);
+  assert.equal(leave.delayMs, 90000);
+  assert.equal(tell.eventPattern, 'room_exited');
+  assert.equal(tell.delayMs, 60000);
+  assert.equal(tell.bark, "I'm not waiting here to be arrested.");
+  assert.equal(tell.onceOnly, undefined);
+  assert.equal(tell.applyOnShow, true, 'the latch lands at show time, or the bark would read its own latch and be dropped');
+  assert.deepEqual(tell.setGlobal, { mercer_tell_told: true });
+  assert.equal(scenario.globalVariables.mercer_tell_told, false);
+  assert.equal(tell.condition, `${leave.condition} && !globalVars.mercer_tell_told`);
+  const g = { mercer_deferred: true, grid_saved: true, in_scada_control: false, mercer_fate: '' };
+  const d = { roomId: 'scada_control' };
+  const run = (c, gg) => new Function('globalVars', 'data', `return !!(${c});`)(gg, d);
+  assert.ok(run(tell.condition, g));
+  assert.ok(!run(tell.condition, { ...g, mercer_tell_told: true }));
+  assert.ok(!run(tell.condition, { ...g, in_scada_control: true }));
+});
