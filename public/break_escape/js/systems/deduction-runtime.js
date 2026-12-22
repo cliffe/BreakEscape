@@ -555,7 +555,10 @@ export function installDeductionRuntime({
     async function grantEntries(facts, options) {
         const ids = Object.keys(isObj(facts) ? facts : {});
         for (const fact of ids) {
-            await runActions([{ type: 'grant_fact', fact, entry: facts[fact] }], { ...(isObj(options) ? options : {}), source: options?.source || 'deduction_claim' });
+            // a dealt hearsay entry (hearsay block, no deduction block) is noted even if the ink already set its global
+            const e = facts[fact];
+            const heard = isObj(e) && isObj(e.hearsay) && !isObj(e.deduction);
+            await runActions([{ type: 'grant_fact', fact, entry: e, ...(heard ? { heard: true } : {}) }], { ...(isObj(options) ? options : {}), source: options?.source || 'deduction_claim' });
         }
         return ids;
     }

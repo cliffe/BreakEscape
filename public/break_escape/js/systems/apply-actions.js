@@ -470,7 +470,7 @@ export function applyActions(actions, options = {}) {
                     // toast shows once, beside the note the grant adds. objectId rides
                     // along so a deduction cell claim knows its route (plan 5.5); npcId too, for an
                     // ink #grant_fact (chat helpers pass { source: 'ink', npcId }).
-                    const granted = grantFact(action.fact, { source, objectId, npcId });
+                    const granted = grantFact(action.fact, { source, objectId, npcId, heard: action.heard === true });
                     if (granted.granted && options?.batch) {
                         options.batch.add(granted); // a claimed cell inside a grant_facts batch (R2-1)
                     } else if (granted.granted) {

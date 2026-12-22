@@ -193,10 +193,12 @@ export function evidenceNoteTitle(subject, fact) {
  * @param {string} [opts.source]    label for the intel_collected event
  * @param {string} [opts.objectId]  the object whose triggerOnInteract granted it (a cell claim's route)
  * @param {Object} [opts.batch]     a grant_facts batch: the claim's answer counts into it, no toast of its own
+ * @param {boolean} [opts.heard]    a dealt hearsay entry the server has just sent in a claim answer: noted even when
+ *                                  its se_intel_ global is already true (the ink that says it sets the global itself)
  * @returns {{ granted: boolean, pending?: boolean, id: string, label?: string, subject?: string,
  *            readiness?: Object }}
  */
-export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null, batch = null } = {}) {
+export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null, batch = null, heard = false } = {}) {
     if (typeof id !== 'string' || !id) return { granted: false, id };
     const bare = id.startsWith(INTEL_PREFIX) ? id.slice(INTEL_PREFIX.length) : id;
     const globals = globalsOf();
@@ -220,15 +222,32 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
         rt.claimCell(bare, claim, batch ? { source, npcId, objectId, batch } : { source, npcId, objectId });
         return { granted: false, pending: true, id: bare };
     }
+    // A dealt hearsay item the server still withholds (roleSets): only its id is here (social.deduction.hearsayIds).
+    // The NPC who says it claims it like a cell, through the same queue; the entry and note come with the answer.
+    // No global check: the ink that says it may set se_intel_<id> itself before the entry has ever arrived.
+    const hearsayIds = social?.deduction?.hearsayIds;
+    if (!fact && Array.isArray(hearsayIds) && hearsayIds.includes(bare)) {
+        const rt = (typeof window !== 'undefined') ? window.deductionRuntime : null;
+        const claim = (rt && typeof rt.claimFor === 'function') ? rt.claimFor({ source, npcId, objectId }) : null;
+        if (!rt || typeof rt.claimCell !== 'function' || !claim) {
+            console.warn(`[social-intel] Hearsay "${bare}": no claim for source "${source}"; not granted`);
+            return { granted: false, id: bare };
+        }
+        rt.claimCell(bare, claim, { source, npcId, objectId });
+        return { granted: false, pending: true, id: bare };
+    }
     if (facts && !fact) {
         console.warn(`[social-intel] Unknown fact "${bare}": not granted`);
         return { granted: false, id: bare };
     }
 
     const name = intelGlobal(bare);
-    if (globals[name] === true) return { granted: false, id: bare }; // flip-only: nothing else runs
+    const held = globals[name] === true;
+    // flip-only: nothing else runs. A claimed hearsay answer (heard) is the one exception: its global may already be
+    // true from the ink, and the answer arrives once (its ded_pf key is cleared before the grant).
+    if (held && !(heard && fact?.hearsay)) return { granted: false, id: bare };
 
-    writeGlobal(name, true, { engine, npcId });
+    if (!held) writeGlobal(name, true, { engine, npcId });
 
     const label = factLabel(fact, bare);
     const subject = subjectLabel(social, fact, bare, globals);
