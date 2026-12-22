@@ -33,6 +33,23 @@ export const HELD_BARK_MAX_AGE_MS = 8000;      // older than this at release: it
 export const HELD_BARK_NPC_SPACING_MS = 1500;  // least gap between two NPCs' barks (HELD_BARK_GAP_MS is above it)
 export const HELD_BARK_VOICE_CAP_MS = 30000;
 export const HELD_BARK_VOICE_PAUSE_MS = 300;   // silence between one voice and the next
+// EH1 scene cards: a spoken card (speech from someone in the building, not a phone text) that
+// has waited longer than this since its showBark call or its hold is not drawn at all. 30 s is
+// past any ordinary short wait (a minigame or lock closing, the release spacing, a short chat)
+// and well short of the minutes a card sat in the slot queue before it covered the terrace
+// fight. Phone texts keep their thread; a pending reaction, an applyOnShow mapping and a hint
+// are kept whatever their age (the player needs them, or their effect waits on the showing).
+export const STALE_CARD_MS = 30000;
+
+/**
+ * Is this card too old to draw? `waitedMs`: since it was last handed to showBark or held;
+ * `speech`: a spoken card (not a phone text); the rest are the exemptions above.
+ */
+export function staleSpokenCard({ waitedMs, speech, reactionPending = false, appliesOnShow = false, hint = false,
+  maxMs = STALE_CARD_MS } = {}) {
+  if (!speech || reactionPending || appliesOnShow || hint) return false;
+  return Number.isFinite(waitedMs) && waitedMs > maxMs;
+}
 
 const textOf = (p) => (p && (p.text || p.message)) || '';
 
