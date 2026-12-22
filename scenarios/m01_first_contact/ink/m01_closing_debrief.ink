@@ -932,10 +932,18 @@ Agent HaX: He surrendered. Voluntarily.
     Agent HaX: We're building the prosecution from his files. The surrender doesn't help him legally.
 }
 
-Agent HaX: That was either the cleanest possible resolution, or he's playing a longer game. We'll know when his lawyers start talking.
+{player_launched_attack:
+    Agent HaX: He could still be playing a longer game. We'll know when his lawyers start talking.
+- else:
+    Agent HaX: That was either the cleanest possible resolution, or he's playing a longer game. We'll know when his lawyers start talking.
+}
 
 + [The evidence spoke for itself.]
-    Agent HaX: It did. Thorough intelligence work has consequences.
+    {player_launched_attack:
+        Agent HaX: It did. Just not soon enough.
+    - else:
+        Agent HaX: It did. Thorough intelligence work has consequences.
+    }
     -> mission_end
 + [I hope he's not playing us.]
     Agent HaX: If he is, he just handed us everything we needed to prosecute him. Not the smartest long game.
