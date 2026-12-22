@@ -802,12 +802,14 @@ Eleanor Vance: The cabinet PIN is a reference code in the CMS policy notes. Find
     ~ debrief_started = true
     Eleanor Vance: Your decision's on the system. Shall we go through it now, or do you need a minute?
 }
+- (ready_choices)
 + [I'm ready.]
     -> main_debrief
 + [Give me a minute.]
     Eleanor Vance: Of course. I'll be here.
     #exit_conversation
-    -> start
+    // Rest on the choices: going back through a knot would play the return greeting before the chat closes
+    -> ready_choices
 
 
 === main_debrief ===

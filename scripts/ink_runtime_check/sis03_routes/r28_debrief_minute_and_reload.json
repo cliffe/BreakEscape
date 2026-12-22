@@ -4,7 +4,7 @@
   {"note": "'Give me a minute', then back; reload mid-debrief after weak answers starts again at beat 1 with the tally reset"},
   {"talk": "eleanor", "knot": "start", "picks": ["Give me a minute."]},
   {"said": ["Shall we go through it now", "Of course. I'll be here."]},
-  {"notSaid": ["Let's go through it the way legal will"]},
+  {"notSaid": ["Let's go through it the way legal will", "Ready now?", "When you are."]},
   {"expect": {"debrief_started": true, "debrief_complete": false}},
   {"talk": "eleanor", "picks": ["I'm ready.", "Go on.", "W-07 caused only part", "signed deferral"], "stopAfterChoice": true},
   {"said": ["Let's go through it the way legal will", "A signature records the decision"]},
