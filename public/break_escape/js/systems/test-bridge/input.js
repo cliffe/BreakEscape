@@ -129,14 +129,73 @@ function keyEventInit(key, shift = false) {
     };
 }
 
+// ── The hold (play companion) ───────────────────────────────────────────────
+// While held, no synthetic input leaves this module: the player has taken the
+// controls back. Nothing sets it but the companion, so without one this all
+// behaves as if it were not here.
+let held = false;
+let everHeld = false;       // once true, a release is sent only for what is still recorded
+let dispatched = 0;
+const keysDown = new Map();     // lower-case key -> { key, shift }
+const pointersDown = new Set(); // { canvas, up } for each open synthetic pointer-down
+
+export class TakenBack extends Error {
+    constructor() {
+        super('TakenBack: the player has taken the controls back');
+        this.name = 'TakenBack';
+    }
+}
+
+function guard() {
+    if (held) throw new TakenBack();
+}
+
+/** Every synthetic event goes through here, so it can be counted. */
+function send(target, event) {
+    dispatched += 1;
+    target.dispatchEvent(event);
+}
+
+export function setHeld(on) {
+    held = !!on;
+    if (held) everHeld = true;
+}
+
+export function isHeld() { return held; }
+
+/** Throw TakenBack when held. For bridge code that acts without dispatching an event. */
+export function assertLive() { guard(); }
+
+/** Events dispatched by this module since the page loaded, pointer moves included. */
+export function syntheticCount() { return dispatched; }
+
+/** Release whatever this module still has down, and nothing else. */
+export function releaseAll() {
+    const keys = [...keysDown.values()];
+    keysDown.clear();
+    for (const { key, shift } of keys) {
+        send(document, new KeyboardEvent('keyup', keyEventInit(key, shift)));
+    }
+    const pointers = [...pointersDown];
+    pointersDown.clear();
+    for (const { canvas, up } of pointers) {
+        send(canvas, new PointerEvent('pointerup', up));
+        send(canvas, new MouseEvent('mouseup', up));
+    }
+}
+
 /** Dispatch a real keydown on document. */
 export function keyDown(key, { shift = false } = {}) {
-    document.dispatchEvent(new KeyboardEvent('keydown', keyEventInit(key, shift)));
+    guard();
+    keysDown.set(String(key).toLowerCase(), { key, shift });
+    send(document, new KeyboardEvent('keydown', keyEventInit(key, shift)));
 }
 
 /** Dispatch a real keyup on document. */
 export function keyUp(key, { shift = false } = {}) {
-    document.dispatchEvent(new KeyboardEvent('keyup', keyEventInit(key, shift)));
+    // A late release must not let go of a key the player is now holding
+    if (!keysDown.delete(String(key).toLowerCase()) && everHeld) return;
+    send(document, new KeyboardEvent('keyup', keyEventInit(key, shift)));
 }
 
 /**
@@ -180,6 +239,7 @@ function pointerEventInit(clientX, clientY, extra = {}) {
  * fallthrough to click-to-move).
  */
 export async function clickWorld(worldX, worldY, { holdMs = 50 } = {}) {
+    guard(); // before the move: a stray one would steer the player's own hold-to-walk
     const canvas = getCanvas();
     const pt = worldToClient(worldX, worldY);
     if (!canvas || !pt) return false;
@@ -194,16 +254,20 @@ export async function clickWorld(worldX, worldY, { holdMs = 50 } = {}) {
     const down = pointerEventInit(pt.clientX, pt.clientY);
     const up = pointerEventInit(pt.clientX, pt.clientY, { buttons: 0 });
 
-    canvas.dispatchEvent(new PointerEvent('pointermove', move));
-    canvas.dispatchEvent(new MouseEvent('mousemove', move));
+    send(canvas, new PointerEvent('pointermove', move));
+    send(canvas, new MouseEvent('mousemove', move));
     await sleepFrames(1);
 
-    canvas.dispatchEvent(new PointerEvent('pointerdown', down));
-    canvas.dispatchEvent(new MouseEvent('mousedown', down));
+    guard();
+    const open = { canvas, up };
+    pointersDown.add(open);
+    send(canvas, new PointerEvent('pointerdown', down));
+    send(canvas, new MouseEvent('mousedown', down));
     await sleepFrames(Math.max(1, Math.round(holdMs / 16)));
 
-    canvas.dispatchEvent(new PointerEvent('pointerup', up));
-    canvas.dispatchEvent(new MouseEvent('mouseup', up));
+    if (!pointersDown.delete(open) && everHeld) return true; // releaseAll already sent it
+    send(canvas, new PointerEvent('pointerup', up));
+    send(canvas, new MouseEvent('mouseup', up));
     return true;
 }
 
@@ -213,15 +277,16 @@ export async function clickWorld(worldX, worldY, { holdMs = 50 } = {}) {
  * to any of those all fire, as they would for a human click.
  */
 export function clickElement(el) {
+    guard();
     if (!el) return false;
     const rect = el.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    el.dispatchEvent(new PointerEvent('pointerdown', pointerEventInit(cx, cy)));
-    el.dispatchEvent(new MouseEvent('mousedown', pointerEventInit(cx, cy)));
-    el.dispatchEvent(new PointerEvent('pointerup', pointerEventInit(cx, cy, { buttons: 0 })));
-    el.dispatchEvent(new MouseEvent('mouseup', pointerEventInit(cx, cy, { buttons: 0 })));
-    el.dispatchEvent(new MouseEvent('click', pointerEventInit(cx, cy, { buttons: 0 })));
+    send(el, new PointerEvent('pointerdown', pointerEventInit(cx, cy)));
+    send(el, new MouseEvent('mousedown', pointerEventInit(cx, cy)));
+    send(el, new PointerEvent('pointerup', pointerEventInit(cx, cy, { buttons: 0 })));
+    send(el, new MouseEvent('mouseup', pointerEventInit(cx, cy, { buttons: 0 })));
+    send(el, new MouseEvent('click', pointerEventInit(cx, cy, { buttons: 0 })));
     return true;
 }
 
@@ -231,16 +296,19 @@ export function clickElement(el) {
  * that validate on 'input' or on 'keydown' both see what they expect.
  */
 export async function typeInto(el, text, { perCharMs = 20 } = {}) {
+    guard();
     if (!el) return false;
     el.focus();
     for (const ch of String(text)) {
-        el.dispatchEvent(new KeyboardEvent('keydown', { ...keyEventInit(ch), bubbles: true }));
+        guard();
+        send(el, new KeyboardEvent('keydown', { ...keyEventInit(ch), bubbles: true }));
         el.value = (el.value || '') + ch;
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new KeyboardEvent('keyup', { ...keyEventInit(ch), bubbles: true }));
+        send(el, new Event('input', { bubbles: true }));
+        send(el, new KeyboardEvent('keyup', { ...keyEventInit(ch), bubbles: true }));
         if (perCharMs) await sleep(perCharMs);
     }
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+    guard();
+    send(el, new Event('change', { bubbles: true }));
     return true;
 }
 
