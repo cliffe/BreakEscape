@@ -42,13 +42,14 @@ test('every delayed identity ring unlocks the task on the same event, before the
 
 test('the room_entered ring only follows a file held at flag 3', () => {
     // It needs no unlock of its own: a file held at flag 3 is unlocked by the flag-3 mapping, and a
-    // later pickup sets hand_before_name (or hand_matched already has), which rules the ring out.
+    // later pickup sets hand_before_name, which rules the ring out until the hand is matched. The
+    // hand can only be matched with the file held, and that has its own unlock.
     const ring = rings.filter(m => m.eventPattern === 'room_entered');
     assert.equal(ring.length, 1);
     assert.ok(clauses(ring[0]).includes('!globalVars.hand_before_name'));
-    const latch = (event) => maps.filter(m => m.eventPattern === `global_variable_changed:${event}` && m.setGlobal?.hand_before_name === true);
-    assert.equal(latch('nightshade_file_held').length, 1);
-    assert.equal(latch('hand_matched').length, 1);
+    const latch = maps.filter(m => m.eventPattern === 'global_variable_changed:nightshade_file_held' && m.setGlobal?.hand_before_name === true);
+    assert.equal(latch.length, 1);
+    assert.ok(clauses(latch[0]).includes('globalVars.flag3_submitted'));
 });
 
 test('no unlock is wider than the call: each needs the flag and the file', () => {
