@@ -28,6 +28,11 @@
  * keys. The release is one marked synthetic keyup on the field: it reaches the player's
  * document listener (core/player.js drops every held key for a key aimed at a text field)
  * and is stopped on document before Phaser's window listener sees it.
+ *
+ * Focus: the game's canvas cancels mousedown, so a press there leaves focus where it was and
+ * the field would go on taking the game's keys. A press outside the panel therefore blurs
+ * whatever the drawer has focused, and a minigame or conversation that opens while the field
+ * is focused and empty takes the focus from it. Unsent text keeps the field focused.
  */
 export const CHIPS = [
     ['bug', 'Bug'], ['confusing', 'Confusing'], ['boring', 'Boring'],
@@ -73,6 +78,8 @@ export const BADGES = {
 const MARKS = { you: '', here: 'Playing', elsewhere: 'Elsewhere' };
 /** How far above the end, in pixels, still counts as reading the newest line. */
 const NEAR_BOTTOM_PX = 24;
+/** How often a focused field looks for a newly opened minigame. */
+export const MINIGAME_CHECK_MS = 100;
 
 export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), onSetting = () => {}, onRelease = () => {}, chat: withChat = false, drive: withDrive = false, onHandOver = () => {}, onTakeBack = () => {} } = {}) {
     const passThrough = new WeakSet();
@@ -374,6 +381,46 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
 
     root.addEventListener('focusin', endGuard);
 
+    // A press outside takes the focus out of the drawer. Window capture, so no game handler
+    // can stop it first; the press itself is left alone
+    const onOutsidePress = (e) => {
+        const active = doc.activeElement;
+        if (!active || !root.contains(active)) return;
+        if (root.contains(e.target) || button.contains(e.target)) return;
+        active.blur();
+    };
+    win.addEventListener('pointerdown', onOutsidePress, true);
+
+    // The framework sends no "opened" event, so a focused field watches for a new minigame
+    let watch = null;
+    let seenMinigame = null;
+    function checkMinigame() {
+        const framework = win.MinigameFramework;
+        const current = framework?.currentMinigame || null;
+        if (current === seenMinigame) return;
+        seenMinigame = current;
+        if (!current || field.value.trim()) return;
+        // The framework noted the field as the focus to give back on close: it must not
+        if (framework._focusOpener === field) framework._focusOpener = null;
+        if (doc.activeElement === field) field.blur();
+    }
+    function stopWatching() {
+        if (watch !== null) win.clearInterval(watch);
+        watch = null;
+    }
+    field.addEventListener('focus', () => {
+        if (watch !== null) return;
+        seenMinigame = win.MinigameFramework?.currentMinigame || null;
+        watch = win.setInterval(checkMinigame, MINIGAME_CHECK_MS);
+    });
+    field.addEventListener('blur', () => {
+        if (watch === null) return;
+        // A scene that focuses its own control as it opens blurs the field before the next check
+        checkMinigame();
+        // Still the active element: only the window lost focus, so keep watching
+        if (doc.activeElement !== field) stopWatching();
+    });
+
     // Taps on the drawer stay in the drawer
     const stop = (e) => e.stopPropagation();
     for (const t of POINTER_EVENTS) root.addEventListener(t, stop);
@@ -464,6 +511,8 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
             doc.getElementById('game-container')?.classList.remove('be-companion-driven');
             for (const t of KEY_EVENTS) win.removeEventListener(t, onKey, true);
             doc.removeEventListener('keyup', onDocKeyUp);
+            win.removeEventListener('pointerdown', onOutsidePress, true);
+            stopWatching();
             button.remove();
             root.remove();
         }
