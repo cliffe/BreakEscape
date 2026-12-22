@@ -376,7 +376,7 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 
 === arrest_outcome ===
 // R3: the narrator line comes before the tags, so it shows before the close
-Narrator: Backup is minutes out.
+Narrator: Backup is at the front door within minutes. You send Derek out to meet them.
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation
@@ -490,7 +490,7 @@ But hear me: ENTROPY doesn't end with me. The Architect planned for this.
 
 === surrender_outcome ===
 // R3: the narrator line comes before the tags, so it shows before the close (B2: a line after #exit_conversation never displayed)
-Narrator: Derek's hands are empty. SAFETYNET backup is called. The launch device is yours.
+Narrator: Derek's hands are empty. The launch device is yours. Backup reaches the front door, and you send him out to them.
 #set_global:derek_confronted:true
 #set_global:derek_surrendered:true
 #give_item:launch-device

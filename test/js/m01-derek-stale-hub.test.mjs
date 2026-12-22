@@ -69,3 +69,14 @@ test('Derek: opening the confrontation does not complete confront_derek; each ou
     }
     assert.match(ink.split('=== fight_outcome ===')[1].split('\n===')[0], /derek_confronted = true/);
 });
+
+for (const [knot, line] of [
+    ['arrest_outcome', 'Narrator: Backup is at the front door within minutes. You send Derek out to meet them.'],
+    ['surrender_outcome', "Narrator: Derek's hands are empty. The launch device is yours. Backup reaches the front door, and you send him out to them."],
+]) {
+    test(`Derek: ${knot} says he is sent out to backup`, () => {
+        const s = new Story(src);
+        s.ChoosePathString(knot);
+        assert.equal(s.Continue().trim(), line);
+    });
+}

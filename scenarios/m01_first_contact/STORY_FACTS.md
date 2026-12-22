@@ -90,7 +90,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 | 2 AM / after midnight | Derek's night access | kevin, Visitor Sign-In Log |
 | Three times | Kevin's reports to management | kevin:security_situation |
 | Two kids | Kevin's children | kevin:warn_kevin_details |
-| Hours | Kevin's questioning on the ignore route | debrief:kevin_arrest_details |
+| Hours / within the hour | Kevin's questioning on the ignore route; "within the hour" if the player took the paper log (doc_it_incident_log) | debrief:kevin_arrest_details |
 | 48 hours | next briefing | debrief:mission_end |
 | Eight floors | office building | briefing:arrival † |
 
@@ -112,10 +112,10 @@ Derek axis (final_choice)
 | State | Pointer | Credits |
 |---|---|---|
 | fight | derek:choice_fight, fight_outcome; debrief "You took Derek down physically." | "Neutralised, in custody" |
-| arrest | derek:choice_arrest "Backup is minutes out." | "Arrested, in custody" |
+| arrest | derek:arrest_outcome "Backup is at the front door within minutes. You send Derek out to meet them."; he walks out without a bark (sc derek mapping) | "Arrested, in custody" |
 | recruit | refused; derek "I will never betray ENTROPY." | "Refused to cooperate, in custody" |
 | expose | evidence to press; maya_identity_protected false; debrief "Maya's name was in the disclosure. That's on you." | "Exposed, in custody" |
-| surrender | derek:choice_surrender "I won't resist." | "Surrendered, in custody" |
+| surrender | derek:choice_surrender "I won't resist."; surrender_outcome "Backup reaches the front door, and you send him out to them."; he walks out without a bark | "Surrendered, in custody" |
 | KO unprovoked | sc npc_ko mapping sets final_choice fight and derek_ko_unprovoked; debrief "That was luck." | "Knocked out, in custody" |
 
 Kevin axis (kevin_choice): warn (protected; debrief "his timeline is already with a solicitor" †), evidence (cleared by investigators), ignore (inferred by debrief:start; "They're arresting Kevin Park now", "His kids will hear about it tonight."), wrongly_accused (reported, being cleared), KO (removed). Credits sc 161-166.
@@ -148,7 +148,7 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | contingency_file_read / framing_evidence_seen | saw the frame-up | sc derek_computer items | kevin; phone; debrief |
 | talked_to_kevin / talked_to_maya | met them | kevin:start / maya:start | fatima, graham, phone, debrief, credits |
 | revealed_informant | Maya has said she sent the tip | maya:reveal_check | maya hub; sc meet_kevin catch-up for talk_to_maya |
-| m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
+| m01_derek_walk_heard | heard the walk-on line (kept over a reload) | sc npc_arrived:derek_lawson_walkon | derek:start opener, derek:insufficient_evidence greeting |
 | m01_derek_summoned | Derek has texted the player to the break room | sc derek_lawson_phone rows | derek:start opener |
 | m01_derek_talk_started | the player has started the confrontation proper | derek:start tag | sc derek_lawson_phone rows (no summons mid-talk or after) |
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
@@ -157,10 +157,11 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | m01_kevin_chat_closed | a first chat with Kevin has ended | sc kevin_park conversation_closed row | kevin:hub (the audit quiz opens) |
 | m01_kevin_warned_after_derek | warned once Derek was dealt with | kevin:warn_kevin_details, evidence_exonerated | debrief:kevin_warned |
 | security_audit_completed | the audit quiz was finished (not just opened) | kevin:audit_complete | kevin:hub; debrief:security_audit_review |
+| m01_audit_offered | Kevin's hub has offered the audit quiz | kevin:hub | debrief:security_audit_review (the missed-audit remark needs it, and Kevin not KO) |
 
 m01_door_log_wiped (Derek wiped the IT station's door log; set when the twin arrives at the station; read by the station's text variants and the debrief). When the walk ends (`m01_derek_walk_done`) exactly one of three speaks: Kevin's bark (player in the IT room, Kevin up), or a HaX text (Kevin KO'd, or the player has left the IT room). There is no "read" flag: reading does not mean keeping, and Kevin's paper IT Incident Log (doc_it_incident_log) is what survives the wipe. At the confrontation (derek:start) a wipe can be thrown at Derek: with the paper log, "Kevin kept a paper copy" goes straight to the decision as evidence_based (Derek: "Kevin. Of course he kept paper."); without it, the accusation fails once ("there's nothing to say I was ever in there") and the player opens with something else.
 
-A reload during Derek's walk clears `m01_derek_walk_heard` (HaX's `game_loaded` row). `m01_floor_cleared` is set when Fatima's line shows, and her walk-out follows it.
+A reload during Derek's walk leaves `m01_derek_walk_heard` as it was: it is set as his line shows, so a player who heard him is still greeted as one ("You again."). The `game_loaded` rows clear only presence (`m01_player_in_it_room`) before marking the walk done. `m01_floor_cleared` is set when Fatima's line shows, and her walk-out follows it.
 
 ## 9. Open inconsistencies
 
