@@ -1738,7 +1738,8 @@ end
             { "type": "lab-workstation", "id": "m10_guide_flag1", "name": "SAFETYNET Field Guide: The Monitoring Host", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag1" },
             { "type": "lab-workstation", "id": "m10_guide_flag2", "name": "SAFETYNET Field Guide: The Staging Copy", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag2" },
             { "type": "lab-workstation", "id": "m10_guide_flag3", "name": "SAFETYNET Field Guide: Out of the Container", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag3" },
-            { "type": "lab-workstation", "id": "m10_guide_flag4", "name": "SAFETYNET Field Guide: The Core Host", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag4" }
+            { "type": "lab-workstation", "id": "m10_guide_flag4", "name": "SAFETYNET Field Guide: The Core Host", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure-vm-technical-steps/#hints-vm-flag4" },
+            { "type": "lab-workstation", "id": "m10_guide_fingerprint", "name": "SAFETYNET Field Guide: Fingerprints", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/fingerprint-lifting/", "observations": "Field guide to dusting, lifting and comparing fingerprints" }
           ],
           "eventMappings": [
 <%# --- Load-time derivations from the imports (one mapping per arm) ----------- %>
@@ -2202,7 +2203,9 @@ end
             <%# PX R6 t4: Voltage holds the board and did nothing when the player walked out. One act: he plants himself in front of the board. Needs voltage_outcome 'avoided' (set by the room_exited row above, which runs first), so it only fires while he still holds the panel. Appended last so no saved once index moves. %>
             { "eventPattern": "room_exited", "condition": "data.roomId === 'power_room' && globalVars.m04_voltage_escaped === true && globalVars.voltage_outcome === 'avoided' && !globalVars.gallery_shutter_cut && !globalVars.cut_by_hand && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Voltage has planted himself in front of the board. He's not going anywhere." } },
             <%# Row 11 R11.1: killing Zero Day's share at the console is the only writer of head_start_killed 'zero_day' (m10_phone_agent0x99.ink console_menu), so ENTROPY's counter-trace is true on every route that sets it. The resale kill ('ghost') and the trace pick give none. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'zero_day'", "onceOnly": true, "setGlobal": { "zd_counter_trace": true } }
+            { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'zero_day'", "onceOnly": true, "setGlobal": { "zd_counter_trace": true } },
+            <%# Fingerprint field guide: offered once the keypad is dusted, handed over by HaX's [Field guide.] choice (a mapping cannot give an item). Held while HaX is jammed. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:keypad_dusted", "condition": "value === true && !globalVars.fingerprint_guide_given", "holdWhileGlobal": "hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Ask me for the SAFETYNET field guide to dusting, lifting and comparing fingerprints.", "skipIfGlobal": "fingerprint_guide_given", "waitUntilIdle": true } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -5100,6 +5103,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "guide2_given": false,
     "guide3_given": false,
     "guide4_given": false,
+    "fingerprint_guide_given": false,
 <%# --- Decisions (MC §12) --- %>
     "quintero_stance": "",
     "nightshade_taken_in": false,

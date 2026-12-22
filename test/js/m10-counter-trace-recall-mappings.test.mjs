@@ -54,8 +54,8 @@ const npc = (id) => { const n = npcs.find((x) => x.id === id); assert.ok(n, id);
 const a = npc('hall_guard_a');
 const b = npc('hall_guard_b');
 
-test('R11.1 setter: the last mapping on agent_0x99 sets zd_counter_trace on the Zero Day console kill only', () => {
-    const m = npc('agent_0x99').eventMappings.at(-1);
+test("R11.1 setter: agent_0x99's appended row sets zd_counter_trace on the Zero Day console kill only", () => {
+    const m = npc('agent_0x99').eventMappings[354];   // landed rows never move
     assert.equal(m.eventPattern, 'global_variable_changed:head_start_killed');
     assert.deepEqual(m.setGlobal, { zd_counter_trace: true });
     assert.equal(m.onceOnly, true);
