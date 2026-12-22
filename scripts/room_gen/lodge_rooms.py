@@ -308,7 +308,7 @@ def room_lodge_library():
     # Hargreaves's desk, her phone and tote
     _table(r, "exec_desk_mahogany1", 186, 200, depth=34)
     _slot(r, "phone1", 5.94, 6.44, table=True)                   # Hargreaves's phone (sprite phone3)
-    _slot(r, "suitcase8", 7.0625, 7.25)                          # Hargreaves's tote (sprite bag11), on the floor at the desk's front-right
+    _slot(r, "suitcase8", 7.46875, 7.25)                         # Hargreaves's tote (sprite bag11), on the floor at the desk's front-right
     return _build(r, "room_lodge_library")
 
 
