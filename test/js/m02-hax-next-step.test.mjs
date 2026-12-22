@@ -86,10 +86,20 @@ function secondAsk(vars) {
 test('remind me, asked twice: the keypad code is pointed at once, and never from inside the boardroom', () => {
     const after = secondAsk({ ...OPENED, read_night_rota: true });
     assert.equal(after.split("Kim's desk diary").length - 1, 1);
-    const before = { ...OPENED, ransom_decision_made: false, restore_manifest_obtained: false, read_night_rota: true };
+    const before = { ...OPENED, ransom_decision_made: false, flag_ghost_log_submitted: false, restore_manifest_obtained: false, read_night_rota: true };
     assert.match(secondAsk(before), /The boardroom is a post too\. Kim's desk diary has the keypad code\./);
     assert.match(secondAsk({ ...before, in_conference_room: true }), /The boardroom's is in there with you\./);
     for (const v of [before, OPENED]) assert.doesNotMatch(secondAsk({ ...v, read_night_rota: true, in_conference_room: true }), /keypad|diary/);
+});
+
+test('restore choice open: HaX sends the player to the restore, not the badge, until it is made', () => {
+    const open = { ...OPENED, ransom_decision_made: false, flag_ghost_log_submitted: true, read_night_rota: true };
+    for (const m of [false, true]) {
+        const t = secondAsk({ ...open, restore_manifest_obtained: m });
+        assert.doesNotMatch(t, /diary|boardroom|badge/i);
+        assert.match(t, /offline keys/);
+    }
+    assert.match(secondAsk({ ...open, ransom_decision_made: true }), /boardroom/);
 });
 
 test('post log read, player elsewhere: HaX asks for the name and no longer sends them to read it', () => {

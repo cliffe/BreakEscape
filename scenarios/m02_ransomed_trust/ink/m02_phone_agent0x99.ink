@@ -1017,7 +1017,7 @@ That's the last decision tonight.
 - tier == 2:
     {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
 - tier == 3:
-    {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
+    {doors_asks > 1:The boardroom post keeps a log, badge number and all.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
     {doors_asks > 1 and not in_conference_room:
         ~ keypad_hint_pointed = true
@@ -1065,8 +1065,9 @@ That's the last decision tonight.
     -> support_hub
 }
 // Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
-// With the badge in hand after the decision, the lines at the end of this knot name the step, so the nudge would repeat them.
-{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not (ransom_decision_made and (insider_badge_id_found or not flag_ghost_log_submitted)):
+// With the badge in hand the restore choice comes first, and after it the lines at the end of this knot name the step.
+// The graded hints stay under "I'm not sure yet." for a player who wants the badge sooner.
+{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not flag_ghost_log_submitted and not ransom_decision_made:
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
@@ -1094,6 +1095,10 @@ That's the last decision tonight.
 {flag_ssh_submitted and not restore_manifest_obtained:
     Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
     And the safe in the emergency store has the offline keys. You want both to recover on your own.
+    -> support_hub
+}
+{restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered and flag_ghost_log_submitted and not ghost_key_material_obtained:
+    Ghost's key drive first, from the server room lockbox. Then the offline keys, in the emergency store safe. With both, wards back in four hours.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:

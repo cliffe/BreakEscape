@@ -8849,6 +8849,26 @@ def check_engine_limits(json_data)
     end
   end
 
+  # objectivesFocus (objectives-panel.js focusRule): an unparsable condition never holds, and a
+  # misspelt global reads as false, so either would leave the pill naming the wrong thing unseen.
+  focus_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  Array(json_data['objectivesFocus']).each_with_index do |rule, i|
+    next unless rule.is_a?(Hash)
+
+    if (problem = action_condition_problem(rule['condition']))
+      issues << "❌ ERROR: 'objectivesFocus[#{i}]/condition' #{problem}. The rule would never apply."
+    else
+      rule['condition'].scan(/globalVars\.(\w+)/).flatten.uniq.each do |name|
+        next if focus_globals.key?(name)
+
+        issues << "❌ ERROR: 'objectivesFocus[#{i}]/condition' reads globalVars.#{name}, which is not a declared global."
+      end
+    end
+    next if [rule['title'], rule['aimId']].one? { |v| v.is_a?(String) && !v.strip.empty? }
+
+    issues << "❌ ERROR: 'objectivesFocus[#{i}]' needs exactly one of 'title' (the words the pill shows) or 'aimId' (the aim it names)."
+  end
+
   # Timer conditions and text/sprite/observation variants use the &&-only
   # evaluator in scenario-timer.js / conditional-text.js (no '||', no parens).
   Array(json_data['timers']).each_with_index do |t, i|
