@@ -37,7 +37,14 @@ export const HEALTH_STYLES = [
 
 // storyMode: force the Story fight difficulty (lighter enemy damage) whatever the scenario sets. It reaches the
 // engine as window.beStoryMode and applies at the next room load or respawn (npc-hostile.js refreshHostileStats).
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false };
+// atmosphereLevel / atmosphereOff: the player's say over the scenario's atmosphere effects (systems/atmosphere/). Flat keys,
+// because read() merges one level deep. The level is 'full', 'reduced' or 'off'; atmosphereOff lists effect ids switched off.
+export const ATMOSPHERE_LEVELS = [
+    { value: 'full', label: 'Full' },
+    { value: 'reduced', label: 'Reduced' },
+    { value: 'off', label: 'Off' },
+];
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [] };
 
 function read() {
     try {

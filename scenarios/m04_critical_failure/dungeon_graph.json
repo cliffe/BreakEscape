@@ -274,7 +274,7 @@
     },
     {
       "id": "vmch_submit_erlang_rce_flag",
-      "label": "Submit proof of the Erlang/OTP SSH foothold",
+      "label": "Submit proof of the Erlang/OTP SSH weakness",
       "kind": "vm",
       "optional": false
     },
