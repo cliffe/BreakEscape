@@ -22,6 +22,8 @@ export const OVERRIDABLE_KEYS = [
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // MCI J (m2): a route object's examine line once everything it offers is held
     'routeHeld', 'routeFaded',
+    // the line said when Finish is refused because the mission holds the debrief (holdDebriefUntil)
+    'toastFinishHeld',
     // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
     'countsHeadingGrid', 'nudgeSummary',
     // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
