@@ -430,6 +430,15 @@ export default class NPCManager {
     // the room data's isVisible and behavior.initiallyHidden (N2)
     if (this._npcVisibility.has(realId)) {
       entry.isVisible = this._npcVisibility.get(realId);
+    } else if (typeof entry.hiddenIf === 'string' && entry.hiddenIf.trim()) {
+      // hiddenIf: a condition on the globals (the eventMapping grammar). When it holds as the
+      // NPC registers, the sprite is created hidden, so a second record of an NPC that has
+      // moved on never shows even for a frame. Globals are restored before any NPC registers,
+      // so a reload evaluates it against the saved state. Only ever hides; a recorded setVisible
+      // (above) wins either way.
+      let hide = false;
+      try { hide = !!safeEvaluateCondition(entry.hiddenIf, {}); } catch (e) { hide = false; }
+      if (hide) entry.isVisible = false;
     }
 
     this.npcs.set(realId, entry);
