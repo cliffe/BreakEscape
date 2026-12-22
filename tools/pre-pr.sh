@@ -18,9 +18,14 @@
 #
 #   every branch     fail if any commit in base..HEAD has a Co-authored-by or
 #                    "Generated with" trailer (lists the shas)
-#   ink or scenario  tools/run-ink-routes.sh (--only the changed scenario ids when
-#                    every change is under scenarios/, else the whole set),
-#                    scripts/validate_scenario.rb --no-graph
+#   ink or scenario  tools/run-ink-routes.sh, scoped file by file: a scenario file
+#                    runs the routes naming its id, its ink stem or a scenario that
+#                    points into its folder; a route file runs its *_routes folder;
+#                    tests, docs, tmp, tts_cache, markdown, media and node_modules
+#                    add nothing; scenarios/ink, kits, route helpers, engine and any
+#                    other path run every route. A route-file-only branch runs its
+#                    folders. The plan and result lines show "N of M routes" and why.
+#                    Also scripts/validate_scenario.rb --no-graph
 #                    on each changed scenario, tools/check_mapping_index_drift.rb
 #   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
 #                    HEAD; fail if they differ or were never committed; fail if
@@ -253,10 +258,67 @@ if [ "${#INK_IDS[@]}" -gt 0 ] || [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
   mapfile -t ALL_SCENARIO_IDS < <(printf '%s\n' "${INK_IDS[@]+"${INK_IDS[@]}"}" "${SCENARIO_IDS[@]+"${SCENARIO_IDS[@]}"}" | sed '/^$/d' | sort -u)
 fi
 
+# ---- ink route scope, decided file by file ----
+# A file that no route can load adds nothing. A scenario file keys its scenario id (plus the ink file's
+# stem, as train-check.sh does), and also every scenario whose source names that scenario's folder (shared
+# ink). A route file runs its own *_routes folder. Shared ink (scenarios/ink, kits, any scenarios/ folder
+# with no scenario.json.erb of its own), route helpers, the runner, the engine and any path not listed
+# here run every route. A branch whose only change is a route file now runs that folder's routes.
+NEED_ROUTES="$NEED_INK"
+ROUTE_KEYS=(); ROUTE_FOLDERS=(); ROUTE_ALL=""
+declare -A ROUTE_SEEN
+route_all() { [ -n "$ROUTE_ALL" ] || ROUTE_ALL="$1"; }
+no_route_reach() {
+  case "$1" in
+    node_modules|node_modules/*|tmp/*|test/*|docs/*|*/tts_cache/*|tts_cache/*|*.md) return 0 ;;
+    *.png|*.jpg|*.jpeg|*.gif|*.webp|*.svg|*.ico|*.mp3|*.ogg|*.wav|*.m4a|*.mp4|*.webm|*.aseprite|*.psd|*.ttf|*.woff|*.woff2) return 0 ;;
+  esac
+  return 1
+}
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+  [ -n "$f" ] || continue
+  no_route_reach "$f" && continue
+  if [[ "$f" =~ ^scripts/ink_runtime_check/([A-Za-z0-9][A-Za-z0-9_.-]*_routes)/[^/]+$ ]]; then
+    ROUTE_FOLDERS+=("${BASH_REMATCH[1]}"); NEED_ROUTES=1
+  elif [[ "$f" == scripts/ink_runtime_check/* ]]; then
+    route_all "route helper $f"; NEED_ROUTES=1
+  elif [[ "$f" =~ ^scenarios/([^/]+)/ ]]; then
+    rid="${BASH_REMATCH[1]}"
+    if [ "$rid" = ink ] || [ ! -f "scenarios/$rid/scenario.json.erb" ]; then
+      route_all "shared ink or no scenario of its own: $f"; continue
+    fi
+    ROUTE_KEYS+=("$rid")
+    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}")
+    [ -n "${ROUTE_SEEN[$rid]:-}" ] && continue
+    ROUTE_SEEN[$rid]=1
+    while IFS= read -r g; do
+      [[ "$g" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}")
+    done < <(grep -lF -e "scenarios/$rid/" -- scenarios/*/scenario.json.erb 2>/dev/null)
+  else
+    route_all "$f"
+  fi
+done
+if [ "${#ROUTE_KEYS[@]}" -gt 0 ]; then mapfile -t ROUTE_KEYS < <(printf '%s\n' "${ROUTE_KEYS[@]}" | sort -u); fi
+if [ "${#ROUTE_FOLDERS[@]}" -gt 0 ]; then mapfile -t ROUTE_FOLDERS < <(printf '%s\n' "${ROUTE_FOLDERS[@]}" | sort -u); fi
+[ -z "$ROUTE_ALL" ] && [ "${#ROUTE_KEYS[@]}" -eq 0 ] && [ "${#ROUTE_FOLDERS[@]}" -eq 0 ] && ROUTE_ALL="no scenario or route file picked"
+ROUTE_ARGS=(); ROUTE_WHY=""
+if [ -n "$ROUTE_ALL" ]; then
+  ROUTE_WHY="all ($ROUTE_ALL)"
+else
+  for d in "${ROUTE_FOLDERS[@]+"${ROUTE_FOLDERS[@]}"}"; do ROUTE_ARGS+=(--folder "$d"); done
+  [ "${#ROUTE_KEYS[@]}" -gt 0 ] && ROUTE_ARGS+=(--only "${ROUTE_KEYS[@]}")
+  ROUTE_WHY="keys: ${ROUTE_KEYS[*]:-none}${ROUTE_FOLDERS[*]:+; folders: ${ROUTE_FOLDERS[*]}}"
+fi
+ROUTE_SCOPE=""
+if [ "$NEED_ROUTES" = 1 ] && [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
+  ROUTE_COUNT="$(bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" --list "${ROUTE_ARGS[@]+"${ROUTE_ARGS[@]}"}" 2>/dev/null | sed -n 's/^ink-routes list: //p' | tail -1)"
+  ROUTE_SCOPE="${ROUTE_COUNT:-? routes} ($ROUTE_WHY)"
+fi
+
 # ---- plan ----
 PLAN=()
 PLAN+=("trailers")
-[ "$NEED_INK" = 1 ] && PLAN+=("ink-routes")
+[ "$NEED_ROUTES" = 1 ] && PLAN+=("ink-routes $ROUTE_SCOPE")
 [ "$NEED_VALIDATOR" = 1 ] && PLAN+=("validator ${ALL_SCENARIO_IDS[*]}")
 [ "$NEED_DRIFT" = 1 ] && PLAN+=("mapping-drift")
 [ "$NEED_GRAPH" = 1 ] && PLAN+=("dungeon-graph ${SCENARIO_IDS[*]}")
@@ -342,22 +404,17 @@ elif printf '%s\n' "${PLAN[@]}" | grep -qx 'foreign-graphs'; then
 fi
 
 # ---- ink routes ----
-if [ "$NEED_INK" = 1 ]; then
+if [ "$NEED_ROUTES" = 1 ]; then
   if [ -x "$ROOT/tools/run-ink-routes.sh" ] || [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
-    # Scope to the changed scenarios with --only when every changed file sits under scenarios/; a change
-    # anywhere else (route files, the ink runtime, the helper itself) may touch any route, so run them all.
-    INK_ONLY=()
-    if [ "${#ALL_SCENARIO_IDS[@]}" -gt 0 ] && ! printf '%s\n' "${CHANGED[@]}" | grep -qv '^scenarios/'; then
-      INK_ONLY=(--only "${ALL_SCENARIO_IDS[@]}")
-    fi
+    # Scope decided file by file above (ROUTE_ARGS); empty means every route.
     heavy ink-routes "$WORKDIR/ink_routes.txt" \
-      bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${INK_ONLY[@]+"${INK_ONLY[@]}"}"
+      bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${ROUTE_ARGS[@]+"${ROUTE_ARGS[@]}"}"
     rc=$?
     tail="$(grep -E '^ink-routes exit ' "$WORKDIR/ink_routes.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then
-      record ink-routes PASS "$tail"
+      record ink-routes PASS "$tail; scope $ROUTE_SCOPE"
     else
-      record ink-routes FAIL "$tail"
+      record ink-routes FAIL "$tail; scope $ROUTE_SCOPE"
       echo "FAIL ink-routes: $tail"
       grep -E '^  failing: |^=== FAIL' "$WORKDIR/ink_routes.txt" || true
     fi

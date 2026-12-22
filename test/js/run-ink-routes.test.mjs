@@ -1,4 +1,4 @@
-// tools/run-ink-routes.sh --only (TO1): a route runs when it or its route.js names a key, or names no mission.
+// tools/run-ink-routes.sh: --only (TO1) runs a route that names a key or no mission; --folder runs a whole folder; --list runs none.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -53,4 +53,35 @@ test('--only with no key, or an empty key, is refused', () => {
     assert.equal(run('--only').status, 2);
     assert.equal(run('--only', '').status, 2);
     assert.equal(run('stray').status, 2);
+});
+
+test('--folder runs every route in the named folder and nothing else', () => {
+    const r = run('--folder', 'a_routes');
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stdout, /^ink-routes exit 1: 2 routes, 1 failed \(2 skipped\)$/m);
+    assert.doesNotMatch(r.stdout, /b_routes|c_routes/);
+});
+
+test('--folder with --only runs a route that either picks', () => {
+    // b_routes by folder (1); alpha_one picks a_routes/r1, and c_routes/r1 names no mission (2).
+    const r = run('--folder', 'b_routes', '--only', 'alpha_one');
+    assert.equal(r.status, 0, r.stdout);
+    assert.match(r.stdout, /^ink-routes exit 0: 3 routes, 0 failed \(1 skipped\)$/m);
+});
+
+test('--list prints the routes that would run and runs none', () => {
+    const r = run('--list', '--only', 'alpha_one');
+    assert.equal(r.status, 0, r.stdout);
+    assert.doesNotMatch(r.stdout, /^ran /m);
+    assert.match(r.stdout, /^scripts\/ink_runtime_check\/a_routes\/r1\.json$/m);
+    assert.match(r.stdout, /^ink-routes list: 2 of 4 routes$/m);
+    assert.match(run('--list').stdout, /^ink-routes list: 4 of 4 routes$/m);
+    assert.match(spawnSync('bash', [join(root, 'tools/run-ink-routes.sh'), '--list'], { cwd: root, encoding: 'utf8' }).stdout,
+        /^ink-routes list: 4 of 4 routes$/m, 'the repo root defaults to the script\'s parent');
+});
+
+test('--folder refuses a missing or odd folder name', () => {
+    assert.equal(run('--folder').status, 2);
+    assert.equal(run('--folder', '../x_routes').status, 2);
+    assert.equal(run('--folder', 'a_route').status, 2);
 });
