@@ -87,19 +87,19 @@
    "note": "hook: voice 7.20-9.75 (seg.py at -32 dB; a one-frame click at 5.90 is before the in); 6.25-7.20 silent ATHENA portrait. The bar shows the whole hook+stakes line on every frame, so every aspect is UI-free (bar off) and 9:16/1:1 caption the kept words. Frames 6.25, 7.1, 9.9 viewed (no player name); v2 music: out 9.85->9.9167 (silent portrait, line ends 9.75) so the Mission 8 card lands on the 9.67 lift",
    "framing": {
     "16:9": {
-     "cx": 0.61,
-     "cy": 0.4,
-     "zoom": 1.3
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.72,
      "cy": 0.405,
-     "zoom": 1.25
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.72,
-     "cy": 0.39,
-     "zoom": 1.3
+     "cy": 0.26,
+     "zoom": 2
     }
    },
    "audio": {
@@ -171,12 +171,12 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.38,
-     "zoom": 2.05
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.56,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
@@ -212,19 +212,19 @@
    "note": "stakes: 'Director Netherton has three names,' 10.38-12.30, 'and one of them got two of your colleagues killed.' 12.80-15.28. UI-free in every aspect (bar shows the whole line). Frames 10.3 and 15.4 viewed",
    "framing": {
     "16:9": {
-     "cx": 0.61,
-     "cy": 0.4,
-     "zoom": 1.3
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.72,
      "cy": 0.405,
-     "zoom": 1.25
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.72,
-     "cy": 0.39,
-     "zoom": 1.3
+     "cy": 0.26,
+     "zoom": 2
     }
    },
    "audio": {
@@ -307,12 +307,12 @@
     "9:16": {
      "cx": 0.72,
      "cy": 0.405,
-     "zoom": 1.25
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.72,
-     "cy": 0.39,
-     "zoom": 1.3
+     "cy": 0.26,
+     "zoom": 2
     }
    },
    "audio": {
@@ -363,17 +363,17 @@
     "16:9": {
      "cx": 0.6172,
      "cy": 0.608,
-     "zoom": 3.25
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.6,
      "cy": 0.608,
-     "zoom": 3.05
+     "zoom": 2.8125
     },
     "1:1": {
      "cx": 0.6172,
      "cy": 0.608,
-     "zoom": 3.05
+     "zoom": 3
     }
    },
    "audio": {
@@ -411,12 +411,12 @@
     "9:16": {
      "cx": 0.67,
      "cy": 0.405,
-     "zoom": 1.25
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.67,
-     "cy": 0.39,
-     "zoom": 1.3
+     "cy": 0.26,
+     "zoom": 2
     }
    },
    "audio": {
@@ -465,19 +465,19 @@
    "note": "second sentence only, voice 22.35-25.82 ('I've been hunting this leak...' 18.75-21.52 dropped). Bar shows both sentences, so UI-free in every aspect. 'him': all three suspects are men (scenario.json.erb genders for Vector, Phantom, Nightshade), so the pronoun does not narrow the mole. Frames 22.2 and 25.95 viewed",
    "framing": {
     "16:9": {
-     "cx": 0.61,
-     "cy": 0.4,
-     "zoom": 1.3
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.71,
      "cy": 0.405,
-     "zoom": 1.25
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.71,
-     "cy": 0.39,
-     "zoom": 1.3
+     "cy": 0.26,
+     "zoom": 2
     }
    },
    "audio": {
@@ -528,17 +528,17 @@
     "16:9": {
      "cx": 0.4807,
      "cy": 0.4773,
-     "zoom": 3.05
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.48,
      "cy": 0.4773,
-     "zoom": 2.9
+     "zoom": 2.8125
     },
     "1:1": {
      "cx": 0.48,
      "cy": 0.4773,
-     "zoom": 2.9
+     "zoom": 3
     }
    },
    "audio": {
@@ -592,17 +592,17 @@
     "16:9": {
      "cx": 0.7135,
      "cy": 0.61,
-     "zoom": 2.3
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.7,
      "cy": 0.61,
-     "zoom": 2.1
+     "zoom": 2.25
     },
     "1:1": {
      "cx": 0.7135,
      "cy": 0.61,
-     "zoom": 2.1
+     "zoom": 2
     }
    },
    "audio": {
@@ -744,12 +744,12 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.48,
-     "zoom": 2.45
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.499,
-     "zoom": 1.85
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.5,
@@ -787,12 +787,12 @@
     "16:9": {
      "cx": 0.68,
      "cy": 0.2,
-     "zoom": 2.5
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.68,
      "cy": 0.32,
-     "zoom": 1.6
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.68,
@@ -830,7 +830,7 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.29,
-     "zoom": 3.25
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.5,
@@ -878,12 +878,12 @@
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 0.65
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.45,
-     "zoom": 1.16
+     "zoom": 1
     }
    },
    "audio": {
@@ -916,12 +916,12 @@
     "16:9": {
      "cx": 0.7,
      "cy": 0.2,
-     "zoom": 2.5
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.7,
      "cy": 0.32,
-     "zoom": 1.6
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.7,
@@ -959,12 +959,12 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 2.45
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.525,
-     "zoom": 1.85
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.5,
@@ -1002,17 +1002,17 @@
     "16:9": {
      "cx": 0.506,
      "cy": 0.49,
-     "zoom": 4.65
+     "zoom": 4
     },
     "9:16": {
      "cx": 0.506,
      "cy": 0.49,
-     "zoom": 1.95
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.506,
      "cy": 0.49,
-     "zoom": 2.65
+     "zoom": 2
     }
    },
    "audio": {
@@ -1045,12 +1045,12 @@
     "16:9": {
      "cx": 0.695,
      "cy": 0.2,
-     "zoom": 2.5
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.695,
      "cy": 0.32,
-     "zoom": 1.6
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.695,
@@ -1088,7 +1088,7 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.29,
-     "zoom": 3.25
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.5,
@@ -1131,12 +1131,12 @@
     "16:9": {
      "cx": 0.69,
      "cy": 0.2,
-     "zoom": 2.5
+     "zoom": 3
     },
     "9:16": {
      "cx": 0.69,
      "cy": 0.32,
-     "zoom": 1.6
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.69,
@@ -1174,17 +1174,17 @@
     "16:9": {
      "cx": 0.506,
      "cy": 0.49,
-     "zoom": 4.65
+     "zoom": 4
     },
     "9:16": {
      "cx": 0.506,
      "cy": 0.49,
-     "zoom": 1.95
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.506,
      "cy": 0.49,
-     "zoom": 2.65
+     "zoom": 2
     }
    },
    "audio": {
@@ -1222,12 +1222,12 @@
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 0.65
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.45,
-     "zoom": 1.16
+     "zoom": 1
     }
    },
    "audio": {
@@ -1258,19 +1258,19 @@
    "note": "J-cut pre 1.7 (audio from 60.45; voice 60.55-62.67) under the crescendo, picture in on 'SAFETYNET'. Bar shows the whole line, so UI-free in every aspect. 3-frame hit on the cut in the silence 62.67-63.90. v2 music: out 63.65->63.3167 (the line ends 62.67; the rest was silence). Frames 62.15 and 63.65 viewed",
    "framing": {
     "16:9": {
-     "cx": 0.61,
-     "cy": 0.4,
-     "zoom": 1.3
+     "cx": 0.62,
+     "cy": 0.27,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.69,
      "cy": 0.405,
-     "zoom": 1.25
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.69,
-     "cy": 0.39,
-     "zoom": 1.3
+     "cy": 0.26,
+     "zoom": 2
     }
    },
    "audio": {
@@ -1332,12 +1332,12 @@
     "9:16": {
      "cx": 0.69,
      "cy": 0.3,
-     "zoom": 1.8
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.69,
      "cy": 0.25,
-     "zoom": 2.2
+     "zoom": 2
     }
    },
    "audio": {

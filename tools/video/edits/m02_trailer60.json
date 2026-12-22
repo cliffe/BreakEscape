@@ -90,12 +90,12 @@
     "9:16": {
      "cx": 0.5,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.27,
+     "zoom": 2
     }
    },
    "audio": {
@@ -166,12 +166,12 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 1.3
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 0.7
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.5,
@@ -214,12 +214,12 @@
     "9:16": {
      "cx": 0.7,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.7,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.27,
+     "zoom": 2
     }
    },
    "audio": {
@@ -267,19 +267,19 @@
    "note": "v3: ward walk, follows Bernie. Window ends 2.72, before the player reaches the east door (he walks against the wall from about 2.9). Chair knocked at about 2.1.",
    "framing": {
     "16:9": {
-     "cx": 0.28,
-     "cy": 0.72,
-     "zoom": 1.78
+     "cx": 0.42,
+     "cy": 0.55,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 0.6
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 1.25
+     "zoom": 1
     }
    },
    "audio": {
@@ -332,18 +332,18 @@
    "framing": {
     "16:9": {
      "cx": 0.5,
-     "cy": 0.36,
-     "zoom": 1.4
+     "cy": 0.6,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.497,
      "cy": 0.53,
-     "zoom": 1.3
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.58,
-     "zoom": 1.9
+     "zoom": 2
     }
    },
    "audio": {
@@ -375,13 +375,13 @@
    "framing": {
     "16:9": {
      "cx": 0.53,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.5,
+     "zoom": 2
     },
     "9:16": {
      "cx": 0.53,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.53,
@@ -532,13 +532,13 @@
     },
     "9:16": {
      "cx": 0.5,
-     "cy": 0.2778,
-     "zoom": 1.5
+     "cy": 0.2,
+     "zoom": 1.6875
     },
     "1:1": {
      "cx": 0.5,
      "cy": 0.2778,
-     "zoom": 2.25
+     "zoom": 2
     }
    },
    "audio": {
@@ -569,19 +569,19 @@
    "note": "the walk-up to Val (1.3 s of motion); out before the conversation opens at 3.07; no line",
    "framing": {
     "16:9": {
-     "cx": 0.545,
+     "cx": 0.62,
      "cy": 0.52,
-     "zoom": 1.35
+     "zoom": 2
     },
     "9:16": {
-     "cx": 0.55,
+     "cx": 0.62,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.56,
      "cy": 0.52,
-     "zoom": 1.2
+     "zoom": 1
     }
    },
    "audio": {
@@ -619,12 +619,12 @@
     "9:16": {
      "cx": 0.72,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.72,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.27,
+     "zoom": 2
     }
    },
    "audio": {
@@ -679,7 +679,7 @@
     "9:16": {
      "cx": 0.5,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.5,
@@ -715,19 +715,19 @@
    "note": "lights strike at take 4.51; about 1.2 s dark lead-in then the vestibule lights; shot starts on the drop (card ends on it)",
    "framing": {
     "16:9": {
-     "cx": 0.62,
+     "cx": 0.619792,
      "cy": 0.58,
      "zoom": 1.5
     },
     "9:16": {
      "cx": 0.6,
      "cy": 0.5,
-     "zoom": 1
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.6,
      "cy": 0.55,
-     "zoom": 1.25
+     "zoom": 1
     }
    },
    "audio": {
@@ -740,7 +740,8 @@
     "shows_ending": false,
     "keypad_partial": null,
     "note": "lit reception and vestibule, no text, no code"
-   }
+   },
+   "scaleOk": true
   },
   {
    "id": "t26_walk_room",
@@ -760,17 +761,17 @@
     "16:9": {
      "cx": 0.5,
      "cy": 0.481,
-     "zoom": 1.5
+     "zoom": 1
     },
     "9:16": {
      "cx": 0.59,
      "cy": 0.5,
-     "zoom": 0.94
+     "zoom": 0.5625
     },
     "1:1": {
      "cx": 0.56,
      "cy": 0.5,
-     "zoom": 1.15
+     "zoom": 1
     }
    },
    "audio": {
@@ -1431,12 +1432,12 @@
     "9:16": {
      "cx": 0.71,
      "cy": 0.435,
-     "zoom": 1.15
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.71,
-     "cy": 0.435,
-     "zoom": 1.15
+     "cy": 0.29,
+     "zoom": 2
     }
    },
    "audio": {
@@ -1480,12 +1481,12 @@
     "9:16": {
      "cx": 0.69,
      "cy": 0.43,
-     "zoom": 1.2
+     "zoom": 1.125
     },
     "1:1": {
      "cx": 0.69,
-     "cy": 0.43,
-     "zoom": 1.2
+     "cy": 0.29,
+     "zoom": 2
     }
    },
    "audio": {
