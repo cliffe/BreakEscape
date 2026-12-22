@@ -74,6 +74,7 @@ test('the run time is the same before and after a hidden stretch with no frames'
     assert.equal(ran(d), 40000, 'a save from the hidden tab counts none of the stint');
     show();
     run(d, 0);
+    run(d, 2000);
     assert.equal(ran(d), 40000);
     assert.deepEqual(d.fired, []);
     run(d, 259000);
@@ -94,6 +95,7 @@ test('frames in the VM view neither count nor fire it', () => {
     assert.equal(d.isHeldInVm(timers[0]), true);
     vm = false;
     run(d, 0);
+    run(d, 2000);
     assert.equal(ran(d), 299000);
 });
 
@@ -127,6 +129,7 @@ test('a blur to a console stamps the stint; focus moving into the page does not'
     clock += 50000;
     vm = false;
     run(d, 0);
+    run(d, 2000);
     assert.equal(ran(d), 10000);
     quiet(() => d.destroy());
     assert.deepEqual(listeners.window.blur, []);
@@ -145,6 +148,10 @@ test('a forced call during the stint leaves the remaining time unchanged', () =>
     run(d, 30000);
     vm = false;
     run(d, 0);
+    run(d, 1000);
+    forcedCall(false);                      // the call ends in the linger
+    run(d, 16);
+    run(d, 984);
     assert.equal(ran(d), before + 16, 'only the frame the player left on');
 });
 
@@ -159,6 +166,8 @@ test('a forced call after the stint does not add time', () => {
     clock += 60000;
     show();
     run(d, 0);                              // release, the forced call still up
+    run(d, 1000);
+    run(d, 1000);                           // the linger ends
     assert.equal(ran(d), before, 'the gap is not taken off a second time');
     run(d, 1000);
     assert.equal(ran(d), before);
@@ -180,6 +189,7 @@ test('a load overlay closing mid-stint keeps the earlier part of the stint', () 
     clock += 25000;
     vm = false;
     run(d, 0);
+    run(d, 2000);
     assert.equal(ran(d), 50000);
 });
 
@@ -198,13 +208,148 @@ test('a timer without the key runs on through the VM view', () => {
     assert.deepEqual(d._vmListeners, []);
 });
 
+test('a forced-call timer without the key is held through a hidden stint beside one with it', () => {
+    make();
+    const d = quiet(() => new ScenarioTimerDispatcher({ timers: [...timers,
+        { id: 'other', delayMs: 300000, startOnGlobal: 'go', holdWhileForced: true }] }));
+    const other = () => d.exportState(clock).started.other;
+    run(d, 0);
+    run(d, 20000);
+    forcedCall(true);
+    run(d, 16);
+    const before = [ran(d), other()];
+    hide();
+    clock += 60000;
+    show();
+    run(d, 0);
+    run(d, 2000);
+    assert.deepEqual([ran(d), other()], before, 'no run time gained by either');
+});
+
+test('1.5 s left: it does not fire while PAUSED shows, and fires 1.5 s after it ends', () => {
+    const d = make();
+    run(d, 0);
+    run(d, 298500);
+    vm = true;
+    run(d, 0);
+    run(d, 5000);
+    vm = false;
+    run(d, 0);
+    run(d, 1999);
+    assert.equal(d.isHeldInVm(timers[0]), true);
+    assert.deepEqual(d.fired, []);
+    run(d, 1);
+    assert.equal(d.isHeldInVm(timers[0]), false);
+    assert.equal(ran(d), 298500);
+    run(d, 1499);
+    assert.deepEqual(d.fired, []);
+    run(d, 1);
+    assert.deepEqual(d.fired, ['out']);
+});
+
+for (const [how, leave] of [['with frames', (d) => { vm = true; run(d, 0); }], ['with no frames', () => hide()]]) {
+    test(`back in the VM view inside the linger (${how}): the same stint carries on`, () => {
+        const d = make();
+        run(d, 0);
+        run(d, 40000);
+        vm = true;
+        run(d, 0);
+        run(d, 10000);
+        vm = false;
+        run(d, 0);
+        run(d, 1000);
+        leave(d);
+        clock += 60000;
+        show();
+        run(d, 0);
+        run(d, 1999);
+        assert.equal(d.isHeldInVm(timers[0]), true);
+        run(d, 1);
+        assert.equal(ran(d), 40000, 'nothing counted, nothing taken off twice');
+        run(d, 1000);
+        assert.equal(ran(d), 41000);
+    });
+}
+
+test('a linger that ran out with no frame ends at its end before the next stint', () => {
+    const d = make();
+    run(d, 0);
+    run(d, 40000);
+    vm = true;
+    run(d, 0);
+    vm = false;
+    run(d, 0);
+    clock += 5000;                          // 3 s of run time past the linger, no frame
+    hide();
+    clock += 60000;
+    show();
+    run(d, 0);
+    run(d, 2000);
+    assert.equal(ran(d), 43000);
+});
+
+test('a cancel inside the linger applies at once', () => {
+    make();                                 // resets the stubs
+    const handlers = {};
+    window.eventDispatcher.on = (e, h) => { handlers[e] = h; };
+    const c = quiet(() => new ScenarioTimerDispatcher({ timers: [{ ...timers[0], cancelOnGlobal: 'stop' }] }));
+    window.eventDispatcher.on = () => {};
+    vm = true;
+    run(c, 0);
+    vm = false;
+    run(c, 0);
+    run(c, 500);
+    quiet(() => handlers['global_variable_changed:stop']({ value: true }));
+    assert.equal(c.isDone('launch'), true);
+    assert.equal(c.isHeldInVm(timers[0]), false);
+});
+
+test('a save inside the linger counts none of it', () => {
+    const d = make();
+    run(d, 0);
+    run(d, 40000);
+    vm = true;
+    run(d, 0);
+    run(d, 10000);
+    vm = false;
+    run(d, 0);
+    run(d, 1500);
+    assert.equal(ran(d), 40000);
+    assert.equal(ran(make({ saved: d.exportState(clock) })), 40000);
+});
+
+test('a stint and a reload through forGame with a game clock lose and refill nothing', () => {
+    make();                                 // resets the stubs
+    window.gameState.globalVariables = {};
+    const gameClock = { startTime: clock };
+    let started;
+    window.eventDispatcher.on = (e, h) => { if (e === 'global_variable_changed:go') started = h; };
+    const d = quiet(() => ScenarioTimerDispatcher.forGame({ timers }, gameClock, null));
+    window.eventDispatcher.on = () => {};
+    run(d, 100000);
+    window.gameState.globalVariables.go = true;
+    quiet(() => started({ value: true }));
+    run(d, 60000);
+    vm = true;
+    run(d, 0);
+    run(d, 90000);
+    const saved = d.exportState(clock);
+    const elapsed = clock - gameClock.startTime;    // the game clock runs on in the VM view
+    clock += 20000;                                 // the new page loads
+    vm = false;
+    const next = quiet(() => ScenarioTimerDispatcher.forGame({ timers }, { startTime: clock - elapsed }, saved, elapsed));
+    assert.equal(clock - next.getTimerStartTime(timers[0]), 60000);
+});
+
 test('the HUD flag stays on for 2 s after release', () => {
     const d = make();
     run(d, 0);
     vm = true;
     run(d, 1000);
     vm = false;
-    run(d, 1000);
-    assert.equal(d.isHeldInVm(timers[0], clock + 1999), true);
-    assert.equal(d.isHeldInVm(timers[0], clock + 2000), false);
+    run(d, 0);
+    run(d, 1999);
+    assert.equal(d.isHeldInVm(timers[0]), true);
+    run(d, 1);
+    assert.equal(d.isHeldInVm(timers[0]), false);
 });

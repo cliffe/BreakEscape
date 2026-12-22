@@ -65,12 +65,15 @@ class ScenarioTimerDispatcher {
     // busy (update()). Memory only, never saved or synced: a held timer is not fired, so exportState saves it as
     // started and the reload restores it overdue, which puts it back here.
     this._heldForKo = new Set();
-    // `holdInVmContext` timers (startOnGlobal only) stand still in the VM view (_holdVmTimers): when the current
-    // stint there began (null while not in one) and when the last one ended. Memory only.
+    // `holdInVmContext` timers (startOnGlobal only) stand still in the VM view (_holdVmTimers) and for the linger
+    // after it: when the current stint began (null while not in one), when the VM view was left (null while in
+    // it) and the frame the last stint was taken off on. Memory only.
     this._vmHoldFrom = null;
     this._vmReleasedAt = null;
+    this._vmEndedFrame = null;
     this._vmListeners = [];
-    if (this.timers.some(t => this._isVmHoldTimer(t))) this._watchVmLeave();
+    this._hasVmHoldTimers = this.timers.some(t => this._isVmHoldTimer(t));
+    if (this._hasVmHoldTimers) this._watchVmLeave();
     // Timers with "progressBar" (an NPC preparing something): their fill is accumulated time, kept by the
     // ProgressBarTimers class passed in (ui/progress-bar-timers.js, by core/game.js through forGame). A save
     // stores the filled time as the timer's `started` entry, so it comes back here.
@@ -233,6 +236,7 @@ class ScenarioTimerDispatcher {
     // A VM stint under way moves with the start times, so the pause is not taken off twice at its release.
     // A stint that began inside the pause starts now; one from before it keeps its earlier part
     if (typeof this._vmHoldFrom === 'number') this._vmHoldFrom = Math.min(now, this._vmHoldFrom + ms);
+    if (typeof this._vmReleasedAt === 'number') this._vmReleasedAt = Math.min(now, this._vmReleasedAt + ms);
     if (Number.isFinite(this.startTime)) this.startTime += ms;
     if (Number.isFinite(this._idleSince)) this._idleSince += ms;
     if (Number.isFinite(this._chatIdleSince)) this._chatIdleSince += ms;
@@ -537,7 +541,8 @@ class ScenarioTimerDispatcher {
     if (!(dt > 0)) return;
     for (const timer of this.timers) {
       if (!timer.holdWhileForced || !timer.startOnGlobal || this.isDone(timer.id)) continue;
-      if (this._vmHoldFrom !== null && this._isVmHoldTimer(timer)) continue; // the VM stint already covers it
+      // The VM stint covers it, the frame that takes the stint off included
+      if ((this._vmHoldFrom !== null || this._vmEndedFrame === currentTimeMs) && this._isVmHoldTimer(timer)) continue;
       const startedAt = this._timerStartTimes.get(timer.id);
       if (typeof startedAt === 'number') this._timerStartTimes.set(timer.id, startedAt + dt);
     }
@@ -550,35 +555,53 @@ class ScenarioTimerDispatcher {
 
   /**
    * `holdInVmContext` timers: none of the time the player is in the VM view (isVmContextActive: a VM scene, the VM
-   * Controls overlay, a hidden tab or a blurred window) counts. The stint is stamped on its first held frame, or by
-   * _watchVmLeave when no frames run, and taken off the start times on the first frame after it.
+   * Controls overlay, a hidden tab or a blurred window) counts, nor the VM_PAUSED_LINGER_MS after it, for as long
+   * as the HUD reads PAUSED. The stint is stamped on its first held frame, or by _watchVmLeave when no frames run,
+   * and taken off the start times on the first frame after the linger. Back in the view within the linger, the
+   * same stint carries on.
    * @private
    */
   _holdVmTimers(currentTimeMs) {
+    if (!this._hasVmHoldTimers) return;
     if (window.isVmContextActive?.()) {
-      if (this._vmHoldFrom === null) this._vmHoldFrom = currentTimeMs;
+      this._enterVm(currentTimeMs);
       return;
     }
     if (this._vmHoldFrom === null) return;
+    if (this._vmReleasedAt === null) this._vmReleasedAt = currentTimeMs;
+    if (currentTimeMs - this._vmReleasedAt < ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS) return;
+    this._endVmStint();
+    this._vmEndedFrame = currentTimeMs;
+  }
+
+  /** In the VM view at `at`: start a stint, or carry on the one still lingering. @private */
+  _enterVm(at) {
+    // A linger that ran out with no frame since ends its own stint first
+    if (this._vmReleasedAt !== null && at - this._vmReleasedAt >= ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS) {
+      this._endVmStint();
+    }
+    this._vmReleasedAt = null;
+    this._vmHoldFrom = this._vmHoldFrom === null ? at : Math.min(this._vmHoldFrom, at);
+  }
+
+  /** Take a finished stint, up to the end of its linger, off the start times. @private */
+  _endVmStint() {
+    const end = this._vmReleasedAt + ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS;
     for (const timer of this.timers) {
       if (!this._isVmHoldTimer(timer) || this.isDone(timer.id)) continue;
       const startedAt = this._timerStartTimes.get(timer.id);
       if (typeof startedAt !== 'number') continue;
       // A timer started during the stint only loses the time since it started
-      const gap = currentTimeMs - Math.max(this._vmHoldFrom, startedAt);
+      const gap = end - Math.max(this._vmHoldFrom, startedAt);
       if (gap > 0) this._timerStartTimes.set(timer.id, startedAt + gap);
     }
     this._vmHoldFrom = null;
-    this._vmReleasedAt = currentTimeMs;
-    // The forced-call hold must not add the same gap again on this frame
-    this._forcedTick = null;
+    this._vmReleasedAt = null;
   }
 
   /** A hidden or covered game runs no frames, so note the moment the player leaves. @private */
   _watchVmLeave() {
-    const stamp = (at) => {
-      this._vmHoldFrom = this._vmHoldFrom === null ? at : Math.min(this._vmHoldFrom, at);
-    };
+    const stamp = (at) => this._enterVm(at);
     const listen = (target, type, handler) => {
       if (!target?.addEventListener) return;
       target.addEventListener(type, handler);
@@ -595,11 +618,10 @@ class ScenarioTimerDispatcher {
     });
   }
 
-  /** True while a `holdInVmContext` timer stands still in the VM view, and for VM_PAUSED_LINGER_MS after (the HUD). */
-  isHeldInVm(timer, now = Date.now()) {
+  /** True while a `holdInVmContext` timer stands still: in the VM view and the linger after it (the HUD). */
+  isHeldInVm(timer) {
     if (!this._isVmHoldTimer(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) return false;
-    if (this._vmHoldFrom !== null) return true;
-    return this._vmReleasedAt !== null && now - this._vmReleasedAt < ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS;
+    return this._vmHoldFrom !== null;
   }
 
   /**
@@ -916,7 +938,7 @@ class ScenarioTimerDispatcher {
 
 // Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
-// How long the HUD keeps reading PAUSED after a holdInVmContext timer's VM stint ends (isHeldInVm).
+// How long a holdInVmContext timer stays held, the HUD reading PAUSED, after the VM view is left (_holdVmTimers).
 ScenarioTimerDispatcher.VM_PAUSED_LINGER_MS = 2000;
 // A player hit that landed on an NPC (CombatEvents.NPC_HIT_BY_PLAYER, events/combat-events.js; spelt out here
 // because the node harnesses inline this file and cannot resolve a new import)
