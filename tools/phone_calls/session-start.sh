@@ -48,21 +48,11 @@ mkfifo "$DIR/in"
 # child that inherits this script's stdout or stderr keeps the caller's pipe
 # open, so `session-start.sh | tail` would hang forever after we exit.
 ( sleep infinity > "$DIR/in" 2>/dev/null < /dev/null & echo $! > "$DIR/holder.pid" )
-node "$HARNESS" "$@" < "$DIR/in" > "$DIR/out" 2> "$DIR/err" &
+SESSION_START_PID=$$ node "$HARNESS" "$@" < "$DIR/in" > "$DIR/out" 2> "$DIR/err" &
 echo $! > "$PIDFILE"
 disown -a 2>/dev/null || true
 
 # The harness emits one session-open line when the browser is ready.
-for _ in $(seq 1 1100); do
-  if [ -s "$DIR/out" ]; then
-    head -1 "$DIR/out"
-    echo "SESSION=$TAG"
-    exit 0
-  fi
-  if ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-    echo "harness exited during startup:" >&2; cat "$DIR/err" >&2; exit 1
-  fi
-  sleep 0.2
-done
-echo "TIMEOUT waiting for session-open; see $DIR/err" >&2
-exit 1
+# shellcheck source=/dev/null
+. tools/playtest/lib/session-wait.sh
+session_wait_open "$DIR" "$TAG" "$(cat "$PIDFILE")"
