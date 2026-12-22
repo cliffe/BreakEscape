@@ -51,7 +51,7 @@ module BreakEscape
     rescue Companion::Full
       render_error('folder_full', :insufficient_storage)
     rescue Companion::Refused
-      head :not_found
+      render_error('folder_refused', :conflict)
     end
 
     # GET companion/status. listening: a guide touched guide.alive in the last 35 s.
@@ -59,7 +59,7 @@ module BreakEscape
     def status
       render json: { listening: Companion.listening?(@game), epoch: 0, last_seq: Companion.last_seq(@game) }
     rescue Companion::Refused
-      head :not_found
+      render_error('folder_refused', :conflict)
     end
 
     # GET companion/claim?token=: standalone only. Sets the owner cookie when the token

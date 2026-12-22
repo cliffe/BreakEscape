@@ -181,6 +181,49 @@ test('index: a 404 from status (companion off) removes the button, drawer and st
     assert.equal(win.__beCompanion, null);
 });
 
+async function saveTyped(reply, typed = 'keep me') {
+    const win = page();
+    const doc = win.document;
+    const f = fakeFetch({
+        [STATUS]: () => ({ status: 200, body: { listening: false, epoch: 0, last_seq: 0 } }),
+        [FEEDBACK]: () => reply
+    });
+    const c = startCompanion({ doc, win, fetchImpl: f });
+    await new Promise(r => setTimeout(r, 0));
+    c.panel.open();
+    c.panel.field.value = typed;
+    if (typed) await c.panel.submit();
+    else await c.panel.submit('great');
+    return { c, doc };
+}
+
+test('index: a refused folder or a server error keeps the drawer and the typed text', async () => {
+    for (const [reply, shown] of [
+        [{ status: 409, body: { ok: false, error: 'folder_refused' } }, 'Feedback folder was refused. Not saved.'],
+        [{ status: 500 }, 'Not saved (http_500).']
+    ]) {
+        const { c, doc } = await saveTyped(reply);
+        assert.ok(doc.getElementById('be-companion-panel'));
+        assert.equal(c.panel.isOpen(), true);
+        assert.equal(c.panel.field.value, 'keep me');
+        assert.equal(c.panel.root.querySelector('.be-companion-result').textContent, shown);
+        c.shutDown();
+    }
+});
+
+test('index: a 404 on save keeps the drawer while text is typed, and removes it when none is', async () => {
+    const kept = await saveTyped({ status: 404 });
+    assert.ok(kept.doc.getElementById('be-companion-panel'));
+    assert.equal(kept.c.panel.isOpen(), true);
+    assert.equal(kept.c.panel.field.value, 'keep me');
+    assert.equal(kept.c.panel.root.querySelector('.be-companion-result').textContent,
+        'Companion is off for this game. Your text is still here.');
+    kept.c.shutDown();
+
+    const gone = await saveTyped({ status: 404 }, '');
+    assert.equal(gone.doc.getElementById('be-companion-panel'), null);
+});
+
 test('index: no script tag, nothing happens', () => {
     const dom = new JSDOM('<!doctype html><body></body>');
     assert.equal(startCompanion({ doc: dom.window.document, win: dom.window }), null);

@@ -402,6 +402,15 @@ module BreakEscape
       assert_equal "a\u2028b\u2029c\nd", JSON.parse(line)['text']
     end
 
+    test 'a picture left without its JSON does not have its number used again' do
+      with_root do
+        game = FakeGame.new(15, nil)
+        C.save_item(game, kind: 'bug', text: 'one', ctx: nil, picture: [PNG, 'png'])
+        File.delete(C.session_dir(game).join('items/1.json').to_s)
+        assert_equal 2, C.save_item(game, kind: 'bug', text: 'two', ctx: nil, picture: [PNG, 'png'])[:n]
+      end
+    end
+
     test 'the inbox line stays under 1 KB whatever the text' do
       ctx = { 'room' => 'r' * 500, 'minigame' => { 'id' => 'i' * 500, 'text' => 'x' * 500 } }
       line = C.inbox_line(1, 'bug', 'w' * 2000, ctx, 'owner')

@@ -438,6 +438,25 @@ module BreakEscape
       end
     end
 
+    # --- a folder the server will not write to (review F-a) ---
+
+    test 'a refused folder answers 409, not 404, and only to the owner' do
+      sessions = @root.join('tmp/handover/companion/sessions')
+      FileUtils.mkdir_p(sessions.join(@game.id.to_s).to_s)
+      File.chmod(0o775, sessions.join(@game.id.to_s).to_s) # what mkdir -p gives under umask 002
+      companion_on do
+        claim!
+        post_feedback({ text: 'x' })
+        assert_response :conflict
+        assert_equal({ 'ok' => false, 'error' => 'folder_refused' }, response.parsed_body)
+        assert_empty session_files
+      end
+      companion_on(owner: "DemoUser:#{@other.id}") do
+        post_feedback({ text: 'x' })
+        assert_response :not_found
+      end
+    end
+
     # --- the page ---
 
     test 'an ordinary game page holds no trace of the companion, import map included' do

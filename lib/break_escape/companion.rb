@@ -334,7 +334,8 @@ module BreakEscape
       # --- items ---
 
       def next_item_number(items_dir)
-        nums = Dir.children(items_dir.to_s).filter_map { |n| n[/\A(\d+)\.json\z/, 1]&.to_i }
+        # Pictures count too: one left without its JSON must not have its number used again
+        nums = Dir.children(items_dir.to_s).filter_map { |n| n[/\A(\d+)\.(?:json|png|jpg)\z/, 1]&.to_i }
         (nums.max || 0) + 1
       end
 

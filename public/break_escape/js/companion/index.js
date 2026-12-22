@@ -50,7 +50,13 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         const { context, picture } = snapshot;
         const pic = await picture;
         const r = await transport.sendFeedback({ kind, text, context, picture: pic });
-        if (r.status === 404) shutDown();
+        if (r.status === 404) {
+            if (!panel.field.value.trim()) { shutDown(); return { ok: false, message: errorMessage(r) }; }
+            // Typed text is never thrown away: stop talking to the server, keep the drawer
+            stopTimers();
+            panel.setStatus(errorMessage(r));
+            return { ok: false, message: 'Companion is off for this game. Your text is still here.' };
+        }
         if (r.ok) { capture(); return { ok: true, n: r.n }; }
         return { ok: false, message: errorMessage(r) };
     }
@@ -72,11 +78,20 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     }, DIALOGUE_POLL_MS);
 
     const statusTimer = win.setInterval(async () => setListening(await transport.status()), STATUS_POLL_MS);
-    transport.status().then((s) => { if (transport.off) shutDown(); else setListening(s); });
+    transport.status().then((s) => {
+        if (!transport.off) { setListening(s); return; }
+        if (!panel.field.value.trim()) { shutDown(); return; }
+        stopTimers();
+        panel.setStatus(errorMessage({ error: 'off' }));
+    });
 
-    function shutDown() {
+    function stopTimers() {
         win.clearInterval(dialogueTimer);
         win.clearInterval(statusTimer);
+    }
+
+    function shutDown() {
+        stopTimers();
         panel?.destroy();
         doc.getElementById('be-companion-css')?.remove();
         win.__beCompanion = null;

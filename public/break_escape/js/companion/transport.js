@@ -3,7 +3,8 @@
  *
  * URLs come from the script tag's data- attributes, never built here. Every POST carries the
  * page's CSRF token and a string body, so fetch sets Content-Length. A 404 means the
- * companion is off for this page (gate failed): callers hide the panel and stop.
+ * companion is off for this page (gate failed): callers stop, and hide the panel unless
+ * it holds typed text. Any other failure leaves the panel as it is.
  */
 import { fitContext } from './context.js';
 
@@ -96,6 +97,7 @@ export function errorMessage(r) {
         case 'empty': return 'Type something or pick a chip.';
         case 'network': return 'Server not reachable. Not saved.';
         case 'off': return 'Companion is off for this game.';
+        case 'folder_refused': return 'Feedback folder was refused. Not saved.';
         default: return 'Not saved (' + String(r?.error || r?.status || 'error').slice(0, 40) + ').';
     }
 }
