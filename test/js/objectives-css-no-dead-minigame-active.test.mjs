@@ -27,8 +27,11 @@ test('no engine file adds the minigame-active class', () => {
   walk(join(root, 'app/views'));
   walk(join(root, 'app/helpers'));
   for (const f of files) {
-    // Reads (`contains(`) and the test bridge's refusal reason (`fail(`) are fine; any other quoted use is a writer.
-    const src = readFileSync(f, 'utf8').replace(/(?:contains|fail)\(\s*['"`]minigame-active['"`]/g, '');
+    // Reads (`contains(`), the test bridge's refusal reason (`fail(`) and that reason as a key in the
+    // companion's message table (`'minigame-active': '...'`) are fine; any other quoted use is a writer.
+    const src = readFileSync(f, 'utf8')
+      .replace(/(?:contains|fail)\(\s*['"`]minigame-active['"`]/g, '')
+      .replace(/^\s*['"]minigame-active['"]\s*:/gm, '');
     assert.ok(!/['"`]minigame-active['"`]/.test(src), f + ' uses minigame-active other than a read');
     assert.ok(!/className\s*\+?=[^;\n]*minigame-active/.test(src), f + ' sets minigame-active by className');
   }

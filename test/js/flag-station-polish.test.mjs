@@ -1,6 +1,7 @@
 // Flag station polish (UI sweep C5, C6, C14, C15, C16): no emoji header, on-grid fonts,
 // wrapping flag rows, result scrolled into view, compact short screens, tag gap.
 // Run with: node --test test/js/flag-station-polish.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

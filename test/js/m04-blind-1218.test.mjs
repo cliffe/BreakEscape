@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hostileMayChase } from '../../public/break_escape/js/systems/npc-chase-leash.js';
+import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
 import { rubySync } from './helpers/ruby-preload.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -86,10 +87,16 @@ test('3 the hydrogen and vent timers wait for a quiet spell and the HaX text ann
 test('4 the Duty Round Panel says where the kit is', () => {
     const panel = findAll(SC.rooms, n => n.name === 'Duty Round Panel')[0];
     assert.ok(/smudged with prints/.test(panel.observations));
-    const seen = (panel.observationVariants || []).find(v => /plant_reader_tried/.test(v.condition || ''));
-    assert.ok(seen, 'kit and plant-room sentences wait for plant_reader_tried');
+    const line = kitHeld => resolveObjectField(panel, 'observations', '', { plant_reader_tried: true, fingerprint_kit_found: kitHeld });
+    const seen = { value: line(false) };
+    // With the kit in hand the panel no longer says where to find one.
+    assert.ok(!/only kit on site|tool case/.test(line(true)));
+    assert.ok(/With your fingerprint kit, choose "Dust for prints"/.test(line(true)));
+    assert.ok(/plant-room reader opens to Vance's print/.test(line(true)));
     assert.ok(/tool case in the workshop/.test(seen.value));
-    assert.ok(/optional/.test(seen.value));
+    // Vance's print is the only way into the plant room, so the panel must not call it optional.
+    assert.ok(/plant-room reader opens to Vance's print/.test(seen.value));
+    assert.ok(!/optional|one way/.test(seen.value));
 });
 
 test('5 the two unclear tasks name where to go', () => {

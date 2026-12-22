@@ -17,12 +17,12 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking, guardChoiceTaps } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, spentBarkFor } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
@@ -415,6 +415,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (!isNaN(numKey) && numKey >= 1 && numKey <= 9 && numKey <= visibleChoiceButtons.length) {
                     e.preventDefault();
                     e.stopPropagation();
+                    if (e.repeat) return;   // a held key is one pick, not one from every menu that follows
 
                     // numKey is 1-based, but choice index is 0-based
                     const choiceIndex = numKey - 1;
@@ -428,6 +429,8 @@ export class PersonChatMinigame extends MinigameScene {
      * Set up event listeners for UI interactions
      */
     setupEventListeners() {
+        guardChoiceTaps(this, this.ui.elements.choicesContainer, '.person-chat-choice-button');
+
         // Choice button clicks
         this.addEventListener(this.ui.elements.choicesContainer, 'click', (e) => {
             const choiceButton = e.target.closest('.person-chat-choice-button');
@@ -968,6 +971,9 @@ export class PersonChatMinigame extends MinigameScene {
         // (an auto-advance, a knot jump) is the end of a real conversation.
         const firstDisplay = !this._firstDisplayDone;
         this._firstDisplayDone = true;
+        // The server-seeded position, for this first display only: taken now, so no early return keeps it
+        const seededContext = this._seededContext;
+        this._seededContext = null;
 
         try {
             // Get current content without advancing
@@ -998,9 +1004,6 @@ export class PersonChatMinigame extends MinigameScene {
             // Only the first display after a reopen may need the context line
             const isReopen = this.isResumedConversation;
             this.isResumedConversation = false;
-            // A server-seeded position's resting line: the context for this first display only
-            const seededContext = this._seededContext;
-            this._seededContext = null;
             const resumedMidKnot = isReopen && this._resumedMidKnot === true;
             this._resumedMidKnot = false;
 
@@ -1160,13 +1163,16 @@ export class PersonChatMinigame extends MinigameScene {
                     this.ui.showChoices(result.choices);
                     // Reopened at a hub: continuing printed nothing, so show the NPC's last
                     // line again rather than a blank box. Display only: no tags, no TTS.
-                    // After a reload nothing is remembered: the line the seeded position
-                    // rested on stands in, unless it echoes a choice (seededContextLine).
+                    // After a reload nothing is remembered: use the line the seeded position
+                    // rested on (seededContextLine), else, when that step had no text, the
+                    // line stored above these choices (readRestLine). _showParsedLine remembers it for the next talk.
                     const context = reopenContextLine({
                         isReopen,
                         result,
                         remembered: getRememberedNpcLine(this.npcId) ||
-                            seededContextLine({ seeded: seededContext, choices: result.choices })
+                            seededContextLine({ seeded: seededContext, choices: result.choices }) ||
+                            (seededContext ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
+                                npcId: this.npcId, choices: result.choices }) : null)
                     });
                     if (context) {
                         this._showParsedLine(context.text, context.speaker);
@@ -1706,6 +1712,9 @@ export class PersonChatMinigame extends MinigameScene {
         this._restId = typeof next === 'function' ? next.call(npcConversationStateManager) : null;
         this._atChoiceRest = true;
         this._restUnsettled = !settle;
+        // The line above these choices, for after a reload
+        storeRestLine({ gameId: window.breakEscapeConfig?.gameId, npcId: this.npcId,
+            line: getRememberedNpcLine(this.npcId), choices: this.inkEngine?.story?.currentChoices });
         if (settle) this._settle({ sync: true });
     }
 
@@ -1890,7 +1899,8 @@ export class PersonChatMinigame extends MinigameScene {
     /**
      * The first restore of a position seeded from the server (PLAN section 6): its exit flag
      * (before the closedByExit check), its knots for a pending-knot check, and the line it
-     * rested on, the context for the first display.
+     * rested on, the context for the first display (seededContextLine; the compiled story
+     * tells it which untagged lines are the player's own choice text).
      */
     _applySeededRestore() {
         const seeded = npcConversationStateManager.consumeSeededRestore?.(this.npcId);
@@ -1905,10 +1915,12 @@ export class PersonChatMinigame extends MinigameScene {
                 npc.currentKnot = seeded.c;
             }
         }
-        const state = this.inkEngine?.story?.state;
+        const story = this.inkEngine?.story;
+        const state = story?.state;
         this._seededContext = state ? { text: state.currentText, tags: state.currentTags || [],
             parseLine: line => this.parseDialogueLine(line),
-            speakerFromTags: tags => this.determineSpeaker({ text: '', tags }) } : null;
+            speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
+            isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
     }
 
     /** This NPC's currentKnot as the scenario gives it, or undefined when it cannot be found. */

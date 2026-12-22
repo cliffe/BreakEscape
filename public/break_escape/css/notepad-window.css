@@ -94,6 +94,24 @@
     transform: none;
 }
 
+/* A touch screen: Copy, Select All and Add to Notepad are drawn 28px tall. Upright, where they can
+   wrap onto two lines, they are drawn 40px; on its side there is one line and no height to
+   spare, so only the tap area grows, to 44px (inset counts from inside the 2px border). */
+@media (pointer: coarse) {
+    .text-file-container .action-btn { position: relative; min-height: 40px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .text-file-container .action-btn { min-height: 0; }
+    .text-file-container .action-btn::after {
+        content: '';
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: calc(50% - 22px);
+        height: 44px;
+    }
+}
+
 /* The page: sunken, light, dark GNF text */
 .text-file-container .file-content {
     margin: 0 8px 8px;
@@ -145,6 +163,12 @@
     .text-file-container .file-text { min-height: 0; }
     .text-file-container .file-observations { flex: 0 0 auto; max-height: 72px; overflow-y: auto; padding: 4px 10px; }
     .text-file-container .file-observations h4 { margin: 0 0 2px; }
+}
+
+/* The file area clips what sticks out of it, so the buttons' tap area needs 6px above them:
+   6 + 28 drawn + 8 below is 42px. After the block above, whose 2px it replaces. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .text-file-container .content-header { padding-top: 6px; }
 }
 
 /* ── Read on a PC (the title bar is already navy: css/container-minigame.css) ───────── */

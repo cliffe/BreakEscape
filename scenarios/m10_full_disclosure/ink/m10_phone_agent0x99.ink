@@ -35,9 +35,10 @@ VAR hax_last_warned = false  // PX slice 1c A: the second-name warning has been 
 VAR cut_ko_told = false   // M11: the KO narrator line was removed; kept for saved games
 VAR hax_open_said = false  // PX-m8: "Line stays open." once per thread
 VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when the tunnel text is sent
+VAR fingerprint_guide_given = false  // declared here only, so the other m10 inks need no recompile
 
 === function hax_guide_ready() ===
-~ return (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
+~ return (keypad_dusted and not fingerprint_guide_given) or (guide1_offered and not guide1_given and not flag1_submitted) or (guide2_offered and not guide2_given and not flag2_submitted) or (guide3_offered and not guide3_given and not flag3_submitted) or (guide4_offered and not guide4_given and not flag4_submitted)
 
 === function hax_quintero_free() ===
 ~ return not quintero_ko and officer_out != "quintero"
@@ -221,6 +222,10 @@ VAR tess_text_sent = false  // R5 m7: set by the tesseract_phone mapping when th
 // on, once that stage's console has been used. Working ids (CONTRACT §7 item 5).
 === field_guide ===
 {
+- keypad_dusted and not fingerprint_guide_given:
+    ~ fingerprint_guide_given = true
+    #give_item:lab-workstation:m10_guide_fingerprint
+    Sending you the guide to dusting, lifting and comparing fingerprints. Workstation.
 - guide1_offered and not guide1_given and not flag1_submitted:
     ~ guide1_given = true
     #give_item:lab-workstation:m10_guide_flag1

@@ -1,0 +1,13 @@
+{
+  "key": "2dd871fff99939af87d6e402c7f5b14e",
+  "npc": "duty_guard_b",
+  "text": "I've warned you twice. Leave.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:00:53Z"
+}

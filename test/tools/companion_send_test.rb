@@ -54,6 +54,31 @@ class CompanionSendTest < Minitest::Test
     assert_equal 4, File.readlines(@outbox).size
   end
 
+  def test_refuses_ask_while_questions_are_off
+    File.write(File.join(@dir, 'settings.json'), %({"proactive":"off"}\n))
+    assert_refused({ kind: 'ask', text: 'Did that drag?', beat: 'opening' }, /turned guide questions off/)
+    assert_equal 0, send_line(kind: 'say', text: 'Look by the lift.').first, 'answers still go'
+    assert_equal ['say'], lines.map { |l| l['kind'] }
+  end
+
+  def test_ask_goes_when_questions_are_on_quiet_or_unreadable
+    path = File.join(@dir, 'settings.json')
+    assert_equal 0, send_line(kind: 'ask', text: 'No file?').first
+    ['{"proactive":"on"}', '{"proactive":"quiet"}', '', '[1]', 'null', '"off"', 'off'].each do |raw|
+      File.write(path, raw)
+      assert_equal 0, send_line(kind: 'ask', text: 'Still?').first, raw.inspect
+    end
+  end
+
+  def test_settings_symlink_is_not_followed
+    target = File.join(@root, 'off.json')
+    File.write(target, '{"proactive":"off"}')
+    path = File.join(@dir, 'settings.json')
+    File.rename(path, "#{path}.old") if File.exist?(path)
+    File.symlink(target, path)
+    assert_equal 0, send_line(kind: 'ask', text: 'Hello?').first
+  end
+
   def test_refuses_cmd_and_unknown_kinds
     assert_refused({ kind: 'cmd', epoch: 1, goal: { type: 'next_room' }, steps: [] }, /cmd/)
     assert_refused({ kind: 'eval', text: 'x' }, /unknown kind/)

@@ -1,0 +1,8 @@
+{ "steps": [
+{"note": "Saying nothing gets the same admission as putting evidence down."},
+{"talk": "briefing"},
+{"set": {"briefing_played": true, "named_on_evidence": true, "mole_identified": true, "all_flags_submitted": true, "nightshade_suspected": true}},
+{"talk": "confront", "picks": ["Say nothing"]},
+{"said": ["Leave a silence and they'll fill it", "forty-seven minutes", "The handle they stripped off the Portland intercept was mine."], "notSaid": ["Terminal 03. That's my bench", "Yes, I wrote that", "I stopped hiding what I am"]},
+{"expect": {"nightshade_scene_opened": true}}
+] }
