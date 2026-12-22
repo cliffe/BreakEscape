@@ -123,13 +123,16 @@ export function showPastTalkingToast(npcId, deps = {}) {
 }
 
 /**
- * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: all emit
- * 'npc_became_hostile'), show a player who is owed the combat hint how to fight, once, as a normal
- * toast. A chat's own toast goes with the chat, so while a minigame is open the hint waits for
- * 'minigame_ended' and is shown only when the player has control again. The hint is marked shown
+ * When an NPC turns hostile (ink #hostile tag, reveal_hostiles, social influence: 'npc_became_hostile';
+ * every real turn, including startHostile, a restored fight on reload and lateFight:
+ * 'npc_hostile_state_changed'), show a player who is owed the combat hint how to fight, once, as a
+ * normal toast. A chat's own toast goes with the chat, so while a minigame is open the hint waits
+ * for 'minigame_ended' and is shown only when the player has control again: not when the chat was
+ * displaced by another panel, and not while a chat return is pending. The hint is marked shown
  * only after the toast was handed over, and re-checked then, so showPastTalkingToast and this
- * never both say it.
- * @returns {Function} remove the listeners
+ * never both say it. It stays owed while the player is knocked out or an ending overlay is up.
+ * A friendly NPC the player punched also emits the turn; that toast is redundant but harmless.
+ * @returns {Function} remove the listeners and any pending wait
  */
 export function installCombatHintOnHostile(deps = {}) {
   const w = typeof window !== 'undefined' ? window : {};
@@ -137,9 +140,13 @@ export function installCombatHintOnHostile(deps = {}) {
   if (!bus?.on) return () => {};
   const minigameOpen = deps.minigameOpen
     ?? (() => { const m = w.MinigameFramework?.currentMinigame; return !!m && !m._ending; });
+  const settleMs = deps.settleMs ?? 150;
   let waiting = false;
+  let timer = null;
 
   const show = () => {
+    // Nobody can act on it under the KO screen or an ending overlay: leave it owed
+    if (w.playerIsKnockedOut?.() === true || w.__objectivesPanelHideWanted) return;
     const hint = peekCombatHint(deps);
     if (!hint) return;
     const notify = deps.notify ?? w.showNotification;
@@ -151,22 +158,39 @@ export function installCombatHintOnHostile(deps = {}) {
       console.warn('Combat hint toast failed:', err);
     }
   };
-  const onEnded = () => {
-    if (minigameOpen()) return; // a chat handing over to another panel: keep waiting
+  const settle = () => {
+    timer = null;
+    // a chat return or onComplete reopen may have started in the gap: keep waiting, listener still on
+    if (minigameOpen() || w.pendingConversationReturn) return;
     bus.off?.('minigame_ended', onEnded);
     waiting = false;
     show();
   };
-  const onHostile = () => {
+  const onEnded = (d) => {
+    if (d?.displaced === true || minigameOpen()) return; // handing over to another panel: keep waiting
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(settle, settleMs);
+  };
+  const onHostile = (d) => {
+    const hs = deps.hostileSystem ?? w.npcHostileSystem;
+    // reveal_hostiles also announces NPCs that did not turn (dormant room, KO, not hostile)
+    if (d?.npcId && hs?.isNPCHostile && hs.isNPCHostile(d.npcId) !== true) return;
+    if (d?.npcId && hs?.isNPCKO?.(d.npcId) === true) return;
     if (!peekCombatHint(deps)) return;
     if (!minigameOpen()) { show(); return; }
     if (waiting) return;
     waiting = true;
     bus.on('minigame_ended', onEnded);
   };
+  const onChanged = (d) => { if (d?.isHostile === true) onHostile(d); };
   bus.on('npc_became_hostile', onHostile);
+  bus.on('npc_hostile_state_changed', onChanged);
   return () => {
     bus.off?.('npc_became_hostile', onHostile);
+    bus.off?.('npc_hostile_state_changed', onChanged);
     bus.off?.('minigame_ended', onEnded);
+    if (timer) clearTimeout(timer);
+    timer = null;
+    waiting = false;
   };
 }

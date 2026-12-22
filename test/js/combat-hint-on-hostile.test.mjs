@@ -15,7 +15,9 @@ writeFileSync(join(dir, 'combat-input.mjs'), readFileSync(join(js, 'systems/comb
 const mod = await import(pathToFileURL(join(dir, 'combat-input.mjs')).href);
 const HINT = 'Press F or right-click to punch.';
 
-function setup({ declined = true, completed = false, scenario = null } = {}) {
+const tick = () => new Promise((r) => setTimeout(r, 25));
+
+function setup({ declined = true, completed = false, scenario = null, extra = {}, live = false } = {}) {
     const store = {};
     const listeners = {};
     const bus = {
@@ -33,8 +35,10 @@ function setup({ declined = true, completed = false, scenario = null } = {}) {
     const state = { open: false };
     const install = mod.installCombatHintOnHostile;
     assert.equal(typeof install, 'function', 'installCombatHintOnHostile is exported');
-    install({ eventDispatcher: bus, notify: (...a) => shown.push(a), minigameOpen: () => state.open });
-    return { bus, shown, state };
+    const deps = { eventDispatcher: bus, notify: (...a) => shown.push(a), settleMs: 5, ...extra };
+    if (!live) deps.minigameOpen = () => state.open;
+    const remove = install(deps);
+    return { bus, shown, state, remove, listeners };
 }
 
 test('hostile with no chat open: the hint shows at once, once', () => {
@@ -46,29 +50,33 @@ test('hostile with no chat open: the hint shows at once, once', () => {
     assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, true);
 });
 
-test('hostile during a chat: nothing until the chat closes, and not marked shown meanwhile', () => {
+test('hostile during a chat: nothing until the chat closes, and not marked shown meanwhile', async () => {
     const { bus, shown, state } = setup();
     state.open = true;
     bus.emit('npc_became_hostile', { npcId: 'g' });
     assert.equal(shown.length, 0);
     assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
     bus.emit('minigame_ended', {});
+    await tick();
     assert.equal(shown.length, 0);
     state.open = false;
     bus.emit('minigame_ended', {});
+    await tick();
     assert.equal(shown.length, 1);
     assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, true);
     bus.emit('minigame_ended', {});
+    await tick();
     assert.equal(shown.length, 1);
 });
 
-test('two hostile events in one chat: one toast', () => {
+test('two hostile events in one chat: one toast', async () => {
     const { bus, shown, state } = setup();
     state.open = true;
     bus.emit('npc_became_hostile', { npcId: 'a' });
     bus.emit('npc_became_hostile', { npcId: 'b' });
     state.open = false;
     bus.emit('minigame_ended', {});
+    await tick();
     assert.equal(shown.length, 1);
 });
 
@@ -84,7 +92,7 @@ test('no hint when completed, never declined, attacks off, or already shown', ()
     assert.equal(shown.length, 0);
 });
 
-test('past-talking toast shown during the wait spends the hint: no second copy', () => {
+test('past-talking toast shown during the wait spends the hint: no second copy', async () => {
     const { bus, shown, state } = setup();
     state.open = true;
     bus.emit('npc_became_hostile', { npcId: 'g' });
@@ -92,6 +100,7 @@ test('past-talking toast shown during the wait spends the hint: no second copy',
     mod.showPastTalkingToast('g', { notify: (...a) => shown.push(a), npc: {}, now: 1e9 });
     assert.match(shown[0][0], /punch\.$/);
     bus.emit('minigame_ended', {});
+    await tick();
     assert.equal(shown.length, 1);
 });
 
@@ -100,9 +109,107 @@ test('a throwing toast leaves the hint owed', () => {
     // reinstall with a throwing notify
     globalThis.window.gameState.globalVariables = {};
     const b2 = { l: {}, on(n, f) { (this.l[n] ||= []).push(f); }, off() {} };
-    mod.installCombatHintOnHostile({ eventDispatcher: b2, notify: () => { throw new Error('x'); }, minigameOpen: () => false });
+    mod.installCombatHintOnHostile({ eventDispatcher: b2, notify: () => { throw new Error('x'); }, minigameOpen: () => false, settleMs: 0 });
     b2.l.npc_became_hostile.forEach((f) => f());
     assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+});
+
+test('M1: a real turn (restored, startHostile) shows the hint; a calm change does not; one toast with both events', () => {
+    let t = setup();
+    t.bus.emit('npc_hostile_state_changed', { npcId: 'g', isHostile: true, restored: true });
+    assert.equal(t.shown.length, 1);
+    t = setup();
+    t.bus.emit('npc_hostile_state_changed', { npcId: 'g', isHostile: false });
+    assert.equal(t.shown.length, 0);
+    t = setup();
+    t.bus.emit('npc_hostile_state_changed', { npcId: 'g', isHostile: true });
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(t.shown.length, 1);
+});
+
+test('M2: an NPC that did not turn (dormant, KO, calm) does not spend the hint; no hostile system still shows it', () => {
+    const state = { hostile: false, ko: false };
+    const hostileSystem = { isNPCHostile: () => state.hostile, isNPCKO: () => state.ko };
+    const t = setup({ extra: { hostileSystem } });
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(t.shown.length, 0);
+    state.hostile = true; state.ko = true;
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(t.shown.length, 0);
+    state.ko = false;
+    t.bus.emit('npc_hostile_state_changed', { npcId: 'g', isHostile: true });
+    assert.equal(t.shown.length, 1);
+    const n = setup(); // window.npcHostileSystem absent
+    n.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(n.shown.length, 1);
+});
+
+test('M3: a displaced chat keeps the wait; a pending chat return keeps it; remover cancels the timer', async () => {
+    let t = setup();
+    t.state.open = true;
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    t.state.open = false;
+    t.bus.emit('minigame_ended', { displaced: true });
+    await tick();
+    assert.equal(t.shown.length, 0);
+    window.pendingConversationReturn = { npcId: 'g' };
+    t.bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(t.shown.length, 0);
+    window.pendingConversationReturn = null;
+    t.bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(t.shown.length, 1);
+
+    t = setup();
+    t.state.open = true;
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    t.state.open = false;
+    t.bus.emit('minigame_ended', {});
+    t.remove();
+    await tick();
+    assert.equal(t.shown.length, 0, 'removed before the timer fired');
+    assert.equal((t.listeners.minigame_ended || []).length, 0);
+});
+
+test('M4: KO or an ending overlay leaves it owed, no stuck wait, and a later hostile event shows it', async () => {
+    const t = setup();
+    window.playerIsKnockedOut = () => true;
+    t.state.open = true;
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    t.state.open = false;
+    t.bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(t.shown.length, 0);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+    assert.equal((t.listeners.minigame_ended || []).length, 0, 'no stuck listener');
+    window.playerIsKnockedOut = () => false;
+    window.__objectivesPanelHideWanted = true;
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(t.shown.length, 0);
+    window.__objectivesPanelHideWanted = false;
+    t.state.open = true;
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    t.state.open = false;
+    t.bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(t.shown.length, 1);
+});
+
+test('M5: default minigameOpen reads MinigameFramework.currentMinigame and _ending', async () => {
+    let t = setup({ live: true });
+    window.MinigameFramework = { currentMinigame: { _ending: false } };
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(t.shown.length, 0);
+    window.MinigameFramework.currentMinigame = null;
+    t.bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(t.shown.length, 1);
+
+    t = setup({ live: true });
+    window.MinigameFramework = { currentMinigame: { _ending: true } };
+    t.bus.emit('npc_became_hostile', { npcId: 'g' });
+    assert.equal(t.shown.length, 1);
 });
 
 test('game.js installs it', () => {
