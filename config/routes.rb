@@ -111,6 +111,14 @@ BreakEscape::Engine.routes.draw do
       # Called by the vm-launcher minigame when it opens in Hacktivity mode, to set the
       # reached VM's console to its default (attack VMs on, "*server*" targets stay locked).
       post 'unlock_vm_console'
+
+      # Play companion (lib/break_escape/companion.rb): drawn only in development with
+      # BREAK_ESCAPE_COMPANION=1; the controller then answers 404 to anyone but the owner.
+      if BreakEscape::Companion.routes_enabled?
+        post 'companion/feedback', to: 'companion#feedback', as: 'companion_feedback'
+        get  'companion/status',   to: 'companion#status',   as: 'companion_status'
+        get  'companion/claim',    to: 'companion#claim',    as: 'companion_claim'
+      end
     end
   end
 
