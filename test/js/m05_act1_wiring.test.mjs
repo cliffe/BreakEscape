@@ -336,6 +336,8 @@ test('m05: a hung-up post-fate call rings once more, from the last Recruiter map
     assert.equal(m.onceOnly, true);
     assert.equal(m.delayMs, 20000);
     assert.equal(m.targetKnot, 'first_call');
+    // A player who called her back first and heard the offer is not rung as they hang up.
+    assert.equal(m.ring.ringWhile, 'globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true');
 });
 
 test('m05 lift C11 and C9: the hallway latch is the last HaX mapping, and both new globals are declared', { skip }, () => {

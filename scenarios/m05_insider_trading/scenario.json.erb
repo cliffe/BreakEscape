@@ -2037,14 +2037,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "setGlobal": { "in_vault": false }
             },
             {
-              "_comment": "m05: a player who answered the early ring and hung up on the post-fate call is rung once more. Appended last (index rule).",
+              "_comment": "m05: a player who answered the early ring and hung up on the post-fate call is rung once more. ringWhile drops the ring if they called her back first and heard the offer, or ended the call, while it was queued. Appended last (index rule).",
               "eventPattern": "phone_call_hung_up:recruiter",
               "condition": "globalVars.recruiter_contacted_player === true && globalVars.final_choice !== '' && globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true",
               "onceOnly": true,
               "delayMs": 20000,
               "conversationMode": "phone-chat",
               "targetKnot": "first_call",
-              "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "!globalVars.mission_complete" },
+              "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true" },
               "callLabel": "TalentStack Executive Recruiting"
             }
           ]
