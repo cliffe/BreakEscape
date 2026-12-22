@@ -474,3 +474,35 @@ for (const [label, extra] of [['with a Notepad copy', { takeable: false }], ['wi
         assert.ok(!offersNotepad());
     });
 }
+
+// ---- leaving by the taskbar (review R1 M2) ----
+for (const [label, extra] of [['a local desktop', {}], ['a network screen', { remote: { footholdId: 'f1' } }]]) {
+    test(`Desktop on the taskbar, from a note reader on ${label}: the note is taken once before the desktop draws`, async () => {
+        reset();
+        const items = [NOTE(), NOTE({ id: 'n2', name: 'Other', text: 'Other text' })];
+        shown = items.map(i => ({ ...i }));
+        const contents = items.map(i => ({ ...i }));
+        const pc = { scenarioData: { id: 'pc1', type: 'pc', name: 'Desk PC', locked: false, contents, ...extra } };
+        cm.startContainerMinigame(pc, contents, false, true, null);
+        await settle(30);
+        await click();
+        assert.equal(currentId(), 'text-file');
+        await current().taskbarReady;
+        const desktopButton = document.querySelector('.pc-start-item[data-place="desktop"]');
+        assert.ok(desktopButton, 'Desktop is in the start panel');
+        const start = window.startContainerMinigame;
+        let pendingAtOpen;
+        window.startContainerMinigame = (...args) => { pendingAtOpen = window.pendingContainerReturn; return start(...args); };
+        desktopButton.click();
+        assert.equal(pendingAtOpen, null, 'the return is spent before the next screen opens');
+        await settle();
+        assert.equal(currentId(), 'container');
+        assert.deepEqual(listed(), ['n2']);
+        assert.ok(![...document.querySelectorAll('.desktop-icon-label')].some(n => n.textContent === 'Desk note'), 'its icon is gone');
+        assert.equal(noteAlerts().length + (current().params.notice ? 1 : 0), 1, '"Note Added" said once');
+        assert.deepEqual(events, ['item_picked_up:notes']);
+        assert.deepEqual(postedIds(), ONE_TAKE);
+        assert.deepEqual(copies(), ONE_COPY);
+        assert.equal(window.pendingContainerReturn, null);
+    });
+}

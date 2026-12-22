@@ -301,6 +301,11 @@ export class TextFileMinigame extends MinigameScene {
         const linkName = remote?.footholdId ? (window.networkLinks?.get?.(remote.footholdId)?.name || null) : null;
         this.taskbarModel = m.pcTaskbarModel({ pcData, session, remote: !!remote, linkName, places: kept?.places || [], lockSupported: m.lockSupported(), canLock: window.pcSessions?.canLock?.(pcId), canSwitch: !!desktop && window.pcSessions?.canSwitchUser?.(pcId) !== false });
         const leaveFor = (open) => {
+            // A note read here: spend its return now (the note is taken and said). Left to cleanup,
+            // it would run after the next screen had opened, which may drop it
+            if (this.noteBack && window.pendingContainerReturn === this.noteBack) {
+                window.returnToContainerAfterNotes?.({ reopen: false });
+            }
             // Not the player's own Close: the reader does not reopen what it came from
             if (window.MinigameFramework?.currentMinigame === this) this.complete(false);
             open();
