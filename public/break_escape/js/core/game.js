@@ -11,7 +11,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone } from '../systems/path-doorways.js';
+import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -3676,8 +3676,7 @@ if (typeof window !== 'undefined') {
             return !!d && inDoorwayTapZone(d, point);
         },
         moveTo: (x, y, onBlocked) => movePlayerToPoint(x, y, { onPersonBlocks: () => {
-            window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
-            onBlocked?.();
+            if (!onBlocked?.()) window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         } }),
         feet: (p) => playerFeet(p),
         range: DOOR_INTERACTION_RANGE,
@@ -3688,6 +3687,7 @@ if (typeof window !== 'undefined') {
         isMoving: () => playerIsMoving,   // the onward leg waits for the walk through to end
         isWaiting: () => !!window.isWalkWaiting?.(),
         useOnward: (target) => useTargetPastDoor(target),
+        useBlocker: (target) => useBlockingTarget(target),
         disabled: () => window.__doorWalkInOff === true   // only window.__test.doors.walkIn(false) sets it
     });
     // A tap in the next room (tapThroughShutDoor) passes its spot for the door interaction it starts
@@ -4606,6 +4606,27 @@ function useTargetPastDoor(target) {
     }
     if (!target.interactable) return;
     walkToObjectThenUse(target);
+}
+
+// The walk through stopped against a person. When that is the tapped person, and nobody else is against him,
+// they are used from here: talked to if the ordinary reach rule allows it, or else, once he is in their room,
+// by the far tap. False: the caller says someone is in the way.
+function useBlockingTarget(target) {
+    const body = window.player?.body;
+    if (!target?._isNPC || !body || isGone(target) || target.active === false || target.visible === false) return false;
+    const hs = window.npcHostileSystem;
+    if (target.npcId && (hs?.isNPCKO?.(target.npcId) || hs?.isNPCHostile?.(target.npcId))) return false;
+    const down = (s) => !!(s?.npcId && window.npcHostileSystem?.isNPCKO?.(s.npcId));
+    if (!personAgainst(body, [target], down) || personAgainst(body, allNpcSprites().filter((s) => s !== target), down)) return false;
+    if (isObjectInInteractionRange(target)) {
+        facePlayerToward(target.x, target.y);
+        if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
+        window.tryInteractWithNPC?.(target);
+        return true;
+    }
+    if (!sameRoomFrom(playerFeet(window.player), target)) return false;
+    walkTowardNpc(target);
+    return true;
 }
 
 // Any room's world rect, loaded or not (the scenario layout), for door-tap-through.js

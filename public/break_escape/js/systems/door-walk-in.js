@@ -82,6 +82,8 @@ export function sameDoorway(a, b) {
  * @param {function(): boolean} [deps.isWaiting] - that walk is standing still until someone moves out of its way
  * @param {function(object, {x:number,y:number}): void} [deps.useOnward] - the onward leg for a tapped object or
  *   person (onward.target): walk to it and use it as a far tap does
+ * @param {function(object): boolean} [deps.useBlocker] - a person stopped the walk through: if it is the tapped
+ *   one and the reach rules allow, use them and return true
  * @param {function(): number} [deps.now]
  * @param {function(function, number): *} [deps.every] - setInterval
  * @param {function(*): void} [deps.stop] - clearInterval
@@ -126,6 +128,18 @@ export function createDoorWalkIn(deps) {
         if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.y)) return null;
         return o.target ? { x: o.x, y: o.y, target: o.target } : { x: o.x, y: o.y };
     };
+
+    // A person stopped the walk through. If it is the tapped person and they can be used from here, that is
+    // the end of the request (true: nothing to say); otherwise the onward leg is dropped
+    function blocked() {
+        const target = carry?.to.target;
+        if (target && !deps.busy?.() && !minigameOpen() && deps.useBlocker?.(target)) {
+            dropCarry('onward');
+            return true;
+        }
+        dropCarry('onward-blocked');
+        return false;
+    }
 
     // The walk through has started: once it ends, walk on to the tapped spot, unless anything newer came first
     function startCarry(to) {
@@ -191,7 +205,7 @@ export function createDoorWalkIn(deps) {
             return true;
         }
         // Stopped by someone in the doorway: walking on would only push into them again
-        if (!deps.walkingTo?.(through.x, through.y)) deps.moveTo(through.x, through.y, () => dropCarry('onward-blocked'));
+        if (!deps.walkingTo?.(through.x, through.y)) deps.moveTo(through.x, through.y, blocked);
         if (onward) startCarry(onward);
         return true;
     }
@@ -207,7 +221,8 @@ export function createDoorWalkIn(deps) {
             // The same tap on the doorway's other sprite is a repeat, not a new request: nothing is given up
             const repeat = !!pending && sameDoorway(pending.door, door);
             const opening = repeat && pending.opening;
-            const wasGround = repeat && pending.ground;
+            // Only from a fresh entry: one left `opening` by a failed open never ages out
+            const wasGround = repeat && pending.ground && now() - pending.t < PENDING_MS;
             drop(repeat ? null : 'replaced');
             dropCarry('onward-replaced');
             if (!door || deps.disabled?.()) return;

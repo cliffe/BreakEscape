@@ -16,7 +16,7 @@ import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
 import { swallowWorldPressAfterClose } from '../../public/break_escape/js/core/world-click-guard.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
 import * as punchReach from '../../public/break_escape/js/systems/punch-reach.js';
-import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
+import { openDoorwayWalkThrough, personAgainst } from '../../public/break_escape/js/systems/path-doorways.js';
 import { shutDoorForTap, openWays } from '../../public/break_escape/js/systems/door-tap-through.js';
 import { createDoorWalkIn } from '../../public/break_escape/js/systems/door-walk-in.js';
 import { isRepeatInteraction, REPEAT_WINDOW_MS } from '../../public/break_escape/js/systems/interaction-repeat.js';
@@ -95,7 +95,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'useDoorThenOnward', 'roomRectAnyState', 'tapThroughShutDoor', 'useTargetPastDoor'];
+    'useDoorThenOnward', 'roomRectAnyState', 'tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -105,12 +105,12 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { ...punchReach, shutDoorForTap, openWays,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORTS = { ...punchReach, personAgainst, shutDoorForTap, openWays,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
-    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays'];
+    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst'];
 const body = [
     ...HELPERS.map(fnSource),
     'let pendingCoverRepick = null;',
@@ -130,7 +130,7 @@ const body = [
     'let punchReplan = { used: false, stepAt: 0, sawMove: false };',
     stmtSource('const pendingPunchReach = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow: () => doorTapOnward, useTargetPastDoor };'
+    'return { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow: () => doorTapOnward, useTargetPastDoor, useBlockingTarget };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -217,9 +217,9 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor } = factory.call(scene, deps);
+    const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { onwardNow, useTargetPastDoor, ovr,tap, log, state, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -3283,4 +3283,54 @@ test('person tap through: a person turned hostile by the time he is through is n
     w.useTargetPastDoor(nina);
     assert.deepEqual(w.log, ['door:door1 onward:104,30 target:nina']);
     assert.equal(w.pendingNpcTalk.get(), null);
+});
+
+// ── The tapped person is who stops the walk through ──
+const boxAt = (x, y) => ({ left: x - 10, right: x + 10, top: y - 10, bottom: y + 10, center: { x, y } });
+for (const [what, { feetY, outOfReach = false, other = false, blocked = 'nina' }, expect] of [
+    ['through the door and in reach: talked to', { feetY: 84 }, 'talk'],
+    ['through the door, just out of reach: walked to and armed', { feetY: 84, outOfReach: true }, 'armed'],
+    ['still his side, the normal reach rule allows it: talked to', { feetY: 130 }, 'talk'],
+    ['still his side, the normal reach rule refuses: as before', { feetY: 130, outOfReach: true }, 'toast'],
+    ['someone else is against him too: as before', { feetY: 84, other: true }, 'toast'],
+    ['someone else is the one in the way: as before', { feetY: 84, blocked: 'bob' }, 'toast']
+]) {
+    test(`person tap through, the walk stops against a person, ${what}`, () => {
+        const nina = npc('nina', 104, 30), bob = npc('bob', 300, 30);
+        const w = throughWorld(NEAR(), { npcs: [nina, bob], roomOf: roomByY });
+        let onBlocked = null, handled = null;
+        const glue = createDoorWalkIn({
+            player: () => w.win.player,
+            throughPoint: () => ({ x: 100, y: 68 }),
+            moveTo: (x, y, cb) => { onBlocked = cb; w.state.serial++; },
+            useOnward: (t) => w.useTargetPastDoor(t),
+            useBlocker: (t) => w.useBlockingTarget(t),
+            feet: (p) => ({ x: p.x, y: p.y }),
+            range: 64,
+            serial: () => w.state.serial,
+            every: () => 0, stop: () => {}
+        });
+        w.win.handleDoorInteraction = (d) => glue.begin(d, w.onwardNow()?.to);
+        w.tap(104, 30);
+        glue.opened(w.door);
+        Object.assign(w.win.player, { y: feetY, body: boxAt(100, feetY) });
+        nina.body = boxAt(100, blocked === 'nina' ? feetY - 20 : 500);
+        bob.body = boxAt(other ? 120 : 100, other ? feetY : blocked === 'bob' ? feetY - 20 : 900);
+        nina.y = blocked === 'nina' ? feetY - 20 : feetY + 20;   // within the plain reach distance
+        if (outOfReach) w.ovr.out.add('nina');
+        const before = w.log.length;
+        handled = onBlocked();
+        const after = w.log.slice(before);
+        assert.equal(handled, expect !== 'toast', after.join());
+        assert.equal(glue.carrying(), null);
+        assert.equal(glue.last(), expect === 'toast' ? 'onward-blocked' : 'onward');
+        assert.equal(after.includes('talk:nina'), expect === 'talk', after.join());
+        assert.equal(w.pendingNpcTalk.get()?.obj ?? null, expect === 'armed' ? nina : null);
+    });
+}
+
+test('game.js wires the blocking person to the walk-in, and says nothing when they are used', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/core/game.js', import.meta.url), 'utf8');
+    assert.match(src, /useBlocker: \(target\) => useBlockingTarget\(target\),/);
+    assert.match(src, /if \(!onBlocked\?\.\(\)\) window\.gameAlert\?\.\("Someone's in the way\."/);
 });

@@ -812,3 +812,15 @@ test('game.js gives the walk-in the path-doorways zone test', () => {
     assert.match(game, /inDoorway: \(door, point\) => \{[\s\S]{0,120}inDoorwayTapZone\(d, point\)/);
     assert.match(game, /import \{[^}]*inDoorwayTapZone[^}]*\} from '\.\.\/systems\/path-doorways\.js'/);
 });
+
+test('a stale tap past a door (failed open, no cancel) does not mark a later plain door tap as one', () => {
+    for (const stale of [true, false]) {
+        const s = onwardWorld({ clock: true });
+        s.glue.begin(s.door, SPOT);
+        s.glue.opening(s.door);                       // the open then fails without a cancel
+        s.clock.t += stale ? walkIn.PENDING_MS : 500;
+        s.glue.begin(s.door);
+        assert.equal(s.glue.get().ground, !stale);
+        s.glue.cancel();
+    }
+});
