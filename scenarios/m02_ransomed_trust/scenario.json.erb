@@ -271,7 +271,7 @@ ops_escrow_bed4 = [
           { "text": "OFFLINE BACKUP KEYS RECOVERED: Independent recovery pathway available", "style": "entry", "condition": "globalVars.offline_keys_recovered" },
           { "text": "GARY WHITLOCK: Vindicated; career protected by agent documentation", "style": "entry", "condition": "globalVars.gary_protected" },
           { "text": "GARY WHITLOCK: Fired quietly; career over in healthcare IT",          "style": "entry", "condition": "!globalVars.gary_protected && !globalVars.exposed_hospital" },
-          { "text": "GARY WHITLOCK: Sacked, then rehired when his warnings went public", "style": "entry", "condition": "!globalVars.gary_protected && globalVars.exposed_hospital" },
+          { "text": "GARY WHITLOCK: Sacked, then asked back when his warnings went public", "style": "entry", "condition": "!globalVars.gary_protected && globalVars.exposed_hospital" },
           { "text": "COVER BURNED: Booking pulled from the visitor system mid-operation", "style": "warning", "condition": "globalVars.cover_burned && !globalVars.cover_restored" },
           { "text": "COVER RE-ESTABLISHED: Val Okonkwo checked you out and opened her office", "style": "entry", "condition": "globalVars.cover_restored && globalVars.val_opened_office && !globalVars.guard_knocked_out && !globalVars.attacked_guard" },
           { "text": "COVER RE-ESTABLISHED: On paper -- you let yourself past Val anyway", "style": "entry", "condition": "globalVars.cover_restored && !globalVars.val_opened_office && !globalVars.guard_knocked_out && !globalVars.attacked_guard" },
@@ -1358,7 +1358,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:offline_keys_recovered",
-              "condition": "value === true && !globalVars.ransom_decision_made",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "The offline keys. That's a restore without paying, and it's slow: eight hours." }
             },
@@ -1596,7 +1596,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed2_crisis_over",
-              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained && globalVars.offline_keys_recovered === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive next, if it's still in the server room lockbox. Then the Recovery Console." }
             },
@@ -1872,7 +1872,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "S1-t6 (138): twin of index 100. The key drive is already held, so only the console pointer. Appended last (indexed).",
               "eventPattern": "global_variable_changed:bed2_crisis_over",
-              "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true",
+              "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true && globalVars.offline_keys_recovered === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "message": "The Recovery Console next, in the server room." }
             },
@@ -2086,6 +2086,27 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.cover_burned === true",
               "onceOnly": true,
               "completeTask": "regain_freedom_of_movement"
+            },
+            {
+              "_comment": "Twin of the key-drive text above for a player without the offline keys: the drive alone restores nothing at the console.",
+              "eventPattern": "global_variable_changed:bed2_crisis_over",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained && !globalVars.offline_keys_recovered",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Ghost's key drive next, if it's still in the server room lockbox. Then the offline keys, in the emergency store safe." }
+            },
+            {
+              "_comment": "Twin of the console pointer: the key drive is held but the offline keys are not, so paying would be the only choice there.",
+              "eventPattern": "global_variable_changed:bed2_crisis_over",
+              "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true && !globalVars.offline_keys_recovered",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "The Recovery Console next. Get the offline keys first, from the emergency store safe, unless you mean to pay." }
+            },
+            {
+              "_comment": "Twin of the offline-keys text for a player who already holds Ghost's key drive: both together take four hours, not eight.",
+              "eventPattern": "global_variable_changed:offline_keys_recovered",
+              "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "The offline keys. With Ghost's key drive that's four hours, and nobody pays." }
             }
           ]
         },
@@ -2178,7 +2199,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "ghost_keys_text_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "You found the offline keys. Eight hours to the wards with those. Thirty minutes if they pay me." }
+              "sendTimedMessage": { "delay": 6000, "message": "You found the offline keys. Hours to the wards with those. Thirty minutes if they pay me." }
             },
 <%# S7a, the strike on Ward 3 (PLAN_R5 2.3). Appended last: eventMappings are indexed.
     Ghost is a phone NPC in the start room, registered at game start and never knocked out,
@@ -5571,6 +5592,17 @@ ops_escrow_bed4 = [
   <%# Two pending visible clocks at once (Bed 4's slow-path window and the Ward 3 pump can
       overlap after an escrow decision made before flag 4). %>
   "timerHud": { "maxClocks": 2 },
+
+  <%# What the objectives pill names while HaX is sending the player somewhere else: Ghost's strike,
+      Bed 4's window, and the restore choice, which comes before the badge (aim order 5 against 7).
+      Pill only: no aim is added, so the score and the ending are the same on every route. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.bed2_crisis_live && globalVars.bed2_pump_isolated", "title": "Ward 3: Doyle is on Bed 2's pump" },
+    { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut", "title": "Ward 3: pull Ghost's pump off the network" },
+    { "condition": "globalVars.bed2_crisis_live", "title": "Ward 3: get to Bed 2's pump" },
+    { "condition": "globalVars.slow_path_window_open && !globalVars.bed4_manually_stabilised && !globalVars.patient_bed4_deceased", "title": "Ward 3: get to Bed 4" },
+    { "condition": "globalVars.flag_ghost_log_submitted && !globalVars.ransom_decision_made", "aimId": "restore_hospital_systems" }
+  ],
 
 <%# Globals that can never be true at the same time. The validator's onceOnly
     overlap check (CHECK 5) assigns booleans independently, so without this it

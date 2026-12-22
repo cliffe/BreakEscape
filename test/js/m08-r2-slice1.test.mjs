@@ -43,7 +43,7 @@ test('four-minute texts say he acts, locker text is under 30 words', { skip }, (
     const server = hax.eventMappings.find((m) => m.setGlobal?.breach_logged === true && m.sendTimedMessage);
     const locker = hax.eventMappings.find((m) => m.eventPattern === 'global_variable_changed:locker_seen_picked' && /four minutes/.test(m.sendTimedMessage?.message || ''));
     assert.match(server.sendTimedMessage.message, /before he acts on it/);
-    assert.match(locker.sendTimedMessage.message, /before he acts on it/);
+    assert.match(locker.sendTimedMessage.message, /before it reaches the mole and he acts on it/);
     assert.doesNotMatch(server.sendTimedMessage.message, /before he notices/);
     assert.doesNotMatch(locker.sendTimedMessage.message, /hears|notices/);
     assert.ok(words(locker.sendTimedMessage.message) < 30, locker.sendTimedMessage.message);
