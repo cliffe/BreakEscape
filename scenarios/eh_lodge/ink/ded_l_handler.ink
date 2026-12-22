@@ -297,7 +297,7 @@ Hold each of them up against the key. That's all my wisdom.
 // Matches the doom sources (tide-story PLAN §7.4).
 Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
 The rite pushes it up slowly. A cultist's errand, or knocking out an honest member, pushes it up hard. A lost fight adds a little.
-An errand for an honest member brings it down too.
+Beating a cultist brings it down. So does an errand for an honest member.
 It stops moving when you go below. Low tide, you face his shadow. Full tide, all of him.
 And yes, the gauge is the difficulty setting. #delivery: dry
 -> hub.choices
