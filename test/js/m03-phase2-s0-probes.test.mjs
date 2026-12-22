@@ -89,7 +89,7 @@ test('P7: an emitter keyed by object id wins over the texture prefix, so the id 
     assert.match(m, /if \(!list\) \{/, 'the prefix search runs only when no id entry exists');
     assert.match(src, /variants\.some\(v => v\.color != null && v\.radius != null\)/, 'no built-in match: a glow needs colour and radius in a variant');
     const rooms = readFileSync(join(js, 'core/rooms.js'), 'utf8');
-    assert.match(rooms, /const baseKey = scenarioObj\.sprite \|\| imageName;/, 'a claimed Tiled sprite keeps the Tiled texture key (market_board1)');
+    assert.match(rooms, /const baseKey = notePicture\(scenarioObj\.sprite \|\| imageName, scenarioObj\);/, 'a claimed Tiled sprite keeps the Tiled texture key (market_board1)');
 });
 
 test('P8: attack guards: no debrief, credits or ending state stops a hostile; only open minigames and the KO do', async () => {
