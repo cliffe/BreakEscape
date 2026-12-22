@@ -39,12 +39,23 @@ test('L2: Elena\'s bark shape and the dip row', { skip }, () => {
   assert.equal(bark.barkDelay, 1500);
   assert.deepEqual(bark.setGlobal, { backup_cut_told: true });
   const hax = npc('agent_0x99').eventMappings;
-  const dip = hax[hax.length - 1];
+  const dips = hax.filter((m) => (m.actions || []).some((a) => a.type === 'lighting_dip'));
+  const dip = dips.find((m) => m.eventPattern === EVT);
   assert.equal(dip.eventPattern, EVT);
   assert.equal(dip.onceOnly, true);
   assert.equal(dip.setGlobal, undefined);
   assert.deepEqual(dip.actions, [{ type: 'lighting_dip' }]);
   for (const g of [{ in_server_room: true }, { in_server_room: false }, { backup_cut_told: true }]) assert.ok(ev(dip.condition, g));
+});
+
+test('Clock runs out: one dip, last HaX row, none once the grid is saved', { skip }, () => {
+  const hax = npc('agent_0x99').eventMappings;
+  const row = hax[hax.length - 1];
+  assert.equal(row.eventPattern, 'global_variable_changed:countdown_expired');
+  assert.equal(row.onceOnly, true);
+  assert.deepEqual(row.actions, [{ type: 'lighting_dip' }]);
+  assert.ok(ev(row.condition, {}));
+  assert.ok(!ev(row.condition, { grid_saved: true }));
 });
 
 test('L2: the reload twin is unchanged and Hollis\'s call global is declared', { skip }, () => {

@@ -2122,6 +2122,15 @@ scada_password = "CascadeWindow19"
               "actions": [
                 { "type": "lighting_dip" }
               ]
+            },
+            {
+              "_comment": "PX clock route (22 Dec): Seattle going dark shows in the room too, the same single dip in every room. HaX's text and the Architect's call tell it, so no bark. Action-only; onceOnly is the latch. Appended LAST.",
+              "eventPattern": "global_variable_changed:countdown_expired",
+              "condition": "value === true && !globalVars.grid_saved",
+              "onceOnly": true,
+              "actions": [
+                { "type": "lighting_dip" }
+              ]
             }
           ],
           "itemsHeld": [
@@ -2734,6 +2743,7 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "observations": "The wall-sized situation board the whole floor works from. Every panel on it is amber.",
           "observationVariants": [
+            { "condition": "globalVars.countdown_expired && globalVars.architect_contact && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. Every panel on it is red. Seattle's, top left, is the brightest." },
             { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. One panel, top left, has gone red. The rest are still amber." },
             { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "value": "The wall-sized situation board the whole floor works from. Every panel on it has gone red. A remote session is driving breaker control." }
           ],

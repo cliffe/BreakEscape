@@ -44,6 +44,16 @@ test('L1: after the cut the board never says ONLINE', { skip }, () => {
   assert.match(pick({ countdown_expired: true, architect_contact: true }), /ONLINE, 72 HOUR RATING/);
 });
 
+test('The board caption never goes back to amber after contact', { skip }, () => {
+  const cap = (g) => (board.observationVariants.find((v) => ev(v.condition, g)) || { value: board.observations }).value;
+  assert.match(cap({ architect_contact: true }), /Every panel on it has gone red/);
+  const out = cap({ architect_contact: true, countdown_expired: true });
+  assert.match(out, /Every panel on it is red\. Seattle's, top left, is the brightest\./);
+  assert.doesNotMatch(out, /amber/);
+  assert.match(cap({ countdown_expired: true }), /One panel, top left/);
+  assert.match(cap({ architect_contact: true, countdown_expired: true, grid_saved: true }), /amber/);
+});
+
 test('L7 is gone: no walk-in row on scada_control, and the tell stays last', { skip }, () => {
   const m = mercer();
   assert.ok(!m.some((x) => x.bark === 'They told me you were in the building.'));

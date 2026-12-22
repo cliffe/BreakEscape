@@ -21,8 +21,8 @@ test('room_entered:server_room sits before the four office-delta rows at the tai
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch last.
   // m07 R3 minors appended four rows after that: the in_server_room set and clear, the m8 sheet-reader RFID text and the m3 staff-free red-screen text.
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
-  // m07 lift then appended three HaX rows after that.
-  const last = maps[maps.length - 63];
+  // m07 lift then appended four HaX rows after that.
+  const last = maps[maps.length - 64];
   assert.equal(last.eventPattern, 'room_entered:server_room');
   assert.equal(last.onceOnly, true);
   assert.deepEqual(last.setGlobal, { ko_servers_passed: true });

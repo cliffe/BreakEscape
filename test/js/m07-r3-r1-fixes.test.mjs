@@ -11,9 +11,9 @@ const skip = error || false;
 const npc = (id) => npcsOf(scenario).find((n) => n.id === id);
 const evalCond = (c, g, value = true) => new Function('value', 'globalVars', `return !!(${c});`)(value, g);
 
-test('M1: PIN-text delivery latch is sixth from last on HaX (R4 n5 row and three m07 lift rows follow), delay 9500, and the reader row waits on it', { skip }, () => {
+test('M1: PIN-text delivery latch is seventh from last on HaX (R4 n5 row and four m07 lift rows follow), delay 9500, and the reader row waits on it', { skip }, () => {
   const maps = npc('agent_0x99').eventMappings;
-  const latch = maps[maps.length - 6];
+  const latch = maps[maps.length - 7];
   assert.equal(latch.eventPattern, 'room_entered:operations_floor');
   assert.equal(latch.delayMs, 9500);
   assert.equal(latch.onceOnly, true);
