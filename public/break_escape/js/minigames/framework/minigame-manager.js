@@ -584,6 +584,10 @@ export const MinigameFramework = {
                 if (ending._suspendedForChild !== true) {
                     try { window.phoneRinger?.onMinigameEnded?.(ending); } catch (e) { console.error('phoneRinger end hook failed', e); }
                 }
+                // Again here, so a throwing cleanup or onComplete cannot leave the bark classes on the body
+                if (ending._suspendedForChild !== true) {
+                    try { this._updateBarkLayer(); } catch (e) { /* the next start or close sets them */ }
+                }
                 // Toasts placed over the panel go back to the lane; waiting ones show (toast plan 2.8)
                 try { window.hudLanesRelayout?.(); } catch (e) { /* the lanes re-place on their own frame */ }
                 // Keyring Connect's returnTo listens for this (K3b R3 t1); a parent paused for a

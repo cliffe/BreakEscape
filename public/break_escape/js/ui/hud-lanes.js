@@ -1559,7 +1559,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const cap = yieldable(captionEl, visibleCap ? capOf(captionEl) : 0);
   if (!visibleCap) cap.h = 0;
   // Phone texts step aside one at a time, oldest first (review R1 m1): each is measured on its own
-  const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark')).filter(el => !el._removing) : [];
+  // Under a countdown text the older ones are hidden by CSS: left out, so one that had stepped aside stays paused
+  const texts = phoneEl ? Array.from(phoneEl.querySelectorAll('.npc-bark'))
+    .filter(el => !el._removing && (!overMg || el.classList.contains('npc-bark--over-minigame'))) : [];
   const textH = texts.map(el => yieldable(el, heightOf(el)).h);
   const clearAllEl = phoneEl?.querySelector('.npc-bark-clear-all');
   // Its height as last seen: CSS hides it while fewer than two texts show, and a height that

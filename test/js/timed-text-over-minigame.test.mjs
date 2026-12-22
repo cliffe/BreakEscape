@@ -213,3 +213,14 @@ test('a countdown toast already up goes under a person-chat, the title screen or
   // two body classes, so it outranks the lift to 2002
   assert.match(css, /body\.minigame-holds-barks\.minigame-covers-texts #npc-bark-container:has\(\.npc-bark--over-minigame\)\s*\{\s*z-index: 1400 !important/);
 });
+
+test('a close whose onComplete throws still takes the bark classes off the body', () => {
+  realFramework.currentMinigame = {
+    _sceneType: 'person-chat', params: { onComplete() { throw new Error('test'); } }, cleanup() {}, container: null
+  };
+  realFramework._updateBarkLayer();
+  assert.ok(document.body.classList.contains('minigame-covers-texts'));
+  assert.throws(() => realFramework.endMinigame(true), /test/);
+  assert.ok(!document.body.classList.contains('minigame-covers-texts'));
+  assert.ok(!document.body.classList.contains('minigame-holds-barks'));
+});

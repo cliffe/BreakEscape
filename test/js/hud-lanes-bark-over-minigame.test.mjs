@@ -127,6 +127,24 @@ for (const [where, controls] of [['moved', [IN_LANE]], ['in the lane', []]]) {
   });
 }
 
+test('an older text that had stepped aside stays paused while a countdown text hides it', () => {
+  const r = rig();
+  r.toast(150);
+  r.speak(120);
+  const older = r.bark(false, 120);
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(older.yields, [true], 'set-up: it steps aside');
+  r.lock([IN_LANE]);
+  const over = r.bark(true, 120);
+  applyLanes(r.doc, r.win);
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(older.yields, [true], 'its countdown was not restarted while hidden');
+  over._removing = true;
+  Array.from(r.toasts.children).forEach(t => t.remove());
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(older.yields, [true, false], 'it comes back once there is room');
+});
+
 test('the panel is watched for a countdown text with no toast, banner or clock up', () => {
   const r = rig();
   const mg = r.lock([IN_LANE]);
