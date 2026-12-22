@@ -195,10 +195,368 @@ def signin_stand():
     c.save(OBJ, "m01_signin_stand1")
 
 
+# --- open-plan office (room_m01_office), tile ids 783+ ---------------------------------
+
+TEAL = (72, 156, 160)
+TEAL_DARK = (52, 118, 124)
+MUSTARD = (232, 192, 88)
+SLATE = (84, 94, 104)
+SLATE_LIGHT = (120, 132, 144)
+GOLD = (222, 180, 72)
+GOLD_LIGHT = (248, 222, 132)
+GOLD_DARK = (168, 128, 48)
+BOARD_WHITE = (246, 246, 242)
+SHADOW = (0, 0, 0, 56)
+
+
+def vline(c, x, y0, y1, col):
+    for y in range(y0, y1 + 1):
+        c.px(x, y, col)
+
+
+def line(c, x0, y0, x1, y1, col):
+    steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+    for s in range(steps + 1):
+        c.px(round(x0 + (x1 - x0) * s / steps), round(y0 + (y1 - y0) * s / steps), col)
+
+
+def desk():
+    """78x39, desk1's silhouette (top rows 0-15, apron 16-18, end legs, a pedestal at
+    x 30-47), so table_surfaces' desk1 footprint (foot 16) and the legacy box hold."""
+    w, h = 78, 39
+    c = Canvas(w, h)
+    c.hline(0, w - 1, 0, OUTLINE)
+    c.hline(1, w - 2, 1, OAK_LIGHT)
+    for y in range(2, 13):
+        for x in range(1, w - 1):
+            g = hashxy(x // 7, y * 5 + 3)
+            c.px(x, y, OAK_DARK if g % 11 == 0 else OAK_LIGHT if g % 13 == 0 else OAK)
+    c.hline(1, w - 2, 13, WHITE)
+    c.hline(1, w - 2, 14, WHITE_MID)
+    c.hline(1, w - 2, 15, WHITE_SHADE)
+    vline(c, 0, 0, 18, OUTLINE)
+    vline(c, w - 1, 0, 18, OUTLINE)
+    # apron: white steel frame
+    c.hline(1, w - 2, 16, WHITE_SHADE)
+    c.hline(1, w - 2, 17, (182, 176, 166))
+    c.hline(1, w - 2, 18, OUTLINE)
+    # end legs: white steel, outlined
+    for x0 in (0, w - 4):
+        for y in range(19, h):
+            c.px(x0, y, OUTLINE)
+            c.px(x0 + 1, y, WHITE_MID)
+            c.px(x0 + 2, y, WHITE_SHADE)
+            c.px(x0 + 3, y, OUTLINE)
+        c.hline(x0, x0 + 3, h - 1, CHARCOAL_DARK)
+    # drawer pedestal: white, coral pulls, charcoal plinth
+    c.rect(30, 19, 47, h - 1, OUTLINE)
+    c.rect(31, 19, 46, h - 3, WHITE_MID)
+    vline(c, 46, 19, h - 3, WHITE_SHADE)
+    c.hline(31, 46, 19, WHITE_SHADE)
+    for y in (25, 31):
+        c.hline(31, 46, y, WHITE_SHADE)
+    for y in (22, 28, 34):
+        c.hline(37, 40, y, CORAL)
+        c.px(37, y + 1, CORAL_SHADOW)
+        c.px(40, y + 1, CORAL_SHADOW)
+    c.hline(31, 46, h - 2, CHARCOAL)
+    c.save(OBJ, "m01_desk1")
+
+
+def campaign_screen():
+    """chalkboard4, 52x54: the scenario's west 'Office Chalkboard' as a big display on a
+    floor stand. A content calendar (coloured blocks, a coral header) and a rising
+    engagement graph. Same size as chalkboard, so it lands where that one did."""
+    w, h = 52, 54
+    c = Canvas(w, h)
+    # stand: two steel uprights, charcoal feet on the floor
+    for x in (12, 38):
+        vline(c, x, 36, 51, STEEL_LIGHT)
+        vline(c, x + 1, 36, 51, STEEL)
+    c.hline(10, 41, 44, STEEL)
+    for x0 in (7, 33):
+        c.hline(x0, x0 + 11, 52, CHARCOAL)
+        c.hline(x0, x0 + 11, 53, CHARCOAL_DARK)
+    # bezel and screen
+    c.rect(0, 0, w - 1, 37, OUTLINE)
+    c.rect(1, 1, w - 2, 36, (60, 58, 60))
+    c.hline(1, w - 2, 1, (84, 82, 84))
+    c.rect(3, 3, w - 4, 34, SCREEN)
+    c.hline(3, w - 4, 3, CORAL)
+    c.hline(3, w - 4, 4, CORAL_DARK)
+    c.px(w - 6, 3, WHITE)
+    c.px(w - 8, 3, WHITE)
+    # calendar: 4 columns x 4 rows of slots, some booked
+    cols = [CORAL, TEAL, MUSTARD, SLATE_LIGHT, None]
+    for row in range(4):
+        for col in range(4):
+            x0, y0 = 5 + col * 6, 8 + row * 6
+            colour = cols[hashxy(col * 3 + 1, row * 7 + 2) % 5]
+            c.rect(x0, y0, x0 + 4, y0 + 3, colour or (52, 60, 72))
+            if colour:
+                c.hline(x0, x0 + 4, y0, shade_rgb(colour, 1.15))
+    # graph: axes, a gridline, a coral line rising to the right, a teal area under it
+    vline(c, 30, 8, 30, SCREEN_LINE)
+    c.hline(30, 47, 30, SCREEN_LINE)
+    c.hline(31, 47, 19, (58, 68, 82))
+    pts = [(31, 28), (34, 26), (37, 27), (40, 22), (43, 18), (46, 11)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        for x in range(x0, x1 + 1):
+            yy = round(y0 + (y1 - y0) * (x - x0) / (x1 - x0))
+            for y in range(yy + 1, 30):
+                c.px(x, y, TEAL_DARK)
+        line(c, x0, y0, x1, y1, CORAL_LIGHT)
+    for x, y in pts[-2:]:
+        c.px(x, y, WHITE)
+    c.save(OBJ, "chalkboard4")
+
+
+def network_board():
+    """chalkboard5, 40x52: the scenario's east 'Office Chalkboard' as a mobile whiteboard:
+    a hand-drawn share network (one coral hub, linked nodes) and three sticky notes.
+    Same size as chalkboard3."""
+    w, h = 40, 52
+    c = Canvas(w, h)
+    # legs, crossbar, castors
+    for x in (4, 34):
+        vline(c, x, 36, 48, STEEL)
+        vline(c, x + 1, 36, 48, (120, 122, 128))
+    c.hline(4, 35, 44, STEEL)
+    for x in (3, 6, 33, 36):
+        c.rect(x, 49, x + 1, 51, CHARCOAL_DARK)
+    # frame and board
+    c.rect(0, 0, w - 1, 35, OUTLINE)
+    c.rect(1, 1, w - 2, 34, STEEL_LIGHT)
+    c.rect(2, 2, w - 3, 32, BOARD_WHITE)
+    c.hline(2, w - 3, 33, STEEL)
+    c.hline(10, 18, 34, (60, 60, 64))           # marker tray
+    c.px(12, 33, CORAL)
+    c.px(13, 33, CORAL)
+    c.px(16, 33, TEAL_DARK)
+    c.px(17, 33, TEAL_DARK)
+    # network: hub, nodes, links in blue-grey marker
+    hub = (14, 16)
+    nodes = [(6, 7), (22, 6), (5, 24), (24, 26), (14, 29), (27, 15)]
+    ink = (70, 92, 128)
+    for n in nodes:
+        line(c, hub[0], hub[1], n[0], n[1], ink)
+    line(c, 22, 6, 27, 15, ink)
+    line(c, 5, 24, 14, 29, ink)
+    for nx, ny in nodes:
+        c.rect(nx - 1, ny - 1, nx + 1, ny + 1, ink)
+        c.px(nx, ny, BOARD_WHITE)
+    c.rect(hub[0] - 2, hub[1] - 2, hub[0] + 2, hub[1] + 2, CORAL)
+    c.px(hub[0] - 2, hub[1] - 2, BOARD_WHITE)
+    c.px(hub[0] + 2, hub[1] - 2, BOARD_WHITE)
+    c.px(hub[0] - 2, hub[1] + 2, BOARD_WHITE)
+    c.px(hub[0] + 2, hub[1] + 2, BOARD_WHITE)
+    # sticky notes down the right edge, scribble lines, no words
+    for y0, col in ((4, MUSTARD), (13, CORAL_LIGHT), (22, (150, 206, 196))):
+        c.rect(30, y0, 36, y0 + 6, col)
+        c.hline(30, 36, y0 + 6, shade_rgb(col, 0.8))
+        c.hline(31, 35, y0 + 2, shade_rgb(col, 0.6))
+        c.hline(31, 33, y0 + 4, shade_rgb(col, 0.6))
+    c.save(OBJ, "chalkboard5")
+
+
+def awards_shelf():
+    """bookcase2, 43x50: the scenario's 'Office Bookshelf' as a white shelving unit: two
+    award trophies and a glass award, magazines, coral and slate binders, a plant.
+    Same size as bookcase."""
+    w, h = 43, 50
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, h - 1, OUTLINE)
+    c.rect(1, 1, w - 2, h - 2, WHITE_MID)
+    c.rect(3, 3, w - 4, h - 4, (214, 208, 196))           # back panel
+    c.hline(1, w - 2, 1, WHITE)
+    c.hline(1, w - 2, h - 2, CHARCOAL)
+    shelves = [14, 26, 38]
+    for y in shelves + [h - 4]:
+        c.hline(3, w - 4, y, WHITE)
+        c.hline(3, w - 4, y + 1, WHITE_SHADE)
+    # top shelf: two gold cups, a glass award on a black base
+    for x0 in (5, 26):
+        c.rect(x0 + 1, 5, x0 + 5, 8, GOLD)
+        c.hline(x0 + 1, x0 + 5, 5, GOLD_LIGHT)
+        c.px(x0, 6, GOLD_DARK)
+        c.px(x0 + 6, 6, GOLD_DARK)
+        vline(c, x0 + 3, 9, 11, GOLD_DARK)
+        c.rect(x0 + 1, 12, x0 + 5, 13, CHARCOAL)
+    c.rect(16, 4, 20, 11, (176, 214, 222))
+    vline(c, 16, 4, 11, (214, 236, 240))
+    c.rect(15, 12, 21, 13, CHARCOAL_DARK)
+    c.px(18, 6, CORAL)
+    # magazines and books, upright
+    x = 4
+    for i, col in enumerate([CORAL, SLATE_LIGHT, MUSTARD, TEAL, WHITE, CORAL_DARK, SLATE, TEAL_DARK]):
+        wd = 2 + hashxy(i, 5) % 2
+        top = 17 + hashxy(i, 9) % 3
+        c.rect(x, top, x + wd - 1, 25, col)
+        c.px(x, top, shade_rgb(col, 1.15))
+        x += wd + (1 if i == 3 else 0)
+    c.rect(x + 2, 23, x + 12, 25, CORAL)                  # a lying stack
+    c.rect(x + 3, 21, x + 11, 22, SLATE_LIGHT)
+    # binders: coral and slate, labels left blank
+    x = 4
+    for i in range(7):
+        col = CORAL if i % 3 == 0 else SLATE
+        c.rect(x, 28, x + 3, 37, col)
+        c.rect(x + 1, 30, x + 2, 32, BOARD_WHITE)
+        x += 5
+    # bottom: archive boxes and a small plant
+    c.rect(4, 40, 15, 45, (198, 170, 128))
+    c.hline(4, 15, 40, (220, 194, 152))
+    c.rect(17, 41, 27, 45, (198, 170, 128))
+    c.hline(17, 27, 41, (220, 194, 152))
+    c.rect(32, 42, 37, 45, CHARCOAL)
+    for dx, dy in ((0, 0), (-2, -1), (2, -1), (-1, -3), (1, -3), (0, -4), (-3, -3), (3, -3)):
+        c.px(34 + dx, 41 + dy, (92, 150, 84) if dy < -2 else (72, 128, 68))
+    c.save(OBJ, "bookcase2")
+
+
+def ring_light():
+    """m01_ring_light1, 22x56: a floor ring light on a tripod, a phone in the clamp."""
+    w, h = 22, 56
+    c = Canvas(w, h)
+    cx, cy = 11, 10
+    for y in range(0, 21):
+        for x in range(w):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+            if 9.2 <= d <= 10.4:
+                c.px(x, y, OUTLINE)
+            elif 7.0 <= d < 9.2:
+                c.px(x, y, (255, 250, 236) if y < cy else (236, 230, 214))
+            elif 6.0 <= d < 7.0:
+                c.px(x, y, OUTLINE)
+    c.rect(9, 7, 13, 13, OUTLINE)                          # the phone in its clamp
+    c.rect(10, 8, 12, 12, SCREEN)
+    c.px(11, 8, CORAL)
+    vline(c, 10, 21, 46, STEEL_LIGHT)
+    vline(c, 11, 21, 46, STEEL)
+    c.rect(9, 30, 12, 31, CHARCOAL)                        # height clamp
+    line(c, 10, 46, 3, 54, CHARCOAL)
+    line(c, 11, 46, 18, 54, CHARCOAL)
+    vline(c, 10, 46, 54, CHARCOAL_DARK)
+    for x in range(1, 21):
+        c.px(x, 55, SHADOW)
+    c.save(OBJ, "m01_ring_light1")
+
+
+def framed(c, w, h):
+    c.rect(0, 0, w - 1, h - 1, OUTLINE)
+    c.rect(1, 1, w - 2, h - 2, CHARCOAL)
+    c.hline(1, w - 2, 1, (96, 94, 92))
+
+
+def heart_poster():
+    """m01_heart_poster1, 16x22 side-wall print: a white heart on coral."""
+    w, h = 16, 22
+    c = Canvas(w, h)
+    framed(c, w, h)
+    c.rect(2, 2, w - 3, h - 3, CORAL)
+    heart = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."]
+    for j, row in enumerate(heart):
+        for i, v in enumerate(row):
+            if v == "#":
+                c.px(4 + i, 6 + j, WHITE)
+    c.hline(4, 11, 15, CORAL_LIGHT)
+    c.hline(4, 8, 17, CORAL_LIGHT)
+    c.save(OBJ, "m01_heart_poster1")
+
+
+def play_poster():
+    """m01_play_poster1, 16x22 side-wall print: a play button on slate."""
+    w, h = 16, 22
+    c = Canvas(w, h)
+    framed(c, w, h)
+    c.rect(2, 2, w - 3, h - 3, SLATE)
+    for y in range(5, 16):
+        for x in range(3, 13):
+            if (x - 7.5) ** 2 + (y - 10) ** 2 <= 20:
+                c.px(x, y, TEAL)
+    for j in range(7):
+        half = 3 - abs(j - 3)
+        for i in range(half + 1):
+            c.px(7 + i, 7 + j, WHITE)
+    c.hline(4, 11, 18, SLATE_LIGHT)
+    c.save(OBJ, "m01_play_poster1")
+
+
+def editing_screen():
+    """m01_editing_screen1, 34x22: a wide monitor on a stand, a video frame over a
+    three-track timeline."""
+    w, h = 34, 22
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, 16, OUTLINE)
+    c.rect(1, 1, w - 2, 15, (30, 32, 38))
+    c.rect(2, 2, 16, 8, (120, 168, 208))                   # the frame being cut
+    c.rect(2, 7, 16, 8, (96, 136, 96))
+    c.rect(9, 4, 12, 8, CORAL)
+    c.px(10, 3, WHITE_MID)
+    c.rect(18, 2, w - 3, 8, (44, 48, 58))                  # bins panel
+    for y in (3, 5, 7):
+        c.hline(19, 22, y, SLATE_LIGHT)
+        c.hline(24, w - 4, y, (70, 76, 88))
+    tracks = [(10, [(2, 9, TEAL), (11, 20, TEAL), (22, 30, TEAL_DARK)]),
+              (12, [(4, 15, CORAL), (17, 26, CORAL_LIGHT)]),
+              (14, [(2, 30, (96, 150, 104))])]
+    for y, clips in tracks:
+        for x0, x1, col in clips:
+            c.hline(x0, x1, y, col)
+    vline(c, 19, 9, 15, WHITE)                             # playhead
+    c.rect(15, 17, 18, 19, CHARCOAL)
+    c.rect(10, 20, 23, 21, CHARCOAL_DARK)
+    c.hline(11, 22, 20, CHARCOAL)
+    c.save(OBJ, "m01_editing_screen1")
+
+
+def mug():
+    """m01_mug1, 8x8: a coral mug, half drunk."""
+    c = Canvas(8, 8)
+    c.rect(0, 1, 5, 7, OUTLINE)
+    c.rect(1, 2, 4, 6, CORAL)
+    c.hline(1, 4, 2, (92, 60, 40))
+    vline(c, 1, 3, 6, CORAL_LIGHT)
+    c.px(6, 3, OUTLINE)
+    c.px(7, 4, OUTLINE)
+    c.px(6, 5, OUTLINE)
+    c.save(OBJ, "m01_mug1")
+
+
+def paper_tray():
+    """m01_paper_tray1, 16x11: a wire tray stacked with CVs, a coral clip on top."""
+    w, h = 16, 11
+    c = Canvas(w, h)
+    c.rect(0, 3, w - 1, h - 1, CHARCOAL)
+    c.rect(1, 3, w - 2, h - 3, (40, 40, 44))
+    for i, y in enumerate((2, 4, 6)):
+        c.rect(2 + (i % 2), y, w - 3 - (i % 2), y + 1, BOARD_WHITE)
+        c.hline(4, 10 - i, y, (168, 172, 180))
+    c.rect(2, 0, w - 4, 1, BOARD_WHITE)
+    c.hline(4, 9, 1, (168, 172, 180))
+    c.rect(11, 0, 12, 2, CORAL)
+    c.hline(1, w - 2, h - 1, CHARCOAL_DARK)
+    c.save(OBJ, "m01_paper_tray1")
+
+
+def shade_rgb(col, k):
+    return tuple(max(0, min(255, round(v * k))) for v in col[:3])
+
+
 def main():
     counter()
     sign()
     signin_stand()
+    desk()
+    campaign_screen()
+    network_board()
+    awards_shelf()
+    ring_light()
+    heart_poster()
+    play_poster()
+    editing_screen()
+    mug()
+    paper_tray()
 
 
 if __name__ == "__main__":
