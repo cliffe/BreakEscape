@@ -4,6 +4,7 @@
 // Player management system
 import {
     MOVEMENT_SPEED,
+    TILE_SIZE,
     RUN_SPEED_MULTIPLIER,
     RUN_ANIMATION_MULTIPLIER,
     ARRIVAL_THRESHOLD,
@@ -101,7 +102,7 @@ let waypointApproach = { target: null, distSq: Infinity }; // last frame's dista
 let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path overlay
 // Per tap (BL1, a person in a doorway): the one search that may route through people, and the
 // caller's "someone's in the way" (opts.onPersonBlocks, said at most once). A replan keeps it.
-let tapPeople = { tried: false, onBlocked: null, said: false, rounded: false };
+let tapPeople = { tried: false, onBlocked: null, said: false, rounded: false, heldShort: false };
 // The stall watch of a route through people ({ hist, dest, goal } for directWalkStall), or null on any other walk
 let throughPeople = null;
 // A walk through people that stalled: standing, still a walk (isMoving), until a way round opens or
@@ -873,7 +874,7 @@ export function movePlayerToPoint(x, y, opts = null) {
     directWalk = directWalkForMove(directWalk, replan);
     // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
-    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false, rounded: false };
+    if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false, rounded: false, heldShort: false };
     throughPeople = null;
     peopleWait = null;
     gridWalk = null;
@@ -955,6 +956,10 @@ export function movePlayerToPoint(x, y, opts = null) {
                 const reachable = pathfindingManager.findNearestReachableWorldCell(px, py, x, y);
 
                 if (reachable) {
+                    // Someone the grid holds stands in the only way (a guard in a doorway): this walk ends
+                    // as an ordinary arrival, so it says why as it does (BL1)
+                    tapPeople.heldShort = !!tapPeople.onBlocked && Math.hypot(reachable.x - x, reachable.y - y) > TILE_SIZE
+                        && !!pathfindingManager.peopleHoldTheWay?.(px, py, snappedDest.x, snappedDest.y, npcSpritesForPath().filter(npcStandsFixed));
                     console.log(`  → Nearest reachable cell (${reachable.x.toFixed(0)},${reachable.y.toFixed(0)})`);
                     // Move the click effect to where we're actually navigating so the
                     // player understands their destination.
@@ -1610,6 +1615,7 @@ function updatePlayerMouseMovement() {
         playerFollowingPath = false;
         playerFinalGoal = null;
         player.body.setVelocity(0, 0);
+        if (tapPeople.heldShort && !holdWalkActive) notePersonBlocked(null, true);
         if (player.isMoving) {
             player.isMoving = false;
             const animDir = getAnimationKey(player.direction);

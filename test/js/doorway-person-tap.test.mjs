@@ -50,7 +50,7 @@ const GAP2 = { left: 240, right: 272 };   // world({ secondGap }): a second door
 /** A person. pushable: the overlap shoves them. resist: pushable on paper, but never gives way. */
 function person(id, x, y, { w = 16, h = 10, pushable = true, immovable = false, resist = false } = {}) {
     const s = { npcId: id, x, y, active: true, visible: true, resist };
-    s.body = { enable: true, immovable, pushable, get left() { return s.x - w / 2; }, get right() { return s.x + w / 2; }, get top() { return s.y - h / 2; }, get bottom() { return s.y + h / 2; } };
+    s.body = { gameObject: s, enable: true, immovable, pushable, get left() { return s.x - w / 2; }, get right() { return s.x + w / 2; }, get top() { return s.y - h / 2; }, get bottom() { return s.y + h / 2; } };
     return s;
 }
 const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -236,7 +236,8 @@ for (const [name, opts, hostile] of [
         await s.tap(TARGET.x, TARGET.y, null, 900);
         if (process.env.FP) log('FP', name, JSON.stringify(s.res.trace), Math.round(s.player.x), Math.round(s.player.y));
         assert.ok(!past(s), `the player got past ${name}`);
-        assert.equal(s.res.toasts, pdw.personAgainst?.(s.player.body, w.people) ? 1 : 0, 'said once if he ended against the person, nothing if he did not');
+        // The grid has an immovable guard, so that walk ends at the nearest cell, maybe not against him: said all the same
+        assert.equal(s.res.toasts, opts.immovable || pdw.personAgainst?.(s.player.body, w.people) ? 1 : 0, 'said once if he ended against the person or a guard the grid has holds the way');
     });
 }
 
@@ -924,6 +925,39 @@ for (const [name, start, tgt] of [['straight', { x: 160, y: 215 }, { x: 160, y: 
         assert.equal(s.res.toasts, 2, 'a second tap says it once more');
     });
 }
+
+// The common real case: he was immovable when the grid was built, so there is no route at all and the walk
+// ends at the nearest cell it can reach, an ordinary arrival that said nothing.
+for (const [name, start, tgt] of [['straight', { x: 160, y: 215 }, { x: 160, y: 100 }], ['angled', PLAYER_START, TARGET]]) {
+    test(`walk-blocked: ${name} tap past a guard the grid has: said once as the walk ends, once per tap`, async () => {
+        const w = world({ people: [fixedInGap()] });
+        const s = session(w, start);
+        await s.tap(tgt.x, tgt.y);
+        assert.ok(!playerMod.isMoving && !past(s), 'stopped, not past him');
+        assert.equal(s.res.toasts, 1);
+        await s.run(120);
+        assert.equal(s.res.toasts, 1, 'not again');
+        await s.tap(tgt.x, tgt.y);
+        assert.equal(s.res.toasts, 2, 'a second tap says it once more');
+    });
+}
+test('walk-blocked: a guard the grid has is not blamed for a shut door, a walled-off spot, or when he is the enemy', async () => {
+    const shut = session(world({ people: [person('kim', GAP_CENTRE.x, 210, { immovable: true })], door: 'closed' }));
+    await shut.tap(TARGET.x, TARGET.y);
+    assert.equal(shut.res.toasts, 0, 'the door is the reason');
+    const pocket = session(world({ people: [fixedInGap()] }), { x: 250, y: 60 });
+    await pocket.tap(32, 32);
+    assert.equal(pocket.res.toasts, 0, 'the wall is the reason');
+    const foe = session(world({ people: [fixedInGap()], hostile: ['kim'] }));
+    await foe.tap(TARGET.x, TARGET.y);
+    assert.equal(foe.res.toasts, 0, 'the fight rules');
+});
+test('walk-blocked: a guard the grid has, with a second doorway: arrives, nothing said', async () => {
+    const s = session(world({ people: [fixedInGap()], secondGap: true }), { x: 160, y: 215 });
+    await s.tap(160, 100, null, 900);
+    assert.ok(past(s) && s.dist({ x: 160, y: 100 }) <= 14);
+    assert.equal(s.res.toasts, 0);
+});
 
 test('walk-blocked: a way round him (a second doorway) still wins: arrives, nothing said', async () => {
     const w = world({ people: [fixedInGap()], gridPeople: false, secondGap: true });

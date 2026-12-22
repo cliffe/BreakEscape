@@ -3993,9 +3993,14 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     let arrival = null;
     window.__npcStandAllSides = { line: { x: stand.x, y: stand.y }, alt: alt ? { x: alt.x, y: alt.y } : null };   // read-only proof hook
     if (alt) { stand = alt; arrival = alt.arrival || null; }
-    if (arrival) movePlayerToPoint(stand.x, stand.y, { arrival }); else movePlayerToPoint(stand.x, stand.y);
     // Talk on arrival: her own room only (a far person of another room is only walked towards)
-    if (!walkOnly && sameRoomFrom(feet, npc)) pendingNpcTalk.arm(npc, Date.now());
+    const talks = !walkOnly && sameRoomFrom(feet, npc);
+    const opts = arrival ? { arrival } : {};
+    // pendingNpcTalk says why a walk to her failed; nothing watches the walk towards someone in another
+    // room, so someone else who holds the way (a doorway) is said here, as for an object there (BL1)
+    if (!walkOnly && !talks) opts.onPersonBlocks = () => { if (npcBesidePlayer(npc)) sayPersonInWay(); };
+    movePlayerToPoint(stand.x, stand.y, opts);
+    if (talks) pendingNpcTalk.arm(npc, Date.now());
 }
 
 // The span a hit's reach is measured to, in the player sprite's coordinates (tap-pick.js m1): a scenario

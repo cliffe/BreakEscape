@@ -567,6 +567,25 @@ test('handler BL1: a walk to an object of this room leaves the message to pendin
     assert.equal(w.state.moveOpts?.onPersonBlocks, undefined);
 });
 
+// A walk towards someone in another room has no watcher either: it was silent (live: a tap that hit Wren)
+test('handler BL1: a walk to a person in another room says when someone else is in the way, never the person tapped', () => {
+    for (const [other, said] of [[true, 1], [false, 0]]) {
+        const wren = npc('wren', 100, 85, { room: 'north' });
+        const w = world({ player: { x: 100, y: 200, room: 'south' }, npcs: other ? [wren, npc('ned', 100, 180, { room: 'south' })] : [wren], roomOf: (t) => t.room || 'south' });
+        w.tap(100, 85);
+        assert.ok(walkedTo(w.log), w.log.join());
+        assert.equal(typeof w.state.moveOpts?.onPersonBlocks, 'function');
+        w.state.moveOpts.onPersonBlocks();
+        assert.equal(w.log.filter(l => l === "alert:Someone's in the way.").length, said);
+    }
+});
+test('handler BL1: a walk to a person in this room leaves the message to pendingNpcTalk (never two)', () => {
+    const w = world({ player: { x: 100, y: 200, room: 'south' }, npcs: [npc('wren', 100, 85, { room: 'south' })], roomOf: (t) => t.room || 'south' });
+    w.tap(100, 85);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.state.moveOpts?.onPersonBlocks, undefined);
+});
+
 // ── m2: a far NPC of another room ──
 test('handler m2: a far NPC of another room does not take the tap from an in-reach item', () => {
     const player = { x: 100, y: 150, room: 'south', };
