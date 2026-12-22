@@ -109,7 +109,7 @@ test('priced thresholds: show +5, gossip +10, Gwen +5, each Siobhan topic +5; be
     }
 });
 
-test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per stance, a VAR to match, and the caveat once', () => {
+test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per stance, a VAR to match, and the caveat every time', () => {
     const wanted = {
         wrona: ['lodge_hs_wrona_quayle_own_name'], steward: ['lodge_hs_gwen_hargreaves_vestry'], secretary: ['lodge_hs_siobhan_menon_deepone', 'lodge_hs_siobhan_oduya_deepone'],
         barman: ['lodge_hs_kwame_quayle_vestry'], // PQ slice 7: the tattoo, terrace and deepone cards are gone
@@ -124,7 +124,7 @@ test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): a tagged line per st
     const r = REQ[2];
     const g = play('steward', 'gwen_witness', infl(r, 5));
     assert.ok(/Hearsay\. Noted, unconfirmed\./.test(g.text), 'caveat');
-    assert.ok(!/Hearsay\. Noted/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat once');
+    assert.ok(/Hearsay\. Noted/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat every time');
 });
 
 test('the lies are flat: no hedge on any hearsay line, no tell; the truths read straight too', () => {
