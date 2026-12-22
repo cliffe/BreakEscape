@@ -83,7 +83,7 @@ test('short landscape compare: the frame scrolls as a whole so the cards sit und
 test('desktop compare screen is tightened so its foot fits 1280x720, scoped to the compare step only', () => {
     const i = css.indexOf('@media (min-width: 761px)');
     assert.ok(i > 0);
-    const blk = css.slice(i);
+    const blk = css.slice(i, css.indexOf('\n}', i));
     assert.match(blk, /\[data-step="compare"\] \.dusting-stage-note \{ font-size: 16px/);
     assert.match(blk, /\[data-step="compare"\] \.dusting-options label \{ min-height: 32px/);
     assert.doesNotMatch(blk.replace(/\[data-step="compare"\][^{]*\{[^}]*\}/g, ''), /\.dusting-(root|forensic|options)[^{]*\{[^}]*\}/);
