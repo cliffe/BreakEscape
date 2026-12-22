@@ -58,6 +58,29 @@ test('drop: dropClearance lists interactable objects apart from doorways', () =>
     assert.equal(isDoorwayDrop({ x: 40, y: 40, w: 16, h: 16 }, out), false, 'no doorway notice over an item');
 });
 
+test('drop: it lands beside a person standing at the aimed spot, and still lands when they are everywhere', () => {
+    const room = { id: 'r', position: { x: 0, y: 0 }, map: { widthInPixels: 320, heightInPixels: 320 }, objects: {} };
+    const person = (x, feetY, extra = {}) => ({ npcId: 'n', visible: true, active: true, scene: {},
+        body: { left: x - 9, right: x + 9, top: feetY - 10, bottom: feetY }, ...extra });
+    const size = { w: 16, h: 16 };
+    const feet = { x: 160, y: 100 };
+    const land = (npcSprites) => {
+        const c = dropClearance({}, { ...room, npcSprites }, null, null, {});
+        const p = dropPoint(feet, null, { size, ...c });
+        return { p, covered: c.items.map(r => {
+            const b = dropBox(p, size);
+            return Math.max(0, Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x)) * Math.max(0, Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y));
+        }) };
+    };
+    const aim = land([]).p;
+    const beside = land([person(160, 130)]);
+    assert.notDeepEqual(beside.p, aim);
+    assert.ok(beside.covered[0] <= 128, `at most half hidden, got ${beside.covered[0]} of 256 px`);
+    assert.deepEqual(land([person(160, 130, { visible: false })]).p, aim, 'a hidden person does not count');
+    const crowd = land([person(130, 130), person(150, 130), person(170, 130), person(190, 130)]);
+    assert.ok(Number.isFinite(crowd.p.x) && Number.isFinite(crowd.p.y));
+});
+
 // Two sprites at one depth; the display list says which is drawn later
 function pair(extra = {}) {
     const list = [];

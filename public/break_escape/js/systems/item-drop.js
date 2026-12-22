@@ -344,12 +344,15 @@ export function clampIntoRoom(p, size, roomRect) {
     return { x, y };
 }
 
+/** How much of a person's 80px frame the figure fills, from the feet up. */
+const NPC_FIGURE_HEIGHT_PX = 56;
+
 /**
  * What a drop in `room` must keep clear of, for dropPoint: the room's rectangle, the
  * static and immovable physics bodies near the room (not the player's or an NPC's), and
  * the shown non-takeable room objects other than `except` (the drop itself), with their
  * depths. `items` (ranked behind free spots): every shown interactable object but tables and
- * `except`. `avoid` (ranked last, not refused): the door sprites of the loaded rooms and the
+ * `except`. and the figure of every shown person (an 18px body is narrower than the shoulders). `avoid` (ranked last, not refused): the door sprites of the loaded rooms and the
  * other loaded rooms' rectangles that touch this room (`rooms`, default window.rooms).
  */
 export function dropClearance(scene, room, except = null, player = null, rooms = (typeof window !== 'undefined' ? window.rooms : null)) {
@@ -390,6 +393,13 @@ export function dropClearance(scene, room, except = null, player = null, rooms =
         if (sp.interactable === true && sp.scenarioData?.type !== 'table') out.items.push(r);
         if (sp.scenarioData?.takeable === true || sp.takeable === true) continue;
         if (Number.isFinite(sp.depth)) out.props.push({ ...r, depth: sp.depth });
+    }
+    // A person standing there hides a small item completely, and a tap on it talks to them
+    for (const sp of room?.npcSprites || []) {
+        const b = sp?.body;
+        if (!b || isGone(sp) || sp.active === false || sp.visible === false) continue;
+        const r = { x: b.left - 4, y: b.bottom - NPC_FIGURE_HEIGHT_PX, w: b.right - b.left + 8, h: NPC_FIGURE_HEIGHT_PX };
+        if (r.w > 8) out.items.push(r);
     }
     return out;
 }
