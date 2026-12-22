@@ -49,3 +49,114 @@ test('the trigger opens the rite and the handler texts the plan line', () => {
     const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     assert.match(ink, /pq_seal or pq_last_bell or pq_wrong_ko_finale \} \[Go below\]/);
 });
+
+// Finale friction (three blind testers called the handler early): "Tell your handler you're ready to go below" is hidden
+// until a route opens the way down, and the handler's early answer says what opens it without naming anyone.
+import { createRequire } from 'node:module';
+import { makeSim, renderScenario } from './helpers/mapping-sim.mjs';
+
+const READY = 'lodge_ready_below';
+const ROUTES = ['pq_seal', 'pq_last_bell', 'pq_all_revealed', 'pq_wrong_ko_finale'];
+const REFUSAL = "Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.";
+
+for (const fed of [true, false]) {
+    test(`the go-below task is authored locked, and onGoBelow still completes it, cp_fed ${fed}`, () => {
+        const sc = render(fed);
+        const aim = sc.objectives.find((a) => a.aimId === 'lodge_members_night');
+        const task = aim.tasks.find((t) => t.taskId === READY);
+        assert.equal(task.status, 'locked');
+        assert.notEqual(task.optional, true, 'still required: going below always completes it');
+        // Some task in the aim is visible from the start, so the panel is never empty
+        assert.ok(aim.tasks.some((t) => t.status === 'active'));
+        assert.ok(sc.social.deduction.accusation.onGoBelow.always.some((a) => a.type === 'complete_task' && a.taskId === READY));
+        // Hiding it cannot block the ending: the concluding aim requires nothing from Members' Night
+        const end = sc.objectives.find((a) => a.missionConclusion);
+        assert.deepEqual(end.concludeRequires, {});
+    });
+}
+
+test('the unlock mappings are the last eight on the handler, one live and one on load per route', () => {
+    const sc = render(true);
+    const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    const tail = handler.eventMappings.slice(-8);
+    assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
+    assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
+    assert.ok(tail.slice(4).every((m) => m.eventPattern === 'game_loaded'));
+    assert.equal(handler.eventMappings.filter((m) => m.unlockTask === READY).length, 8, 'nothing earlier in the list unlocks it');
+});
+
+const { scenario: lodge, error: renderError } = renderScenario('eh_lodge');
+
+test('hidden from the start; the evening opens with a task the player can do', async () => {
+    assert.ok(lodge, renderError);
+    const sim = await makeSim(lodge);
+    assert.equal(sim.status(READY), 'locked');
+    assert.equal(sim.status('lodge_answer_handler'), 'active');
+    // Events that do not open the way down leave it hidden
+    await sim.set('eh_briefing_done', true);
+    await sim.set('pq_gate_count', 0);
+    await sim.fire('game_loaded');
+    assert.equal(sim.status(READY), 'locked');
+});
+
+for (const g of ROUTES) {
+    test(`${g} shows the task live`, async () => {
+        const sim = await makeSim(lodge);
+        await sim.set(g, true);
+        assert.equal(sim.status(READY), 'active');
+    });
+    test(`a save with ${g} already set shows it on load (saves made before the change)`, async () => {
+        const sim = await makeSim(lodge);
+        sim.globals[g] = true;
+        await sim.fire('game_loaded');
+        assert.equal(sim.status(READY), 'active');
+    });
+}
+
+test('once the finale has started nothing unlocks it again, and a completed task stays completed', async () => {
+    const sim = await makeSim(lodge);
+    sim.globals.pq_finale = true;
+    await sim.set('pq_last_bell', true);
+    await sim.fire('game_loaded');
+    assert.equal(sim.status(READY), 'locked');
+    const done = await makeSim(lodge);
+    await done.set('pq_seal', true);
+    done.mgr.taskIndex[READY].status = 'completed';
+    await done.fire('game_loaded');
+    assert.equal(done.status(READY), 'completed');
+});
+
+const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const handlerJson = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.json'), 'utf8').replace(/^\uFEFF/, '');
+function askReady(vars = {}) {
+    const story = new Story(handlerJson);
+    story.variablesState.eh_briefing_done = true;
+    for (const [k, v] of Object.entries(vars)) story.variablesState[k] = v;
+    story.ChoosePathString('hub');
+    while (story.canContinue) story.Continue();
+    const i = story.currentChoices.findIndex((c) => c.text === "I'm ready to go below.");
+    if (i < 0) return null;
+    story.ChooseChoiceIndex(i);
+    const lines = [];
+    while (story.canContinue) lines.push(story.Continue().trim());
+    return lines.filter(Boolean);
+}
+
+test('an early call is answered in one plain line that says what opens the way and names nobody', () => {
+    const lines = askReady();
+    assert.deepEqual(lines, ['Checking the board.', REFUSAL]);
+    const names = ['Quayle', 'Menon', 'Oduya', 'Wrona', 'Hargreaves', 'Gwen', 'Kwame', 'Siobhan'];
+    assert.ok(names.every((n) => !REFUSAL.includes(n)));
+    assert.ok(REFUSAL.split(/\s+/).length <= 25, 'phone lines stay within 25 words');
+});
+
+test('with every cultist unmasked the same call goes to the rite choice, not the refusal', () => {
+    const lines = askReady({ pq_all_revealed: true });
+    assert.ok(lines.includes("That's every cultist unmasked. Say when and the rite starts."));
+    assert.ok(!lines.includes(REFUSAL));
+});
+
+test('the early choice is gone once a route has opened the way (Go below takes its place)', () => {
+    assert.equal(askReady({ pq_seal: true }), null);
+    assert.equal(askReady({ pq_last_bell: true }), null);
+});
