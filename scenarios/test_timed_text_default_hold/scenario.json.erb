@@ -1,0 +1,105 @@
+{
+  "scenario_brief": "Trial: phone texts wait while you are busy. Urgent ones do not.",
+  "endGoal": "Talk to the Clerk before the phone buzzes, then open the safe.",
+  "startRoom": "test_room",
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "read_texts",
+      "title": "Read your texts",
+      "description": "Talk to the Clerk, then open the safe. The code is on the sign.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_safe", "title": "Open the safe", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["ops"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Text Hold Trial",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "clerk",
+          "displayName": "Clerk",
+          "npcType": "person",
+          "position": { "x": 4, "y": 4 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_default_hold/ink/clerk.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "manager",
+          "displayName": "Manager",
+          "npcType": "person",
+          "position": { "x": 7, "y": 5 },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_timed_text_default_hold/ink/manager.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "conversation_closed:clerk", "conversationMode": "person-chat", "targetKnot": "after_clerk", "background": "assets/backgrounds/hq1.png", "delayMs": 1000, "onceOnly": true }
+          ]
+        },
+        {
+          "id": "ops",
+          "displayName": "Ops",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_timed_text_default_hold/ink/ops.json",
+          "avatar": "assets/npc/avatars/npc_helper.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "Check the sign when you get a second.", "delay": 8000, "waitForEvent": "game_loaded" },
+            { "message": "Urgent: building alarm test in 60 seconds.", "delay": 10000, "waitForEvent": "game_loaded", "urgent": true },
+            { "message": "No rush, but the safe still needs opening.", "delay": 12000, "waitForEvent": "game_loaded" }
+          ],
+          "eventMappings": [
+            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'trial_safe'", "onceOnly": true, "completeTask": "open_safe", "sendTimedMessage": { "delay": 2000, "message": "Safe's open. That's the trial done." } }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Sign",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "Safe code: 2468",
+          "observations": "A sign on the wall."
+        },
+        {
+          "type": "safe",
+          "sprite": "filing_cabinet_locked2",
+          "id": "trial_safe",
+          "name": "Trial Safe",
+          "position": { "x": 2, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "2468",
+          "observations": "A keypad safe.",
+          "contents": [
+            { "type": "notes", "name": "Safe Note", "takeable": true, "readable": true, "text": "Nothing else in here.", "observations": "A note." }
+          ]
+        }
+      ]
+    }
+  }
+}

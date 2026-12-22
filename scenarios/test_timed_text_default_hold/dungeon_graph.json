@@ -1,0 +1,25 @@
+{
+  "scenario": "test_timed_text_default_hold",
+  "start_room": "test_room",
+  "nodes": [
+    {
+      "id": "lock_trial_safe",
+      "label": "Trial Safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "test_room",
+      "label": "Text Hold Trial",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "test_room",
+      "to": "lock_trial_safe",
+      "soft": false
+    }
+  ]
+}

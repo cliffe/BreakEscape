@@ -1226,7 +1226,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:esd_activated",
               "condition": "value === true && globalVars.esd_pressed_inside_in_alarm === true && globalVars.hydrogen_alarm === true && globalVars.facility_evacuated !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "ESD's in. Now come out of that hall, and use the door station next time." }
+              "sendTimedMessage": { "delay": 2500, "message": "ESD's in. Now come out of that hall, and use the door station next time.", "urgent": true }
             },
             {
               // Hydrogen at 1.0% by volume (S1, S2): stay out, use a station outside, fire service called.
@@ -1234,7 +1234,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.esd_held_by_helen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service." }
+              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service.", "urgent": true }
             },
             {
               // Safe-state radio follows where the notification stands (playtest B m2).
@@ -1267,7 +1267,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:h2_trace",
               "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.esd_activated !== true && globalVars.historian_flatline_found !== true && globalVars.shutdown_argument !== 'hazard'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Trace of hydrogen on the Hall 1 sensor. Not at alarm yet. I'm still holding, on your word." }
+              "sendTimedMessage": { "delay": 1000, "message": "Trace of hydrogen on the Hall 1 sensor. Not at alarm yet. I'm still holding, on your word.", "urgent": true }
             },
             {
               // The historian ends the hold (she changes her mind on evidence). Not after the gas alarm,
@@ -1288,14 +1288,14 @@ require 'base64'
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Gas alarm in Hall 1. The dial was right. Door station, now. I'm ringing the fire service." }
+              "sendTimedMessage": { "delay": 1000, "message": "Gas alarm in Hall 1. The dial was right. Door station, now. I'm ringing the fire service.", "urgent": true }
             },
             {
               // Gas alarm after the hold was already lifted at the historian: the usual radio.
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service." }
+              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service.", "urgent": true }
             },
             {
               // Pressed over the hold, on the dial, before the historian.

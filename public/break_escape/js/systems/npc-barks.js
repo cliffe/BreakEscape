@@ -774,6 +774,7 @@ export default class NPCBarkSystem {
     if (payload.dueReaction && !payload.dueReaction.settled) return true;
     if (typeof payload.followUp === 'string' && payload.followUp.trim()) return true;
     if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return true;
+    if (payload.channel === 'phone' && payload.heldPastCap === true) return true;   // released by the cap under an open screen: not yet seen
     if (payload.channel === 'phone' && !this._hasPersistentCopy(payload)) return true;
     if (payload.channel === 'phone' && payload.startKnot && this._knotOnlyViaToast(payload)) return true;
     return false;
@@ -850,7 +851,7 @@ export default class NPCBarkSystem {
           return { voiceEnd };
         },
         hasPersistentCopy: (payload) => {
-          const yes = this._hasPersistentCopy(payload);
+          const yes = payload.heldPastCap !== true && this._hasPersistentCopy(payload);   // never capped away unseen
           if (yes) this._settleReaction(payload, 'capped');
           return yes;
         },
