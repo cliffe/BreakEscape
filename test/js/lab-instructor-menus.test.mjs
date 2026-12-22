@@ -334,7 +334,7 @@ function menus(lab) {
 const FIRST_VISIT = {
     'lab_exploitation exploitation_hub': { choices: 58, points: 296 },
     'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
-    'lab_scanning scanning_hub': { choices: 71, points: 362 },
+    'lab_scanning scanning_hub': { choices: 62, points: 335 },
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
     'lab_vulnerability_analysis vuln_scan_hub': { choices: 35, points: 189 },
     'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
