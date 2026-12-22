@@ -65,7 +65,7 @@ function build() {
   sh('git', ['init', '-q', repo]);
   git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   writeFileSync(join(repo, 'README'), 'r\n');
-  writeFileSync(join(repo, '.gitignore'), 'tools/\ntest/dummy/log/\ntools/playtest/\n');
+  writeFileSync(join(repo, '.gitignore'), 'tools/\ntest/dummy/log/\ntools/playtest/\nnode_modules/\n.bundle/\n');
   git(repo, 'add', 'README', '.gitignore');
   git(repo, 'commit', '-q', '-m', 'init');
   const ext = join(T, 'ext');
@@ -596,6 +596,20 @@ function fixture(ctx) {
   return t;
 }
 const wtClean = (t, ...args) => run(t, 'wt-clean.sh', args).stdout;
+// A git on PATH that runs `script` first (it may exit or fall through to the real git).
+const realGit = sh('which', ['git']).stdout.trim();
+function wrapGit(t, script, extra = {}) {
+  const dir = mkdtempSync(join(t.T, 'gitwrap-'));
+  writeFileSync(join(dir, 'git'), `#!/bin/bash\nREAL=${realGit}\n${script}\nexec "$REAL" "$@"\n`);
+  chmodSync(join(dir, 'git'), 0o755);
+  return { ...t.env, ...extra, PATH: `${dir}:${process.env.PATH}` };
+}
+// Replace a worktree's reflog with entries [hoursAgo, message], oldest first.
+function setLog(wt, entries) {
+  const h = git(wt, 'rev-parse', 'HEAD');
+  const now = Date.now() / 1000;
+  writeFileSync(reflog(wt), entries.map(([hrs, msg]) => `${h} ${h} t <t@t> ${Math.floor(now - hrs * 3600)} +0000\t${msg}\n`).join(''));
+}
 
 test('idle time is the time in the last reflog entry, not the file mtime', (ctx) => {
   const t = fixture(ctx);
@@ -676,9 +690,9 @@ test('plain remove refusing shows FAIL, keeps the worktree and its link, and car
   const later = addWt(t, 'z-later');
   mk(join(t.T, 'shared-nm'));
   symlinkSync(join(t.T, 'shared-nm'), join(locked, 'node_modules'));
-  git(t.repo, 'worktree', 'lock', locked);
-  const out = wtClean(t, '--apply');
-  assert.match(out, /FAIL  a-locked \(fatal: .*locked/);
+  const env = wrapGit(t, '[[ " $* " == *" worktree remove $WT "* ]] && { echo "fatal: refusing (test)" >&2; exit 128; }', { WT: locked });
+  const out = sh(join(t.repo, 'tools', 'wt-clean.sh'), ['--apply'], { env }).stdout;
+  assert.match(out, /FAIL  a-locked \(fatal: refusing/);
   assert.ok(existsSync(locked));
   assert.ok(lstatSync(join(locked, 'node_modules')).isSymbolicLink(), 'link put back');
   assert.equal(readlinkSync(join(locked, 'node_modules')), join(t.T, 'shared-nm'));
@@ -726,10 +740,59 @@ test('wt-clean never forces a worktree removal', () => {
   assert.doesNotMatch(readFileSync(join(tools, 'wt-clean.sh'), 'utf8'), /worktree\s+remove\s+(--force|-f)\b/);
 });
 
-// Each case runs real git in a fresh worktree; main then moves (file m) where the
-// case needs it. Commits named "setup" are dropped from the reflog afterwards, so
-// only the entry under test can count as the branch's own work.
-function ownWork(ctx, cases) {
+// Reflog lines written directly, so the rule does not depend on the git version
+// that made them. [name, entries]: each entry is [hoursAgo, message], oldest first.
+function logCases(ctx, cases) {
+  const t = fixture(ctx);
+  for (const [name, entries] of cases) setLog(addWt(t, name, { landed: false }), entries);
+  return { t, out: wtClean(t) };
+}
+const CREATED = [30, 'reset: moving to HEAD'];
+
+test('commits, cherry-picks, replayed rebases and merge commits are work of its own', (ctx) => {
+  const own = (m) => [CREATED, [2, m]];
+  const lines = {
+    plain: 'commit: own', amend: 'commit (amend): own', initial: 'commit (initial): own', 'merge-commit': 'commit (merge): own',
+    pick: 'cherry-pick: main pick',
+    ort: "merge main: Merge made by the 'ort' strategy.", recursive: "merge main: Merge made by the 'recursive' strategy.",
+    pull: "pull --no-rebase . main: Merge made by the 'ort' strategy.",
+    replay: 'rebase (pick): setup', 'replay-i': 'rebase -i (pick): setup', 'pull-replay': 'pull --rebase . main (pick): setup',
+    squash: 'rebase (squash): setup', fixup: 'rebase (fixup): setup', edit: 'rebase (edit): setup', reword: 'rebase (reword): setup',
+  };
+  const { out } = logCases(ctx, Object.entries(lines).map(([n, m]) => [n, own(m)]));
+  for (const n of Object.keys(lines)) assert.match(out, new RegExp(`WOULD ${n} `), `${n}\n${out}`);
+});
+
+test('fast-forwards, empty rebases and unrecognised entries are not work of its own', (ctx) => {
+  const lines = {
+    'ff-merge': ['merge main: Fast-forward'], 'ff-pull': ['pull -q . main: Fast-forward'],
+    'ff-pull-rebase': ['pull -q --rebase . main: Fast-forward'], 'ff-pick': ['cherry-pick: fast-forward'],
+    'empty-rebase': ['rebase (start): checkout main', 'rebase (finish): returning to refs/heads/empty-rebase'],
+    'apply-rebase': ['rebase: fast-forward', 'rebase: some subject'],
+    unknown: ['revert: Revert "x"'],
+  };
+  const { out } = logCases(ctx, Object.entries(lines).map(([n, ms]) => [n, [CREATED, ...ms.map((m) => [2, m])]]));
+  for (const n of Object.keys(lines)) assert.match(out, new RegExp(`SKIP  ${n} \\(no commits of its own yet`), `${n}\n${out}`);
+});
+
+test('only work since the branch began counts: a reused worktree with a new branch waits', (ctx) => {
+  const { out } = logCases(ctx, [
+    ['reuse', [CREATED, [72, 'commit: old task'], [2, 'checkout: moving from old-task to next']]],
+    ['reuse-detached', [CREATED, [72, 'commit: old task'], [2, 'checkout: moving from old-task to 0123abc']]],
+    ['reset-back', [CREATED, [72, 'commit: old task'], [2, 'reset: moving to origin/main']]],
+    ['work-after', [CREATED, [72, 'commit: old task'], [3, 'checkout: moving from old-task to next'], [2, 'commit: new work']]],
+    ['same-branch', [CREATED, [72, 'commit: old task'], [2, 'merge main: Fast-forward']]],
+  ]);
+  for (const n of ['reuse', 'reuse-detached', 'reset-back']) assert.match(out, new RegExp(`SKIP  ${n} \\(no commits of its own yet, touched 1[12]\\d min ago\\)`), out);
+  assert.match(out, /WOULD work-after /);
+  assert.match(out, /WOULD same-branch /);
+});
+
+// One real git run per kind. Git older than 2.34 words merges and rebases differently
+// (and the script then waits the longer time), so it is not asserted there.
+const gitVer = sh('git', ['--version']).stdout.match(/(\d+)\.(\d+)/);
+const gitOld = +gitVer[1] < 2 || (+gitVer[1] === 2 && +gitVer[2] < 34);
+test('real git: commits, merge commits and replayed rebases are work of its own', { skip: gitOld && 'git older than 2.34' }, (ctx) => {
   const t = fixture(ctx);
   process.env.GIT_EDITOR = 'true';
   ctx.after(() => { delete process.env.GIT_EDITOR; });
@@ -738,55 +801,84 @@ function ownWork(ctx, cases) {
     git(cwd, 'add', file);
     git(cwd, 'commit', '-q', '-m', msg);
   };
-  const made = cases.map(([name, message, op]) => {
+  const cases = [
+    ['plain', ({ p, commit }) => commit(p, 'o1', 'own')],
+    ['made-merge', ({ p, commit, mainMoves }) => { commit(p, 'o4'); mainMoves(); git(p, 'merge', '-q', '--no-edit', 'main'); }],
+    ['replay', ({ p, commit, mainMoves }) => { commit(p, 'o6'); mainMoves(); git(p, 'rebase', '-q', 'main'); }],
+  ];
+  for (const [name, op] of cases) {
     const p = addWt(t, name, { landed: false });
     op({ p, commit, mainMoves: () => commit(t.repo, `m-${name}`, `main ${name}`) });
     const log = readFileSync(reflog(p), 'utf8').split('\n').filter((l) => !/\tcommit: setup$/.test(l)).join('\n');
-    assert.match(log, message, `${name}: git wrote\n${log}`);
     writeFileSync(reflog(p), log);
     git(t.repo, 'merge', '-q', '--no-edit', '--allow-unrelated-histories', git(p, 'rev-parse', 'HEAD'));
     stamp(p, 2 * 3600);
-    return name;
-  });
-  return { made, out: wtClean(t) };
-}
-
-test('fast-forwards, empty rebases and unrecognised entries are not work of its own', (ctx) => {
-  const { made, out } = ownWork(ctx, [
-    ['ff-merge', /\tmerge main: Fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'merge', '-q', 'main'); }],
-    ['ff-pull', /\tpull -q \. main: Fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'pull', '-q', '.', 'main'); }],
-    ['ff-pull-rebase', /\tpull -q --rebase \. main: Fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'pull', '-q', '--rebase', '.', 'main'); }],
-    ['empty-rebase', /\trebase \(start\): checkout main\n.*\trebase \(finish\)/, ({ p, mainMoves }) => { mainMoves(); git(p, 'rebase', '-q', 'main'); }],
-    ['ff-pick', /\tcherry-pick: fast-forward$/m, ({ p, mainMoves }) => { mainMoves(); git(p, 'cherry-pick', '--ff', 'main'); }],
-    ['unknown', /\trevert: /, ({ p, mainMoves }) => { mainMoves(); git(p, 'merge', '-q', 'main'); git(p, 'revert', '--no-edit', 'HEAD'); }],
-  ]);
-  for (const n of made) assert.match(out, new RegExp(`SKIP  ${n} \\(no commits of its own yet`), out);
+  }
+  const out = wtClean(t);
+  for (const [n] of cases) assert.match(out, new RegExp(`WOULD ${n} `), out);
 });
 
-test('commits, cherry-picks, replayed rebases and merge commits are work of its own', (ctx) => {
-  const { made, out } = ownWork(ctx, [
-    ['plain', /\tcommit: own$/m, ({ p, commit }) => commit(p, 'o1', 'own')],
-    ['amend', /\tcommit \(amend\): own$/m, ({ p, commit }) => { commit(p, 'o2'); git(p, 'commit', '-q', '--amend', '-m', 'own'); }],
-    ['initial', /\tcommit \(initial\): own$/m, ({ p }) => {
-      git(p, 'checkout', '-q', '--orphan', 'orphan');
-      git(p, 'commit', '-q', '--allow-empty', '-m', 'own');
-    }],
-    ['merge-commit', /\tcommit \(merge\): own$/m, ({ p, mainMoves }) => {
-      mainMoves(); git(p, 'merge', '-q', '--no-ff', '--no-commit', 'main'); git(p, 'commit', '-q', '-m', 'own');
-    }],
-    ['pick', /\tcherry-pick: main pick$/m, ({ p, commit, mainMoves }) => { commit(p, 'o3'); mainMoves(); git(p, 'cherry-pick', 'main'); }],
-    ['made-merge', /\tmerge main: Merge made by the 'ort' strategy\.$/m, ({ p, commit, mainMoves }) => {
-      commit(p, 'o4'); mainMoves(); git(p, 'merge', '-q', '--no-edit', 'main');
-    }],
-    ['made-pull', /\tpull .*: Merge made by the 'ort' strategy\.$/m, ({ p, commit, mainMoves }) => {
-      commit(p, 'o5'); mainMoves(); git(p, 'pull', '-q', '--no-rebase', '--no-edit', '.', 'main');
-    }],
-    ['replay', /\trebase \(pick\): setup$/m, ({ p, commit, mainMoves }) => { commit(p, 'o6'); mainMoves(); git(p, 'rebase', '-q', 'main'); }],
-    ['pull-replay', /\tpull .* \(pick\): setup$/m, ({ p, commit, mainMoves }) => {
-      commit(p, 'o7'); mainMoves(); git(p, 'pull', '-q', '--rebase', '.', 'main');
-    }],
-  ]);
-  for (const n of made) assert.match(out, new RegExp(`WOULD ${n} `), out);
+test('a locked worktree is skipped, dry run and apply', (ctx) => {
+  const t = fixture(ctx);
+  const wt = addWt(t, 'held');
+  git(t.repo, 'worktree', 'lock', wt);
+  for (const args of [[], ['--apply']]) assert.match(wtClean(t, ...args), /SKIP  held \(locked\)/);
+  assert.ok(existsSync(wt));
+});
+
+test('per-worktree refs and a paused rebase keep the worktree', (ctx) => {
+  const t = fixture(ctx);
+  const ok = addWt(t, 'fine');
+  const withRef = addWt(t, 'with-ref');
+  git(withRef, 'update-ref', 'refs/worktree/keep', 'HEAD');
+  stamp(withRef, 5 * 3600);
+  const paused = addWt(t, 'paused', { landed: false });
+  appendFileSync(join(paused, 'o1'), 'o\n'); git(paused, 'add', 'o1'); git(paused, 'commit', '-q', '-m', 'own');
+  appendFileSync(join(t.repo, 'm1'), 'm\n'); git(t.repo, 'add', 'm1'); git(t.repo, 'commit', '-q', '-m', 'main moves');
+  sh('git', ['-C', paused, 'rebase', '-q', '-i', 'main'], { env: { ...process.env, GIT_SEQUENCE_EDITOR: 'sed -i s/^pick/edit/', GIT_EDITOR: 'true' } });
+  assert.ok(existsSync(join(gitDir(paused), 'rebase-merge')), 'rebase paused');
+  git(t.repo, 'merge', '-q', '--no-edit', git(paused, 'rev-parse', 'HEAD'));
+  stamp(paused, 5 * 3600);
+  for (const args of [[], ['--apply']]) {
+    const out = wtClean(t, ...args);
+    assert.match(out, /SKIP  with-ref \(per-worktree ref refs\/worktree\/keep\)/);
+    assert.match(out, /SKIP  paused \(rebase, bisect or merge in progress\)/);
+  }
+  assert.ok(!existsSync(ok));
+  assert.ok(existsSync(withRef) && existsSync(paused));
+  assert.equal(git(withRef, 'rev-parse', 'refs/worktree/keep'), git(withRef, 'rev-parse', 'HEAD'));
+});
+
+test('a commit made while the checks run is not lost', (ctx) => {
+  const t = fixture(ctx);
+  const wt = addWt(t, 'busy-late');
+  const mark = join(t.T, 'late-done');
+  const env = wrapGit(t, `[[ " $* " == *" -C $WT "* && " $* " == *" --ignored "* && ! -e "$MARK" ]] && { "$REAL" "$@"; rc=$?; touch "$MARK"; "$REAL" -C "$WT" commit -q --allow-empty -m late; exit $rc; }`, { WT: wt, MARK: mark });
+  const out = sh(join(t.repo, 'tools', 'wt-clean.sh'), ['--apply'], { env }).stdout;
+  assert.match(out, /SKIP  busy-late \(HEAD or reflog changed while checking\)/);
+  assert.ok(existsSync(wt));
+  assert.equal(git(wt, 'log', '-1', '--format=%s'), 'late');
+});
+
+test('an interrupted --apply puts the node_modules link back', async (ctx) => {
+  const t = fixture(ctx);
+  const wt = addWt(t, 'zz-interrupted');
+  mk(join(t.T, 'shared-nm'));
+  symlinkSync(join(t.T, 'shared-nm'), join(wt, 'node_modules'));
+  const pidf = join(t.T, 'remove.pid');
+  const env = wrapGit(t, `[[ " $* " == *" worktree remove $WT "* ]] && { echo $$ > "$PIDF"; exec sleep 60; }`, { WT: wt, PIDF: pidf });
+  const child = spawn(join(t.repo, 'tools', 'wt-clean.sh'), ['--apply'], { env, cwd: t.T, stdio: 'ignore' });
+  const exited = new Promise((r) => child.on('exit', r));
+  for (let i = 0; i < 200 && !existsSync(pidf); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(existsSync(pidf), 'reached the removal');
+  const sleeper = Number(readFileSync(pidf, 'utf8'));
+  assert.ok(!existsSync(join(wt, 'node_modules')) && !lstatSync(join(wt, 'node_modules'), { throwIfNoEntry: false }), 'link taken away before the removal');
+  child.kill('SIGTERM');
+  process.kill(sleeper, 'SIGTERM');
+  await exited;
+  assert.ok(existsSync(wt));
+  assert.equal(readlinkSync(join(wt, 'node_modules')), join(t.T, 'shared-nm'));
+  assert.ok(existsSync(join(t.T, 'shared-nm', 'f')));
 });
 
 test('a branch with no work of its own waits for the larger of the two ages', (ctx) => {
