@@ -1,6 +1,7 @@
 // E-E: a second flag submitted while the first is still being checked is not dropped
 // silently, and the first check's success does not wipe what the player typed next.
 // Run with: node --test test/js/flag-station-resubmit.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
