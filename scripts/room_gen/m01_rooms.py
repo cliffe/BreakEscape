@@ -78,7 +78,7 @@ def room_m01_reception():
     dropping (safe2, safe3, bag18, bag24, suitcase8, briefcase11, the fingerprint brush).
     Chunk 2: the reception set. A hand-drawn counter (oak worktop, fluted coral front)
     on the old counter's exact footprint, the company sign on the back wall east of
-    Sarah, a CCTV camera in the NE corner, a sign-in kiosk right of the counter, the
+    Sarah, a CCTV camera on the wall west of Sarah, a sign-in kiosk right of the counter, the
     fire point and extinguisher on the east wall, a coffee machine below them, a
     brochure rack on the west wall, and a waiting area along the south edge on a
     slate rug painted into the sheet: a sofa facing a glass coffee table, a club
@@ -102,9 +102,10 @@ def room_m01_reception():
     _cond(r, "laptop6", 148.2, 62.2, ct)
     _cond(r, "laptop1", 170.0, 66.0, ct)
     _cond(r, "pc10", 98.7, 64.0, ct)
-    # back wall: the company sign right of Sarah (her frame x 88-168; her figure ends well short of 160), the camera in the corner
+    # back wall: the company sign right of Sarah (her frame x 88-168; her figure ends well short of 160), the camera
+    # west of her, on clear wall between the NW door cell (x 32-64) and her head (opaque x 117-139 from y 16)
     r.item("m01_vdm_sign1", 160.0, 49.0)              # x 160-256, y 14-49: inside the wall face
-    r.item("cctv_camera1", 280.0, 32.0)
+    r.item("cctv_camera1", 68.0, 30.0)                # x 68-91, y 12-30: above the counter plant (top y 31.7), lens down-left over the door lane
     # east side: sign-in kiosk by the counter's end, fire point, extinguisher, coffee
     r.item("m01_signin_stand1", 262.0, 118.0)
     r.item("fire_alarm_point1", 292.0, 150.0)
