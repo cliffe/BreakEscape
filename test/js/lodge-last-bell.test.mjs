@@ -77,13 +77,16 @@ for (const fed of [true, false]) {
     });
 }
 
-test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair', () => {
+test('the unlock mappings are the last ten on the handler, one live and one on load per route, then the tide pair (before the lesson and early-fight texts)', () => {
     const sc = render(true);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     // The opening lesson's 12 mappings (who/what nudges, hearsay) come after these ten
     const lesson = (m) => Object.keys(m.setGlobal || {}).some((k) => k.startsWith('lodge_lesson_'));
-    assert.ok(handler.eventMappings.slice(-12).every(lesson), 'the lesson mappings are last');
-    const tail = handler.eventMappings.filter((m) => !lesson(m)).slice(-10);
+    // The early Deep One fights' two texts were appended after those
+    const early = (m) => /^global_variable_changed:lodge_deep_a_(line|turned)$/.test(m.eventPattern);
+    assert.ok(handler.eventMappings.slice(-2).every(early), 'the early-fight texts are last');
+    assert.ok(handler.eventMappings.slice(-14, -2).every(lesson), 'the lesson mappings come just before them');
+    const tail = handler.eventMappings.filter((m) => !lesson(m) && !early(m)).slice(-10);
     assert.ok(tail.every((m) => m.unlockTask === READY && !m.sendTimedMessage && !m.knot), 'unlock only, no call or text');
     assert.deepEqual(tail.slice(0, 4).map((m) => m.eventPattern), ROUTES.map((g) => `global_variable_changed:${g}`));
     assert.ok(tail.slice(4, 8).every((m) => m.eventPattern === 'game_loaded'));

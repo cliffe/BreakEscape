@@ -210,7 +210,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
         assert.match(t, /Name an innocent and the tide comes in sooner\./);
         assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
     }
-    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. The higher it is when you go below, the stronger Dagon is. Click the gauge for the marks.');
+    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. The higher it is when you go below, the stronger Dagon is.');
     assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: Dagon will be awake below', 'Skull: the rite begins']);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     // The gauge line is said once in the handler, in tide_how (the hub's "How does the tide work?")

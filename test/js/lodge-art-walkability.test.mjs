@@ -288,7 +288,9 @@ test('the test scenario matches the lodge layout (same rooms, connections and NP
         // A8: the art hall holds six static stand-ins (t_hall_<who>) for the crowd; the lodge's own NPCs come first
         // A9: the art bar holds one static stand-in (t_bar_quayle) the same way; the bar's props leave room for one under the 32 px tap rule
         const own = t.npcs.filter((n) => !/^t_(hall|bar)_/.test(n.id));
-        assert.deepEqual(own.map((n) => n.position), r.npcs.map((n) => n.position), id);
+        // Eddie Tarrant (the early Deep One fights) is not in the art scene; the lodge's own walkability check above covers him
+        const lodgeOwn = r.npcs.filter((n) => !/eddie/.test(n.id));
+        assert.deepEqual(own.map((n) => n.position), lodgeOwn.map((n) => n.position), id);
         if (id === 'lodge_hall') assert.ok(t.npcs.length === 7 || t.npcs.length === 1, 'hall crowd is six stand-ins or none');
     }
 });
