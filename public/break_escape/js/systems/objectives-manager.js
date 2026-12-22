@@ -3166,6 +3166,20 @@ export class ObjectivesManager {
     const members = this._toastBatch || [];
     this._toastBatch = null;
     if (!members.length) return;
+    // An episode kiosk is open: only overEpisode members (the ticks) may paint over it, so a mixed
+    // batch goes out as two, the ticks first and the rest (new aims, new tasks) waiting behind the kiosk.
+    const over = members.filter((m) => m.overEpisode);
+    if (over.length && over.length < members.length && window.MinigameFramework?.currentMinigame?._sceneType === 'episode-runner') {
+      P._showMemberBatch.call(this, over);
+      P._showMemberBatch.call(this, members.filter((m) => !m.overEpisode));
+      return;
+    }
+    P._showMemberBatch.call(this, members);
+  }
+
+  /** Show members collected in one run: a lone member as its own toast, two or more as one batch. */
+  _showMemberBatch(members) {
+    const P = ObjectivesManager.prototype;
     const playerAction = members.some((m) => m.playerAction);
     const wave = playerAction ? Math.max(...members.map((m) => m.wave || 0)) : 0;
     if (members.length === 1) {

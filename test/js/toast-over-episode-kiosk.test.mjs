@@ -63,7 +63,8 @@ test('showsOverEpisode needs the option, an open kiosk and no modal dialog', () 
 
 test('the objectives manager raises task and aim completions with overEpisode', () => {
     const src = shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'));
-    assert.match(src, /'Task Complete', 5000, \{ overEpisode: true \}/);
+    // P: the options object now also spreads toastDuringCall in, so match its opening
+    assert.match(src, /'Task Complete', 5000, \{ overEpisode: true[ ,}]/);
     assert.match(src, /'Objective Complete!', 5000, \{ overEpisode: true \}/);
 });
 
@@ -90,17 +91,22 @@ test('defend-complete with the kiosk open: ticks show at once, the debrief unloc
     await flush(700);
     const appended = [];
     stubDocument(appended);
-    window.gameAlert = showNotification;
+    const alerts = [];
+    window.gameAlert = (msg, type, title, ...rest) => { alerts.push([msg, title]); return showNotification(msg, type, title, ...rest); };
     const m = mkManager();
     window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
     m.showTaskCompleteNotification?.(m.taskIndex.sort_task);
     m.showAimCompleteNotification(m.aimIndex.sort);
     m.unlockAim('debrief_aim');
     await flush(100 + RECENT_TOAST_MS + 30);
-    assert.equal(appended.length, 2, 'task tick and aim tick only, no unlock toast over the kiosk');
+    // P (R3 M2): the task and aim ticks raised in one run are one batch; the New Objective from the
+    // same run is split off and does not ride over the kiosk inside it
+    assert.equal(appended.length, 1, 'task and aim ticks only, no unlock toast over the kiosk');
+    assert.deepEqual(alerts, [['✓ Sort it\n🏆 Sort the inbox', '2 updates'], ['New Objective: Go through the debrief', 'Mission Updated']],
+        'two raises: the ticks paint, the New Objective is held');
     window.MinigameFramework.currentMinigame = null;   // step away: the kiosk closes
     await flush(1400);
-    assert.equal(appended.length, 3, 'the New Objective toast is released on step-away');
+    assert.equal(appended.length, 2, 'the New Objective toast is released on step-away');
     assert.equal(m.aimIndex.debrief_aim.status, 'active');
 });
 
