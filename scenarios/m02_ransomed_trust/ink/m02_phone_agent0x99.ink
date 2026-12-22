@@ -16,6 +16,7 @@ VAR hint_vm_given = false
 VAR hint_encoding_given = false
 VAR hint_pin_given = false
 VAR pin_hint_narrowed = false
+VAR pin_hint_plaque_given = false // R4 m8: the whole PIN-safe ladder has been given, so the hub choice goes
 VAR keypad_hint_pointed = false
 VAR keypad_nudge_sent = false // Synced scenario global: set by the S7 Boardroom keypad text (hint layer 1)
 VAR hint_ransom_given = false
@@ -80,6 +81,7 @@ VAR ghost_keys_used = false
 VAR read_handover_board = false
 VAR read_night_rota = false
 VAR reeves_known = false
+VAR val_named_reeves = false // Synced scenario global: Val has told the player about Reeves (set in m02_npc_security_guard)
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
 VAR lore_ghosts_manifesto_found = false
@@ -169,6 +171,10 @@ Front desk first. Then Gary in IT.
 + {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
+// The locked keypad's text says "Ask me if you're stuck" (S7); this is where the player asks.
++ {keypad_nudge_sent and not found_boardroom_code and not inspected_asset_post and not relay_decision_sent} [Who'd have the boardroom code?]
+    -> hint_boardroom_keypad
+
 + {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
@@ -184,7 +190,7 @@ Front desk first. Then Gary in IT.
 + {flag_ghost_log_submitted and not ideology_discussed} [What do we do about ENTROPY's cells?]
     -> discuss_ideology
 
-+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]
++ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made and not pin_hint_plaque_given} [I need the offline backup keys]
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_pin_safe
 
@@ -230,6 +236,14 @@ Front desk first. Then Gary in IT.
     Copy that. I'm here, {player_name()}.
     #exit_conversation
     -> DONE
+
+=== hint_boardroom_keypad ===
+#speaker:agent_0x99
+Kim's desk diary has the keypad code.
+{pin_cracker_found:
+    Or clamp the cracker on it.
+}
+-> support_hub
 
 // Choices-only: the guides on offer and not yet sent.
 === field_guides ===
@@ -333,16 +347,8 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-That call needed someone who knew you existed, that your booking was informal, and that nobody could check it.
-
-If Ghost wanted you stopped, Ghost had cleaner ways.
-This is somebody standing in the building with a telephone and a working knowledge of the procedures.
-
-{insider_evidence_partial:
-    And you've already found that an ENTROPY affiliate is embedded in that staff. Stop treating those as two problems. They're one.
-- else:
-    Which means somebody on the staff is helping them. Don't rule anyone out because they've been helpful.
-}
+// R4 m8: the "someone inside made that call" recap lines are cut (told at the booking warning already); this answers the question once with the new fact.
+That call needed someone who knew you were here, knew your booking was informal, and knew the procedures.
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
@@ -775,7 +781,8 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 === hint_pin_safe ===
 #speaker:agent_0x99
 {hint_pin_given:
-    The PIN safe in the emergency store, far end of Ward 3. Four digits.
+    // R4 m8: a repeat is one line and a pointer to the same clue; the ladder below still holds the steps not yet asked for.
+    Same as before: the safe in the emergency store, far end of Ward 3. Four digits, a number that means something to the hospital.
     -> hint_pin_safe_choices
 }
 ~ hint_pin_given = true
@@ -802,6 +809,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     Probably a year. Look at what the hospital puts up on its walls.
     -> ladder
 + {pin_hint_narrowed} [Just tell me where.]
+    ~ pin_hint_plaque_given = true
     The founding plaque by the main doors in reception. Try the year on it.
     -> ladder
 + [I've already found a clue]
@@ -833,9 +841,9 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ghost's casualty figures are on Ghost's machine. Ignore them.
+Ignore the casualty figures on Ghost's machine. The Hospital Recovery Console in the server room prints expected deaths for every route.
 
-The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has.
+They're estimates, and tonight they're the best figures anyone has.
 
 Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
 -> hint_ransom_decision_choices
@@ -973,7 +981,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:Read the board in the handover room. Friday's entry is the drill.|Those doors opened in an unscheduled fire drill. The handover room board logs drills.}
 - tier == 2:
-    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|A security override held those doors. Ask Val who's been on nights.}
+    {doors_asks > 1:Ghost's operational log names the badge. Get it off the backup server.|{val_named_reeves:Val's named a man on nights who's on nobody's rota.|A security override held those doors. Ask Val who's been on nights.}}
 - tier == 3:
     {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1062,7 +1070,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Offline keys and a restore point: eight hours to the wards. Four with Ghost's key drive.
+    The lockbox is open. The key drive inside cuts the restore to four hours.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

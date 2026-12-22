@@ -614,9 +614,9 @@ Before you touch that console. Look up.
 Narrator: The terminal text goes dark. A video window opens in its place. A hooded figure, backlit, the face held in deliberate shadow.
 
 {ghost_contacted_player or ghost_proftpd_scene_seen or ghost_backup_scene_seen:
-    You've had my voice all night. For this, you can look at me.
+    You've had my voice all night. For this, you can see me.
 - else:
-    For this, you can look at me.
+    For this, you can see me.
 }
 
 Don't waste the effort on the hood. No name tonight, no face.
@@ -684,8 +684,6 @@ Narrator: The screen cuts to black. One line of text stays lit: Connection held 
 #set_global:ghost_deal_refused:true
 
 Then you'll pay me, or you'll do it slowly. Either way the ward waits.
-
-The recovery console is still there. Go back to it and choose.
 
 Narrator: The screen cuts to black.
 
