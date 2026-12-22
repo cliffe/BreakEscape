@@ -76,6 +76,8 @@ export function quitToShell(cfg = window.breakEscapeConfig || {}, navigate = (ur
     if (url) navigate(url);
 }
 
+const LEVEL_LABELS = Object.fromEntries(ATMOSPHERE_LEVELS.map(l => [l.value, l.label]));
+
 function optionList(items, selected) {
     return items.map(({ value, label }) =>
         `<option value="${value}"${String(value) === String(selected) ? ' selected' : ''}>${label}</option>`).join('');
@@ -247,6 +249,7 @@ export class GameMenu {
             const label = document.createElement('label');
             label.className = 'game-menu-field game-menu-atmosphere-row';
             label.dataset.cheap = row.cheap ? '1' : '';
+            label.dataset.effect = row.id;
             this._atmoLabels.push(label);
             const span = document.createElement('span');
             span.textContent = row.label;
@@ -276,7 +279,7 @@ export class GameMenu {
         if (auto && auto !== 'full') {
             const note = document.createElement('p');
             note.className = 'game-menu-note';
-            note.textContent = `Lowered to ${auto === 'off' ? 'Off' : 'Reduced'} automatically to keep the game smooth.`;
+            note.textContent = `Lowered to ${auto === 'off' ? 'Off' : 'Reduced'} automatically to keep the game smooth. `;
             const turnUp = document.createElement('button');
             turnUp.type = 'button';
             turnUp.className = 'game-menu-atmosphere-turn-up';
@@ -285,11 +288,30 @@ export class GameMenu {
             note.appendChild(turnUp);
             notes.appendChild(note);
         }
+        // The select keeps the player's stored choice but reads the level that applies when the game has lowered it
+        const select = this.overlay?.querySelector('select[data-setting="atmosphereLevel"]');
+        if (select) {
+            const chosen = select.value;
+            const lowered = LEVEL_LABELS[level] && level !== chosen;
+            for (const opt of select.options) {
+                const base = LEVEL_LABELS[opt.value] || opt.textContent;
+                opt.textContent = lowered && opt.value === chosen ? `${base} (lowered to ${LEVEL_LABELS[level]})` : base;
+            }
+        }
         let dimmed = 0;
+        let outHere = 0;
         for (const label of this._atmoLabels || []) {
-            const idle = level === 'off' || (level === 'reduced' && !label.dataset.cheap);
-            label.className = 'game-menu-field game-menu-atmosphere-row' + (idle ? ' is-dimmed' : '');
-            if (idle) dimmed++;
+            const here = atmo?.offInCurrentRoom?.(label.dataset.effect) === true;
+            const byLevel = level === 'off' || (level === 'reduced' && !label.dataset.cheap);
+            label.className = 'game-menu-field game-menu-atmosphere-row' + (byLevel || here ? ' is-dimmed' : '');
+            if (byLevel) dimmed++;
+            else if (here) outHere++;
+        }
+        if (outHere) {
+            const room = document.createElement('p');
+            room.className = 'game-menu-note';
+            room.textContent = 'Off in this room.';
+            notes.appendChild(room);
         }
         if (dimmed) {
             const why = document.createElement('p');

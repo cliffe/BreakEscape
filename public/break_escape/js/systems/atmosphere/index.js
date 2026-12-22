@@ -12,7 +12,7 @@
  *   - prop flame animations (pause, or resume, every sprite carrying _animBaseKey).
  * It never touches glow, room emitters, their light-map stamps, panels or the lantern.
  */
-import { registry, GATED_EXISTING } from './registry.js';
+import { registry, GATED_EXISTING, activeSceneOf } from './registry.js';
 import { getDisplaySettings } from '../../ui/display-settings.js';
 import { animKey, PROP_ANIMATIONS } from '../prop-animations.js';
 import './shadows.js';
@@ -26,7 +26,7 @@ import './lightning.js';
 import './room-grade.js';
 import './probe.js';
 
-const activeScene = () => window.game?.scene?.getScenes?.(true)?.[0] || window.game?.scene?.scenes?.[0] || null;
+const activeScene = () => activeSceneOf(window);
 
 /**
  * Pause or resume every flame animation in the loaded rooms. Pause holds the current frame. A sprite set up

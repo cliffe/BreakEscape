@@ -84,6 +84,8 @@ export function scenarioOptsIn(scenario) {
  * starts only after `warmupSettleMs` from the first noteRoomEntry, so the start room's build and asset decode
  * spikes stay out of it. Nothing is allocated per frame: samples sit in preallocated rings, and the median is
  * worked out at most every `checkMs` (default 500 ms), not every frame. Pure; no timers.
+ * restart(now) (the player restored a level) holds drops for `holdMs` (30 s), then re-takes the baseline with
+ * effects on. The registry feeds it real frame time (deps.now() differences), never Phaser's smoothed delta.
  * `median(buf, n)` can be injected (tests count its calls).
  */
 const RING = 1024;                       // samples kept; 3 s at 240 Hz fits, and a faster clock only loses the oldest
@@ -95,7 +97,7 @@ function medianOf(buf, n) {
     return v[n >> 1];
 }
 
-export function createGovernor({ warmupFrames = 60, windowMs = 3000, settleMs = 5000, warmupSettleMs = 1500, overMs = 6, slowMs = 22, checkMs = 500, median = medianOf } = {}) {
+export function createGovernor({ warmupFrames = 60, windowMs = 3000, settleMs = 5000, warmupSettleMs = 1500, overMs = 6, slowMs = 22, checkMs = 500, holdMs: holdMsDefault = 30000, median = medianOf } = {}) {
     const every = Math.min(checkMs, windowMs / 2);
     const times = new Float64Array(RING);
     const deltas = new Float64Array(RING);
@@ -105,22 +107,37 @@ export function createGovernor({ warmupFrames = 60, windowMs = 3000, settleMs = 
     let frames = 0;
     let baseline = null;
     let settleUntil = 0;
+    let holdUntil = 0;                   // after the player lifts a cap: no drops, and a fresh baseline once it ends
+    let rebasing = false;                // the baseline is being re-taken with effects on, so nothing is held back for it
     let nextCheck = 0;
     const clearWindow = () => { head = 0; count = 0; nextCheck = 0; };
     return {
-        get warming() { return baseline === null && warmupFrames > 0; },
+        get warming() { return baseline === null && warmupFrames > 0 && !rebasing; },
         get baseline() { return baseline; },
+        /**
+         * The player restored a level: no drops for `holdMs`, then re-take the baseline at the restored level
+         * (effects on), so the same cost is not judged against the old, lighter baseline. Before the first
+         * baseline (start-up, or already re-basing) it only opens the usual settle window, so the first build is not held 30 s.
+         */
+        restart(now, holdMs = holdMsDefault) {
+            if (baseline === null) { settleUntil = now + warmupSettleMs; clearWindow(); return; }
+            baseline = null; rebasing = true; frames = 0;
+            holdUntil = now + holdMs;
+            clearWindow();
+        },
         /** Record one frame. Returns 'drop' when the level should go down a step, else null. */
         sample(delta, now) {
             if (!(delta > 0)) return null;
-            if (now < settleUntil) { clearWindow(); return null; }
+            if (now < settleUntil || now < holdUntil) { clearWindow(); return null; }
             if (baseline === null) {
                 if (warmupFrames > 0) {
                     scratch[frames] = delta;
                     if (++frames < warmupFrames) return null;
                     baseline = median(scratch, frames);
+                    rebasing = false;
                 } else {
                     baseline = 0;
+                    rebasing = false;
                 }
             }
             if (count === RING) { head = (head + 1) % RING; count--; }
@@ -138,6 +155,16 @@ export function createGovernor({ warmupFrames = 60, windowMs = 3000, settleMs = 
     };
 }
 
+/**
+ * The running Phaser scene. In the real game `window.game` IS the Scene (core/game.js replaces main.js's Game
+ * object), which has `.sys` and `.cameras`; on a Phaser.Game it is found through the scene manager.
+ */
+export function activeSceneOf(w = typeof window !== 'undefined' ? window : {}) {
+    const g = w.game;
+    if (g && g.sys && g.cameras) return g;
+    return g?.scene?.getScenes?.(true)?.[0] || g?.scene?.scenes?.[0] || null;
+}
+
 const openSidesSeen = new WeakMap();
 
 function defaultDeps() {
@@ -151,9 +178,9 @@ function defaultDeps() {
     };
     return {
         getScenario: () => w.gameScenario,
-        getScene: () => w.game?.scene?.getScenes?.(true)?.[0] || w.game?.scene?.scenes?.[0] || null,
+        getScene: () => activeSceneOf(w),
         getRooms: () => w.rooms,
-        getView: () => (w.game?.scene?.getScenes?.(true)?.[0] || w.game?.scene?.scenes?.[0])?.cameras?.main?.worldView || null,
+        getView: () => activeSceneOf(w)?.cameras?.main?.worldView || null,
         getCurrentRoom: () => w.currentPlayerRoom,
         isDormant: (id) => w.roomDormancy?.isDormant?.(id) === true,
         joinMates: (id) => {
@@ -188,6 +215,7 @@ export function createRegistry(options = {}) {
     let acc = 0;
     let lastScenario = null;
     let lastOpt = false;
+    let lastFrameAt = null;               // deps.now() at the previous update, for the governor's real frame time
     let lastVisible = new Set();
     let scratchVisible = new Set();       // filled by visibleRoomIds each tick, then swapped with lastVisible when it differs
     const mateScratch = [];
@@ -476,16 +504,22 @@ export function createRegistry(options = {}) {
         if (tickers.size) runTickers(time, delta || 0, scenario);
 
         if (!isActive(scenario)) {
+            lastFrameAt = null;   // a gap while inactive is not a slow frame
             if (listening || instances.size) { stopListening(); destroyAll(); }
             return;
         }
         startListening();
 
+        // The governor needs the real frame time. Phaser's `delta` is a mean of the last ten frames, so a few 33 ms
+        // frames among 16.7 ms ones push it over slowMs although the median frame is fine.
+        const now = deps.now();
+        const frameMs = lastFrameAt === null ? (delta || 0) : now - lastFrameAt;
+        lastFrameAt = now;
         if (governor.warming) {
-            governor.sample(delta, deps.now());
+            governor.sample(frameMs, now);
             if (governor.warming) return;
             dirty = true;
-        } else if (governor.sample(delta, deps.now()) === 'drop') {
+        } else if (governor.sample(frameMs, now) === 'drop') {
             dropLevel();
             if (effectiveLevel() === 'off') { stopListening(); destroyAll(); return; }
         }
@@ -516,10 +550,16 @@ export function createRegistry(options = {}) {
         }
     }
 
-    /** The player's word beats the governor: lift its cap, and give it a settle window before it looks again. */
+    /** The player's word beats the governor: lift its cap, hold it off for 30 s, then re-take its baseline at the restored level. */
     function liftCap() {
         autoLevel = 'full';
-        governor.noteRoomEntry(deps.now());
+        governor.restart(deps.now());
+    }
+
+    /** True when the scenario switches this effect off in the room the player is in (lighting.atmosphere false there). */
+    function offInCurrentRoom(id) {
+        const here = deps.getCurrentRoom();
+        return !!here && effectConfig(id, deps.getScenario(), here) === null;
     }
 
     /**
@@ -576,7 +616,7 @@ export function createRegistry(options = {}) {
     }
 
     return {
-        registerEffect, registerTicker, listEffects, effectOn, effectConfig, effectiveLevel, setLevel, setOff, applySettings, clearAutoCap,
+        registerEffect, registerTicker, listEffects, effectOn, effectConfig, effectiveLevel, offInCurrentRoom, setLevel, setOff, applySettings, clearAutoCap,
         update, activeCount, spriteCount, visibleRoomIds, governor,
         /** Called after the level, the off list or the governor changes (Settings redraws its note). */
         onChange(fn) { deps.onChange = fn; },
