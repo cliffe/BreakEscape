@@ -259,6 +259,7 @@ Guard: One more step and we put you on the floor.
     Guard: I told you. Floor, now.
 - hall_a_warnings < 2 and zd_guards_recalled:
     // Row 11: recalled by the desk after the counter-trace, not just a second catch.
+    ~ zd_recall_heard = true
     Guard: Console's been touched, and here you are again.
 - hall_a_warnings < 2:
     Guard: I said keep out of my sight.
@@ -332,6 +333,7 @@ Guard: Last chance. Step away from the row.
     Guard: That was your chance. Down, now.
 - hall_b_warnings < 2 and zd_guards_recalled:
     // Row 11: as hall_a_final.
+    ~ zd_recall_heard = true
     Guard: Desk flagged the console. And you're back.
 - hall_b_warnings < 2:
     Guard: I told you. Keep out of my sight.
@@ -364,11 +366,13 @@ Guard: Last chance. Step away from the row.
 {hall_guards_stood_down:
     -> passed
 }
+// Counted before the line, so closing the chat with X still counts as the warning.
+~ hall_a_warnings = hall_a_warnings + 1
+~ zd_recall_heard = true
 Guard: Desk says you were on that console.
 + {hall_team_present} [(Wave the team up behind you.)]
     -> hall_stand_down
 + [(Hands up. Back off.)]
-    ~ hall_a_warnings = hall_a_warnings + 1
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
     Guard: Keep out of my sight. See you in here again, you'll regret it.
@@ -385,11 +389,12 @@ Guard: Desk says you were on that console.
 {hall_guards_stood_down:
     -> passed
 }
+~ hall_b_warnings = hall_b_warnings + 1
+~ zd_recall_heard = true
 Guard: Desk wants you out of here.
 + {hall_team_present} [(Wave the team up behind you.)]
     -> hall_stand_down
 + [(Hands up. Back off.)]
-    ~ hall_b_warnings = hall_b_warnings + 1
     ~ hall_b_quiet = true
     ~ hall_b_backed_off = true
     Guard: Out of my hall. I see you again, I'll deal with you.

@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 11: guard A's recalled chat closed with X on its first line (no pick) still counts as the warning." },
+  { "set": { "zd_guards_recalled": true, "hall_team_present": false } },
+  { "talk": "guard", "knot": "hall_a_recalled", "picks": [] },
+  { "said": ["Desk says you were on that console."] },
+  { "expect": { "hall_a_engaged": false, "hall_a_warnings": 1, "hall_a_backed_off": false, "zd_recall_heard": true } }
+] }

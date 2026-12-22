@@ -1,9 +1,9 @@
 { "steps": [
-  { "note": "Row 11: the trace pick does not kill Zero Day's share, so no counter-trace: head_start_killed is 'trace' and zd_counter_trace stays false. The resale kill below does the same." },
-  { "set": { "share_zero_day": "live", "head_start_killed": "", "head_start_out": "", "zd_counter_trace": false } },
+  { "note": "Row 11: the trace pick does not kill Zero Day's share, so no counter-trace: head_start_killed is 'trace' and zd_counter_trace stays at its scenario default, false, because the agent_0x99 mapping does not fire. The resale kill below does the same." },
+  { "set": { "share_zero_day": "live", "head_start_killed": "", "head_start_out": "" } },
   { "talk": "phone", "knot": "console", "picks": ["Let it run", "Good. Moving on."] },
   { "expect": { "head_start_killed": "trace", "zd_counter_trace": false } },
-  { "set": { "share_zero_day": "live", "head_start_killed": "", "ghost_sale": "selling", "share_resale": "live", "zd_counter_trace": false } },
+  { "set": { "share_zero_day": "live", "head_start_killed": "", "ghost_sale": "selling", "share_resale": "live" } },
   { "talk": "phone", "knot": "console", "picks": ["Kill the resale", "Good. Moving on."] },
   { "expect": { "head_start_killed": "ghost", "zd_counter_trace": false } }
 ] }

@@ -4054,10 +4054,10 @@ not_tethered = '!globalVars.nightshade_tethered'
 <% end %>
 <%# R11.3 bark rows: mutually exclusive (A speaks; B speaks when A is KO'd; B speaks when A is engaged and not KO'd), each delayed 2.5 s so it does not land with the stair toast, and lapsing if the speaker is KO'd (the KO globals are set by globalVarOnKO). Both down: silence. %>
 <% if gid == 'hall_guard_a' %>
-            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && !globalVars.hall_a_engaged && !globalVars.closing_done", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
+            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && !globalVars.hall_a_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
 <% else %>
-            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && globalVars.hall_a_ko === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
-            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && globalVars.hall_a_engaged === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
+            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && globalVars.hall_a_ko === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
+            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && globalVars.hall_a_engaged === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
 <% end %>
 <%# R11.4 recalled sight row (appended last): the first-sight row is spent or skipped once the guards are recalled, and _final needs warnings above 0, so a recalled guard at warnings 0 gets its own knot. onceOnly (R2 MINOR 1) so closing the chat with X cannot loop it; later sightings go to _final once warnings are above 0. %>
             { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.closing_done", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= wv %>_recalled", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> }
@@ -5138,6 +5138,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "hall_guards_stood_down": false,
     "zd_counter_trace": false,
     "zd_guards_recalled": false,
+    "zd_recall_heard": false,
     "hax_rest_promised": false,
     "cracker_text_sent": false,
 <%# --- The closing scenes' first lines (alignment R1 A7; set in six_oclock, hearing and citadel ink) --- %>

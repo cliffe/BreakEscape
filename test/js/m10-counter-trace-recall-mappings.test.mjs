@@ -75,7 +75,7 @@ test('R11.2: the schedule terminal shows the banner first once the trace is set'
 });
 
 test('globals are declared false and both guards record their KO', () => {
-    for (const g of ['zd_counter_trace', 'zd_guards_recalled', 'hall_a_ko', 'hall_b_ko']) assert.equal(scenario.globalVariables[g], false, g);
+    for (const g of ['zd_counter_trace', 'zd_guards_recalled', 'zd_recall_heard', 'hall_a_ko', 'hall_b_ko']) assert.equal(scenario.globalVariables[g], false, g);
     assert.equal(a.globalVarOnKO, 'hall_a_ko');
     assert.equal(b.globalVarOnKO, 'hall_b_ko');
 });
@@ -122,6 +122,12 @@ test('R11.3 bark rows: exactly one live, free guard speaks, or nobody', () => {
     assert.deepEqual(speakers({ hall_a_engaged: true, hall_b_ko: true }), [], 'A engaged, B KO\'d');
     assert.deepEqual(speakers({ hall_b_ko: true }), ['hall_guard_a'], 'B KO\'d does not silence A');
     assert.deepEqual(speakers({ closing_done: true }), [], 'after the end');
+});
+
+test('R11.3 bark rows: nobody barks the lead-in once a guard has said the desk line', () => {
+    for (const vars of [{}, { hall_a_ko: true }, { hall_a_engaged: true }]) {
+        assert.deepEqual(speakers({ ...vars, zd_recall_heard: true }), [], JSON.stringify(vars));
+    }
 });
 
 for (const [n, wv] of [[a, 'hall_a'], [b, 'hall_b']]) {

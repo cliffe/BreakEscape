@@ -194,6 +194,7 @@ VAR hall_team_present = false       // stage 9: true while a raid copy stands in
 VAR hall_guards_stood_down = false  // the hall guards' talk-past; stage 9 stops both patrols and their challenges on it
 VAR zd_counter_trace = false       // row 11: ENTROPY traced the player's console kill of Zero Day's share (set by a mapping on agent_0x99)
 VAR zd_guards_recalled = false     // row 11: the desk recalled the hall guards after the counter-trace; clears the stand-down
+VAR zd_recall_heard = false        // a recalled guard has said the desk line to the player; stops the lead-in bark following it
 VAR hall_a_ko = false              // hall_guard_a is KO'd (globalVarOnKO); lets the recall bark pick a live speaker
 VAR hall_b_ko = false              // as hall_a_ko, for hall_guard_b
 VAR hall_a_warnings = 0           // times the player has backed off hall_guard_a; a VAR so the escalation survives a reload, and a mapping re-challenges once it is above 0
