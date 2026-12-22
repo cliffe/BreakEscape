@@ -29,7 +29,7 @@ From the owner, for both cuts: enter the title clip late, after its first few se
 
 What they show (16:9 frames grabbed from the takes at these framings):
 - S18c_fight: Terry Mott, the m03 night guard, in the dark hallway. His red alert mark is up at 101.9 to 102.0, his arm goes out at 102.9, the blow lands on the agent at 103.0, and a red flash and the "4" damage number come at 103.1; the "4" stays to the end of the window. A health bar sits over the pair throughout. It is a strike, a hand to the agent's shoulder, not a punch. At zoom 3 the figures are twice the size they are at S18b's zoom 2, only the right 16% or so of the frame is black (at S18b's framing the right third and the top fifth were), and in the 30 s framing the feet sit at y 0.667, clear of the VO2 caption plate (top 0.693). The 60 s framing (cy 0.50) keeps the alert mark at 101.9 in frame. Moving cx right adds map edge, so 0.45 is the best centre. The take file runs to 104.30 s.
-- W1_reception: the agent walks from the waiting chairs up to the receptionist's desk in the lit purple reception (m01). The receptionist's "..." talk icon first shows at 2.9000; 2.8667 is clean, so a window ending at 2.8 (last frame 2.7667) has three frames to spare. Before 1.8 a different sprite frame shows; the window starts at 2.0.
+- W1_reception: the agent walks from the waiting chairs up to the receptionist's desk in the new m01 reception (VDM sign, sofa, sign-in stand). The receptionist's "..." talk icon first shows at 2.9000; 2.8667 is clean, so a window ending at 2.8 (last frame 2.7667) has three frames to spare. Before 1.8 a different sprite frame shows; the window starts at 2.0.
 - W2_staffroom: hospital staff room (m02): a staff member walks past alone for the first 0.13 s, then the agent enters frame at about 2.3 and crosses towards two chatting NPCs. Zoom 2 keeps the chatter marker (top edge from 2.9) out of the window.
 
 Walking shots already in the main cut and reused: S06 (m06 checkpoint walk, zoom 2) and S41 (m07 lone agent in the generator hall, zoom 1).
@@ -230,7 +230,7 @@ Holds against need:
 - C1 2.20 s and C4 2.20 s against 2.06 s; C5 2.40 s against 2.06 s; C6 1.60 s against 1.28 s; S30 2.40 s against 2.30 s.
 - C7a 3.60 s against 3.32 s (8 words, glitch in, plain cut out). C7b 2.40 s against 2.30 s (5 words, plain cut in, glitch out).
 - S03 Netherton's subtitle bar 5.80 s against 4.92 s (13 words).
-- S35 Ghost's subtitle bar 4.10 s against 3.90 s (10 words; 4.24 s counting his name). Do not trim S35.
+- S35 Ghost's subtitle bar 4.60 s against 4.58 s (12 words). Do not trim S35.
 - S14 1.3 s, S15 1.0 s, S12 0.8 s, S13 0.6 s, S09 0.6 s, S11 0.8 s, S21 1.2 s: glimpses of the minigames, no text to read.
 
 Picture notes:
@@ -263,7 +263,7 @@ Gaps between cues: 0.697, 2.593, 12.480, 4.160 s. VO9 is placed as in the main c
 | VO9 | Ghost (37.037; audio tail to 37.117) | 5.12 | none | |
 | VO10 | Ghost (37.037) | 13.00 | none | |
 
-Character lines: Netherton 7.055 to 12.517 ("ENTROPY used to steal. Now they break the things people can't live without."; his end is source 10.30, the first point 45 dB below peak, with silence from 10.35; earlier drafts used 10.33 and 12.547), Ghost 32.257 to 37.037 ("Money is simply a means to hasten your inevitable end.").
+Character lines: Netherton 7.055 to 12.517 ("ENTROPY used to steal. Now they break the things people can't live without."; his end is source 10.30, the first point 45 dB below peak, with silence from 10.35; earlier drafts used 10.33 and 12.547), Ghost about 31.46 to 35.73 ("Don't waste the effort on the hood. No name tonight, no face.").
 
 ### The cut in short
 
