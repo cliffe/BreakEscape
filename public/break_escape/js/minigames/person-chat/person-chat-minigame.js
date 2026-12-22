@@ -376,6 +376,8 @@ export class PersonChatMinigame extends MinigameScene {
             
             // Handle spacebar for continue button
             if (e.key === ' ' || e.code === 'Space') {
+                // (not on the Skip all button: its own click must still fire)
+                if (e.target && e.target === this.ui.elements?.skipAllButton) { e.stopPropagation(); return; }
                 e.preventDefault();
                 e.stopPropagation();
                 // A held Space is one press: it must not close the chat, nor reach player.js and jump
@@ -386,8 +388,6 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.ttsManager) this.ttsManager.stop();
                     return;
                 }
-                // Space on the focused Skip all button presses it (not a one-line Skip)
-                if (e.target && e.target === this.ui.elements?.skipAllButton) { this.skipToNextChoice(); return; }
                 // Shift+Space skips the whole reply to the next choice; plain Space is one line
                 if (e.shiftKey) this.skipToNextChoice();
                 else this.handleContinueButtonClick();
@@ -2353,7 +2353,8 @@ export class PersonChatMinigame extends MinigameScene {
         if (blockIndex < blocks.length) window.flushHeldNotifications?.();
         if (blockIndex >= blocks.length) {
             // Every line of this step is on screen: settle here (deferred while its tags run)
-            this._settle();
+            // (a held step is not past yet: its branch below settles once its tags have run)
+            if (!this._heldStep) this._settle();
             // If a jumpToKnot was deferred while dialogue was in progress, execute it now.
             if (this.pendingKnotJump) {
                 const knotName = this.pendingKnotJump;
@@ -2426,6 +2427,8 @@ export class PersonChatMinigame extends MinigameScene {
                     // Skip all met a tag-only step that hands something over or ends the chat (the
                     // pattern `line / #give_item / -> END`): the last line goes up again, voiced, and
                     // the step runs after it, once, as by hand
+                    // (#ending_check opens a confirm that cannot be answered in teardown: never held)
+                    if ((nextLine.tags || []).some(t => tagAction(t) === 'ending_check')) this._skipBlock = false;
                     if (this._skipBlock && !(nextLine.text && nextLine.text.trim()) && hasSkipStopTag(nextLine.tags)
                         && this._reshowLastLine(blocks, originalResult, nextLine)) return;
                 }
