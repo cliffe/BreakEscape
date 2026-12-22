@@ -671,9 +671,9 @@ scada_password = "CascadeWindow19"
       ]
     },
     {
-      "_comment": "S6-W5: appears when Mercer starts opening breakers. Optional: it never gates the ending. Reveals on mercer_sabotage_started.",
+      "_comment": "S6-W5: appears when Mercer starts opening breakers. It never gates the ending, but once Park cuts the backup the relay needs it, so the title does not say optional. Reveals on mercer_sabotage_started.",
       "aimId": "reclose_the_feeders",
-      "title": "Reclose The Feeders (Optional)",
+      "title": "Reclose The Feeders",
       "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the pedestal by the right-hand wall.",
       "status": "locked",
       "order": 6,
@@ -682,6 +682,7 @@ scada_password = "CascadeWindow19"
         {
           "taskId": "reverse_breakers",
           "title": "Reclose the feeders Mercer opened",
+          "titleWhenGlobal": { "backup_cut": "Reclose the feeders Mercer opened (they power the relay)" },
           "type": "custom",
           "status": "active",
           "optional": true
