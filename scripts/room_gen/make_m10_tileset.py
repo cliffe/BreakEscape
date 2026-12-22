@@ -392,7 +392,7 @@ def core_sheet():
         for x in range(32, 32 + 12):
             op[x, y] = plain[x, y]
     paint_trunking(op, (88, 162, 180, 172))           # console to the host desk (R3 C1's run)
-    paint_trunking(op, (230, 176, 240, 252))          # the south cabinets up to the console
+    paint_trunking(op, (230, 172, 240, 252))          # the south cabinets up to the console
     paint_trunking(op, (220, 162, 240, 172))          # into the console's east end
     return img
 

@@ -1011,27 +1011,32 @@ def round4():
 
 
 def red_beacon():
-    """The core's red beacon (art pass, Dec 2026): a red rotating lamp under a steel
-    cage on a wall plate, squared to the wall, over the service door."""
+    """The core's red warning lamp (art pass, Dec 2026): a grey mounting plate at the
+    top (it hangs from the wall face over the service door) and a rounded red dome
+    below it, a near-white core inside a warm orange ring, darker red at the edges.
+    No strap, no foot."""
     w, h = 12, 16
     c = Canvas(w, h)
-    c.rect(2, 0, 9, 2, STEEL_DARK)                  # wall plate
-    c.rect(3, 1, 8, 1, STEEL)
-    c.rect(5, 3, 6, 3, STEEL_DARK)                  # stem
-    c.rect(1, 4, 10, 13, OUTLINE)                   # dome outline
-    c.rect(2, 5, 9, 12, RED)
-    c.rect(2, 10, 9, 12, RED_DARK)                  # lower half in shade
-    c.rect(3, 5, 4, 8, (250, 120, 100))             # highlight
-    c.px(3, 5, (255, 200, 180))
-    for x in (5, 6):                                 # cage bars
-        c.rect(x, 4, x, 13, STEEL_DARK)
-    c.hline(2, 9, 8, STEEL_DARK)
-    for x, y in ((1, 4), (10, 4)):                   # round the dome's top corners
-        c.px(x, y, CLEAR)
-    c.px(2, 5, OUTLINE)
-    c.px(9, 5, OUTLINE)
-    c.rect(0, 14, 11, 15, OUTLINE)                  # base ring
-    c.hline(1, 10, 14, STEEL)
+    c.rect(1, 0, 10, 2, STEEL_DARK)                 # mounting plate
+    c.rect(2, 1, 9, 1, STEEL)
+    c.hline(2, 9, 0, STEEL_LIGHT)
+    cx, cy, rx, ry = 5.5, 9.0, 5.8, 6.4
+    for y in range(3, h):
+        for x in range(w):
+            d = (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) ** 0.5
+            if d > 1.0:
+                continue
+            if d > 0.88:
+                col = OUTLINE
+            elif d > 0.66:
+                col = RED_DARK
+            elif d > 0.42:
+                col = RED
+            elif d > 0.26:
+                col = (255, 150, 60)                # warm orange ring
+            else:
+                col = (255, 244, 220)               # bright core
+            c.px(x, y, col)
     c.save(OBJ, "m10_beacon_red1")
 
 
