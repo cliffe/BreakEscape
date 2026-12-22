@@ -84,8 +84,8 @@ for (const size of Object.keys(CONFIRM)) {
         const box = r.win.__hudLanes.notifyAway ? boxOfBlock(r.container, 100) : { left: n.left, top: n.top, right: n.left + n.width, bottom: n.top + 100 };
         assert.ok(box.left >= 0 && box.right <= vw && box.top >= 0 && box.bottom <= vh, `on screen: ${JSON.stringify(box)}`);
         // At 667x375 the read-only popup fills the height, so the toast may lie over its title or text
-                const keep = [...d.buttons, ...(d.title && size !== '667x375' ? [d.title] : [])];
-                for (const b of keep) assert.ok(!touches(box, b), `${JSON.stringify(box)} over ${b}`);
+        const keep = [...d.buttons, ...(d.title && size !== '667x375' ? [d.title] : [])];
+        for (const b of keep) assert.ok(!touches(box, b), `${JSON.stringify(box)} over ${b}`);
       });
     }
   }
@@ -119,4 +119,109 @@ test('a tall warning that would reach a confirm\'s buttons from the lane is move
   applyLanes(r.doc, r.win);
   assert.equal(r.win.__hudLanes.notifyAway, true);
   for (const b of buttons) assert.ok(!touches(boxOfBlock(r.container, 240), b), `over ${b}`);
+});
+
+// ---- Several toasts (review R1 M1, m1, m3) ----
+
+// Buttons of a long confirm, near the bottom of the screen
+const LONG = { '667x375': [[135, 315, 330, 357], [344, 315, 530, 357]], '390x844': [[40, 700, 350, 742], [40, 756, 350, 798]] };
+
+function longConfirm(size) {
+  const [vw, vh] = size.split('x').map(Number);
+  const r = rig(vw, vh);
+  r.ov = r.add('div', 'game-confirm-overlay', [0, 0, vw, vh]);
+  for (const b of LONG[size]) r.add('button', '', b, r.ov);
+  let clock = 1000;
+  const toast = r.toast;
+  r.toast = (type, h) => { const el = toast(type, h); el._toast.shownAt = clock++; return el; };
+  const up = (t) => !t.classList.contains('hud-lane-yield') && (t.classList.contains('warning') || t.classList.contains('error'));
+  // Each shown toast's height as the page would lay it out: cut at an inline maxHeight
+  r.blockHeight = () => [...r.container.children].filter(up)
+    .reduce((h, t, i) => h + Math.min(Number(t.dataset.h), px(t.style.maxHeight) || Infinity) + (i ? 10 : 0), 0);
+  r.up = up;
+  r.check = () => {
+    const box = boxOfBlock(r.container, r.blockHeight());
+    assert.ok(box.left >= 0 && box.right <= vw && box.top >= 0 && box.bottom <= vh, `on screen: ${JSON.stringify(box)}`);
+    for (const b of LONG[size]) assert.ok(!touches(box, b), `${JSON.stringify(box)} over ${b}`);
+  };
+  return r;
+}
+
+test('one warning and two info toasts over a long confirm: the info ones take no room', () => {
+  const r = longConfirm('667x375');
+  r.toast('info', 110);
+  r.toast('success', 110);
+  const w = r.toast('warning', 110);
+  applyLanes(r.doc, r.win);
+  assert.ok(r.up(w));
+  assert.equal(r.blockHeight(), 110);
+  r.check();
+});
+
+test('three warnings at 667x375: the newest shows, the others wait and come in turn, all back on close', () => {
+  const r = longConfirm('667x375');
+  const told = [];
+  const list = [0, 1, 2].map((i) => {
+    const t = r.toast('warning', 140);
+    t._onLaneYield = (hidden) => { told[i] = hidden; };
+    return t;
+  });
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(list.map(r.up), [false, false, true]);
+  assert.deepEqual(told, [true, true]);
+  r.check();
+  list[2].remove();
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(list.slice(0, 2).map(r.up), [false, true]);
+  assert.equal(told[1], false, 'its countdown runs again');
+  r.check();
+  r.ov.remove();
+  applyLanes(r.doc, r.win);
+  assert.equal(told[0], false);
+});
+
+test('four tall toasts at 390x844: none lands on a button or runs off the screen', () => {
+  const r = longConfirm('390x844');
+  const list = ['warning', 'error', 'warning', 'warning'].map((type) => r.toast(type, 190));
+  applyLanes(r.doc, r.win);
+  assert.ok(r.up(list[3]), 'the newest shows');
+  assert.ok(list.filter(r.up).length < 4);
+  r.check();
+  applyLanes(r.doc, r.win);
+  r.check();
+});
+
+test('a toast too tall for any free place is cut to it inside its own frame, and restored on close', () => {
+  const r = longConfirm('667x375');
+  const t = r.toast('error', 340);
+  applyLanes(r.doc, r.win);
+  assert.equal(t.style.maxHeight, '303px', 'from the top edge to just above the buttons');
+  r.check();
+  r.ov.remove();
+  applyLanes(r.doc, r.win);
+  assert.equal(t.style.maxHeight, '');
+});
+
+test('a panel under the popup decides nothing: the older warning is not superseded, a waiting one stacks', () => {
+  const r = rig(1280, 800);
+  r.win.MinigameFramework = { currentMinigame: {} };
+  const mg = r.add('div', 'minigame-container', [0, 0, 1280, 800]);
+  r.add('button', '', [0, 0, 1280, 800], mg);   // no room anywhere in the panel
+  const ov = r.add('div', 'game-confirm-overlay', [0, 0, 1280, 800]);
+  r.add('button', '', CONFIRM['1280x800'].buttons[0], ov);
+  const answers = [];
+  const superseded = [];
+  const older = r.toast('warning', 100);
+  const newer = r.toast('warning', 100);
+  for (const t of [older, newer]) t._onSupersede = (on) => superseded.push(on);
+  const waiting = r.toast('warning', 100);
+  waiting.classList.add('toast-pending');
+  waiting._onReplace = (a) => answers.push(a);
+  applyLanes(r.doc, r.win);
+  assert.deepEqual(answers, ['stack']);
+  assert.deepEqual(superseded, [false, false]);
+});
+
+test('CSS: only warnings and errors show above the popup', () => {
+  assert.match(css, /body:has\(\.game-confirm-overlay:not\(\.ending-check-overlay\)\) #notification-container \.notification:not\(\.warning\):not\(\.error\)\s*\{\s*display:\s*none !important/);
 });
