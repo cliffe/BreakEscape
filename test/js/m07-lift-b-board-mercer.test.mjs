@@ -49,7 +49,7 @@ test('L7: Mercer\'s walk-in line is the last-but-one row, once, no delay', { ski
   const m = mercer();
   const row = m[m.length - 2];
   assert.equal(row.eventPattern, 'room_entered:scada_control');
-  assert.equal(row.bark, 'You took your time.');
+  assert.equal(row.bark, 'They told me you were in the building.');
   assert.equal(row.onceOnly, true);
   assert.equal(row.barkDelay, undefined);
   assert.equal(row.applyOnShow, undefined);
