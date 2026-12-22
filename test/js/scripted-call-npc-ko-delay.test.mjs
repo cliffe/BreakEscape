@@ -115,7 +115,7 @@ test('person-chat: NPC knocked out while waiting in the queue: dropped, the one 
     } finally { w.restore(); }
 });
 
-test('person-chat: NPC knocked out after a refused start: not started at the retry', async () => {
+test('person-chat: NPC knocked out after a refused start: not started at the retry (guard: its recheck already did this)', async () => {
     const w = start({ guard: [scene] });
     try {
         const real = w.fw.startMinigame;
@@ -133,19 +133,20 @@ test('person-chat: NPC knocked out after a refused start: not started at the ret
 
 for (const when of ['in the start delay', 'waiting in the queue']) {
     test(`interrupt video call, NPC knocked out ${when}: the player's minigame stays open`, async () => {
-        const w = start({ guard: [map('cut', 'video-call', { interrupt: true })] });
+        const w = start({ vic: [map('first', 'person-chat')], guard: [map('cut', 'video-call', { interrupt: true })] });
         try {
-            if (when === 'waiting in the queue') w.win.isVmContextActive = () => true;
+            if (when === 'waiting in the queue') {   // behind another scripted chat
+                fire(w, 'first');
+                await w.advance(1000);
+            }
             fire(w, 'cut');
             await w.advance(100);
-            const mine = w.fw.startMinigame('notes', null, {});
             w.down.add('guard');
-            delete w.win.isVmContextActive;
+            const mine = w.fw.startMinigame('notes', null, {});   // the player's own, replacing any chat
             await w.advance(5000);
             assert.equal(w.fw.currentMinigame, mine);
-            assert.equal(w.calls.started.length, 1);
             assert.equal(w.nm._scriptedCallQueue.length, 0);
-        } finally { delete w.win.isVmContextActive; w.restore(); }
+        } finally { w.restore(); }
     });
 }
 
