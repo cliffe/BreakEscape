@@ -3865,6 +3865,9 @@ function recalculateAmbientVolume(playerRoom) {
     const sm = window.soundManager;
     if (!sm || !window.gameScenario?.rooms) return;
     const roomTone = window.gameScenario.roomTone === true;
+    // A lodge loop still queued for the room the player is in jumps the download queue
+    const ownLoop = window.gameScenario.rooms[playerRoom]?.ambientSound;
+    if (ownLoop) sm.prioritiseLoop?.(ownLoop);
 
     // Is roomId directly adjacent to the player's room via any door, and is one open?
     const link = (roomId) => {
