@@ -266,8 +266,15 @@ export default class NPCManager {
     const normalized = speakerName.toLowerCase().trim();
     if (!normalized) return null;
 
+    // The player picks their own code name, so it may be an NPC's. The player is listed first: their name
+    // counts only when no one else has it, or they would take over that NPC's lines.
+    let playerByName = null;
     for (const [id, character] of Object.entries(characters)) {
       if (id.toLowerCase() === normalized) return id;
+      if (id === 'player') {
+        if (character?.displayName && character.displayName.toLowerCase() === normalized) playerByName = id;
+        continue;
+      }
       if (character?.displayName && character.displayName.toLowerCase() === normalized) {
         const own = preferOwn && ownNpcId ? characters[ownNpcId] : null;
         if (own && id !== ownNpcId && own.displayName &&
@@ -277,7 +284,7 @@ export default class NPCManager {
         return id;
       }
     }
-    return null;
+    return playerByName;
   }
 
   constructor(eventDispatcher, barkSystem = null) {
