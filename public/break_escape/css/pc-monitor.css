@@ -197,6 +197,7 @@
     margin: 0;
     padding: 4px 12px;
     border: 2px solid #5a6a78;
+    --pc-btn-border: 2px;   /* the drawn border width, for tap areas */
     border-radius: 0;
     background: #22303c;
     box-shadow: none;
@@ -277,11 +278,12 @@
 }
 
 [data-ui-theme] .pc-monitor button.pc-os-btn {
+    --pc-btn-border: var(--ui-small-button-px);
     border-style: solid;
-    border-width: var(--ui-small-button-px);
+    border-width: var(--pc-btn-border);
     border-image-source: var(--ui-small-button-image);
     border-image-slice: var(--ui-small-button-slice) fill;
-    border-image-width: var(--ui-small-button-px);
+    border-image-width: var(--pc-btn-border);
     border-image-repeat: stretch;
     background: none;
     color: var(--ui-button-text);

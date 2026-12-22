@@ -1972,6 +1972,23 @@ test('final n1: the window X touch area stays 44px tall but leaves a gap to the 
 });
 
 
+test('phone file toolbar: the Copy and Add tap strips are the drawn width, and 320px keeps them clear of the window X', () => {
+    const sheet = css('text-file-minigame.css');
+    const pc = css('pc-monitor.css');
+    const strip = sheet.match(/\.pc-file-toolbar button\.pc-os-btn::after\s*\{([^}]*)\}/)[1];
+    for (const side of ['left', 'right']) assert.match(strip, new RegExp(`\\b${side}: calc\\(-1 \\* var\\(--pc-btn-border\\)\\);`));
+    const plain = pc.match(/\n\.pc-monitor button\.pc-os-btn \{([^}]*)\}/)[1];
+    assert.equal(plain.match(/border: (\d+px) solid/)[1], plain.match(/--pc-btn-border: (\d+px);/)[1], 'plain: the property is the border drawn');
+    const themed = pc.match(/\n\[data-ui-theme\] \.pc-monitor button\.pc-os-btn \{([^}]*)\}/)[1];
+    assert.match(themed, /--pc-btn-border: var\(--ui-small-button-px\);/);
+    assert.match(themed, /border-width: var\(--pc-btn-border\);/);
+    const narrow = sheet.match(/@media \(max-width: 360px\) \{\s*\.pc-monitor \.pc-file-toolbar \{\s*margin-top: (\d+)px;/);
+    assert.ok(narrow, 'the narrow-screen rule is there');
+    assert.ok(narrow.index > sheet.indexOf('margin: 0 0 4px;'), 'after the base margin, so it wins');
+    // Measured at 320x640 without it: the two areas overlapped by 10px
+    assert.ok(Number(narrow[1]) - 10 >= 2, 'at least 2px between the areas');
+});
+
 // ── K0 client review R1: what the player sees, from the real stylesheets ────────────────────
 
 /** A remote sign-in screen in the monitor with the real sheets loaded; `answer` goes to setRemoteAccounts. */
