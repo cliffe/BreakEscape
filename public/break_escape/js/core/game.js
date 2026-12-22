@@ -2507,6 +2507,7 @@ export async function create() {
     }
     window.npcHealthBars = new NPCHealthBars(this);
     installBossBar(window);
+    window.npcInfluencePips?.destroy?.();   // a scene restart: the old one stops listening
     window.npcInfluencePips = new NPCInfluencePips(this);
     window.gameOverScreen = new GameOverScreen();
     

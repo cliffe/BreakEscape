@@ -161,6 +161,16 @@ module ValidateSocial
       issues << err("DL48: influence action on '#{id}' needs exactly one of `delta` and `set` (it has #{delta && set ? 'both' : 'neither'})") if delta == set
       issues << err("DL48: influence action on '#{id}' has a non-numeric `delta`") if delta && !num?(action['delta'])
       issues << err("DL48: influence action on '#{id}' has a non-numeric `set`") if set && !num?(action['set'])
+      if action.key?('doing')
+        doing = action['doing']
+        if !doing.is_a?(String) || doing.strip.empty?
+          issues << err("DL48: influence action on '#{id}' has a `doing` that is not a non-empty string")
+        elsif doing.length > 60
+          issues << err("DL48: influence action on '#{id}' has a `doing` over 60 characters (#{doing.length}); the catch cue is one short line")
+        elsif action['reason'] != 'caught'
+          issues << warn_("DL48: influence action on '#{id}' sets `doing` but its reason is not \"caught\"; the cue is never shown")
+        end
+      end
       base = influence_base(id, chars[id])
       issues.concat(declared_or(ctx, "#{base}_caught_n", "influence action on '#{id}' with `cap`")) if num?(action['cap']) && action['cap'] > 0
       issues.concat(declared_or(ctx, "#{base}_caught_at", "influence action on '#{id}' with `window`")) if num?(action['window']) && action['window'] > 0

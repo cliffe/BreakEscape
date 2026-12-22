@@ -1,0 +1,13 @@
+{
+  "key": "778baa61914d4d917187923b17131993",
+  "npc": "jesse_tran",
+  "text": "You pulled my line. I'm ringing the Bozeman number.",
+  "voice": "Puck",
+  "style": "IT contractor in his late twenties from Seattle. Consistent Pacific Northwest American accent throughout -- do not shift to any other accent. Fast, ironic, contemptuous, very online; talks to everyone as a tourist.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T00:57:49Z"
+}

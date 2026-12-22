@@ -1743,6 +1743,9 @@ function nearSkipDetail(roomId, ref) {
     return { ref: `${Math.round(ref.x)},${Math.round(ref.y)}`, nearest: seen.length ? Math.round(seen[0].d) : null };
 }
 
+/** A knocked-out NPC lies in its death animation: nothing here may walk it, stand it up or restore its collisions. */
+function isKO(behavior) { return !!window.npcHostileSystem?.isNPCKO?.(behavior?.npcId); }
+
 /** End a seat move. Restores the NPC's body and the chair; the NPC stands where it got to. */
 function endSeatMove(behavior, reason = 'done') {
     const m = behavior._seatMove;
@@ -1764,7 +1767,10 @@ function endSeatMove(behavior, reason = 'done') {
         }
         sprite.body.immovable = m.savedImm;
     }
-    if (behavior.isMoving) { behavior.isMoving = false; behavior.playAnimation?.('idle', behavior.direction); }
+    if (behavior.isMoving) {
+        behavior.isMoving = false;
+        if (!isKO(behavior)) behavior.playAnimation?.('idle', behavior.direction); // idle would replace the death animation
+    }
 }
 
 /** One tick of the NPC's seat move. Returns true while it holds the behaviour. */
@@ -1918,11 +1924,11 @@ export function unseatNPC(behavior, opts = {}) {
     if (chair.body && saved.chairImmovable !== null) chair.body.immovable = saved.chairImmovable;
     // Only a knocked-out NPC stays where it sat. A hostile one still steps to its stand spot: left on
     // the seat centre it stood 31 px off its post for good (inside the 32 px home-return gate)
-    const halt = !!window.npcHostileSystem?.isNPCKO?.(behavior.npcId);
+    const halt = isKO(behavior);
     let spot = null;
     if (sprite?.body) {
         const b = sprite.body;
-        b.checkCollision.none = saved.none;
+        b.checkCollision.none = halt ? true : saved.none; // a knocked-out NPC stays non-colliding (npc-hostile.js set it)
         b.immovable = saved.immovable;
         if (saved.w !== undefined && b.setSize) { b.setSize(saved.w, saved.h, false); b.setOffset(saved.ox, saved.oy); }
         moveFeetTo(sprite, at.x, at.y); // the standing frame where the seated block was: the body doesn't move
@@ -1955,7 +1961,9 @@ export function unseatNPC(behavior, opts = {}) {
     }
     if (needsStop) tuckIn(chair, seat, st.homeFacing, { glide: true }); // tuck along the home facing, clear of the work spot
     behavior.direction = COMPASS_TO_PLAYER[facing];
-    behavior.playAnimation?.('idle', behavior.direction);
+    // A knocked-out NPC keeps its death animation (idle would replace it, and its completion
+    // listener, which disables the body, would never run)
+    if (!halt) behavior.playAnimation?.('idle', behavior.direction);
     window.eventDispatcher?.emit?.('npc_stood', { npcId: behavior.npcId, objectId: chair.objectId });
     return true;
 }
@@ -2214,7 +2222,11 @@ export function sweepDoorwayChairs(now = Date.now()) {
  */
 export function updateSeatedNPC(behavior, playerPos) {
     sweepDoorwayChairs();
-    if (behavior?._seatMove?.stage === 'step') return advanceSeatMove(behavior);
+    if (behavior?._seatMove?.stage === 'step') {
+        // Knocked out on the way off the seat: stop where it fell (no more walking, no idle)
+        if (isKO(behavior)) { endSeatMove(behavior, 'ko'); return false; }
+        return advanceSeatMove(behavior);
+    }
     const ns = window.npcNeedsSystem?.states?.get?.(behavior?.npcId);
     if (ns) return updateNeedsSeat(behavior, ns, playerPos);
     if (!behavior?._seat) {
@@ -2234,7 +2246,7 @@ export function updateSeatedNPC(behavior, playerPos) {
     }
     const st = behavior._seat;
     const sprite = behavior.sprite;
-    const ko = window.npcHostileSystem?.isNPCKO?.(behavior.npcId);
+    const ko = isKO(behavior);
     if (behavior.hostile || ko || !st.chair.active) { unseatNPC(behavior); return !!behavior._seatMove; }
     sprite.body.setVelocity(0, 0);
     let facingPlayer = false;

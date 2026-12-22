@@ -4410,7 +4410,8 @@ export class NPCBehavior {
         }
         if (this.sprite?.body) this.sprite.body.setVelocity(0, 0);
         this.isMoving = false;
-        this.playAnimation('idle', this.direction);
+        // A knocked-out NPC lies in its death animation: idle would replace it
+        if (!window.npcHostileSystem?.isNPCKO?.(this.npcId)) this.playAnimation('idle', this.direction);
     }
 
     /** Turn to face a world point (idle animation), e.g. the object being used. */
