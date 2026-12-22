@@ -305,7 +305,8 @@ class ShellAndProps(unittest.TestCase):
                and not next(i for i, g in gids.items() if g == o["gid"]).split("/")[-1].startswith("torch")]
         replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
         based = [p for p in spec["props"] if p.get("base") and not p["key"].startswith("torch")]
-        self.assertEqual(len(art), 4)    # bollard, rope coil, crate, creels (the torches are left out)
+        # bollard, rope coil, crate, creels, and since EH2 batch D the barrel, chains, lifebuoy and net (torches left out)
+        self.assertEqual(len(art), 8)
         owned = [o for o in layer(room, "Object Layer 1")["objects"] if o["id"] in replaced or o["id"] not in baseline_ids]
         self.assertEqual(len(owned), len(based))    # one collision per prop that has a base, none stray
         for o in owned:
