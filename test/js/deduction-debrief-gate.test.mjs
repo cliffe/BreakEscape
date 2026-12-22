@@ -241,6 +241,47 @@ test('the gate never blocks for good: the mission concluding during the gate rel
     t.rt.uninstall();
 });
 
+for (const [how, run] of [['throws', () => { throw new Error('boom'); }], ['rejects', () => Promise.reject(new Error('boom'))]]) {
+    test(`the gate never blocks for good: a run that ${how} still opens the debrief`, async () => {
+        const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+        let due = true;
+        EC_API.setGate({ due: () => due, run: () => { due = false; return run(); } });
+        const warn = console.warn;
+        console.warn = () => {};
+        try {
+            t.enterRoom('main_lobby');
+            await wait(20);
+        } finally { console.warn = warn; }
+        assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+        assert.equal(EC_API.needsAnswer(), false, 'no gate run left pending');
+        t.rt.uninstall();
+    });
+}
+
+test('the gate never blocks for good: uninstall during a running gate lets the debrief go ahead', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { gateWaitMs: 5000 } });
+    t.fw.currentMinigame = { mode: 'lockpick' };
+    t.enterRoom('main_lobby');
+    await wait(30);
+    assert.deepEqual(t.runs, []);
+    t.rt.uninstall();
+    await wait(30);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+    assert.equal(EC_API.needsAnswer(), false);
+});
+
+test('gap 3: lock-in on an already open board parks nothing, yet an early look still brings the board back', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: false } });
+    t.fw.currentMinigame = { mode: 'deduction', showView() {} };
+    assert.equal(t.rt.debriefWaitingOnHold(), false);
+    const early = await t.closeBoard();
+    assert.equal(early.reason, 'held');
+    decide(t);
+    await wait(80);
+    assert.equal(t.launches.length, 1, 'the board comes back after the fate');
+    t.rt.uninstall();
+});
+
 test('other ending callers are not gated: a chat choice or the credits go on as before', async () => {
     const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
     assert.equal(await EC_API.confirm({ reason: 'choice' }), true, 'a choice is not held by the board');

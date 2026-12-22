@@ -123,7 +123,7 @@ function defaultApi() {
  *                                   `deductionCase`, `deductionEffects` and `deductionReveal`
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
- * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs]  timings (tests shorten them)
+ * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs], [opts.gateWaitMs]  timings (tests shorten them)
  * @param {Object} [opts.riteTimings]  { capMs, settleMs, retryMs, hudWaitMs } for whenRiteMayOpen (tests shorten them)
  * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
@@ -133,7 +133,7 @@ function defaultApi() {
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
     idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
-    loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
+    gateWaitMs = 60000, loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
 } = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
@@ -1029,6 +1029,35 @@ export function installDeductionRuntime({
         heldView = null;
         if (closedNotFinished()) openDebrief({ view, released: true });
     }
+
+    // The ending gate (ending-check.js setEndingGate), only with a hold configured: once the hold is met, a
+    // mapping that would open the debrief waits until the board has been shown and closed (after a reload the
+    // room-entry mapping fires before the board has had its idle wait, and the debrief chat closes it).
+    // One go per load, and it always gives up: a board that never shows must not keep the debrief back.
+    let gateSpent = false;
+    const endingGate = {
+        due: () => installed && !gateSpent && !finishing && closedNotFinished() && !debriefHeld() && !missionConcluded(),
+        run() {
+            gateSpent = true;
+            openDebrief({ released: true });
+            const start = Date.now();
+            let seen = null;
+            return new Promise((resolve) => {
+                const tick = () => {
+                    if (!installed || missionConcluded()) { resolve(); return; }
+                    const current = currentMinigame();
+                    if (!seen && isDeductionBoard(current)) seen = current;
+                    if (seen) {
+                        if (current !== seen && !finishing) { resolve(); return; }
+                    } else if (!closedNotFinished() || debriefHeld() || Date.now() - start >= gateWaitMs
+                        || (!launching && !waiting)) { resolve(); return; }
+                    setTimeout(tick, pollMs);
+                };
+                setTimeout(tick, pollMs);
+            });
+        }
+    };
+    if (holdGlobals.length) window.endingCheck?.setGate?.(endingGate);
     /**
      * Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. With `hold` (the debrief launch only)
      * it also resolves 'held' once the debrief hold is on; other callers (the rite) never see 'held'.
@@ -1136,6 +1165,13 @@ export function installDeductionRuntime({
     async function finishDebrief({ concluded = false } = {}) {
         if (finishing) return { ok: false, reason: 'running' };
         if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
+        // The story still holds the debrief (the fate is undecided): leaving the board is only a look. Park
+        // the debrief, if nothing has yet (the case locked in on this open board), so the hold's release
+        // brings the board back.
+        if (!concluded && !missionConcluded() && debriefHeld()) {
+            heldView = heldView ?? 'debrief';
+            return { ok: false, reason: 'held' };
+        }
         finishing = true;
         const over = concluded || missionConcluded();
         const player = window.player || null;
@@ -1147,15 +1183,16 @@ export function installDeductionRuntime({
         try {
             // 0. the engine's ending warning
             let endingConfirmed = false;
-            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.() === true) {
-                const endNow = await window.endingCheck.confirm({ reason: 'deduction' });
+            // noGate: Finish is what the gate waits for, so it must not wait on the gate
+            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.({ noGate: true }) === true) {
+                const endNow = await window.endingCheck.confirm({ reason: 'deduction' }, { noGate: true });
                 if (!endNow) {
                     toast(S.toastFinishStays);
                     return { ok: false, reason: 'keep going' };
                 }
                 endingConfirmed = true;
             }
-            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction');
+            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
             // 1. the browser's globals on the server first
             try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* Finish still asks; the server rechecks */ }
             // 2. the request
@@ -2092,6 +2129,7 @@ export function installDeductionRuntime({
         blockingInventory: false,
         uninstall() {
             installed = false;
+            window.endingCheck?.clearGate?.(endingGate);
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
             if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
