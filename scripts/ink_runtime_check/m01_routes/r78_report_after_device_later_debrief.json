@@ -2,8 +2,8 @@
  "steps": [
   {"note": "R78 (door-log fix): report after the device, 'Give me a minute.' gets a reply; the hub's debrief choice then starts the debrief directly; the debrief opener folds into one line."},
   {"set": {"entropy_reveal_read": true, "player_aborted_attack": true, "ready_for_debrief": true}},
-  {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "Give me a minute."]},
-  {"said": ["Their projections say forty-two to eighty-five people", "Debrief's ready when you are", "Take your time. Text me when you're ready."]},
+  {"talk": "phone", "picks": ["Shatter is fake emergency alerts", "Give me a minute."]},
+  {"said": ["signed it off anyway", "Debrief's ready when you are", "Take your time. Text me when you're ready."]},
   {"expect": {"operation_shatter_reported": true, "m01_reported_after_device": true}},
   {"talk": "phone", "reload": true, "picks": ["Operation Shatter resolved, I'm ready for debrief"]},
   {"said": ["[choice] Operation Shatter resolved, I'm ready for debrief"], "notSaid": ["Good work in there", "[choice] Go ahead", "Good. Off you go."]},

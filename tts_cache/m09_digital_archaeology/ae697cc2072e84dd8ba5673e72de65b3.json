@@ -1,0 +1,13 @@
+{
+  "key": "ae697cc2072e84dd8ba5673e72de65b3",
+  "npc": "archive_guard",
+  "text": "You've got ten seconds to be out of here. And stay out.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties, an ex-sheriff's deputy from Montana. Consistent Western American accent throughout -- do not shift to any other accent. Heavy, slow, bored; in it for the overtime.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T19:17:38Z"
+}

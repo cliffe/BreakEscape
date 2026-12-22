@@ -1,4 +1,7 @@
 {
+ "imports": {
+  "m01_completed": true
+ },
  "globals": {
   "ransom_decision_made": true,
   "ghost_deal_accepted": true,

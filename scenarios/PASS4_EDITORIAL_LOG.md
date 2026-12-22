@@ -107,3 +107,6 @@ User decision 2026-10-02: commit each mission as it completes.
 ## Play companion slice 4 (feat/play-companion-drive)
 - Engine, for approval: `core/player.js` gains a read-only getter, `getPlayerPathRequestId()`. The test bridge uses it to show that a pending walk was dropped. No behaviour change.
 - Test bridge, for approval: its synthetic input can be put on hold, so nothing more is sent once the player takes the game back. The hold is off on a fresh page, so existing proofs run as before. The bridge does not load in production.
+
+## Call header keeps a third party when choices come up (vl1/call-header)
+- Engine, for approval: `phone-chat-ui.js` `addChoices` no longer puts the caller's header back. A co-speaker's line (Agent HaX cutting in on the Recruiter's m09 call) keeps HaX's headshot, name and "(on the line)" while the reply choices show, so the header matches the last line on screen. The caller's next line, and the Call ended freeze, still show the caller. Replaces R1 item M1 from the call header work (45c5b0cbbb). Test: `phone-call-header-speaker`.

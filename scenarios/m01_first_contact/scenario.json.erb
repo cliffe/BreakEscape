@@ -1188,8 +1188,8 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             },
             {
               "eventPattern": "global_variable_changed:derek_confronted",
-              "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it.",
-              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
+              "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it. Only when the code is already in: otherwise the launch-device pickup text above has just said what to do with it.",
+              "condition": "value === true && globalVars.launch_code_submitted === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true && globalVars.final_choice !== 'arrest'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -2317,6 +2317,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
         {
           "type": "pc",
           "name": "IT Monitoring Station",
+          "position": { "x": 5.469, "y": 2.587 },
           "host": "IT-MON-01",
           "desktopUser": {"name": "Kevin Park", "character": "kevin_park"},
           "takeable": false,

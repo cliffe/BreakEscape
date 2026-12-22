@@ -134,6 +134,7 @@ function act(npcId, m) {
   for (const id of [].concat(m.unlockTask || [])) { if (TASKS[id] === 'locked') { TASKS[id] = 'unlocked'; out(`      [task unlocked: ${id}]`); } }
   if (m.unlockAim) out(`      [aim unlocked: ${m.unlockAim}]`);
   if (m.setVisible) out(`      [${npcId} shown]`);
+  if (m.walkOut) out(`      [${npcId} walks out to ${m.walkOut.to}]`);
   if (m.sendTimedMessage) {
     const t = m.sendTimedMessage;
     if (t.skipIfGlobal && G[t.skipIfGlobal]) out(`      [text from ${npcId} skipped: ${t.skipIfGlobal}]`);
