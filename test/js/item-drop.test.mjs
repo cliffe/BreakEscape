@@ -69,7 +69,7 @@ test('the texture key: sprite, else type, never the key', () => {
     assert.equal(dropTextureKey(null), DROPPED_ITEM_TEXTURE);
     // the same rule as the tray's inventoryImageKey
     const inv = readFileSync(join(js, 'systems/inventory.js'), 'utf8');
-    assert.match(inv, /const named = itemData\?\.sprite;\s*\n\s*return \(typeof named === 'string' && named\) \? named : itemData\?\.type;/);
+    assert.match(inv, /const named = itemData\?\.sprite;\s*\n\s*const key = \(typeof named === 'string' && named\) \? named : itemData\?\.type;/);
 });
 
 test('the neutral picture exists, and nothing in the drop falls back to the key', () => {

@@ -5,6 +5,7 @@ import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
 import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState, resolveFightDifficulty, scenarioAuthorsHostiles, FIGHT_DIFFICULTIES } from './hostile-config.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { foundNotePictureKey } from './found-note-sprite.js';
 import { resolveCleaveShare } from './glancing-hits.js';
 import { phaseForFraction, resolveWorkingHostile, hasPhasesOrDifficulty, normalisePhases, tintToNumber } from './hostile-phases.js';
 
@@ -1014,7 +1015,9 @@ function redropAfterRefusedGive(npcId, item) {
  */
 export function dropTextureFor(item, exists) {
   const candidates = [item?.sprite, item?.texture, item?.type];
-  for (const key of candidates) {
+  for (const raw of candidates) {
+    // A found note drawn with notes5 shows its loose sheet, as the room and the tray do
+    const key = foundNotePictureKey(raw, item, globalThis.window?.gameScenario);
     if (typeof key === 'string' && key && exists(key)) return key;
   }
   return 'key';

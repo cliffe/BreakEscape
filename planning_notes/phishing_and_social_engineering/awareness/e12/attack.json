@@ -92,7 +92,7 @@
       "susceptibility": { "authority_borrowed": -5, "urgency": -10, "deflect": -10 },
       "unverifiableCost": -10,
       "requireFact": true,
-      "requireFactLine": "Close this, then choose Back to research and open the browser. Open a person's profile on the Friendface tab and click one of their posts about being out on site, to add it to your notes: you need a name to ask for.",
+      "requireFactLine": "You need a name to ask for. Choose Back to research, open a profile on Friendface and click a post about being out on site.",
       "outcomeLabels": {
         "got_it": "You got buzzed through the door.",
         "reported": "The desk reported you.",
