@@ -62,7 +62,15 @@ export function parseSeq(value) {
 
 export const POLL_TIMEOUT_MS = 10000;
 
-export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxUrl = null, fetchImpl, doc } = {}) {
+/** The owner's choice for the guide's own questions (server PROACTIVE). */
+export const PROACTIVE = ['on', 'quiet', 'off'];
+
+/** A setting from the server, or 'on' for anything else (the server's default). */
+export function proactiveOf(v) {
+    return PROACTIVE.includes(v) ? v : 'on';
+}
+
+export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxUrl = null, beatUrl = null, settingUrl = null, fetchImpl, doc } = {}) {
     const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
     const d = doc || globalThis.document;
     let off = false;
@@ -100,6 +108,8 @@ export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxU
             const reply = { ok: true, n: json.n, seq: json.seq, listening: json.listening };
             // say only: the question as the server saved it, secrets masked
             if (typeof json.text === 'string') reply.text = json.text;
+            // setting only: the value the server kept
+            if (typeof json.proactive === 'string') reply.proactive = json.proactive;
             return reply;
         }
         return { ok: false, status: res.status, error: (json && typeof json.error === 'string') ? json.error : 'http_' + res.status };
@@ -119,6 +129,19 @@ export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxU
         /** A question for the guide: { ok:true, n, seq, listening, text } or { ok:false, status, error }. */
         async sendSay(item) {
             return post(sayUrl, sayBody(item));
+        },
+
+        /** One story beat (ids only). 201 { ok:true, seq }; 204 (setting off) comes back ok:false, status 204. */
+        async sendBeat(beat) {
+            if (!beatUrl) return { ok: false, status: 0, error: 'no_route' };
+            return post(beatUrl, JSON.stringify(beat));
+        },
+
+        /** The owner's setting for guide questions: { ok:true, proactive } or { ok:false, status, error }. */
+        async sendSetting(value) {
+            if (!settingUrl) return { ok: false, status: 0, error: 'no_route' };
+            if (!PROACTIVE.includes(value)) return { ok: false, status: 0, error: 'bad_setting' };
+            return post(settingUrl, JSON.stringify({ proactive: value }));
         },
 
         /**

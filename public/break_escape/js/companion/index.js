@@ -9,9 +9,12 @@
  * Slice 2b: when the tag carries say and outbox URLs, a chat with the guide: questions go to
  * the inbox, the guide's lines are polled from the outbox. With no guide listening a question
  * is saved as feedback instead, and the panel says so. No pause, no driving.
+ * Slice 3: story beats (ids only) go to a listening guide unless the owner has turned guide
+ * questions off (beats.js).
  */
 import { createPanel } from './panel.js';
-import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT } from './transport.js';
+import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT, proactiveOf } from './transport.js';
+import { createBeatWatcher } from './beats.js';
 import { buildContext, installErrorRing, noteDialogue, pictureAllowed } from './context.js';
 import { takePicture } from './picture.js';
 
@@ -31,15 +34,17 @@ function addStylesheet(doc, href) {
 export function startCompanion({ doc = document, win = window, tag = null, fetchImpl = null } = {}) {
     const script = tag || doc.getElementById('be-companion-script');
     if (!script || win.__beCompanion) return null;
-    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, cssUrl } = script.dataset;
+    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, cssUrl } = script.dataset;
     if (!feedbackUrl || !statusUrl) return null;
     const chat = !!(sayUrl && outboxUrl);
 
     installErrorRing(win);
     addStylesheet(doc, cssUrl);
-    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, fetchImpl, doc });
+    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, fetchImpl, doc });
     const store = chat ? createChatStore(win, outboxUrl) : null;
     let guideAge = null;
+    // The owner's setting for the guide's own questions: on, quiet or off (status, then the panel)
+    let proactive = 'on';
     let poller = null;
 
     // Context and picture are taken when the drawer opens (where the player was when they
@@ -132,6 +137,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
 
     function setListening(s) {
         if (!s) return;
+        if ('proactive' in s) proactive = proactiveOf(s.proactive);
         if (!chat) { panel.setStatus(s.listening ? 'Guide listening.' : 'No guide listening: feedback still saves.'); return; }
         setAge(Number.isFinite(s.guide_age) ? s.guide_age : (s.listening ? 0 : null));
     }
@@ -172,8 +178,16 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         panel.setStatus(errorMessage({ error: 'off' }));
     }
 
+    // Beats only with a chat, a guide listening and guide questions not off
+    const beats = (chat && beatUrl) ? createBeatWatcher({
+        win,
+        send: (b) => transport.sendBeat(b),
+        enabled: () => !stopped && !transport.off && isListening(guideAge) && proactive !== 'off'
+    }) : null;
+
     // The last lines of a conversation, so an item left after it closes still has them
     const dialogueTimer = win.setInterval(() => {
+        beats?.tick();
         try {
             if (!win.MinigameFramework?.currentMinigame) return;
             const s = win.__test?.minigame?.getState?.();
