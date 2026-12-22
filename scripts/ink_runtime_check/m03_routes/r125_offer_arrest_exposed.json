@@ -1,0 +1,11 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": false, "flag_ftp_submitted": true, "next_site_sold": false, "sale_offer_closed": false, "danny_named_sites": false, "danny_fate": "exposed", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "Open sale, arrest: her phone is bagged and the sale never happens."},
+{"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
+{"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
+{"talk": "victoria", "picks": ["not walking out"]},
+{"said": ["Two of ours come up the stairs", "bags her phone, the offer still unanswered"], "notSaid": ["accepts the buyer's offer in front of you"]},
+{"expect": {"victoria_fate": "arrested", "sale_offer_closed": true, "next_site_sold": false}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["We took Sterling's phone before she answered", "Somewhere on Danny's survey"], "notSaid": ["treating it as sold", "we don't know which", "could have told us which one"]}
+]}
