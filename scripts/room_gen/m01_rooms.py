@@ -1,5 +1,6 @@
 """
-m01 "First Contact": the room_m01_* builders (Viral Dynamics Media).
+m01 "First Contact": the room_m01_* builders (Viral Dynamics Media: reception and
+open-plan office; the office's layout notes are on room_m01_office).
 
 Kept in their own module, like room_gen/m10_rooms.py: generate_rooms.main() calls
 register(module) and merges the builders it returns. The builder uses generate_rooms'
@@ -34,6 +35,7 @@ ROOMS_DIR = ROOT / "public/break_escape/assets/rooms"
 
 M01_SHEETS = {
     "room_m01_reception": "room_m01_reception",
+    "room_m01_office": "room_m01_office",
 }
 
 
@@ -123,8 +125,84 @@ def room_m01_reception():
     return _build(r, "room_m01_reception")
 
 
+OFFICE_LAMP_ID = 90   # the scenario's light key main_office_area_office-misc-lamp3_90
+
+
+def room_m01_office():
+    """
+    2x2 GU (10x10) the open-plan office, main_office_area. room_office's geometry (the
+    four desks, the six chairs, both doors' lanes, the filing cabinet slot) with m01's
+    own desks, boards and shelf, desk dressing that says who sits where (video editor
+    NW, recruiter SW, finance NE), a rug under each desk pod, and a ring light on a mat
+    in the SE corner. room_office itself is shared and stays as it is.
+
+    Order matters: pc8 (graham_pc) before pc6 (fatima_pc); bin11 (270,152) is the first
+    bin (the scenario's); chalkboard5 before chalkboard4 (claim order); the NE desk lamp
+    keeps Tiled id 90.
+    Kept clear: row y 96-128 (Derek's walk), both north lanes, the E/W door lanes
+    (y 64-96), the route from the south door, the centre (x 108-210) and the cooler spot
+    (x 173-197, y 230-310).
+    """
+    r = G._Uni()
+    for x, y in ((30, 205), (31, 157), (210, 156), (210.5, 205)):
+        r.table("m01_desk1", x, y, kind="objects")
+
+    def desk_top(name, x, y):
+        r.item(name, x, y, layer="table_items")
+
+    # NE: finance (Graham's screen is the first pc)
+    desk_top("pc8", 212, 130.5)
+    lamp = len(r.table_items)
+    desk_top("office-misc-lamp3", 280.333, 130.667)
+    desk_top("laptop5", 249, 131)
+    desk_top("office-misc-pencils", 268, 129)
+    # SW: recruitment (Fatima's screen is the second pc)
+    desk_top("pc6", 72, 180)
+    desk_top("m01_paper_tray1", 34, 178)
+    desk_top("phone5", 53, 178)
+    # NW: video editor
+    desk_top("m01_editing_screen1", 70, 132)
+    desk_top("laptop6", 48, 134)
+    desk_top("m01_mug1", 37, 131)
+    # SE
+    desk_top("laptop1", 240, 180)
+    desk_top("office-misc-fan", 214, 178)
+    desk_top("office-misc-camera", 268, 178)
+    _cond(r, "notes3", 65, 136, "conditional_table_items")
+    _cond(r, "notes1", 218, 184, "conditional_table_items")
+
+    r.item("bin11", 269.5, 152.5)                      # the scenario's bin: first in items
+    r.item("bin11", 33, 203)
+    r.item("chalkboard5", 210, 65)                 # claimed first: the east board
+    r.item("chalkboard4", 64, 68)
+    r.item("bookcase2", 138, 66)
+    r.item("chair-white-1-rotate7", 99.235, 228.373)
+    r.item("chair-white-1-rotate8", 101.082, 114.246)
+    r.item("chair-white-1-rotate6", 181.599, 91.716)
+    r.item("chair-white-2-rotate1", 211.147, 223.941)      # Graham's
+    r.item("chair-white-2-rotate3", 217.795, 172.602)
+    r.item("chair-white-2-rotate6", 27.952, 172.971)       # Fatima's
+    _cond(r, "safe2", 229, 66)                     # the Main Filing Cabinet
+
+    # posters on the side walls, the filming corner
+    r.item("m01_heart_poster1", 13, 150)
+    r.item("m01_play_poster1", 291, 150)
+    r.item("m01_ring_light1", 249, 255)
+
+    lamp_obj = r.table_items[lamp]
+    room = _build(r, "room_m01_office")
+    lamp_obj["id"] = OFFICE_LAMP_ID
+    room["nextobjectid"] = OFFICE_LAMP_ID + 1
+    # as room_office: the walls layer's two back-wall corner cells are empty
+    for layer in room["layers"]:
+        if layer["name"] == "walls":
+            layer["data"][10] = layer["data"][19] = 0
+    return room
+
+
 BUILDERS = {
     "room_m01_reception": room_m01_reception,
+    "room_m01_office": room_m01_office,
 }
 
 

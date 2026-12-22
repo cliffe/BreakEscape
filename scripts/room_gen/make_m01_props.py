@@ -409,8 +409,11 @@ def awards_shelf():
     c.rect(17, 41, 27, 45, (198, 170, 128))
     c.hline(17, 27, 41, (220, 194, 152))
     c.rect(32, 42, 37, 45, CHARCOAL)
-    for dx, dy in ((0, 0), (-2, -1), (2, -1), (-1, -3), (1, -3), (0, -4), (-3, -3), (3, -3)):
-        c.px(34 + dx, 41 + dy, (92, 150, 84) if dy < -2 else (72, 128, 68))
+    leaf = [".#.#.#.", "#######", ".#####.", "..###.."]
+    for j, row in enumerate(leaf):
+        for i, v in enumerate(row):
+            if v == "#":
+                c.px(31 + i, 38 + j, (92, 150, 84) if j < 2 else (72, 128, 68))
     c.save(OBJ, "bookcase2")
 
 

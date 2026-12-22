@@ -1161,6 +1161,8 @@ WALL_MOUNTED_EXTRAS = {
     "lodge_robe_row",
     "lodge_sigil_banner",
     "m01_vdm_sign",
+    "m01_heart_poster",
+    "m01_play_poster",
 }
 
 

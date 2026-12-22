@@ -72,6 +72,10 @@
    "foot": 8,
    "source": "measured"
   },
+  "m01_desk1": {
+   "foot": 16,
+   "source": "experiment"
+  },
   "m10_steel_bench1": {
    "foot": 17,
    "source": "measured"
