@@ -176,6 +176,37 @@ def build(variant='stone'):
     return frames
 
 
+def build_sd2():
+    """Sloped side twins: a colour map over door_sd2_leaf.png / door_sd2_square.png, so the alpha masks equal sd2's
+    (doors.js cuts the wall from sd2's own masks). The square (the door's end post) becomes neutral stone at arch A's
+    stone luma; the leaf stays oak (stone and plank styles) or turns iron (iron style), both undone by the mean
+    stone-room tint like the N/S leaves. Outlines (luma <= 25) keep their colour, undone by the same tint."""
+    leaf = np.asarray(Image.open(os.path.join(TILES, 'door_sd2_leaf.png')).convert('RGBA'))
+    square = np.asarray(Image.open(os.path.join(TILES, 'door_sd2_square.png')).convert('RGBA'))
+    arch = np.asarray(Image.open(os.path.join(SRC, 'arch_a.png')).convert('RGBA'))
+    am = leaf_mask(arch)
+    stone_l = np.median([luma(arch[y, x]) for y in range(12, FH) for x in range(FW)
+                         if arch[y, x, 3] and not am[y, x] and is_stone(arch[y, x])])
+    sq_l = np.median([luma(square[y, x]) for y in range(FH) for x in range(FW) if square[y, x, 3] and luma(square[y, x]) > 25])
+    mean_kt = np.mean([room_tint(r) for r in STONE_ROOMS], axis=0) / STONE_LIFT
+
+    def mapped(img, kind):
+        out = img.copy()
+        for y, x in zip(*np.nonzero(img[..., 3])):
+            c = img[y, x, :3].astype(float)
+            L = luma(c)
+            if (kind == 'stone' or 20 <= x < 32) and L > 25:     # leaf frame 0 holds the square at x 20-31
+                g = min(255, round(L * stone_l / sq_l * STONE_LIFT))
+                out[y, x, :3] = (g, g, g)
+                continue
+            if kind == 'iron' and L > 25:
+                c = ironise(c)
+            out[y, x, :3] = np.clip(np.round(c / mean_kt), 0, 255)
+        return out
+    return {'door_sd2_leaf_stone.png': mapped(leaf, 'oak'), 'door_sd2_leaf_iron.png': mapped(leaf, 'iron'),
+            'door_sd2_square_stone.png': mapped(square, 'stone')}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=TILES)
@@ -191,6 +222,10 @@ def main():
         path = os.path.join(args.out, f'door_eh_lodge_{v}_ns.png')
         Image.fromarray(sheet, 'RGBA').save(path)
         print('wrote', path, sheet.shape[1], 'x', sheet.shape[0])
+    for name, img in build_sd2().items():
+        path = os.path.join(args.out, name)
+        Image.fromarray(img, 'RGBA').save(path)
+        print('wrote', path, img.shape[1], 'x', img.shape[0])
     rooms = sorted(f[len('room_eh_lodge_'):-4] for f in os.listdir(ROOMS) if f.startswith('room_eh_lodge_') and f.endswith('.png'))
     for r in rooms:
         hx, clamped = tint_hex(room_tint(r))
