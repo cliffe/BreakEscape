@@ -38,7 +38,11 @@
   },
   {
    "notSaid": [
-    "The server hallway wants a staff badge"
+    "The server hallway wants a staff badge",
+    "off the server hallway"
+   ],
+   "said": [
+    "Try the server-room door. The notice beside it says who holds the password."
    ]
   }
  ]

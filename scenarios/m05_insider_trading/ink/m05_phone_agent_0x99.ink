@@ -499,7 +499,15 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     ~ flag2_discussed = true
     ~ flag3_discussed = true
-    For root, see what that account can run. The authorisation sits where only root can read. Ask me for the sudo guide.
+    // Proof E: flag 3 can go in early, so this names the same gap as report_progress.
+    {
+    - not flag1_submitted:
+        Flag 1's still out. Map the subnet and find the handover note.
+    - not flag2_submitted:
+        That one came early. Flag 2's still on the portal. Log in and use the upload flaw.
+    - else:
+        For root, see what that account can run. The authorisation sits where only root can read. Ask me for the sudo guide.
+    }
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
     ~ flag2_discussed = true
@@ -1301,6 +1309,8 @@ Thursday, nine o'clock. My office.
 // Puzzle R1 (P5): whether the player is in, not how (a typed password counts).
 - not server_password_obtained and not server_room_entered:
     {
+    - not server_door_seen and not it_notice_read and server_hallway_entered:
+        Try the server-room door. The notice beside it says who holds the password.
     - not server_door_seen and not it_notice_read:
         Get to the server-room door, off the server hallway. The notice beside it says who holds the password.
     - patricia_ko:
