@@ -593,6 +593,45 @@ def recorder():
     c.save(OBJ, "hq_recorder1")
 
 
+def ops_feed_panel():
+    """The ops floor's second wall screen, left of the status wall and in the same bezel:
+    four live camera feeds (2x2), each a dim corridor or doorway in teal-grey with a
+    red REC dot, no text. Smaller than the status wall, so the status wall stays the focus."""
+    w, h = 44, 28
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, h - 1, (26, 26, 32))
+    c.rect(1, 1, w - 2, h - 2, SCREEN_BG)
+    feed = (34, 58, 66)
+    feed_light = (64, 98, 104)
+    feed_dark = (22, 36, 44)
+    cells = [(2, 2), (23, 2), (2, 15), (23, 15)]
+    for i, (x0, y0) in enumerate(cells):
+        x1, y1 = x0 + 18, y0 + 10
+        c.rect(x0, y0, x1, y1, feed)
+        if i == 0:      # a corridor: floor wedge to a far door
+            for k in range(5):
+                c.hline(x0 + 4 - k, x1 - 4 + k, y0 + 6 + k, feed_dark)
+            c.rect(x0 + 8, y0 + 2, x0 + 10, y0 + 6, feed_light)
+        elif i == 1:    # a doorway with a lit frame
+            c.rect(x0 + 6, y0 + 2, x0 + 12, y1, feed_dark)
+            c.frame(x0 + 6, y0 + 2, x0 + 12, y1, feed_light)
+        elif i == 2:    # a car park: bays and a parked car
+            for x in range(x0 + 2, x1, 5):
+                for y in range(y0 + 6, y1 + 1):
+                    c.px(x, y, feed_light)
+            c.rect(x0 + 8, y0 + 7, x0 + 11, y0 + 9, feed_dark)
+        else:           # a server aisle: two rack rows
+            c.rect(x0 + 2, y0 + 2, x0 + 6, y1 - 1, feed_dark)
+            c.rect(x1 - 6, y0 + 2, x1 - 2, y1 - 1, feed_dark)
+            for y in range(y0 + 3, y1 - 1, 2):
+                c.px(x0 + 4, y, GREEN)
+                c.px(x1 - 4, y, (64, 140, 90))
+        c.px(x1 - 1, y0 + 1, RED)       # REC dot
+    for y in range(1, h - 1):           # the bezel seam between columns, as on the status wall
+        c.px(21, y, (40, 40, 48))
+    c.save(OBJ, "hq_ops_feed1")
+
+
 PROPS = {
     "logo": logo_sign, "logo_small": logo_small, "memorial": memorial, "flowers": flowers,
     "alert": alert_screen, "ops_board": ops_board, "tactical": tactical_board,
@@ -614,6 +653,7 @@ PROPS = {
                         locker("hq_locker_c1", "0X88", "tag")],
     "badge_printer": badge_printer, "bin": confidential_bin, "postit": postit, "pad": legal_pad,
     "signs": sign_set,
+    "ops_feed": ops_feed_panel,
     "desk_safe": desk_safe, "notebook": notebook, "recorder": recorder,
 }
 

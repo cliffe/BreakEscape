@@ -575,6 +575,11 @@ export function preload() {
     this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
+    this.load.image('hq_task_chair_s1', 'objects/hq_task_chair_s1.png');
+    this.load.image('hq_task_chair_n1', 'objects/hq_task_chair_n1.png');
+    this.load.image('hq_task_chair_e1', 'objects/hq_task_chair_e1.png');
+    this.load.image('hq_task_chair_w1', 'objects/hq_task_chair_w1.png');
+    this.load.image('hq_ops_feed1', 'objects/hq_ops_feed1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
     this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');

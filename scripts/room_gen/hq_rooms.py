@@ -159,9 +159,13 @@ def room_hq_ops():
     """
     r = G._Uni()
     r.item("hq_ops_sign1", 84.0, 24.0)
-    r.item("hce_world_clocks1", 86.0, 54.0)
+    # the screen wall (art pass, Dec 2026): camera feeds beside the status wall in one bezel line,
+    # the status wall still the largest and only red screen; the clocks move east of it and the
+    # SHH poster into the NW corner beside the N door
+    r.item("hq_ops_feed1", 92.0, 54.0)                 # x 92-136, under the OPERATIONS plate
     r.item("hq_ops_board1", 140.0, 54.0)
-    r.item("hq_poster_ears1", 256.0, 50.0)
+    r.item("hce_world_clocks1", 244.0, 54.0)           # x 244-288
+    r.item("hq_poster_ears1", 14.0, 50.0)
     r.item("hq_badge_reader1", 68.0, 54.0)
     # the print tray, against the back wall north-east of Cipher, clear of the officers and the walkway
     cop = r.table("photocopier1", 216.0, 100.0, kind="objects")  # x 216-251, against the back wall (was 84,170: its body blocked the post-2 officer)
@@ -170,8 +174,9 @@ def room_hq_ops():
     cd = r.table("zds_desk1", 127.0, 210.0, kind="objects")      # x 127-205
     r.on(cd, "office-misc-cup3", 0.04, 0.30)
     # the analyst's desk
-    r.item("aes_office_chair1", 200.0, 166.0)        # Cipher's chair, pushed aside: he won't sit
+    r.item("hq_task_chair_w1", 208.0, 160.0)         # Cipher's chair, pushed aside: he won't sit (S1 chair, decor, no seat)
     ad = r.table("zds_desk3", 236.0, 170.0, kind="objects")      # x 236-287, above the analyst
+    r.item("hq_task_chair_n1", 252.0, 180.0)         # her chair, tucked in: she works standing (S1 chair, decor, no seat)
     # a stood-down hot desk back to back with Cipher's: dark monitors, chairs pushed in (c2 C2-7)
     hd = r.table("zds_desk1", 127.0, 254.0, kind="objects")      # x 127-205
     r.on(hd, "pc12", 0.25, 0.40)
@@ -195,6 +200,11 @@ def room_hq_ops():
     r.item("hq_badge_reader1", 16.0, 140.0)
     r.item("hq_badge_reader1", 296.0, 140.0)
     r.item("fire_extinguisher1", 292.0, 230.0)
+    # The shipped map has every monitor 2 px further back on its desk than place_on_table puts
+    # it (tools/seated_scale/fix_maps.py rule: monitors 3 rows behind the front edge). Keep them.
+    for o in r.table_items:
+        if o.get("y") in (230.6, 186.6, 146.6):
+            o["y"] = round(o["y"] - 2, 1)
     return _build(r, "room_hq_ops")
 
 

@@ -256,3 +256,9 @@ Engine and asset changes shared with the other missions (they need the user's ap
 - Builders: trolleys that were `r.solid` (a static box under them that pinned them) are now plain items: m05 lab and Torres' office, m04 workshop, m06 office.
 
 Checks: slot_audit 0 problems; check_room_walls all 64; validator no errors; doors OK. Evidence: `build_evidence/user_review_2026-10-16/` (fig_sway.gif shows the frames).
+
+## Art pass, 22 Dec 2026 (ops floor)
+
+- Screen wall: `hq_ops_feed1` (44x28, four camera feeds, no text) left of the status wall under the OPERATIONS plate; the world clocks move east of the status wall (x 244), the SHH poster into the NW corner (x 14). The status wall stays the largest and only red screen.
+- S1 chair: `hq_task_chair_s1/_n1/_e1/_w1` (PixelLab, 20x35-36, grey fabric, front/back/side). Cipher's chair is now `hq_task_chair_w1` pushed aside (208,160); the analyst's desk has `hq_task_chair_n1` tucked in (252,180). Both decor, not seats. The duty officers' fixed `chair-exec-rotate3` swivels stay: Julian and Agnieszka sit on them and a new swivel family would need engine seat tables.
+- Bottom two rows (y 256+) are under the archives' wall in play; nothing new placed there.
