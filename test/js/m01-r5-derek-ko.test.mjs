@@ -321,3 +321,23 @@ test('Derek: the closing lines carry their tags, and hostile in choice_fight sta
     assert.equal(hostile.length, 1);
     assert.ok(hostile[0].text.startsWith('If you want a fight'), hostile[0].text);
 });
+
+// Closing with X at the menu and talking again: person-chat re-enters the knot that owns the choices,
+// so confrontation_choice runs from its top. The opening speech must not play again.
+for (const [when, vars, line] of [
+    ['nothing sent yet', {}, "You came back. So, what's it to be?"],
+    ['still typing', SENDING, "We're past talking."],
+    ['code in', CODE_IN, "It's sent. The clock's running."],
+    ['timed out', ZERO, "It's gone out. You were too slow."],
+]) {
+    test(`Derek: closed at the menu, talked to again, ${when}: one fitting line, no opening speech`, () => {
+        const s = open({ entropy_reveal_read: true });
+        s.ChoosePathString('confrontation_choice');
+        assert.ok(drain(s).some(l => l.startsWith('So. Here we are.')));
+        for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+        s.ChoosePathString('confrontation_choice');
+        const { lines } = tagsAndLines(s);
+        assert.equal(lines.length, 1, lines.join(' | '));
+        assert.ok(lines[0].startsWith(line), lines[0]);
+    });
+}
