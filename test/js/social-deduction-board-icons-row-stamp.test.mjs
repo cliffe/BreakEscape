@@ -52,7 +52,7 @@ function scene() {
 
 // ---- the page ----
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
-const head = ['fonts', 'main', 'utilities', 'modals', 'minigames-framework'].map((f) => `<link rel="stylesheet" href="/break_escape/css/${f}.css">`).join('');
+const head = ['fonts', 'main', 'utilities', 'modals', 'minigames-framework', 'intel-board-minigame'].map((f) => `<link rel="stylesheet" href="/break_escape/css/${f}.css">`).join('');
 const HTML = `<!doctype html><html><head><meta name="viewport" content="width=device-width">${head}</head><body></body></html>`;
 
 async function open(width, height, { oldColumn = false } = {}) {
@@ -78,6 +78,7 @@ async function open(width, height, { oldColumn = false } = {}) {
     };
     const { IntelBoardMinigame } = await import('/break_escape/js/minigames/intel-board/intel-board-minigame.js');
     const el = document.createElement('div');
+    el.className = 'minigame-container';
     document.body.appendChild(el);
     const game = new IntelBoardMinigame(el, { mode: 'deduction', runtime });
     game._sceneType = 'intel-board';
@@ -115,10 +116,11 @@ for (const [w, h] of SIZES) {
     const p = await open(w, h);
     try {
       const m = await measure(p);
+      if (process.env.DED_ROW_SHOT) await p.screenshot({ path: `${process.env.DED_ROW_SHOT}/${w}x${h}.png` });
       if (process.env.DED_ROW_DUMP) process.stdout.write(`${w}x${h} narrow=${m.narrow} ${JSON.stringify(m.rows.map((r) => ({ lockL: r.lock.l, stamps: r.stamps.map((s) => `${s.word} ${Math.round(s.l)}-${Math.round(s.r)} h${Math.round(s.h)}`) })))}\n`);
       assert.deepEqual(m.rows.flatMap((r) => r.stamps.map((s) => s.word)), ['In the circle', 'Beaten', 'In the circle', 'Helped', 'Wronged']);
       for (const r of m.rows) {
-        assert.ok(!overlaps(r.name, r.lock), 'the name is clear of the padlock');
+        assert.ok(!overlaps(r.name, r.lock), `name ${JSON.stringify(r.name)} under the padlock ${JSON.stringify(r.lock)}`);
         for (const s of r.stamps) {
           assert.ok(!overlaps(s, r.lock), `"${s.word}" (${s.l}-${s.r}) is under the padlock (${r.lock.l}-${r.lock.r})`);
           assert.ok(!r.tiles.some((t) => overlaps(s, t)), `"${s.word}" covers a tile`);
