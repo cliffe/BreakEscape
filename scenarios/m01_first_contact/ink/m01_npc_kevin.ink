@@ -24,10 +24,18 @@ VAR kevin_evidence_shown = false
 VAR kevin_protected = false
 VAR kevin_accused = false
 VAR contingency_file_read = false
+VAR derek_confronted = false
+VAR m01_kevin_warned_after_derek = false   // warned once Derek was already dealt with
+VAR m01_door_log_wiped = false
+VAR doc_it_incident_log = false
+VAR m01_kevin_wipe_said = false            // the wipe bark was shown
+VAR m01_kevin_wipe_greeted = false         // Kevin has opened a chat on the wipe
+VAR m01_kevin_chat_closed = false          // a first chat has ended: the quiz opens from the next
 // kevin_warned is tracked via kevin_choice == "warn"
 
 // Security Audit Variables
 VAR security_audit_given = false
+VAR security_audit_completed = false   // synced global: the quiz was finished
 VAR audit_questions_asked = 0
 VAR audit_correct_answers = 0
 VAR audit_wrong_answers = 0
@@ -47,7 +55,9 @@ VAR audit_doubts = 0
     -> first_meeting
 }
 {met_kevin:
-    Kevin Park: Hey, what's up? Found anything interesting yet?
+    {not m01_door_log_wiped or m01_kevin_wipe_greeted:
+        Kevin Park: Hey, what's up? Found anything interesting yet?
+    }
     -> hub
 }
 
@@ -146,7 +156,6 @@ Kevin Park: Now she's gone and nobody will tell me why.
 + [What was she investigating?]
     ~ warned_about_derek = true
     Kevin Park: I don't know exactly. Something about Derek's "external partners."
-    Kevin Park: She kept her notes in her briefcase. I think it's still in her office.
     -> offer_tools
 + [Let's focus on the audit]
     Kevin Park: Right. Sorry. Let me get you set up.
@@ -187,17 +196,27 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 // ================================================
 
 === hub ===
+// The first chat after the door-log wipe opens on it. It sits here, not in start, because a
+// chat closed with X reopens at the hub.
+{m01_door_log_wiped and not m01_kevin_wipe_greeted:
+    ~ m01_kevin_wipe_greeted = true
+    #set_variable:m01_kevin_wipe_greeted=true
+    Kevin Park: Months of logs, gone. #delivery: shaken, angry
+    {not m01_kevin_wipe_said and not doc_it_incident_log:
+        Kevin Park: My paper log on the desk is the only copy left.
+    }
+}
 + {framing_evidence_seen and kevin_choice == ""} [I have evidence that implicates you in the breach. Explain yourself.]
     -> evidence_confrontation
 + {contingency_file_read and kevin_choice == ""} [I need to tell you something about Derek]
     -> warn_kevin_direct
-+ {not security_audit_given and (given_lockpick or given_keycard)} [I'd like to give you a preliminary security audit update]
++ {not (security_audit_given or security_audit_completed) and (given_lockpick or given_keycard) and m01_kevin_chat_closed} [I'd like to give you a preliminary security audit update]
     -> security_audit_start
 + {not given_lockpick} [About those lockpicks...]
     -> get_lockpicks
 + {not given_keycard} [I need the server room keycard]
     -> get_keycard
-+ {not asked_about_passwords and (influence >= 2 or security_audit_given)} [Tell me about password security here]
++ {not asked_about_passwords and (influence >= 2 or security_audit_given or security_audit_completed)} [Tell me about password security here]
     -> ask_passwords
 + {not asked_about_derek and influence >= 3} [What else can you tell me about Derek?]
     -> ask_about_derek
@@ -249,7 +268,9 @@ Kevin Park: You found something. I can tell.
 
 Kevin Park: Is it about the name-filing thing? Because I've been trying to figure out who's been submitting reports in my name and...
 
-+ [Kevin. Stop. Derek is planning to frame you for the entire breach.]
++ {not derek_confronted} [Kevin. Stop. Derek is planning to frame you for the entire breach.]
+    -> warn_kevin_details
++ {derek_confronted} [Kevin. Stop. Derek set you up to take the blame for the entire breach.]
     -> warn_kevin_details
 + [Actually, it's nothing. Never mind.]
     Kevin Park: ...Okay. If you say so. I'll be here if you change your mind.
@@ -258,18 +279,39 @@ Kevin Park: Is it about the name-filing thing? Because I've been trying to figur
 === warn_kevin_details ===
 Kevin Park: Say that again.
 
-Player: I found a contingency plan in Derek's files. Fake logs, forged emails, all pointing to you.
-
-Player: If this investigation closes in on him, he activates it. You get arrested. He walks.
+{
+- derek_confronted:
+    Player: I found it in his files. Fake logs, forged emails, all pointing to you.
+    Player: He's been dealt with, but the logs are still there. Whoever opens those systems next will come for you.
+- else:
+    Player: I found a contingency plan in Derek's files. Fake logs, forged emails, all pointing to you.
+    Player: If this investigation closes in on him, he activates it. You get arrested. He walks.
+}
 
 Kevin Park: {patricia_introduced: Patricia.|Patricia. Our old manager.} #delivery: quietly
 ~ patricia_introduced = true
 
-Kevin Park: That's why she was fired. She got too close to Derek and he neutralised her. And now he's got a ready-made scapegoat if someone else gets too close.
+{
+- derek_confronted:
+    Kevin Park: That's why she was fired. She got too close to Derek and he neutralised her. And I was next.
+- else:
+    Kevin Park: That's why she was fired. She got too close to Derek and he neutralised her. And now he's got a ready-made scapegoat if someone else gets too close.
+}
 
 Kevin Park: How do I... what do I do? I have two kids. I can't... #delivery: frightened, faltering
 
-+ [Act normal. We handle Derek. You won't be touched.]
++ {derek_confronted} [Stay put. When they come, tell them what I've just told you.]
+    #set_variable:kevin_choice=warn
+    #set_variable:kevin_advice=calm
+    #set_variable:kevin_protected=true
+    #set_variable:m01_kevin_warned_after_derek=true
+    Kevin Park: Okay. I can do that.
+    Kevin Park: You're not just an auditor, are you.
+    Kevin Park: Don't answer that. I think I'm better off not knowing.
+    Kevin Park: Just... thank you. Genuinely.
+    #exit_conversation
+    -> hub
++ {not derek_confronted} [Act normal. We handle Derek. You won't be touched.]
     #set_variable:kevin_choice=warn
     #set_variable:kevin_advice=calm
     #set_variable:kevin_protected=true
@@ -283,6 +325,9 @@ Kevin Park: How do I... what do I do? I have two kids. I can't... #delivery: fri
     #set_variable:kevin_choice=warn
     #set_variable:kevin_advice=document
     #set_variable:kevin_protected=true
+    {derek_confronted:
+        #set_variable:m01_kevin_warned_after_derek=true
+    }
     Kevin Park: Right. Yes. A paper trail they can't dismiss.
     Kevin Park: I'll send a copy to my personal email and a solicitor. If anything happens to me, there's a record.
     Kevin Park: I don't know who you are or why you're really here, but whatever you're doing, it's the right thing.
@@ -338,8 +383,11 @@ Kevin Park: Said it was for "client confidentiality" but... marketing doesn't ne
 // ================================================
 
 === security_audit_start ===
-~ security_audit_given = true
-#set_variable:security_audit_completed=true
+// The quiz counts once it is finished (audit_complete). Start the score clean.
+~ audit_correct_answers = 0
+~ audit_wrong_answers = 0
+~ audit_questions_asked = 0
+~ audit_doubts = 0
 
 Kevin Park: Oh! Yeah, I'd love to hear what you've found so far.
 
@@ -472,7 +520,6 @@ Player: Fourth: personnel security. What's the biggest red flag you see?
     Kevin Park: Right?! That's what worries me most!
     Kevin Park: {patricia_introduced: Patricia was asking the right questions. Then she was gone.|Patricia, our old manager, was asking the right questions. Then she was gone.}
     ~ patricia_introduced = true
-    Kevin Park: And nobody will tell me why. Just "performance issues."
     Kevin Park: It sends a message: don't ask questions about Derek.
     -> audit_question_5
 + [You need better background checks and security clearances]
@@ -541,7 +588,9 @@ Player: Finally: data protection practices. What concerns you about how sensitiv
 // ================================================
 
 === audit_complete ===
+~ security_audit_given = true
 
+#set_variable:security_audit_completed=true
 Kevin Park: Thank you. Seriously, thank you for taking the time to go through this with me.
 
 {audit_correct_answers == 5:
@@ -635,7 +684,18 @@ Kevin Park: That's... that's both terrifying and the best news I've heard in mon
 
 Kevin Park: So what do I do? Do I just go back to my desk and pretend everything's normal?
 
-+ [Yes. Act normal. Let us handle Derek.]
++ {derek_confronted} [Stay put. When they come, tell them what I've just shown you.]
+    #set_variable:kevin_choice=warn
+    #set_variable:kevin_advice=calm
+    #set_variable:kevin_protected=true
+    #set_variable:m01_kevin_warned_after_derek=true
+    Kevin Park: Okay. I can do that.
+    Kevin Park: Can I ask: who are you, really? You're not just a security auditor, are you.
+    Kevin Park: Actually, don't answer that. I think I'm better off not knowing.
+    Kevin Park: Just... thank you. I thought I was going to be the next Patricia.
+    #exit_conversation
+    -> hub
++ {not derek_confronted} [Yes. Act normal. Let us handle Derek.]
     #set_variable:kevin_choice=warn
     #set_variable:kevin_advice=calm
     #set_variable:kevin_protected=true

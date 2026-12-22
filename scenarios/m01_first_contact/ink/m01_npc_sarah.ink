@@ -113,7 +113,7 @@ Sarah O'Brien: Kevin's our IT manager. Really nice guy, kind of overworked.
 Sarah O'Brien: He's been worried about security lately. Says someone's been accessing servers without authorisation.
 
 + [Who would do that?]
-    Sarah O'Brien: I don't know. He mentioned it to management but nothing happened.
+    Sarah O'Brien: No idea.
     Sarah O'Brien: He seems stressed about it. Maybe you can help him figure it out.
     -> hub
 + [I'll talk to him]
@@ -146,7 +146,7 @@ Sarah O'Brien: To the north are the private offices of Derek, Kevin, Maya, and t
 
 Sarah O'Brien: Well, there's Derek Lawson, Senior Marketing Manager. He's... intense.
 
-Sarah O'Brien: Works late a lot. Like, really late. Sometimes I see his access logs from after midnight.
+Sarah O'Brien: Works late a lot. Like, really late.
 
 + [That seems unusual]
     ~ influence += 1

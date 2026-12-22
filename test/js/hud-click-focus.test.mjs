@@ -156,7 +156,7 @@ test('startHudPointerFocus installs once', () => {
     const fake = { addEventListener: () => { n++; } };
     startHudPointerFocus(fake);
     startHudPointerFocus(fake);
-    assert.equal(n, 1);
+    assert.equal(n, 2); // the focus keeper and the wait ender
 });
 
 test('BE0: a press on the notes search field (a minigame text box) is not cancelled, and it takes focus and typing', () => {

@@ -273,3 +273,12 @@ stored `koX`/`koY` with `isKO: true`; the office serves without Marek (ids amara
 grace, sanjay), so a cross-room KO leaves its home room; each NPC's `koRoom` rides the sync
 exactly once (`syncsWithKoRoom` = 1 for amara and 1 for marek across the whole run,
 including after the reload), so the delta stays single and bounded.
+
+## Seated NPCs (22 Dec, bl1/ko-place)
+
+`damageNPC` (npc-hostile.js) unseats a seated NPC at the KO, before the capture and the death
+animation. Before that the unseat came on a later behaviour tick, after the death animation had
+begun to lower the origin, so the live body and the restored one could differ by up to 40 px, or
+the NPC was left standing until the reload. `koFeet()` works the feet out from the sprite position
+and body offset, because `body.center` is out of date straight after `body.reset()`.
+Tests: `test/js/ko-position-seated-reload.test.mjs`.

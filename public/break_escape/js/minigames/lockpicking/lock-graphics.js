@@ -1,3 +1,5 @@
+import { pixelLabel } from './pixel-label.js';
+import { TEACHING_LABEL } from './label-layout.js';
 
 /**
  * LockGraphics
@@ -67,13 +69,8 @@ export class LockGraphics {
         this.parent.tensionWrench.setInteractive(new Phaser.Geom.Rectangle(-12.5, -138.75, 60, 268.75), Phaser.Geom.Rectangle.Contains);
         
         // Add text
-        const wrenchText = this.parent.scene.add.text(-10, 58, 'Tension Wrench', {
-            fontSize: '18px',
-            fontFamily: 'VT323',
-            fill: '#00ff00',
-            fontWeight: 'bold'
-        });
-        wrenchText.setOrigin(0.5);
+        // GNF pixel label; LockLabels (label-layout.js) sizes and places it
+        const wrenchText = pixelLabel(this.parent.scene, -50, 50, ['Tension Wrench'], TEACHING_LABEL);
         wrenchText.setDepth(100); // Bring to front
         this.parent.tensionWrench.add(wrenchText);
         
@@ -283,13 +280,7 @@ export class LockGraphics {
         this.parent.hookGroup.add(hookPickGraphics);
         
         // Add hook pick label
-        const hookPickLabel = this.parent.scene.add.text(-10, 85, 'Hook Pick', {
-            fontSize: '18px',
-            fontFamily: 'VT323',
-            fill: '#00ff00',
-            fontWeight: 'bold'
-        });
-        hookPickLabel.setOrigin(0.5);
+        const hookPickLabel = pixelLabel(this.parent.scene, -35, 77, ['Hook Pick'], TEACHING_LABEL);
         hookPickLabel.setDepth(100); // Bring to front
         this.parent.tensionWrench.add(hookPickLabel);
         

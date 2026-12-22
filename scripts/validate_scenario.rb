@@ -43,6 +43,7 @@ require_relative 'validate_area_attack'
 require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
+require_relative 'validate_unplaced_objects'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
@@ -5743,6 +5744,12 @@ def check_common_issues(json_data, valid_item_types = nil)
                 issues << "⚠️ WARNING: '#{path}' has koImmune: true and behavior.hostile: it would attack the player and can't be hit back. Drop one of them."
               end
             end
+          end
+
+          # keepsTap: a tap on this NPC's figure where she stands in front of an object is hers (tap-pick.js keepsTapNpc)
+          if npc.key?('keepsTap') && npc['keepsTap'] != true && npc['keepsTap'] != false
+            issues << "⚠️ WARNING: '#{path}' keepsTap must be true or false (got #{npc['keepsTap'].inspect}); " \
+                      'the engine only reads true, so this NPC keeps the default (an object behind her takes the tap).'
           end
 
           # nonCombatant: not a punch target at all (npc-hostile.js isNPCNonCombatant)
@@ -12500,6 +12507,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
+  run.call('check_unplaced_objects') { check_unplaced_objects(json_data, repo_root) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
   run.call('check_room_preload') { check_room_preload(json_data) }
   habits_copy = nil

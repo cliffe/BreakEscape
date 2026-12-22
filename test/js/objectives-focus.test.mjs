@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -23,10 +23,9 @@ const panelSrc = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'
     .split("'./hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`);
 const { ObjectivesPanel } = await import(dataUrl(panelSrc));
 
-const m02 = JSON.parse(execFileSync('ruby', ['-rerb', '-rjson', '-e', `
-  src = File.read(ARGV[0])
-  block = src[/"objectivesFocus": (\\[.*?\\n  \\])/m, 1]
-  puts block`, join(root, 'scenarios/m02_ransomed_trust/scenario.json.erb')], { encoding: 'utf8' }));
+// The rules are plain JSON inside the ERB file, so they are read straight from it: no child ruby.
+const m02Source = readFileSync(join(root, 'scenarios/m02_ransomed_trust/scenario.json.erb'), 'utf8');
+const m02 = JSON.parse(m02Source.match(/"objectivesFocus": (\[[\s\S]*?\n  \])/)[1]);
 
 const aims = (over = {}) => [
     { aimId: 'identify_inside_asset', title: 'Put A Name To The Badge', status: 'active', tasks: [{ taskId: 'unmask_identify', title: 'Find whose badge', status: 'active' }] },

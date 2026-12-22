@@ -102,7 +102,7 @@ VAR lockpicking_guide_offered = false
 // ================================================
 
 === first_call ===
-# No need for a first message, that comes as a timed message
+// Her thread has no opening message: the first ring is her introduction.
 -> support_hub
 
 // ================================================
@@ -156,8 +156,10 @@ They'll be a while, so finish up in there.
     Good. Well done. Call me when you're ready for the debrief.
     #exit_conversation
     -> DONE
-+ {operation_shatter_reported} [Debrief now]
-    -> closing_debrief
++ {operation_shatter_reported} [Debrief now #ending_check]
+    #set_global:start_debrief_cutscene:true
+    #exit_conversation
+    -> END
 
 // ================================================
 // SUPPORT HUB (General Help)
@@ -167,16 +169,18 @@ They'll be a while, so finish up in there.
 #speaker:agent_0x99
 
 // The debrief waits for the report: the player has to tell SAFETYNET what ENTROPY planned first.
-+ {entropy_reveal_read and operation_shatter_reported and player_aborted_attack and not player_launched_attack} [Operation Shatter resolved, I'm ready for debrief]
-    #place_call:closing_debrief
-    -> DONE
-+ {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report.]
-    #place_call:closing_debrief
-    -> DONE
++ {entropy_reveal_read and operation_shatter_reported and player_aborted_attack and not player_launched_attack} [Operation Shatter resolved, I'm ready for debrief #ending_check]
+    #set_global:start_debrief_cutscene:true
+    #exit_conversation
+    -> END
++ {entropy_reveal_read and operation_shatter_reported and player_launched_attack} [It went through. I'm ready to report. #ending_check]
+    #set_global:start_debrief_cutscene:true
+    #exit_conversation
+    -> END
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
 + {entropy_reveal_read and not operation_shatter_reported} [I discovered what ENTROPY is planning - Operation Shatter]
     -> report_operation_shatter
-+ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not derek_confronted} [Derek's framing Kevin. What do I do?]
++ {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not kevin_ko} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
 + {framing_evidence_seen and not contingency_file_read and kevin_choice == "" and not framing_planted_briefed} [These files point at Kevin. Do I trust them?]
     -> framing_evidence_briefing.planted
@@ -220,8 +224,6 @@ They'll be a while, so finish up in there.
 ~ cabinet_hint_given = true
 
 People like Derek reuse what they know by heart.
-
-He keys dates month first, then day.
 
 Look at what's lying around his office. A date that matters to him might open more than one lock.
 
@@ -331,11 +333,8 @@ You've found encoded notes. Decode them in CyberChef, or with the command-line t
     For the one where the letters look scrambled but word lengths are right, that could be ROT13. Drag "ROT13" into the recipe.
 }
 
-+ [Got it, CyberChef or Kali]
-    Exactly. Good hunting.
-    -> support_hub
-+ [What do the decoded messages tell me?]
-    You'll know when you see them. Decode first, questions after.
++ [Got it]
+    Good hunting.
     -> support_hub
 
 // ================================================
@@ -408,8 +407,6 @@ Read it when you hit the wall on the remote system.
 #give_item:lab-workstation:safetynet_field_guide_encoding_decoding_cyberchef
 
 I'm uploading the CyberChef decoding guide now.
-
-Use it when a note looks like Base64 or a shift cipher. Start with the pattern, not the tool, and you'll waste less time.
 
 + [Thanks, I'll use it]
     Good. Decode carefully, then move.
@@ -534,9 +531,10 @@ Good work discovering this. Now we know what we're dealing with.
     And those alerts went out. Everything you've just told me goes into the response.
 }
 Debrief's ready when you are.
-+ [I'm ready now.]
-    #place_call:closing_debrief
-    -> DONE
++ [I'm ready now. #ending_check]
+    #set_global:start_debrief_cutscene:true
+    #exit_conversation
+    -> END
 + [Give me a minute.]
     Take your time. Text me when you're ready.
     #exit_conversation
@@ -589,9 +587,15 @@ Who filed what. Who signed off. Whether the headers actually match what they cla
 ~ framing_contingency_briefed = true
 #speaker:agent_0x99
 
-Warn him, or leave it for the investigators.
-Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
-If you warn him, keep it quiet. If he panics, Derek notices.
+{
+- derek_confronted:
+    Tell him now, before our teams go through those systems.
+    The forged logs name him, and they'll arrest whoever the logs name.
+- else:
+    Warn him, or leave it for the investigators.
+    Leave it, and he's arrested the moment we move on Derek. He'd be cleared, in time.
+    If you warn him, keep it quiet. If he panics, Derek notices.
+}
 
 + [Understood.]
     #exit_conversation
@@ -603,6 +607,8 @@ If you warn him, keep it quiet. If he panics, Derek notices.
 
 === closing_debrief ===
 // lint: call-knot
+// The debrief choices open the debrief directly. This call stays only because a saved game
+// can be parked here (and the scenario still lists it under "call").
 #speaker:agent_0x99
 #set_global:m01_debrief_offered:true
 
@@ -620,5 +626,5 @@ If you warn him, keep it quiet. If he panics, Derek notices.
     -> END
 // The call has only this one choice: the ending check that follows it offers "Keep going", which
 // hangs up (the phone must not stay open over the player) and resets the call to the home knot.
-// The hub's "ready for debrief" choice (sticky) rings this call again later, so the player can
-// still get the debrief once they have finished up.
+// The hub's "ready for debrief" choice (sticky) is still there, so the player can get the
+// debrief once they have finished up.

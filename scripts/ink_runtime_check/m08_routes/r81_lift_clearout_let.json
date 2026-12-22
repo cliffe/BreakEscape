@@ -27,10 +27,10 @@
 {"set": {"named_on_evidence": true, "mole_identified": true, "deduction_closed": true}},
 {"set": {"all_flags_submitted": true}},
 {"talk": "confront", "picks": ["Face him"]},
-{"said": ["You stood there and let me empty that bag"], "notSaid": ["You made me put the bag back"]},
+{"said": ["I took your silence at the locker for nerves"], "notSaid": ["You made me put the bag back", "you named me to my face"]},
 {"set": {"fate_decided": true, "nightshade_arrested": true}},
 {"talk": "debrief", "picks": ["He's the crime", "Nothing more"]},
-{"said": ["You let him empty that bag in front of you"], "notSaid": ["so we have his passport"]},
+{"said": ["You let him empty that bag in front of you", "By the time we had him", "ENTROPY doesn't know he's burned"], "notSaid": ["so we have his passport", "The passport went with him"]},
 {"credits": true},
 {"said": ["GO-BAG: Emptied in front of you"], "notSaid": ["GO-BAG: Put back", "Never used"]},
 {"look": "nightshade_go_bag", "has": "The passport and the ticket went out in his coat"}

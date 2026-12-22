@@ -89,6 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { seededRandom, placeKey, pickSpot } from '../utils/stable-place.js';
 import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
 // Shared wall column paint: the east room's col-0 tiles are hidden (visible=false, alpha 0, never removed) in the
@@ -361,6 +362,62 @@ class TiledItemPool {
         return `gid_${tiledItem.gid}_x${tiledItem.x}_y${tiledItem.y}`;
     }
 }
+
+/**
+ * The map slot a scenario object takes: an "as-type:" position's type first, then a string
+ * sprite (falling back to the type), else the object's own type. Shared by placed objects and
+ * held gaps, so a gap takes exactly the slot its object took.
+ */
+function matchScenarioSlot(itemPool, scenarioObj) {
+    if (typeof scenarioObj.position === 'string' && scenarioObj.position.startsWith('as-type:')) {
+        return itemPool.findMatchFor(scenarioObj, scenarioObj.position.substring(8));
+    }
+    if (scenarioObj.sprite && typeof scenarioObj.sprite === 'string') {
+        return itemPool.findMatchFor(scenarioObj, scenarioObj.sprite)
+            || itemPool.findMatchFor(scenarioObj, null);
+    }
+    return itemPool.findMatchFor(scenarioObj, null);
+}
+
+/**
+ * Hold the slot a taken object had (roomData.slotGaps, from the server): reserved and marked used
+ * as when the object was placed, so it is neither given to a later object nor drawn as decoration.
+ */
+function holdGapSlot(itemPool, gap, usedItems) {
+    const tiledItem = matchScenarioSlot(itemPool, gap);
+    if (!tiledItem) return null;
+    const imageName = itemPool.getImageNameFromObject(tiledItem);
+    usedItems.add(imageName);
+    usedItems.add(itemPool.extractBaseTypeFromImageName(imageName));
+    itemPool.reserve(tiledItem);
+    return tiledItem;
+}
+
+/**
+ * The room's objects in slot order: each served object with its served index (ids and seeds keyed
+ * on it are unchanged), and each gap before the served object at its `at`. A malformed gap is
+ * ignored; an `at` past the end goes last.
+ */
+function slotWalkOrder(objects, gaps) {
+    const list = Array.isArray(objects) ? objects : [];
+    const valid = (Array.isArray(gaps) ? gaps : []).filter(g => g && typeof g === 'object'
+        && typeof g.type === 'string' && Number.isInteger(g.at) && g.at >= 0);
+    const before = new Map();
+    valid.forEach(g => {
+        const at = Math.min(g.at, list.length);
+        if (!before.has(at)) before.set(at, []);
+        before.get(at).push(g);
+    });
+    const walk = [];
+    for (let i = 0; i <= list.length; i++) {
+        (before.get(i) || []).forEach(gap => walk.push({ gap }));
+        if (i < list.length) walk.push({ obj: list[i], index: i });
+    }
+    return walk;
+}
+
+// For tests (test/js/slot-keep.test.mjs): the real slot code, no Phaser needed
+export const slotKeep = { TiledItemPool, matchScenarioSlot, holdGapSlot, slotWalkOrder };
 
 /**
  * Helper: Apply visual/transform properties from Tiled item to sprite
@@ -647,6 +704,12 @@ function applyScenarioObjectPosition(sprite, scenarioPos, roomPos, roomSize) {
     }
 }
 
+// The number stream for an object with no set place: the same for every player and load
+function placeRandom(obj, roomId, index) {
+    const mission = window.breakEscapeConfig?.missionDisplayName || window.gameScenario?.scenario_name;
+    return seededRandom(placeKey(mission, roomId, obj, index));
+}
+
 /**
  * Helper: Create sprite at random position when no matching Tiled item found
  * Ensures position doesn't overlap with existing items
@@ -663,8 +726,9 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
     let spriteHeight = TILE_SIZE;  // fallback to 1 tile if texture not found
     const baseKey = scenarioObj.sprite || scenarioObj.type;
     const resolvedKey = resolveObjectField(scenarioObj, 'sprite', baseKey);
-    // Use resolved key for dimension lookup when it's already loaded, otherwise fall back to base
-    const textureKey = gameRef?.textures?.exists(resolvedKey) ? resolvedKey : baseKey;
+    // Measure the base texture: a variant depends on game state and on what has loaded, and the
+    // spot must not
+    const textureKey = baseKey;
 
     if (gameRef && gameRef.textures && gameRef.textures.exists(textureKey)) {
         const texture = gameRef.textures.get(textureKey);
@@ -716,16 +780,10 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
     const availableHeight = maxY - minY;
 
     // Find a valid position that doesn't overlap with existing items
-    let randomX, randomY;
-    let attempts = 0;
-    const maxAttempts = 50;
-
-    do {
-        randomX = position.x + paddingX + Math.random() * (roomWidth - paddingX * 2);
-        // Only place within the valid Y range that accounts for sprite height
-        randomY = minY + (availableHeight > 0 ? Math.random() * availableHeight : 0);
-        attempts++;
-    } while (attempts < maxAttempts && isPositionOverlapping(randomX, randomY, roomId, TILE_SIZE));
+    const { x: randomX, y: randomY, attempts } = pickSpot(
+        placeRandom(scenarioObj, roomId, index),
+        { minX: position.x + paddingX, width: roomWidth - paddingX * 2, minY, height: availableHeight },
+        (x, y) => isPositionOverlapping(x, y, roomId, TILE_SIZE));
 
     // Always create with base key (guaranteed loaded); apply resolved variant on-demand below
     const sprite = gameRef.add.sprite(Math.round(randomX), Math.round(randomY), baseKey);
@@ -2787,8 +2845,13 @@ export function createRoom(roomId, roomData, position) {
             // Track which Tiled table group to assign to next when scenario defines table objects
             let scenarioTableIndex = 0;
 
-            // 2. Process each scenario object
-            roomData.objects.forEach((scenarioObj, index) => {
+            // 2. Process each scenario object, holding the slots of objects the player has taken
+            // (slotGaps) in their place in the order, so every other object keeps its slot
+            slotWalkOrder(roomData.objects, roomData.slotGaps).forEach(({ obj: scenarioObj, index, gap }) => {
+                if (gap) {
+                    holdGapSlot(itemPool, gap, usedItems);
+                    return;
+                }
                 // A patch-panel jack (panelOf) lives only on the panel's UI, never in the room.
                 // Keep its data on the room entry: the panel finds it there (the bootstrap
                 // scenario holds no room objects and createRoom's data is not stored back).
@@ -2844,12 +2907,13 @@ export function createRoom(roomId, roomData, position) {
                         }
 
                         // Resolve pixel coordinates (room-relative)
+                        const tableRandom = placeRandom(scenarioObj, roomId, index);
                         const tableX = scenarioObj.position?.x !== undefined
                             ? Math.round(position.x + scenarioObj.position.x * TILE_SIZE)
-                            : Math.round(position.x + TILE_SIZE * 2 + Math.random() * (roomWidth  - TILE_SIZE * 5));
+                            : Math.round(position.x + TILE_SIZE * 2 + tableRandom() * (roomWidth  - TILE_SIZE * 5));
                         const tableY = scenarioObj.position?.y !== undefined
                             ? Math.round(position.y + scenarioObj.position.y * TILE_SIZE)
-                            : Math.round(position.y + TILE_SIZE * 2 + Math.random() * (roomHeight - TILE_SIZE * 6));
+                            : Math.round(position.y + TILE_SIZE * 2 + tableRandom() * (roomHeight - TILE_SIZE * 6));
 
                         const tableSprite = gameRef.add.sprite(tableX, tableY, textureKey);
                         tableSprite.setOrigin(0, 0);
@@ -2985,23 +3049,9 @@ export function createRoom(roomId, roomData, position) {
                 console.log(`Available conditional items for ${objType}: ${itemPool.conditionalItemsByType[objType] ? itemPool.conditionalItemsByType[objType].length : 0}`);
                 console.log(`Available conditional table items for ${objType}: ${itemPool.conditionalTableItemsByType[objType] ? itemPool.conditionalTableItemsByType[objType].length : 0}`);
                 
-                // Check for as-type positioning (e.g., "as-type:pc" to use PC slots)
-                let positionAsType = null;
-                if (typeof scenarioObj.position === 'string' && scenarioObj.position.startsWith('as-type:')) {
-                    positionAsType = scenarioObj.position.substring(8); // Extract type after "as-type:"
-                    console.log(`Object will be positioned as type: ${positionAsType}`);
-                }
-                
                 // Find matching Tiled item using centralized pool matching
-                // Priority: positionAsType > sprite name > object's own type
-                if (positionAsType) {
-                    usedItem = itemPool.findMatchFor(scenarioObj, positionAsType);
-                } else if (scenarioObj.sprite && typeof scenarioObj.sprite === 'string') {
-                    usedItem = itemPool.findMatchFor(scenarioObj, scenarioObj.sprite)
-                             || itemPool.findMatchFor(scenarioObj, null);
-                } else {
-                    usedItem = itemPool.findMatchFor(scenarioObj, null);
-                }
+                // Priority: "as-type:" position (e.g. "as-type:pc" uses PC slots) > sprite name > object's own type
+                usedItem = matchScenarioSlot(itemPool, scenarioObj);
                 
                 if (usedItem) {
                     // Check which layer this item came from to determine if it's a table item

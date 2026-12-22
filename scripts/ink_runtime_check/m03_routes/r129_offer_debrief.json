@@ -1,0 +1,10 @@
+{"steps":[
+{"note": "Offer closed by the arrest, whatever Danny's fate. The ordinary open sale keeps its old line."},
+{"set": {"victoria_fate": "arrested", "victoria_choice_made": true, "danny_named_sites": false, "next_site_sold": false, "sale_offer_closed": true, "danny_ko": false, "danny_fate": "left", "danny_scene_opened": true, "usb_seen": false}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "reload": true},
+{"said": ["We took Sterling's phone before she answered", "Somewhere on Danny's survey"], "notSaid": ["treating it as sold"]},
+{"set": {"danny_scene_opened": false, "danny_fate": ""}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "reload": true},
+{"said": ["We took Sterling's phone before she answered", "Somewhere on Danny Foster's survey"]},
+{"maxRun": 9}
+]}

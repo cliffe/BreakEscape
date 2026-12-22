@@ -24,7 +24,8 @@
  * cells arrive 200 to 250 ms after the door opens (rebuildWorldGrid): a route to a spot deep in the room
  * planned at the open could find no path and stop him at the door again. Any newer move request (a tap,
  * an arrow key, a held press, a minigame or conversation, a punch: each bumps the serial), a busy
- * player or ONWARD_MS with no start drops the onward leg.
+ * player or ONWARD_MS with no start drops the onward leg. So does a walk through that ends short because
+ * someone is standing in the way; time spent waiting for them to move does not count towards ONWARD_MS.
  *
  * Both rooms draw a sprite for a doorway, and one tap can reach both (the far room's zone, then the scene
  * handler with his own room's). Whichever is answered first opens the door and removes the other, so the
@@ -64,7 +65,8 @@ export function sameDoorway(a, b) {
  * @param {object} deps
  * @param {function(): ?{x:number,y:number}} deps.player
  * @param {function(object, {x:number,y:number}): ?{x:number,y:number}} deps.throughPoint - far side of the opened door, from the feet
- * @param {function(number, number): void} deps.moveTo - movePlayerToPoint
+ * @param {function(number, number, function=): void} deps.moveTo - movePlayerToPoint; the third argument is
+ *   called if that walk stops short against a person
  * @param {function(object): {x:number,y:number}} deps.feet - playerFeet
  * @param {number} deps.range - DOOR_INTERACTION_RANGE
  * @param {function(): boolean} [deps.busy] - menu, confirm, knocked out or frozen
@@ -74,6 +76,7 @@ export function sameDoorway(a, b) {
  * @param {function(object, {x:number,y:number}): boolean} [deps.inDoorway] - the point lies in that door's opening
  * @param {function(): boolean} [deps.disabled] - the test bridge has switched the walk-in off (begin() then does nothing)
  * @param {function(): boolean} [deps.isMoving] - a click-to-move walk is under way (the onward leg waits for it to end)
+ * @param {function(): boolean} [deps.isWaiting] - that walk is standing still until someone moves out of its way
  * @param {function(): number} [deps.now]
  * @param {function(function, number): *} [deps.every] - setInterval
  * @param {function(*): void} [deps.stop] - clearInterval
@@ -111,12 +114,14 @@ export function createDoorWalkIn(deps) {
     // The walk through has started: once it ends, walk on to the tapped spot, unless anything newer came first
     function startCarry(to) {
         dropCarry();
-        const c = { to, ref: serial(), t: now(), sawMoving: false, timer: null };
+        const c = { to, ref: serial(), t: now(), at: now(), sawMoving: false, timer: null };
         carry = c;
         c.timer = every(() => {
             if (carry !== c) return;
             if (serial() !== c.ref) { dropCarry('onward-moved'); return; }
             if (deps.busy?.() || minigameOpen()) { dropCarry('onward-busy'); return; }
+            if (deps.isWaiting?.()) c.t += now() - c.at;
+            c.at = now();
             if (now() - c.t > ONWARD_MS) { dropCarry('onward-timeout'); return; }
             if (deps.isMoving?.()) { c.sawMoving = true; return; }
             if (!c.sawMoving && now() - c.t < ONWARD_START_MS) return;
@@ -166,7 +171,8 @@ export function createDoorWalkIn(deps) {
             if (!deps.walkingTo?.(onward.x, onward.y)) deps.moveTo(onward.x, onward.y);
             return true;
         }
-        if (!deps.walkingTo?.(through.x, through.y)) deps.moveTo(through.x, through.y);
+        // Stopped by someone in the doorway: walking on would only push into them again
+        if (!deps.walkingTo?.(through.x, through.y)) deps.moveTo(through.x, through.y, () => dropCarry('onward-blocked'));
         if (onward) startCarry(onward);
         return true;
     }

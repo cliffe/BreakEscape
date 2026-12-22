@@ -121,3 +121,17 @@ test('Derek credits and fight_outcome follow the final pick', { skip }, () => {
     assert.deepEqual(derekCredits(sc, unprovoked), ['Knocked out, in custody']);
     assert.equal(opensFightOutcome(sc, unprovoked), false);
 });
+
+test('lift 2 C3: with the archive read, exactly one knock-out text, and after a fight it does not retell the outcome chat', { skip }, () => {
+    const rows = findRows(render(), r => r.eventPattern === 'npc_ko:derek_lawson' && r.sendTimedMessage);
+    for (const derek_fight_triggered of [true, false]) {
+        const said = rows.filter(r => holds(r.condition, { entropy_reveal_read: true, derek_fight_triggered }));
+        assert.equal(said.length, 1, `fight=${derek_fight_triggered}`);
+        assert.equal(said[0].setGlobal.m01_derek_ko, true);
+        assert.equal(said[0].sendTimedMessage.delay, 2000);
+        assert.equal(said[0].sendTimedMessage.waitUntilIdle === true, derek_fight_triggered);
+        assert.equal(said[0].sendTimedMessage.message, derek_fight_triggered
+            ? 'Good work. Pick up that device before anyone else does.'
+            : "Derek's down. He dropped the launch device: pick it up. Backup's on the way.");
+    }
+});
