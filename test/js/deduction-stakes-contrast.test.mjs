@@ -39,7 +39,7 @@ test('the paper is why the old colour failed: the theme dim text is under 4.5:1 
     }
 });
 
-for (const sel of ['.ded-root .ded-stakes', '.ded-root .ded-brief']) {
+for (const sel of ['.ded-root .ded-stakes', '.ded-root .ded-brief', '.ded-root .ded-ko']) {
     test(`${sel} has its own colour, at least 4.5:1 on both papers`, () => {
         const body = rule(DED, sel);
         assert.ok(body, `${sel} rule exists in intel-board-deduction.css`);

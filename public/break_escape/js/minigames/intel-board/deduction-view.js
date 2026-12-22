@@ -419,7 +419,7 @@ function suspectCard(s, model, social, handlers, pop) {
         if (extra) { row.appendChild(extra); card.classList.add('ded-card-pop'); }
         card.appendChild(row);
     }
-    if (s.verdictLine) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
+    if (s.verdictLine && !s.locked) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
     if (s.outcome && OUTCOME_KEY[s.outcome]) card.appendChild(outcomeRow(handlers.S[OUTCOME_KEY[s.outcome]], GOOD.has(s.outcome)));
     return card;
 }

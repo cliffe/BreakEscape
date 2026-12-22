@@ -236,6 +236,8 @@
    safetynet skin's text on its dark panel (it remaps --ded-ink). Checked in test/js/deduction-stakes-contrast.test.mjs. */
 .ded-root .ded-stakes { color: var(--ded-ink, #2a2118); border-color: var(--ded-edge, #5a4632); }
 .ded-root .ded-brief { color: var(--ded-ink, #2a2118); }
+/* The knockout warning, the same: it is a .se-notice on the paper in the text board. */
+.ded-root .ded-ko { color: var(--ded-ink, #2a2118); border-color: var(--ded-edge, #5a4632); }
 
 .ded-root .ded-marks-notes .ded-radio {
     background: #fbf6ea;
