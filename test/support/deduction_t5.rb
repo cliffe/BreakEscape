@@ -1,3 +1,6 @@
+# m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 22 Dec 2026, on story/m01-derek-text
+# (lift 2 C2): reception_area gains derek_lawson_phone (two summons rows). Also picks up slice E (E24), not re-recorded then: the walk-on
+# reload row no longer sets m01_derek_walk_done and HaX gains the row that does. Diff checked: those only.
 # m01 rooms and opening goldens re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 22 Dec 2026, on story/m01-lift-2 after merging main (E16, E18, E22, E-M rows): HaX timed text removed, HaX rows 27/66 retired, 70 on revealed_informant, three rows appended, four new globals plus revealed_informant and the informant task title, chalkboard/safe/bookcase x and two observations, Fatima walk-out and Kevin/walk-on rows. Diff checked: this branch's changes only.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 22 Dec 2026, on story/m01-lift-2 (C1 + E12, C3): Kevin's wipe row and HaX's archive-read knock-out row retired ("false"), two rows appended for each. Diff checked: those rows only.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 22 Dec 2026, on fix/timed-text-hold-w: two HaX texts (the locked door, start in the manager's office) gain skipIfGlobal. Diff checked: those two keys only.

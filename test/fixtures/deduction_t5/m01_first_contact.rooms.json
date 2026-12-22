@@ -837,7 +837,6 @@
                   "onceOnly": false,
                   "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
                   "setGlobal": {
-                    "m01_derek_walk_done": true,
                     "m01_derek_walk_heard": false,
                     "m01_player_in_it_room": false
                   },
@@ -2929,9 +2928,17 @@
                   "onceOnly": false,
                   "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
                   "setGlobal": {
-                    "m01_derek_walk_done": true,
                     "m01_derek_walk_heard": false,
                     "m01_player_in_it_room": false
+                  },
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
                   },
                   "eventPattern": "game_loaded"
                 }
@@ -2980,6 +2987,43 @@
                 }
               ],
               "spriteVisemes": "assets/characters/agent_hax_visemes.png"
+            },
+            {
+              "id": "derek_lawson_phone",
+              "avatar": "assets/characters/derek_lawson_headshot.png",
+              "npcType": "phone",
+              "phoneId": "player_phone",
+              "storyPath": "scenarios/m01_first_contact/ink/m01_phone_derek.json",
+              "currentKnot": "start",
+              "displayName": "Derek Lawson (mobile)",
+              "eventMappings": [
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_done === true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true",
+                  "setGlobal": {
+                    "m01_derek_summoned": true
+                  },
+                  "eventPattern": "conversation_closed:agent_0x99",
+                  "sendTimedMessage": {
+                    "delay": 1000,
+                    "message": "I know what you opened. Break room. We'll talk.",
+                    "skipIfGlobal": "m01_derek_talk_started"
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && data.oldValue !== true && globalVars.operation_shatter_reported === true && globalVars.m01_derek_summoned !== true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true",
+                  "setGlobal": {
+                    "m01_derek_summoned": true
+                  },
+                  "eventPattern": "global_variable_changed:m01_derek_walk_done",
+                  "sendTimedMessage": {
+                    "delay": 3000,
+                    "message": "I know what you opened. Break room. We'll talk.",
+                    "skipIfGlobal": "m01_derek_talk_started"
+                  }
+                }
+              ]
             }
           ],
           "type": "room_m01_reception",
