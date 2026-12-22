@@ -930,6 +930,10 @@ export class PhoneChatMinigame extends MinigameScene {
             // (first_contact etc.), so a reload resumes here rather than at the intro
             this.saveStoryState();
         } else {
+            // A panel return with no saved story replays nothing: spend the flag here too,
+            // so a later form return cannot replay on it (R2 m3)
+            if (this.params) this.params.panelReturn = false;
+
             // Engine-written VARs (00 S7): after the load's sync, the saved flags and any
             // restore-and-sync above, before the knot's first Continue
             window.npcConversationStateManager?.applyEngineVariables?.(npcId, this.conversation.engine?.story, { channel: 'phone-chat' });
@@ -2709,6 +2713,7 @@ export class PhoneChatMinigame extends MinigameScene {
     _replayLastLineAfterPanel(conversationHistory, reopen) {
         const panel = this._panelReturn === true || this.params?.panelReturn === true;
         this._panelReturn = false;
+        if (this.params) this.params.panelReturn = false;
         if (!panel || !this.params?.ringerCall || !this.ui?.isCallMode || reopen?.renavigated) return false;
         // A return that already redrew this call's lines from history must not add the last one again
         if (this.ui.elements?.messagesContainer?.querySelector?.('.call-subtitle')) return false;
