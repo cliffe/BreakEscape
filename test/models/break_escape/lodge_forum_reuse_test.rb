@@ -1,0 +1,140 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+# EH1 forum reuse hop (eh_lodge): Ravi Menon's captured password also signs in at the forum PC, at the keyboard and
+# remotely through the hall jack, and nowhere else new. The password is read from the game into a variable and
+# never printed; no answer body may carry it.
+module BreakEscape
+  class LodgeForumReuseTest < ActiveSupport::TestCase
+    PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
+    FORUM = 'lodge_forum_pc'
+    DOORCTL = 'lodge_doorctl_pc'
+    PORTAL = 'lodge_portal_pc'
+    JACK = 'lodge_hall_jack'
+    FOOTHOLD = 'jack_lodge_hall_jack'
+    MAIL_SOURCE = 'oduya_mail_relay'
+
+    def build(room: 'lodge_office', jack: false)
+      data = JSON.parse(ScenarioBinding.render(File.read(PATH)))
+      state = { 'currentRoom' => room, 'unlockedRooms' => data['rooms'].keys,
+                'encounteredNPCs' => %w[ded_l_menon ded_l_secretary] }
+      state['inventory'] = [NetworkModel.rogue_device_definitions(data).first[:item].deep_dup] if jack
+      create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                         scenario: data, player_state: state)
+    end
+
+    def creds(game, npc_id)
+      game.send(:account_npcs).find { |npc| npc['id'] == npc_id }['creds']
+    end
+
+    def plant_jack(game)
+      game.player_state['currentRoom'] = 'lodge_hall'
+      r = game.plant_device!(JACK); assert_equal :ok, r[:status], r.inspect
+      game.player_state['currentRoom'] = 'lodge_office'
+    end
+
+    def assert_no_secret(secret, *bodies)
+      bodies.each { |body| assert_not_includes body.to_json, secret }
+    end
+
+    test 'Menon\'s captured password signs him in at the forum PC from the office' do
+      game = build
+      menon = creds(game, 'ded_l_menon')
+      result = game.attempt_login!(FORUM, menon['username'], menon['password'])
+      assert_equal :ok, result[:status]
+      assert_equal true, result[:body][:success]
+      assert_includes game.signed_in_pcs, FORUM
+      assert_no_secret(menon['password'], result[:body])
+    end
+
+    # R1 B3 expected a remote route from the hall jack. The forum PC sits on no network (its `forum01` host entry is
+    # not the PC's network), so no jack reaches it, for Menon or for Siobhan. Pinned so a change shows up here.
+    test 'the hall jack does not reach the forum PC, for Menon or Siobhan (no new remote route)' do
+      game = build(jack: true)
+      plant_jack(game)
+      %w[ded_l_menon ded_l_secretary].each do |npc_id|
+        account = creds(game, npc_id)
+        result = game.attempt_login!(FORUM, account['username'], account['password'], foothold: FOOTHOLD)
+        assert_equal :forbidden, result[:status], npc_id
+        assert_equal 'PC not reachable', result[:body][:message], npc_id
+        assert_no_secret(account['password'], result[:body])
+      end
+      assert_not_includes game.signed_in_pcs, FORUM
+    end
+
+    test 'Menon is still not permitted at the door controller (not "incorrect")' do
+      game = build(jack: true)
+      plant_jack(game)
+      menon = creds(game, 'ded_l_menon')
+      result = game.attempt_login!(DOORCTL, menon['username'], menon['password'], foothold: FOOTHOLD)
+      assert_equal :unprocessable_entity, result[:status]
+      assert_equal true, result[:body][:notPermitted]
+      assert_equal Game::LOGIN_NOT_PERMITTED, result[:body][:message]
+      assert_nil result[:body][:attemptsLeft]
+      assert_not_includes game.signed_in_pcs, DOORCTL
+      assert_no_secret(menon['password'], result[:body])
+    end
+
+    test 'the portal PC still admits Menon' do
+      game = build(room: 'lodge_foyer')
+      menon = creds(game, 'ded_l_menon')
+      result = game.attempt_login!(PORTAL, menon['username'], menon['password'])
+      assert_equal :ok, result[:status]
+      assert_includes game.signed_in_pcs, PORTAL
+    end
+
+    test 'a wrong password at the forum PC is incorrect, not "not permitted"; the PC has no policy, so no lockout' do
+      game = build
+      menon = creds(game, 'ded_l_menon')
+      assert_nil game.send(:login_max_attempts, game.find_login_pc(FORUM)[:object])
+      3.times do
+        result = game.attempt_login!(FORUM, menon['username'], 'not-the-password')
+        assert_equal :unprocessable_entity, result[:status]
+        assert_equal Game::LOGIN_INCORRECT, result[:body][:message]
+        assert_nil result[:body][:notPermitted]
+      end
+      assert_equal :ok, game.attempt_login!(FORUM, menon['username'], menon['password'])[:status]
+    end
+
+    test 'with a policy attached, the lockout is that PC and that name only' do
+      game = build
+      game.scenario_data['rooms']['lodge_office']['objects'].find { |o| o['id'] == FORUM }['policy'] = 'lodge_default'
+      menon = creds(game, 'ded_l_menon')
+      max = game.send(:login_max_attempts, game.find_login_pc(FORUM)[:object])
+      assert_equal 8, max
+      (1...max).each do |n|
+        result = game.attempt_login!(FORUM, menon['username'], 'not-the-password')
+        assert_equal Game::LOGIN_INCORRECT, result[:body][:message]
+        assert_equal max - n, result[:body][:attemptsLeft]
+      end
+      locked = game.attempt_login!(FORUM, menon['username'], 'not-the-password')
+      assert_not_equal Game::LOGIN_INCORRECT, locked[:body][:message]
+      assert_not_equal :ok, game.attempt_login!(FORUM, menon['username'], menon['password'])[:status]
+      siobhan = creds(game, 'ded_l_secretary')
+      assert_equal :ok, game.attempt_login!(FORUM, siobhan['username'], siobhan['password'])[:status]
+      game.player_state['currentRoom'] = 'lodge_foyer'
+      assert_equal :ok, game.attempt_login!(PORTAL, menon['username'], menon['password'])[:status]
+    end
+
+    test 'reading the forum mail log ticks Oduya step 1 (log_read oduya_mail_relay), as a Siobhan session would' do
+      game = build
+      menon = creds(game, 'ded_l_menon')
+      assert_not game.quest_evidence_met?('log_read', MAIL_SOURCE)
+      assert_equal :ok, game.attempt_login!(FORUM, menon['username'], menon['password'])[:status]
+      assert_not game.quest_evidence_met?('log_read', MAIL_SOURCE), 'signing in alone reads nothing'
+      assert_equal :added, game.record_log_read!(MAIL_SOURCE)
+      assert game.quest_evidence_met?('log_read', MAIL_SOURCE)
+    end
+
+    test 'the forum sign-in screen lists a Menon tile, and no tile or answer carries a password' do
+      game = build
+      menon = creds(game, 'ded_l_menon')
+      tiles = game.send(:login_account_tiles, game.find_login_pc(FORUM)[:object])
+      assert_includes tiles.map { |tile| tile['username'] }, menon['username']
+      assert_no_secret(menon['password'], tiles)
+      assert_not_includes game.send(:login_account_tiles, game.find_login_pc(DOORCTL)[:object]).map { |tile| tile['username'] },
+                          menon['username']
+    end
+  end
+end

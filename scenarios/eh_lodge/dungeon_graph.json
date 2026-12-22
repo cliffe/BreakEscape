@@ -770,6 +770,11 @@
       "soft": false
     },
     {
+      "from": "signin_ded_l_menon",
+      "to": "lock_lodge_forum_pc",
+      "soft": false
+    },
+    {
       "from": "lodge_bar",
       "to": "signin_ded_l_oduya",
       "soft": false
