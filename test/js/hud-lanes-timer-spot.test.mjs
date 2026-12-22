@@ -546,3 +546,34 @@ test('pass: a ringing banner over a device keeps off the timer at its CSS home',
   assert.ok(!meets(box, TIMER_AT_HOME), `${hl.ringSpot.name} banner ${JSON.stringify(box)} covers the timer`);
   r.win.close();
 });
+
+test('pass: a phone\'s open objectives sheet has the timer below it, and closing puts it back (phone sweep F10)', () => {
+  const r = rig(390, 844);
+  const panel = r.doc.createElement('div');
+  panel.className = 'objectives-panel objectives-sheet';
+  panel._r = [16, 14, 374, 228];
+  r.doc.body.appendChild(panel);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'sheet');
+  assert.equal(parseFloat(r.timer.style.top), 232);
+  assert.equal(r.timer.style.left, '', 'stays where the CSS centres it');
+  assert.ok(r.win.__hudLanes.measured.topBarBottom >= 292, 'the lanes start under the timer');
+  panel.classList.remove('objectives-sheet');
+  panel._r = [16, 14, 236, 62];
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.top, '');
+  assert.equal(r.timer.hasAttribute('data-hud-away'), false);
+  r.win.close();
+});
+
+test('pass: a sheet too tall for that leaves the timer at the bottom edge, still counted by the lanes', () => {
+  const r = rig(667, 375);
+  const panel = r.doc.createElement('div');
+  panel.className = 'objectives-panel objectives-sheet';
+  panel._r = [16, 14, 651, 340];
+  r.doc.body.appendChild(panel);
+  applyLanes(r.doc, r.win);
+  assert.equal(parseFloat(r.timer.style.top), 315);
+  assert.ok(r.win.__hudLanes.measured.topBarBottom >= 375);
+  r.win.close();
+});

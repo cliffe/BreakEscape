@@ -603,9 +603,10 @@ export function measureHud(doc = document, win = window) {
     const el = doc.querySelector(sel);
     // A countdown placed away from its CSS spot (placeTimer) no longer pushes the lanes down
     // beside the panel (right or left, at home's top) it still sits in the top band, so it still counts (R1 m2)
-    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
+    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left', 'sheet'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
     const r = shownRect(el);
-    if (!r || r.top > vh / 2) continue;
+    // Under an open objectives sheet it may start below half height; the lanes still go under it
+    if (!r || (r.top > vh / 2 && el?.getAttribute?.(TIMER_AWAY_ATTR) !== 'sheet')) continue;
     // Wide screens: the objectives panel is a column at the left, beside the notify lane, not above it
     if (!compact && sel === '.objectives-panel') { leftPanelRight = r.right; continue; }
     topBarBottom = Math.max(topBarBottom, r.bottom);
@@ -1045,7 +1046,8 @@ function placeTimer(doc, win, measure, panelOpen) {
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
-  if (!panelOpen || el.classList.contains('hidden') || !shownRect(el)) return null;
+  if (el.classList.contains('hidden') || !shownRect(el)) return null;
+  if (!panelOpen) return placeTimerUnderSheet(doc, win, el);
   const mg = measure();
   const box = el.getBoundingClientRect();
   // The phone's game container fills the screen; the phone itself is the box to stand beside.
@@ -1060,6 +1062,22 @@ function placeTimer(doc, win, measure, panelOpen) {
   setPx(el, 'left', spot.left);
   el.setAttribute(TIMER_AWAY_ATTR, spot.name);
   return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
+}
+
+/**
+ * A phone's open objectives sheet (.objectives-sheet, compact layouts only): the countdown goes
+ * below it, centred as the CSS has it, so neither covers the other's text (phone sweep F10). A
+ * sheet too tall for that leaves the countdown at the bottom edge of the screen.
+ */
+function placeTimerUnderSheet(doc, win, el) {
+  const sheet = shownRect(doc.querySelector('.objectives-panel.objectives-sheet'));
+  if (!sheet) return null;
+  const box = el.getBoundingClientRect();
+  const top = Math.round(Math.min(sheet.bottom + 4, win.innerHeight - box.height));
+  if (top <= box.top) return null;
+  setPx(el, 'top', top);
+  el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
+  return { name: 'sheet', top, left: box.left, box: { left: box.left, top, right: box.right, bottom: top + box.height } };
 }
 
 // ------------------------------------------------- the toast block over an open panel
