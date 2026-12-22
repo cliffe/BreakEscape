@@ -63,7 +63,7 @@ test('passes the exit status, the output and --out through', opts, () => {
 test('usage errors exit 2', opts, () => {
     const dir = freshDir();
     for (const args of [[], ['--label'], ['--bogus', 'true'], ['--while-pid', 'x', 'true'], ['--pool', 'a b', 'true'],
-        ['--pool', 'x/y', 'true'], ['--hold', 'true'], ['--status', 'true'], ['--hold', '--status']]) {
+        ['--pool', 'x/y', 'true'], ['--pool', 'browsers', 'true'], ['--hold', 'true'], ['--status', 'true'], ['--hold', '--status']]) {
         assert.equal(spawnSync('bash', [SCRIPT, ...args], { env: env(dir) }).status, 2, args.join(' '));
     }
 });

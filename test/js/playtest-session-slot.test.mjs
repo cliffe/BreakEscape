@@ -133,3 +133,51 @@ test('HEAVY_SLOT_SKIP=1 and a missing helper launch at once without a slot', opt
     other.stdin.end();
     await other.done;
 });
+
+// tools/playtest/lib/session-wait.sh, as session-start.sh uses it: a queued harness gets the slot wait on top
+// of the usual limit, and a harness that never opens is stopped with its holder.
+function waitOpen(t, limit, slotWait, harness) {
+    const dir = join(t, 'pipes');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'out'), '');
+    writeFileSync(join(dir, 'err'), '');
+    const script = `cd "$1" || exit 9
+        ( ${harness} ) > pipes/out 2> pipes/err < /dev/null & h=$!
+        ( while [ -d "$1" ]; do sleep 0.2; done ) > /dev/null 2>&1 < /dev/null & echo $! > pipes/holder.pid
+        echo "pids $h $(cat pipes/holder.pid)" >&2
+        . "$2"; session_wait_open pipes 77 "$h"`;
+    return spawnSync('bash', ['-euc', script, 'x', t, join(REPO, 'tools/playtest/lib/session-wait.sh')],
+        { env: env(t, { SESSION_OPEN_LIMIT: String(limit), HEAVY_SLOT_BROWSER_MAX_WAIT: String(slotWait) }), encoding: 'utf8' });
+}
+const QUEUED = 'echo "heavy-slot: playtest-session 5 waits for one of 6 browser slots, held by [x]" >&2';
+
+test('session-start keeps waiting for a session that is queued for a slot, and says so', opts, () => {
+    const r = waitOpen(tree(), 1, 30, `${QUEUED}; sleep 3; echo '{"event":"session-open"}'; sleep 1`);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, '{"event":"session-open"}\nSESSION=77\n');
+    assert.match(r.stderr, /waits for one of 6 browser slots/);
+});
+
+test('a session that never opens is stopped with its holder, queued or not', opts, async () => {
+    for (const queued of [QUEUED, ':']) {
+        const t = tree();
+        const r = waitOpen(t, 1, 1, `${queued}; while [ -d "${t}" ]; do sleep 0.2; done`);
+        assert.equal(r.status, 1);
+        assert.match(r.stderr, /TIMEOUT waiting for session-open/);
+        const [, h, k] = r.stderr.match(/pids (\d+) (\d+)/);
+        await until('the harness and holder end', () => gone(Number(h)) && gone(Number(k)));
+    }
+});
+
+test('the slot folder comes from the session\'s own repository, wherever it was started', opts, async () => {
+    const t = tree();
+    assert.equal(spawnSync('git', ['init', '-q', t], { env: trainEnv() }).status, 0);
+    const e = env(t);
+    delete e.HEAVY_SLOT_DIR;
+    const s = track(spawn(process.execPath, [join(t, '.claude/skills/playtest-scenario/scripts/playtest-session.js'),
+        '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'], { cwd: root, env: e }));
+    await until('the browser launches', () => launched(t));
+    assert.ok(existsSync(join(t, '.git/be-heavy-slots/browser.slot.1')), s.err);
+    s.kill('SIGKILL');
+    await s.done;
+});

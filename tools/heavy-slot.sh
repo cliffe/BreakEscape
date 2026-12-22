@@ -65,8 +65,7 @@ if [ "$STATUS" = 1 ] || [ "$HOLD" = 1 ]; then [ $# -eq 0 ] || usage; else [ $# -
 [[ "$WHILE_PID" =~ ^[0-9]*$ ]] || usage
 POOLS=(tests browser)
 if [ -n "$POOL" ]; then
-  [[ "$POOL" =~ ^[A-Za-z0-9-]+$ ]] || usage
-  POOL="${POOL,,}"
+  case "$POOL" in tests|browser) ;; *) echo "heavy-slot: no pool called $POOL (tests or browser)" >&2; usage ;; esac
   POOLS=("$POOL")
 fi
 POOL="${POOL:-tests}"
