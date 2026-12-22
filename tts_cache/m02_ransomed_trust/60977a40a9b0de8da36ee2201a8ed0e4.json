@@ -1,0 +1,14 @@
+{
+  "key": "60977a40a9b0de8da36ee2201a8ed0e4",
+  "npc": "night_security_supervisor",
+  "text": "You'd have to be quicker than I planned for.",
+  "delivery": "dry, flat",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:02:06Z"
+}
