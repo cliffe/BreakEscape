@@ -68,19 +68,19 @@ export function runsFor(cfg, roomW, roomH) {
     const out = [];
     if (!cfg || typeof cfg !== 'object') return out;
     const roomTint = parseTint(cfg.tint);
-    const add = (loop, orient, flipY, raw, vBase, tint, ellipse) => {
+    const add = (loop, orient, flipY, raw, vBase, tint, ellipse, edge = false) => {
         if (!LOOPS[loop]) return;
         const rect = clampRect(raw, roomW, roomH);
-        if (rect) out.push({ loop, orient, flipY, rect, vBase, tint: tint ?? roomTint, ellipse });
+        if (rect) out.push({ loop, orient, flipY, rect, vBase, tint: tint ?? roomTint, ellipse, edge });
     };
     for (const e of Array.isArray(cfg.edges) ? cfg.edges : []) {
         if (!e || !num(e.x) || !num(e.y) || !(e.w > 0)) continue;
         const x = px(e.x), y = px(e.y), w = px(e.w), h = px(num(e.h) && e.h > 0 ? e.h : 1);
         const loop = e.loop || DEFAULT_LOOP.edge;
-        if (e.side === 'n') add(loop, 'e', false, { x, y, w, h: EDGE_PX }, 0, null, false);
-        else if (e.side === 's') add(loop, 'e', true, { x, y: y + h - EDGE_PX, w, h: EDGE_PX }, 0, null, false);
-        else if (e.side === 'w') add(loop, 'n', false, { x, y, w: EDGE_PX, h }, 0, null, false);
-        else if (e.side === 'e') add(loop, 's', false, { x: x + w - EDGE_PX, y, w: EDGE_PX, h }, 0, null, false);
+        if (e.side === 'n') add(loop, 'e', false, { x, y, w, h: EDGE_PX }, 0, null, false, true);
+        else if (e.side === 's') add(loop, 'e', true, { x, y: y + h - EDGE_PX, w, h: EDGE_PX }, 0, null, false, true);
+        else if (e.side === 'w') add(loop, 'n', false, { x, y, w: EDGE_PX, h }, 0, null, false, true);
+        else if (e.side === 'e') add(loop, 's', false, { x: x + w - EDGE_PX, y, w: EDGE_PX, h }, 0, null, false, true);
     }
     for (const r of Array.isArray(cfg.rects) ? cfg.rects : []) {
         if (!r || !num(r.x) || !num(r.y) || !(r.w > 0) || !(r.h > 0)) continue;
@@ -238,7 +238,10 @@ function makeSprites(s, scene, ctx) {
     const rooms = typeof window !== 'undefined' ? window.rooms : null;
     const holes = [...s.masks, ...doorHoles(rooms, s.origin)];
     s.doorSig = doorCount(rooms);
-    s.runs.forEach((run, i) => {
+    // Open water and channels first, shore strips after them (same depth: later sprites draw on top of earlier ones)
+    const order = s.runs.map((run, i) => i).sort((a, b) => (s.runs[a].edge ? 1 : 0) - (s.runs[b].edge ? 1 : 0) || a - b);
+    order.forEach((i) => {
+        const run = s.runs[i];
         const loop = LOOPS[run.loop];
         if (s.pieces.length >= MAX_PIECES) return;
         if (run.ellipse) {

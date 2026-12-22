@@ -435,6 +435,12 @@ test('update: tilePositionX changes only when the frame does, and every piece st
     scene.sprites.forEach((s, i) => assert.equal(s._tpx, (before[i] - 64 + 1024) % 1024));
 });
 
+test('shore strips are made after the open water they sit on, so they draw on top', () => {
+    const { scene } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }], rects: [{ x: 1, y: 7.75, w: 19, h: 1.875 }] });
+    const keys = scene.sprites.map(s => s.key);
+    assert.ok(keys.lastIndexOf(LOOPS.sea.key) < keys.indexOf(LOOPS.shore.key));
+});
+
 test('update: each loop runs at its own rate (shore 6 fps, sea and channel 8 fps)', () => {
     const { scene, state } = buildRoom({
         edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }],
