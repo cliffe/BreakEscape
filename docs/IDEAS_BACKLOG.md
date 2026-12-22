@@ -7,7 +7,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 ## Minigames
 
 - ~~**Recovery console: the Close button overlaps the banner at 1280x800** (dash check; S).~~ DONE: the X has sat in the console title bar, above the scrolling body, since X8. Live check 21 Dec at 1280x800, 844x390 and 390x844 found no overlap at any scroll position (tmp/handover/eh-art/work/recoveryclose/proof/REPORT.md); pinned by test/js/backup-recovery-close-clear-of-banner.test.mjs (e7de078a8e). The scenario clock over the banner on a phone is fixed by #448.
-- **Fingerprint: Hide reference-card names until a match** (m04 review; S). At medium difficulty and up, the dusting compare step would be a real identification.
+- ~~**Fingerprint: Hide reference-card names until a match** (m04 review; S). At medium difficulty and up, the dusting compare step would be a real identification.~~ DONE (bl1/print-card-names): medium and hard number the cards and show the names at the match; easy is unchanged. test/js/dusting-card-names.test.mjs.
 - **Dusting and "Search Room" for carried items** (m08 fixer; S–M). A clean way to dust something in the inventory.
 
 - **Use the dusting minigame's approach on the other minigames** (orchestrator, 2026-10-02; S each to review, M–L to rebuild). The redesigned fingerprint minigame goes through clear stages (find, powder, dust, lift, compare), each teaching one forensic idea, with pixel-art tools and generous scoring. The user liked it more than the old one. Review the lockpicking, RFID cloning and PIN minigames against the same test: does each step teach something, is it fun rather than fiddly, and does it look like the real thing?
@@ -169,7 +169,7 @@ From seating (systems/seating.js, 2026-11-05):
 - **Graph generator: end the critical path on the missionConclusion aim**, and accept `puzzle_graph_links` on NPCs (m02 fixer; S).
 
 - **Write up the "what failed" debrief and permissive-ESD patterns** in README_scenario_design.md (m04 fixer; S).
-- **A fingerprint field guide** in HacktivityLabSheets (m04 review; S).
+- ~~**A fingerprint field guide** in HacktivityLabSheets (m04 review; S).~~ DONE: `safetynet/fingerprint-lifting.md`.
 
 - **Dialogue lint** (style guide; S–M). A validator check or script that flags spoken lines over 30 words, timed texts over 30 words, `You:` lines straight after a choice, and the AI-tell search list from the style guide. Being built for the dialogue pass.
 
