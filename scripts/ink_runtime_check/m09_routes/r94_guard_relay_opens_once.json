@@ -1,0 +1,30 @@
+{
+"imports": { "m01_maya_ko": true },
+"steps": [
+{ "note": "R94 (PX lift R5 B2/B3): pre-race. The walk-in no longer chats. Dillard opens once, on entering the open stacks, with his two lines, and turns hostile then. A reload-style second entry does not repeat him." },
+{ "set": { "tran_alerted": true } },
+{ "notSaid": ["[opens archive_guard"] },
+{ "enter": "open_stacks" },
+{ "said": ["[opens archive_guard @start"] },
+{ "talk": "guard" },
+{ "said": ["Statewide Security. The stacks are closed for the night", "Stay where you are. I won't ask twice"] },
+{ "expect": { "archive_guard_warned": true } },
+{ "hostileCount": { "archive_guard": 1 } },
+{ "enter": "loading_dock" },
+{ "enter": "open_stacks" },
+{ "notSaid": ["[opens archive_guard"] },
+{ "note": "Race running (runner limit: one story per route, so the once-guard is cleared by hand and hostileCount stays at the earlier 1): none of the three relays is true, so no chat opens." },
+{ "set": { "archive_guard_warned": false, "beta_wipe_started": true } },
+{ "enter": "open_stacks" },
+{ "notSaid": ["[opens archive_guard"] },
+{ "hostileCount": { "archive_guard": 1 } },
+{ "note": "Race over, uplink cut: relay 2 opens him." },
+{ "set": { "beta_uplink_cut": true } },
+{ "enter": "open_stacks" },
+{ "said": ["[opens archive_guard @start"] },
+{ "note": "Race over, wiped instead: relay 3 opens him (relay 2 is spent, so only relay 3 can fire)." },
+{ "set": { "archive_guard_warned": false, "beta_uplink_cut": false, "beta_wiped": true } },
+{ "enter": "open_stacks" },
+{ "said": ["[opens archive_guard @start"] }
+]
+}
