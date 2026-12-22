@@ -149,7 +149,8 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.ok(r6.every(m => /^m04 R6 hunt twin: /.test(m._comment || '') && m.setGlobal.relay_hunting === true && m.onceOnly === true));
     assert.ok(r6.every(m => /relay_hunting !== true/.test(m.condition) && /operative_relay_defeated !== true/.test(m.condition) && /relay_calmed !== true/.test(m.condition)));
     // R7 (PX #488): the alarm twin skips the alarm Relay raises herself by turning hostile in front of the player.
-    assert.match(r6[0].condition, /globalVars.relay_engaged !== true/);
+    // Proof A5: both twins also skip the alarm she raises herself in the bay chat, and the room twin waits out her fight.
+    assert.ok(r6.every(m => /globalVars\.relay_engaged !== true/.test(m.condition) && /globalVars\.relay_alerted_team !== true/.test(m.condition)));
     // R7 (21 Dec): each twin texts the hunt cue; the hunter's reveal moved here from the bay Relay (lazily registered).
     assert.ok(r6.every(m => m.sendTimedMessage && /Relay's out of Hall 2/.test(m.sendTimedMessage.message) && m.sendTimedMessage.skipIfGlobal === 'attack_prevented'));
     const r7 = after.slice(46, 47);
