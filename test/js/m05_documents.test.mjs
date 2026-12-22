@@ -103,7 +103,7 @@ test('leaflet task: the pair adds the text only when both are read; the leaflet 
         assert.equal(m.sendTimedMessage.message, 'Same hand as his journal. He said yes months ago.');
     }
     assert.equal(scenario.globalVariables.pamphlet_journal_matched, false);
-    assert.equal(hax.eventMappings.at(-52).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops, the R2 mappings, the R5 M2 twin and four R5 fight-survivor nags come later');
+    assert.equal(hax.eventMappings.at(-53).eventPattern, 'global_variable_changed:found_torres_journal', 'exposure ring, five office-life struck mappings, bare leaflet tick, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops, the R2 mappings, the R5 M2 twin and four R5 fight-survivor nags, and the m05 lift C11 hallway latch come later');
 });
 
 test('upload documents use role wording and no person', { skip }, () => {

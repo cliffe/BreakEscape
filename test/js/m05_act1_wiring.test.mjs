@@ -103,7 +103,7 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.sendTimedMessage.message, "The upload's started early. Half eight and it's done.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 55, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins, the R5 M2 twin and four R5 fight-survivor nags come later)');
+    assert.ok(i >= hax.length - 56, 'appended near the tail (S3, the S6 exposure ring, five office-life struck mappings, five slice B1 mappings, 24 slice B2 mappings, two MI2 backstops and the R2 twins, the R5 M2 twin and four R5 fight-survivor nags and the m05 lift C11 hallway latch come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];
@@ -292,4 +292,60 @@ test('no em dashes or clock times in the new player-facing texts', { skip }, () 
         .filter(t => /started the upload early|TalentStack\. Nice|Security have him|told the police to stand down|Police are on their way|Going public|CEO's office/.test(t));
     assert.ok(msgs.length >= 7);
     for (const t of msgs) assert.doesNotMatch(t, /[–—]/);
+});
+
+// m05 lift (MI2): the appended Recruiter ring, the hallway latch, the new globals and the credits rows.
+function findCredits(node, out = []) {
+    if (Array.isArray(node)) { for (const x of node) findCredits(x, out); }
+    else if (node && typeof node === 'object') {
+        if (Array.isArray(node.credits)) out.push(...node.credits);
+        for (const v of Object.values(node)) if (v && typeof v === 'object') findCredits(v, out);
+    }
+    return out;
+}
+
+test('m05 lift C2: the Recruiter rings after the fate for a player who answered the early ring, and the leave twin never overlaps it', { skip }, () => {
+    const rec = maps('recruiter');
+    const last = rec[rec.length - 1];
+    assert.equal(last.eventPattern, 'room_entered:server_room');
+    assert.equal(last.targetKnot, 'first_call');
+    assert.equal(last.onceOnly, true);
+    assert.deepEqual(last.ring, { onMissed: 'callback', untilAnswered: true, ringWhile: '!globalVars.mission_complete' });
+    assert.ok(!/\|\|/.test(last.condition), 'conditions are && only');
+    const twin = rec[rec.length - 2];
+    assert.equal(twin.targetKnot, 'first_call');
+    assert.equal(twin.eventPattern, 'room_entered:server_room');
+    const answered = { recruiter_contacted_player: true, final_choice: 'arrest', mission_complete: false };
+    assert.ok(fires(last, { globalVars: answered }));
+    assert.ok(!fires(twin, { globalVars: answered }), 'twin and new ring are mutually exclusive');
+    assert.ok(fires(twin, { globalVars: { ...answered, recruiter_contacted_player: false } }));
+    for (const stop of [{ final_choice: '' }, { recruiter_deal_offered: true }, { recruiter_deal_decided: true }, { recruiter_line_dead: true }, { mission_complete: true }]) {
+        assert.ok(!fires(last, { globalVars: { ...answered, ...stop } }), JSON.stringify(stop));
+    }
+});
+
+test('m05 lift C11 and C9: the hallway latch is the last HaX mapping, and both new globals are declared', { skip }, () => {
+    const hax = maps('agent_0x99_handler');
+    const last = hax[hax.length - 1];
+    assert.equal(last.eventPattern, 'room_entered:server_hallway');
+    assert.equal(last.onceOnly, true);
+    assert.ok(!last.condition);
+    assert.deepEqual(last.setGlobal, { server_hallway_entered: true });
+    assert.equal(scenario.globalVariables.server_hallway_entered, false);
+    assert.equal(scenario.globalVariables.flag1_nudged, false);
+});
+
+test('m05 lift C6, C2 and C12: the credits rows', { skip }, () => {
+    const rows = findCredits(scenario);
+    const by = t => rows.filter(r => (r.text || '').startsWith(t));
+    assert.equal(by('Father home, family together, for now').length, 3);
+    assert.equal(rows.filter(r => /family intact/.test(r.text || '')).length, 0);
+    const quiet = by('SHE WARNED YOU OFF, BUT NEVER MADE HER PITCH');
+    assert.equal(quiet.length, 1);
+    assert.equal(rows.filter(r => /WENT QUIET/.test(r.text || '')).length, 0);
+    const push = by('SHARE PUSHED EARLY');
+    assert.equal(push.length, 1);
+    assert.equal(push[0].condition, 'globalVars.escalation_fired && !globalVars.halloran_accused');
+    const lost = rows.findIndex(r => (r.text || '').startsWith('ROTATION WINDOW LOST'));
+    assert.equal(rows.indexOf(push[0]), lost + 1, 'the row sits right after ROTATION WINDOW LOST');
 });
