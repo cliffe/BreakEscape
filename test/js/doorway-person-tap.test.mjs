@@ -883,9 +883,9 @@ test('wait: a second block further on gets its own full wait', async () => {
     const first = { x: s.player.x, y: s.player.y };
     await s.run(100);                                  // most of the first wait used
     npc.x = 40; npc.y = 290;
-    await s.run(600, () => s.player.y < 120);
+    await s.run(600, () => s.player.y < first.y - pdw.PEOPLE_SAME_BLOCK_PX - 4);
     assert.ok(s.dist(first) > pdw.PEOPLE_SAME_BLOCK_PX && playerMod.isMoving, 'real progress, still walking');
-    npc.x = s.player.x; npc.y = s.player.y - 16;
+    npc.x = s.player.x; npc.y = s.player.y - 14;
     w.pm.findWorldPath = (sx, sy, ex, ey, cb) => cb(null);
     await s.run(200, () => window.isWalkWaiting());
     assert.ok(window.isWalkWaiting(), 'the second stall');
