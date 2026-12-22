@@ -2582,6 +2582,8 @@ Objectives structure the mission with `aims` (groups) containing `tasks` (indivi
 | `manual` | — | Completed only via `completeTask` in an event mapping |
 | `custom` | — | Custom completion logic |
 
+**Locked tasks of the room and object types.** A locked `enter_room`, `unlock_room` or `unlock_object` task completes the moment it unlocks if its room was already entered or unlocked, or its object already opened, so a player who does things out of order is never stuck. If the beat is meant to send the player back to somewhere they have been ("go back to the lab"), write it as a `custom` task completed by an event mapping instead.
+
 ### How SecGen and Break Escape scenarios relate
 
 A CTF mission is two coupled files: the **SecGen scenario** (`SecGen/scenarios/**/*.xml`) that builds the VMs, and the **Break Escape scenario** (`scenario.json.erb`) that wraps them in narrative. They are joined by **names** and by **order**, and both joins fail silently.
