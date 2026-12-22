@@ -117,6 +117,21 @@ test('a hide while a started timer runs sends the clock with its run time; with 
   sync.stop();
 });
 
+test('a hide while a plain countdown runs sends the clock', async () => {
+  const sync = resetGame();
+  window.scenarioTimerDispatcher = { isCounting: () => true, exportState: () => ({ elapsedMs: 1000, fired: [], cancelled: [], started: {} }) };
+  sync.start();
+  await sync.sync();
+  hide();
+  await settle();
+  assert.equal(requests.length, 2, 'the hide sent the clock');
+  assert.ok(requests[1].body.scenarioClock);
+  window.fire('pagehide');
+  await settle();
+  assert.equal(requests.length, 2, 'the pagehide after it sends nothing more');
+  sync.stop();
+});
+
 test('hidden then pagehide sends the delta once (answer confirmed)', async () => {
   const sync = resetGame();
   sync.start();

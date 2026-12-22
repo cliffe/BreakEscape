@@ -199,6 +199,28 @@ test('while a started timer runs, its run time is refreshed every sync tick (a c
   assert.equal(requests.length, 3, 'with no timer running the 5-minute rule applies again');
 });
 
+test('a plain countdown sends its clock with each 30 s sync, so a killed tab gives back half a minute at most', async () => {
+  const sync = resetGame();
+  let counting = true;
+  window.scenarioTimerDispatcher.isCounting = () => counting;
+  await sync.sync();
+  assert.equal(requests.length, 1);
+
+  clockMs += 10000; sync.clockConfirmedAt -= 10000;
+  await sync.sync();
+  assert.equal(requests.length, 1, 'a sync 10 s later sends nothing');
+
+  clockMs += 19900; sync.clockConfirmedAt -= 19900; // the 30 s tick, the last answer having come 0.1 s late
+  await sync.sync();
+  assert.equal(requests.length, 2, 'the next tick sends the clock');
+  assert.deepEqual(Object.keys(requests[1].body).sort(), ['clientTs', 'scenarioClock', 'timedMessages'], 'only the clock block');
+
+  counting = false;
+  clockMs += 60000; sync.clockConfirmedAt -= 60000;
+  await sync.sync();
+  assert.equal(requests.length, 2, 'once every timer is done the 5-minute rule applies again');
+});
+
 test('a failed sync confirms nothing, so the next one resends the change with its current value', async () => {
   const sync = resetGame();
   await sync.sync();
