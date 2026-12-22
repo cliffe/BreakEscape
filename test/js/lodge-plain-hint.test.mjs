@@ -1,7 +1,7 @@
 // eh_lodge board hint, after the icon board's lodge packet C8 (ICON_BOARD_PLAN §3): the plain reading of the profiles
 // is retired, since the board's key is the plain reading. The wrong-call and vouch mappings still set
 // lodge_hint_offered, and its mapping (same eventMappings slot) now sends one how-to-look line, wrong_call_look,
-// that names nobody. The board is the icon view: key "The circle's signs", no star (showMarked gone), nudge off,
+// that names nobody. The board is the icon view: key "The circle's signs", star on the key only (showMarked "key", B1), nudge off,
 // the count tip on (owner picks ib_count_tip c, ib_key_name a, lodge_profiles_lore b).
 // Was the BOARD_HINT_R1 steps 4 and 5 test (the offer timer, showMarked on lodge_hint_taken, plain_read).
 // Run with: bin/test-js test/js/lodge-plain-hint.test.mjs
@@ -80,13 +80,17 @@ test('no wrong_call_look knot: the line is the timed text, so the thread never d
     assert.doesNotMatch(ink, /=== wrong_call_look ===/);
 });
 
-test('board: the icon view, key "The circle\'s signs", no star, nudge off, count tip on; no countsView', () => {
+test('board: the icon view, key "The circle\'s signs", star on the key only (B1), nudge off, count tip on; no countsView', () => {
     assert.equal(ded.boardView, 'icons');
     assert.equal(ded.nudge, false);
     assert.equal(ded.countTip, true);
     assert.equal(ded.strings.keyHeading, "The circle's signs");
-    for (const k of ['showMarked', 'countsView', 'markedLabel']) assert.ok(!(k in ded), `${k} removed`);
-    for (const [id, c] of Object.entries(ded.clues)) assert.ok(c.marked !== true, `${id}: no marked star`);
+    // B1 (timing-04): the four sign kinds carry the star in the legend and the column heads, never on a found tile until the case closes
+    assert.equal(ded.showMarked, 'key');
+    for (const k of ['countsView', 'markedLabel']) assert.ok(!(k in ded), `${k} removed`);
+    const marked = Object.entries(ded.clues).filter(([, c]) => c.marked === true).map(([id]) => id).sort();
+    assert.deepEqual(marked, ['b_mark', 'm_mark', 'o_mark', 'w_mark']);
+    for (const [id, c] of Object.entries(ded.clues)) assert.ok(c.marked === undefined || c.marked === true, `${id}: marked is true or absent`);
 });
 
 test('board icons: every slot and clue has an existing icon and a short; the one profile is a two-of-four checklist', () => {

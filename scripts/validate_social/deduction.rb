@@ -715,6 +715,7 @@ module ValidateSocial
 
     def self.dl45(d)
       issues = dl45_fields(d)
+      issues.concat(dl45_key_view(d))
       return issues unless icons?(d)
 
       issues.concat(dl45_duplicates(d))
@@ -849,6 +850,14 @@ module ValidateSocial
 
         err("DL45: profile '#{p['id']}' rule uses markedAtLeast but showMarked is false: the key would show a star the player can never see on the board")
       end
+    end
+
+    # showMarked "key" stars the legend and the column-head supply icons, which only the icon view draws: the text view
+    # would show the star nowhere until the case closes
+    def self.dl45_key_view(d)
+      return [] unless d.ded['showMarked'] == 'key' && !icons?(d)
+
+      [err("DL45: deduction 'showMarked' is \"key\" but boardView is not \"icons\": only the icon view draws the key's star")]
     end
 
     # not has X, where X's slot is exactlyOne and holds exactly one other clue: "has the other" says the same thing
@@ -1673,18 +1682,27 @@ module ValidateSocial
       issues
     end
 
-    # showMarked: a boolean, or a condition string over declared globals (the board's evaluateActionCondition grammar)
+    # showMarked: a boolean, "key" (the star on the key only, never a found tile until the case closes), or a condition
+    # string over declared globals (the board's evaluateActionCondition grammar)
     def self.dl14_show_marked(d)
       return [] unless d.ded.key?('showMarked')
 
       sm = d.ded['showMarked']
       return [] if sm == true || sm == false
+      return dl14_show_marked_key(d) if sm == 'key'
 
       unless sm.is_a?(String) && BreakEscape::ActionCondition.well_formed?(sm) && !BreakEscape::ActionCondition.globals_in(sm).empty?
-        return [err("DL14: deduction 'showMarked' must be true, false or a condition the engine can read (globalVars.x ...): #{sm.inspect}")]
+        return [err("DL14: deduction 'showMarked' must be true, false, \"key\" or a condition the engine can read (globalVars.x ...): #{sm.inspect}")]
       end
       BreakEscape::ActionCondition.globals_in(sm).reject { |g| d.ctx.all_globals.key?(g) }
         .map { |g| err("DL14: deduction 'showMarked' reads '#{g}', which is not declared") }
+    end
+
+    # "key" with no marked clue draws no star anywhere, yet the key's words promise one (the B1 timing-04 failure)
+    def self.dl14_show_marked_key(d)
+      return [] if d.clues.values.any? { |c| c.is_a?(Hash) && c['marked'] == true }
+
+      [err("DL14: deduction 'showMarked' is \"key\" but no clue is marked: true, so no star is drawn anywhere")]
     end
 
     def self.dl14_notes(d)

@@ -2424,7 +2424,7 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
-        "showMarked": {"oneOf": [{"type": "boolean"}, {"type": "string"}], "description": "Whether the board shows the marked star (markedLabel) on clues: true, false, or a condition string over declared globals (globalVars.x === true, the action-condition grammar), re-read on every draw. Absent means true. Board view only: the solver, markedAtLeast, the debrief and the server still use marked. A closed board always shows the star."},
+        "showMarked": {"oneOf": [{"type": "boolean"}, {"type": "string"}], "description": "Whether the board shows the marked star (markedLabel) on clues: true, false, \"key\", or a condition string over declared globals (globalVars.x === true, the action-condition grammar), re-read on every draw. Absent means true. \"key\" (icon view) stars the marked kinds in the legend and the column-head supply icons only, never a found tile until the case closes. Board view only: the solver, markedAtLeast, the debrief and the server still use marked. A closed board always shows the star."},
         "markedLabel": {"type": "string"},
         "verdictBeat": {"type": "string", "enum": ["ink"], "description": "Opt-in. \"ink\": a verdict made in an ink conversation (#verdict) raises no outcome toast, because the ink line after it says the outcome (branch on deduction_outcome_<suspect>). Fight and KO verdicts still toast, at once, as a warning. Absent: every verdict toasts as before. The validator warns (DL12) about a #verdict line with no outcome branch in its knot."},
         "earlyCollapse": {

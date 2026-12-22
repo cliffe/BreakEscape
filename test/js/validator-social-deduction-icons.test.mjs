@@ -183,6 +183,21 @@ test('DL45: markedAtLeast with showMarked false is an error under icons', { skip
   for (const i of [1, 2, 3, 4]) assert.deepEqual(errs(r[i], 45), [], `case ${i}`);
 });
 
+test('showMarked "key": fine under icons with a marked clue; DL14 with no marked clue; DL45 outside the icon view', { skip }, () => {
+  const sm = (k) => (m) => m.filter((s) => s.includes(`DL${k}: `) && s.includes('showMarked'));
+  const r = lintAll([
+    { json: dressed((j, d) => { d.showMarked = 'key'; d.clues.grievance.marked = true; }) },
+    { json: dressed((j, d) => { d.showMarked = 'key'; }) },
+    { json: (() => { const j = load('good'); ded(j).showMarked = 'key'; ded(j).clues.grievance.marked = true; return j; })() },
+    { json: dressed((j, d) => { d.showMarked = 'key'; d.clues.grievance.marked = true; d.profiles[0].rule = { all: [{ markedAtLeast: 1 }, { has: 'grievance' }] }; }) },
+  ]);
+  assert.deepEqual([...sm(14)(r[0]), ...sm(45)(r[0])], [], r[0].join('\n'));
+  has(errs(r[1], 14), "deduction 'showMarked' is \"key\" but no clue is marked: true");
+  has(errs(r[2], 45), "deduction 'showMarked' is \"key\" but boardView is not \"icons\"");
+  assert.deepEqual(sm(14)(r[2]), []);
+  assert.deepEqual(errs(r[3], 45).filter((s) => /markedAtLeast|showMarked/.test(s)), [], 'the key star makes a markedAtLeast rule readable');
+});
+
 test('DL45: not has X on a two-clue exactlyOne slot warns; a oneOrMore slot and the text view do not', { skip }, () => {
   const not = (c) => (j, d) => { d.profiles[0].rule = { all: [{ has: 'access_out_of_role' }, { not: { has: c } }] }; };
   const r = lintAll([

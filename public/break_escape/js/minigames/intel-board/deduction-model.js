@@ -163,8 +163,12 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const gridCounts = ded.countsView !== 'list';
     // showMarked (boolean or global condition, absent = true): whether the board draws the marked star (markedLabel).
     // View only: the solver, markedAtLeast and the debrief still read the clue's marked. A closed board always shows it.
+    // "key": the star goes on the key only (the legend and the column-head supply icons), never on a found tile until the
+    // case closes, so the board says which KINDS of find are marked and leaves whose tile it is to the player.
+    const keyOnly = ded.showMarked === 'key';
     const starOn = closed || ded.showMarked === undefined || ded.showMarked === null || ded.showMarked === true
-        || (typeof ded.showMarked === 'string' && evaluateActionCondition(ded.showMarked, g));
+        || (typeof ded.showMarked === 'string' && !keyOnly && evaluateActionCondition(ded.showMarked, g));
+    const keyStarOn = starOn || keyOnly;
 
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
@@ -350,7 +354,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
     const anyVerdict = suspects.some((x) => x.verdict);
 
-    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, itemsHeld, social });
+    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, keyStarOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView, questSteps, itemsHeld, social });
     return {
         boardView: iconBoard ? 'icons' : 'text',
         iconBoard,
@@ -1057,7 +1061,7 @@ function legendOf(S, heads) {
 }
 
 function buildIconBoard(a) {
-    const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN } = a;
+    const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, keyStarOn, settleN, cardsWithClue, unmarkedN } = a;
     const questsOn = isQuestsCase(ded);
     if (ded.boardView !== 'icons') return null;
     const keyLines = iconKeyLines(S, ded);
@@ -1075,7 +1079,7 @@ function buildIconBoard(a) {
         const supply = Object.entries(clues).filter(([, def]) => def.slot === y.id).map(([c, def]) => {
             const count = Math.max(0, Number(def.count) || 0);
             const found = Math.min(foundOf(c), count);
-            return { clue: c, icon: def.icon, alt: def.label || '', count, found, marked: starOn && def.marked === true, allFound: count > 0 && found >= count };
+            return { clue: c, icon: def.icon, alt: def.label || '', count, found, marked: keyStarOn && def.marked === true, allFound: count > 0 && found >= count };
         });
         return { slot: y.id, icon: (typeof y.icon === 'string' && y.icon) || null, short: (typeof y.short === 'string' && y.short) || y.label || '', label: y.label || '', supply, allFound: supply.length > 0 && supply.every((x) => x.allFound) };
     });
