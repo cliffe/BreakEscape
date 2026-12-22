@@ -997,7 +997,7 @@
         {
           "type": "notes", "id": "lodge_wifi_card", "noticeStyle": "paper", "sprite": "lw_guest_card", "name": "Wi-Fi card", "position": { "x": 5.1875, "y": 2.1875, "elevation": 20 }, "takeable": true, "readable": true,
           "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
-          "observations": "A laminated card by the door."
+          "observations": "A laminated card."
         },
         {
           "type": "mail_terminal",
@@ -2480,7 +2480,11 @@
               "onceOnly": true,
               "cooldown": 0,
               "bark": "Gwen, someone's going round saying they're from the harbour office."
-            }
+            },
+            { "_comment": "Held from the moment the terrace fight is set off until it is over, so no errand walks Wrona into it.", "eventPattern": "global_variable_changed:lodge_deep_a_armed", "condition": "value === true", "onceOnly": false, "needs": "suspend" },
+            { "eventPattern": "global_variable_changed:lodge_ko_deep_a", "condition": "value === true", "onceOnly": false, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "needs": "resume" },
+            { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "needs": "resume" }
           ]
         }
       ],
@@ -7154,7 +7158,7 @@ CREDITS
             {
               "kind": "feed_fact",
               "id": "se_intel_oduya_trace",
-              "label": "Trace the notices to their sender"
+              "label": "Trace the notices to their sender: start with her posts on Tidings"
             }
           ],
           "cells": {
