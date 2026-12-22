@@ -1863,6 +1863,7 @@ export function preload() {
     this.load.image('lodge_loose_sheet1', 'objects/lodge_loose_sheet1.png');
     this.load.image('lodge_notice_board1', 'objects/lodge_notice_board1.png');
     this.load.image('lodge_tide_board1', 'objects/lodge_tide_board1.png');
+    this.load.image('lodge_raffle_drum1', 'objects/lodge_raffle_drum1.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
