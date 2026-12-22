@@ -176,6 +176,7 @@ function realPunch(sprites, runtime) {
     const body = (x, y) => ({ left: x - 9, right: x + 9, top: y - 5, bottom: y + 5, width: 18, height: 10 });
     const made = sprites.map(([npcId, x, y]) => ({ npcId, x, y, visible: true, body: body(x, y) }));
     window.rooms = { hall: { npcSprites: made } };
+    window.player.body = { ...body(100, 131), center: { x: 100, y: 131 }, halfHeight: 5 }; // the feet, for the wall test
     window.deductionRuntime = runtime;
     damaged = [];
     const pc = Object.create(PlayerCombat.prototype);
@@ -292,7 +293,7 @@ test('an opponent 250 px off is no fight: the confirm opens', () => {
 });
 test('an opponent behind a wall is no fight: the confirm opens', () => {
     // only the line to the foe (above the player's feet) is blocked
-    window.npcSightOcclusion = { isWallClearBetween: (...a) => a.flatMap((p) => (typeof p === 'object' ? [p.y] : [])).every((y) => y >= 131) };
+    window.npcSightOcclusion = { isWallClearBetween: (from, to) => to.y >= 131 };
     try { assert.deepEqual(besideFoe(100), ['ded_q']); }
     finally { delete window.npcSightOcclusion; }
 });
