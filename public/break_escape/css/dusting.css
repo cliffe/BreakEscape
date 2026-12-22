@@ -448,6 +448,8 @@
 }
 .dusting-short.dusting-tight .dusting-more[hidden] { display: none; }
 .dusting-short.dusting-tight:is([data-step="dust"], [data-step="lift"]) .dusting-more { margin-bottom: 80px; }
+/* Examine: above the pinned choices (their measured height), so the cue never covers "Use normally" */
+.dusting-short.dusting-tight[data-step="examine"] .dusting-more { margin-bottom: var(--d-foot-h, 56px); }
 
 /* Compare: the lift and one card magnified side by side (whole-number scale, no smoothing). Tags are text with a 2px box. */
 .dusting-zoom { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
@@ -491,6 +493,8 @@
 @media (min-width: 761px) and (max-height: 860px) {
     .dusting-root:not(.dusting-short) .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
     .dusting-root:not(.dusting-short) .dusting-tool [data-slot] canvas { width: 32px !important; height: 64px !important; }
+    /* The button is as tall as that art, not the 2x icon: with the wand's long coaching line the 136 px button pushed Lift off the frame */
+    .dusting-root:not(.dusting-short) .dusting-tool { min-height: 72px; padding-top: 2px; padding-bottom: 2px; }
     .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-panel > .dusting-instr {
         position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
     }
