@@ -102,7 +102,11 @@ export function keepGradeSized(cam, fx) {
     const pipe = (cam?.postPipelines || []).find((p) => p.controller === fx);
     const renderer = pipe?.renderer;
     if (!renderer) return false;
-    for (const rt of pipe.renderTargets || []) {
+    // The ColorMatrix also draws through the Utility pipeline's shared fullFrame1/2 and halfFrame1/2, made the
+    // same way (autoResize off); left alone they squeeze the frame into the boot-size buffer. RenderTarget.resize
+    // applies the half frames' 0.5 scale itself.
+    const targets = [...(pipe.renderTargets || []), ...(renderer.pipelines?.UTILITY_PIPELINE?.renderTargets || [])];
+    for (const rt of targets) {
         rt.setAutoResize?.(true);
         rt.resize?.(renderer.width, renderer.height);
     }

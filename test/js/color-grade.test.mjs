@@ -149,6 +149,30 @@ test('the grade render target follows a renderer resize (setGradeMatrix, the roo
     assert.equal(cam.postPipelines.length, 0);
 });
 
+test('the shared Utility frames (fullFrame1/2, halfFrame1/2) follow a renderer resize too', () => {
+    const { scene, cam, resizeRenderer } = sizedScene(640, 400);
+    const renderer = scene.sys.game.renderer;
+    // Phaser's RenderTarget: scale applied inside resize, nothing done while autoResize is off
+    const listeners = [];
+    const utilTarget = (scale) => {
+        const rt = {
+            scale, width: 640 * scale, height: 400 * scale, autoResize: false,
+            setAutoResize(on) { if (on && !rt.autoResize) listeners.push(rt.resize); rt.autoResize = on; return rt; },
+            resize(w, h) { if (!rt.autoResize) return rt; rt.width = w * rt.scale; rt.height = h * rt.scale; return rt; },
+        };
+        return rt;
+    };
+    const util = [utilTarget(1), utilTarget(1), utilTarget(0.5), utilTarget(0.5)];
+    renderer.pipelines = { UTILITY_PIPELINE: { renderTargets: util } };
+    applyColorGrade(scene, { saturation: -0.2 });
+    resizeRenderer(1280, 800);
+    listeners.forEach((fn) => fn(1280, 800));
+    assert.deepEqual(util.map((t) => [t.width, t.height]), [[1280, 800], [1280, 800], [640, 400], [640, 400]]);
+    assert.ok(util.every((t) => t.autoResize));
+    applyColorGrade(scene, null);
+    assert.equal(cam.postPipelines.length, 0);
+});
+
 test('keepGradeSized sizes the target now and leaves an unknown effect alone', () => {
     const { cam } = sizedScene(640, 400);
     const fx = cam.postFX.addColorMatrix();
