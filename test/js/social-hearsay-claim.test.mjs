@@ -42,6 +42,20 @@ const triggersMod = await import(dataUrl(read('systems/scenario-triggers.js')
     .split("'../utils/global-condition.js'").join(`'${condUrl}'`)
     .split("'./global-writer.js'").join(`'${writerUrl}'`)));
 const intel = await import(intelUrl);
+// The real applyActions, on the same social-intel module, so the heard flag is carried by the code under test
+const escapeUrl = dataUrl(read('utils/escape-html.js'));
+const dashesUrl = dataUrl(read('utils/display-dashes.js'));
+globalThis.window = {}; // apply-actions.js publishes itself on window at import
+const { applyActions } = await import(dataUrl(read('systems/apply-actions.js')
+    .split("'../utils/display-dashes.js'").join(`'${dashesUrl}'`)
+    .split("'../utils/author-html.js'").join(`'${dataUrl(read('utils/author-html.js')
+        .split("'./escape-html.js'").join(`'${escapeUrl}'`)
+        .split("'./display-dashes.js'").join(`'${dashesUrl}'`))}'`)
+    .split("'../utils/conditional-text.js'").join(`'${dataUrl(read('utils/conditional-text.js')
+        .split("'./parse-literal.js'").join(`'${dataUrl(read('utils/parse-literal.js'))}'`))}'`)
+    .split("'./global-writer.js'").join(`'${writerUrl}'`)
+    .split("'./social-intel.js'").join(`'${intelUrl}'`)));
+delete globalThis.window;
 const { deductionStrings } = await import(stringsUrl);
 const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
 const keysAfter = Object.keys(globalThis).filter((k) => k !== '__dedSpy').sort().join();
@@ -171,15 +185,7 @@ function hsSetup({ ids = true, cells = { [HS]: HS_ENTRY }, globals = {}, opts = 
     const t = setup({ deduction: ids ? { hearsayClaims: true } : {}, globals, stub: { cells: { ...FIX.cells, ...cells } }, ...opts });
     t.notes = [];
     window.addNote = (title, text) => { t.notes.push({ title, text }); return { id: t.notes.length }; };
-    // applyActions as the engine runs it for a grant_fact action: merge the entry, grant (heard rides along), one toast
-    window.applyActions = async (actions, o) => {
-        for (const a of actions) {
-            if (a.type !== 'grant_fact' || !a.entry) continue;
-            window.gameScenario.social.intelFacts[a.fact] = clone(a.entry);
-            const granted = intel.grantFact(a.fact, { source: o?.source, npcId: o?.npcId, objectId: o?.objectId, ...(a.heard === true ? { heard: true } : {}) });
-            if (granted.granted) window.gameAlert(granted.label, 'info', 'Noted', 4000);
-        }
-    };
+    window.applyActions = applyActions;
     t.noted = () => t.toasts.filter((a) => a[2] === 'Noted');
     return t;
 }
@@ -372,5 +378,24 @@ test('hearsay (j): no hearsay id ships in the scenario before the claim', () => 
     const before = JSON.stringify(window.gameScenario);
     assert.ok(!before.includes(`"${HS}"`), 'no id in the scenario the browser holds');
     assert.ok(!before.includes(HS_ENTRY.text));
+    t.rt.uninstall();
+});
+
+test('hearsay (k): a withheld cell whose global is already true is not claimed as hearsay, flag or no flag', async () => {
+    const cell = Object.keys(FIX.social.deduction.skeleton)[0];
+    const t = hsSetup({ globals: { [`se_intel_${cell}`]: true } });
+    delete window.gameScenario.social.intelFacts[cell];
+    const warns = [];
+    const orig = console.warn;
+    console.warn = (...a) => warns.push(a.join(' '));
+    try {
+        assert.deepEqual(intel.grantFact(cell, { source: 'ink', npcId: 'n1' }), { granted: false, id: cell });
+        await settle();
+    } finally {
+        console.warn = orig;
+    }
+    assert.equal(t.log.length, 0, 'no request');
+    assert.equal(t.g[`ded_pf:${cell}`], undefined, 'nothing queued');
+    assert.ok(warns.some((w) => w.includes(`Unknown fact "${cell}"`)), 'the old warning');
     t.rt.uninstall();
 });

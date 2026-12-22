@@ -227,7 +227,8 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
     // via 'npc') is claimed like a cell, through the same queue, and the server decides; the entry and note come with the
     // answer. A refusal shows nothing (the runtime warns once with the id). Any other source stays "Unknown fact" below.
     // No global check: the ink that says it may set se_intel_<id> itself before the entry has ever arrived.
-    if (!fact && social?.deduction?.hearsayClaims === true) {
+    // A skeleton id is a cell, never hearsay: with its global already true it falls through to the lines below.
+    if (!fact && social?.deduction?.hearsayClaims === true && !(skeleton && Object.prototype.hasOwnProperty.call(skeleton, bare))) {
         const rt = (typeof window !== 'undefined') ? window.deductionRuntime : null;
         const claim = (rt && typeof rt.claimFor === 'function') ? rt.claimFor({ source, npcId, objectId }) : null;
         if (rt && typeof rt.claimCell === 'function' && claim && claim.via === 'npc') {

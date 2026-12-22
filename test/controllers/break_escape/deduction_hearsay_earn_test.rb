@@ -125,6 +125,40 @@ module BreakEscape
       assert_not_includes facts_of(bootstrap(game)).keys, HS, 'a global alone, without the speaker met, ships nothing'
     end
 
+    test 'recovery on load grants nothing when no met NPC says the id' do
+      [[], [ROSS]].each do |met|
+        game = game_for(met: met, globals: { "se_intel_#{HS}" => true })
+        body = bootstrap(game)
+        assert_not_includes facts_of(body).keys, HS, met.inspect
+        assert_not_includes body.to_json, dealt_entry(game)['text'], met.inspect
+        assert_not_includes game.reload.player_state['earnedFacts'].to_a, HS, met.inspect
+      end
+    end
+
+    test 'once earned, a repeat claim is answered from the stored fact, whoever it names' do
+      game = game_for
+      first = claim(game, fact: HS, via: 'npc', id: NKEM)
+      assert first['granted']
+      again = claim(game, fact: HS, via: 'npc', id: ROSS) # Ross does not say it: only the held fact can answer
+      assert again['granted']
+      assert_equal first['facts'], again['facts']
+      assert_equal 1, game.reload.player_state['earnedFacts'].count(HS)
+    end
+
+    test 'a speaker whose talk a wrong name closed is refused' do
+      game = game_for
+      data = game.scenario_data.deep_dup # this game's stored copy only
+      deduction = data['social']['deduction']
+      deduction['stakes'] = (deduction['stakes'] || {}).merge('wrongNameClosesTalk' => true)
+      deduction['verdicts'] = (deduction['verdicts'] || {}).merge('reveal' => 'now')
+      state = game.player_state.merge('deduction' => { 'v' => 1, 'earned' => [],
+                                                      'verdicts' => { NKEM => { 'outcome' => 'wrong_guilty' } } })
+      game.update!(scenario_data: data, player_state: state)
+
+      assert_equal({ 'granted' => false, 'facts' => {} }, claim(game, fact: HS, via: 'npc', id: NKEM))
+      assert_not_includes game.reload.player_state['earnedFacts'].to_a, HS
+    end
+
     test 'a scenario without roleSets is unchanged: no hearsayClaims, and a hearsay-shaped claim is refused' do
       data = DeductionCaseScenario.scenario
       data['social']['intelFacts']['hs_plain'] = { 'text' => 'Heard it.', 'label' => 'Heard',
