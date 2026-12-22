@@ -24,7 +24,8 @@ for (const [out, src] of [['npc-sprite-style', 'systems/npc-sprite-style.js'], [
   writeFileSync(join(dir, `${out}.mjs`), readFileSync(join(js, src), 'utf8').replace("'./parse-literal.js'", "'./parse-literal.mjs'"));
 }
 writeFileSync(join(dir, 'parse-literal.mjs'), readFileSync(join(js, 'utils/parse-literal.js'), 'utf8'));
-writeFileSync(join(dir, 'lighting.mjs'), readFileSync(join(js, 'systems/lighting.js'), 'utf8')
+// LIGHTING_SRC=<file> runs the tests against another copy of lighting.js (to show a test fails on old code)
+writeFileSync(join(dir, 'lighting.mjs'), readFileSync(process.env.LIGHTING_SRC || join(js, 'systems/lighting.js'), 'utf8')
   .replace("'../utils/constants.js'", "'./constants.mjs'").replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
   .replace("'./npc-sprite-style.js'", "'./npc-sprite-style.mjs'").replace("'./room-hearing.js'", "'./room-hearing.mjs'")
   .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
@@ -59,11 +60,11 @@ function fakeTextures() {
   };
 }
 
-function redraw({ scenario = {}, atmosphere = undefined, textures = fakeTextures(), viewX = 0 } = {}) {
+function redraw({ scenario = {}, atmosphere = undefined, textures = fakeTextures(), viewX = 0, viewY = 0 } = {}) {
   const log = [];
   const rt = {
     x: 0, y: 0, width: 2000, height: 1000, displayWidth: 4000, displayHeight: 4000,
-    setPosition() {}, clear() {}, beginDraw() {}, endDraw() {},
+    setPosition(x, y) { rt.ox = x; rt.oy = y; }, clear() {}, beginDraw() {}, endDraw() {},
     stamp(key, frame, x, y, o) { log.push({ key, x, y, opts: { ...o } }); return rt; },
   };
   const rs = {
@@ -72,7 +73,7 @@ function redraw({ scenario = {}, atmosphere = undefined, textures = fakeTextures
   };
   rs.b.doorSprites.push({ x: 160, y: 6 * T, doorProperties: { connectedRoom: 'a', direction: 'north', open: true } });
   const sys = Object.create(LightingSystem.prototype);
-  sys.scene = { cameras: { main: { worldView: { x: viewX, y: 0, right: viewX + 640, bottom: 480 } } }, textures };
+  sys.scene = { cameras: { main: { worldView: { x: viewX, y: viewY, right: viewX + 640, bottom: viewY + 480 } } }, textures };
   sys.config = {}; sys.flashes = new Map(); sys.reducedMotion = false; sys.tmpCentre = new Phaser.Math.Vector2(); sys.lightMap = rt;
   sys.stripCmds = []; sys.stripCmdCount = 0; sys.stripNorth = new Set(); sys.stripSegments = []; sys.stripDebug = { at: 0, segments: [] };
   const imgLog = [];
@@ -99,7 +100,7 @@ function redraw({ scenario = {}, atmosphere = undefined, textures = fakeTextures
   sys.lastDraw = undefined;
   sys.update(1000);
   window.atmosphere = undefined;
-  return { log, imgLog, sys, textures };
+  return { log, imgLog, sys, textures, rt };
 }
 
 const hashOf = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 16);
@@ -175,23 +176,29 @@ test('ditherSteps and ditherSizeFor clamp', () => {
   assert.equal(L.ditherSteps(true), 5);
   assert.equal(L.ditherSteps({ steps: 2 }), 4);
   assert.equal(L.ditherSteps({ steps: 9 }), 6);
-  assert.equal(L.ditherSizeFor(1), 8);
-  assert.equal(L.ditherSizeFor(100000), 512);
-  assert.equal(L.ditherSizeFor(96) % 4, 0);
+  assert.equal(L.ditherSizeFor(1), 0, 'small pools stay soft');
+  assert.equal(L.ditherSizeFor(7.4), 0);
+  assert.equal(L.ditherSizeFor(8), 8);
+  assert.equal(L.ditherSizeFor(100000), 0, 'huge pools stay soft');
+  assert.equal(L.ditherSizeFor(512), 512);
+  for (const r of [8, 12, 37, 40, 96, 130, 300]) assert.equal(L.ditherSizeFor(r) % 2, 0, `even side at ${r}`);
+  assert.equal(L.ditherSizeFor(130), 130, 'the texture is the pool\'s own size (radius 130 = 130 light-map px across)');
 });
 
 // ---- dither on ----
 const DITHER_ON = () => ({ effectConfig: (k) => (k === 'ditherFalloff' ? true : null), effectiveLevel: () => 'full' });
 
-test('dither on: pool stamps use the dither textures at whole light-map pixels and about scale 1', () => {
+test('dither on: pool stamps use the dither textures at whole light-map pixels and scale exactly 1', () => {
   const { log, textures } = redraw({ scenario: { atmosphere: { ditherFalloff: true } }, atmosphere: DITHER_ON() });
   const pools = log.filter(s => s.key.startsWith('be_light_dither_'));
   assert.ok(pools.length >= 8, 'every pool stamp is dithered');
   assert.ok(!log.some(s => s.key === 'be_light_soft'), 'no soft pool stamp left');
   for (const s of pools) {
     assert.ok(Number.isInteger(s.x) && Number.isInteger(s.y), `whole position ${s.x},${s.y}`);
-    assert.ok(s.opts.scale >= 0.9 && s.opts.scale <= 1.1, `scale ${s.opts.scale}`);
+    assert.equal(s.opts.scale, 1);
   }
+  // the radius 130 pool uses its own 130 px texture; the radius 12 pool (24 px) is dithered, a radius 4 would not be
+  assert.ok(textures.made.has('be_light_dither_5_130'));
   for (const [k, t] of textures.made) {
     assert.match(k, /^be_light_dither_5_\d+$/);
     assert.equal(t.filter, Phaser.Textures.FilterMode.NEAREST);
@@ -246,4 +253,81 @@ test('level Off and Reduced: light-map stamps unchanged, emitter glow and flame 
   assert.deepEqual(at(1350), at(1777));
   assert.deepEqual(at(1350, 'reduced'), at(1777, 'reduced'));
   assert.notDeepEqual(at(1350, 'full'), at(1777, 'full'), 'the tongues move at Full');
+});
+
+// ---- the dither stays on the floor as the camera scrolls (R1 M1) ----
+// A stamp's world position is the map origin plus its whole light-map pixel times 1 / RES (2 game px).
+const worldStamps = (r) => r.log.filter(s => s.key.startsWith('be_light_dither_'))
+  .map(s => `${s.key}@${r.rt.ox + s.x / 0.5},${r.rt.oy + s.y / 0.5}`);
+const ON = { scenario: { atmosphere: { ditherFalloff: true } } };
+
+test('dither on: every stamp keeps its world position at view 0, 1, 2 and 3 (x and y), origin even', () => {
+  const base = redraw({ ...ON, atmosphere: DITHER_ON() });
+  assert.ok(worldStamps(base).length >= 8);
+  for (const [viewX, viewY] of [[1, 0], [2, 0], [3, 0], [0, 1], [0, 2], [0, 3], [3, 3], [1.5, 2.5]]) {
+    const r = redraw({ ...ON, atmosphere: DITHER_ON(), viewX, viewY });
+    assert.equal(Math.abs(r.rt.ox % 2), 0, `ox ${r.rt.ox} at view ${viewX},${viewY}`);
+    assert.equal(Math.abs(r.rt.oy % 2), 0, `oy ${r.rt.oy} at view ${viewX},${viewY}`);
+    assert.deepEqual(worldStamps(r), worldStamps(base), `world positions at view ${viewX},${viewY}`);
+  }
+});
+
+test('dither on: the light map still covers the view at both edges', () => {
+  for (const [viewX, viewY] of [[0, 0], [1, 1], [3, 5], [1001, 777], [1.9, 0.1]]) {
+    const r = redraw({ ...ON, atmosphere: DITHER_ON(), viewX, viewY });
+    const width = 640, height = 480;   // the harness camera
+    const mapW = width + 128, mapH = height + 128;   // (cam.width + MARGIN * 2), displayed at scale 1 / RES
+    assert.ok(r.rt.ox <= viewX && r.rt.oy <= viewY, 'covers the left and top');
+    assert.ok(r.rt.ox + mapW >= viewX + width && r.rt.oy + mapH >= viewY + height, 'covers the right and bottom');
+    assert.ok(viewX - r.rt.ox >= 62 && viewY - r.rt.oy >= 62, 'a margin of at least 62 px is left');
+  }
+});
+
+test('dither unset: the origin is main\'s (floor of the view minus MARGIN), odd values included', () => {
+  for (const [viewX, viewY] of [[1, 0], [3, 7], [1.9, 2.2]]) {
+    const r = redraw({ viewX, viewY });
+    assert.equal(r.rt.ox, Math.floor(viewX) - 64);
+    assert.equal(r.rt.oy, Math.floor(viewY) - 64);
+  }
+});
+
+// ---- moving lights, small pools, the cap ----
+test('moving lights (torch, lantern, NPC torch pool and glows) pass the moving flag so they stay soft', () => {
+  Phaser.Math.DegToRad = (d) => d * Math.PI / 180;
+  const calls = [];
+  const spy = (...a) => calls.push(a);
+  const sys = Object.create(LightingSystem.prototype);
+  sys.reducedMotion = false; sys.torchAngle = 0;
+  const room = { position: { x: 0, y: 0 }, map: { widthInPixels: 320, heightInPixels: 256 } };
+  const rt = { stamp() {} };
+  sys.stampBeam(rt, spy, 0, 0, room, 100, 100, 0, 1, 0xffffff);
+  sys.stampTorch(rt, spy, 0, 0, { level: 0, roomId: 'a' }, { x: 100, y: 100 }) ;
+  sys.lanternRoom = 'a';
+  sys.stampLantern(spy, { roomId: 'a', lantern: { radius: 60, color: 0xffffff, intensity: 1, flicker: false } }, { x: 100, y: 100 }, 1000);
+  window.rooms = { a: room };
+  window.npcManager = { npcs: new Map() };
+  assert.ok(calls.length >= 3, `${calls.length} moving stamps seen`);
+  for (const c of calls) assert.equal(c[5], true, `stamp(${c.slice(0, 4).join(', ')}) is moving`);
+});
+
+test('dither on: pools under radius 8 stay soft, radius 8 and over dither', () => {
+  const sys = Object.create(LightingSystem.prototype);
+  sys.scene = { textures: fakeTextures() };
+  assert.equal(sys.ditherKey(7, 5), null);
+  assert.equal(sys.ditherKey(4, 5), null);
+  assert.ok(sys.ditherKey(8, 5));
+});
+
+test('dither on: the textures made stop at the cap and ditherMade stops counting there', () => {
+  const sys = Object.create(LightingSystem.prototype);
+  const textures = fakeTextures();
+  sys.scene = { textures };
+  let made = 0, soft = 0;
+  for (let r = 8; r < 8 + 200; r += 2) { if (sys.ditherKey(r, 5)) made++; else soft++; }
+  assert.equal(made, 64);
+  assert.equal(textures.builds, 64);
+  assert.equal(sys.ditherMade, 64);
+  for (let i = 0; i < 5; i++) assert.equal(sys.ditherKey(500, 5), null);
+  assert.equal(sys.ditherMade, 64, 'repeated frames past the cap do not count');
+  assert.ok(sys.ditherKey(8, 5), 'a texture already made is still used');
 });

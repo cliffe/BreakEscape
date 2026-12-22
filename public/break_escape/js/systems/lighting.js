@@ -479,12 +479,12 @@ function atmosphereLevel() {
 }
 
 // Dithered falloff (scenario atmosphere.ditherFalloff): light-map pools use a Bayer 4x4 ordered dither of the
-// soft falloff, in `steps` alpha steps. One texture per pool size (DITHER_STEP light-map px apart), made once and
-// stamped at about scale 1 on whole light-map pixels, so a dither cell is one light-map pixel (2 game px).
+// soft falloff, in `steps` alpha steps. One texture per pool radius (rounded to a whole px), made once and
+// stamped at scale exactly 1 on whole light-map pixels, so a dither cell is one light-map pixel (2 game px).
+// Pools under DITHER_MIN_RADIUS or over DITHER_MAX_RADIUS, and moving lights, keep the soft texture.
 const DITHER_TEX = 'be_light_dither_';
-const DITHER_STEP = 4;
-const DITHER_MIN = 8;
-const DITHER_MAX = 512;
+const DITHER_MIN_RADIUS = 8;
+const DITHER_MAX_RADIUS = 256;     // in light-map px (a 512 px texture)
 const DITHER_MAX_TEXTURES = 64;    // past this a pool falls back to the soft texture
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
@@ -499,9 +499,11 @@ export function ditherSteps(cfg) {
   return Number.isFinite(n) ? clamp(n, 4, 6) : 5;
 }
 
-/** The dither texture's side, in light-map px, for a pool of `radius` world px. */
+/** The dither texture's side, in light-map px, for a pool of `radius` world px; 0 when the pool stays soft. */
 export function ditherSizeFor(radius) {
-  return clamp(Math.round((2 * radius * RES) / DITHER_STEP) * DITHER_STEP, DITHER_MIN, DITHER_MAX);
+  // Whole light-map px per radius, so the side is even and the centred stamp lands on whole pixels
+  const half = Math.round(radius * RES);
+  return radius >= DITHER_MIN_RADIUS && half <= DITHER_MAX_RADIUS ? 2 * half : 0;
 }
 
 /**
@@ -1133,18 +1135,20 @@ export class LightingSystem {
 
   /**
    * The dither texture key for a pool of `radius` px, made on first use (guarded by textures.exists, so a scene
-   * restart or room rebuild never makes it twice). Null past DITHER_MAX_TEXTURES made by this system.
+   * restart or room rebuild never makes it twice). Null for a pool that stays soft, and once this system has
+   * made DITHER_MAX_TEXTURES (textures from an earlier system are reused without counting).
    */
   ditherKey(radius, steps) {
     const size = ditherSizeFor(radius);
-    const id = steps * 1024 + size;
+    if (!size) return null;
+    const id = steps * 2048 + size;
     const keys = this.ditherKeys || (this.ditherKeys = new Map());
     let key = keys.get(id);
     if (key === undefined) { key = `${DITHER_TEX}${steps}_${size}`; keys.set(id, key); }
     const tm = this.scene.textures;
     if (tm.exists(key)) return key;
+    if ((this.ditherMade || 0) >= DITHER_MAX_TEXTURES) return null;
     this.ditherMade = (this.ditherMade || 0) + 1;
-    if (this.ditherMade > DITHER_MAX_TEXTURES) return null;
     const tex = tm.createCanvas(key, size, size);
     const ctx = tex.getContext();
     const img = ctx.createImageData(size, size);
@@ -1430,7 +1434,7 @@ export class LightingSystem {
     this.lanternAt = time;
     const pos = this.lanternPos = lanternFollow(this.lanternPos, { x: player.x, y: player.y + 2 }, this.reducedMotion, dt);
     const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker);
-    stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k);
+    stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k, true);
   }
 
   resizeLightMap() {
@@ -1527,6 +1531,7 @@ export class LightingSystem {
       glowLitFade: Phaser.Math.Clamp((luma(litAmbient) - 0.45) / (luma(DEFAULT_LIT_AMBIENT) - 0.45), 0, 1),
       emitterCfg,
       indicatorCfg,
+      // Called on the prototype: ditherStepsFor must read no instance state (flicker-options tests call configureRoom bare)
       dither: LightingSystem.prototype.ditherStepsFor(state.roomId),
       panels: cfg.panels === false ? [] : this.layoutPanels(room),
       extraLights: (cfg.lights || []).map(l => ({
@@ -2043,9 +2048,8 @@ export class LightingSystem {
       view.right <= rt.x + rt.displayWidth && view.bottom <= rt.y + rt.displayHeight;
     if (covered && this.lastDraw !== undefined && time - this.lastDraw < REDRAW_MS) return;
     this.lastDraw = time;
-    const ox = Math.floor(view.x) - MARGIN;
-    const oy = Math.floor(view.y) - MARGIN;
-    rt.setPosition(ox, oy);
+    // Set once the visible rooms are known: it snaps to even world px while a visible room dithers.
+    let ox = 0, oy = 0;
 
     // Every draw below goes into one batch (skipBatch) between beginDraw and endDraw.
     // Coordinates are world positions relative to the map's origin, scaled by RES.
@@ -2080,6 +2084,12 @@ export class LightingSystem {
       }
       visible.push(state);
     }
+    // Even world px while a visible room dithers, so its cells stay on the floor as the camera scrolls (the origin
+    // moves up to 1 px, which MARGIN covers); otherwise main's origin.
+    const snap = visible.some(st => st.dither) ? 2 : 1;
+    ox = Math.floor(view.x / snap) * snap - MARGIN;
+    oy = Math.floor(view.y / snap) * snap - MARGIN;
+    rt.setPosition(ox, oy);
 
     // Behind-wall strip blend: which north rooms' stamps to record this redraw.
     this.stripCmdCount = 0;
@@ -2099,14 +2109,15 @@ export class LightingSystem {
     const stampOpts = { blendMode: Phaser.BlendModes.ADD, skipBatch: true };
     const multOpts = { blendMode: Phaser.BlendModes.MULTIPLY, skipBatch: true, tint: 0xffffff, alpha: 1, scale: 1 };
     let dither = 0;   // the dither steps of the room being drawn; 0 is the soft texture
-    const stamp = (x, y, radius, color, alpha) => {
+    // `moving` lights (torches, lantern, NPC glows) keep the soft texture: a dither cell would slide over the floor.
+    const stamp = (x, y, radius, color, alpha, moving) => {
       if (alpha <= 0.01) return;
       stampOpts.tint = color;
       stampOpts.alpha = Math.min(1, alpha);
-      const dKey = dither ? this.ditherKey(radius, dither) : null;
+      const dKey = dither && !moving ? this.ditherKey(radius, dither) : null;
       if (dKey) {
-        // About scale 1 on a whole light-map pixel, so the cells keep their size and do not crawl
-        stampOpts.scale = (2 * radius * RES) / ditherSizeFor(radius);
+        // Scale exactly 1 on a whole light-map pixel (ox, oy are even), so the cells keep their size and stay on the floor
+        stampOpts.scale = 1;
         drawTarget.stamp(dKey, null, Math.round((x - ox) * RES), Math.round((y - oy) * RES), stampOpts);
         return;
       }
@@ -2413,7 +2424,7 @@ export class LightingSystem {
     if (dx < -0.01) reach = Math.min(reach, (room.position.x - px) / dx);
     if (dy > 0.01) reach = Math.min(reach, (room.position.y + room.map.heightInPixels - py) / dy);
     if (dy < -0.01) reach = Math.min(reach, (room.position.y + TILE_SIZE - py) / dy);
-    stamp(px, py + 2, 40, 0xffe6c0, 0.55 * k);
+    stamp(px, py + 2, 40, 0xffe6c0, 0.55 * k, true);
     const coneOpts = this.coneOpts || (this.coneOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0.5, tint: 0xfff0d8, scaleX: 1.1, scaleY: 1.1, angle: 0, alpha: 1, skipBatch: true });
     coneOpts.angle = this.torchAngle;
     coneOpts.scaleX = Phaser.Math.Clamp((reach + 24) / LIGHT_TEX_SIZE, 0.35, 1.1) * RES;
@@ -2498,10 +2509,10 @@ export class LightingSystem {
       if (!l) continue;
       areas = areas || this.fillAreas(state.roomId);
       if (!areas.some(a => l.x >= a.x && l.x <= a.x + a.w && l.y >= a.y && l.y <= a.y + a.h)) continue;
-      stamp(l.x, l.y, l.radius, l.color, l.intensity);
+      stamp(l.x, l.y, l.radius, l.color, l.intensity, true);
       // A tighter, brighter core over the figure itself, so in a dark room she reads
       // clearly while the wider pool stays soft on the floor.
-      stamp(l.x, l.y - 12, l.radius * 0.6, l.color, Math.min(1, l.intensity * 1.6));
+      stamp(l.x, l.y - 12, l.radius * 0.6, l.color, Math.min(1, l.intensity * 1.6), true);
     }
   }
 
@@ -2517,7 +2528,7 @@ export class LightingSystem {
     if (dx < -0.01) reach = Math.min(reach, (room.position.x - px) / dx);
     if (dy > 0.01) reach = Math.min(reach, (room.position.y + room.map.heightInPixels - py) / dy);
     if (dy < -0.01) reach = Math.min(reach, (room.position.y + TILE_SIZE - py) / dy);
-    stamp(poolX, poolY + 2, 30, color, 0.4 * Math.min(k, 1));
+    stamp(poolX, poolY + 2, 30, color, 0.4 * Math.min(k, 1), true);
     const opts = this.beamOpts || (this.beamOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0.5, tint: 0xfff0d8, scaleX: 1.1, scaleY: 1.1, angle: 0, alpha: 1, skipBatch: true });
     opts.tint = color;
     opts.angle = angle;
