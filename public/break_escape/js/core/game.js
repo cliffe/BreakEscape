@@ -58,7 +58,7 @@ import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdo
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
-import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
+import { createDoorWalkIn, sameDoorway } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
 import { shutDoorForTap, openWays } from'../systems/door-tap-through.js';  // A tap in the next room opens the shut door on the way
 import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
@@ -3703,6 +3703,7 @@ if (typeof window !== 'undefined') {
     window.doorWalkRetarget = (door, onward) => doorWalkIn.retarget(door, onward, REPEAT_WINDOW_MS);
     window.doorWalkDropOnward = () => doorWalkIn.dropOnward();
     window.doorWalkHeading = () => doorWalkIn.heading();
+    window.doorWalkDoor = () => doorWalkIn.get()?.door;
     window.doorWalkOpening = (door) => doorWalkIn.opening(door);
 }
 
@@ -4659,6 +4660,9 @@ function repeatsFarTap(pointer, scene) {
     const alphaAt = tapAlphaAt(scene);
     const onFigure = (s) => opaqueNear(s, x, y, alphaAt);
     const offThing = !onFigure(t);
+    // Any door but the one the thing waits behind: a tap on that one would use it again without the thing
+    const door = offThing && findDoorAtPosition(x, y);
+    if (door && !sameDoorway(door, pendingDoorUse.get()?.obj || window.doorWalkDoor?.())) return false;
     return !hits.some(h => h !== t && (isObjectInInteractionRange(h)
         || (offThing && onFigure(h)) || (!samePlace && (h.depth || 0) > (t.depth || 0))));
 }
