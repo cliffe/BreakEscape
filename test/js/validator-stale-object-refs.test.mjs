@@ -175,3 +175,69 @@ test('!== against a missing name is a WARNING (always true)', { skip }, () => {
   assert.equal(lines.length, 1, lines.join('\n'));
   assert.match(lines[0], /WARNING/);
 });
+
+test('a literal on the left of the comparison is read, in either quote style', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("'Gone Name' === data.objectName"),
+    useFailed('"gone_id" == data.objectId'),
+    interacted("'Release Console' === data.objectName"),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+  assert.match(lines[0], /Gone Name/);
+  assert.match(lines[1], /gone_id/);
+});
+
+test('a left literal against a method call on the field is left alone', { skip }, () => {
+  assert.deepEqual(run(withMappings([interacted("'gone' === data.objectName.toLowerCase()")])), []);
+});
+
+test('bracket and optional-chaining access are read like data.objectName', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("data['objectName'] === 'Gone A'"),
+    interacted('data["objectId"] === "gone_b"'),
+    interacted("data?.objectName === 'Gone C'"),
+    interacted("data?.['objectId'] === 'gone_d'"),
+    interacted("data?.objectName?.includes('Gone E')"),
+    interacted("data['objectName'] === 'Release Console' && data?.objectId === 'release_console'"),
+  ]));
+  assert.equal(lines.length, 5, lines.join('\n'));
+  ['Gone A', 'gone_b', 'Gone C', 'gone_d', 'Gone E'].forEach((lit, i) => assert.match(lines[i], new RegExp(lit)));
+});
+
+test('startsWith() is read: a prefix nothing has is an ERROR, a real prefix is fine', { skip }, () => {
+  const lines = run(withMappings([
+    interacted("data.objectName.startsWith('Release')"),
+    useFailed("data.objectId.startsWith('boss_')"),
+    interacted("data.objectName.startsWith('Console')"),
+    useFailed("data.objectId.startsWith('gone_')"),
+  ]));
+  assert.equal(lines.length, 2, lines.join('\n'));
+  assert.match(lines[0], /Console/);
+  assert.match(lines[1], /gone_/);
+});
+
+test('a non-string condition and a mapping with no eventPattern are skipped without failing', { skip }, () => {
+  assert.deepEqual(run(withMappings([
+    { eventPattern: 'object_interacted', condition: true },
+    { eventPattern: 'object_interacted', condition: null },
+    { eventPattern: 'object_interacted', condition: ["data.objectName === 'Gone'"] },
+    { condition: "data.objectName === 'Gone'" },
+  ])), []);
+});
+
+test('an event type the validator does not know is still checked for objectId', { skip }, () => {
+  const lines = run(withMappings([{ eventPattern: 'custom_thing_happened', condition: "data.objectId === 'gone_id'" }]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+});
+
+test('a * pattern with objectName is checked against names, with no "carries no objectName" warning', { skip }, () => {
+  const lines = run(withMappings([
+    { eventPattern: 'object_*', condition: "data.objectName === 'Release Console'" },
+    { eventPattern: 'object_*', condition: "data.objectName === 'Gone Name'" },
+  ]));
+  assert.equal(lines.length, 1, lines.join('\n'));
+  assert.match(lines[0], /ERROR/);
+  assert.doesNotMatch(lines[0], /carries no objectName/);
+});

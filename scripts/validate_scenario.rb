@@ -9356,9 +9356,24 @@ def check_action_conditions(json_data)
 end
 
 # A mapping condition term that names an object: data.objectName / data.objectId compared to a quoted
-# literal (=== == !== !=) or tested with .includes('...'). Groups: kind, includes literal, quote,
-# operator, compared literal.
-STALE_REF_TERM = /\bdata\.(objectName|objectId)(?:\.includes\((['"])(.*?)\2\)|\s*(===|==|!==|!=)\s*(['"])(.*?)\5)/
+# literal (=== == !== !=, the literal on either side) or tested with .includes('...') / .startsWith('...').
+# stale_ref_terms first rewrites data?.x, data['x'], data?.['x'] and ?.includes( to the plain forms.
+STALE_REF_LIT = %q{(?:'([^']*)'|"([^"]*)")}
+STALE_REF_RIGHT = /\bdata\.(objectName|objectId)\b(?:\.(includes|startsWith)\(\s*#{STALE_REF_LIT}\s*\)|\s*(===|==|!==|!=)\s*#{STALE_REF_LIT})/
+STALE_REF_LEFT = /#{STALE_REF_LIT}\s*(===|==|!==|!=)\s*data\.(objectName|objectId)\b(?!\s*(?:\.|\?\.|\[|\())/
+
+# Each object term of a condition as [kind, method ('includes'/'startsWith') or nil, operator or nil, literal].
+def stale_ref_terms(cond)
+  norm = cond.gsub(/\bdata\s*(?:\?\.)?\[\s*(['"])(objectName|objectId)\1\s*\]/, 'data.\2')
+             .gsub(/\bdata\s*\?\.\s*(objectName|objectId)\b/, 'data.\1')
+             .gsub(/\b(data\.(?:objectName|objectId))\s*\?\.\s*(includes|startsWith)\b/, '\1.\2')
+  terms = []
+  norm.scan(STALE_REF_RIGHT) do |kind, meth, m1, m2, op, c1, c2|
+    terms << [kind, meth, op, meth ? (m1 || m2) : (c1 || c2)]
+  end
+  norm.scan(STALE_REF_LEFT) { |l1, l2, op, kind| terms << [kind, nil, op, l1 || l2] }
+  terms
+end
 
 # Names and ids a mapping condition can meet: every id, and every name on something with a type (an
 # object, item, or NPC, at any depth, including items a give_item action creates), plus NPC display names.
@@ -9404,8 +9419,7 @@ def check_stale_object_refs(json_data)
     next unless cond.is_a?(String) && pattern.is_a?(String)
 
     base = pattern.split(':').first.to_s
-    cond.scan(STALE_REF_TERM) do |kind, _q, inc_lit, op, _q2, cmp_lit|
-      lit = inc_lit || cmp_lit
+    stale_ref_terms(cond).each do |kind, meth, op, lit|
       next if lit.include?('<%') || lit.start_with?('open_room:')
 
       where = "'#{path}' condition #{cond.inspect}"
@@ -9415,7 +9429,11 @@ def check_stale_object_refs(json_data)
         next
       end
       pool = kind == 'objectName' ? names : ids
-      found = inc_lit ? pool.any? { |v| v.include?(lit) } : pool.include?(lit)
+      found = case meth
+      when 'includes' then pool.any? { |v| v.include?(lit) }
+      when 'startsWith' then pool.any? { |v| v.start_with?(lit) }
+      else pool.include?(lit)
+      end
       next if found
 
       noun = kind == 'objectName' ? 'name' : 'id'
