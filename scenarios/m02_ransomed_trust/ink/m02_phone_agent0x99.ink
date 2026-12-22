@@ -82,6 +82,7 @@ VAR ghost_keys_used = false
 VAR read_handover_board = false
 VAR read_night_rota = false
 VAR reeves_known = false
+VAR night_security_supervisor_ko = false // Synced scenario global: Reeves knocked out
 VAR val_named_reeves = false // Synced scenario global: Val has told the player about Reeves (set in m02_npc_security_guard)
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
@@ -165,7 +166,7 @@ Front desk first. Then Gary in IT.
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
 
-+ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
++ {bed2_crisis_live and not bed2_pump_isolated} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
     -> crisis_nudge
 
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
@@ -650,11 +651,16 @@ Go on. Whose is it?
 #complete_task:unmask_identify
 That's how I read it.
 {read_night_rota or val_named_reeves:
-    Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
+    Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. {night_security_supervisor_ko:There's one beside him.|He's stood next to one.}
 - else:
-    Badge SC-4471, the boardroom comms post. And an internal phone pulled your booking. He's stood next to one.
+    Badge SC-4471, the boardroom comms post. And an internal phone pulled your booking. {night_security_supervisor_ko:There's one beside him.|He's stood next to one.}
 }
-He's still there. Your call how you handle him.
+{
+- night_security_supervisor_ko:
+    He's out cold, so he'll keep.{ransom_decision_made and not relay_decision_sent: The comms relay's next.}
+- else:
+    He's still there. {ransom_decision_made and not relay_decision_sent:Talk to him, or go straight to the relay. Your call.|Your call how you handle him.}
+}
 -> support_hub
 
 === request_ssh_guide ===
@@ -1006,6 +1012,8 @@ That's the last decision tonight.
     ~ tier = 3
 - not inspected_asset_post:
     ~ tier = 4
+- not reeves_known:
+    ~ tier = 6
 }
 {tier != doors_tier:
     ~ doors_tier = tier
@@ -1024,6 +1032,8 @@ That's the last decision tonight.
         ~ keypad_hint_pointed = true
     }
     {doors_asks > 1:Every post keeps a log. {in_conference_room:The boardroom's is in there with you.|The boardroom is a post too. Kim's desk diary has the keypad code.}|The rota accounts for Val and her number. It isn't 4471.}
+- tier == 6:
+    {doors_asks > 1:The night rota's in the security office.{not night_security_supervisor_ko: Or go and ask the man on the post.}|You've read Ghost's log and the post log. What you haven't got is a name for whoever stands that post.}
 - else:
     {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put the badge number from Ghost's log next to the boardroom post log.}
 }

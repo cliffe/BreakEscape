@@ -34,6 +34,39 @@ test("what's left: naming the badge comes before the relay while it is open, and
     assert.match(named, /^Boardroom\. The emergency comms relay\.$/m);
 });
 
+test('not sure whose badge, both logs read: HaX says a name is missing and where to get it, and never sends the player to a man who is out cold', () => {
+    const READ = { ...OPENED, inspected_asset_post: true };
+    // doors_nudge is a tunnel: entered on its own it has nowhere to return to, which ink reports as an error after the text
+    const nudge = vars => {
+        const st = new Story(json);
+        st.BindExternalFunction('player_name', () => 'Agent');
+        const errors = [];
+        st.onError = e => errors.push(e);
+        for (const [k, v] of Object.entries(vars)) st.variablesState[k] = v;
+        st.ChoosePathString('doors_nudge');
+        let out = '';
+        while (st.canContinue) out += st.Continue();
+        assert.ok(errors.every(e => /tunnel onwards/.test(e)), errors.join());
+        return out;
+    };
+    assert.match(nudge(READ), /What you haven't got is a name/);
+    const second = extra => nudge({ ...READ, doors_tier: 6, doors_asks: 1, ...extra });
+    assert.match(second({}), /night rota's in the security office\. Or go and ask the man on the post\./);
+    const ko = second({ night_security_supervisor_ko: true });
+    assert.match(ko, /night rota's in the security office\./);
+    assert.doesNotMatch(ko, /ask the man/);
+    assert.doesNotMatch(nudge({ ...READ, reeves_known: true }), /haven't got is a name/);
+});
+
+test('badge named: HaX offers the talk or the relay, the talk alone before the decision, and neither talk once he is out cold', () => {
+    assert.match(lines('badge_named_reeves', DECIDED), /He's still there\. Talk to him, or go straight to the relay\./);
+    assert.match(lines('badge_named_reeves', { ransom_decision_made: false }), /He's still there\. Your call how you handle him\./);
+    const ko = lines('badge_named_reeves', { ...DECIDED, night_security_supervisor_ko: true });
+    assert.match(ko, /He's out cold, so he'll keep\. The comms relay's next\./);
+    assert.doesNotMatch(ko, /still there|stood next to|Talk to him/);
+    assert.doesNotMatch(lines('badge_named_reeves', { ransom_decision_made: false, night_security_supervisor_ko: true }), /relay's next/);
+});
+
 test('remind me: with the lockbox next, HaX sends the player there and nowhere else', () => {
     const shut = lines('general_advice', DECIDED);
     assert.match(shut, /lockbox/);
@@ -103,6 +136,20 @@ test('Ward 3 live and the pump already pulled: HaX says Doyle has it, not to go 
     const t = lines('general_advice', { ...OPENED, ransom_decision_made: false, bed2_crisis_live: true, bed2_pump_isolated: true });
     assert.match(t, /Doyle's resetting it now/);
     assert.doesNotMatch(t, /Ward 3 first/);
+});
+
+test('which pump is theirs: offered while the strike is live, gone once the pump is off the network', () => {
+    const offered = (isolated) => {
+        const st = new Story(json);
+        st.BindExternalFunction('player_name', () => 'Agent');
+        const vars = { ...OPENED, ransom_decision_made: false, bed2_crisis_live: true, bed2_pump_isolated: isolated };
+        for (const [k, v] of Object.entries(vars)) st.variablesState[k] = v;
+        st.ChoosePathString('support_hub');
+        while (st.canContinue) st.Continue();
+        return st.currentChoices.some(c => /one of the Ward 3 pumps is theirs/.test(c.text));
+    };
+    assert.equal(offered(false), true);
+    assert.equal(offered(true), false);
 });
 
 test('after the strike, the key-drive text names the offline keys while they are missing', () => {

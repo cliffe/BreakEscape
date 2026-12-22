@@ -671,6 +671,34 @@ test('restore chosen before flag 4: the clock runs out, the bed2_back twins spea
     assert.ok(!w.fired.some(f => /eight hours/.test(f.text || '')));
 });
 
+test('HaX texts fit what the player holds: key drive, offline keys, both or neither', () => {
+    const texts = (globals, key) => NORM[HAX].filter(m => m.eventPattern === gv(key))
+        .filter(m => m.sendTimedMessage && new Function('value', 'globalVars', `return ${m.condition || 'true'}`)(true, globals)).map(m => m.sendTimedMessage.message);
+    const next = (drive, keys) => texts({ ghost_key_material_obtained: drive, offline_keys_recovered: keys }, 'bed2_crisis_over').filter(t => /key drive next|Recovery Console next/.test(t));
+    for (const [drive, keys, re] of [[false, false, /key drive next.*Then the offline keys/], [false, true, /key drive next.*Then the Recovery Console/],
+        [true, false, /Get the offline keys first/], [true, true, /^The Recovery Console next, in the server room\.$/]]) {
+        const t = next(drive, keys);
+        assert.equal(t.length, 1, `drive ${drive}, keys ${keys}: ${t}`);
+        assert.match(t[0], re);
+    }
+    const found = drive => texts({ ghost_key_material_obtained: drive, offline_keys_recovered: true }, 'offline_keys_recovered').filter(t => /^The offline keys\./.test(t));
+    assert.deepEqual([found(false).length, found(true).length], [1, 1]);
+    assert.match(found(false)[0], /eight hours/);
+    assert.match(found(true)[0], /four hours/);
+});
+
+test('after the strike, HaX sends one next step: with the offline keys in hand, or without', () => {
+    for (const held of [true, false]) {
+        const w = makeWorld({ globals: { offline_keys_recovered: held } });
+        w.strike();
+        assert.ok(w.pull2());
+        w.advance(120000);
+        assert.equal(w.G.bed2_crisis_over, true);
+        assert.equal(!!w.said(HAX, H.pointerKeys), held, `keys-held text, keys ${held}`);
+        assert.equal(!!w.said(HAX, H.pointer), !held, `no-keys text, keys ${held}`);
+    }
+});
+
 test("Ghost's setters fire with no ward NPCs loaded", () => {
     // a decision after the arrest, made by a player who never loaded the ward
     const w = makeWorld({ ward: false });
@@ -1597,7 +1625,7 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
     const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
     // S2-12, S2-13 and S1-t6 (three more HaX appends) come after those
     // Story-fix appends after the ZDVM run on HaX: S2-12, S2-13, S1-t6 twin, R1-m3 twins x2 plus the S5-25 flag-3 twin (index 141), then the G3e 90 s timer twin, then the S7 Boardroom keypad nudge, then the S10 offline-keys pickup, then the S11 paid-skip pair and scapegoat-close pair, then the R3 n2 filing-cabinet close.
-    const s2tail = owner => (owner === HAX ? 35 : 0); // row 7: the offline-keys twin of the strike pointer; PX lift: ten appends; R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
+    const s2tail = owner => (owner === HAX ? 37 : 0); // row 7: the offline-keys twin of the strike pointer; PX lift: ten appends; R4: B1 Opus R1 added the ward_vestibule left_lobby setter; four appended (two more no-strike badge texts, the bed2_pump_reset badge text, the SSH-flag task close), then R4 slice B1: the m2 cabinet close and the three m7 left_lobby setters, then B2: the gary_cabinet_opened flag
     for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner) - s2tail(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
