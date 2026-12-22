@@ -166,6 +166,10 @@ if (typeof window !== 'undefined') window.networkScreenKind = networkScreenKind;
 
 // Set when a relay folder 403 closes the folder; the reopened relay desktop reads and clears it
 let pendingRelayFolderNote = null;
+// The same for a folder under a foothold or `from` desktop: the reopened desktop says its own
+// line on a refusal, so the folder's line waits for it to answer 200
+let pendingRouteFolderNote = null;
+const FOLDER_LOCKED_TEXT = 'Container is locked';
 
 // The keyboard refusal at a switched-off PC (user decision q72), if the server sends no text
 export const PC_OFF_TEXT = 'This PC is off.';
@@ -1150,9 +1154,13 @@ export class ContainerMinigame extends MinigameScene {
                 }
                 if (response.status === 403) {
                     this.noticeToToast();
+                    const route = this.shareFolder ? null : window.pcSessions?.get?.(this.sourcePcId);
                     // No error toast for a screen the player already left (R2 n5)
-                    if (window.gameAlert && !this.screenGone()) {
-                        window.gameAlert('Container is locked', 'error', 'Locked', 2000);
+                    if (route?.remote === true && (route.footholdId || route.fromPcId) && !this.screenGone()) {
+                        // Said only if the reopened desktop answers 200 (a really locked folder)
+                        pendingRouteFolderNote = this.sourcePcId;
+                    } else if (window.gameAlert && !this.screenGone()) {
+                        window.gameAlert(FOLDER_LOCKED_TEXT, 'error', 'Locked', 2000);
                     }
                     this.complete(false);
                     return [];
@@ -1194,6 +1202,8 @@ export class ContainerMinigame extends MinigameScene {
             });
             const folderNote = pendingRelayFolderNote === pcId;
             pendingRelayFolderNote = null;
+            const routeFolderNote = pendingRouteFolderNote === pcId;
+            pendingRouteFolderNote = null;
             let refusal = null;
             if (response.status === 403) {
                 try { refusal = await response.json(); } catch (e) { /* no body */ }
@@ -1291,6 +1301,7 @@ export class ContainerMinigame extends MinigameScene {
             }
             window.pcSessions?.desktopOpened?.(pcId);
             if (folderNote && this.relay) window.gameAlert?.(RELAY_FOLDER_UNAVAILABLE_TEXT, 'info', this.containerItem?.scenarioData?.name || 'PC', 2500);
+            if (routeFolderNote && (this.remote || this.fromRoute)) window.gameAlert?.(FOLDER_LOCKED_TEXT, 'error', 'Locked', 2000);
             return data.contents || [];
         } catch (error) {
             console.error('Failed to load the sign-in desktop:', error);
