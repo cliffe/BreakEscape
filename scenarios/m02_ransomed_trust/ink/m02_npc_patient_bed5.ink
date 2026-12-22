@@ -134,7 +134,7 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
         - ward_nurse_ko:
             Ms Chen: They caught Mrs Hargreaves in time. Thank goodness somebody got there.
         - bed2_saved_at_bed:
-            Ms Chen: They caught Mrs Hargreaves in time. You were at her pump before Sister was.
+            Ms Chen: They caught Mrs Hargreaves in time.
         - else:
             Ms Chen: They caught Mrs Hargreaves in time. I have never seen Sister move that fast.
         }

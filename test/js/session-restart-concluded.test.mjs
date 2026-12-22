@@ -15,7 +15,7 @@ const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'session-restart-concluded-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['ui/session-restart-confirm.js', 'utils/desktop-app.js']) {
+for (const rel of ['ui/session-restart-confirm.js', 'utils/desktop-app.js', 'systems/npc-chase-leash.js']) {
   mkdirSync(dirname(join(dir, rel)), { recursive: true });
   writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
