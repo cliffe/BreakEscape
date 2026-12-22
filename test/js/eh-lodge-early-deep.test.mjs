@@ -1,7 +1,9 @@
 // EH early fights, fight A (eh_lodge): Eddie Tarrant leaves the bar for the terrace, a lamp dies and a Deep One stands
 // where he stood. Runs the rendered scenario's triggers, timers and event mappings through the real scenario-triggers,
 // timer dispatcher, npc-manager, apply-actions and global writer. Only walking and sprites are stubbed: a walk-out is
-// hidden and reports npc_left after WALK_MS. Every room's NPCs register at boot, as room preload does.
+// hidden and reports npc_left after WALK_MS. Every room's NPCs register at boot, as room preload does, unless a world
+// is made with { lazy: true }: then a room's NPCs register when the player first enters it (the start room at boot).
+// setTimeout runs on the fake clock (w.run), so delayMs mappings fire in step with the timers; a reload drops them.
 // Assertion messages carry ids and counts only, never scenario text.
 // Run with: bin/test-js test/js/eh-lodge-early-deep.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
@@ -63,6 +65,22 @@ const WALK_MS = 4000;
 const STEP = 100;
 let now = 1_000_000;
 Date.now = () => now;
+const timeouts = new Map();
+let timeoutSeq = 0;
+globalThis.setTimeout = (fn, ms = 0, ...args) => { timeoutSeq += 1; timeouts.set(timeoutSeq, { due: now + (Number(ms) || 0), fn: () => fn(...args) }); return timeoutSeq; };
+globalThis.clearTimeout = (id) => { timeouts.delete(id); };
+function runDueTimeouts() {
+    for (;;) {
+        const next = [...timeouts].filter(([, t]) => t.due <= now).sort((a, b) => a[1].due - b[1].due || a[0] - b[0])[0];
+        if (!next) return;
+        timeouts.delete(next[0]);
+        next[1].fn();
+    }
+}
+/** An open person-chat, as the engine sees it (MinigameFramework.currentMinigame, isOpen). */
+function setChatOpen(open) {
+    window.MinigameFramework = open ? { currentMinigame: { params: {} }, isOpen: (scene) => scene === 'person-chat' } : undefined;
+}
 
 function makeDispatcher() {
     const listeners = new Map();
@@ -74,7 +92,9 @@ function makeDispatcher() {
 }
 
 /** One page load. `save` (from world.save()) makes it a reload. */
-function makeWorld(save = null) {
+function makeWorld(save = null, { lazy = false } = {}) {
+    timeouts.clear();
+    setChatOpen(false);
     const g = structuredClone(save ? save.globals : sc.globalVariables);
     const bus = makeDispatcher();
     const log = [];          // [ms, event] : globals turning true, barks, reveals
@@ -88,6 +108,7 @@ function makeWorld(save = null) {
     window.npcManager = manager;
     const hidden = (id) => {
         const e = manager.getNPC(id);
+        if (!e) return true;   // not registered: its room has not loaded
         return (e.isVisible ?? !e.behavior?.initiallyHidden) === false;
     };
     window.npcBehaviorManager = {
@@ -111,7 +132,15 @@ function makeWorld(save = null) {
         manager.restoreTriggeredEvents(save.mappings);
     }
     installScenarioTriggers({ scenario: { ...sc, triggers }, dispatcher: bus, applyActions });
-    for (const n of records) manager.registerNPC(structuredClone(n));
+    const registered = new Set();
+    const registerRoom = (room) => {
+        for (const n of records) {
+            if (n.roomId !== room || registered.has(n.id)) continue;
+            registered.add(n.id);
+            manager.registerNPC(structuredClone(n));
+        }
+    };
+    for (const room of lazy ? [save?.room || 'lodge_foyer'] : [...new Set(records.map((n) => n.roomId))]) registerRoom(room);
     const dispatcher = new ScenarioTimerDispatcher({ timers }, { saved: save?.timers });
     bus.emit('game_loaded', {});
     for (const k of Object.keys(g)) {
@@ -121,11 +150,14 @@ function makeWorld(save = null) {
     const w = {
         g, log, manager, bus, dispatcher,
         visible: (id) => !hidden(id),
+        registered: (id) => registered.has(id),
+        chat: setChatOpen,
         room: save?.room || 'lodge_foyer',
         set(k, v = true) { writeGlobal(k, v); },
         enter(id) {
             const from = w.room;
             w.room = id;
+            registerRoom(id);
             bus.emit('room_entered', { roomId: id });
             bus.emit(`room_entered:${id}`, { roomId: id });
             bus.emit('room_exited', { roomId: from, nextRoom: id });
@@ -135,6 +167,7 @@ function makeWorld(save = null) {
         run(ms, each) {
             for (let t = 0; t < ms; t += STEP) {
                 now += STEP;
+                runDueTimeouts();
                 for (const [id, due] of [...walks]) {
                     if (now < due) continue;
                     walks.delete(id);
@@ -444,3 +477,114 @@ test('12. the tablet case is on the terrace and no longer in the bar', () => {
     assert.deepEqual(roomObjects(sc).filter((o) => o.id === CASE).map((o) => o.roomId), ['lodge_terrace']);
     assert.ok(!(sc.rooms.lodge_bar.objects || []).some((o) => o.id === CASE));
 });
+
+// ── R1 state fixes: an open chat, late room loads and reloads ────────────────────────────────────────────────────────
+const firstAt = (w, what) => w.log.find(([, e]) => e === what)?.[0];
+const oneEddie = (w) => () => assert.ok([EDDIE_BAR, EDDIE_OUT, DEEP].filter((id) => w.visible(id)).length <= 1, 'never two of him');
+
+test('13. met while a chat is open and a hand-in already true: Eddie stays until the chat closes, then walks', () => {
+    const w = makeWorld();
+    w.enter('lodge_bar');
+    sendOut(w);
+    assert.equal(w.g.lodge_eddie_go, false, 'not sent before he is met');
+    w.chat(true);
+    w.set('lodge_eddie_met');           // ded_l_eddie.ink start, mid-conversation
+    assert.equal(w.g.lodge_eddie_go, true);
+    w.run(60000, () => {
+        assert.equal(w.visible(EDDIE_BAR), true, 'still in the bar while the chat is open');
+        assert.equal(w.visible(EDDIE_OUT), false, 'not on the terrace yet');
+    });
+    assert.equal(w.g.lodge_eddie_left_bar, false, 'no walk-out (or catch-up) while the chat is open');
+    w.chat(false);
+    const closedAt = now;
+    w.runUntil('lodge_eddie_out');
+    assert.ok(firstAt(w, 'lodge_eddie_left_bar') > closedAt, 'he leaves after the close');
+    assert.ok(firstAt(w, 'lodge_eddie_left_bar') - closedAt < 2000, 'and soon after it');
+    assert.equal(w.visible(EDDIE_BAR), false);
+    assert.equal(w.visible(EDDIE_OUT), true);
+});
+
+/** A lazy world with Eddie met in the bar, then a reload in the foyer. */
+function metThenReloadInFoyer() {
+    const a = makeWorld(null, { lazy: true });
+    meet(a);
+    a.enter('lodge_foyer');
+    return makeWorld(a.save(), { lazy: true });
+}
+function endsOnTerraceOnce(w, label) {
+    const inv = oneEddie(w);
+    w.run(60000, inv);
+    assert.equal(w.g.lodge_eddie_out, true, `${label}: out`);
+    if (w.room !== 'lodge_terrace') w.enter('lodge_terrace');
+    assert.equal(w.visible(EDDIE_OUT), true, `${label}: on the terrace as the player arrives`);
+    w.run(20000, inv);
+    assertSceneDone(w, label);
+    assert.equal(times(w, 'reveal'), 1, `${label}: the scene plays once`);
+    w.enter('lodge_bar');
+    assert.equal(w.visible(EDDIE_BAR), false, `${label}: not back in the bar`);
+    const again = makeWorld(w.save(), { lazy: true });
+    again.enter('lodge_terrace');
+    again.run(30000, oneEddie(again));
+    assert.deepEqual(CHAIN.map((k) => times(again, k)), [0, 0, 0, 0, 0], `${label}: nothing again after a reload`);
+}
+
+test('14a. lazy rooms: reload in the foyer after met, hand-in with the bar not loaded, then the terrace', () => {
+    const w = metThenReloadInFoyer();
+    assert.equal(w.registered(EDDIE_BAR), false, 'bar not loaded');
+    sendOut(w);
+    assert.equal(w.g.lodge_eddie_go, true);
+    endsOnTerraceOnce(w, 'hand-in, bar unloaded');
+});
+
+test('14b. lazy rooms: the bar loads late, after he was sent: he is not standing there', () => {
+    const w = metThenReloadInFoyer();
+    sendOut(w);
+    w.enter('lodge_bar');
+    assert.equal(w.visible(EDDIE_BAR), false, 'hidden when the bar loads with lodge_eddie_go set');
+    w.enter('lodge_foyer');
+    endsOnTerraceOnce(w, 'bar loaded late');
+});
+
+test('14c. lazy rooms: reload during the walk-out, terrace not loaded', () => {
+    const a = makeWorld(null, { lazy: true });
+    meet(a);
+    sendOut(a);
+    a.runUntil('lodge_eddie_left_bar');
+    a.run(1000);
+    assert.equal(a.g.lodge_eddie_out, false, 'mid-walk');
+    const w = makeWorld(a.save(), { lazy: true });
+    assert.equal(w.room, 'lodge_bar');
+    assert.equal(w.visible(EDDIE_BAR), false, 'not back in the bar after the reload');
+    endsOnTerraceOnce(w, 'reload mid-walk');
+});
+
+test('14d. lazy rooms: reload after he is out, terrace not loaded', () => {
+    const a = makeWorld(null, { lazy: true });
+    meet(a);
+    sendOut(a);
+    a.runUntil('lodge_eddie_out');
+    assert.equal(a.registered(EDDIE_OUT), false, 'terrace never loaded');
+    const w = makeWorld(a.save(), { lazy: true });
+    endsOnTerraceOnce(w, 'reload after out');
+});
+
+test('14e. a normal walk-out: the go catch-up finds him already gone and changes nothing', () => {
+    const w = eddieOutside();
+    const leftAt = firstAt(w, 'lodge_eddie_left_bar');
+    w.run(60000);
+    assert.equal(times(w, 'lodge_eddie_left_bar'), 1);
+    assert.equal(firstAt(w, 'lodge_eddie_left_bar'), leftAt);
+    assert.equal(w.visible(EDDIE_OUT), true);
+    assert.equal(w.visible(EDDIE_BAR), false);
+});
+
+for (const at of ['lodge_deep_a_line', 'lodge_deep_a_lamp_out']) {
+    test(`15. deduction closed at ${at}: no Deep One`, () => {
+        const w = worldAt(at);
+        w.set('deduction_closed');
+        w.run(20000);
+        assert.equal(w.g.lodge_deep_a_turned, false, 'not turned');
+        assert.equal(w.visible(DEEP), false, 'no Deep One');
+        assert.equal(times(w, 'reveal'), 0);
+    });
+}
