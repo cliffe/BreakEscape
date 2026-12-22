@@ -8178,6 +8178,11 @@
     "west_guard"
    ]
   },
+  "test_slot_keep": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_social_board_indicators": {
    "fightDifficulty": "story",
    "hostile": {},
