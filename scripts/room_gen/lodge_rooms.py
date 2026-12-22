@@ -1083,7 +1083,7 @@ PROP_LOOKS = {
     "lodge_barrel1": "weedy old barrel",
     "lodge_desk_lamp1": "green-shaded desk lamp",
     "lodge_wicker_basket1": "small wicker basket",
-    "lodge_galoshes1": "pair of black rubber overshoes",
+    "lodge_galoshes1": "pair of black rubber boots",
     "lodge_conger_eel1": "stuffed conger eel mounted on dark oak",
     "lodge_chaise1": "faded green velvet chaise longue",
     "lodge_tarpaulins1": "folded green tarpaulins tied with rope",
