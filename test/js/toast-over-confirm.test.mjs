@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
-import { applyLanes } from '../../public/break_escape/js/ui/hud-lanes.js';
+import { applyLanes, failOpenToasts } from '../../public/break_escape/js/ui/hud-lanes.js';
 
 const css = readFileSync(new URL('../../public/break_escape/css/notifications.css', import.meta.url), 'utf8');
 
@@ -147,14 +147,14 @@ function longConfirm(size) {
   return r;
 }
 
-test('one warning and two info toasts over a long confirm: the info ones take no room', () => {
+test('one warning and two newer info toasts over a long confirm: the info ones take no room', () => {
   const r = longConfirm('667x375');
+  const w = r.toast('warning', 200);   // fits alone, not with either of the others
   r.toast('info', 110);
   r.toast('success', 110);
-  const w = r.toast('warning', 110);
   applyLanes(r.doc, r.win);
-  assert.ok(r.up(w));
-  assert.equal(r.blockHeight(), 110);
+  assert.ok(r.up(w), 'the warning is not held behind an info toast nobody sees');
+  assert.equal(w.style.maxHeight, '');
   r.check();
 });
 
@@ -202,13 +202,19 @@ test('a toast too tall for any free place is cut to it inside its own frame, and
   assert.equal(t.style.maxHeight, '');
 });
 
-test('a panel under the popup decides nothing: the older warning is not superseded, a waiting one stacks', () => {
+// A panel filled with controls (none over half the screen, or it counts as a backdrop): no clear place
+function panelUnderConfirm() {
   const r = rig(1280, 800);
   r.win.MinigameFramework = { currentMinigame: {} };
   const mg = r.add('div', 'minigame-container', [0, 0, 1280, 800]);
-  r.add('button', '', [0, 0, 1280, 800], mg);   // no room anywhere in the panel
-  const ov = r.add('div', 'game-confirm-overlay', [0, 0, 1280, 800]);
-  r.add('button', '', CONFIRM['1280x800'].buttons[0], ov);
+  for (let y = 0; y < 800; y += 200) for (const x of [0, 640]) r.add('button', '', [x, y, x + 640, y + 200], mg);
+  r.ov = r.add('div', 'game-confirm-overlay', [0, 0, 1280, 800]);
+  r.add('button', '', CONFIRM['1280x800'].buttons[0], r.ov);
+  return r;
+}
+
+test('a panel under the popup decides nothing: the older warning is not superseded, a waiting one stacks', () => {
+  const r = panelUnderConfirm();
   const answers = [];
   const superseded = [];
   const older = r.toast('warning', 100);
@@ -220,6 +226,36 @@ test('a panel under the popup decides nothing: the older warning is not supersed
   applyLanes(r.doc, r.win);
   assert.deepEqual(answers, ['stack']);
   assert.deepEqual(superseded, [false, false]);
+});
+
+test('a popup over a panel with only an info toast up: the pass raises no fault', (t) => {
+  const r = panelUnderConfirm();
+  const faults = t.mock.method(console, 'debug', () => {});
+  r.toast('info', 100);
+  applyLanes(r.doc, r.win);
+  assert.equal(faults.mock.callCount(), 0);
+});
+
+test('a dock pass-through left from a short screen ends when a popup opens', () => {
+  const r = longConfirm('667x375');
+  const t = r.toast('warning', 110);
+  const x = r.add('button', 'notification-close', null, t);
+  // As setDockOverlap leaves it
+  r.container.dataset.dockOverlap = '1';
+  t.classList.add('toast-dock-overlap');
+  x.dataset.dockPassthrough = '1';
+  for (const el of [r.container, t, x]) el.style.pointerEvents = 'none';
+  applyLanes(r.doc, r.win);
+  assert.deepEqual([r.container, t, x].map((el) => el.style.pointerEvents), ['', '', '']);
+});
+
+test('a relayout fault gives a cut toast its full height back', () => {
+  const r = longConfirm('667x375');
+  const t = r.toast('error', 340);
+  applyLanes(r.doc, r.win);
+  assert.notEqual(t.style.maxHeight, '');
+  failOpenToasts(r.doc, r.win);
+  assert.deepEqual([t.style.maxHeight, t.style.boxSizing, t.dataset.hudClipped], ['', '', undefined]);
 });
 
 test('CSS: only warnings and errors show above the popup', () => {
