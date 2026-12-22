@@ -115,7 +115,7 @@ def neutral_frame0(leaf_src, recolour):
             c = img[y, x]
             if c[3] == 0:
                 continue
-            if not leaf[y, x] and is_stone(c):
+            if not leaf[y, x]:                      # arch, mortar joints, sill: all neutral (the tint colours them)
                 g = min(255, round(luma(c) * STONE_LIFT))
                 out[y, x, :3] = (g, g, g)
                 continue
