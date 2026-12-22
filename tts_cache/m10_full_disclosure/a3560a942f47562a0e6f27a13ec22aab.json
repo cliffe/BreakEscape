@@ -1,0 +1,13 @@
+{
+  "key": "a3560a942f47562a0e6f27a13ec22aab",
+  "npc": "duty_guard_b",
+  "text": "Still in here? Out. Now.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T14:10:54Z"
+}
