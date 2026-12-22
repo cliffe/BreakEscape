@@ -166,6 +166,15 @@ export function createDoorCaps(deps = {}) {
     const made = new Set();    // texture keys made in the current scene
     const pending = new Set(); // sprites waiting for a room's sheet or map
     let hookedScene = null, reader = null, unhook = null;
+    let failed = false;
+
+    // A cap is decoration: nothing here may stop a room's doors (or an animation step), so a throw is
+    // reported once and the door is left as it is.
+    const fail = (e) => {
+        if (failed) return;
+        failed = true;
+        warn(`DoorCaps: left a door unpainted: ${e?.message || e}`);
+    };
 
     const clear = () => {
         const scene = hookedScene;
@@ -225,6 +234,16 @@ export function createDoorCaps(deps = {}) {
     const capFor = (scene, b, src) => {
         if (!src || isCapKey(src)) return src || null;
         const key = capKey(src, b.left, b.top, b.flip, b.tint);
+        try {
+            return buildCap(scene, b, src, key);
+        } catch (e) {
+            fail(e);
+            cache.set(key, null); // not retried on every animation step
+            return null;
+        }
+    };
+
+    const buildCap = (scene, b, src, key) => {
         if (cache.has(key)) {
             const k = cache.get(key);
             if (k === null || scene.textures.exists(k)) return k;
@@ -355,6 +374,15 @@ export function createDoorCaps(deps = {}) {
      * 'none' (nothing to paint, sprite untouched), 'painted', or 'pending' (a room is not loaded yet).
      */
     const bind = (sprite, opts = {}) => {
+        try {
+            return bindSprite(sprite, opts);
+        } catch (e) {
+            fail(e);
+            return 'none';
+        }
+    };
+
+    const bindSprite = (sprite, opts) => {
         const scene = sprite?.scene || getScene?.();
         if (!sprite || !scene?.textures?.createCanvas || !sprite.frame) return 'none';
         const w = sprite.frame.cutWidth ?? sprite.frame.width, h = sprite.frame.cutHeight ?? sprite.frame.height;

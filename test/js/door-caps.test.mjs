@@ -193,5 +193,25 @@ test('an animation frame change and a setTexture back to the source land on the 
     assert.strictEqual(String(s.frame.name), '0');
 });
 
+test('a broken room map never throws: the door stays as it is, warned once', () => {
+    const warnings = [];
+    const world = makeWorld({ warn: (m) => warnings.push(m) });
+    world.scene.cache.tilemap.get('room_eh_lodge_foyer').json = { get layers() { throw new Error('bad map'); }, get tilesets() { throw new Error('bad map'); } };
+    for (const at of [NS.n, SIDE.westOuter]) {
+        const [key, axis] = at === NS.n ? ['door_sheet', 'ns'] : ['door_side_sheet_32', 'side'];
+        const { s } = bindAs(world, at, key, 0, axis);
+        s.anims.play(key, [1, 2]);
+        s.setTexture(key, 0);
+        assert.strictEqual(s.texture.key, key);
+    }
+    assert.strictEqual(world.scene.counters.created, 0);
+    assert.strictEqual(warnings.length, 1);
+    // A throw before any painting (the room lookup) is caught by bind itself
+    const broken = makeWorld();
+    const s = place(broken, NS.n, 'door_32');
+    Object.defineProperty(s, 'frame', { get() { throw new Error('bad sprite'); } });
+    assert.strictEqual(broken.doorCaps.bind(s, { axis: 'ns' }), 'none');
+});
+
 console.log(`door-caps: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

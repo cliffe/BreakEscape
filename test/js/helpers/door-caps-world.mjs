@@ -128,7 +128,7 @@ export const LODGE_RECTS = {
 };
 
 /** A world: scene, scenario, WallTops, DoorCaps. load: room ids whose sheet and map are loaded now. */
-export function makeWorld({ scenario = lodgeScenario(), rects = LODGE_RECTS, load = Object.keys(rects) } = {}) {
+export function makeWorld({ scenario = lodgeScenario(), rects = LODGE_RECTS, load = Object.keys(rects), warn = () => {} } = {}) {
     const scene = fakeScene();
     for (const [k, [rel, fs]] of Object.entries(DOOR_SHEETS)) scene.loadTexture(k, rel, fs);
     const loadRoom = (id) => { const t = scenario.rooms[id].type; scene.loadTexture(t, `tiles/rooms/${t}.png`); scene.loadMap(t); };
@@ -149,7 +149,7 @@ export function makeWorld({ scenario = lodgeScenario(), rects = LODGE_RECTS, loa
         drawList: wallCutDrawList,
         liveKey: (id, name, sc) => wallTops.textureFor(id, name, sc) ?? name,
         readPixels: reader,
-        warn: () => {},
+        warn,
     });
     return { scene, scenario, rects, wallTops, doorCaps, loadRoom };
 }
