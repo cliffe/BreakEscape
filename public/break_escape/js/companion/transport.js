@@ -253,7 +253,8 @@ export function createPoller({ transport, win = globalThis.window, doc = globalT
         if (r.status === 200 || r.status === 204) {
             errors = 0;
             if ('guideAge' in r) { age = r.guideAge; try { onAge(age); } catch (e) { /* panel gone */ } }
-            const restarted = Number.isInteger(r.top) && r.top < last;
+            // A top of 0 is also a file that could not be read for a moment, so it says nothing
+            const restarted = Number.isInteger(r.top) && r.top > 0 && r.top < last;
             if (restarted) {
                 last = 0;
                 replayCutoff = Date.now() - REPLAY_MAX_AGE_MS;
@@ -330,8 +331,13 @@ export function createChatStore(win, key) {
     function write() {
         try { storage?.setItem(k, JSON.stringify(state)); } catch (e) { /* full or blocked: memory only */ }
     }
-    // An older page kept the unsent draft here, unmasked: rewrite without it
-    try { if (storage?.getItem(k)?.includes('"draft":')) write(); } catch (e) { /* blocked */ }
+    // An older page kept the unsent draft and the owner's lines here, unmasked: drop both
+    try {
+        if (storage?.getItem(k)?.includes('"draft":')) {
+            state.log = state.log.filter(e => e.who !== 'you');
+            write();
+        }
+    } catch (e) { /* blocked */ }
     return {
         had,
         get after() { return state.after; },
@@ -345,9 +351,11 @@ export function createChatStore(win, key) {
  * Where a page load starts reading the outbox. With this tab's own memory, from there (lines
  * sent during the reload still arrive), unless the outbox has moved on by more than a batch.
  * On a first load, or when the outbox has gone back (a new one), the last few lines, if recent.
+ * A top of 0 says nothing about what was stored: keep it.
  */
 export function startPoint(stored, outboxSeq, now = Date.now()) {
     const top = Number.isInteger(outboxSeq) && outboxSeq >= 0 ? outboxSeq : 0;
+    if (Number.isInteger(stored) && top === 0) return { after: stored, minTime: 0 };
     if (Number.isInteger(stored) && stored <= top && top - stored <= 50) return { after: stored, minTime: 0 };
     if (Number.isInteger(stored) && stored < top) return { after: top, minTime: 0 };
     return { after: Math.max(0, top - REPLAY_LINES), minTime: now - REPLAY_MAX_AGE_MS };

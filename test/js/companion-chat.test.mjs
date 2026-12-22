@@ -498,13 +498,15 @@ test('outbox restart: the reset is kept, so a reload does not undo it', async ()
     fill(server, 7, 'first ');
     await p.clock.advance(1000);
     server.restart();
+    server.say('new 1');
+    await p.clock.advance(1000);
     await p.clock.advance(1000);
     p.c.shutDown();
     // Past the old seq by the time the page is back, so only the kept reset shows them all
-    fill(server, 8, 'new ');
+    for (let i = 2; i <= 8; i++) server.say('new ' + i);
     server.polls.length = 0;
     const again = await load(server, p.win);
-    assert.equal(server.polls[0], 0);
+    assert.equal(server.polls[0], 1);
     assert.deepEqual(again.chat().slice(7), [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'Guide: new ' + i));
     again.c.shutDown();
 });
@@ -521,6 +523,22 @@ test('outbox restart across a reload: the new outbox\'s last lines show', async 
     const again = await load(server, p.win);
     assert.deepEqual(again.chat().slice(9), ['Guide: new 1', 'Guide: new 2']);
     again.c.shutDown();
+});
+
+test('a missed outbox read (top 0) replays nothing; a real restart is still caught', async () => {
+    const p = manualPoller({ after: 9 });
+    p.poller.start();
+    await p.clock.advance(0);
+    for (const top of [9, 0, 9]) {
+        await p.answer({ status: 204, lines: [], guideAge: 0, top });
+        await p.clock.advance(1000);
+        assert.equal(p.calls.at(-1).after, 9);
+    }
+    await p.answer({ status: 204, lines: [], guideAge: 0, top: 1 });
+    await p.clock.advance(0);
+    assert.equal(p.calls.at(-1).after, 0);
+    p.poller.stop();
+    assert.deepEqual(startPoint(9, 0), { after: 9, minTime: 0 }, 'a load keeps what it stored');
 });
 
 test('outbox seq header missing or malformed changes nothing', async () => {
@@ -587,6 +605,17 @@ test('opening the store clears an older page\'s draft, before anything else is w
     const store = createChatStore(win, 'k');
     assert.equal(store.after, 3);
     assert.deepEqual(JSON.parse(win.sessionStorage.getItem('be-companion:k')), { after: 3, log: [] });
+});
+
+test('opening an older page\'s store drops the owner\'s lines, which were kept unmasked', () => {
+    const win = page();
+    const log = [{ who: 'you', text: 'pin 7391' }, { who: 'guide', text: 'try it' }];
+    win.sessionStorage.setItem('be-companion:k', JSON.stringify({ after: 3, log, draft: '' }));
+    assert.deepEqual(createChatStore(win, 'k').log, [log[1]]);
+    assert.doesNotMatch(win.sessionStorage.getItem('be-companion:k'), /7391/);
+    // A store written since holds masked text: it keeps the owner's lines
+    createChatStore(win, 'k').add({ who: 'you', text: 'pin [masked]' });
+    assert.equal(createChatStore(win, 'k').log.length, 2);
 });
 
 test('a say reply with no text puts no line in the chat or the tab', async () => {
