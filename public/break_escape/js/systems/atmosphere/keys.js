@@ -14,6 +14,7 @@ export const ATMOSPHERE_KEYS = [
     { id: 'waterLap',      cheap: false, label: 'Water foam' },
     { id: 'rain',          cheap: false, label: 'Rain and spray' },
     { id: 'lightning',     cheap: false, label: 'Lightning' },
+    { id: 'windowRain',    cheap: false, label: 'Rain on windows' },
     { id: 'roomGrade',     cheap: true,  label: 'Room colour grade' },
     { id: 'probe',         cheap: false, label: 'Test marker' },
 ];
