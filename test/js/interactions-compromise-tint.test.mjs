@@ -129,3 +129,21 @@ test('the fingerprint kit\'s clearHighlights leaves the mark\'s red on a marked 
     assert.equal(plain.tintTopLeft, 0xffffff);
     assert.deepEqual(self.highlightedObjects, []);
 });
+
+test('searching a room with nothing left to lift says so, and a room with a print does not', async () => {
+    const mod = await load('minigames/biometrics/biometrics-minigame.js', {});
+    const said = [];
+    const run = (objects) => {
+        Object.assign(window, { currentPlayerRoom: 'lab', rooms: { lab: { objects } }, gameAlert: (m) => said.push(m) });
+        const self = Object.create(mod.BiometricsMinigame.prototype);
+        self.highlightedObjects = [];
+        self.highlightFingerprintObjects();
+        return self.highlightedObjects.length;
+    };
+    const printed = sprite('p');
+    printed.scenarioData.hasFingerprint = true;
+    assert.equal(run({ p: printed }), 1);
+    assert.deepEqual(said, []);
+    assert.equal(run({ q: sprite('q') }), 0);
+    assert.deepEqual(said, ['No prints left to lift in this room.']);
+});
