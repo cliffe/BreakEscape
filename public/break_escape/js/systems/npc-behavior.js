@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, bossWokeInRoom, latchBossWake, wakeAggroDistanceSq, hurtBelowStart } from './npc-chase-leash.js';
+import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, wakeAggroDistanceSq, hurtBelowStart } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -824,6 +824,8 @@ export class NPCBehavior {
             }
         }
 
+        if (this._isBoss()) this._hurtAtPageLoad();
+
         console.log(`✅ Behavior initialized for ${npcId} in room ${this.roomId}`);
     }
 
@@ -1344,9 +1346,9 @@ export class NPCBehavior {
     }
 
 
-    // Boss wake latch (npc-chase-leash.js wakeAggroDistanceSq): a boss that has woken this game chases from
-    // chaseRange while the player is in its home room, so a Respawn's reload does not put him back to sleep.
-    // Every other hostile, and a boss that has not woken, uses aggroDistance as before.
+    // Boss wake latch (npc-chase-leash.js wakeAggroDistanceSq): a boss that woke before this page loaded chases
+    // from chaseRange while the player is in its home room, so a Respawn's reload does not put him back to sleep.
+    // On the page where he first wakes, and for every other hostile, aggroDistance applies as before.
     _isBoss() {
         const h = this.config.hostileBase || this.config.hostile;
         return !!h?.bossBar;
@@ -1357,14 +1359,17 @@ export class NPCBehavior {
     _bossHome() {
         return this.homeRoomId || this.roomId || null;
     }
-    _bossWoke() {
-        if (this._woken) return true;
-        if (this._wokeLatchRead === undefined) {
-            // Read once per page: the latch only grows during a page's life, and this page's own wake sets _woken
-            this._wokeLatchRead = bossWokeInRoom(this._wakeStore(), window.breakEscapeConfig?.gameId, this._bossHome());
+    // Kept damage is restored in the constructor, so the first read here is before the player can have hit him
+    _hurtAtPageLoad() {
+        if (this._wasHurtAtLoad === undefined) {
+            try { this._wasHurtAtLoad = hurtBelowStart(window.npcHostileSystem?.getState?.(this.npcId)); }
+            catch (e) { this._wasHurtAtLoad = false; }
         }
-        if (this._wokeLatchRead) return true;
-        try { return hurtBelowStart(window.npcHostileSystem?.getState?.(this.npcId)); } catch (e) { return false; }
+        return this._wasHurtAtLoad;
+    }
+    _bossWoke() {
+        return wokeAtPageLoad(this._wakeStore(), window.breakEscapeConfig?.gameId, this._bossHome())
+            || this._hurtAtPageLoad();
     }
     _chaseStartDistanceSq() {
         const base = this.config.hostile.aggroDistanceSq;
