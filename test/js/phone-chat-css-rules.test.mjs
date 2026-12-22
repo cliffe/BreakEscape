@@ -264,6 +264,22 @@ check('landscape voiced call: the thread stops short of the skip hint, only whil
     assert.equal(thread({ hint: skip, choices: '<button></button>' }), false, 'replies up');
     assert.equal(thread({ hint: skip, theme: 'phone-terminal-theme' }), false, 'the terminal look has its own strip');
 });
+check('View profile and the call buttons: tap areas of 40px or more, call buttons never overlapping (P1, P3)', () => {
+    const px = (body, prop) => parseFloat(body.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*(-?[\\d.]+)px`))[1]);
+    const one = (set, sel) => { const r = set.filter(x => x.selector.replace(/\s+/g, ' ') === sel); assert.equal(r.length, 1, sel); return r[0].body; };
+    const base = all.filter(x => x.media === '');
+    // inset counts from inside the 2px border
+    const grow = body => -px(body, 'inset') - 2;
+    assert.match(one(base, '.phone-social-theme .npc-profile-link'), /position:\s*relative/);
+    assert.ok(24 + 2 * grow(one(base, '.phone-social-theme .npc-profile-link::after')) >= 40, 'upright, drawn 24px');
+    const side = '.phone-social-theme:not(.phone-call-mode) .npc-profile-link';
+    assert.ok(px(one(land, side), 'min-height') + 2 * grow(one(land, side + '::after')) >= 40, 'sideways');
+    const after = one(base, '.phone-call-mode .call-panel-button::after, .phone-call-mode .call-end-button::after');
+    const g = grow(after);
+    assert.ok(px(one(base, '.phone-call-mode .call-panel-button'), 'width') + 2 * g >= 40, 'call buttons');
+    const gap = base.find(x => x.selector === '.phone-call-mode .call-controls' && /gap:/.test(x.body));
+    assert.ok(2 * g <= px(gap.body, 'gap'), 'no overlap');
+});
 check('landscape: headshot shrinks to 32px outside call mode; call mode keeps its portrait', () => {
     const r = land.find(x => /:not\(\.phone-call-mode\) \.conversation-header \.conversation-avatar,/.test(x.selector));
     assert.ok(r, 'scoped rule');
