@@ -850,3 +850,47 @@ test('hud: an inventory tap in an ordinary walk leaves the walk and its use as o
     assert.equal(did.uses, 1);
     done();
 });
+
+// ---- the same block again: the retry's path leads straight back into them ---------------------------
+/** As live: they become immovable after the route was planned, so the retry's search skips them. */
+test('wait: a person who turns immovable after planning is not pushed at for ever: one message, in time', async () => {
+    const { s, npc } = await stalled();
+    npc.body.immovable = true;
+    const from = performance.now();
+    await s.run(900, () => !playerMod.isMoving);
+    const took = performance.now() - from;
+    assert.ok(!playerMod.isMoving && still(s), 'the walk ended');
+    assert.equal(s.res.toasts, 1);
+    assert.ok(took <= pdw.THROUGH_PEOPLE_WAIT_MS + pdw.THROUGH_PEOPLE_STALL_MS, `took ${Math.round(took)} ms`);
+    await s.run(300);
+    assert.equal(s.res.toasts, 1);
+});
+
+test('wait: that person moving aside after a second push: the walk arrives, no message', async () => {
+    const { s, npc } = await stalled();
+    npc.body.immovable = true;
+    await s.run(100, () => !window.isWalkWaiting());   // the retry sets off into them
+    await s.run(100, () => window.isWalkWaiting());    // and stalls again
+    assert.ok(window.isWalkWaiting());
+    npc.x = 40; npc.y = 290;
+    await s.run(600, () => !playerMod.isMoving);
+    assert.ok(s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a second block further on gets its own full wait', async () => {
+    const { w, s, npc } = await stalled();
+    const first = { x: s.player.x, y: s.player.y };
+    await s.run(100);                                  // most of the first wait used
+    npc.x = 40; npc.y = 290;
+    await s.run(600, () => s.player.y < 120);
+    assert.ok(s.dist(first) > pdw.PEOPLE_SAME_BLOCK_PX && playerMod.isMoving, 'real progress, still walking');
+    npc.x = s.player.x; npc.y = s.player.y - 16;
+    w.pm.findWorldPath = (sx, sy, ex, ey, cb) => cb(null);
+    await s.run(200, () => window.isWalkWaiting());
+    assert.ok(window.isWalkWaiting(), 'the second stall');
+    let frames = 0;
+    for (; frames < 400 && window.isWalkWaiting(); frames++) await s.step();
+    assert.ok(Math.abs(frames - pdw.THROUGH_PEOPLE_WAIT_MS * 60 / 1000) <= 3, `waited ${frames} frames`);
+    assert.equal(s.res.toasts, 1);
+});

@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS, THROUGH_PEOPLE_WAIT_MS, PEOPLE_WAIT_RETRY_MS } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS, THROUGH_PEOPLE_WAIT_MS, PEOPLE_WAIT_RETRY_MS, PEOPLE_SAME_BLOCK_PX } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -1714,10 +1714,16 @@ function updatePlayerMouseMovement() {
 
 // Stop pushing but keep the walk: stand idle (facing the way it was going) until a way round opens
 function startPeopleWait(heading) {
-    const { dest, goal, apply } = throughPeople;
-    peopleWait = { dest, goal, apply, heading, waited: 0, askedAt: 0, lastAt: performance.now(),
-        path: null, asking: false,
-        against: personAgainst(player.body, npcSpritesForPath(), npcIsDown, undefined, heading) };
+    const { dest, goal, apply, block } = throughPeople;
+    const at = playerBodyPos();
+    // Stalling again where the last wait began is the same block (the retry's path can lead straight
+    // into someone who has since become immovable): its wait carries on, plus the push just spent
+    const same = !!block && Math.hypot(at.x - block.feet.x, at.y - block.feet.y) < PEOPLE_SAME_BLOCK_PX;
+    const waited = same ? block.waited + THROUGH_PEOPLE_STALL_MS : 0;
+    peopleWait = { dest, goal, apply, heading, waited, askedAt: waited, lastAt: performance.now(),
+        feet: same ? block.feet : at, path: null, asking: false,
+        against: (same && block.against)
+            || personAgainst(player.body, npcSpritesForPath(), npcIsDown, undefined, heading) };
     throughPeople = null;
     playerPath = [];
     playerPathIndex = 0;
@@ -1741,6 +1747,7 @@ function updatePeopleWait() {
         playerLosOpts = { avoidNpcs: true };
         directWalk = directWalkForMove(directWalk, true);
         w.apply(w.path, w.goal, true);
+        throughPeople.block = { feet: w.feet, waited: w.waited, against: w.against };
         return;
     }
     if (w.waited >= THROUGH_PEOPLE_WAIT_MS) {
