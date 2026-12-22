@@ -4826,6 +4826,47 @@ def noncombatant_hostile_tag_issues(json_data, base_dir)
   issues
 end
 
+# Timed phone texts are held by default while the player is talking or busy. `urgent` (alias
+# deliverWhileTalking) skips that hold, so flag the settings that cannot do what they look like.
+def timed_text_delivery_issues(node, issues = [])
+  case node
+  when Array
+    node.each { |child| timed_text_delivery_issues(child, issues) }
+  when Hash
+    who = node['id'] || 'anon'
+    Array(node['timedMessages']).each_with_index do |msg, i|
+      next unless msg.is_a?(Hash)
+
+      path = "#{who}/timedMessages[#{i}]"
+      issues.concat(urgent_wait_idle_issues(msg, path))
+      if msg.key?('maxWaitMs')
+        issues << "⚠️ WARNING: '#{path}' has maxWaitMs, which timedMessages entries do not pass on. It has no effect; remove it."
+      end
+    end
+    mappings = node['eventMappings']
+    mappings = [mappings] if mappings.is_a?(Hash)
+    Array(mappings).each_with_index do |mapping, i|
+      text = mapping.is_a?(Hash) && mapping['sendTimedMessage']
+      next unless text.is_a?(Hash)
+
+      path = "#{who}/eventMappings[#{i}]/sendTimedMessage"
+      issues.concat(urgent_wait_idle_issues(text, path))
+      if text.key?('maxWaitMs') && text['waitUntilIdle'] != true
+        issues << "⚠️ WARNING: '#{path}' has maxWaitMs without waitUntilIdle: true. It has no effect; add waitUntilIdle or remove maxWaitMs."
+      end
+    end
+    node.each_value { |child| timed_text_delivery_issues(child, issues) }
+  end
+  issues
+end
+
+def urgent_wait_idle_issues(text, path)
+  urgent = %w[urgent deliverWhileTalking].find { |key| text[key] == true }
+  return [] unless urgent && text['waitUntilIdle'] == true
+
+  ["⚠️ WARNING: '#{path}' has #{urgent} and waitUntilIdle. The text still waits while the player is busy, so it is not urgent then. Remove one of them."]
+end
+
 def check_common_issues(json_data, valid_item_types = nil)
   issues = []
   issues.concat(noncombatant_combat_ref_issues(json_data))
@@ -12104,6 +12145,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   common_issues = []
   run = ->(name, &blk) { common_issues.concat(report.run_check('common', name, &blk)) }
   run.call('check_common_issues') { check_common_issues(json_data, valid_item_types) }
+  run.call('timed_text_delivery') { timed_text_delivery_issues(json_data) }
   run.call('check_npc_walk') { check_npc_walk(json_data, repo_root) }
   run.call('check_walk_target_rooms_reachable') { check_walk_target_rooms_reachable(json_data) }
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
