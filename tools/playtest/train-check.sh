@@ -508,10 +508,10 @@ if [ "$TIER" = ink ]; then
   [ "${#INK_IDS[@]}" -eq 0 ] && ROUTE_ALL="no scenario id"
   if [ -n "$ROUTE_ALL" ]; then
     echo "ink-routes: all routes ($ROUTE_ALL)" >> "$SUM"
-    tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
+    HEAVY_SLOT_SKIP=1 tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
   else
     echo "ink-routes: routes naming ${INK_IDS[*]} or a changed ink file's stem (route.js FILES maps name stems)" >> "$SUM"
-    tools/run-ink-routes.sh "$WT" --only "${ROUTE_KEYS[@]}" > "$OUT/ink_routes.txt" 2>&1
+    HEAVY_SLOT_SKIP=1 tools/run-ink-routes.sh "$WT" --only "${ROUTE_KEYS[@]}" > "$OUT/ink_routes.txt" 2>&1
   fi
   rc=$?
   echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true) $(since "$t0")" >> "$SUM"
@@ -663,7 +663,7 @@ if [ "$TIER" = scenario ]; then
   else
     echo "ink-routes: all routes (no scenario id)" >> "$SUM"
   fi
-  ( tools/run-ink-routes.sh "$WT" ${SC_ROUTE_ARGS[@]+"${SC_ROUTE_ARGS[@]}"} > "$OUT/ink_routes.txt" 2>&1; echo $? > "$OUT/ink_routes.rc" ) &
+  ( HEAVY_SLOT_SKIP=1 tools/run-ink-routes.sh "$WT" ${SC_ROUTE_ARGS[@]+"${SC_ROUTE_ARGS[@]}"} > "$OUT/ink_routes.txt" 2>&1; echo $? > "$OUT/ink_routes.rc" ) &
   SC_ROUTES_PID=$!
 
   # a. validator on each touched scenario (--no-graph so dungeon_graph.* stay put)
@@ -915,7 +915,7 @@ run_mapdrift() {
   echo $? > "$OUT/mapdrift.rc"
 }
 run_ink_routes() {
-  tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
+  HEAVY_SLOT_SKIP=1 tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
   echo $? > "$OUT/ink_routes.rc"
 }
 # Starts the background chain beside the JS step unless memory is low or overlap is switched off.
