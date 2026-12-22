@@ -35,7 +35,7 @@ const pick = (s, label) => {
 };
 
 const WAVE = '(Wave the team up behind you.)';
-const refusal = { hall_a: "Not this time. The desk's watching us.", hall_b: 'Save it. The desk knows who you are now.' };
+const refusal = { hall_a: "Not this time. The desk's watching us.", hall_b: "Save it. Bring all your friends, I'm not moving." };
 const wayOut = { '': '(Back off.)', _final: '(Hands up. Back off.)', _recalled: '(Hands up. Back off.)' };
 
 for (const wv of ['hall_a', 'hall_b']) {
@@ -71,11 +71,16 @@ for (const wv of ['hall_a', 'hall_b']) {
 test('gallery guard: the waiting menu only when recalled, both down, camera live and not closed', () => {
     const on = { zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true, gallery_camera_blinded: false, closing_done: false };
     const waiting = run(open('monitor', on));
-    assert.ok(waiting.text.includes("Hall's gone quiet. That was you, wasn't it."));
+    assert.ok(waiting.text.includes("Desk says somebody was on the hall console, and now the hall's gone quiet. That was you."), waiting.text);
+    // A hall guard already said the desk line: he doesn't tell it again.
+    const heard = run(open('monitor', { ...on, zd_recall_heard: true }));
+    assert.ok(heard.text.includes("Hall's gone quiet. That was you, wasn't it."), heard.text);
+    assert.ok(!heard.text.includes('Desk says'), heard.text);
+    assert.ok(heard.tags.includes('hostile:monitor_guard'), 'hostile on the heard line too');
     assert.ok(waiting.choices.includes("They won't be answering. (Fight him.)"), waiting.choices.join(' | '));
     for (const key of Object.keys(on)) {
         const r = run(open('monitor', { ...on, [key]: !on[key] }));
-        assert.ok(!r.text.includes("Hall's gone quiet"), `${key} flipped`);
+        assert.ok(!r.text.includes("hall's gone quiet"), `${key} flipped`);
     }
 });
 
@@ -101,7 +106,7 @@ test('gallery guard: each fight choice records the fight', () => {
 
 test('gallery guard: once waiting, a re-tap with the camera blinded still gives the waiting opener', () => {
     const r = run(open('monitor', { monitor_waiting: true, gallery_camera_blinded: true }));
-    assert.ok(r.text.includes("Hall's gone quiet"), r.text);
+    assert.ok(r.text.includes("hall's gone quiet"), r.text);
 });
 
 // The scene's mapping rows, read from the rendered scenario and run under the engine's own condition
@@ -236,7 +241,7 @@ test('blinded camera: one line, carrying the recall only when recalled, and noth
     assert.equal(quietBlind.lines.length, 1, 'he has gone');
     const recalled = game({ gallery_camera_blinded: true, zd_guards_recalled: true });
     recalled.enter('gallery');
-    assert.deepEqual(recalled.lines, ["Camera's dead and the desk wants eyes on the hall. I'm going."]);
+    assert.deepEqual(recalled.lines, ["Camera's dead and the desk wants someone in the hall. I'm going."]);
 });
 
 test('an earlier fight keeps the scene off him when both guards go down later', () => {

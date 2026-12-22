@@ -1,0 +1,83 @@
+{
+ "steps": [
+  {
+   "note": "m05 proof E: flag 3 in before flag 2. 'About that flag' names the missing flag, as 'Where do I stand' does, not root."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "patricia_phone_available": true,
+    "server_badge_obtained": true,
+    "server_hallway_entered": true,
+    "server_room_entered": true,
+    "portal_login_found": true,
+    "flag1_submitted": true,
+    "flag3_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "About that flag"
+   ]
+  },
+  {
+   "said": [
+    "Flag 2's still on the portal. Log in and use the upload flaw."
+   ],
+   "notSaid": [
+    "For root, see what that account can run.",
+    "Flag 1's still out. Map the subnet and find the handover note."
+   ]
+  },
+  {
+   "note": "Flag 1 is the gap: it comes first, as in the status."
+  },
+  {
+   "set": {
+    "flag1_submitted": false,
+    "flag2_submitted": true,
+    "flag3_discussed": false
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "About that flag"
+   ]
+  },
+  {
+   "said": [
+    "Flag 1's still out. Map the subnet and find the handover note."
+   ],
+   "notSaid": [
+    "For root, see what that account can run.",
+    "Flag 2's still on the portal. Log in and use the upload flaw."
+   ]
+  },
+  {
+   "note": "All three in: root is next."
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag3_discussed": false
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "About that flag"
+   ]
+  },
+  {
+   "said": [
+    "For root, see what that account can run."
+   ],
+   "notSaid": [
+    "Flag 2's still on the portal. Log in and use the upload flaw.",
+    "Flag 1's still out. Map the subnet and find the handover note."
+   ]
+  }
+ ]
+}

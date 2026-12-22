@@ -79,7 +79,7 @@ test('HaX sabotage mappings are appended last, after the S5 Park mapping, all wi
 
 test('cascade display leads with the loss, then the running state; credits rows and aim exist', { skip }, () => {
   const d = scada().objects.find((x) => x.id === 'cascade_countdown_display');
-  assert.equal(d.textVariants[0].condition, 'globalVars.breakers_lost');
+  assert.equal(d.textVariants[0].condition, 'globalVars.breakers_lost && !globalVars.mercer_sabotage_reversed');
   assert.ok(d.textVariants[1].condition.includes('globalVars.mercer_sabotage_started'));
   const rows = JSON.stringify(scenario.endCredits || scenario);
   assert.ok(rows.includes('dark for two hours'));
