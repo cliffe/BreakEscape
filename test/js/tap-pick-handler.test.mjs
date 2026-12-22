@@ -379,6 +379,21 @@ test('handler bossreach lifecycle: a stop short after he moved re-plans once, th
     assert.equal(w.pendingPunchReach.get(), null, 'lapsed');
     assert.ok(!w.log.some((l) => l.startsWith('toast')), 'silently');
 });
+test('handler bossreach lifecycle: walking past a spot where the punch would turn to an add does not stop there', () => {
+    const { w } = farBossWalk();
+    let t = w.pendingPunchReach.get().at;
+    w.win.rooms.r1.npcSprites.push(npc('add', 280, 112, { depth: 40 }));
+    w.win.npcHostileSystem.isNPCHostile = () => true;
+    Object.assign(w.win.player, { x: 272, y: 112 });   // a punch would reach the boss here, but the add is nearer
+    w.state.moving = true;
+    w.pendingPunchReach.update(t += 50);
+    assert.ok(w.pendingPunchReach.get(), 'still walking to the stand');
+    assert.ok(!w.state.stopped, 'the walk goes on');
+    w.win.rooms.r1.npcSprites.pop();             // the same spot with no add
+    w.pendingPunchReach.update(t += 50);
+    assert.equal(w.pendingPunchReach.get(), null);
+    assert.equal(w.state.stopped, 1, 'stopped to face the boss');
+});
 test('handler bossreach: another hostile beside the boss takes the stand spots it would turn the punch from', () => {
     const feetOf = (w) => w.log.find((l) => l.startsWith('walk:'));
     const { w } = farBossWalk();
