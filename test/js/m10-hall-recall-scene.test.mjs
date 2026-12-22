@@ -176,6 +176,8 @@ test('after a reload in the gallery the stale room flag clears in the hall, and 
     g.enter('server_hall');
     g.set('hall_b_ko');
     assert.deepEqual(g.chats, []);
+    g.leave('server_hall'); g.enter('gallery');
+    assert.deepEqual(g.chats, ['monitor'], 'and opens when they walk in');
     const reloaded = game({ zd_guards_recalled: true, hall_a_ko: true, hall_b_ko: true, monitor_waiting: true });
     reloaded.enter('gallery');
     assert.deepEqual(reloaded.chats, []);
