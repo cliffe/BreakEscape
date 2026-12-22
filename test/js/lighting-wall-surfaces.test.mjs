@@ -292,12 +292,12 @@ test('cap colours: a lit room\'s caps are CAP_K of its ambient; a dark room\'s c
     assert.ok(lumaOf(col.tint) > lumaOf(capColor(0x101424)));
 });
 
-test('door shade: only a shut door, W visible and darker than the door fill; tint takes the cell to W\'s ambient', () => {
+test('door shade: only a shut door, W visible and darker than the door fill; tint takes the cell half way to W\'s ambient, so the leaf stays findable', () => {
     let { log } = redraw({ aLevel: 0, bLevel: 1 });
     const shades = log.filter(isShade);
     assert.equal(shades.length, 1, 'shut, W darker: one shade');
     assert.deepEqual([shades[0].x, shades[0].y, shades[0].w, shades[0].h], [320, 144, 32, 32]);
-    assert.equal(shades[0].tint, shadeTint(0xc4cad8, 0x101424));
+    assert.equal(shades[0].tint, shadeTint(0xc4cad8, 0x6a6f7e));   // half way between the two rooms' light
     const lastShade = log.indexOf(shades[0]);
     assert.ok(log.findIndex(isCap) > lastShade, 'shade before the caps');
     assert.equal(redraw({ aLevel: 0, bLevel: 1, open: true }).log.filter(isShade).length, 0, 'open: no shade');

@@ -514,6 +514,7 @@ const SLOPED_GAP_ROWS = 32;
 const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
 const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
+const DOOR_SHADE_KEEP = 0.5;       // a shut door in a darker room's wall keeps this share of the brighter room's light
 const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
 const SHADE_TEX = 'be_light_shade'; // a white block under its own key, for wall caps and door shades (fill counts read be_light_block)
 // Back-wall faces at the Full effects level: refilled in the room ambient after the floor lights, then one wash
@@ -3140,8 +3141,8 @@ export class LightingSystem {
 
   /**
    * A shut shared door whose west room W (the column's painter) is visible and darker than the door's fill: one
-   * MULTIPLY over each cell piece takes it to W's ambient, so it is not a bright slot in W's dark wall. The fill
-   * itself stays the brighter ambient, once, before any light (sharedDoorCells). Open doors are left alone.
+   * MULTIPLY over each cell piece takes it part way to W's ambient (DOOR_SHADE_KEEP), so it is not a bright slot
+   * in W's dark wall and the leaf can still be found from the lit side. The fill itself stays the brighter ambient, once, before any light (sharedDoorCells). Open doors are left alone.
    */
   drawDoorShades(doorCells, rt, ox, oy) {
     const o = this.shadeOpts || (this.shadeOpts = { blendMode: Phaser.BlendModes.MULTIPLY, originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
@@ -3149,7 +3150,7 @@ export class LightingSystem {
       if (c.open || c.by === c.westId || !c.rooms.includes(c.westId)) continue;
       const w = this.rooms.get(c.westId);
       if (w?.drawAmbient == null || luma(w.drawAmbient) >= luma(c.color)) continue;
-      o.tint = shadeTint(c.color, w.drawAmbient);
+      o.tint = shadeTint(c.color, lerpColor(w.drawAmbient, c.color, DOOR_SHADE_KEEP));
       for (const r of c.pieces) {
         o.scaleX = (r.w * RES) / BLOCK_SIZE;
         o.scaleY = (r.h * RES) / BLOCK_SIZE;
