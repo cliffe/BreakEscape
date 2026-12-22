@@ -254,6 +254,18 @@ class MappingIndexDriftTest < Minitest::Test
     end
   end
 
+  # main removed a mapping after the old branch was cut: merging that branch is not to blame.
+  def test_merging_an_old_branch_does_not_report_mains_own_shift
+    with_branch_behind_main do |repo, commit, sh|
+      sh.call('git', 'commit', '-q', '--allow-empty', '-m', 'branch work')
+      sh.call('git', 'checkout', '-q', 'main')
+      commit.call(%w[y], 'main shifts on purpose')
+      sh.call('git', 'merge', '-q', '--no-commit', '--no-ff', 'branch')
+      out, status = run_tool(repo, 'main')
+      assert status.success?, out
+    end
+  end
+
   def test_no_common_history_compares_with_the_ref_itself
     with_branch_behind_main do |repo, commit, sh|
       sh.call('git', 'checkout', '-q', '--orphan', 'unrelated')

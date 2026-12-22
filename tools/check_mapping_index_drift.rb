@@ -149,12 +149,16 @@ def git(*args)
 end
 
 # Every merge-base of base_ref with HEAD and, while a merge is in progress, with the commits being
-# merged: the working tree holds their mappings too. The tree descends from all of these, so it may
-# shift no mapping of any. No common history (a shallow clone): the ref itself.
+# merged: the working tree holds their mappings too. A base that is an ancestor of another is left
+# out, or a shift already made on base_ref between the two would be blamed on this tree. No common
+# history (a shallow clone): the ref itself.
+# With two bases, a conflict over one NPC's list settled by hand on base_ref can be reported although
+# the tree matches base_ref; that is accepted, since it can't be told apart from a real shift here.
 def drift_bases(base_ref)
   merge_file = git('rev-parse', '--git-path', 'MERGE_HEAD').first.strip
   merging = !merge_file.empty? && File.exist?(merge_file) ? File.readlines(merge_file, chomp: true) : []
   bases = ['HEAD', *merging].flat_map { |tip| git('merge-base', '--all', base_ref, tip).first.split }.uniq
+  bases = git('merge-base', '--independent', *bases).first.split if bases.size > 1
   bases.empty? ? [base_ref] : bases
 end
 
