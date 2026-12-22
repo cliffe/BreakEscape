@@ -81,16 +81,37 @@ test('accused from Patricia\'s office: one entry to reception sends both, a seco
     assert.equal(t.walks.length, 2);
 });
 
-test('accused by phone: both walk at once and latch, so reception adds nothing', { skip }, () => {
+test('accused by phone: both wait for the phone to close, walk once and latch, so reception adds nothing', { skip }, (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
     const t = setup({ in_patricia_office: false });
+    window.MinigameFramework = { currentMinigame: {} };
     t.g.halloran_accused = true;
     t.d.emit('global_variable_changed:halloran_accused', { name: 'halloran_accused', value: true });
+    ctx.mock.timers.tick(5000);
+    assert.equal(t.walks.length, 0, 'nobody walks behind the open phone');
+    assert.notEqual(t.g.guard_escort_started, true);
+    window.MinigameFramework.currentMinigame = null;
+    ctx.mock.timers.tick(600);
     assert.deepEqual([...t.walks].sort(), ['dr_halloran:out', 'qdc_corridor_guard:in']);
     assert.equal(t.g.guard_escort_started, true);
     assert.equal(t.g.halloran_walked_out, true);
     t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
     t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
+    ctx.mock.timers.tick(5000);
     assert.equal(t.walks.length, 2, 'no second walk for either');
+    delete window.MinigameFramework;
+});
+
+test('accused by phone, then into reception inside the delay: still one walk each', { skip }, (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
+    const t = setup({ in_patricia_office: false });
+    t.g.halloran_accused = true;
+    t.d.emit('global_variable_changed:halloran_accused', { name: 'halloran_accused', value: true });
+    ctx.mock.timers.tick(300);
+    t.d.emit('room_entered:reception_lobby', { roomId: 'reception_lobby' });
+    assert.equal(t.walks.length, 2);
+    ctx.mock.timers.tick(5000);
+    assert.equal(t.walks.length, 2, 'the delayed rows see the latches');
 });
 
 test('accused in Patricia\'s office: nobody walks and no latch is set until reception', { skip }, () => {

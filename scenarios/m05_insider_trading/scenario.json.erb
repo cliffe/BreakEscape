@@ -2298,11 +2298,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "behavior": { "initiallyHidden": true },
           "eventMappings": [
             {
-              "_comment": "Accused: Security comes up from reception toward the open office and the lab. R2 m30: wait until the player is out of Patricia's office.",
+              "_comment": "Accused: Security comes up from reception toward the open office and the lab. R2 m30: wait until the player is out of Patricia's office. The accusation can be made on a phone call: the delay waits for the phone or any other panel to close, so the walk is seen. The latch stops a second walk if the reception row fires first.",
               "eventPattern": "global_variable_changed:halloran_accused",
-              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true",
+              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true && globalVars.guard_escort_started !== true",
               "cooldown": 0,
               "onceOnly": true,
+              "delayMs": 600,
               "walkIn": { "from": "reception_lobby" },
               "setGlobal": { "guard_escort_started": true, "halloran_escort_started": true }
             },
@@ -3007,11 +3008,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "eventMappings": [
             { "_comment": "E7: calm bark after a hit (see lisa_park). His only mapping, so index 0.", "eventPattern": "npc_calmed:dr_halloran", "onceOnly": false, "cooldown": 0, "bark": "That was uncalled for. I have work to get back to." },
             {
-              "_comment": "Slice B3 m30: Security takes her toward the open office. research_lab only connects east, so she cannot walk the main corridor. R2 m30: wait until the player is out of Patricia's office.",
+              "_comment": "Slice B3 m30: Security takes her toward the open office. research_lab only connects east, so she cannot walk the main corridor. R2 m30: wait until the player is out of Patricia's office. The delay waits for an open phone or panel to close (see qdc_corridor_guard).",
               "eventPattern": "global_variable_changed:halloran_accused",
-              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true",
+              "condition": "value === true && globalVars.halloran_ko !== true && globalVars.in_patricia_office !== true && globalVars.halloran_walked_out !== true",
               "cooldown": 0,
               "onceOnly": true,
+              "delayMs": 600,
               "walkOut": { "to": "open_office_area" },
               "setGlobal": { "halloran_walked_out": true, "halloran_escort_started": true }
             },
