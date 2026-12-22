@@ -257,8 +257,8 @@
     }
     .pretext-title {
         font-family: inherit;
-        font-size: 18px;
-        line-height: 22px;
+        font-size: 16px;
+        line-height: 20px;
     }
     .pretext-bar {
         flex-wrap: wrap;
