@@ -7,7 +7,7 @@
 #
 # Reads tmp/handover/companion/sessions/<game id>/{meta.json,items/<n>.json} and writes FEEDBACK.md
 # beside them (mode 0600), or prints it with --stdout. Items are listed in number order with where the
-# player was; pictures are linked by their relative path. Text was masked by the server when saved;
+# player was, and questions to the guide are headed as such; pictures are linked by their relative path. Text was masked by the server when saved;
 # flag{...} shapes are masked again here. Item text is quoted as plain text, never as markup.
 # Refuses symlinked folders and files.
 
@@ -94,11 +94,18 @@ module CompanionFeedbackMd
     bits.empty? ? nil : bits.join(', ')
   end
 
+  # A question typed to the guide (via "say") has no kind of its own.
+  def label_for(item)
+    return 'Question to the guide' if item['via'] == 'say'
+
+    KIND_LABELS.fetch(item['kind'], 'Note')
+  end
+
   def item_md(item)
     n = item['n']
     return "## #{n}. (unreadable item)\n" if item['unreadable']
 
-    label = KIND_LABELS.fetch(item['kind'], 'Note')
+    label = label_for(item)
     out = ["## #{n}. #{label}"]
     meta = [clean(item['created_at'], 32), item['driver'] == 'owner' ? nil : clean(item['driver'], 16)].compact.reject(&:empty?)
     out << "_#{meta.join(', ')}_" unless meta.empty?
@@ -122,7 +129,7 @@ module CompanionFeedbackMd
     end
     head << "Started: #{clean(meta['started_at'], 32)}" if meta['started_at']
     head << "Items: #{list.size}"
-    counts = list.group_by { |i| KIND_LABELS.fetch(i['kind'], 'Note') }.map { |k, v| "#{k} #{v.size}" }
+    counts = list.group_by { |i| label_for(i) }.map { |k, v| "#{k} #{v.size}" }
     head << "By kind: #{counts.join(', ')}" unless counts.empty?
     body = list.empty? ? ["\nNo items yet.\n"] : list.map { |i| "\n#{item_md(i)}" }
     "#{head.join("\n")}\n#{body.join}"
