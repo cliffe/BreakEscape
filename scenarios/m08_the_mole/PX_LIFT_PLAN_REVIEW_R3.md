@@ -86,3 +86,26 @@ Findings on the trigger and its staging:
 ## Verdict
 
 **Revise.** B1 is closed: the room-entry setter covers every route, cannot double fire and cannot fire out of KO, hostile or a later phase. The remaining majors are the staging, which points at the mole before the clock step, the stuck lobby phase after a KO, the false tip-off on a looted locker, the m09 contradiction under B, and the brief's features section. All five have small, stated fixes. Under the plan-round rule (plans stop at R3), the planner can apply these fixes without a further full round. A Sonnet delta check on majors 1-4 is enough.
+
+## Planner response (v4)
+
+Plan v4 rewrites `PX_LIFT_PLAN.md` as it now stands. Every finding is fixed; no owner calls.
+
+| Finding | Outcome |
+|---|---|
+| MAJOR 1 staging names the mole | Fixed with option (a), simplified. New derived `clock_known` (ATHENA: three `global_variable_changed` mappings on `found_timeline`, `found_access_logs_hint`, `found_access_logs`, plus three `game_loaded` twins for old saves). The setter is one rule, 6 rooms, on `found_badge_audit && clock_known`. The tip-off variant is dropped: gated on audit + clock it would be the same rule. The accusation setter is dropped too (it also contradicted "I'll be here when you come back"). A tip-off before the deduction keeps today's off-screen tidy (latch split into an early and an at-the-locker pair), so it still costs. Route table now lists each naming route and shows the walk or lobby beat after both are known; the one exception (phone naming with all four flags in, before leaving the room) is stated. Every naming path needs audit + clock already (director ink:290-302, phone ink:100, erb:893). |
+| MAJOR 2 lobby KO/hostile stuck | Fixed. Exits on `nightshade_ko` and `nightshade_hostile` from both `lobby` and `locker` set `done`; HaX returns on `done` with `!hax_ko`. Both ATHENA barks are onceOnly and guarded on `!nightshade_ko && !nightshade_hostile`. Probe item 7. |
+| MAJOR 3 beat (c) false tip-off | Fixed. The searched-locker beats (c1-c4) set only `ns_move: 'done'`. No tip-off, no credit, no debrief line. Probe item 8. |
+| MAJOR 4 B breaks m09 | Fixed without touching m09. B sets only `clearout_outcome: 'let'`; `nightshade_tidied` stays for the unseen tidy. The go-bag gets its own `let` variants; the lining mappings and credit 272 exclude `let`. A table in the plan walks A, B, both tidies, tipped-and-searched, clean, KO/hostile and triple agent through every m09 reader of `m08_nightshade_tidied` (briefing :57-73, Sorensen door :59 and hatch :127, phone :374-379, debrief :271-287) and each line is true. |
+| MAJOR 5 New features considered | Fixed. One row per family with what m08 already uses, what it could use and the rows, and the choice with a reason. Physical security declined (staff in own HQ; revoke_card would dead-end the server room and the VM flags). A24 recorded as PX's suggestion, withdrawn because A24 cannot take an authored runtime row before appendLogRow; the fallback (in-room line, object text on a global, the walk) is named. |
+| minor 1 lab bark guard | Fixed: `ns_move !== 'lobby' && ns_move !== 'locker'` (undefined-safe for old saves). |
+| minor 2 lab backstop double | Fixed: both lab backstops are instant setVisible false. |
+| minor 3 locker_looted old saves | Fixed: no derived flag. Beats (a)/(b) use the direct terms; (c1-c4) use one mapping per item, `nightshade_tidied` included, with the fire-time re-check stopping a second one. Old-save handling now: all "not started" tests are undefined-safe, `clock_known` has `game_loaded` twins, mid-walk reloads have room_entered backstops including the `done` shows. |
+| minor 4 leash line vs m09 | Fixed: "We'll have to check everything he gives us." |
+| minor 5 "cash" | Fixed: dropped; the narration says papers. |
+| minor 6 B narration vs tidied variants | Fixed: B takes the holdall only, and has its own variants; the stick and the brief stay. |
+| minor 7 "wait here for security" | Fixed: "Return to your desk. The Director will send for you." His walk back to the bench now matches it and the existing named-before-flags design. |
+| minor 8 ATHENA line repeats erb:791 | Fixed: "Agent, your door log for tonight is being read. From this desk." |
+| minor 9 HaX mappings | Stated: agent_0x99_person (erb:2789-2815) has no eventMappings today; the new list is all new. |
+
+Other changes found while fixing: HaX's tidy texts (erb:1113-1123, 1389-1403) need no `clearout_met` edits now, since only the latch sets `nightshade_tidied` and it never fires after a meeting. The tidy at the locker waits 15 s (re-checked at fire time) so a player who follows him can meet him. The suite exit (named + all flags) sets `done` so no record walks after he is in the suite. Spoken lines: 11 new voiced (v3 said 12; it was 11 then too), 2 changed voiced, the rest text only. Engine items: none expected; the probe adds `game_loaded` on ATHENA, the 15 s re-check and the suite exit in view.
