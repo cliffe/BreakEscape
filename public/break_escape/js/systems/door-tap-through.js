@@ -22,6 +22,8 @@
  * as before. A locked door is left alone for a ground tap: the walk stops at it as it did, with no new
  * message. With `allowLocked` (a tap on an object or person past it), a locked door is found too, and
  * game.js treats the tap as a tap on that door alone: its lock message or screen, nothing used after.
+ * game.js's `fits` keeps that to a door into the target's room with the target in line with it
+ * (targetInLineWithDoor); a locked door far along a long shared wall is not picked.
  *
  * Nor is a shut door opened when the tapped room can already be walked to through open ways (opened
  * doors, gates that let him by, built outdoor joins), directly or through other rooms: openWays() and
@@ -98,6 +100,26 @@ export function beyondDoorway(door, tap) {
     }
 }
 
+/** How far along the wall (px, two tiles) a target may sit from a locked door's centre and still be "just past" it. */
+export const IN_LINE_PX = 64;
+
+/**
+ * Whether `target` sits in line with the door's opening: along the wall (x for a north or south door, y for an
+ * east or west one), its sprite bounds (a person's x or y alone, not her empty frame) come within IN_LINE_PX of
+ * the door's centre. A tap on a target past a LOCKED door is a tap on that door only when this holds.
+ */
+export function targetInLineWithDoor(door, target) {
+    const pr = door?.doorProperties;
+    if (!pr || !target) return false;
+    const side = pr.direction === 'east' || pr.direction === 'west';
+    const c = side ? (pr.worldY ?? door.y) : (pr.worldX ?? door.x);
+    const b = !target._isNPC ? target.getBounds?.() : null;
+    const lo = b ? (side ? b.top : b.left) : (side ? target.y : target.x);
+    const hi = b ? (side ? b.bottom : b.right) : lo;
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || !Number.isFinite(c)) return false;
+    return Math.max(0, lo - c, c - hi) <= IN_LINE_PX;
+}
+
 /**
  * The shut, unlocked, ordinary door of the player's room that a tap on a spot in the next room asks to go
  * through, or null.
@@ -110,9 +132,10 @@ export function beyondDoorway(door, tap) {
  * @param {function(object): boolean} [a.isGate] - door-gates.js knows this doorway as a gate
  * @param {function(): Array<[string,string]>} [a.ways] - openWays(), asked only once a door qualifies
  * @param {boolean} [a.allowLocked] - a locked door (`locked !== false`) counts too; gates never do
+ * @param {function(object): boolean} [a.fits] - a further test a door must pass (a tapped target's room and line)
  * @returns {?object}
  */
-export function shutDoorForTap({ tap, playerRoom, doors, roomRect, isGate, ways, allowLocked = false } = {}) {
+export function shutDoorForTap({ tap, playerRoom, doors, roomRect, isGate, ways, allowLocked = false, fits } = {}) {
     if (!tap || !Number.isFinite(tap.x) || !Number.isFinite(tap.y) || !playerRoom || !Array.isArray(doors)) return null;
     if (inRect(tap, roomRect?.(playerRoom))) return null;
     let best = null, bestD = Infinity;
@@ -127,6 +150,7 @@ export function shutDoorForTap({ tap, playerRoom, doors, roomRect, isGate, ways,
         if (gate) continue;
         if (!inRect(tap, roomRect?.(pr.connectedRoom))) continue;
         if (!beyondDoorway(d, tap)) continue;
+        if (fits && !fits(d)) continue;
         const dist = Math.hypot(tap.x - (pr.worldX ?? d.x), tap.y - (pr.worldY ?? d.y));
         if (dist < bestD) { bestD = dist; best = d; }
     }
