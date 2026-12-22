@@ -71,11 +71,12 @@ export const GOALS = [['next_conversation', 'Next conversation']];
 /** The driver badge per view: this player, the guide in this tab, the guide in another. */
 export const BADGES = {
     you: "You're playing",
-    here: 'Guide is playing: heading to the next conversation',
+    waiting: 'Waiting for the guide',
+    here: 'Guide is playing: next conversation',
     elsewhere: 'Guide is playing in another window'
 };
 /** The HUD button's short form. */
-const MARKS = { you: '', here: 'Playing', elsewhere: 'Elsewhere' };
+const MARKS = { you: '', here: 'Playing', elsewhere: 'Other tab' };
 /** How far above the end, in pixels, still counts as reading the newest line. */
 const NEAR_BOTTOM_PX = 24;
 /** How often a focused field looks for a newly opened minigame. */
@@ -93,6 +94,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     let follow = true;
     let prevFocus = null;
     let view = 'you';
+    let badgeText = BADGES.you;
 
     const button = el(doc, 'button', { type: 'button', id: 'be-companion-button', className: 'be-companion-button', 'aria-label': 'Guide panel (F8)', title: 'Guide (F8)' });
     const buttonLabel = el(doc, 'span', {}, 'Guide');
@@ -188,18 +190,20 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     }
 
     function labelButton() {
-        button.setAttribute('aria-label', 'Guide panel (F8)' + (unread > 0 ? ', ' + unread + ' new' : '') + (view === 'you' ? '' : '. ' + BADGES[view]));
+        button.setAttribute('aria-label', 'Guide panel (F8)' + (unread > 0 ? ', ' + unread + ' new' : '') + (view === 'you' ? '' : '. ' + badgeText));
     }
 
     /**
      * Who is playing. `view`: 'you', 'here' or 'elsewhere'; `takeBack` shows the button;
-     * `handOver` shows the row; `blocked` is why "Hand over" is disabled, or null.
+     * `handOver` shows the row; `blocked` is why "Hand over" is disabled, or null; `waiting`
+     * (view 'here' only) says no cmd line has arrived yet.
      */
-    function setDrive({ view: v = 'you', takeBack = false, handOver = true, blocked = null } = {}) {
+    function setDrive({ view: v = 'you', takeBack = false, handOver = true, blocked = null, waiting = false } = {}) {
         if (!withDrive) return;
         view = Object.prototype.hasOwnProperty.call(BADGES, v) ? v : 'you';
         // Changed text only: the badge is a live region
-        if (driverText.textContent !== BADGES[view]) driverText.textContent = BADGES[view];
+        badgeText = view === 'here' && waiting ? BADGES.waiting : BADGES[view];
+        if (driverText.textContent !== badgeText) driverText.textContent = badgeText;
         driverText.classList.toggle('be-companion-driver--guide', view !== 'you');
         if (mark.textContent !== MARKS[view]) mark.textContent = MARKS[view];
         mark.hidden = view === 'you';
@@ -280,6 +284,12 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     function expand() {
         root.classList.remove('be-companion--strip');
         try { field.focus({ preventScroll: true }); } catch (e) { field.focus(); }
+        keepAtEnd();
+    }
+
+    /** The phone strip back to the full drawer, without taking the focus. */
+    function unfold() {
+        root.classList.remove('be-companion--strip');
         keepAtEnd();
     }
 
@@ -501,6 +511,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         setThinking,
         setMode,
         setDrive,
+        unfold,
         handButton,
         takeButton,
         goal,

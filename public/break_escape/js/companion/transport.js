@@ -154,6 +154,8 @@ export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxU
                     credentials: 'same-origin',
                     headers: { 'Content-Type': BODY_TYPE, Accept: 'application/json', 'X-CSRF-Token': csrfToken(d) },
                     body: JSON.stringify({ ...body, action }),
+                    // A take_back sent as the tab closes must outlive the page
+                    keepalive: action === 'take_back',
                     signal: ctl?.signal
                 });
                 if (res.status === 404) { off = true; return { ok: false, status: 404, error: 'off' }; }

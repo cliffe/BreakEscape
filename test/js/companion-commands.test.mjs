@@ -38,7 +38,10 @@ test('an accepted line comes back as epoch, handover, note, goal and copied step
     assert.notEqual(r.cmd.steps[0], step);
     const g = parseCmdLine(line([step], { goal: { type: 'next_conversation' } }), rules);
     assert.deepEqual(g.cmd.goal, { type: 'next_conversation' });
-    assert.equal(parseCmdLine(line([step], { note: null }), rules).cmd.note, null);
+    assert.equal(parseCmdLine(line([step], { note: null }), rules).error, 'bad_note');
+    assert.equal(parseCmdLine(line([step], { goal: null }), rules).error, 'bad_goal');
+    assert.equal(parseCmdLine(line([step], { note: 'a\u0007b' }), rules).error, 'bad_note');
+    assert.equal(parseCmdLine(line([step], { note: 'a\tb\nc' }), rules).ok, true);
 });
 
 test('forbidden and unknown ops are refused, inherited names included', () => {

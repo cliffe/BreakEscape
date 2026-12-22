@@ -1232,9 +1232,14 @@ module BreakEscape
         assert_equal 0o600, File.stat(control_file).mode & 0o777
         File.binwrite(control_file, "\xff\xfe".b)
         post_control({ action: 'take_back' })
-        assert_equal 1, json_ok!['epoch'], 'nothing to salvage starts again at 1'
-        get "#{base}/status"
-        assert_equal 'owner', json_ok!['holder']
+        assert_equal 'folder_refused', json_ok!(:conflict)['error'], 'no epoch to read: never back to 1'
+        assert_equal "\xff\xfe".b, File.binread(control_file)
+        ['{"epoch":1234567890123456789,', '{"holder":"guide","epoch":4'].each do |garbled|
+          File.write(control_file, garbled)
+          post_control({ action: 'take_back' })
+          assert_response :conflict
+          assert_equal garbled, File.read(control_file)
+        end
 
         planted = @root.join('planted.json').to_s
         File.write(planted, '{"holder":"owner","epoch":3}')

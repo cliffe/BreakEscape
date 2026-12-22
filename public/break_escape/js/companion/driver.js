@@ -30,6 +30,8 @@ export const LOG_PEEK = 500;
 const WALK_OPS = new Set(['moveToNear', 'enterRoom', 'interact', 'walk']);
 const CONVERSATIONS = new Set(['person-chat', 'phone-chat']);
 const OPENED = { notes: 'the notes', 'text-file': 'a file', container: 'a container' };
+// Minigame ids come from the registrations in minigames/index.js (MinigameFramework.registerScene)
+// and systems/minigame-registry.js (registerMinigameStarter): check new code-entry ones against this.
 const NEEDS_CODE = new Set(['pin', 'password', 'code-device', 'flag-station', 'password-guesser',
     'authenticator', 'authenticator-live', 'ops-cracker', 'vm-launcher']);
 const ENDING_KINDS = new Set(['ending-check-overlay', 'credits', 'success']);
@@ -52,6 +54,44 @@ export const MESSAGES = {
     outside: 'The guide has stopped; you are playing.',
     postFailed: 'Take back failed; press Take back again.'
 };
+
+/** Plain words for the reasons the bridge gives when a step fails; a code never reaches the screen. */
+const STEP_FAILURES = {
+    'blocking-ui': 'something was in the way',
+    'interaction-menu-open': 'a menu was open',
+    'minigame-active': 'another screen was open',
+    'blocked-by-minigame': 'another screen was open',
+    'unrelated-minigame': 'another screen was open',
+    'movement-prevented': "the game wouldn't let me move just then",
+    'no-player': "the game wasn't ready",
+    'unknown-entity': "I couldn't find what I was looking for",
+    'unknown-room': "I couldn't find that room",
+    'unknown-npc': "I couldn't find that person",
+    'no-viable-standing-point': "I couldn't get close enough",
+    'still-out-of-range': "I couldn't get close enough",
+    'arrived-but-outside-plain-range': "I couldn't get close enough",
+    'different-room': "that's in another room",
+    stuck: 'I got stuck on the way',
+    blocked: 'the way was blocked',
+    timeout: 'it took too long',
+    'door-locked': "the door's locked",
+    'door-did-not-open': "the door didn't open",
+    'did-not-cross': "I couldn't get through the door",
+    'no-doorway': "I couldn't find the way through",
+    'wrong-door-opened': 'the wrong door opened',
+    'move-triggered-interaction': 'something got set off on the way',
+    'move-interrupted-by-game-event': 'something happened on the way',
+    'wrong-target': 'I reached the wrong thing',
+    'wrong-target-opened': 'the wrong thing opened',
+    'no-effect-confirmed': 'nothing seemed to happen'
+};
+
+/** The chat line for a failed step. A reason may carry a detail after a colon (unknown-entity:desk). */
+export function stepFailureText(reason) {
+    const code = String(reason ?? '').split(':')[0];
+    const words = Object.prototype.hasOwnProperty.call(STEP_FAILURES, code) ? STEP_FAILURES[code] : null;
+    return words ? `I couldn't do that: ${words}.` : "I couldn't do that step; over to you.";
+}
 
 /** One line, at most `max` characters. */
 export function oneLine(text, max = 200) {
@@ -95,7 +135,7 @@ export function createDriver({
 
     const companion = () => bridge?.companion || null;
     const isBusy = () => phase === 'pressing' || rawPending > 0 || unsent > 0;
-    const payload = (message = null) => ({ holder, driving, busy: isBusy(), why: lastWhy, step: stepInfo ? { ...stepInfo } : null, message });
+    const payload = (message = null) => ({ holder, driving, waiting: driving && !run?.gotCmd, busy: isBusy(), why: lastWhy, step: stepInfo ? { ...stepInfo } : null, message });
 
     function emit(message = null) {
         const p = payload(message);
@@ -382,7 +422,7 @@ export function createDriver({
         if (res.error !== undefined || !v || v.ok !== true) {
             const why = res.error !== undefined ? String(res.error?.message || res.error) : (v?.reason || v?.hint || 'failed');
             const reason = oneLine(why);
-            stopRun('step-failed', oneLine(`${step.op} failed: ${reason}`), 'hand_back', { op: step.op, ok: false, reason });
+            stopRun('step-failed', stepFailureText(reason), 'hand_back', { op: step.op, ok: false, reason });
             return false;
         }
         return true;
@@ -417,6 +457,7 @@ export function createDriver({
             gap: rules.paces[p.pace],
             queue: [],
             lastCmdSeq: -1,
+            gotCmd: false,       // a cmd line of this hand-over has arrived
             ac: new AbortController(),
             wake: null,
             live: true,
@@ -468,7 +509,8 @@ export function createDriver({
             R.lastCmdSeq = line.seq;
         }
         cmd.steps.forEach((step, index) => R.queue.push({ step, index, total: cmd.steps.length }));
-        if (cmd.note) emit(oneLine(cmd.note));
+        R.gotCmd = true;
+        emit(cmd.note ? oneLine(cmd.note) : null);
         if (R.wake) R.wake();
     }
 

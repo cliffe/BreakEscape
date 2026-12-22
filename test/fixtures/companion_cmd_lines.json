@@ -1251,5 +1251,85 @@
       ]
     },
     "accept": false
+  },
+  {
+    "name": "note null",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "note": null,
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "reception_npc"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "goal null",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "goal": null,
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "reception_npc"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "note with a bell character",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "note": "a\u0007b",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "reception_npc"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "note with a delete character",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "note": "a\u007fb",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "reception_npc"
+        }
+      ]
+    },
+    "accept": false
+  },
+  {
+    "name": "note with a tab and a newline",
+    "line": {
+      "kind": "cmd",
+      "epoch": 7,
+      "handover": "0123456789abcdef",
+      "note": "a\tb\nc",
+      "steps": [
+        {
+          "op": "moveToNear",
+          "id": "reception_npc"
+        }
+      ]
+    },
+    "accept": true
   }
 ]

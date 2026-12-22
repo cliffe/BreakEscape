@@ -126,6 +126,10 @@ test('a tab id is 36 characters of hex and dashes, with or without randomUUID', 
 
 // ---- panel -------------------------------------------------------------------------------------
 
+// A focused field leaves a timer running: destroying the panel and closing the page stops it
+const panels = [];
+test.after(() => { for (const { panel, win } of panels) { panel.destroy(); win.close(); } });
+
 function panelSetup({ narrow = false } = {}) {
     const dom = new JSDOM('<!doctype html><body><div id="game-container"></div></body>');
     const win = dom.window;
@@ -133,6 +137,7 @@ function panelSetup({ narrow = false } = {}) {
     win.cancelClickToMove = () => calls.cancelled++;
     if (narrow) win.matchMedia = () => ({ matches: true });
     const panel = createPanel({ doc: win.document, win, chat: true, drive: true, onHandOver: g => calls.hand.push(g), onTakeBack: () => calls.take++ });
+    panels.push({ panel, win });
     return { win, doc: win.document, panel, calls };
 }
 const badge = (p) => p.root.querySelector('.be-companion-driver').textContent;
@@ -152,6 +157,12 @@ test('badge, HUD mark, outline and buttons for each view', () => {
         assert.equal(panel.handButton.closest('.be-companion-handover').hidden, view !== 'you');
     }
     assert.match(panel.button.getAttribute('aria-label'), /another window/);
+    assert.equal(mark().textContent, 'Other tab');
+    assert.equal(BADGES.here, 'Guide is playing: next conversation');
+    panel.setDrive({ view: 'here', waiting: true });
+    assert.equal(badge(panel), 'Waiting for the guide');
+    panel.setDrive({ view: 'elsewhere', waiting: true });
+    assert.equal(badge(panel), BADGES.elsewhere);
 });
 
 test('opening the drawer while the guide plays here does not stop the walk', () => {
@@ -197,6 +208,7 @@ function page({ controlUrl = true, bridge = true, rules = RULES, holder = 'owner
     const win = dom.window;
     const server = { holder, epoch, lines: [], control: [], feedback: [], refused, takeBackFails: false, statusUrls: [] };
     const fetchImpl = async (u, opts = {}) => {
+        if (u === url('control') && server.failHandOver) return reply(429, { ok: false, error: 'rate' });
         const path = u.split('?')[0];
         if (path === url('status')) {
             server.statusUrls.push(u);
@@ -322,10 +334,12 @@ test('a run: cmd goes to the driver, items say driver guide, Take back holds at 
     const p = await opened();
     p.panel.handButton.click();
     await waitFor(() => p.server.holder === 'guide' && !p.game.held, 'run start');
-    assert.equal(badge(p.panel), BADGES.here);
+    assert.equal(badge(p.panel), 'Waiting for the guide');
+    assert.match(p.panel.button.getAttribute('aria-label'), /Waiting for the guide/);
     p.server.lines.push(p.cmd(1));
     p.c.poller.poke();
     await waitFor(() => p.game.steps.length === 1, 'step');
+    assert.equal(badge(p.panel), BADGES.here);
     await waitFor(() => p.server.statusUrls.some(u => u.includes('?tab=' + p.c.tab)), 'heartbeat');
     p.panel.open();
     p.panel.setMode('feedback');
@@ -371,4 +385,40 @@ test('a refused folder on first status shows the refused state', async () => {
     const p = page({ refused: true });
     await waitFor(() => p.panel.status.textContent.includes('refused'), 'refused');
     p.c.shutDown();
+});
+
+test('a phone: a hand-over that fails unfolds the drawer again', async () => {
+    const p = await opened();
+    p.win.matchMedia = () => ({ matches: true });
+    await waitFor(() => !p.panel.handButton.disabled, 'enabled');
+    p.server.failHandOver = true;
+    p.panel.handButton.click();
+    assert.ok(p.panel.root.classList.contains('be-companion--strip'), 'folded while the reply is out');
+    await waitFor(() => !p.panel.root.classList.contains('be-companion--strip'), 'unfolded');
+    assert.match(p.panel.root.querySelector('.be-companion-result').textContent, /Too many/);
+    p.c.shutDown();
+});
+
+test('pagehide hands a live run back at once with keepalive; a cached page gets a new driver', async () => {
+    const p = await opened();
+    p.panel.handButton.click();
+    await waitFor(() => !p.game.held && p.server.holder === 'guide', 'run start');
+    const first = p.c.driver;
+    p.win.dispatchEvent(new p.win.Event('pagehide'));
+    assert.equal(p.game.held, true);
+    await waitFor(() => p.server.holder === 'owner', 'take_back');
+    assert.equal(p.server.control.at(-1).action, 'take_back');
+    const show = new p.win.Event('pageshow');
+    Object.defineProperty(show, 'persisted', { value: true });
+    p.win.dispatchEvent(show);
+    assert.notEqual(p.c.driver, first);
+    await waitFor(() => { p.c.refresh(); return !p.panel.handButton.disabled; }, 'enabled again');
+    p.c.shutDown();
+});
+
+test('only take_back posts ask to outlive the page', async () => {
+    const { t, calls } = transportWith(() => reply(200, { ok: true, holder: 'owner', epoch: 1 }));
+    await t.sendControl('take_back', {});
+    await t.sendControl('hand_over', {});
+    assert.deepEqual(calls.map(c => c.opts.keepalive), [true, false]);
 });

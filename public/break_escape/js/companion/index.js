@@ -333,6 +333,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         const view = s.driving ? 'here' : (s.holder === 'guide' && !mine) ? 'elsewhere' : 'you';
         panel.setDrive({
             view,
+            waiting: s.waiting,
             takeBack: view !== 'you',
             handOver: view === 'you',
             // The checks read the game, so only while the row can be seen
@@ -359,13 +360,15 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     async function handOver(goalType) {
         if (!driver || stopped) return;
         const blocked = notReady(driver.state);
-        if (blocked) { renderDrive(); panel.showResult(blocked, false); return; }
+        if (blocked) { panel.unfold(); renderDrive(); panel.showResult(blocked, false); return; }
         panel.showResult('', true);
         const r = await driver.begin({ goal: { type: goalType }, pace: PACE });
         if (stopped) return;
         if (r.ok) poller?.poke();
         else if (r.error !== 'taken-back') {
-            panel.showResult(HAND_OVER_FAILED[r.error] || 'Not handed over (' + String(r.error).slice(0, 40) + ').', false);
+            // A phone folded the drawer for the run that did not start
+            panel.unfold();
+            panel.showResult(HAND_OVER_FAILED[r.error] || 'Not handed over. Try again.', false);
             // A stale epoch is put right by the next status
             heard(await transport.status());
         }
@@ -381,10 +384,25 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         renderDrive();
     }
 
-    if (drive) {
+    function makeDriver() {
         driver = createDriver({ bridge: lateBridge(win), transport, rules: driveRules, tab, win, doc, onState: onDriverState });
         takeback = createTakeback({ driver, win, doc });
     }
+    if (drive) makeDriver();
+
+    // A closed or left tab hands the game back at once. A page brought back from the
+    // back/forward cache needs a new driver, as the old one is finished.
+    const onPageHide = () => { takeback?.destroy(); driver?.destroy(); };
+    const onPageShow = (e) => {
+        if (!e.persisted || stopped || !drive) return;
+        makeDriver();
+        statusSeen = false;
+        mine = false;
+        renderDrive();
+        readStatus().then((s) => { if (!stopped && s) heard(s); });
+    };
+    win.addEventListener('pagehide', onPageHide);
+    win.addEventListener('pageshow', onPageShow);
 
     function onGuideLines(lines) {
         // cmd and handback go to the driver at once, ahead of the chat's voice and minigame queue
@@ -492,6 +510,8 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         stopWaiting();
         if (rulesTimer !== null) win.clearTimeout(rulesTimer);
         if (readyTimer !== null) win.clearInterval(readyTimer);
+        win.removeEventListener('pagehide', onPageHide);
+        win.removeEventListener('pageshow', onPageShow);
         // Hands the game back first if the guide has it in this tab
         takeback?.destroy();
         driver?.destroy();
@@ -505,7 +525,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         win.__beCompanion = null;
     }
 
-    win.__beCompanion = { panel, transport, shutDown, queue, driver, tab, refresh: renderDrive, get poller() { return poller; } };
+    win.__beCompanion = { panel, transport, shutDown, queue, tab, refresh: renderDrive, get driver() { return driver; }, get poller() { return poller; } };
     return win.__beCompanion;
 }
 

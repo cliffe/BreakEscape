@@ -670,7 +670,10 @@ module BreakEscape
         rescue Refused
           raise unless control_plain_file?(dir)
 
-          return [:ok, to_owner!(dir, salvaged_epoch(dir), req['why'], now)]
+          # No readable epoch: starting again at 0 could send it backwards, so refuse
+          epoch = salvaged_epoch(dir) or raise Refused, 'control epoch'
+
+          return [:ok, to_owner!(dir, epoch, req['why'], now)]
         end
         state = lapse!(dir, state, now)
         return [:ok, state] if state['holder'] == 'owner'
@@ -686,12 +689,14 @@ module BreakEscape
         false
       end
 
-      # The epoch a garbled control.json still shows, so the new one stays above it; else 0.
+      # The epoch a garbled control.json still shows, so the new one stays above it; nil when no
+      # whole number of 1 to 18 digits can be read (a number cut off by truncation does not count).
       def salvaged_epoch(dir)
         raw = File.open(dir.join(CONTROL_FILE).to_s, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) { |f| f.read(CONTROL_READ_MAX).to_s.b }
-        [raw[/"epoch"\s*:\s*(\d{1,18})(?!\d)/n, 1].to_i, (10**EPOCH_DIGITS) - 2].min
+        digits = raw[/"epoch"\s*:\s*(\d{1,18})(?=\s*[,}])/n, 1]
+        digits && [digits.to_i, (10**EPOCH_DIGITS) - 2].min
       rescue SystemCallError
-        0
+        nil
       end
 
       def hand_over!(dir, state, req, now)

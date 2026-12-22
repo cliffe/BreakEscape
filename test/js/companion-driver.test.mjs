@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createDriver, MESSAGES, POLL_MS, HEARTBEAT_MS, RETRY_MS, STUCK_MS } from '../../public/break_escape/js/companion/driver.js';
+import { createDriver, stepFailureText, MESSAGES, POLL_MS, HEARTBEAT_MS, RETRY_MS, STUCK_MS } from '../../public/break_escape/js/companion/driver.js';
 
 const rules = JSON.parse(readFileSync(fileURLToPath(new URL('../../public/break_escape/js/companion/rules.json', import.meta.url)), 'utf8'));
 const TAB = '0123abcd-0123-4567-89ab-0123456789ab';
@@ -361,7 +361,8 @@ test('a failed step hands back with the bridge reason, and the step is reported'
     s.steps[0].d.resolve({ ok: false, reason: 'no-path:desk_npc\nmore' });
     await s.clock.advance(10);
     assert.equal(s.driver.state.why, 'step-failed');
-    assert.ok(s.messages().includes('moveToNear failed: no-path:desk_npc more'));
+    assert.ok(s.messages().includes("I couldn't do that step; over to you."));
+    assert.ok(!s.messages().some(m => m.includes('no-path')), 'no codes on screen');
     assertCancelled(s, before);
     assert.deepEqual(s.posted('hand_back')[0].body.step, { op: 'moveToNear', ok: false, reason: 'no-path:desk_npc more' });
 });
@@ -703,4 +704,17 @@ test('onState carries the step being run and drops repeats', async () => {
     const n = s.states.length;
     await s.clock.advance(POLL_MS * 4);
     assert.equal(s.states.length, n);
+});
+
+test('every failure reason has plain words; unknown ones get the general line', () => {
+    assert.equal(stepFailureText('blocking-ui'), "I couldn't do that: something was in the way.");
+    assert.equal(stepFailureText('unknown-entity:desk'), "I couldn't do that: I couldn't find what I was looking for.");
+    for (const r of ['timeout', 'stuck', 'door-locked', 'movement-prevented', 'still-out-of-range']) {
+        const text = stepFailureText(r);
+        assert.match(text, /^I couldn't do that: /);
+        assert.ok(!text.includes('-'), text);
+    }
+    for (const r of ['constructor', 'brand-new-code', 'Error: held', undefined]) {
+        assert.equal(stepFailureText(r), "I couldn't do that step; over to you.");
+    }
 });

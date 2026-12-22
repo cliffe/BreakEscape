@@ -832,6 +832,7 @@ function overlapMenuIsTheBlocker() {
     if (!stack.length) return false;
     for (const el of stack) {
         if (el?.tagName === 'CANVAS' || el?.tagName === 'BODY' || el?.tagName === 'HTML') break;
+        if (el?.closest?.('#be-companion-panel, #be-companion-button')) continue;
         if (!el?.closest?.('#be-interaction-menu-overlay')) return false;
     }
     return true;

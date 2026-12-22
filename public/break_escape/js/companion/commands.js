@@ -9,10 +9,16 @@
  * `seq` and `t` the outbox adds). Each step names an op from rules.ops and carries exactly that
  * op's fields. One bad step refuses the whole line. Ops not in the table (eval, mg, clickAt, ...)
  * are refused, so anything new is refused by default.
+ *
+ * One known difference from Ruby: a whole number written as 60.0 in the raw JSON is a Float
+ * there and refused, but JSON.parse gives the page a plain 60, so it cannot be told apart here.
+ * companion.rb and send.rb refuse such a line before the page sees it.
  */
 
 const LINE_KEYS = new Set(['kind', 'epoch', 'handover', 'note', 'goal', 'steps', 'seq', 't']);
 const HANDOVER_RE = /^[0-9a-f]{16}$/;
+// The same set as CONTROL_CHARS in companion.rb and send.rb (tab and newline are allowed)
+const CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F]/;
 
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v) &&
@@ -108,12 +114,14 @@ export function parseCmdLine(line, rules) {
     if (typeof line.handover !== 'string' || !HANDOVER_RE.test(line.handover)) return { ok: false, error: 'bad_handover' };
 
     let note = null;
-    if (hasOwn(line, 'note') && line.note !== null) {
-        if (typeof line.note !== 'string' || charCount(line.note) > rules.note_max) return { ok: false, error: 'bad_note' };
+    if (hasOwn(line, 'note')) {
+        if (typeof line.note !== 'string' || charCount(line.note) > rules.note_max || CONTROL_CHARS.test(line.note)) {
+            return { ok: false, error: 'bad_note' };
+        }
         note = line.note;
     }
     let goal = null;
-    if (hasOwn(line, 'goal') && line.goal !== null) {
+    if (hasOwn(line, 'goal')) {
         if (!goalShapeOk(line.goal, rules)) return { ok: false, error: 'bad_goal' };
         goal = hasOwn(line.goal, 'id') ? { type: line.goal.type, id: line.goal.id } : { type: line.goal.type };
     }
