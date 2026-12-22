@@ -11,7 +11,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { openDoorwayWalkThrough, canonicalDoorway } from '../systems/path-doorways.js';
+import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -3652,12 +3652,19 @@ if (typeof window !== 'undefined') {
     window.walkThroughOpenedGate = (door, token) => gateWalkThrough.walk(door, token);
     // An ordinary door he tapped (doors.js doorWalkBegin) that then opens for him (doorWalkOpened): walk him
     // to the far side of the doorway, the point a tap inside the open doorway walks to.
+    const doorwayOf = (door) => {
+        const pr = door.doorProperties;
+        return pr ? canonicalDoorway({ x: pr.worldX ?? door.x, y: pr.worldY ?? door.y, direction: pr.direction, shared: pr.shared === true }) : null;
+    };
     const doorWalkIn = createDoorWalkIn({
         player: () => window.player,
         throughPoint: (door, feet) => {
-            const pr = door.doorProperties;
-            const d = pr && canonicalDoorway({ x: pr.worldX ?? door.x, y: pr.worldY ?? door.y, direction: pr.direction, shared: pr.shared === true });
+            const d = doorwayOf(door);
             return d ? openDoorwayWalkThrough([d], { x: d.cx, y: d.cy }, feet) : null;
+        },
+        inDoorway: (door, point) => {
+            const d = doorwayOf(door);
+            return !!d && inDoorwayTapZone(d, point);
         },
         moveTo: (x, y) => movePlayerToPoint(x, y),
         feet: (p) => playerFeet(p),
@@ -4604,12 +4611,13 @@ function tapThroughShutDoor(x, y) {
     if (!door) return false;
     const to = { x, y };
     if (Math.hypot(door.x - player.x, door.y - player.y) <= DOOR_INTERACTION_RANGE) {
-        // A quick second tap while the door is still opening only moves the spot
-        if (window.doorWalkRetarget?.(door, to)) return true;
         // A walk still under way would carry him out of reach before the door has opened. A path still being
         // worked out would start it again, so that goes too
         window.cancelClickToMove?.();
         stopClickToMove();
+        // A quick second tap while the door is still opening only moves the spot. Asked after the stop, so the
+        // walk-in takes its move count from this tap
+        if (window.doorWalkRetarget?.(door, to)) return true;
         useDoorThenOnward(door, to);
     } else {
         walkToDoor(door);

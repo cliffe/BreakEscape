@@ -18,7 +18,7 @@ const load = (f) => import(dataUrl(readFileSync(join(js, f), 'utf8')));
 globalThis.window = {};
 globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } };
 console.log = () => {};
-const { canonicalDoorway, openDoorwayWalkThrough } = await load('systems/path-doorways.js');
+const { canonicalDoorway, openDoorwayWalkThrough, inDoorwayTapZone } = await load('systems/path-doorways.js');
 const { openProppedDoor } = await load('systems/npc-workarounds.js');
 const walkIn = await load('systems/door-walk-in.js');
 
@@ -523,19 +523,24 @@ test('onward: a new door tap, or a refusal, forgets the old second leg', async (
     }
 });
 
-test('onward: a door that opens under a minigame keeps the tapped spot until it closes', async () => {
-    const s = onwardWorld({ locked: true });
-    globalThis.__hooks.unlock = () => { s.minigame = true; s.serial++; };
-    await handleDoorInteraction(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    window.unlockDoor(s.door);
-    await tick(walkIn.WATCH_MS * 2);
-    s.minigame = false;
-    await AFTER_START();
-    skew += walkIn.ONWARD_START_MS + 1;
-    await AFTER_START();
-    assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
-});
+// A ground tap only uses an unlocked door, which has no minigame of its own: one that shows is his own choice
+for (const [what, closeFirst] of [['closed before', true], ['still up when', false]]) {
+    test(`onward: a conversation he opens, ${what} the door opens, ends the whole walk`, async () => {
+        const s = onwardWorld();
+        s.glue.begin(s.door, SPOT);
+        s.glue.opening(s.door);
+        s.minigame = true; s.serial++;
+        await tick(walkIn.WATCH_MS * 2);
+        if (closeFirst) s.minigame = false;
+        window.doorWalkOpened(s.door);
+        s.minigame = false;
+        await AFTER_START();
+        skew += walkIn.ONWARD_START_MS + 1;
+        await AFTER_START();
+        assert.deepEqual(s.moves, []);
+        assert.equal(s.glue.last(), 'other-minigame');
+    });
+}
 
 // ---- one tap on both sprites of a doorway ----------------------------------------------------------------
 
@@ -634,6 +639,32 @@ test('retarget: inside the window only the spot changes; otherwise the door is t
     assert.equal(s.glue.retarget(s.own, spot, 300), false, 'stuck opening: the window still closes');
     window.doorWalkBegin(s.own);
     s.serial++;
-    assert.equal(s.glue.retarget(s.own, spot, 300), false, 'another move since: not his walk any more');
+    assert.equal(s.glue.retarget(s.own, spot, 300), true, 'a move since: this tap is the newer one');
+    assert.equal(s.glue.get().ref, s.serial);
     s.glue.cancel();
+});
+
+// ---- a tapped spot in the opening itself -----------------------------------------------------------------
+
+test('onward: a spot in a side doorway walks him through, not into the opening', () => {
+    const s = world({ direction: 'east' });
+    const dw = canonicalDoorway({ x: s.door.x, y: s.door.y, direction: 'east' });
+    const glue = walkIn.createDoorWalkIn({
+        player: () => window.player,
+        throughPoint: (d, feet) => openDoorwayWalkThrough([dw], { x: dw.cx, y: dw.cy }, feet),
+        inDoorway: (d, point) => inDoorwayTapZone(dw, point),
+        moveTo: (x, y) => s.moves.push([x, y]),
+        feet: (p) => ({ x: p.x, y: p.y }),
+        range: 64
+    });
+    glue.begin(s.door, { x: s.door.x + 24, y: s.door.y + 8 });
+    glue.opened(s.door);
+    assert.deepEqual(s.moves, [[dw.cx + 48, dw.cy]]);
+    assert.equal(glue.carrying(), null);
+});
+
+test('game.js gives the walk-in the path-doorways zone test', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.match(game, /inDoorway: \(door, point\) => \{[\s\S]{0,120}inDoorwayTapZone\(d, point\)/);
+    assert.match(game, /import \{[^}]*inDoorwayTapZone[^}]*\} from '\.\.\/systems\/path-doorways\.js'/);
 });

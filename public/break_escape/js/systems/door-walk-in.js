@@ -14,7 +14,9 @@
  * again before it walks. A newer move request since the tap stops it, and so do a player who is out of
  * reach, knocked out, frozen, or in a menu or confirm. A minigame bumps the move serial when it opens
  * (it stops the walk under way), so the reference serial is re-taken while one is up and again the
- * moment it closes; the walk itself waits for the minigame to close, for a bounded time.
+ * moment it closes; the walk itself waits for the minigame to close, for a bounded time. A ground tap (onward)
+ * only ever uses a door that is not locked, which has no minigame of its own (a second step needs a locked
+ * door), so any minigame or conversation then is something else he chose, and ends the entry.
  *
  * Onward (door-tap-through.js): a tap on a spot in the next room, past a shut unlocked door, walks to
  * the door and opens it as a tap on it does, with the tapped spot passed to begin(). Once the walk
@@ -69,6 +71,7 @@ export function sameDoorway(a, b) {
  * @param {function(): boolean} [deps.minigameOpen]
  * @param {function(): number} [deps.serial] - the player's move-request counter
  * @param {function(number, number): boolean} [deps.walkingTo]
+ * @param {function(object, {x:number,y:number}): boolean} [deps.inDoorway] - the point lies in that door's opening
  * @param {function(): boolean} [deps.disabled] - the test bridge has switched the walk-in off (begin() then does nothing)
  * @param {function(): boolean} [deps.isMoving] - a click-to-move walk is under way (the onward leg waits for it to end)
  * @param {function(): number} [deps.now]
@@ -130,6 +133,7 @@ export function createDoorWalkIn(deps) {
     function watch(p) {
         if (pending !== p) return;
         if (minigameOpen()) {
+            if (p.onward && !p.sawMinigame) { drop('other-minigame'); return; }
             if (!p.sawMinigame && (now() - p.t > FIRST_MINIGAME_MS || serial() - p.ref > 1)) { drop('other-minigame'); return; }
             p.ref = serial();
             p.sawMinigame = true;
@@ -154,6 +158,8 @@ export function createDoorWalkIn(deps) {
         const through = deps.throughPoint(door, feet);
         if (!through) { note('no-through-point'); return false; }
         last = 'through';
+        // A tapped spot in the opening itself would leave him standing in it: walk through instead
+        if (onward && deps.inDoorway?.(door, onward)) onward = null;
         // A tapped spot no further than the walk through: go straight there, one leg
         if (onward && feet && Math.hypot(onward.x - feet.x, onward.y - feet.y) <= Math.hypot(through.x - feet.x, through.y - feet.y)) {
             last = 'onward';
@@ -188,16 +194,18 @@ export function createDoorWalkIn(deps) {
         /**
          * A further tap past the doorway while its walk-in is pending: change only the spot. A second use of
          * the door would be ignored by the repeat guard after the walk under way had been stopped, leaving
-         * the pending entry out of date, so no walk. Only within `withinMs` of begin(): an entry left
+         * the pending entry out of date, so no walk. The tap is his newest move request, so the entry takes the
+         * current move count (the caller has already stopped any walk). Only within `withinMs` of begin(): an entry left
          * `opening` by a failed open never ages out and must not swallow later taps. The guard stamps the
          * sprite before begin() runs, so once this window has closed the guard's has too.
          * @returns {boolean} false: use the door as usual
          */
         retarget(door, onward, withinMs) {
             const p = pending;
-            if (!p || !sameDoorway(p.door, door) || serial() !== p.ref || !(now() - p.t < withinMs)) return false;
+            if (!p || !sameDoorway(p.door, door) || !(now() - p.t < withinMs)) return false;
             if (!Number.isFinite(onward?.x) || !Number.isFinite(onward?.y)) return false;
             p.onward = { x: onward.x, y: onward.y };
+            p.ref = serial();
             return true;
         },
         /** Forget a tap that did not end in an open (a refusal). */

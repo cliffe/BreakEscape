@@ -2961,6 +2961,16 @@ test('tap through twice inside the repeat window, the door answering afterwards:
     assert.deepEqual(w.glue.carrying()?.to, { x: 120, y: 30 });
 });
 
+test('tap through, a move and a second tap inside the repeat window: the second tap is not lost', () => {
+    const w = retargetWorld();
+    w.tap(NEXT.x, NEXT.y);
+    w.state.serial++;                 // an arrow-key tap
+    w.s.clock += REPEAT_WINDOW_MS - 1;
+    w.tap(120, 30);
+    assert.equal(w.glue.opened(w.door), true, w.glue.last());
+    assert.deepEqual(w.glue.carrying()?.to, { x: 120, y: 30 });
+});
+
 test('tap through again after the window: the door is used again', () => {
     const w = retargetWorld();
     w.tap(NEXT.x, NEXT.y);
@@ -2979,14 +2989,29 @@ test('tap through: a walk-in stuck opening after a failed open does not swallow 
     assert.equal(w.s.uses, 2);
 });
 
-test('tap through in reach: a path still being worked out is cancelled, so it cannot start after the tap', () => {
+test('tap through in reach: a path still being worked out is dropped when its answer arrives', () => {
+    const player = readFileSync(join(js, 'core/player.js'), 'utf8');
+    const block = (start) => {
+        const at = player.indexOf(start);
+        assert.ok(at >= 0, `player.js has ${start}`);
+        return player.slice(at + start.length, blockEnd(player, player.indexOf('{', at + start.length - 1)));
+    };
+    // player.js's own cancel and EasyStar answer callback, over one request counter
+    const cancel = block('window.cancelClickToMove = ');
+    const answer = block('pathfindingManager.findWorldPath(px, py, snappedDest.x, snappedDest.y, ');
+    const applied = [];
+    const real = new Function('applyPath', `
+        let moveSerial = 0, lastMoveTarget, playerPath, playerPathIndex, playerFollowingPath, playerFinalGoal,
+            isMoving, targetPoint, holdWalkActive, playerPathRequestId = 1;
+        const directWalk = {}, requestId = 1, x = 0, y = 0;
+        return { cancel: ${cancel}, answer: ${answer} };`)((path) => applied.push(path));
+    real.answer(['before']);
+    assert.equal(applied.length, 1, 'the callback applies a path while its request is current');
     const w = retargetWorld();
-    const asked = w.s.path;   // a path asked for before the tap, answered after it
-    const moves = [];
-    const answer = () => { if (w.s.path === asked) moves.push('old walk'); };
+    w.win.cancelClickToMove = real.cancel;
     w.tap(NEXT.x, NEXT.y);
-    answer();
-    assert.deepEqual(moves, []);
+    real.answer(['old walk']);
+    assert.equal(applied.length, 1);
 });
 
 test('game.js wires the retarget to the walk-in with the repeat guard window', () => {
