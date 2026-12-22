@@ -1,6 +1,6 @@
 require 'test_helper'
 
-# lab_exploitation and lab_post_exploitation have one flag station for two machines. The station takes the flags
+# Labs whose flag tasks were wrong. lab_exploitation and lab_post_exploitation have one flag station for two machines. The station takes the flags
 # of the student's own machines (post-exploitation's Linux machine has four, the others one each), and the aim completes when all of them are in, in any order.
 module BreakEscape
   class LabTwoMachineFlagsTest < ActionDispatch::IntegrationTest
@@ -44,6 +44,35 @@ module BreakEscape
         assert_not_equal true, submit(game, 'someone-elses')['success']
         assert_not_equal 'completed', status(game)
       end
+    end
+
+    test 'lab_feeling_blu: all six flags are needed' do
+      flags = (1..6).map { |n| "own-#{n}" }
+      game = build_game('lab_feeling_blu', { 'web_server' => flags })
+      flags.first(5).each { |flag| submit(game, flag) }
+      assert_not_equal 'completed', status(game)
+      assert_includes submit(game, flags.last)['completedTasks'], 'submit_all_flags'
+    end
+
+    test 'lab_encoding_encryption: the lab finishes without the three extra flags, which still count afterwards' do
+      flags = (1..15).map { |n| "own-#{n}" }
+      extras = flags.values_at(11, 12, 14)
+      game = build_game('lab_encoding_encryption', { 'desktop' => flags })
+      required = flags - extras
+      required[0..-2].each { |flag| submit(game, flag) }
+      assert_not_equal 'completed', status(game)
+      assert_includes submit(game, required.last)['completedTasks'], 'submit_all_flags'
+      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'aims', 'complete_vm_lab', 'status')
+
+      extras[0..-2].each { |flag| assert_equal true, submit(game, flag)['success'] }
+      assert_includes submit(game, extras.last)['completedTasks'], 'submit_extra_flags'
+    end
+
+    test 'lab_encoding_encryption: extra flags alone do not finish the lab' do
+      flags = (1..15).map { |n| "own-#{n}" }
+      game = build_game('lab_encoding_encryption', { 'desktop' => flags })
+      flags.values_at(11, 12, 14).each { |flag| submit(game, flag) }
+      assert_not_equal 'completed', status(game)
     end
   end
 end

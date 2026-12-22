@@ -66,6 +66,7 @@ VAR park_ko = false
 // S5: Park finished the cut (synced scenario global).
 VAR backup_cut = false
 VAR breakers_lost = false // S7: the feeder clock ran out (set by the scenario timer)
+VAR mercer_sabotage_reversed = false // The player pressed Reclose; with breakers_lost it was too late to stop the loss
 VAR vault_entered = false
 
 // Lore
@@ -191,7 +192,10 @@ Director Magnus Netherton: I will need an explanation in writing. Not tonight.
 === revision_payoff ===
 
 {grid_saved and not countdown_expired:
-    {breakers_lost:
+    {
+    - breakers_lost and mercer_sabotage_reversed:
+        Director Magnus Netherton: Back to your side of it. One hundred and forty-seven substations are carrying load. Twelve south of the city went dark before you closed the feeders.
+    - breakers_lost:
         Director Magnus Netherton: Back to your side of it. One hundred and thirty-five substations are carrying load. Twelve south of the city are dark until crews reclose them by hand.
     - else:
         Director Magnus Netherton: Back to your side of it. One hundred and forty-seven substations are carrying load.
@@ -269,7 +273,7 @@ Director Magnus Netherton: Their backup server gave away an operator's name, rea
     // that nobody read it.
     // Fix round 5 (pace): the analysis note and the evidence line are one line.
     {found_coordination_traffic:
-        Director Magnus Netherton: Analysis says the Trojan Horse projection was wrong. Their own schedule was in your hands tonight, the Austin row said nine days, and nobody put it next to the brief.
+        Director Magnus Netherton: Analysis says the Trojan Horse projection was wrong. Their own schedule was in your hands tonight, and nobody put it next to the brief.
     - else:
         Director Magnus Netherton: Analysis says the Trojan Horse projection was wrong, and two copies of their schedule were in that building tonight. Nobody read them.
     }
@@ -500,7 +504,11 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
 
 // S7-I8: the feeders Mercer opened were not reclosed in time.
 {breakers_lost and not (grid_saved and not countdown_expired):
-    Director Magnus Netherton: Twelve substations south of the city lost power for two hours. Crews reclosed them by hand.
+    {mercer_sabotage_reversed:
+        Director Magnus Netherton: Twelve substations south of the city went dark before you closed the feeders.
+    - else:
+        Director Magnus Netherton: Twelve substations south of the city are dark until crews reclose them by hand.
+    }
 }
 
 -> the_coda
@@ -542,14 +550,10 @@ Agent HaX: Four operations, one clock, one team, built as a controlled test. Som
 = coda_close
 // Fix round 5 (pace): the two reply stops and the two "Look at me" lines are one line.
 {countdown_expired:
-    // Fix round 7: Seattle and the feeder clock can both be lost.
-    {breakers_lost:
-        Director Magnus Netherton: Agent, look at me. Seattle and twelve substations lost power for a while. Everyone else kept it. He planned for you. You still stopped the rest.
-    - else:
-        Director Magnus Netherton: Agent, look at me. Seattle lost power for a while. The rest of three states never did. He planned for you. You still stopped the rest.
-    }
+    // Proof B3: the losses are told above and are still going on, so this line doesn't retell them.
+    Director Magnus Netherton: Agent, look at me. Three states were meant to go dark tonight. He planned for you. You still stopped the rest.
 - else:
-    {breakers_lost:
+    {breakers_lost and not mercer_sabotage_reversed:
         Director Magnus Netherton: Agent, look at me. Almost everyone has power. He planned for you. You still held the grid.
     - else:
         Director Magnus Netherton: Agent, look at me. Eight point four million people have power. He planned for you. You still held the grid.
@@ -627,7 +631,7 @@ Director Magnus Netherton: Then you will be read into something I would rather n
     - revision_found_open and not team_redirected and not redirect_declined:
         Director Magnus Netherton: The numbers you had changed while the window was open, and the team stayed where it was. That answer will need more than one sentence in a review room.
     - found_coordination_traffic and not projection_revised and team_assignment != "trojan_horse":
-        Director Magnus Netherton: That answer will stand up in a review room, until someone asks why their schedule never went next to the brief.
+        Director Magnus Netherton: That answer will stand up in a review room until somebody reads tonight's log.
     - else:
         Director Magnus Netherton: Good. That answer will stand up in any review room you ever sit in.
     }
@@ -669,7 +673,7 @@ Director Magnus Netherton: Then you will be read into something I would rather n
     // PASS 5 puzzle chains r1 (N3, fixer's addition): the same speed praise
     // would follow "Nobody put it next to the brief".
     - found_coordination_traffic and not projection_revised and team_assignment != "trojan_horse":
-        Director Magnus Netherton: Yes. Next time their schedule goes next to the brief.
+        Director Magnus Netherton: Yes. Next time, use what you find.
     // Phase 4 dialogue C1 (D7-4)
     - team_assignment == "":
         Director Magnus Netherton: Yes. Next time, make the call while you work it out.
@@ -700,11 +704,11 @@ Director Magnus Netherton: Report to headquarters when you can, in a room withou
 
 // Fix round 6: the lost-breakers state gets its own closing line (12 substations dark).
 {
-- countdown_expired and breakers_lost:
+- countdown_expired and breakers_lost and not mercer_sabotage_reversed:
     Narrator: Outside, Seattle and twelve substations are dark. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - countdown_expired:
     Narrator: Outside, Seattle is dark in places. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
-- breakers_lost:
+- breakers_lost and not mercer_sabotage_reversed:
     Narrator: Outside, twelve substations wait in the dark for crews. Across three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - else:
     Narrator: Outside, across three states, people are asleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
