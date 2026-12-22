@@ -395,8 +395,10 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     root.addEventListener('focusin', endGuard);
 
     // A press outside takes the focus out of the drawer. Window capture, so no game handler
-    // can stop it first; the press itself is left alone
+    // can stop it first; the press itself is left alone. The guide's own presses are not
+    // trusted: they must not pull the player out of a half-typed line
     const onOutsidePress = (e) => {
+        if (!e.isTrusted) return;
         const active = doc.activeElement;
         if (!active || !root.contains(active)) return;
         if (root.contains(e.target) || button.contains(e.target)) return;
