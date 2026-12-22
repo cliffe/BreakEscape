@@ -1,0 +1,68 @@
+/**
+ * Tool screens on a touch screen: controls and rows give a 40px tap area or more
+ * (phone screen sweep, group 6). Every rule sits in a coarse-pointer block, so a mouse
+ * sees no change.
+ * Run: node test/js/phone-tool-screens-touch-css.test.mjs
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const cssDir = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/css');
+const read = (name) => readFileSync(join(cssDir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** The bodies of every @media block whose condition is exactly `condition`. */
+function media(css, condition) {
+    const out = [];
+    const head = `@media ${condition} {`;
+    for (let at = css.indexOf(head); at !== -1; at = css.indexOf(head, at + 1)) {
+        let depth = 1;
+        let i = at + head.length;
+        for (; depth && i < css.length; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+        out.push(css.slice(at + head.length, i - 1));
+    }
+    assert.ok(out.length, `@media ${condition}`);
+    return out.join('\n');
+}
+/** The declarations of the one rule in `css` whose selector list holds `selector`. */
+function rule(css, selector) {
+    const hits = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(m => m[1].split(',').map(s => s.trim()).includes(selector));
+    assert.equal(hits.length, 1, `one rule for ${selector}`);
+    return hits[0][2];
+}
+const px = (body, prop) => Number(body.match(new RegExp(`(?:^|[\\s;])${prop}:\\s*(-?\\d+)px`))?.[1]);
+
+const COARSE = '(pointer: coarse)';
+
+/** Each selector's rule in the coarse block sets `prop` to 40px or more. */
+function atLeast40(file, selectors, prop = 'min-height') {
+    const css = media(read(file), COARSE);
+    for (const s of selectors) assert.ok(px(rule(css, s), prop) >= 40, `${s} ${prop}`);
+    return css;
+}
+
+/** A hit area: ::after absolutely placed on a positioned control, giving `drawn - 2 * inset` >= 40. */
+function hitArea(css, selector, drawnH, drawnW = Infinity) {
+    const area = rule(css, `${selector}::after`);
+    assert.match(area, /content:\s*''/, `${selector}::after content`);
+    assert.match(area, /position:\s*absolute/, `${selector}::after position`);
+    const top = px(area, 'top') ?? px(area, 'inset');
+    const left = px(area, 'left') ?? px(area, 'inset');
+    assert.ok(drawnH - 2 * top >= 40, `${selector} tap height`);
+    assert.ok(drawnW - 2 * left >= 40, `${selector} tap width`);
+    assert.match(rule(css, selector), /position:\s*relative/, `${selector} positioned`);
+}
+
+test('log filter: tabs, filter builder, detail buttons and log rows are 40px (1)', () => {
+    const css = atLeast40('log-filter-minigame.css', [
+        '.lf-tab-btn', '.lf-add-filter-btn', '.lf-clear-filters-btn', '.lf-detail-btn',
+        '.lf-tab2-prompt-btn', '.lf-filter-category', '.lf-filter-value-item', '.lf-filter-text-input',
+    ]);
+    const x = rule(css, '.lf-filter-token-remove');
+    assert.ok(px(x, 'min-width') >= 40 && px(x, 'min-height') >= 40);
+    assert.ok(px(rule(css, '.lf-log-table td'), 'height') >= 40);
+    assert.ok(px(rule(css, '.lf-audit-anomaly-row td'), 'height') >= 40);
+});

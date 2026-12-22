@@ -931,3 +931,51 @@
         min-height: 300px;
     }
 }
+
+/* Touch screens: every control and log row is 40px high or more (phone sweep, group 6).
+   Rows are the tap target, so the row grows rather than an overlapping hit area; nothing
+   else is made taller than 40 so a sideways phone keeps as many rows in view as it can. */
+@media (pointer: coarse) {
+    .lf-tab-btn,
+    .lf-add-filter-btn,
+    .lf-clear-filters-btn,
+    .lf-detail-btn,
+    .lf-tab2-prompt-btn {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .lf-filter-category,
+    .lf-filter-value-item {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .lf-filter-text-input {
+        min-height: 40px;
+    }
+
+    /* The x on an active filter: a 40px square; the token loses its own top and bottom padding */
+    .lf-filter-token {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    .lf-filter-token-remove {
+        min-width: 40px;
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .lf-log-table td,
+    .lf-audit-anomaly-row td {
+        height: 40px;
+        box-sizing: border-box;
+    }
+}
