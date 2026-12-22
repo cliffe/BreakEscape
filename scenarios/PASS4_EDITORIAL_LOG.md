@@ -110,3 +110,4 @@ User decision 2026-10-02: commit each mission as it completes.
 - Activity logs with no `flaggedNote`: after a right flag, a second line names the row ("Row flagged: ...").
 - Info line: a door's sign (the room name) is hidden while a fight is on.
 - Combat: a punch at air with a standing hostile in sight but out of reach shows "Too far away", at most once every 4 s. No timing or damage change.
+- Containers: a bag type (bag, briefcase, suitcase, handbag, backpack) never opens in the computer frame for a word in its name or sprite; a sign-in lock is unchanged. This affects Wrona's tablet case and Menon's laptop bag in eh_lodge.
