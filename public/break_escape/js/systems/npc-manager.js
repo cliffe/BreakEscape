@@ -738,7 +738,7 @@ export default class NPCManager {
     const LITERALS = new Set(['true', 'false', 'null', 'undefined']);
     const globalOnly = (t) => {
       if (!/globalVars\.[A-Za-z_$]/.test(t)) return false;
-      const rest = t.replace(/globalVars\.[A-Za-z_$][\w$]*/g, ' ').replace(/(['"])(?:\\.|(?!\1).)*\1/g, ' ');
+      const rest = t.replace(/globalVars\.[A-Za-z_$][\w$]*/g, ' ').replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/g, ' ');   // not `.`, so a backslash can only start `\\.`: keeps the alternatives disjoint: linear on a run of backslashes
       return (rest.match(/[A-Za-z_$][\w$]*/g) || []).every((id) => LITERALS.has(id));
     };
     const kept = condition.split('&&').map((t) => t.trim()).filter(Boolean).filter(globalOnly);
