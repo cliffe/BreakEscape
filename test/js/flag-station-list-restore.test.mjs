@@ -1,6 +1,7 @@
 // The station's "Submitted Flags" list after a reload: it is built from the server's per-station
 // `submittedFlags` (room data), merged with this session's own submissions.
 // Run with: node --test test/js/flag-station-list-restore.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';

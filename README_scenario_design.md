@@ -898,6 +898,8 @@ Notes and observations of written things are shown on a sheet of pinned paper. `
 
 With nothing set, notes (found notes, the player's Notepad, the Mission Brief) use paper, and observations (the examine view and the `gameDisplay` modal) use paper only for something written or posted, judged from the object's `type` and texture (notice, poster, sign, letter, memo, label and the like; never a whiteboard or chalkboard, a PC, phone, tray or other device or solid thing). Setting `noticeStyle` on an object overrides that judgement. Setting it on the scenario changes only which paper (or classic look) the written things get. An unknown value is ignored by the game and reported by the validator. A note opened on a PC stays in the PC reader. The rule lives in `js/systems/notice-style.js`; test scenario: `test_notice_styles`.
 
+The small picture of a found note follows the same setting. A note that would be drawn with `notes5` (its `type` or `sprite` is `notes5`, or a `notes` item lands on a room map's `notes5` slot) shows a loose sheet instead: `found_note_paper`, or `found_note_aged` for `"aged"`. `notepad` and `panel` give the paper sheet. `notes5.png`, with the word "Notes" on it, is kept for the player's Notepad. The same picture is used in the room, in containers, in the inventory and when dropped. Other note sprites are unchanged. The rule lives in `js/systems/found-note-sprite.js`.
+
 #### Supported Action Types
 
 | Action Type | Fields | Description |
@@ -1632,7 +1634,7 @@ Containers hold `contents` arrays of nested items. Every container with `content
 
 | Type | Notes |
 |------|-------|
-| `notes` (also `notes1`–`notes5`) | Loose notes / paper; `notes2`–`notes5` use different coloured sprites — handy for colour-coding evidence tiers |
+| `notes` (also `notes1`–`notes5`) | Loose notes / paper; `notes2`–`notes4` use different coloured sprites — handy for colour-coding evidence tiers. A `notes5` note is drawn as a loose paper or aged sheet (see "Notice style"). A `notes*` item goes into the Notepad when taken; set `addToNotes: false` to keep it as an inventory item |
 | `text_file` | Digital file found inside a PC container |
 | `phone` | Desk phone / answerphone — supports `voice` (TTS script), `ttsVoice`, `avatar`, `sender`, `timestamp` for voicemail presentation |
 | `tablet` | Tablet device |
