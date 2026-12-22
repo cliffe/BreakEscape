@@ -89,6 +89,9 @@ test('only known chairs are seats; trolleys and carts are not', () => {
     assert.equal(seatSpec({ texture: { key: 'chair-waiting-left-1' } })?.facing, 'west');
     assert.equal(seatSpec({ texture: { key: 'leather_sofa1' } })?.places.length, 2); // two places
     assert.equal(seatSpec({ texture: { key: 'm10_steel_chair1' } })?.facing, 'south');
+    assert.equal(seatSpec({ texture: { key: 'm10_steel_chair_n1' } })?.facing, 'north');
+    assert.deepEqual(seatSpec({ texture: { key: 'm10_steel_chair_n1' } })?.seat, [8, 13]);
+    assert.ok(isStaticSeatTexture('m10_steel_chair_n1'));
     assert.equal(seatSpec({ texture: { key: 'm10_steel_bench1' } }), null); // a workbench
     assert.equal(seatSpec({ texture: { key: 'lecture_seat_row1' } }), null);
     assert.ok(isStaticSeatTexture('exec_chair_back1'));
