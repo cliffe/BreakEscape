@@ -575,6 +575,14 @@ export function preload() {
     this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
+    this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
+    this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
+    this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');
+    this.load.image('lodge_uc_bones1', 'objects/lodge_uc_bones1.png');
+    this.load.image('lodge_uc_urn1', 'objects/lodge_uc_urn1.png');
+    this.load.image('lodge_uc_basin1', 'objects/lodge_uc_basin1.png');
+    this.load.image('lodge_uc_net1', 'objects/lodge_uc_net1.png');
+    this.load.image('lodge_uc_rubble1', 'objects/lodge_uc_rubble1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
