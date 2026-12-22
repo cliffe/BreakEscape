@@ -83,11 +83,11 @@ const inBand = (c, x, y) => {
     return x >= l && x <= l + px(c, '--tray-row-width') && y >= t && y <= t + px(c, '--tray-row-height');
 };
 
-// Pull the declarations of one exact selector list out of a stylesheet
+// Pull the declarations of every rule with this exact selector list out of a stylesheet
 function ruleBody(css, selector) {
     const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-    const m = css.match(new RegExp(`(?:^|\\})\\s*${esc}\\s*\\{([^}]*)\\}`, 'm'));
-    return m ? m[1] : null;
+    const all = [...css.matchAll(new RegExp(`(?:^|\\})\\s*${esc}\\s*\\{([^}]*)\\}`, 'gm'))];
+    return all.length ? all.map(m => m[1]).join('\n') : null;
 }
 
 test('the strip takes no pointer events; its controls and the slot-row band take them back', () => {
@@ -154,7 +154,8 @@ for (const [name, slots] of [['a tray that fits', 3], ['a full tray', 7]]) {
 test('the band follows the scroll: it starts at the group\'s stuck edge whatever the scroll', () => {
     const c = layStrip({ slots: 9, scrollLeft: 216 });
     inv.updateTrayOverflow();
-    assert.equal(px(c, '--tray-row-left'), 216 + 252);
+    assert.ok(c.scrollLeft > 0, 'scrolled on (snapped to a whole window)');
+    assert.equal(px(c, '--tray-row-left'), c.scrollLeft + 252);
     c.scrollLeft = 0;
     inv.updateTrayOverflow();
     assert.equal(px(c, '--tray-row-left'), 252);
