@@ -1034,7 +1034,7 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post",
               "holdWhileGlobal": "bed4_crisis_live",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "insider_identified", "message": "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." }
+              "sendTimedMessage": { "delay": 30000, "skipIfGlobal": "inspected_asset_post", "message": "Name whoever works SC-4471's post. Its log's in the boardroom, west of handover. Then the comms relay, the last thing you do here." }
             },
             {
               "_comment": "Round 2 confirmation (F4): the post log's already read, so don't send the player back to it. The night-rota-only case is the twin appended last on this list (S9).",

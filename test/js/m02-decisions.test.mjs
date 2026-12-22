@@ -71,7 +71,7 @@ test('debrief: slow route counts four deaths with Pryce bagged, five without, pl
     assert.ok(/Four people died in that window/.test(slow({ ...settled, bed4_manually_stabilised: true })));
     assert.ok(/Five people died in that window/.test(slow(settled)));
     // a faster route after the same arrest does not count her
-    assert.ok(!/never recovered/.test(slow({ ...settled, ward_recovering: true })));
+    assert.ok(!/We lost Mrs Hargreaves/.test(slow({ ...settled, ward_recovering: true })));
 });
 
 // S10d: pace. The essentials run short; depth sits behind the optional hub.

@@ -998,7 +998,7 @@ test('r8a: Bed 3 first (Doyle busy), Bed 2 next, reset after Doyle frees; port 1
     const t = playDebrief(w.G).text;
     assert.match(t, /You found the pump and pulled it off the network, and Sister Doyle reset it\./);
     assert.match(t, /Their lead in the IT cabinet came out that night\./);
-    assert.doesNotMatch(t, /found the pump\.|before anyone found it|survived the arrest|never recovered/);
+    assert.doesNotMatch(t, /found the pump\.|before anyone found it|survived the arrest|We lost Mrs Hargreaves/);
     assert.doesNotMatch(t, /Ghost turned Bed 2's noradrenaline down from outside the building\. You cut/);
 });
 
@@ -1091,7 +1091,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.ok(c.said(DOYLE, DOYLE_AFTER.combined) && !c.said(DOYLE, DOYLE_AFTER.died));
     const ct = playDebrief(c.G).text;
     assert.match(ct, /Mrs Hargreaves survived the arrest\./);
-    assert.doesNotMatch(ct, /never recovered/);
+    assert.doesNotMatch(ct, /We lost Mrs Hargreaves/);
     // escrow, Pryce lost instead of bagged: the death setter closes the window and the decline follows
     const d = makeWorld(); d.strike(); d.advance(195000);
     chooseRoute(d, 'offline_keys_only');
@@ -1136,7 +1136,7 @@ test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and
     e.set('bed4_manually_stabilised', false);
     const et = playDebrief(e.G).text;
     assert.match(et, /Mrs Hargreaves survived the arrest\./);
-    assert.doesNotMatch(et, /never recovered/);
+    assert.doesNotMatch(et, /We lost Mrs Hargreaves/);
     assert.match(et, /Four people died in that window\./);
 });
 
