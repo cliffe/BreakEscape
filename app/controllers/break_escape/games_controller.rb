@@ -34,7 +34,7 @@ module BreakEscape
 
     before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
-                                        :log_rows, :log_read, :crack, :harvest_credentials,
+                                        :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
@@ -2675,6 +2675,44 @@ module BreakEscape
 
       @game.record_log_read!(source_id)
       render json: { success: true }
+    end
+
+    # POST /games/:id/log_row { log_source, row } (PLAN_V section 2.2): writes one authored event row
+    # of a declared source, once. The body carries two ids and nothing else; every value in the row
+    # comes from the scenario. Extra body keys are ignored (Hacktivity wraps JSON bodies under
+    # `game`), and the query string is never read. 400 for a malformed request (including a seed
+    # id), one 404 for anything unknown, 422 when the declared row cannot be written. The shape
+    # check comes first, so a 400 takes no lock and makes no save.
+    def log_row
+      response.set_header('Cache-Control', 'no-store')
+      authorize @game if defined?(Pundit)
+
+      source, row = request.request_parameters.slice('log_source', 'row').values_at('log_source', 'row')
+      unless source.is_a?(String) && row.is_a?(String) &&
+             BreakEscape::OpsLog::SOURCE_ID.match?(source) && BreakEscape::OpsLog::EVENT_ID.match?(row)
+        return render json: { success: false, reason: 'invalid' }, status: :bad_request
+      end
+
+      fired = with_game_lock do
+        result = begin
+          @game.fire_event_row!(source, row)
+        rescue BreakEscape::OpsLog::Malformed, BreakEscape::OpsLog::SecretInRow
+          # Test and development raise on a bad authored row; production answers nil. Same 422 either way.
+          # Source and row ids only, never row text.
+          Rails.logger.warn("ops log: a declared event row was refused (source #{source}, row #{row})")
+          nil
+        end
+        @game.save! if result == :stored
+        result
+      end
+      return render json: { success: true, stored: fired == :stored } if fired
+
+      if BreakEscape::OpsLog.sources_for(@game.scenario_data).any? { |id, s, _cap| id == source && @game.ops_log_event_rows(s).any? { |r| r['id'] == row } }
+        Rails.logger.warn("ops log: a declared event row could not be written (source #{source}, row #{row})")
+        render json: { success: false, reason: 'not_written' }, status: :unprocessable_entity
+      else
+        render json: { success: false, reason: 'not_found' }, status: :not_found
+      end
     end
 
     # The shared reach checks of GET /log_rows and POST /log_read. Returns [source_id, answer] for a
