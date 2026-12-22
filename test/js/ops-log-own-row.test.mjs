@@ -188,6 +188,7 @@ test('an armed confirm does not burn or run anything if its row is your own', as
 test('a wrong flag on another row behaves as before: confirm, then NOT THIS ONE or the burn', async () => {
     const m = await open();
     flagRow(m, 'a1');
+    assert.equal(note(m).textContent, OWN_LINE);
     flagRow(m, 's1');
     assert.equal(note(m).attrs['data-state'], 'confirm');
     confirm(m);
@@ -196,6 +197,7 @@ test('a wrong flag on another row behaves as before: confirm, then NOT THIS ONE 
 
     const burning = await open({ data: { ...DATA, burnOnWrongFlag: true } });
     flagRow(burning, 'a1');
+    assert.equal(note(burning).textContent, OWN_LINE);
     flagRow(burning, 's1');
     confirm(burning);
     assert.equal(note(burning).attrs['data-state'], 'burned');
@@ -206,6 +208,7 @@ test('a wrong flag on another row behaves as before: confirm, then NOT THIS ONE 
 
 test('the anomaly row is flagged normally even if it carries own', async () => {
     const m = await open({ rows: [seed('s1', '07:12'), mine('s2')] });
+    assert.equal(tags(rowEl(m, 's2')).length, 1, 'tagged, yet still the right row');
     flagRow(m, 's2');
     confirm(m);
     assert.deepEqual(flagged(m), ['s2']);
