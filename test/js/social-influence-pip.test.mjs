@@ -570,3 +570,61 @@ test('a catch that brings influence back to its start keeps its mark (no pip, so
     assert.equal(live[0].str, '-20');
     w.pips.destroy();
 });
+
+test('the pip fill is the conversation bar colour, above and below the start, per skin, never the health fill', () => {
+    const globals = { quinn_influence: 20 };
+    const world = pipWorld(globals);
+    const fills = [];
+    let draws = 0;
+    const scene = { add: { graphics() {
+        return { setDepth() {}, setPosition() {}, destroy() {}, fillRect() {},
+            clear() { draws += 1; fills.length = 0; }, fillStyle(c) { fills.push(c); } };
+    } } };
+    const pips = new NPCInfluencePips(scene, {
+        getScenario: () => world.scenario, getGlobals: () => globals,
+        hasSprite: world.probe.hasSprite, spriteFor: (id) => world.sprites[id] || null, isHostile: () => false
+    });
+    const root = document.documentElement.style;
+    // outline, frame, track, fill, top edge
+    const drawn = () => { pips.update(); assert.equal(fills.length, 5); return [fills[3], fills[4]]; };
+    const health = [0xff0000, 0xff7777];
+
+    assert.deepEqual(drawn(), [0x6ee08f, 0x9eeab4], 'above the start: success fallback');
+    globals.quinn_influence = -20;
+    assert.deepEqual(drawn(), [0xff7a6b, 0xffa69c], 'below the start: danger fallback');
+    const before = draws;
+    pips.update();
+    assert.equal(draws, before, 'no redraw while nothing changes');
+
+    root.setProperty('--ui-bar-fill', '#ff0000');
+    root.setProperty('--ui-success', '#003060');
+    root.setProperty('--ui-danger', '#900000');
+    window.dispatchEvent(new window.Event('be:display-settings-changed'));
+    assert.deepEqual(drawn(), [0x900000, 0xb55555], 'a skin change redraws with its danger colour');
+    globals.quinn_influence = 20;
+    const [fill, hi] = drawn();
+    assert.deepEqual([fill, hi], [0x003060, 0x557595]);
+    assert.ok(!health.includes(fill) && !health.includes(hi));
+
+    for (const name of ['--ui-bar-fill', '--ui-success', '--ui-danger']) root.removeProperty(name);
+    pips.destroy();
+});
+
+test('crossing the start recolours even when the value repeats', () => {
+    const globals = { quinn_influence: 20 };
+    const world = pipWorld(globals);
+    const fills = [];
+    const scene = { add: { graphics() {
+        return { setDepth() {}, setPosition() {}, destroy() {}, fillRect() {},
+            clear() { fills.length = 0; }, fillStyle(c) { fills.push(c); } };
+    } } };
+    const pips = new NPCInfluencePips(scene, {
+        getScenario: () => world.scenario, getGlobals: () => globals,
+        hasSprite: world.probe.hasSprite, spriteFor: (id) => world.sprites[id] || null, isHostile: () => false
+    });
+    pips.update();
+    world.scenario.social.characters.quinn.influence.start = 40;
+    pips.update();
+    assert.equal(fills[3], 0xff7a6b);
+    pips.destroy();
+});
