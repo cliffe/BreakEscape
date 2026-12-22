@@ -88,3 +88,8 @@
      stay legible and do not merge the way they would below 14px. */
   --se-font-address: 'GNF', 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
 }
+
+/* No joined letters: Press Start 2P, VT323 and Pixelify Sans draw "fi" and "fl" as one squeezed glyph
+   ("Case file" read as "Case Ale"), which also breaks the monospace columns on terminals. The property
+   is inherited, but the browser's own `font` for form controls resets it, so they are named. */
+html, button, input, select, textarea { font-variant-ligatures: none; }

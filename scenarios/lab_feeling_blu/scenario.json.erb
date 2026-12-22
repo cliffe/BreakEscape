@@ -23,8 +23,8 @@
           "taskId": "submit_all_flags",
           "title": "Submit all required flags from web server",
           "type": "submit_flags",
-          "targetFlags": ["web_server-flag1", "web_server-flag2", "web_server-flag3", "web_server-flag4", "web_server-flag5"],
-          "targetCount": 5,
+          "targetFlags": ["web_server-flag1", "web_server-flag2", "web_server-flag3", "web_server-flag4", "web_server-flag5", "web_server-flag6"],
+          "targetCount": 6,
           "currentCount": 0,
           "showProgress": true,
           "status": "active"
@@ -101,7 +101,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Launch the VMs in the VM Lab Room:\n   - Kali VM Terminal: Your attacker machine with Nmap, Dirb, Nikto, Metasploit, and OWASP ZAP\n   - Web Server Terminal: Target for exploitation\n\n2. Your objectives:\n   - Use Nmap, Dirb, and Nikto for reconnaissance\n   - Identify and exploit Bludit CMS vulnerabilities\n   - Use Metasploit to gain initial access\n   - Perform post-exploitation and hunt for flags\n   - Escalate privileges to root using sudo vulnerabilities\n   - Decrypt encrypted files to find additional flags\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nFlags to capture from web_server:\n- flag1 - After initial exploitation\n- flag2 - In user home directory\n- flag3 - After privilege escalation\n- flag4 - Additional flag from privilege escalation\n- flag5 - From encrypted zip file in /root/\n\nRemember what the coordinator taught you about CTF techniques!",
+          "text": "VM Lab Practice Instructions:\n\n1. Launch the VMs in the VM Lab Room:\n   - Kali VM Terminal: Your attacker machine with Nmap, Dirb, Nikto, Metasploit, and OWASP ZAP\n   - Web Server Terminal: Target for exploitation\n\n2. Your objectives:\n   - Use Nmap, Dirb, and Nikto for reconnaissance\n   - Identify and exploit Bludit CMS vulnerabilities\n   - Use Metasploit to gain initial access\n   - Perform post-exploitation and hunt for flags\n   - Escalate privileges to root using sudo vulnerabilities\n   - Decrypt encrypted files to find additional flags\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nThere are 6 flags to capture from web_server:\n- One you can find on the website before you log in\n- Two you can reach once you have a foothold on the server\n- Three that need privilege escalation, one of them inside an encrypted zip file\n\nSubmit them in any order.\n\nRemember what the coordinator taught you about CTF techniques!",
           "observations": "Instructions for the VM lab exercises"
         }
       ]
@@ -153,7 +153,8 @@
             'flag{feeling_blu_user_flag}',
             'flag{feeling_blu_privilege_escalation}',
             'flag{feeling_blu_root_flag}',
-            'flag{feeling_blu_encrypted_flag}'
+            'flag{feeling_blu_encrypted_flag}',
+            'flag{feeling_blu_web_leak}'
           ]) %>,
           "flagRewards": [
             {
