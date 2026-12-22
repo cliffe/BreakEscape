@@ -806,7 +806,9 @@ export function createPendingTapUse(deps) {
             const f = feetNow();
             // Only a click-to-move walk counts: keyboard walking cancels that walk, so it
             // never keeps the use alive (code review R2 M1; player.js also clears it)
-            if (deps.isMoving() && f && (!p.feet || Math.hypot(f.x - p.feet.x, f.y - p.feet.y) >= PROGRESS_PX)) {
+            // A walk waiting for someone to move stands on purpose: not blocked (player.js)
+            const waiting = !!globalThis.window?.isWalkWaiting?.();
+            if (deps.isMoving() && f && (waiting || !p.feet || Math.hypot(f.x - p.feet.x, f.y - p.feet.y) >= PROGRESS_PX)) {
                 p.feet = f; p.progressAt = now;
             }
             const still = now - p.progressAt;

@@ -461,3 +461,127 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     assert.doesNotMatch(player, /gameAlert|Someone's in the way/);
     log('ok');
 });
+
+// ---- waiting for the person to move (walk-stops-short) ---------------------------------------------
+/** Tap north past a person who will not give way, and run until the walk has stopped pushing them. */
+async function stalled(people = [person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true })]) {
+    const w = world({ people });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    await s.run(400, () => window.isWalkWaiting());
+    assert.ok(window.isWalkWaiting(), 'the stall started a wait');
+    return { w, s, npc: people[0] };
+}
+const still = (s) => s.player.body.velocity.x === 0 && s.player.body.velocity.y === 0;
+/** Keeps the next search's answer back, to deliver it by hand. */
+function holdSearches(pm) {
+    const held = [];
+    pm.findWorldPath = (sx, sy, ex, ey, cb) => held.push(cb);
+    return held;
+}
+
+test('wait: a person who moves out after about 1.5 s lets the walk go on and arrive', async () => {
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+    const w = world({ people: [npc] });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    await s.run(150);   // 2.5 s: they are pushed into for 1 s, then stand there for another 1.5 s
+    assert.ok(!past(s));
+    npc.x = 40; npc.y = 290;
+    await s.run(600, () => !playerMod.isMoving);
+    await s.run(30);
+    assert.ok(s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a person who never moves: standing still, still a walk, then the message once', async () => {
+    const { s } = await stalled();
+    let frames = 0;
+    for (; frames < 400 && window.isWalkWaiting(); frames++) {
+        assert.ok(still(s), 'no velocity during the wait');
+        assert.equal(s.res.toasts, 0, 'nothing said yet');
+        assert.ok(playerMod.isMoving && window.isPlayerWalking(), 'still a walk');
+        await s.step();
+    }
+    assert.ok(Math.abs(frames - pdw.THROUGH_PEOPLE_WAIT_MS * 60 / 1000) <= 3, `waited ${frames} frames`);
+    await s.run(300);
+    assert.equal(s.res.toasts, 1);
+    assert.ok(!playerMod.isMoving && !window.isPlayerWalking() && still(s));
+});
+
+test('wait: time with no updates (a pause) does not use it up', async () => {
+    const { w, s } = await stalled();
+    w.game.loop.time += 60000;
+    await s.run(30);
+    assert.ok(window.isWalkWaiting());
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a new tap goes to the new spot, with no message', async () => {
+    const { s } = await stalled();
+    await s.tap(250, 290);
+    assert.ok(s.dist({ x: 250, y: 290 }) <= 10);
+    assert.ok(!window.isWalkWaiting());
+    await s.run(300);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a key press cancels it', async () => {
+    const keys = {};
+    const real = document.addEventListener;
+    document.addEventListener = (type, fn) => { keys[type] = fn; };
+    let ctx;
+    try { ctx = await stalled(); } finally { document.addEventListener = real; }
+    const { s } = ctx;
+    const press = (type) => keys[type]({ key: 'ArrowDown', preventDefault() {}, target: null });
+    press('keydown');
+    await s.run(10);
+    press('keyup');
+    assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+    await s.run(300);
+    assert.ok(still(s));
+    assert.equal(s.res.toasts, 0);
+});
+
+for (const [name, cancel] of [
+    ['stopClickToMove (the pick menu)', () => playerMod.stopClickToMove()],
+    ['cancelClickToMove (a chat, a block, a seat, a door)', () => window.cancelClickToMove()],
+    ['a KO', () => { window.playerHealth = { isKO: () => true }; }],
+    ['a cutscene (disableMovement)', (s) => { s.player.disableMovement = true; }]
+]) {
+    test(`wait: ${name} ends it with no wait left behind`, async () => {
+        const { s } = await stalled();
+        cancel(s);
+        await s.run(2);
+        window.playerHealth = undefined; s.player.disableMovement = false;
+        assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+        await s.run(300);
+        assert.equal(s.res.toasts, 0);
+    });
+}
+
+for (const [name, end] of [['cancelled', (ctx) => playerMod.stopClickToMove()], ['timed out', (ctx) => ctx.s.run(200)]]) {
+    test(`wait: a search answered after the wait was ${name} is ignored`, async () => {
+        const ctx = await stalled();
+        const held = holdSearches(ctx.w.pm);
+        await ctx.s.run(30);
+        assert.equal(held.length, 1, 'one search in flight at a time');
+        await end(ctx);
+        held[0]([{ x: 160, y: 100 }]);
+        await ctx.s.run(60);
+        assert.equal(held.length, 1, 'no replan');
+        assert.ok(!playerMod.isMoving && still(ctx.s));
+    });
+}
+
+test('wait: a pending tap use is not called blocked while the walk waits', async () => {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const { s } = await stalled();
+    let blocked = 0, now = 0;
+    const pend = createPendingTapUse({ inReach: () => false, isMoving: () => playerMod.isMoving, use() {},
+        alive: () => true, busy: () => false, feet: () => ({ x: s.player.x, y: s.player.y }), onBlocked: () => blocked++ });
+    pend.arm({}, now);
+    for (let i = 0; i < 20; i++) pend.update(now += 100);
+    assert.equal(blocked, 0);
+    assert.ok(pend.get(), 'the use is still armed for the arrival');
+});

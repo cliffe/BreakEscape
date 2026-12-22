@@ -119,7 +119,7 @@ export async function waitForMovementEnd({ timeoutMs = DEFAULT_TIMEOUT_MS, still
         const p = window.player;
         if (!p) return { ok: false, reason: 'no-player' };
         const v = p.body?.velocity;
-        const moving = p.isMoving || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1));
+        const moving = p.isMoving || !!window.isWalkWaiting?.() || (v && (Math.abs(v.x) > 1 || Math.abs(v.y) > 1));
         still = moving ? 0 : still + 1;
         if (still >= stillFrames) {
             return { ok: true, x: Math.round(p.x), y: Math.round(p.y), elapsedMs: Math.round(performance.now() - started) };
