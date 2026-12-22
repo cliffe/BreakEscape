@@ -436,7 +436,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const ui = this.ui;
         if (ui?.isTypewriting?.()) return true;
         if (this._paceWake || ui?._paceActive) return true;
-        if (this._handlingChoice) return true;
+        if (this._handlingChoice || this._textExitHold) return true;
         const ind = ui?.elements?.typingIndicator;
         if (ind && ind.style && ind.style.display && ind.style.display !== 'none') return true;
         return false;
@@ -2107,7 +2107,7 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** True while a chosen reply's lines are still arriving (handleChoice is running). */
-    isReplyInFlight() { return !!this._handlingChoice; }
+    isReplyInFlight() { return !!(this._handlingChoice || this._textExitHold); }
 
     /**
      * Run `cb` once the reply being shown has finished its last line (at once when none is in
@@ -2116,11 +2116,12 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     afterReply(cb) {
         if (typeof cb !== 'function') return;
-        if (!this._handlingChoice) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } return; }
+        if (!this.isReplyInFlight()) { try { cb(); } catch (e) { console.debug('[phone-chat] afterReply hook failed:', e); } return; }
         (this._afterReplyCbs ||= []).push(cb);
     }
 
     _runAfterReply() {
+        if (this._textExitHold) return;   // the phone is about to close: cleanup() runs them
         const cbs = this._afterReplyCbs;
         if (!cbs || cbs.length === 0) return;
         this._afterReplyCbs = [];
@@ -2161,7 +2162,7 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {number} choiceIndex - Index of selected choice
      */
     async handleChoice(choiceIndex) {
-        if (!this.conversation || !this.isConversationActive) {
+        if (!this.conversation || !this.isConversationActive || this._textExitHold) {
             return;
         }
 
@@ -2415,9 +2416,15 @@ export class PhoneChatMinigame extends MinigameScene {
                 return;
             }
 
-            // Text threads (and pretext calls) complete at once: closing may trigger an event-driven
-            // cutscene that needs to start right after this minigame closes
-            this.complete(true);
+            // Pretext calls keep their own close
+            if (this._pretext) {
+                this.complete(true);
+                return;
+            }
+
+            // A text thread holds its last NPC line until it can be read, then closes, so a scene
+            // keyed on the close starts a few seconds later
+            this._holdTextExit();
             return;
         }
 
@@ -2983,6 +2990,21 @@ export class PhoneChatMinigame extends MinigameScene {
         } else hold();
     }
 
+    /**
+     * #exit_conversation on a text thread: hold the read floor (at most EXIT_READ_MAX_MS), then close.
+     * Any tap, Enter, Space, back or Esc closes at once. No hint: the call hint sits over the thread.
+     */
+    _holdTextExit() {
+        if (this._callEndedPending) return;
+        // No NPC line in this batch, or a fight (hits land while the phone is open): close at once
+        if (!this._exitReadMark || window.playerInCombat?.()) { this.complete(true); return; }
+        this._callEndedPending = true;
+        this._textExitHold = true;   // counts as a reply in flight: waiting texts and calls stay waiting
+        this._exitReadFloor = true;
+        const finish = this._armCallCloseNow({ click: true, hint: false, anyTap: true });
+        this._callHoldTimer = setTimeout(finish, this._selfCloseHoldMs(CALL_LAST_LINE_HOLD_MS));
+    }
+
     /** A story line has typed out: it needs reading until now + exitLineReadMs (the latest line wins). */
     _markLineTyped(text) {
         const deadline = this._nowMs() + exitLineReadMs(String(text || '').length);
@@ -3233,10 +3255,11 @@ export class PhoneChatMinigame extends MinigameScene {
     /**
      * Arm "close the phone now" for a self-closing call: End / back arrow / Esc (closeConversation) call
      * `_callCloseNow` while the call waits for its last clip or sits in the hold. With `click`, a click
-     * (tap) on the phone panel and Enter/Space/Escape do the same, and the "hang up" hint shows.
-     * Returns the closure, which is safe to call twice.
+     * (tap) on the phone panel and Enter/Space/Escape do the same, and the "hang up" hint shows
+     * (unless `hint` is false). `anyTap` (text threads): every tap closes, controls included, except
+     * on an incoming call's card. Returns the closure, which is safe to call twice.
      */
-    _armCallCloseNow({ click = false } = {}) {
+    _armCallCloseNow({ click = false, hint = true, anyTap = false } = {}) {
         this._clearCallHold();
         const finish = () => {
             this._clearCallHold();
@@ -3246,13 +3269,16 @@ export class PhoneChatMinigame extends MinigameScene {
         this._callCloseNow = finish;
         const target = this.container;
         if (click) {
+            const onCallCard = (e) => anyTap && !!e?.target?.closest?.('.phone-incoming-call');
             const onClick = (e) => {
-                if (!this._isHangUpClickTarget(e)) return;   // Notepad, Casebook, fields: the control acts
+                // Notepad, Casebook, fields: on a call the control acts
+                if (anyTap ? onCallCard(e) : !this._isHangUpClickTarget(e)) return;
                 e?.stopPropagation?.();
+                e?.preventDefault?.();
                 finish();
             };
             const onKey = (e) => {
-                if (!this._isHangUpKey(e)) return;
+                if (!this._isHangUpKey(e) || (e.key !== 'Escape' && onCallCard(e))) return;
                 e.preventDefault?.();
                 e.stopPropagation?.();
                 finish();
@@ -3263,7 +3289,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 target?.removeEventListener?.('click', onClick, true);
                 document.removeEventListener('keydown', onKey, true);
             };
-            this._showHangUpHint(true);
+            if (hint) this._showHangUpHint(true);
         }
         return finish;
     }
@@ -4010,6 +4036,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // The framework has set _ending, so the thread no longer counts as open and each hook falls
         // back to showBark. A hook already run by the choice's finally is gone from the list.
         this._handlingChoice = false;
+        this._textExitHold = false;
         this._runAfterReply();
 
         // Call parent cleanup
