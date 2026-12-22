@@ -53,7 +53,7 @@ test('S2-01/03 talkable records point at ink stubs that exist and are compiled',
 test('S2-02/04 the voiced barks are the stated lines and within 30 words', () => {
     const barks = id => (npc(id).eventMappings || []).filter(m => m.bark).map(m => m.bark);
     assert.deepStrictEqual(barks('dee_bay'), ['Mind the cables.']);
-    assert.deepStrictEqual(barks('sam_whitlock'), ["Foreman says the hall's been sour all night.", 'Not my job to ask.']);
+    assert.deepStrictEqual(barks('sam_whitlock'), ["Foreman says the hall's been sour all night.", 'Not my job to ask.', "Board says all green. So we're fine, yeah?"]);
     for (const id of ['dee_bay', 'sam_whitlock']) barks(id).forEach(b => assert.ok(words(b) <= 30));
 });
 

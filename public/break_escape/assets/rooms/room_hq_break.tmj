@@ -638,7 +638,7 @@
      "visible": true,
      "width": 15,
      "x": 65.7,
-     "y": 58.7
+     "y": 69
     },
     {
      "gid": 835,
@@ -649,8 +649,8 @@
      "type": "",
      "visible": true,
      "width": 20,
-     "x": 38.0,
-     "y": 58.7
+     "x": 141.0,
+     "y": 239.3
     },
     {
      "gid": 203,
@@ -713,15 +713,15 @@
    "name": "Object Layer 1",
    "objects": [
     {
-     "height": 10.0,
+     "height": 36.0,
      "id": 5,
      "name": "collision",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 40.0,
-     "x": 94.0,
-     "y": 90.0
+     "width": 102.0,
+     "x": 34.0,
+     "y": 64.0
     },
     {
      "height": 34,

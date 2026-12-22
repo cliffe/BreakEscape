@@ -419,7 +419,7 @@ test('a load in the start room clears in_vault, and the fate ring and envelope c
     for (const m of recruiter().filter(x => x.eventPattern === 'game_loaded' && !x.setGlobal)) {
         assert.ok(!/in_vault/.test(m.condition), m.condition);
     }
-    const last = recruiter().at(-1);
+    const last = recruiter().at(-2); // only the m05 hang-up ring-back is appended after it
     assert.equal(last.eventPattern, 'game_loaded');
     assert.equal(last.onceOnly, false);
     assert.deepEqual(last.setGlobal, { in_vault: false });

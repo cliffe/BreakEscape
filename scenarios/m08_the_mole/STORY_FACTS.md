@@ -385,3 +385,9 @@ Struck-and-left-standing lines (office-life delta), each printed when the NPC's 
 - M8-6 (a): the Leak Timeline is HaX's pad. Her phone text does not state the 47 minutes; the pad carries the times.
 - Locker-pick breach: one rule with the server-room breach (warning, then 240 s window).
 - M8-2: `scenario_brief` and the first objective no longer say "three names"; the brief names no rooms and no count.
+
+## PX lift (22 Dec): Nightshade moves
+
+- Once the door audit is read and the server-room clock is known, he leaves his bench, waits at ATHENA's desk in the lobby and has her read him the player's door log. If nothing has been taken from locker 0x47, he goes there next to clear it out; otherwise back to the bench.
+- At the locker the player gets one choice (`clearout_outcome`): "stopped" (he puts the papers back and sends one message on the way out) or "let" (he empties the holdall into his coat). Closing the chat counts as "let". The chat opens only when he is at the locker.
+- Back at the bench he remembers it: one line on the first talk afterwards, and a different exchange when asked for the locker key. The suite opening, the debrief and the go-bag credit follow the same outcome, with one go-bag credit per outcome.
