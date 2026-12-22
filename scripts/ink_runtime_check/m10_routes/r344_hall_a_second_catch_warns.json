@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 7: the first reopen after one Back off (no team, warnings 1) is a warning, not the fight. He says keep out of sight, offers hands-up, and the reply is the last warning. Warnings reach 2 and the latch is set again." },
+  { "set": { "hall_a_warnings": 1, "hall_team_present": false } },
+  { "talk": "guard", "knot": "hall_a_final", "picks": ["Hands up"] },
+  { "said": ["I said keep out of my sight.", "Last warning. See you in here again and you're on the floor."], "notSaid": ["Floor, now"] },
+  { "expect": { "hall_a_engaged": false, "hall_a_warnings": 2, "hall_a_backed_off": true } }
+] }

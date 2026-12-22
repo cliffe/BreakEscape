@@ -6,6 +6,18 @@
  * Provides convenient methods for playing common game sounds.
  */
 
+// Eldritch Hacker lodge loops, fetched on demand (loadLoopsForRooms). OGG, built by
+// tools/lodge_ambience.py: eh_sea_shore, eh_sea_waves, eh_drips and eh_house_tone are
+// synthesised (original work); eh_bar_murmur is a PixelLab sound effect (owner's account, game use)
+// low-passed and re-cut, with synthesised clinks. See docs/achitechture/OFFICE_LIFE_SOUND_CREDITS.md.
+export const LAZY_LOOPS = {
+    eh_sea_shore: 'sounds/eh_sea_shore.ogg',
+    eh_sea_waves: 'sounds/eh_sea_waves.ogg',
+    eh_drips: 'sounds/eh_drips.ogg',
+    eh_bar_murmur: 'sounds/eh_bar_murmur.ogg',
+    eh_house_tone: 'sounds/eh_house_tone.ogg'
+};
+
 class SoundManager {
     constructor(phaserScene) {
         this.scene = phaserScene;
@@ -142,6 +154,89 @@ class SoundManager {
         // PixelLab sound effect, 2.5 s, levelled to the room one-shots (about -25 dB mean): a paper
         // shredder starting, grinding a few sheets and stopping (scenario play_sound action, m09)
         this.scene.load.audio('shredder_run', 'sounds/shredder_run.mp3');
+        // The lodge loops (LAZY_LOOPS) are not queued here: loadLoops fetches the ones a scenario names.
+    }
+
+    /**
+     * Queue the lodge loops a scenario's rooms name (Eldritch Hacker), after create. Other missions
+     * download nothing. The loader runs alongside play: a loop that arrives late starts quietly
+     * through refreshAmbient; a missing or failed file logs one warning and stays silent.
+     * The start room's loop goes first, then one key per loader pass, each started only when the
+     * loader is idle, so another caller's 'complete' never waits for more than one loop.
+     * @param {Object} rooms - scenario rooms (id -> room data)
+     * @param {string} [startRoom] - id of the room the player starts in
+     */
+    loadLoopsForRooms(rooms, startRoom) {
+        const keys = new Set();
+        const first = rooms?.[startRoom]?.ambientSound;
+        if (first && LAZY_LOOPS[first]) keys.add(first);
+        for (const room of Object.values(rooms || {})) {
+            if (room?.ambientSound && LAZY_LOOPS[room.ambientSound]) keys.add(room.ambientSound);
+        }
+        this.loadLoops([...keys]);
+    }
+
+    loadLoops(keys) {
+        if (!this.scene?.load) return;
+        this._loopState = this._loopState || {};
+        this._loopQueue = this._loopQueue || [];
+        for (const key of keys) {
+            if (!LAZY_LOOPS[key] || this.sounds[key] || this._loopState[key]) continue;
+            this._loopState[key] = 'queued';
+            this._loopQueue.push(key);
+        }
+        this._pumpLoops();
+    }
+
+    /** A room the player enters whose loop is still queued jumps to the front of the queue. */
+    prioritiseLoop(key) {
+        if (this._loopState?.[key] !== 'queued') return;
+        this._loopQueue = [key, ...this._loopQueue.filter(k => k !== key)];
+        this._pumpLoops();
+    }
+
+    // Starts the next queued loop if none is in flight and the loader is idle; otherwise waits for
+    // the loader's next 'complete' (no timers).
+    _pumpLoops() {
+        const load = this.scene?.load;
+        if (!load || this._loopActive || !this._loopQueue?.length) return;
+        if (load.isLoading?.()) {
+            if (this._loopWaiting) return;
+            this._loopWaiting = true;
+            load.once('complete', () => { this._loopWaiting = false; this._pumpLoops(); });
+            return;
+        }
+        const key = this._loopQueue.shift();
+        this._loopActive = key;
+        this._loopState[key] = 'loading';
+        load.audio(key, [LAZY_LOOPS[key]]);
+        // 'filecomplete' passes (key, type, data); 'loaderror' passes the file
+        const onDone = (doneKey) => {
+            if (doneKey !== key || this._loopState[key] !== 'loading') return;
+            this._loopState[key] = 'ready';
+            this.sounds[key] = this.scene.sound.add(key, { volume: this.getVolumeForSound(key) });
+            window.refreshAmbient?.();
+        };
+        const onError = (file) => {
+            if (file?.key !== key || this._loopState[key] !== 'loading') return;
+            this._loopState[key] = 'failed';
+            console.warn(`Ambient loop failed to load: ${key}`);
+        };
+        // A decode failure (or no Ogg support) emits neither event, so a key still 'loading' at
+        // 'complete' has failed.
+        load.on('filecomplete', onDone);
+        load.on('loaderror', onError);
+        load.once('complete', () => {
+            load.off('filecomplete', onDone);
+            load.off('loaderror', onError);
+            if (this._loopState[key] === 'loading') {
+                this._loopState[key] = 'failed';
+                console.warn(`Ambient loop failed to load: ${key}`);
+            }
+            this._loopActive = null;
+            this._pumpLoops();
+        });
+        load.start();
     }
 
     /**
