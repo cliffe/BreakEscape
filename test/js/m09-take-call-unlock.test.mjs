@@ -42,10 +42,13 @@ test('every identity ring unlocks the task on the same event, before the ring', 
 });
 
 test('the immediate room_entered ring finds the task already unlocked, whichever global came last', () => {
-    for (const [last, other] of [['flag3_submitted', 'nightshade_file_held'], ['nightshade_file_held', 'flag3_submitted']]) {
+    // the pickup unlock carries the room_entered ring's !hand_before_name gate, so it never fires
+    // without that ring to follow
+    for (const [last, gates] of [['flag3_submitted', ['value === true', 'globalVars.nightshade_file_held']],
+        ['nightshade_file_held', ['value === true', 'globalVars.flag3_submitted', '!globalVars.hand_before_name']]]) {
         const u = unlocks.filter(m => m.eventPattern === `global_variable_changed:${last}`);
         assert.equal(u.length, 1, last);
-        assert.deepEqual(clauses(u[0]), ['value === true', `globalVars.${other}`]);
+        assert.deepEqual(clauses(u[0]), gates);
         assert.ok(!u[0].delayMs, last);
     }
 });

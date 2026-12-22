@@ -1163,14 +1163,14 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             },
             {
               "eventPattern": "room_entered",
-              "condition": "globalVars.flag3_submitted && globalVars.nightshade_file_held",
+              "condition": "globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.hand_before_name",
               "unlockTask": "hear_the_name",
               "onceOnly": true
             },
             {
               "_comment": "File taken after flag 3: the only ring is the room_entered one, which is immediate, so unlock at the pickup, ahead of the next room.",
               "eventPattern": "global_variable_changed:nightshade_file_held",
-              "condition": "value === true && globalVars.flag3_submitted",
+              "condition": "value === true && globalVars.flag3_submitted && !globalVars.hand_before_name",
               "unlockTask": "hear_the_name",
               "onceOnly": true
             }
