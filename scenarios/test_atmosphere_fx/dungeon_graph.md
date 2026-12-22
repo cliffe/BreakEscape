@@ -70,7 +70,7 @@ flowchart TD
   node_start --> vestry
 
   vestry("Vestry (effects on, inherits the scenario)")
-  crypt("Crypt (lit, effects tuned for this room)")
+  crypt("Crypt (dark, effects tuned for this room)")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
@@ -138,7 +138,7 @@ flowchart TD
   node_start --> vestry
 
   vestry("Vestry (effects on, inherits the scenario)")
-  crypt("Crypt (lit, effects tuned for this room)")
+  crypt("Crypt (dark, effects tuned for this room)")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
@@ -181,7 +181,7 @@ flowchart TD
   node_start --> vestry
 
   vestry("Vestry (effects on, inherits the scenario)")
-  crypt("Crypt (lit, effects tuned for this room)")
+  crypt("Crypt (dark, effects tuned for this room)")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
@@ -221,19 +221,26 @@ flowchart TD
   node_start --> vestry
 
   vestry("Vestry (effects on, inherits the scenario)")
-  crypt("Crypt (lit, effects tuned for this room)")
+  crypt("Crypt (dark, effects tuned for this room)")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
-  rc_crypt_candles_1{"Candles"}
+  rc_vestry_chair_1{"Chair"}
+  rc_npc_patrolling_guard_2("Patrolling Guard")
+  rc_npc_standing_clerk_3("Standing Clerk")
+  rc_crypt_candles_4{"Candles"}
 
   vestry --> crypt
   crypt --> yard_a
   yard_a --> yard_b
   yard_b --> yard_c
-  crypt --> rc_crypt_candles_1
+  vestry --> rc_vestry_chair_1
+  vestry --> rc_npc_patrolling_guard_2
+  vestry --> rc_npc_standing_clerk_3
+  crypt --> rc_crypt_candles_4
 
   class vestry,crypt,yard_a,yard_b,yard_c room
-  class rc_crypt_candles_1 item
+  class rc_vestry_chair_1,rc_crypt_candles_4 item
+  class rc_npc_patrolling_guard_2,rc_npc_standing_clerk_3 npc
   class node_start start
 ```
