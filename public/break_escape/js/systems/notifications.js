@@ -242,6 +242,13 @@ function setModalHold(on) {
     if (!container) return;
     container.querySelectorAll('.notification').forEach((el) => {
         if (!el._toast || el._toast.closing || !HOLDABLE_TYPES.has(el._toast.type)) return;
+        // time paused under the dialog is not reading time (glimpsedBatch); safe to call twice
+        const t = el._toast;
+        if (on) t.modalPausedAt ??= Date.now();
+        else if (typeof t.modalPausedAt === 'number') {
+            t.modalPausedMs = (t.modalPausedMs || 0) + Math.max(0, Date.now() - t.modalPausedAt);
+            t.modalPausedAt = null;
+        }
         setHold(el, '_modalHeld', on);
     });
 }
@@ -310,6 +317,8 @@ export function refreshToastText(args) {
     if (now === null) return false;
     if (typeof now?.message === 'string') args[0] = now.message;
     if (typeof now?.title === 'string') args[2] = now.title;
+    // how many updates it holds now (a batch that shrank to one reads, and is held, as a single toast)
+    if (typeof now?.count === 'number' && args[5]) args[5].batchCount = now.count;
     return true;
 }
 
@@ -428,7 +437,7 @@ export function collapseHeldNotifications(entries) {
     if (toFold <= 0) return entries.slice();
     const chosen = foldable.slice().sort((x, y) => (foldRank(x.e) - foldRank(y.e)) || (x.i - y.i)).slice(0, toFold);
     const gone = new Set(chosen.map((c) => c.i));
-    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount > 0 ? c.e[5].foldCount : 1), 0);
+    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount || c.e[5]?.batchCount || 1), 0);
     const kept = entries.filter((e, i) => !gone.has(i));
     const text = folded === 1 ? '+1 earlier update (see Objectives)' : `+${folded} earlier updates (see Objectives)`;
     // raised now, as old as the newest toast it folds: one old toast must not age a fold of fresh news
@@ -561,13 +570,29 @@ function pushHeld(entry, heldAt = Date.now()) {
 // toast slid in, the phone opened 0.3 to 0.7 s later, the toast vanished and came back when
 // the phone closed). A toast that has been up for 0.3 s has finished sliding in and its title
 // has been read, so one that old is dismissed when a panel opens, never replayed. Only a toast
-// the panel covered before it could be read is shown again.
+// the panel covered before it could be read is shown again. A batch of several updates has a longer
+// window from its paint (glimpsedBatch, below).
 export const RECENT_TOAST_MS = 300;
 
+// A batch of more than one update (options.batchCount, objectives-manager.js) is held to a longer
+// window, TOAST_MIN_READ_MS of time in view since its paint: several lines take longer to read than
+// a title. In m09 "Same hand" the batch had been on screen 313 and 414 ms when the identity call
+// opened, and counted from the raise it was dismissed as read: two updates gone at once. Time paused
+// under a modal dialog is not time in view, and a toast already closing is left alone
+// (holdRecentNotifications). A single toast keeps the 300 ms rule from the raise, and a replay (seen)
+// is never pulled again. batchWindowMs 0 turns this off (a modal, which pauses toasts in place).
+function glimpsedBatch(e, now, batchWindowMs) {
+    if (!(e.batchCount > 1) || typeof e.shownAt !== 'number') return false;
+    const paused = (e.modalPausedMs || 0)
+        + (typeof e.modalPausedAt === 'number' ? Math.max(0, now - e.modalPausedAt) : 0);
+    return now - e.shownAt - paused < batchWindowMs;
+}
+
 /** Shown info/success toasts not to hold again: dismissed when a panel opens. */
-export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
+export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS, batchWindowMs = TOAST_MIN_READ_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type)
-        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs)));
+        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs
+            && !glimpsedBatch(e, now, batchWindowMs))));
 }
 
 // A toast painted after its deferral counts its age from when it was raised: the deferral already
@@ -578,9 +603,9 @@ function toastAgeBase(e) {
 }
 
 /** Which shown toasts to pull back when a panel opens. entries: [{ type, shownAt, seen? }] */
-export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
+export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS, batchWindowMs = TOAST_MIN_READ_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type) && e.seen !== true
-        && typeof e.shownAt === 'number' && now - toastAgeBase(e) < windowMs);
+        && typeof e.shownAt === 'number' && (now - toastAgeBase(e) < windowMs || glimpsedBatch(e, now, batchWindowMs)));
 }
 
 /**
@@ -614,12 +639,15 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     const container = document.getElementById('notification-container');
     if (!container) return holdDeferred();
     const shown = [...container.querySelectorAll('.notification')]
-        .filter((el) => el._toast && !el._toast.pulled)
+        .filter((el) => el._toast && !el._toast.pulled && !el._toast.closing)
         .map((el) => ({ el, ...el._toast }));
     // A toast raised over a chat (options.overChat) or over a call (options.toastDuringCall) is meant
     // to be read there: a screen opening a moment later neither pulls it back nor dismisses it
     const readHere = (e) => e.overChat !== true && e.toastDuringCall !== true;
-    const pulled = pickRecentHoldable(shown, now).filter(readHere);
+    // A modal dialog pauses older toasts in place rather than dismissing them, so a batch it covers
+    // stays on screen and carries on after; only the 300 ms glimpse rule applies there
+    const batchWindowMs = dismissStale ? TOAST_MIN_READ_MS : 0;
+    const pulled = pickRecentHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere);
     pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
@@ -647,7 +675,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Toasts still deferred were never painted: they go in behind, and show once after the close
     const moved = holdDeferred();
     if (pulled.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
-    if (dismissStale) pickStaleHoldable(shown, now).filter(readHere).forEach(({ el }) => {
+    if (dismissStale) pickStaleHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere).forEach(({ el }) => {
         el._toast.pulled = true;
         removeNotification(el);
     });
@@ -784,7 +812,7 @@ function paintDeferred(args) {
         holdForPanel([args]);
         return;
     }
-    args.element = renderNotification(args[0], args[1], args[2], args[3], args[4] === true, options);
+    args.element = renderNotification(args[0], args[1], args[2], args[3], args[4] === true, options, false, false, args);
     if (args.element?._toast) args.element._toast.raisedAt = args.raisedAt;
 }
 
@@ -1285,7 +1313,9 @@ let lastOverLimitAt = 0;
 // Put a toast in the waiting line. Only the head of the line has a timer (armHead), so a
 // burst goes over the limit one toast at a time instead of all at once at 4 s (code
 // review R2 m1: six toasts raised together put six on screen at 4.1 s).
-function addWaiting(args) {
+function addWaiting(args, handle = null) {
+    // handle: the deferred toast's handle, so the toast that shows later is linked back to it
+    if (handle) args.handle = handle;
     args.waitingSince = Date.now();
     waitingToasts.push(args);
     dropLowPriorityWaiting();
@@ -1481,7 +1511,10 @@ function showWaitingToast(args, overLimit) {
         holdForPanel([args, ...takeWaiting()]);
         return true;
     }
-    return !!renderNotification(args[0], args[1], args[2], args[3], args[4], args[5], overLimit, true);
+    const el = renderNotification(args[0], args[1], args[2], args[3], args[4], args[5], overLimit, true, args.handle || null);
+    // objectives-manager reads the handle's element to time the read; link the late paint back to it
+    if (el && args.handle) args.handle.element = el;
+    return !!el;
 }
 
 // Into the held queue (shown when the panel closes), skipping copies already there.
@@ -1523,7 +1556,7 @@ function showNextWaiting() {
     armHead();
 }
 
-function renderNotification(message, type, title, duration, seen = false, options = {}, overLimit = false, waited = false) {
+function renderNotification(message, type, title, duration, seen = false, options = {}, overLimit = false, waited = false, handle = null) {
     const low = isLowPriorityToast(type, title, options);
     const plainText = options?.html !== true;
     const verbatim = plainText && options?.verbatim === true;
@@ -1542,6 +1575,9 @@ function renderNotification(message, type, title, duration, seen = false, option
     const same = findShownDuplicate(notificationContainer, message, type, title, options);
     if (same && (duration > 0) === (same._toast.duration > 0)) {
         same._toast.shownAt = Date.now();
+        // the reading time starts again with it
+        same._toast.modalPausedMs = 0;
+        if (typeof same._toast.modalPausedAt === 'number') same._toast.modalPausedAt = Date.now();
         // An error seen again keeps its 5 s floor from now; the lanes answer again with it
         armErrorFloor(same);
         relayoutLanes();
@@ -1569,7 +1605,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         && options?.immediate !== true
         && shownToasts(notificationContainer).length >= maxShownToasts()) {
         if (!isQueuedDuplicate(waitingToasts, message, type, title, options)) {
-            addWaiting([message, type, title, duration, seen, options]);
+            addWaiting([message, type, title, duration, seen, options], handle);
         }
         return null;
     }
@@ -1650,7 +1686,8 @@ function renderNotification(message, type, title, duration, seen = false, option
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         untilClose: options?.untilClose === true, toastDuringCall: options?.toastDuringCall === true,
         originAt: typeof options?.originAt === 'number' ? options.originAt : Date.now(),
-        foldCount: options?.foldCount > 0 ? options.foldCount : null };
+        foldCount: options?.foldCount > 0 ? options.foldCount : null,
+        batchCount: options?.batchCount > 1 ? options.batchCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
     notification._onLaneYield = laneYieldHandler(notification);
@@ -1689,6 +1726,10 @@ function renderNotification(message, type, title, duration, seen = false, option
     // would cancel the click on Enter and submit the PIN. Click is added last (some test
     // stubs keep only the last listener) and takes no event.
     const closeBtn = notification.querySelector('.notification-close');
+    // Over a popup, a press on the X or the action must not take focus off the popup's buttons
+    // (a tap sends mousedown too)
+    const keepDialogFocus = (e) => { if (modalDialogOpen()) e?.preventDefault?.(); };
+    closeBtn.addEventListener('mousedown', keepDialogFocus);
     closeBtn.addEventListener('keydown', (e) => {
         if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
     });
@@ -1704,6 +1745,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     const actionBtn = action ? notification.querySelector('.notification-action') : null;
     if (actionBtn) {
         actionBtn.textContent = action.label;
+        actionBtn.addEventListener('mousedown', keepDialogFocus);
         actionBtn.addEventListener('keydown', (e) => {
             if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
         });
@@ -1839,6 +1881,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.setAttribute('aria-hidden', 'true');
             overlay.style.display = 'none';
             try { modalDialogClosed(); } catch (e) { /* a hold fault must never break the call */ }
+            relayoutLanes();   // a class change the lanes' observer does not see
             return true;
         };
         overlay._gameDisplayRestore = () => {
@@ -1850,6 +1893,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.classList.add('game-confirm-overlay');
             unregister = register();
             try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
+            relayoutLanes();
             try { closeBtn.focus(); } catch (e) { /* best effort */ }
             return true;
         };
