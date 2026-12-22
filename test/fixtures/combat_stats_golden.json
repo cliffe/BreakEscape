@@ -6492,6 +6492,15 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_m01_reception_lighting": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "fatima_begum",
+    "graham_whitfield",
+    "test_receptionist"
+   ]
+  },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
    "hostile": {

@@ -40,7 +40,7 @@ const DECOR_TRAILING_DESCRIBER = new Set(Object.keys(DECOR_DESCRIBER).filter(w =
 
 // Words shown differently: a joined word and the one acronym that is spelled out.
 const DECOR_WORD_SHOWN = {
-    smallplant: 'small plant', hdd: 'hard drive', smalldesk: 'small desk', checkin: 'check-in', hivis: 'hi-vis',
+    smallplant: 'small plant', hdd: 'hard drive', smalldesk: 'small desk', checkin: 'check-in', signin: 'sign-in', hivis: 'hi-vis',
     xray: 'X-ray', legalpad: 'legal pad', plantlog: 'plant log', postit: 'post-it', whitehat: 'white hat',
     whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', keepclear: 'keep clear', blueteam: 'blue team', firedoor: 'fire door', doorcard: 'door card', kitroom: 'kit room', evac: 'evacuation'
 };
@@ -155,6 +155,15 @@ const DECOR_NAME_OVERRIDE = {
 const DECOR_KEY_OVERRIDE = {
     lw_sign_post: 'post room sign',              // lw_sign_post1: a wall sign reading POST ROOM
     m10_sign_post: 'guard post sign',            // m10_sign_post1: a wall sign reading GUARD POST
+    m01_vdm_sign: 'company sign',                // m01_vdm_sign1: the Viral Dynamics Media wall sign
+    m01_signin_stand: 'visitor screen',          // m01_signin_stand1: a decorative tablet kiosk, not the sign-in log
+    m01_heart_poster: 'company poster',          // m01_heart_poster1: a heart print on the open-plan office wall
+    m01_play_poster: 'video poster',             // m01_play_poster1: a play-button print on the same office's wall
+    m01_conf_table: 'meeting table',             // m01_conf_table1: the conference table, the meeting's leftovers on it
+    m01_conf_side_table: 'refreshments',         // m01_conf_side_table1: a cabinet with coffee, cups and pastries
+    m01_conf_screen: 'pitch screen',             // m01_conf_screen1: a wall screen showing a pitch slide
+    m01_conf_whiteboard: 'storyboard',           // m01_conf_whiteboard1: a whiteboard with a storyboard sketched on it
+    m01_conf_clock: 'wall clock',                // m01_conf_clock1
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows
