@@ -1,4 +1,4 @@
-// m01 (plan L18): a KO after the launch countdown has run out sends HaX's one text about the
+// m01 (plan L18): a KO, arrest or surrender after the launch countdown has run out sends HaX's one text about the
 // authorisation code, and none of the "Derek's down" / "pick up that device" texts.
 // Real npc-manager.js with the rendered scenario's agent_0x99 mappings, delivering its own
 // timed texts; the KO is emitted in npc-hostile.js's order (npc_ko, then globalVarOnKO).
@@ -32,8 +32,8 @@ assert.ok(scenario, `m01 renders: ${error}`);
 const hax = npcsOf(scenario).find((n) => n.id === 'agent_0x99');
 const L18 = 'Now get the authorisation code from the shatter account into that device. The prosecution needs its logs. Then report to me.';
 
-// KO Derek in the given state; returns the texts HaX's mappings deliver over the next minute.
-function textsAfterKo(globals) {
+// Deal with Derek in the given state (by KO unless ko is false); returns the texts HaX's mappings deliver over the next minute.
+function textsAfterKo(globals, ko = true) {
     const listeners = new Map();
     const dispatcher = {
         on(name, cb) { listeners.set(name, [...(listeners.get(name) || []), cb]); },
@@ -57,8 +57,10 @@ function textsAfterKo(globals) {
         m.addMessage = (npcId, type, text) => { if (npcId === 'agent_0x99') texts.push(text); };
         m._setupEventMappings('agent_0x99', hax.eventMappings);
 
-        dispatcher.emit('npc_ko', { npcId: 'derek_lawson' });
-        dispatcher.emit('npc_ko:derek_lawson', { npcId: 'derek_lawson' });
+        if (ko) {
+            dispatcher.emit('npc_ko', { npcId: 'derek_lawson' });
+            dispatcher.emit('npc_ko:derek_lawson', { npcId: 'derek_lawson' });
+        }
         window.gameState.globalVariables.derek_confronted = true;
         dispatcher.emit('global_variable_changed:derek_confronted', { name: 'derek_confronted', value: true, oldValue: false });
 
@@ -89,3 +91,17 @@ for (const archive of [true, false]) {
     }
 }
 
+for (const archive of [true, false]) {
+    const how = `archive ${archive ? 'read' : 'unread'}`;
+    const state = { entropy_reveal_read: archive };
+
+    test(`arrest or surrender after zero (${how}): only the authorisation code text`, () => {
+        assert.deepEqual(textsAfterKo({ ...state, launch_timed_out: true, player_launched_attack: true }, false), [L18]);
+    });
+
+    test(`arrest or surrender before zero (${how}): one "dealt with" text`, () => {
+        const texts = textsAfterKo(state, false);
+        assert.equal(texts.length, 1, texts.join(' | '));
+        assert.match(texts[0], /^Derek's dealt with/);
+    });
+}

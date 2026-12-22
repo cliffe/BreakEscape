@@ -1189,7 +1189,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "global_variable_changed:derek_confronted",
               "_comment": "R3 minor: 6000 ms, not 1000, so on the arrest and surrender routes the text lands after Derek's walk-out (he starts 600 ms after the flag) and not over the start of it.",
-              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true",
+              "condition": "value === true && globalVars.entropy_reveal_read === true && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -1199,7 +1199,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
             {
               "eventPattern": "global_variable_changed:derek_confronted",
               "_comment": "R3 minor: 6000 ms, not 1000: see the mapping above.",
-              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true",
+              "condition": "value === true && !globalVars.entropy_reveal_read && globalVars.m01_derek_ko !== true && globalVars.launch_timed_out !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
