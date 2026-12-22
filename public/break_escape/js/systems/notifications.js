@@ -449,8 +449,9 @@ export function collapseHeldNotifications(entries) {
 
 // A series (options.series, see seriesShown) shows one toast at a time, so a long held run of one is cut
 // to the newest SERIES_RUN_CAP at a release. The older ones fold into one toast made by the series'
-// options.seriesMore(n) -> { message, title }, shown last in the same series. Friendface posts: every
-// post stays in the feed, so a fold loses nothing.
+// options.seriesMore(n) -> { message, title }, shown last in the same series. The fold's staleIf is the
+// series' options.seriesStaleIf (never one toast's own staleIf, which may be about that toast only).
+// Friendface posts: every post stays in the feed, so a fold loses nothing.
 export const SERIES_RUN_CAP = 3;
 
 /** Cut each series in a held queue to its newest SERIES_RUN_CAP, plus one fold toast for the rest. */
@@ -473,7 +474,9 @@ export function capSeriesRuns(entries) {
         const message = typeof text?.message === 'string' ? text.message : `+${n} more`;
         const title = typeof text?.title === 'string' ? text.title : (last[2] || '');
         folds.push([message, last[1], title, 5000, false, { series: key, seriesCount: n, keep: true, verbatim: true,
-            ...(typeof last[5]?.seriesMore === 'function' ? { seriesMore: last[5].seriesMore } : {}) }]);
+            ...(typeof last[5]?.seriesMore === 'function' ? { seriesMore: last[5].seriesMore } : {}),
+            ...(typeof last[5]?.seriesStaleIf === 'function'
+                ? { staleIf: last[5].seriesStaleIf, seriesStaleIf: last[5].seriesStaleIf } : {}) }]);
     }
     if (!gone.size) return entries;
     return [...entries.filter((e, i) => !gone.has(i)), ...folds];
@@ -681,7 +684,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // stays on screen and carries on after; only the 300 ms glimpse rule applies there
     const batchWindowMs = dismissStale ? TOAST_MIN_READ_MS : 0;
     const pulled = pickRecentHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt, series, seriesMore, seriesCount }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt, series, seriesMore, seriesStaleIf, seriesCount, answersTap }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -692,6 +695,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(itemId !== null && itemId !== undefined ? { itemId } : {}),
             ...(foldCount > 0 ? { foldCount, low: true } : (low === true ? { low } : {})),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
+            ...(answersTap === true ? { answersTap } : {}),
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
             ...(overEpisode === true ? { overEpisode } : {}),
             ...(untilClose === true ? { untilClose } : {}),
@@ -702,6 +706,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(typeof originAt === 'number' ? { originAt } : {}),
             ...(series ? { series } : {}),
             ...(typeof seriesMore === 'function' ? { seriesMore } : {}),
+            ...(typeof seriesStaleIf === 'function' ? { seriesStaleIf } : {}),
             ...(seriesCount > 0 ? { seriesCount } : {}),
         }]);
     });
@@ -753,6 +758,7 @@ export function actionToastDuration(duration, options = {}) {
 // options.after = 'held': a warning or error waits behind toasts already held (same hold queue, order kept, still a warning).
 // options.kind: 'feedback' marks a short reaction to the player's action; one held over 15 s is dropped at release.
 // options.immediate: skip the queue behind other toasts (action feedback that must not arrive late).
+// options.answersTap: a warning or error that is the direct answer to a tap paints at once over a panel.
 // options.whole: lift the phone's line limit (two, or three for a warning or error) for this toast and nothing else.
 // options.action = { label, onPress }: one optional button after the message. label is a non-empty
 // string (shown as text), onPress a function; it runs once on a press (errors caught) and the toast goes.
@@ -868,7 +874,7 @@ function holdDeferred() {
 }
 
 /**
- * The toast still on screen with the same message, type, title and render mode, or null.
+ * The toast still on screen with the same message, type, title, render mode and itemId, or null.
  * A toast that is on its way out (closing, or pulled back behind a panel) does not count.
  */
 export function findShownDuplicate(container, message, type, title, options = {}) {
@@ -882,7 +888,8 @@ function findSameToast(container, message, type, title, options, pending) {
     return shown.find((el) => el._toast && !el._toast.pulled && !el._toast.closing
         && (el._toast.pending === true) === pending
         && el._toast.message === message && el._toast.type === type && el._toast.title === title
-        && sameRenderMode(toastRenderMode(el._toast), mode)) || null;
+        && sameRenderMode(toastRenderMode(el._toast), mode)
+        && (el._toast.itemId ?? null) === (options?.itemId ?? null)) || null;
 }
 
 // Start (or restart) a toast's countdown: the progress bar and the removal timer.
@@ -1681,9 +1688,9 @@ function renderNotification(message, type, title, duration, seen = false, option
     }
 
     // A warning or error over an open panel waits, unshown, until hud-lanes has a place for it
-    // or one of the timers below shows it (toast plan 2.6). One raised with options.immediate is the
-    // direct answer to a tap (a post toast's Open refused while a screen is up) and shows at once.
-    const overPanel = PANEL_TOAST_TYPES.has(type) && options?.immediate !== true && hudLanesActive() && fullScreenPanelOpen();
+    // or one of the timers below shows it (toast plan 2.6). One raised with options.answersTap (a post
+    // toast's Open refused while a screen is up) shows at once.
+    const overPanel = PANEL_TOAST_TYPES.has(type) && options?.answersTap !== true && hudLanesActive() && fullScreenPanelOpen();
 
     // Create notification element
     const notification = document.createElement('div');
@@ -1744,12 +1751,14 @@ function renderNotification(message, type, title, duration, seen = false, option
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
         refresh: typeof options?.refresh === 'function' ? options.refresh : null,
         kind: options?.kind === 'feedback' ? 'feedback' : null,
+        answersTap: options?.answersTap === true,
         itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         untilClose: options?.untilClose === true, toastDuringCall: options?.toastDuringCall === true,
         originAt: typeof options?.originAt === 'number' ? options.originAt : Date.now(),
         foldCount: options?.foldCount > 0 ? options.foldCount : null,
         series: seriesOf(options), seriesMore: typeof options?.seriesMore === 'function' ? options.seriesMore : null,
+        seriesStaleIf: typeof options?.seriesStaleIf === 'function' ? options.seriesStaleIf : null,
         seriesCount: options?.seriesCount > 0 ? options.seriesCount : null,
         batchCount: options?.batchCount > 1 ? options.batchCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
@@ -1762,10 +1771,12 @@ function renderNotification(message, type, title, duration, seen = false, option
     if (hudLanesActive()) placeInOrder(notificationContainer, notification);
     else notificationContainer.appendChild(notification);
 
+    // A newer warning over a panel, waiting or a tap's answer, replaces one still waiting
+    if (type === 'warning' && (overPanel || options?.answersTap === true)) dropWaitingWarnings(notificationContainer, notification);
+
     if (overPanel) {
         notification._toast.pending = true;
         notification._toast.arrivedAt = Date.now();
-        if (type === 'warning') dropWaitingWarnings(notificationContainer, notification);
         notification._onReplace = replaceHandler(notification);
         notification._watchdogTimer = setTimeout(() => {
             notification._watchdogTimer = null;

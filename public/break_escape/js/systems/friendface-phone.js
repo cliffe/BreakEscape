@@ -333,13 +333,13 @@ export function installFriendfacePhones(api, { registerTrayRule, refreshTray, so
     };
     w.startFriendfacePhone = (obj) => openFriendfacePhone(obj?.scenarioData || obj, openDeps);
     // A press on the toast is answered at once (immediate): not the over-panel wait of up to 5.5 s
-    const busyAlert = () => w.gameAlert?.(POST_BUSY_TEXT, 'warning', 'Phone', 3000, { immediate: true });
+    const busyAlert = () => w.gameAlert?.(POST_BUSY_TEXT, 'warning', 'Phone', 3000, { immediate: true, answersTap: true });
     // The post toast's Open button. The phone is looked up again now (the toast may be old); the
     // badge clears only once the browser opened.
     const openPost = async (ctx) => {
         if (postOpenBlocked(w) === 'quiet') return null;
         const t = phones.targetFor(ctx);
-        if (!t) { w.gameAlert?.('You do not have that phone.', 'warning', 'Phone', 3000, { immediate: true }); return null; }
+        if (!t) { w.gameAlert?.('You do not have that phone.', 'warning', 'Phone', 3000, { immediate: true, answersTap: true }); return null; }
         if (postOpenBlocked(w)) { busyAlert(); return null; }
         return openFriendfacePhone(t.phone, {
             ...openDeps,

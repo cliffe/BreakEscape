@@ -395,9 +395,13 @@ export function liveDeps(api, w) {
             const raisedAt = Date.now();
             const quiet = () => Date.now() - raisedAt > POST_RUN_FRESH_MS && w.friendfacePhones?.runQuiet?.() === true;
             opts.staleIf = quiet;
+            // The fold line for older posts drops the same way (not on one post's profile being opened)
+            opts.seriesStaleIf = quiet;
+            // Two posts by one NPC read the same: the post's id keeps them two toasts
+            if (isStr(ctx?.postId)) opts.itemId = `friendface-post:${ctx.postId}`;
             // The Open button, when a held phone can show the post. A toast already held without
-            // it stays without it (notifications.js dedupes on text, not on the button, and is not
-            // edited for this); the next post's toast gets it.
+            // it stays without it if the same post is raised again (notifications.js dedupes on text
+            // and itemId, not on the button); the next post's toast gets it.
             const phones = w.friendfacePhones;
             if (ctx && typeof w.openFriendfacePost === 'function' && phones?.targetFor?.(ctx)) {
                 const mark = phones.openMark?.() ?? 0;
