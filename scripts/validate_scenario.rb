@@ -4781,6 +4781,59 @@ def compiled_ink_label_names(node, into)
   into
 end
 
+# A submit_flags target no station can report. The server names a submitted flag after the station that takes
+# it: "<first acceptsVms>-flag<position in the station's flags>", plain or as "<station id or name>:<that>"
+# (games_controller generate_flag_identifiers). A flag lock is named by its own `requires` reference. A target
+# that is none of these never matches, so the task, its aim and anything waiting on it never complete, while
+# the player's own count still goes up. Typical cause: a station that accepts two VMs, with a target naming the
+# second (lab_exploitation, 22 Dec 2026).
+def check_submit_flag_targets_reachable(json_data)
+  reachable = Set.new
+  takers = Set.new
+  walk = lambda do |obj|
+    next unless obj.is_a?(Hash)
+
+    if %w[flag-station flag_station launch-device].include?(obj['type']) && obj['flags'].is_a?(Array)
+      vm = Array(obj['acceptsVms']).first
+      key = [obj['id'], obj['name']].find { |v| !v.to_s.empty? }
+      if vm
+        obj['flags'].each_index do |i|
+          id = "#{vm}-flag#{i + 1}"
+          takers << id
+          reachable << id
+          reachable << "#{key}:#{id}" if key
+        end
+      end
+    end
+    reachable << obj['requires'] if obj['lockType'] == 'flag' && obj['requires'].is_a?(String)
+    %w[itemsHeld contents].each { |k| Array(obj[k]).each { |item| walk.call(item) } }
+  end
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each_value do |room|
+    next unless room.is_a?(Hash)
+
+    walk.call(room)
+    %w[objects npcs].each { |k| Array(room[k]).each { |o| walk.call(o) } }
+  end
+
+  issues = []
+  Array(json_data['objectives']).each_with_index do |aim, ai|
+    next unless aim.is_a?(Hash)
+
+    Array(aim['tasks']).each_with_index do |task, ti|
+      next unless task.is_a?(Hash) && task['type'] == 'submit_flags'
+
+      missing = Array(task['targetFlags']).reject { |target| reachable.include?(target) }
+      next if missing.empty?
+
+      issues << "⚠️ WARNING: objectives[#{ai}]/tasks[#{ti}] (#{task['taskId']}) targetFlags " \
+                "#{missing.map { |x| "'#{x}'" }.join(', ')}: no station reports a flag by that name, so the task can " \
+                "never complete. A station names every flag after the FIRST machine in its acceptsVms, numbered by " \
+                "position in its flags list. Names available: #{takers.empty? ? 'none' : takers.to_a.join(', ')}."
+    end
+  end
+  issues
+end
+
 # A targetKnot that is not in the NPC's compiled ink. npc-manager.js sets npc.currentKnot to it, and a
 # person-chat or timedConversation opens a chat at it: inkjs ChoosePathString throws on an unknown path,
 # so the chat opens empty and stays open, blocking movement, until the player closes it. Checked: each NPC's
@@ -12282,6 +12335,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_npc_pop') { check_npc_pop(json_data) }
   run.call('check_spent_bark') { check_spent_bark(json_data) }
   run.call('check_target_knots_exist') { check_target_knots_exist(json_data, repo_root) }
+  run.call('check_submit_flag_targets_reachable') { check_submit_flag_targets_reachable(json_data) }
   run.call('check_references') { check_references(json_data, repo_root) }
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }
