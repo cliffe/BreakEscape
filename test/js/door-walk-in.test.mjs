@@ -536,3 +536,84 @@ test('onward: a door that opens under a minigame keeps the tapped spot until it 
     await AFTER_START();
     assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
 });
+
+// ---- one tap on both sprites of a doorway ----------------------------------------------------------------
+
+// Both rooms draw a sprite for the doorway; one click can reach the far room's (its zone) and then the
+// player's own (the scene handler). The first to be answered opens the door and removes its twin.
+function twinWorld(direction = 'north') {
+    const s = world({ direction });
+    const asked = [];
+    globalThis.__hooks = { unlock: (d) => asked.push(d) };
+    const own = s.door;
+    const far = mk({ north: 'south', south: 'north', east: 'west', west: 'east' }[direction], { roomId: 'b', connectedRoom: 'a' });
+    for (const d of [own, far]) d.destroy = function () { this.gone = true; this.active = false; };
+    window.rooms = { a: { doorSprites: [own] }, b: { doorSprites: [far] } };
+    return Object.assign(s, { own, far, asked });
+}
+
+for (const direction of ['north', 'south', 'east', 'west']) {
+    test(`twin sprites, ${direction}: the far room's sprite is answered first and he still walks through`, async () => {
+        const s = twinWorld(direction);
+        await handleDoorInteraction(s.far);
+        await handleDoorInteraction(s.own);
+        assert.equal(s.asked.length, 2);
+        window.unlockDoor(s.asked[0]);
+        await tick();
+        assert.equal(s.far.doorProperties.open, true);
+        assert.equal(s.moves.length, 1);
+    });
+}
+
+test('twin sprites: sameDoorway pairs the two sides of one doorway and nothing else', () => {
+    const own = mk('north');
+    const far = mk('south', { roomId: 'b', connectedRoom: 'a' });
+    assert.equal(walkIn.sameDoorway(own, own), true);
+    assert.equal(walkIn.sameDoorway(own, far), true);
+    assert.equal(walkIn.sameDoorway(far, own), true);
+    for (const other of [
+        mk('south', { roomId: 'b', connectedRoom: 'a', worldX: 360 }),   // the second doorway of the same pair
+        mk('north', { roomId: 'b', connectedRoom: 'a' }),                // same side
+        mk('south', { roomId: 'c', connectedRoom: 'a' }),                // another room
+        mk('north', { worldX: 360 }),                                    // another sprite of his own room
+        null
+    ]) assert.equal(walkIn.sameDoorway(own, other), false);
+});
+
+test('twin sprites: a second doorway between the same two rooms stays distinct', async () => {
+    const s = twinWorld('north');
+    const second = mk('south', { roomId: 'b', connectedRoom: 'a', worldX: 360 });
+    window.doorWalkBegin(s.own);
+    window.doorWalkOpening(second);
+    assert.equal(window.doorWalkOpened(second), false);
+    assert.deepEqual(s.moves, []);
+    assert.equal(s.glue.last(), 'other-door');
+    assert.equal(s.glue.get()?.door, s.own, 'his own tap is still pending');
+    assert.equal(window.doorWalkOpened(s.far), true);
+    assert.equal(s.moves.length, 1);
+});
+
+test('twin sprites: a repeat on the other sprite keeps an opening under way, past the pending age', async () => {
+    const s = twinWorld('north');
+    window.doorWalkBegin(s.far);
+    window.doorWalkOpening(s.far);
+    window.doorWalkBegin(s.own);
+    skew += walkIn.PENDING_MS + 1;
+    assert.equal(window.doorWalkOpened(s.far), true);
+    assert.equal(s.moves.length, 1);
+});
+
+test('a walk given up says why', async () => {
+    const s = twinWorld('north');
+    window.doorWalkBegin(s.own);
+    window.doorWalkCancel();
+    assert.equal(s.glue.last(), 'cancelled');
+    window.doorWalkBegin(s.own);
+    skew += walkIn.PENDING_MS + 1;
+    await tick(walkIn.WATCH_MS * 2);
+    assert.equal(s.glue.last(), 'stale');
+    window.doorWalkBegin(s.own);
+    window.doorWalkBegin(mk('north', { worldX: 360 }));
+    assert.equal(s.glue.last(), 'replaced');
+    s.glue.cancel();
+});

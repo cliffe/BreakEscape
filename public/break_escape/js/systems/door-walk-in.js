@@ -24,6 +24,10 @@
  * an arrow key, a held press, a minigame or conversation, a punch: each bumps the serial), a busy
  * player or ONWARD_MS with no start drops the onward leg.
  *
+ * Both rooms draw a sprite for a doorway, and one tap can reach both (the far room's zone, then the scene
+ * handler with his own room's). Whichever is answered first opens the door and removes the other, so the
+ * pending tap is matched by doorway (sameDoorway), never by sprite alone.
+ *
  * No imports, so the node tests load this file on its own.
  */
 
@@ -36,6 +40,23 @@ export const WATCH_MS = 100;
 export const FIRST_MINIGAME_MS = 1000; // a minigame the tap itself opens shows within this
 export const ONWARD_MS = 6000;         // the walk through must end within this for the onward leg to start
 export const ONWARD_START_MS = 800;    // a walk through never seen moving (no path came back): carry on after this
+export const TWIN_TOLERANCE = 32;      // how far apart along the wall the two sprites of a doorway may be
+
+const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
+
+/**
+ * Whether two door sprites are one doorway: the same sprite, or the pairing doors.js
+ * removeMatchingDoorSprite uses (rooms swapped, opposite sides, within a tile along the wall), so two
+ * doorways between the same two rooms stay distinct.
+ */
+export function sameDoorway(a, b) {
+    if (a === b) return !!a;
+    const p = a?.doorProperties, q = b?.doorProperties;
+    if (!p || !q || p.roomId !== q.connectedRoom || p.connectedRoom !== q.roomId) return false;
+    if (OPPOSITE[p.direction] !== q.direction) return false;
+    const along = p.direction === 'north' || p.direction === 'south' ? 'worldX' : 'worldY';
+    return Math.abs(p[along] - q[along]) <= TWIN_TOLERANCE;
+}
 
 /**
  * @param {object} deps
@@ -64,14 +85,24 @@ export function createDoorWalkIn(deps) {
     let carry = null;     // the onward leg, waiting for the walk through to end
     let last = null;      // why the last walk did or did not start (the live proofs read it)
 
-    const drop = () => {
-        if (pending?.timer != null) stop(pending.timer);
+    // Every walk given up says why (last(), and the console)
+    const note = (why) => {
+        last = why;
+        console.log(`Door walk-in: no walk (${why})`);
+    };
+    // Without `why` the entry is being used, not given up
+    const drop = (why = null) => {
+        if (!pending) return;
+        if (pending.timer != null) stop(pending.timer);
         pending = null;
+        if (why) note(why);
     };
     const dropCarry = (why = null) => {
-        if (carry?.timer != null) stop(carry.timer);
+        if (!carry) return;
+        if (carry.timer != null) stop(carry.timer);
         carry = null;
-        if (why) last = why;
+        if (why === 'onward') last = why;
+        else if (why) note(why);
     };
 
     // The walk through has started: once it ends, walk on to the tapped spot, unless anything newer came first
@@ -99,7 +130,7 @@ export function createDoorWalkIn(deps) {
     function watch(p) {
         if (pending !== p) return;
         if (minigameOpen()) {
-            if (!p.sawMinigame && (now() - p.t > FIRST_MINIGAME_MS || serial() - p.ref > 1)) { drop(); return; }
+            if (!p.sawMinigame && (now() - p.t > FIRST_MINIGAME_MS || serial() - p.ref > 1)) { drop('other-minigame'); return; }
             p.ref = serial();
             p.sawMinigame = true;
             p.closedAt = null;
@@ -109,19 +140,19 @@ export function createDoorWalkIn(deps) {
         if (p.opening) return;
         if (p.sawMinigame) {
             if (p.closedAt == null) p.closedAt = now();
-            else if (now() - p.closedAt > AFTER_MINIGAME_MS) drop();   // cancelled or failed: it is not his door now
-        } else if (now() - p.t > PENDING_MS) drop();
+            else if (now() - p.closedAt > AFTER_MINIGAME_MS) drop('minigame-no-open');   // cancelled or failed: it is not his door now
+        } else if (now() - p.t > PENDING_MS) drop('stale');
     }
 
     function go(door, ref, onward = null) {
         const player = deps.player();
-        if (!player || !door) { last = 'gone'; return false; }
-        if (deps.busy?.()) { last = 'busy'; return false; }
-        if (deps.serial && serial() !== ref) { last = 'moved'; return false; }
-        if (Math.hypot(door.x - player.x, door.y - player.y) > deps.range) { last = 'out-of-reach'; return false; }
+        if (!player || !door) { note('gone'); return false; }
+        if (deps.busy?.()) { note('busy'); return false; }
+        if (deps.serial && serial() !== ref) { note('moved'); return false; }
+        if (Math.hypot(door.x - player.x, door.y - player.y) > deps.range) { note('out-of-reach'); return false; }
         const feet = deps.feet(player);
         const through = deps.throughPoint(door, feet);
-        if (!through) { last = 'no-through-point'; return false; }
+        if (!through) { note('no-through-point'); return false; }
         last = 'through';
         // A tapped spot no further than the walk through: go straight there, one leg
         if (onward && feet && Math.hypot(onward.x - feet.x, onward.y - feet.y) <= Math.hypot(through.x - feet.x, through.y - feet.y)) {
@@ -142,17 +173,20 @@ export function createDoorWalkIn(deps) {
          *   through, he walks on to it
          */
         begin(door, onward = null) {
-            drop();
-            dropCarry();
+            // The same tap on the doorway's other sprite is a repeat, not a new request: nothing is given up
+            const repeat = !!pending && sameDoorway(pending.door, door);
+            const opening = repeat && pending.opening;
+            drop(repeat ? null : 'replaced');
+            dropCarry('onward-replaced');
             if (!door || deps.disabled?.()) return;
             const to = onward && Number.isFinite(onward.x) && Number.isFinite(onward.y) ? { x: onward.x, y: onward.y } : null;
-            const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null, onward: to };
+            const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null, onward: to, opening };
             pending = p;
             p.timer = every(() => watch(p), WATCH_MS);
             p.timer?.unref?.();
         },
         /** Forget a tap that did not end in an open (a refusal). */
-        cancel() { drop(); dropCarry(); },
+        cancel() { drop('cancelled'); dropCarry('onward-cancelled'); },
         get() { return pending; },
         /** The onward leg still waiting for the walk through to end, or null. */
         carrying() { return carry; },
@@ -161,7 +195,7 @@ export function createDoorWalkIn(deps) {
         /** This door has started to open for a player (the far room may still be loading): no age drop now. */
         opening(door) {
             const p = pending;
-            if (!p || p.door !== door) return;
+            if (!p || !sameDoorway(p.door, door)) return;
             watch(p);                         // a stale tap that was never answered ends here
             if (pending === p) p.opening = true;
         },
@@ -171,14 +205,15 @@ export function createDoorWalkIn(deps) {
          */
         opened(door) {
             const p = pending;
-            if (!p || p.door !== door) return false;
+            if (!p) return false;
+            if (!sameDoorway(p.door, door)) { note('other-door'); return false; }   // his own is still pending
             watch(p);
             if (pending !== p) return false;
             if (!minigameOpen()) {
                 const age = p.sawMinigame ? now() - (p.closedAt ?? now()) : now() - p.t;
                 drop();
-                if (!(p.opening || age <= (p.sawMinigame ? AFTER_MINIGAME_MS : PENDING_MS))) { last = 'stale'; return false; }
-                return go(door, p.ref, p.onward);
+                if (!(p.opening || age <= (p.sawMinigame ? AFTER_MINIGAME_MS : PENDING_MS))) { note('stale'); return false; }
+                return go(p.door, p.ref, p.onward);
             }
             // The door opened under the minigame panel: walk once it has closed, not under it
             const until = now() + MINIGAME_WAIT_MS;
@@ -187,12 +222,12 @@ export function createDoorWalkIn(deps) {
                 if (pending !== p) return;
                 if (minigameOpen()) {
                     p.ref = serial();
-                    if (now() > until) drop();
+                    if (now() > until) drop('minigame-stayed');
                     return;
                 }
                 const ref = p.ref;
                 drop();
-                go(door, ref, p.onward);
+                go(p.door, ref, p.onward);
             }, WATCH_MS);
             p.timer?.unref?.();
             return true;
