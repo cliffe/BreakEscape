@@ -219,15 +219,15 @@ export function speechPosition(at) {
     return { x: Math.round(at.x), y: Math.round(at.y) };
 }
 
-/**
- * Pure: is this head anchor on camera? `view` is the camera's worldView ({ x, y, width, height });
- * with no view (no camera yet, tests) the answer is yes. The anchor must be `margin` inside.
- */
 /** The point the tail ends at, raised over the speaker's health bar (`barY`, its centre) when one is shown. */
 export function clearOfHealthBar(pos, barY) {
     return Number.isFinite(barY) && barY - BAR_CLEAR < pos.y ? { x: pos.x, y: Math.round(barY - BAR_CLEAR) } : pos;
 }
 
+/**
+ * Pure: is this head anchor on camera? `view` is the camera's worldView ({ x, y, width, height });
+ * with no view (no camera yet, tests) the answer is yes. The anchor must be `margin` inside.
+ */
 export function onCamera(at, view, margin = CAMERA_MARGIN) {
     if (!at || !view || !(view.width > 0) || !(view.height > 0)) return true;
     return at.x >= view.x + margin && at.x <= view.x + view.width - margin

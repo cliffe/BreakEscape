@@ -266,3 +266,41 @@ test('an opponent far off or knocked out is no fight: the confirm opens as befor
     assert.deepEqual(f.asked, ['ded_o']);
     assert.deepEqual(damaged, []);
 });
+
+// The foe after a landed punch: knocked well past punch reach, the fight still on. The foe stands behind the
+// player (at (100, 100), facing down), the calm suspect in the cone.
+function besideFoe(foeDistance, npc = {}) {
+    reset();
+    npcs.set('ded_q', { id: 'ded_q' });
+    npcs.set('foe_q', { id: 'foe_q', ...npc });
+    sys.setNPCHostile('foe_q', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_q']), 'wait');
+    realPunch([['ded_q', 100, 153], ['foe_q', 100, 100 - foeDistance]], window.deductionRuntime);
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_q'), false);
+    return f.asked;
+}
+for (const d of [100, 150]) {
+    test(`mid-fight, the opponent knocked back to ${d} px: the calm suspect is still dropped`, () => {
+        assert.deepEqual(besideFoe(d), []);
+        assert.equal(named('ded_q').length, 0);
+    });
+}
+test('an opponent 250 px off is no fight: the confirm opens', () => {
+    assert.deepEqual(besideFoe(250), ['ded_q']);
+});
+test('an opponent behind a wall is no fight: the confirm opens', () => {
+    // only the line to the foe (above the player's feet) is blocked
+    window.npcSightOcclusion = { isWallClearBetween: (...a) => a.flatMap((p) => (typeof p === 'object' ? [p.y] : [])).every((y) => y >= 131) };
+    try { assert.deepEqual(besideFoe(100), ['ded_q']); }
+    finally { delete window.npcSightOcclusion; }
+});
+test('a hostile held asleep is no fight: the confirm opens', () => {
+    window.npcBehaviorManager.isWakeHeld = (id) => id === 'foe_q';
+    try { assert.deepEqual(besideFoe(60), ['ded_q']); }
+    finally { delete window.npcBehaviorManager.isWakeHeld; }
+});
+test('a koImmune hostile is no fight: the confirm opens', () => {
+    assert.deepEqual(besideFoe(60, { koImmune: true }), ['ded_q']);
+});

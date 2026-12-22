@@ -351,8 +351,9 @@ export class PlayerCombat {
   /**
    * The nearest visible, standing hostile NPC within `range` px of the player,
    * or null. Used to turn the player towards a fight on a punch or a block.
+   * `skip(npcId)`, when given, leaves out the NPCs it answers true for.
    */
-  nearestHostile(range) {
+  nearestHostile(range, skip) {
     const player = window.player;
     if (!player || !window.rooms || !window.npcHostileSystem) return null;
     let best = null;
@@ -363,6 +364,7 @@ export class PlayerCombat {
         if (window.npcHostileSystem.isNPCNonCombatant?.(sprite.npcId)) continue;
         if (!window.npcHostileSystem.isNPCHostile(sprite.npcId)) continue;
         if (window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
+        if (skip?.(sprite.npcId)) continue;
         const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
         if (d <= bestDist) {
           // Don't turn to face a hostile through a wall, or in another room
@@ -810,8 +812,9 @@ export class PlayerCombat {
     // naming. The whole swing is held (no damage, no hostility, no npc_attacked for anyone in it) and
     // one confirm opens for the nearest such suspect; on "Fight" the server records the verdict and a
     // fresh hit lands on that suspect only. While a fight is on (a hostile NPC in the swing, or one standing
-    // just past punch reach) a stray calm suspect is a slip, not a decision: they are dropped from the swing
-    // (no confirm, damage, hostility or event) and the rest of it lands.
+    // within punchRange + 160 px with no wall between: a landed punch knocks the foe well past punch reach)
+    // a stray calm suspect is a slip, not a decision: they are dropped from the swing (no confirm, damage,
+    // hostility or event) and the rest of it lands. A hostile held asleep or koImmune is no fight.
     // No deduction runtime (no case), no gate: unchanged (§4.10).
     const ded = window.deductionRuntime;
     if (hits.length && ded && typeof ded.fightGate === 'function') {
@@ -823,7 +826,8 @@ export class PlayerCombat {
         }
       }
       let gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
-      if (gated.length && (hits.some(h => h.isHostile) || this.nearestHostile(punchRange + 32))) {
+      const unfightable = (id) => window.npcHostileSystem.isNPCWakeHeld?.(id) || window.npcHostileSystem.isNPCKOImmune?.(id);
+      if (gated.length && (hits.some(h => h.isHostile) || this.nearestHostile(punchRange + 160, unfightable))) {
         for (const h of gated) hits.splice(hits.indexOf(h), 1);
         gated = [];
       }
