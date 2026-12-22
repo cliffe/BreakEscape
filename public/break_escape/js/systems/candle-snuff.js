@@ -292,7 +292,7 @@ export function createCandleSnuff(deps) {
     };
 }
 
-/** Browser wiring: window.* dependencies; the `_out` images load through the key-specific filecomplete event. */
+/** Browser wiring: window.* dependencies; the `_out` images are awaited through their key-specific filecomplete events. */
 export function browserDeps(w = window) {
     return {
         getScenario: () => w.gameScenario,
@@ -309,18 +309,29 @@ export function browserDeps(w = window) {
             return p.body && Number.isFinite(p.body.bottom) ? { x: p.body.center.x, y: p.body.bottom } : { x: p.x, y: p.y };
         },
         playSound: (key, opts) => { try { w.soundManager?.play?.(key, opts); } catch (e) { /* cosmetic */ } },
-        // null: no scene yet (retry later). Otherwise a promise that resolves when the missing images have loaded
-        // (or after 3 s, so a failed fetch never holds a room build).
+        // null: no scene yet (retry later). Otherwise a promise that resolves when the missing images have loaded or
+        // failed (per-key events), or after 3 s, so a stalled fetch never holds a room build.
         preload: (keys) => {
             const sc = activeSceneOf(w);
             if (!sc?.load || !sc.textures) return null;
             const missing = keys.filter(k => !sc.textures.exists(k));
             if (!missing.length) return Promise.resolve();
             return new Promise((resolve) => {
+                const pending = new Set(missing);
+                const handlers = [];
                 let timer = null;
-                const finish = () => { clearTimeout(timer); sc.load.off?.('complete', finish); resolve(); };
+                const finish = () => {
+                    clearTimeout(timer);
+                    for (const [ev, fn] of handlers) sc.load.off?.(ev, fn);
+                    resolve();
+                };
+                const settle = (key) => { pending.delete(key); if (!pending.size) finish(); };
+                const watch = (ev, fn) => { handlers.push([ev, fn]); sc.load.on(ev, fn); };
+                // Only this room's own pictures are waited for, not the loader's whole queue (a file that fails
+                // to load settles through loaderror).
+                for (const key of missing) watch(`filecomplete-image-${key}`, () => settle(key));
+                watch('loaderror', (file) => settle(file?.key));
                 for (const key of missing) sc.load.image(key, `objects/${key}.png`);
-                sc.load.once('complete', finish);
                 timer = setTimeout(finish, 3000);
                 if (!sc.load.isLoading()) sc.load.start();
             });

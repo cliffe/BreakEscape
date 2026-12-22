@@ -88,6 +88,9 @@ export function isInertScenarioObject(data) {
         stripped[k] = v;
     }
     if (!isInertObject(stripped)) return false;
+    // A snuffable candle is decided before the referenced check: the server marks it referenced (its own lighting
+    // emitter is keyed by its id), so the flag says nothing here. The validator warns when something else names it.
+    if (data.snuffable) return true;
     // The room payload carries `referenced: true` on an object whose id is named elsewhere in the full
     // scenario (Game#mark_referenced_objects!); the client cannot see NPCs or other rooms to tell.
     if (data.referenced === true) return false;

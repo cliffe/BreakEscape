@@ -171,3 +171,31 @@ test('candle_1 does not satisfy candle_10: whole-name match on the variant and t
     room(t).lighting.emitters.candle_1[0].condition = 'globalVars.candle_1_snuffed';
     assert.deepEqual(issues(t), []);
 });
+
+test('the real test_candle_snuff candles are referenced: true in a room payload (their own emitter key names them)', { skip }, () => {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      require ${JSON.stringify(join(root, 'app/services/break_escape/referenced_objects.rb'))}
+      require 'json'
+      data = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/test_candle_snuff/scenario.json.erb'))})
+      ids = BreakEscape::ReferencedObjects.compute(data, []).to_a
+      candles = data['rooms'].values.flat_map { |r| Array(r['objects']) }.select { |o| o['snuffable'] }.map { |o| o['id'] }
+      puts JSON.generate({ candles: candles, referenced: candles & ids })`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.ok(out.candles.length >= 3);
+    assert.deepEqual(out.referenced.sort(), out.candles.sort());
+});
+
+test('a snuffable named outside lighting.emitters gets a warning; its own emitter key and condition do not', { skip }, () => {
+    assert.equal(warnings(issues(clean())).length, 0);
+    const s = clean();
+    s.objectives = [{ title: 'Light cand', tasks: [{ type: 'collect_items', targetItems: ['cand'] }] }];
+    assertHas(warnings(issues(s)), "snuffable 'cand' in room 'hall' is named outside lighting.emitters");
+    const t = clean();
+    t.rooms.hall.objects.push({ id: 'door_note', type: 'notes', onRead: { setVariable: 'x', note: 'cand' } });
+    assertHas(warnings(issues(t)), 'is named outside lighting.emitters');
+    const u = clean();
+    u.rooms.hall.lighting.variants = [{ condition: 'globalVars.night', emitters: { cand: [{ condition: 'globalVars.cand_snuffed', intensity: 0 }, { color: '#fff', radius: 40 }] } }];
+    assert.equal(warnings(issues(u)).length, 0, 'a lighting variant keyed by the id is the candle itself');
+});

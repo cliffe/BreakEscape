@@ -173,7 +173,8 @@ test('rooms.js applies the verdict after the data copy, phones excepted', async 
 });
 
 // ---- snuffable candles (F4): a tap target only while out ----
-const candle = (extra = {}) => ({ id: 'c1', name: 'Candle', type: 'candles', sprite: 'candles', position: { x: 1, y: 2 },
+// referenced: true as the room endpoint serves it (the candle's own lighting.emitters key names its id)
+const candle = (extra = {}) => ({ id: 'c1', name: 'Candle', type: 'candles', sprite: 'candles', position: { x: 1, y: 2 }, referenced: true,
     snuffable: { by: 'hostile' }, spriteVariants: [{ condition: 'globalVars.c1_snuffed', value: 'candles_out' }], ...extra });
 const candleSprite = (data, globals, extra = {}) => {
     const sprite = { scenarioData: data, interactable: true, input: { cursor: 'pointer' }, active: true, visible: true, alpha: 1, ...extra };
@@ -184,8 +185,10 @@ const candleSprite = (data, globals, extra = {}) => {
 test('a candle with only the snuffable key is inert data; any other key keeps it live', () => {
     assert.equal(isInertScenarioObject(candle()), true);
     assert.equal(isInertScenarioObject(candle({ observations: 'Wax.' })), false);
-    assert.equal(isInertScenarioObject(candle({ referenced: true })), false);
     assert.equal(isInertScenarioObject(candle({ locked: true })), false);
+    assert.equal(isInertScenarioObject(candle({ referenced: false })), true);
+    const { snuffable, ...plain } = candle();
+    assert.equal(isInertScenarioObject(plain), false, 'any other referenced object behaves as before');
 });
 
 test('a lit candle is no tap target (no hand, not interactable); an out one is; read at tap time', () => {

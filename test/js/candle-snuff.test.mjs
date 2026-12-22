@@ -10,7 +10,8 @@ import {
 import { createRegistry } from '../../public/break_escape/js/systems/atmosphere/registry.js';
 
 const candleObj = (id, extra = {}) => ({
-    id, type: 'spooky-candles-eh_lodge_stand', snuffable: { by: 'hostile', relight: 'tap', ...extra },
+    // referenced: true as the room endpoint serves it (the candle's own lighting.emitters key names its id)
+    id, referenced: true, type: 'spooky-candles-eh_lodge_stand', snuffable: { by: 'hostile', relight: 'tap', ...extra },
     spriteVariants: [{ condition: `globalVars.${id}_snuffed`, value: 'spooky-candles-eh_lodge_stand_out' }],
 });
 
@@ -147,12 +148,13 @@ function fakeScene(existing = []) {
             image: (k) => sc.queued.push(k),
             isLoading: () => sc.loading,
             start: () => { sc.started++; sc.loading = true; },
-            once: (ev, fn) => { sc.handlers[ev] = fn; },
+            on: (ev, fn) => { sc.handlers[ev] = fn; },
             off: (ev) => { delete sc.handlers[ev]; },
         },
     };
     return sc;
 }
+const handlerCount = (sc) => Object.keys(sc.handlers).length;
 
 test('browserDeps().preload: window.game as a Scene, as a Phaser.Game, and null with no scene', async () => {
     const scene = fakeScene();
@@ -161,13 +163,14 @@ test('browserDeps().preload: window.game as a Scene, as a Phaser.Game, and null 
     assert.ok(p instanceof Promise);
     assert.deepEqual(scene.queued, ['k_out']);
     assert.equal(scene.started, 1);
-    scene.handlers.complete();
+    scene.handlers['filecomplete-image-k_out']();
     await p;
+    assert.equal(handlerCount(scene), 0, 'handlers removed once settled');
     const scene2 = fakeScene();
     const asGame = browserDeps({ game: { scene: { scenes: [scene2] } } });
     const p2 = asGame.preload(['k_out']);
     assert.deepEqual(scene2.queued, ['k_out']);
-    scene2.handlers.complete();
+    scene2.handlers['filecomplete-image-k_out']();
     await p2;
     assert.equal(browserDeps({}).preload(['k_out']), null);
     assert.equal(browserDeps({ game: { scene: { scenes: [] } } }).preload(['k_out']), null);
@@ -176,12 +179,26 @@ test('browserDeps().preload: window.game as a Scene, as a Phaser.Game, and null 
     assert.deepEqual(have.queued, [], 'a loaded key is not queued again');
 });
 
-test('browserDeps().preload resolves on its own when the load never completes (a missing PNG never holds a room)', async () => {
+test('browserDeps().preload waits only for its own keys: a failed one settles it; the loader\'s other files do not matter', async () => {
+    const scene = fakeScene();
+    let done = false;
+    const p = browserDeps({ game: scene }).preload(['a_out', 'b_out']).then(() => { done = true; });
+    scene.handlers['filecomplete-image-a_out']();
+    await Promise.resolve();
+    assert.equal(done, false, 'one of two pictures is still pending');
+    scene.handlers.loaderror({ key: 'b_out' });
+    await p;
+    assert.equal(done, true);
+    assert.equal(handlerCount(scene), 0);
+    assert.equal(scene.handlers.complete, undefined, 'the loader-wide complete event is never used');
+});
+
+test('browserDeps().preload resolves on its own when nothing arrives (a stalled fetch never holds a room)', async () => {
     const scene = fakeScene();
     const t0 = Date.now();
     await browserDeps({ game: scene }).preload(['missing_out']);
     assert.ok(Date.now() - t0 >= 2500 && Date.now() - t0 < 4500);
-    assert.equal(scene.handlers.complete, undefined, 'the handler is removed');
+    assert.equal(handlerCount(scene), 0, 'the handlers are removed');
 });
 
 test("preloadRoom: loads a room payload's _out keys; resolves at once with none or with no scene", async () => {
