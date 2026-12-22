@@ -315,12 +315,12 @@
   "map:agent_0x99:81": c
   "map:agent_0x99:83": a
   "map:agent_0x99:85": a
-  "map:agent_0x99:86": a
+  "map:agent_0x99:86": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:87": a
   "map:agent_0x99:88": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
   "map:agent_0x99:89": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
-  "map:agent_0x99:90": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
-  "map:agent_0x99:92": a
+  "map:agent_0x99:90": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
+  "map:agent_0x99:92": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99:94": { class: a, reason: "follows a decision or finished step; nothing counts down while it waits" }
   "map:agent_0x99:95": a
   "map:agent_0x99:98": a
@@ -368,18 +368,18 @@
   "map:agent_0x99:33": a
   "map:agent_0x99:36": a
   "map:agent_0x99:37": a
-  "map:agent_0x99:51": a
-  "map:agent_0x99:52": a
-  "map:agent_0x99:53": a
-  "map:agent_0x99:54": a
+  "map:agent_0x99:51": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:52": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:53": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:54": { class: c, reason: "read: someone has turned on the player or is about to" }
   "map:agent_0x99:69": a
   "map:agent_0x99:70": a
   "map:agent_0x99:74": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:75": a
-  "map:agent_0x99:76": c
+  "map:agent_0x99:76": { class: a, reason: "read: next step or news" }
   "map:agent_0x99:78": a
   "map:agent_0x99:81": a
-  "map:agent_0x99:95": a
+  "map:agent_0x99:95": { class: c, reason: "read: someone has turned on the player or is about to" }
   "map:agent_0x99:99": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:102": a
   "map:agent_0x99:103": c
@@ -388,14 +388,14 @@
   "map:agent_0x99:109": a
   "map:agent_0x99:110": a
   "map:agent_0x99:112": c
-  "map:agent_0x99:113": a
-  "map:agent_0x99:114": a
-  "map:agent_0x99:115": a
-  "map:agent_0x99:118": a
+  "map:agent_0x99:113": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:114": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:115": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:118": { class: c, reason: "read: someone has turned on the player or is about to" }
   "map:agent_0x99:119": a
   "map:agent_0x99:124": a
   "map:agent_0x99:127": a
-  "map:agent_0x99:128": c
+  "map:agent_0x99:128": { class: a, reason: "read: next step or news" }
   "map:agent_0x99:129": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:130": a
   "map:agent_0x99:131": a
@@ -410,15 +410,15 @@
   "map:agent_0x99:142": c
   "map:agent_0x99:143": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:144": a
-  "map:agent_0x99:145": c
+  "map:agent_0x99:145": { class: a, reason: "read: next step or news" }
   "map:agent_0x99:149": { class: a, reason: "judged from its trigger: reports something that has already happened" }
   "map:agent_0x99:151": a
   "map:agent_0x99:153": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:154": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:155": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
   "map:agent_0x99:156": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
-  "map:agent_0x99:157": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
-  "map:agent_0x99:158": { class: a, reason: "linked only through its skip guard; guidance that reads the same after a short wait" }
+  "map:agent_0x99:157": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99:158": { class: c, reason: "read: someone has turned on the player or is about to" }
   "map:agent_0x99:160": a
   "map:agent_0x99:161": a
   "map:agent_0x99:162": a
@@ -456,7 +456,7 @@
   "map:agent_0x99_handler:57": a
   "map:agent_0x99_handler:58": a
   "map:agent_0x99_handler:59": a
-  "map:agent_0x99_handler:61": a
+  "map:agent_0x99_handler:61": { class: b, reason: "read: speaks to the reader panel that is open" }
   "map:agent_0x99_handler:62": a
   "map:agent_0x99_handler:63": a
   "map:agent_0x99_handler:64": a
@@ -472,14 +472,14 @@
   "map:agent_0x99_handler:74": a
   "map:agent_0x99_handler:75": a
   "map:agent_0x99_handler:76": a
-  "map:agent_0x99_handler:89": a
-  "map:agent_0x99_handler:92": a
-  "map:agent_0x99_handler:95": a
+  "map:agent_0x99_handler:89": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99_handler:92": { class: c, reason: "read: someone has turned on the player or is about to" }
+  "map:agent_0x99_handler:95": { class: c, reason: "read: someone has turned on the player or is about to" }
   "map:agent_0x99_handler:116": a
-  "map:agent_0x99_handler:120": a
+  "map:agent_0x99_handler:120": { class: c, reason: "read: warns of a deadline or a door that closes for good" }
   "map:agent_0x99_handler:122": a
   "map:agent_0x99_handler:123": a
-  "map:agent_0x99_handler:129": a
+  "map:agent_0x99_handler:129": { class: c, reason: "read: someone has turned on the player or is about to" }
   "map:agent_0x99_handler:135": a
   "map:agent_0x99_handler:164": a
   "map:agent_0x99_handler:165": a
