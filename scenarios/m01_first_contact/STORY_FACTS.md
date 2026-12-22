@@ -179,5 +179,5 @@ A reload during Derek's walk leaves `m01_derek_walk_heard` as it was: it is set 
 7. walkon ink says only "Not now."; the bark "You've been in my server room. I'll want to know why." lives in sc (walk-on mapping), and derek:start calls back to it. Not an inconsistency; noted because a digest flagged it.
 8. Closed (lift 2 E1, E2). The firing is told by Sarah, Kevin (kevin_stress, the audit's personnel question, the frame-up conversations, ask_about_derek), Maya and Fatima; the debrief does not recap it. Kevin's briefcase line and his second "nobody will tell me why" are cut.
 9. Phone's player_name "Agent 0x00" against briefing and debrief "Agent". Display depends on the injected name; check on screen.
-10. Known, not changed: the launch device's observations still say "T-72 HOURS TO LAUNCH WINDOW" after Derek has started the launch.
+10. Closed (launch bar): the launch device's observations no longer give a time to launch; the screen reads "OPERATION SHATTER".
 11. "Back on your feet" (derek:start) is reached only by saves made before the launch bar; kept for them.

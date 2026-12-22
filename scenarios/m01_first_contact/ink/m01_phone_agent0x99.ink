@@ -35,6 +35,7 @@ VAR sudo_flag_submitted = false
 VAR launch_code_submitted = false
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_derek_sending = false // Synced scenario global: Derek is typing the launch code (the bar is filling)
 VAR m01_derek_code_in = false // Synced scenario global: Derek's code is in and the countdown has started
 VAR launch_timed_out = false // Synced scenario global: the countdown reached zero
 VAR ready_for_debrief = false
@@ -435,7 +436,7 @@ Ask away.
 + {entropy_reveal_read} [Who's ENTROPY?]
     {
     - launch_timed_out and not derek_confronted:
-        It went out, and Derek's still loose. Deal with him.
+        It was Derek. He's still loose: deal with him.
     - player_aborted_attack or player_launched_attack:
         It was Derek. Focus on wrapping up.
     - derek_confronted:
@@ -457,6 +458,8 @@ Ask away.
     Derek's still loose. Deal with him.
 - m01_derek_code_in and not derek_confronted:
     The clock's running. Get that device off Derek.
+- m01_derek_sending and not derek_confronted:
+    Stop Derek before he finishes typing.
 - launch_timed_out and not ready_for_debrief:
     Enter the authorisation code from the shatter account on the device. Then report to me.
 - (player_aborted_attack or player_launched_attack) and operation_shatter_reported:

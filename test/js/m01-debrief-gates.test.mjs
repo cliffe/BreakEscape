@@ -186,7 +186,7 @@ test('PX leg 9: Maya naming Shatter does not offer the report before the archive
 // ---- the launch countdown ran out (launch_timed_out) ----
 const lines = (s) => { const out = []; while (s.canContinue) out.push(s.Continue().trim()); return out.filter(Boolean); };
 const LOOSE = "Derek's still loose. Deal with him.";
-const WHO_LOOSE = "It went out, and Derek's still loose. Deal with him.";
+const WHO_LOOSE = "It was Derek. He's still loose: deal with him.";
 const TIMED_OUT = { entropy_reveal_read: true, player_launched_attack: true, launch_timed_out: true };
 
 test('timed out: no debrief choice until ready_for_debrief, even once reported', () => {
@@ -247,6 +247,15 @@ test('clock running, Derek up: what_now sends the player after the device', () =
     assert.ok(!ask({ m01_derek_code_in: true }).includes('Report what the archive showed'), 'no report-first advice on the clock');
     assert.ok(!ask({}).includes(running), 'no code in, no clock');
     assert.ok(!ask({ m01_derek_code_in: true, derek_confronted: true }).includes(running), 'Derek dealt with');
+});
+
+test('Derek still typing: what_now says stop him, until the code is in or he is dealt with', () => {
+    const ask = (vars) => { const s = story({ entropy_reveal_read: true, m01_derek_sending: true, ...vars }); s.ChoosePathString('what_now'); return lines(s).join(' '); };
+    const typing = 'Stop Derek before he finishes typing.';
+    assert.ok(ask({}).includes(typing));
+    assert.ok(!ask({}).includes('Report what the archive showed'), 'no report-first advice while he types');
+    assert.ok(!ask({ m01_derek_code_in: true }).includes(typing), 'code in: the clock line instead');
+    assert.ok(!ask({ derek_confronted: true }).includes(typing), 'Derek dealt with');
 });
 
 test('debrief close_call: minutes if the code was in, 72 hours if not', () => {
