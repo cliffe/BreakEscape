@@ -107,6 +107,7 @@ test('debrief opening: one line after an after-device report, three otherwise', 
     const open = (vars) => {
         const s = new Story(debrief);
         for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+        s.ChoosePathString('start');
         const out = [];
         while (s.canContinue) { const l = s.Continue().trim(); if (l) out.push(l); }
         return out;
