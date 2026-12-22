@@ -3,7 +3,7 @@
 // Group B, B8. CONTRACT.md §3.6. m01_maya_ko route only (S6 §5).
 // NPC id: archive_guard, displayName "Lyle Dillard". Knot start, opened by
 // his own mapping (PX lift R5: three relays on room_entered:open_stacks).
-// Two lines, then hostile. Nothing else.
+// Hostile on the first line, then two lines. Nothing else.
 // ===========================================
 
 VAR archive_guard_warned = false

@@ -1685,7 +1685,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "observations": "The night guard, torch on his belt, phone on speaker."
         },
         {
-          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own one-line conversation opens: #hostile:archive_guard rides his line (puzzle chains R6 m1), so he turns hostile as it appears and no hidden NPC is ever hostile (review m10). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
+          "_comment": "Lyle Dillard, Statewide Security (B8; S6 §5): the guard Tran calls in, m01_maya_ko branch only (tran_alerted). Hidden and non-hostile until his own two-line conversation opens: #hostile:archive_guard rides his line (puzzle chains R6 m1), so he turns hostile as it appears and no hidden NPC is ever hostile (review m10). Avoidable. Art: lyle_dillard (ASSET_LIST §1.2, done).",
           "id": "archive_guard",
           "displayName": "Lyle Dillard",
           "npcType": "person",
@@ -1800,12 +1800,9 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "observations": "The IT closet's card reader.",
-          "observationVariants": [
-            { "condition": "globalVars.deck_choice_made && globalVars.tran_outcome === 'left' && !globalVars.server_closet_entered", "value": "Tran swiped in and never swiped out." }
-          ],
           "text": "IT CLOSET. Authorised contractors only.",
           "textVariants": [
-            { "condition": "globalVars.deck_choice_made && globalVars.tran_outcome === 'left' && !globalVars.server_closet_entered", "value": "IT CLOSET. Last card: J. TRAN, IT contractor, 22:52. Still in." }
+            { "condition": "globalVars.tran_outcome === 'left' && !globalVars.server_closet_entered", "value":"IT CLOSET. Last card: J. TRAN, IT contractor, 22:52. Still in." }
           ]
         }
       ]
@@ -1865,7 +1862,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             { "eventPattern": "global_variable_changed:tran_outcome", "condition": "value === 'talked'", "setVisible": false },
             { "eventPattern": "room_entered:server_closet", "condition": "globalVars.tran_outcome === 'talked'", "setVisible": false },
             { "_comment": "PX lift R5: latch the first entry into the closet (the reader's text turns only while the player has never been in).", "eventPattern": "room_entered:server_closet", "onceOnly": true, "setGlobal": { "server_closet_entered": true } },
-            { "_comment": "PX lift R5 (review S1): the in-room act. Tran speaks to the player's face when they walk into his closet during the race. No movement, no hostility, no timing cost (a bark never stops the clock). He is registered because the player is in his room.", "eventPattern": "room_entered:server_closet", "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "That's my uplink. Touch it and we've got a problem." }
+            { "_comment": "PX lift R5 (review S1): the in-room act. Tran speaks to the player's face when they walk into his closet during the race. No movement, no hostility, no timing cost (a bark never stops the clock). He is registered because the player is in his room.", "eventPattern": "room_entered:server_closet", "condition": "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "That's my uplink. Touch it and we've got a problem." },
+            { "_comment": "Fix R1 M1: pays off the closet bark. Fires once when the lead is pulled with Tran still in and not hostile. He acts (calls it in to Tesseract, on screen); no global, no hostility, so the letters-deal route stays open. Appended last; && only.", "eventPattern": "global_variable_changed:beta_uplink_cut", "condition": "value === true && globalVars.tran_outcome === 'left' && !globalVars.tran_hostile", "onceOnly": true, "bark": "You pulled my line. I'm calling Tesseract now to tell him." }
           ],
           "observations": "A contractor at the console, a degausser whining beside him."
         }

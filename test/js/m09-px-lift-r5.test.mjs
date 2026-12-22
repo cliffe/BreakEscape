@@ -81,9 +81,9 @@ test('Dillard: the ink sets archive_guard_warned and has two lines', () => {
   assert.ok(ink.indexOf('#hostile:archive_guard') < ink.indexOf('Lyle Dillard:'));
 });
 
-test('Tran: the latch then the closet bark are the last two mappings', () => {
+test('Tran: the latch then the closet bark come just before the reaction bark', () => {
   const m = tran.eventMappings;
-  const [latch, bark] = m.slice(-2);
+  const [latch, bark] = m.slice(-3, -1);
   assert.equal(latch.eventPattern, 'room_entered:server_closet');
   assert.equal(latch.onceOnly, true);
   assert.deepEqual(latch.setGlobal, { server_closet_entered: true });
@@ -102,6 +102,21 @@ test('Tran: the latch then the closet bark are the last two mappings', () => {
   assert.equal(holds(bark.condition, { ...race, tran_hostile: true }), false);
 });
 
+test('Tran: the uplink-pulled reaction bark is last, once, and only for a calm Tran who is still in', () => {
+  const react = tran.eventMappings[tran.eventMappings.length - 1];
+  assert.equal(react.eventPattern, 'global_variable_changed:beta_uplink_cut');
+  assert.equal(react.onceOnly, true);
+  assert.equal(typeof react.bark, 'string');
+  assert.equal(react.setGlobal, undefined);
+  const fire = (value, g) => new Function('value', 'globalVars', `return (${react.condition});`)(value, g);
+  assert.ok(!/[()]|\|\|/.test(react.condition));
+  assert.equal(fire(true, { tran_outcome: 'left', tran_hostile: false }), true);
+  assert.equal(fire(true, { tran_outcome: 'left', tran_hostile: true }), false);
+  assert.equal(fire(true, { tran_outcome: 'talked', tran_hostile: false }), false);
+  assert.equal(fire(true, { tran_outcome: 'ko', tran_hostile: false }), false);
+  assert.equal(fire(false, { tran_outcome: 'left', tran_hostile: false }), false);
+});
+
 test('Tran: the old open-stacks bark is gone', () => {
   assert.ok(!tran.eventMappings.some(m => /open_stacks/.test(m.eventPattern || '')));
 });
@@ -113,7 +128,9 @@ test('closet reader: last object in open_stacks, variants keyed on the latch, no
   assert.equal(reader.sprite, 'hq_badge_reader1');
   assert.equal(reader.takeable, false);
   assert.ok(reader.textVariants[0].condition.includes('!globalVars.server_closet_entered'));
-  assert.ok(reader.observationVariants[0].condition.includes('!globalVars.server_closet_entered'));
+  // fix R1 m1/m2: the fact is shown once (text only) and nothing gates it on the Recruiter's call
+  assert.equal(reader.observationVariants, undefined);
+  assert.ok(!reader.textVariants[0].condition.includes('deck_choice_made'));
   assert.ok(reader.textVariants[0].condition.includes("globalVars.tran_outcome === 'left'"));
   assert.ok(!/Authorised contractors only/.test(reader.textVariants[0].value));
   assert.ok(/Still in/.test(reader.textVariants[0].value));
@@ -147,6 +164,16 @@ test('the rack and lighting variants for the race are disjoint from the end stat
     // first match wins in the engine: the race text must show only in the running state
     const first = hits[0].value;
     assert.equal(/racing/.test(first), g.beta_wipe_started && !g.beta_uplink_cut && !g.beta_wiped);
+  }
+  // fix R1 m5: salvage rack lighting variants never overlap. The first two are conditional and must be
+  // mutually exclusive; the third is the unconditional fallback, used only when neither holds.
+  const rackLight = scenario.rooms.salvage_cage.lighting.emitters.server_rack;
+  assert.equal(rackLight.length, 3);
+  assert.equal(rackLight[2].condition, undefined);
+  for (const s of [true, false]) for (const c of [true, false]) for (const w of [true, false]) {
+    const g = { beta_wipe_started: s, beta_uplink_cut: c, beta_wiped: w };
+    const holding = rackLight.slice(0, 2).filter(v => holds(v.condition, g));
+    assert.ok(holding.length <= 1, `rack light variants overlap at ${JSON.stringify(g)}`);
   }
   const lead = scenario.rooms.server_closet.lighting.emitters.beta_uplink_lead[0].condition;
   assert.equal(holds(lead, states[0]), true);
