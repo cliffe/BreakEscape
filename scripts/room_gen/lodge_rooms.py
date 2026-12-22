@@ -764,7 +764,7 @@ LIBRARY_PROPS = [
     # the W strip between the globe (bottom y 143) and the copier (top y 192), west of Quayle's frame (x 75+) and her
     # handbag (x 90); a stack of books on the floor by the E wall, below the periodicals rack and clear of the E lane.
     {"key": "lodge_squid_print1", "x": 28, "y_top": 20, "layer": "items", "base": 0},
-    {"key": "lodge_wing_chair1", "x": 38, "y_top": 150, "layer": "items", "base": 10, "inset": 3},
+    {"key": "lodge_wing_chair1", "x": 32, "y_top": 140, "layer": "items", "base": 10, "inset": 3},
     {"key": "lodge_book_stack1", "x": 290, "y_top": 160, "layer": "items", "base": 0},
 ]
 
@@ -809,8 +809,10 @@ FOYER_PROPS = [
     # Batch A (EH2): the gilt mirror on the bare west wall run (x 32-87), the barometer over the porter's desk between
     # the lantern and the tide board. No desk lamp (its only spot covers the front desk PC) and no aspidistra (the SE
     # corner is the key safe's drawn box, the SW corner the S door's walk-in line). in the SE corner, south of the safe and east of the AV cupboard, clear of Gwen's path to the kettle.
-    {"key": "lodge_gilt_mirror1", "x": 44, "y_top": 16, "layer": "items", "base": 0},
-    {"key": "lodge_barometer1", "x": 124, "y_top": 15, "layer": "items", "base": 0},
+    # R1 fix: the mirror moves off the N door (x 32-64) into the gap between the west lantern and the tide board; the
+    # barometer moves west of that lantern (x 66-80, 80 px from the tide board), clear of the door.
+    {"key": "lodge_gilt_mirror1", "x": 113, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_barometer1", "x": 66, "y_top": 15, "layer": "items", "base": 0},
 ]
 # Hall props (A8). The AV table keeps the old collision; the pew replaces the old pew-row collision (id 13). One caged
 # lantern west of the sea window (flame on the twin's hall light (2.5, 1.4)). One only: the window frame (x 134-186),
@@ -852,9 +854,9 @@ BAR_PROPS = [
     # weedy lifebuoy in the E corner (the room's one odd thing), pewter tankards on the back shelf between the kettle
     # (x 96-111) and the till (x 154), a settle against the E wall south of Wrona's duffel (244, 200) and a barrel in
     # the SW corner below Oduya's briefcase. Nothing in the lanes, the counter front (y 140-176) or the hidden rows.
-    {"key": "lodge_float_net1", "x": 20, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "lodge_float_net1", "x": 32, "y_top": 16, "layer": "items", "base": 0},
     {"key": "lodge_lifebuoy1", "x": 290, "y_top": 18, "layer": "items", "base": 0},
-    {"key": "lodge_tankards1", "x": 117, "y_top": 61, "layer": "table_items", "base": 0},
+    {"key": "lodge_tankards1", "x": 104, "y_top": 61, "layer": "table_items", "base": 0},
     {"key": "eh_lodge_settle", "x": 258, "y_top": 224, "layer": "items", "base": 10, "inset": 3},
     {"key": "lodge_barrel1", "x": 38, "y_top": 228, "layer": "items", "base": 8, "inset": 3},
 ]
