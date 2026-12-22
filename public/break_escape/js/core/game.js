@@ -41,7 +41,7 @@ import { installBossBar } from '../ui/boss-bar.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
 import { GameOverScreen } from '../ui/game-over-screen.js';
 import { createPlayerHUD } from '../ui/hud.js';
-import { PlayerCombat, punchOrigin, punchConeHalfAngle } from '../systems/player-combat.js';
+import { PlayerCombat, punchOrigin, punchConeHalfAngle, attacksDisabled } from '../systems/player-combat.js';
 import { punchLandsFrom, punchSearchRadius, isBossHostile } from '../systems/punch-reach.js';
 import { NPCCombat } from '../systems/npc-combat.js';
 import { ApiClient } from '../api-client.js'; // Import to ensure window.ApiClient is set
@@ -2695,6 +2695,7 @@ export async function create() {
         coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
+        window.__bossPunchStand = null;
         // Check if a minigame is currently running - if so, don't process main game clicks
         if (window.MinigameFramework && window.MinigameFramework.currentMinigame) {
             console.log('Minigame is running, ignoring main game click', {
@@ -3021,11 +3022,13 @@ export async function create() {
         // tryInteractWithNPC makes, so the in-reach branch never returns silently.)
         const hostileOnFigure = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)) || null;
         if (hostileOnFigure) {
-            if (isBossNpc(hostileOnFigure) && !bossPunchLandsNow(hostileOnFigure)) {
+            if (bossCanBePunched(hostileOnFigure) && !bossPunchLandsNow(hostileOnFigure)) {
                 walkToPunchReach(hostileOnFigure);
             } else if (isObjectInInteractionRange(hostileOnFigure) || isBossNpc(hostileOnFigure)) {
-                facePlayerToward(hostileOnFigure.x, hostileOnFigure.y);
-                if (window.tryInteractWithNPC) window.tryInteractWithNPC(hostileOnFigure);
+                const centre = npcReachCentre(hostileOnFigure);
+                facePlayerToward(centre.x, centre.y);
+                // A boss in punch reach can be past talk range (a big body): still say why nothing opened
+                if (!window.tryInteractWithNPC?.(hostileOnFigure)) window.showPastTalkingToast?.(hostileOnFigure.npcId);
             } else if (hostileOnFigure.npcId) {
                 window.showPastTalkingToast?.(hostileOnFigure.npcId);
             }
@@ -3680,6 +3683,24 @@ function isBossNpc(npc) {
     const beh = npc?.npcId ? window.npcBehaviorManager?.behaviors?.get?.(npc.npcId) : null;
     return isBossHostile(beh?.config?.hostileBase || beh?.config?.hostile);
 }
+// A held or unpunchable boss (hostile.wakeHoldGlobal, disableAttacks) keeps the ordinary toast: no punch can land
+function bossCanBePunched(npc) {
+    return isBossNpc(npc) && !attacksDisabled() && !window.npcHostileSystem?.isNPCWakeHeld?.(npc.npcId);
+}
+// Would the punch's auto-face (player-combat.js nearestHostile) turn to another hostile from feet `c`? It measures
+// from the player sprite to each reach centre and takes the nearest with no wall between
+function punchTurnsElsewhere(c, npc) {
+    const p = window.player;
+    const sys = window.npcHostileSystem;
+    if (!p || !sys) return false;
+    const fd = playerFootD(p);
+    const from = (o) => { const at = npcReachCentre(o); return Math.hypot(at.x - (c.x - fd.x), at.y - (c.y - fd.y)); };
+    const own = from(npc);
+    return Object.values(window.rooms || {}).some((room) => (room?.npcSprites || []).some((o) =>
+        o !== npc && o?.npcId && o.visible !== false && !isGone(o)
+        && !sys.isNPCNonCombatant?.(o.npcId) && sys.isNPCHostile(o.npcId) && !sys.isNPCKO(o.npcId)
+        && from(o) < own && wallClearFrom(c, o, { combat: true })));
+}
 // Would a punch from the player standing with feet at `c` land on her (punch-reach.js, the same cone and auto-face
 // as player-combat.js)? `slack` px off the punch range covers a walk that ends a little off its goal.
 function punchLandsFromFeet(c, npc, slack = 0) {
@@ -3695,21 +3716,28 @@ function bossPunchLandsNow(npc, slack = 0) {
     const feet = window.player ? playerFeet(window.player) : null;
     return !!feet && punchLandsFromFeet(feet, npc, slack) && wallClearFrom(feet, npc, { combat: true });
 }
-// The nearest standable cell by real walk cost from which a punch lands on her, or null (same search as a talk stand)
+// The nearest standable cell by real walk cost from which a punch lands on her, or null (same search as a talk
+// stand). A cell where the punch would turn to another hostile is passed over, unless every cell is like that
 function bossPunchStand(npc, feet) {
     const pfm = window.pathfindingManager;
     if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet || !npc?.body) return null;
     const seatedKeys = pfm.seatedCellKeys?.();
     const wallClear = (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc, { combat: true });
-    return npcStandPointAllSides({
+    const search = (ok) => npcStandPointAllSides({
         stand: null, feet, start: pfm.findNearestWalkableStartCell?.(feet.x, feet.y),
         centre: npcReachCentre(npc), radius: punchSearchRadius(npc.body, COMBAT_CONFIG.player.punchRange),
         grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
-        inReach: (c) => punchLandsFromFeet(c, npc, ARRIVAL_THRESHOLD + 2), inReachNear: (c) => punchLandsFromFeet(c, npc, 2),
+        inReach: (c) => punchLandsFromFeet(c, npc, ARRIVAL_THRESHOLD + 2) && ok(c),
+        inReachNear: (c) => punchLandsFromFeet(c, npc, 2) && ok(c),
         wallClear, berth: pfm._npcBerthBoxes?.() || [],
         seated: seatedKeys?.size ? (cx, cy) => seatedKeys.has(`${cx},${cy}`) : null });
+    return search((c) => !punchTurnsElsewhere({ x: c.x, y: c.y, half: feet.half }, npc)) || search(() => true);
 }
-let punchReachReplanned = false;
+// One re-plan per tap (reset by walkToPunchReach), with the start-up grace pendingNpcTalk's retry uses
+let punchReplan = { used: false, stepAt: 0, sawMove: false };
+function moveToPunchStand(stand) {
+    movePlayerToPoint(stand.x, stand.y, stand.arrival ? { avoidNpcs: true, arrival: stand.arrival } : { avoidNpcs: true });
+}
 // Walk to a spot a punch lands from; with none, towards him as far as the path goes (decision 2). Nothing is said
 // either way: the walk is the answer, and a floor tap or arrow key cancels it like any walk (decision 3)
 function walkToPunchReach(npc) {
@@ -3718,8 +3746,8 @@ function walkToPunchReach(npc) {
     const feet = playerFeet(p);
     const stand = bossPunchStand(npc, feet);
     window.__bossPunchStand = stand ? { x: stand.x, y: stand.y, arrival: stand.arrival || null } : null;   // read-only proof hook
-    punchReachReplanned = false;
-    if (stand) movePlayerToPoint(stand.x, stand.y, stand.arrival ? { avoidNpcs: true, arrival: stand.arrival } : { avoidNpcs: true });
+    punchReplan = { used: false, stepAt: 0, sawMove: false };
+    if (stand) moveToPunchStand(stand);
     else { const c = npcReachCentre(npc); movePlayerToPoint(c.x, c.y, { avoidNpcs: true }); }
     pendingPunchReach.arm(npc, Date.now());
 }
@@ -3727,16 +3755,21 @@ function walkToPunchReach(npc) {
 // and no talk. If he moved and the walk stopped short, one re-plan; then it lapses silently.
 const pendingPunchReach = createPendingTapUse({
     inReach: (npc) => bossPunchLandsNow(npc),
-    inReachWhileMoving: (npc) => bossPunchLandsNow(npc),
+    // Passing a spot where the punch would turn to another hostile: walk on to the stand
+    inReachWhileMoving: (npc) => bossPunchLandsNow(npc) && !punchTurnsElsewhere(playerFeet(window.player), npc),
     stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },
-    isMoving: () => playerIsMoving,
+    isMoving: () => { if (playerIsMoving && punchReplan.stepAt) punchReplan.sawMove = true; return playerIsMoving; },
     use: (npc) => facePlayerToward(npc.x, npc.y + (npc._reachDy || 0)),
-    onPartial: (npc) => {
-        if (punchReachReplanned) return false;
+    onPartial: (npc, now = Date.now()) => {
+        // A path is found a frame or more after the walk starts: not moving yet is not "stopped"
+        if (punchReplan.stepAt && !playerIsMoving && !punchReplan.sawMove && now - punchReplan.stepAt < RETRY_GRACE_MS) return true;
+        const pend = pendingPunchReach.get();
+        if (pend && now - pend.progressAt < RETRY_GRACE_MS) return false;
+        if (punchReplan.used) return false;
         const stand = bossPunchStand(npc, playerFeet(window.player));
         if (!stand) return false;
-        punchReachReplanned = true;
-        movePlayerToPoint(stand.x, stand.y, stand.arrival ? { avoidNpcs: true, arrival: stand.arrival } : { avoidNpcs: true });
+        punchReplan = { used: true, stepAt: now, sawMove: false };
+        moveToPunchStand(stand);
         return true;
     },
     alive: (npc) => !!npc && !isGone(npc) && npc.active !== false && npc.visible !== false
