@@ -42,7 +42,7 @@ window.stateSync = { sync() {} };
 
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const { formatPretextTells, tellBubble, ChatInfluence, influenceTintFilter } = await imp('ui/pretext-chrome.js');
-const { planPips, NPCInfluencePips } = await imp('ui/npc-influence-pips.js');
+const { planPips, NPCInfluencePips, catchMarkLabel, catchMarkRise, CATCH_MARK_MS, CATCH_MARK_RISE_PX } = await imp('ui/npc-influence-pips.js');
 const { installSocialInfluence, uninstallSocialInfluence } = await imp('systems/social-influence.js');
 const { buildBoardModel } = await imp('minigames/intel-board/board-model.js');
 
@@ -354,6 +354,119 @@ test('a sprite character gets a pip above the sprite, and loses it when influenc
     assert.equal(made.length, 1);
 
     pips.destroy();
+});
+
+// The catch mark (EH catch cues): "-N" over the pip when a catch costs influence.
+test('catch mark label: only a caught loss gets one', () => {
+    assert.equal(catchMarkLabel({ reason: 'caught', delta: -20 }), '-20');
+    assert.equal(catchMarkLabel({ reason: 'caught', delta: 0 }), null, 'at the floor: no loss, no mark');
+    assert.equal(catchMarkLabel({ reason: 'caught', delta: 10 }), null);
+    assert.equal(catchMarkLabel({ reason: 'press', delta: -25 }), null, 'only catches');
+    assert.equal(catchMarkLabel({ reason: 'caught', delta: -20, silent: true }), null);
+    assert.equal(catchMarkLabel(null), null);
+});
+
+test('catch mark rise: whole pixels, still under reduced motion, gone after its time', () => {
+    assert.equal(catchMarkRise(0, false), 0);
+    assert.equal(catchMarkRise(CATCH_MARK_MS / 2, false), Math.floor(CATCH_MARK_RISE_PX / 2));
+    assert.ok(Number.isInteger(catchMarkRise(333, false)));
+    assert.equal(catchMarkRise(CATCH_MARK_MS / 2, true), 0);
+    assert.equal(catchMarkRise(CATCH_MARK_MS, false), null);
+    assert.equal(catchMarkRise(CATCH_MARK_MS, true), null);
+});
+
+function markWorld({ reduced = false } = {}) {
+    const globals = { quinn_influence: 0, dev_influence: -10, hidden_influence: 0 };
+    const world = pipWorld(globals);
+    world.scenario.social.characters.rae = {
+        displayName: 'Rae', channels: { person: 'rae_npc' },
+        influence: { global: 'rae_influence', min: -100, max: 100, start: 0 }, thresholds: []
+    };
+    world.sprites.rae_npc = { npcId: 'rae_npc', x: 300, y: 200, active: true, visible: true };
+    globals.rae_influence = 0;
+    const texts = [];
+    const scene = {
+        add: {
+            graphics() {
+                return { x: 0, y: 0, setDepth() { return this; }, setPosition(x, y) { this.x = x; this.y = y; return this; },
+                    clear() {}, fillStyle() {}, fillRect() {}, destroy() {} };
+            },
+            text(x, y, str) {
+                const t = { x, y, str, depth: null, destroyed: false, width: 18, height: 10,
+                    setOrigin() { return this; }, setDepth(d) { this.depth = d; return this; },
+                    setPosition(px, py) { this.x = px; this.y = py; return this; }, setText(v) { this.str = v; return this; },
+                    setColor() { return this; }, destroy() { this.destroyed = true; } };
+                texts.push(t);
+                return t;
+            }
+        }
+    };
+    const d = dispatcher();
+    let clock = 1000;
+    const pips = new NPCInfluencePips(scene, {
+        dispatcher: d,
+        getScenario: () => world.scenario,
+        getGlobals: () => globals,
+        hasSprite: world.probe.hasSprite,
+        spriteFor: (id) => world.sprites[id] || null,
+        isHostile: world.probe.isHostile,
+        now: () => clock,
+        reducedMotion: () => reduced
+    });
+    const caught = (character, value) => {
+        const g = world.scenario.social.characters[character].influence.global;
+        const previous = globals[g];
+        globals[g] = value;
+        d.emit('npc_influence_changed', { character, value, previous, delta: value - previous, reason: 'caught', crossed: [], silent: false });
+    };
+    return { pips, texts, globals, d, caught, tick: (ms) => { clock += ms; pips.update(); } };
+}
+
+test('a catch that costs influence floats "-20" over that pip, then it goes', () => {
+    const w = markWorld();
+    w.caught('quinn', -20);
+    assert.equal(w.texts.length, 1);
+    assert.equal(w.texts[0].str, '-20');
+    const y0 = w.texts[0].y;
+    w.tick(CATCH_MARK_MS / 2);
+    assert.ok(w.texts[0].y < y0, 'it rises');
+    w.tick(CATCH_MARK_MS);
+    assert.equal(w.texts[0].destroyed, true);
+    assert.equal(w.pips.marks.size, 0);
+    w.pips.destroy();
+});
+
+test('two catches in quick succession (two people) give two marks', () => {
+    const w = markWorld();
+    w.caught('quinn', -20);
+    w.tick(200);
+    w.caught('rae', -20);
+    assert.equal(w.texts.length, 2);
+    assert.deepEqual(w.texts.map((t) => t.str), ['-20', '-20']);
+    assert.notEqual(w.texts[0].x, w.texts[1].x, 'each over its own NPC');
+    assert.equal(w.pips.marks.size, 2);
+    w.pips.destroy();
+    assert.ok(w.texts.every((t) => t.destroyed));
+});
+
+test('reduced motion: the mark stays still for its time', () => {
+    const w = markWorld({ reduced: true });
+    w.caught('quinn', -20);
+    const y0 = w.texts[0].y;
+    w.tick(CATCH_MARK_MS / 2);
+    assert.equal(w.texts[0].y, y0);
+    w.tick(CATCH_MARK_MS);
+    assert.equal(w.texts[0].destroyed, true);
+    w.pips.destroy();
+});
+
+test('no mark for a catch that cost nothing, or for a non-catch change', () => {
+    const w = markWorld();
+    w.d.emit('npc_influence_changed', { character: 'quinn', value: 0, previous: 0, delta: 0, reason: 'caught', crossed: ['wary'], silent: false });
+    w.globals.quinn_influence = -25;
+    w.d.emit('npc_influence_changed', { character: 'quinn', value: -25, previous: 0, delta: -25, reason: 'press', crossed: [], silent: false });
+    assert.equal(w.texts.length, 0);
+    w.pips.destroy();
 });
 
 test('the board files call-granted facts under From the call, not as recon finds', () => {
