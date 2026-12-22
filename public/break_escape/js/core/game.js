@@ -41,7 +41,8 @@ import { installBossBar } from '../ui/boss-bar.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
 import { GameOverScreen } from '../ui/game-over-screen.js';
 import { createPlayerHUD } from '../ui/hud.js';
-import { PlayerCombat } from '../systems/player-combat.js';
+import { PlayerCombat, punchOrigin, punchConeHalfAngle, attacksDisabled } from '../systems/player-combat.js';
+import { punchLandsFrom, punchSearchRadius, isBossHostile } from '../systems/punch-reach.js';
 import { NPCCombat } from '../systems/npc-combat.js';
 import { ApiClient } from '../api-client.js'; // Import to ensure window.ApiClient is set
 import '../systems/npc-work.js'; // Access slice 9.2: sets window.npcWork (the use verdict) before the needs system runs
@@ -60,7 +61,7 @@ import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // O
 import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -88,6 +89,7 @@ import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, 
 import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
+import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -264,6 +266,10 @@ export function preload() {
     this.load.tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'); // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'); // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'); // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_reception', 'rooms/room_m01_reception.json'); // m01 Viral Dynamics Media reception: counter, waiting area (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_derek', 'rooms/room_m01_derek.json'); // m01 Derek's office: exec desk, credenza, safe and keypad cabinet (1x1 GU)
+    this.load.tilemapTiledJSON('room_m01_office', 'rooms/room_m01_office.json'); // m01 open-plan office: desk pods, campaign screen, filming corner (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_conference', 'rooms/room_m01_conference.json'); // m01 conference room: meeting table, pitch screen, storyboard, refreshments (2x2 GU)
     this.load.tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'); // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
     this.load.tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'); // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
     this.load.tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'); // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
@@ -431,6 +437,10 @@ export function preload() {
     this.load.image('room_m10_hall_e', 'tiles/rooms/room_m10_hall_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_gallery', 'tiles/rooms/room_m10_gallery.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_core', 'tiles/rooms/room_m10_core.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_m01_reception', 'tiles/rooms/room_m01_reception.png'); // m01 Viral Dynamics Media sheet
+    this.load.image('room_m01_derek', 'tiles/rooms/room_m01_derek.png'); // m01 Derek's office sheet (dimmer walls, darker oak, charcoal rug)
+    this.load.image('room_m01_office', 'tiles/rooms/room_m01_office.png'); // m01 open-plan office sheet
+    this.load.image('room_m01_conference', 'tiles/rooms/room_m01_conference.png'); // m01 conference room sheet (charcoal rug under the table)
     this.load.image('room_lodge_office', 'tiles/rooms/room_lodge_office.png'); // eh_lodge sheet
     this.load.image('room_lodge_terrace', 'tiles/rooms/room_lodge_terrace.png'); // eh_lodge sheet
     this.load.image('room_lodge_library', 'tiles/rooms/room_lodge_library.png'); // eh_lodge sheet
@@ -575,6 +585,51 @@ export function preload() {
     this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
+    this.load.image('m01_reception_counter1', 'objects/m01_reception_counter1.png');
+    this.load.image('m01_signin_stand1', 'objects/m01_signin_stand1.png');
+    this.load.image('m01_vdm_sign1', 'objects/m01_vdm_sign1.png');
+    this.load.image('m01_exec_desk1', 'objects/m01_exec_desk1.png');
+    this.load.image('m01_credenza1', 'objects/m01_credenza1.png');
+    this.load.image('m01_exec_chair1', 'objects/m01_exec_chair1.png');
+    this.load.image('filing_cabinet_locked3', 'objects/filing_cabinet_locked3.png');
+    this.load.image('safe6', 'objects/safe6.png');
+    this.load.image('m01_art_print1', 'objects/m01_art_print1.png');
+    this.load.image('m01_brass_lamp1', 'objects/m01_brass_lamp1.png');
+    this.load.image('m01_visitor_chair1', 'objects/m01_visitor_chair1.png');
+    this.load.image('m01_conf_table1', 'objects/m01_conf_table1.png');
+    this.load.image('m01_conf_side_table1', 'objects/m01_conf_side_table1.png');
+    this.load.image('bin12', 'objects/bin12.png');
+    this.load.image('m01_conf_screen1', 'objects/m01_conf_screen1.png');
+    this.load.image('m01_conf_whiteboard1', 'objects/m01_conf_whiteboard1.png');
+    this.load.image('notes7', 'objects/notes7.png');
+    this.load.image('m01_conf_clock1', 'objects/m01_conf_clock1.png');
+    this.load.image('m01_desk1', 'objects/m01_desk1.png');
+    this.load.image('chalkboard4', 'objects/chalkboard4.png');
+    this.load.image('chalkboard5', 'objects/chalkboard5.png');
+    this.load.image('bookcase2', 'objects/bookcase2.png');
+    this.load.image('m01_ring_light1', 'objects/m01_ring_light1.png');
+    this.load.image('m01_editing_screen1', 'objects/m01_editing_screen1.png');
+    this.load.image('m01_mug1', 'objects/m01_mug1.png');
+    this.load.image('m01_paper_tray1', 'objects/m01_paper_tray1.png');
+    this.load.image('m01_heart_poster1', 'objects/m01_heart_poster1.png');
+    this.load.image('m01_play_poster1', 'objects/m01_play_poster1.png');
+    this.load.image('notes8', 'objects/notes8.png');
+    this.load.image('fire_alarm_point2', 'objects/fire_alarm_point2.png');
+    this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
+    this.load.image('hq_task_chair_s1', 'objects/hq_task_chair_s1.png');
+    this.load.image('hq_task_chair_n1', 'objects/hq_task_chair_n1.png');
+    this.load.image('hq_task_chair_e1', 'objects/hq_task_chair_e1.png');
+    this.load.image('hq_task_chair_w1', 'objects/hq_task_chair_w1.png');
+    this.load.image('hq_ops_feed1', 'objects/hq_ops_feed1.png');
+    this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
+    this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
+    this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
+    this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
+    this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
+    this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
+    this.load.image('m10_core_cabinet4', 'objects/m10_core_cabinet4.png');
+    this.load.image('m10_beacon_red1', 'objects/m10_beacon_red1.png');
+    this.load.image('m10_steel_chair_n1', 'objects/m10_steel_chair_n1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
     this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');
@@ -583,6 +638,34 @@ export function preload() {
     this.load.image('lodge_uc_basin1', 'objects/lodge_uc_basin1.png');
     this.load.image('lodge_uc_net1', 'objects/lodge_uc_net1.png');
     this.load.image('lodge_uc_rubble1', 'objects/lodge_uc_rubble1.png');
+    // Lodge room props, Batch 0 (placed by the room batches through *_PROPS)
+    this.load.image('lodge_barometer1', 'objects/lodge_barometer1.png');
+    this.load.image('lodge_gilt_mirror1', 'objects/lodge_gilt_mirror1.png');
+    this.load.image('lodge_aspidistra1', 'objects/lodge_aspidistra1.png');
+    this.load.image('lodge_squid_print1', 'objects/lodge_squid_print1.png');
+    this.load.image('lodge_portrait2', 'objects/lodge_portrait2.png');
+    this.load.image('lodge_wing_chair1', 'objects/lodge_wing_chair1.png');
+    this.load.image('lodge_dead_planter1', 'objects/lodge_dead_planter1.png');
+    this.load.image('lodge_seaweed_frame1', 'objects/lodge_seaweed_frame1.png');
+    this.load.image('lodge_lifebuoy1', 'objects/lodge_lifebuoy1.png');
+    this.load.image('lodge_book_stack1', 'objects/lodge_book_stack1.png');
+    this.load.image('lodge_fish_boxes1', 'objects/lodge_fish_boxes1.png');
+    this.load.image('lodge_tankards1', 'objects/lodge_tankards1.png');
+    this.load.image('lodge_deckchairs1', 'objects/lodge_deckchairs1.png');
+    this.load.image('lodge_idol1', 'objects/lodge_idol1.png');
+    this.load.image('lodge_rope_coil1', 'objects/lodge_rope_coil1.png');
+    this.load.image('lodge_barrel1', 'objects/lodge_barrel1.png');
+    this.load.image('lodge_desk_lamp1', 'objects/lodge_desk_lamp1.png');
+    this.load.image('lodge_wicker_basket1', 'objects/lodge_wicker_basket1.png');
+    this.load.image('lodge_galoshes1', 'objects/lodge_galoshes1.png');
+    this.load.image('lodge_conger_eel1', 'objects/lodge_conger_eel1.png');
+    this.load.image('lodge_chaise1', 'objects/lodge_chaise1.png');
+    this.load.image('lodge_tarpaulins1', 'objects/lodge_tarpaulins1.png');
+    this.load.image('lodge_cafe_set1', 'objects/lodge_cafe_set1.png');
+    this.load.image('lodge_lost_box1', 'objects/lodge_lost_box1.png');
+    this.load.image('lodge_float_net1', 'objects/lodge_float_net1.png');
+    this.load.image('lodge_bowler_shelf1', 'objects/lodge_bowler_shelf1.png');
+    this.load.image('lodge_weed_garland1', 'objects/lodge_weed_garland1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
@@ -1763,6 +1846,15 @@ export function preload() {
     this.load.image('chair-exec-rotate7', 'objects/chair-exec-rotate7.png');
     this.load.image('chair-exec-rotate8', 'objects/chair-exec-rotate8.png');
     
+    // Oak banker's swivel chair rotation images (lodge office), frame 1 south, clockwise
+    this.load.image('chair-oak-rotate1', 'objects/chair-oak-rotate1.png');
+    this.load.image('chair-oak-rotate2', 'objects/chair-oak-rotate2.png');
+    this.load.image('chair-oak-rotate3', 'objects/chair-oak-rotate3.png');
+    this.load.image('chair-oak-rotate4', 'objects/chair-oak-rotate4.png');
+    this.load.image('chair-oak-rotate5', 'objects/chair-oak-rotate5.png');
+    this.load.image('chair-oak-rotate6', 'objects/chair-oak-rotate6.png');
+    this.load.image('chair-oak-rotate7', 'objects/chair-oak-rotate7.png');
+    this.load.image('chair-oak-rotate8', 'objects/chair-oak-rotate8.png');
     // Load white chair rotation images
     this.load.image('chair-white-1-rotate1', 'objects/chair-white-1-rotate1.png');
     this.load.image('chair-white-1-rotate2', 'objects/chair-white-1-rotate2.png');
@@ -2446,6 +2538,10 @@ export async function create() {
     // core/rooms.js syncs each room as its sprites are made.
     installPostitMarks(this);
 
+    // The punch hint when an NPC turns hostile, once, after any chat closes
+    try { window._removeCombatHintOnHostile?.(); } catch (e) { /* replaced below */ }
+    window._removeCombatHintOnHostile = installCombatHintOnHostile();
+
     // Initialize combat systems
     COMBAT_CONFIG.validate();
     // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
@@ -2493,6 +2589,7 @@ export async function create() {
     }
     window.npcHealthBars = new NPCHealthBars(this);
     installBossBar(window);
+    window.npcInfluencePips?.destroy?.();   // a scene restart: the old one stops listening
     window.npcInfluencePips = new NPCInfluencePips(this);
     window.gameOverScreen = new GameOverScreen();
     
@@ -2601,6 +2698,8 @@ export async function create() {
             }
         }
 
+        // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
+        try { await window.candleSnuff?.preloadRoom?.(startingRoomData); } catch (e) { /* cosmetic */ }
         createRoom(startRoomId, startingRoomData, startingRoomPosition);
         // The start room skips the loader in core/rooms.js, so it gets the same per-room syncs here
         // (UX slice 2a R5 M1: a sign-in PC in the start room had no post-it mark, since
@@ -2680,12 +2779,14 @@ export async function create() {
         pendingTapUse.clear();   // ...and a far tap on an object
         pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
+        pendingPunchReach.clear();  // ...and a far tap on a boss
         pendingDoorUse.clear();  // ...and a far tap on a door
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         window.__npcTalkVia = null; window.__npcTalkRetried = null;
+        window.__bossPunchStand = null;
         // Check if a minigame is currently running - if so, don't process main game clicks
         if (window.MinigameFramework && window.MinigameFramework.currentMinigame) {
             console.log('Minigame is running, ignoring main game click', {
@@ -2748,9 +2849,6 @@ export async function create() {
                 }) : null;
             if (slop) { worldX = slop.x; worldY = slop.y; }
         }
-        const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair);
-        const objectUnderTap = () => objectsUnderTap.length > 0;
-        const tapObjectIds = objectsUnderTap.map(objectIdOf);
         const feetAtTap = window.player ? playerFeet(window.player) : null;
         const onPixels = (sprite) => opaqueAt(sprite, worldX, worldY, tapAlphaAt(this));
         const npcOnFigure = (sprite) => opaqueNear(sprite, worldX, worldY, tapAlphaAt(this));
@@ -2765,11 +2863,19 @@ export async function create() {
         };
         // Every NPC whose frame holds the tap, nearest centre first
         const npcsUnderTap = findNPCsAtPosition(worldX, worldY);
+        // Chairs give way to a boss tapped on his figure (EH1 bossreach): he fights among the chairs, and a tap
+        // meant for him must not walk the player to a seat behind him. Other objects and doors keep the tap.
+        const bossAtTap = npcsUnderTap.some(n => yieldDeps.hostile(n) && bossCanBePunched(n) && sameRoomAsPlayer(n) && npcOnFigure(n));
+        const chairYields = (o) => bossAtTap && isSeatOrSwivel(o);
+        const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair && !chairYields(o));
+        const objectUnderTap = () => objectsUnderTap.length > 0;
+        const tapObjectIds = objectsUnderTap.map(objectIdOf);
         // A hostile under the tap, in the player's room (R4 m4: a frame spills over a shared wall).
         // A tap or E never strikes her (E7): she gets no priority. The gather, objects and doors
         // under the tap all go first (a chased touch player can still tap a door her frame
         // overlaps), and only a tap with nothing else under it gets the "past talking" toast,
-        // near or far, never a walk into melee.
+        // near or far, never a walk into melee. A boss out of punch reach is the exception:
+        // the tap walks to a spot a punch lands from (walkToPunchReach, EH1 bossreach).
         const hostileAtTap = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n)
             && (isObjectInInteractionRange(n) || npcOnFigure(n))) || null;
         // In a fight the overlap walk and the pixel pick (D4) are off and menus do not hold keys
@@ -2855,7 +2961,7 @@ export async function create() {
             const koSys = window.npcHostileSystem;
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
             const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
-            const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests);
+            const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests).filter(c => !(bossAtTap && c.isChair));
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
@@ -2926,7 +3032,7 @@ export async function create() {
         }
         
         // Check for objects at the clicked position
-        const objectsAtPosition = onlyHit?.doorProperties ? [] : findObjectsAtPosition(worldX, worldY);
+        const objectsAtPosition = onlyHit?.doorProperties ? [] : findObjectsAtPosition(worldX, worldY).filter(o => !chairYields(o));
         
         if (objectsAtPosition.length > 0) {
             const player = window.player;
@@ -3002,15 +3108,22 @@ export async function create() {
 
         // A hostile under the tap with nothing else under it: the "past talking" toast, no punch and
         // no walk into melee, near or far (E7). Objects and doors above took the tap first.
+        // A boss (hostile.bossBar) is the one exception (EH1 bossreach): a tap on his figure from out of
+        // punch reach walks the player to the nearest spot a punch lands from, with no toast; in punch
+        // reach it is the same as any hostile (faced, the toast, no punch). A tap or arrow key cancels it.
         // Only a tap on her figure: a tap on the empty part of her 80 px frame falls through to
         // normal movement, so a chased player can still tap the ground beside or behind her to flee.
         // (isObjectInInteractionRange includes interactionLineClear, the same test
         // tryInteractWithNPC makes, so the in-reach branch never returns silently.)
         const hostileOnFigure = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)) || null;
         if (hostileOnFigure) {
-            if (isObjectInInteractionRange(hostileOnFigure)) {
-                facePlayerToward(hostileOnFigure.x, hostileOnFigure.y);
-                if (window.tryInteractWithNPC) window.tryInteractWithNPC(hostileOnFigure);
+            if (bossCanBePunched(hostileOnFigure) && !bossPunchLandsNow(hostileOnFigure)) {
+                walkToPunchReach(hostileOnFigure);
+            } else if (isObjectInInteractionRange(hostileOnFigure) || isBossNpc(hostileOnFigure)) {
+                const centre = npcReachCentre(hostileOnFigure);
+                facePlayerToward(centre.x, centre.y);
+                // A boss in punch reach can be past talk range (a big body): still say why nothing opened
+                if (!window.tryInteractWithNPC?.(hostileOnFigure)) window.showPastTalkingToast?.(hostileOnFigure.npcId);
             } else if (hostileOnFigure.npcId) {
                 window.showPastTalkingToast?.(hostileOnFigure.npcId);
             }
@@ -3029,11 +3142,14 @@ export async function create() {
         const doorwayThrough = window.player
             ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
             : null;
+        // A person who still holds the way once the walk gives up gets the same words an object tap
+        // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
+        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
-            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
         }
-        movePlayerToPoint(worldX, worldY);
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
         startHoldWalk();
     });
 
@@ -3069,6 +3185,8 @@ export async function create() {
         window.soundManager = soundManager;
     }
     console.log('🔊 Sound Manager initialized');
+    // Lodge loops download only when this scenario's rooms name them (no-op for other missions)
+    window.soundManager.loadLoopsForRooms?.(window.gameScenario?.rooms, window.gameScenario?.startRoom);
     
     // Show introduction
     introduceScenario();
@@ -3200,6 +3318,8 @@ export function update(time, delta) {
     pendingHandoverWalk.update(Date.now());
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
+    // A far tap on a boss: faced once the walk ends where a punch lands
+    pendingPunchReach.update(Date.now());
     // A far tap on a door: it is opened once the walk there ends in reach
     pendingDoorUse.update(Date.now());
     // A far tap on an overlap: says why when the walk ends with nothing in reach
@@ -3658,6 +3778,105 @@ const pendingNpcTalk = createPendingTapUse({
     onStoppedShort: (npc) => npcWalkStoppedShort(npc),
     busy: () => tapWalkBusy()
 });
+// A boss (EH1 bossreach decision 1): a hostile whose hostile block sets bossBar, as ui/boss-bar.js reads it
+function isBossNpc(npc) {
+    const beh = npc?.npcId ? window.npcBehaviorManager?.behaviors?.get?.(npc.npcId) : null;
+    return isBossHostile(beh?.config?.hostileBase || beh?.config?.hostile);
+}
+// A held or unpunchable boss (hostile.wakeHoldGlobal, disableAttacks) keeps the ordinary toast: no punch can land
+function bossCanBePunched(npc) {
+    return isBossNpc(npc) && !attacksDisabled() && !window.npcHostileSystem?.isNPCWakeHeld?.(npc.npcId);
+}
+// Would the punch's auto-face (player-combat.js nearestHostile) turn to another hostile from feet `c`? It measures
+// from the player sprite to each reach centre and takes the nearest with no wall between
+function punchTurnsElsewhere(c, npc) {
+    const p = window.player;
+    const sys = window.npcHostileSystem;
+    if (!p || !sys) return false;
+    const fd = playerFootD(p);
+    const from = (o) => { const at = npcReachCentre(o); return Math.hypot(at.x - (c.x - fd.x), at.y - (c.y - fd.y)); };
+    const own = from(npc);
+    return Object.values(window.rooms || {}).some((room) => (room?.npcSprites || []).some((o) =>
+        o !== npc && o?.npcId && o.visible !== false && !isGone(o)
+        && !sys.isNPCNonCombatant?.(o.npcId) && sys.isNPCHostile(o.npcId) && !sys.isNPCKO(o.npcId)
+        && from(o) < own && wallClearFrom(c, o, { combat: true })));
+}
+// Would a punch from the player standing with feet at `c` land on her (punch-reach.js, the same cone and auto-face
+// as player-combat.js)? `slack` px off the punch range covers a walk that ends a little off its goal.
+function punchLandsFromFeet(c, npc, slack = 0) {
+    const p = window.player;
+    if (!p || !npc?.body) return false;
+    const fd = playerFootD(p);
+    const o = punchOrigin(p);
+    return punchLandsFrom({ x: c.x - fd.x, y: c.y - fd.y }, {
+        originD: { x: o.x - p.x, y: o.y - p.y }, aim: npcReachCentre(npc), body: npc.body,
+        range: COMBAT_CONFIG.player.punchRange, halfAngleDeg: punchConeHalfAngle(), slack });
+}
+function bossPunchLandsNow(npc, slack = 0) {
+    const feet = window.player ? playerFeet(window.player) : null;
+    return !!feet && punchLandsFromFeet(feet, npc, slack) && wallClearFrom(feet, npc, { combat: true });
+}
+// The nearest standable cell by real walk cost from which a punch lands on her, or null (same search as a talk
+// stand). A cell where the punch would turn to another hostile is passed over, unless every cell is like that
+function bossPunchStand(npc, feet) {
+    const pfm = window.pathfindingManager;
+    if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet || !npc?.body) return null;
+    const seatedKeys = pfm.seatedCellKeys?.();
+    const wallClear = (c) => wallClearFrom({ x: c.x, y: c.y, half: feet.half }, npc, { combat: true });
+    const search = (ok) => npcStandPointAllSides({
+        stand: null, feet, start: pfm.findNearestWalkableStartCell?.(feet.x, feet.y),
+        centre: npcReachCentre(npc), radius: punchSearchRadius(npc.body, COMBAT_CONFIG.player.punchRange),
+        grid: pfm.worldGrid, bounds: pfm.worldGridBounds,
+        inReach: (c) => punchLandsFromFeet(c, npc, ARRIVAL_THRESHOLD + 2) && ok(c),
+        inReachNear: (c) => punchLandsFromFeet(c, npc, 2) && ok(c),
+        wallClear, berth: pfm._npcBerthBoxes?.() || [],
+        seated: seatedKeys?.size ? (cx, cy) => seatedKeys.has(`${cx},${cy}`) : null });
+    return search((c) => !punchTurnsElsewhere({ x: c.x, y: c.y, half: feet.half }, npc)) || search(() => true);
+}
+// One re-plan per tap (reset by walkToPunchReach), with the start-up grace pendingNpcTalk's retry uses
+let punchReplan = { used: false, stepAt: 0, sawMove: false };
+function moveToPunchStand(stand) {
+    movePlayerToPoint(stand.x, stand.y, stand.arrival ? { avoidNpcs: true, arrival: stand.arrival } : { avoidNpcs: true });
+}
+// Walk to a spot a punch lands from; with none, towards him as far as the path goes (decision 2). Nothing is said
+// either way: the walk is the answer, and a floor tap or arrow key cancels it like any walk (decision 3)
+function walkToPunchReach(npc) {
+    const p = window.player;
+    if (!p) return;
+    const feet = playerFeet(p);
+    const stand = bossPunchStand(npc, feet);
+    window.__bossPunchStand = stand ? { x: stand.x, y: stand.y, arrival: stand.arrival || null } : null;   // read-only proof hook
+    punchReplan = { used: false, stepAt: 0, sawMove: false };
+    if (stand) moveToPunchStand(stand);
+    else { const c = npcReachCentre(npc); movePlayerToPoint(c.x, c.y, { avoidNpcs: true }); }
+    pendingPunchReach.arm(npc, Date.now());
+}
+// The far tap on a boss: once a punch lands from where the walk is (moving or stopped), stop and face him. No punch
+// and no talk. If he moved and the walk stopped short, one re-plan; then it lapses silently.
+const pendingPunchReach = createPendingTapUse({
+    inReach: (npc) => bossPunchLandsNow(npc),
+    // Passing a spot where the punch would turn to another hostile: walk on to the stand
+    inReachWhileMoving: (npc) => bossPunchLandsNow(npc) && !punchTurnsElsewhere(playerFeet(window.player), npc),
+    stopWalk: () => { window.cancelClickToMove?.(); stopClickToMove(); },
+    isMoving: () => { if (playerIsMoving && punchReplan.stepAt) punchReplan.sawMove = true; return playerIsMoving; },
+    use: (npc) => facePlayerToward(npc.x, npc.y + (npc._reachDy || 0)),
+    onPartial: (npc, now = Date.now()) => {
+        // A path is found a frame or more after the walk starts: not moving yet is not "stopped"
+        if (punchReplan.stepAt && !playerIsMoving && !punchReplan.sawMove && now - punchReplan.stepAt < RETRY_GRACE_MS) return true;
+        const pend = pendingPunchReach.get();
+        if (pend && now - pend.progressAt < RETRY_GRACE_MS) return false;
+        if (punchReplan.used) return false;
+        const stand = bossPunchStand(npc, playerFeet(window.player));
+        if (!stand) return false;
+        punchReplan = { used: true, stepAt: now, sawMove: false };
+        moveToPunchStand(stand);
+        return true;
+    },
+    alive: (npc) => !!npc && !isGone(npc) && npc.active !== false && npc.visible !== false
+        && !!(npc.npcId && window.npcHostileSystem?.isNPCHostile(npc.npcId) && !window.npcHostileSystem.isNPCKO(npc.npcId)),
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    busy: () => tapWalkBusy()
+});
 // The all-sides stand point (interaction-reach.js npcStandPointAllSides) for a person, or null to keep `stand`.
 // One search over both tiers by real walk cost: a cell the walk cannot end out of reach at (22px), or one inside
 // 30px walked to with a tight arrival (2px) at a small extra cost, so a cell straight across a counter beats a long
@@ -3810,11 +4029,12 @@ function overlapStoppedShort(hits) {
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
     window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
+    window.__pendingPunchReach = () => pendingPunchReach.get();   // read-only, for live proofs (EH1 bossreach)
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3948,7 +4168,7 @@ function retryCoveredFarTap(obj) {
     coveredTapRetried = true;
     window.__coveredRetryReason = null;
     window.__overlapStand = { stand: target, joint };
-    movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+    movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
     pendingTapUse.arm(obj, Date.now());
     return true;
 }
@@ -4009,6 +4229,11 @@ function tapAlphaAt(scene) {
     return tm?.getPixelAlpha ? (x, y, key, frame) => tm.getPixelAlpha(x, y, key, frame) : null;
 }
 
+// How a walk to an object's stand point ends: tight when stopping the usual 8px short would leave it out of reach
+function walkOptsTo(target, obj) {
+    return objectWalkOpts(target, (p, margin) => inReachFrom(p, obj, margin), ARRIVAL_THRESHOLD);
+}
+
 // Walk until an out-of-reach object is in reach, then use it; a chair is sat on instead
 // (seating.js). The stand point is tap-pick.js objectStandPoint.
 function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
@@ -4018,7 +4243,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     if (!target) { pendingCoverRepick = null; return; }
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
-        movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+        movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
         // Nothing is used on arrival, but a walk that ends out of reach still says so: it was
         // silent here (the m09 rubber stamp under the hatch counter, 14 Dec)
         pendingHandoverWalk.arm(obj, Date.now());
@@ -4034,7 +4259,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
         return;
     }
     // Route round anyone standing in the way, not into them (code review R3 m1)
-    movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+    movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
     if (window.seating?.isSeat(obj)) window.seating.queueSit(obj);
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
     else pendingCoverRepick = null;

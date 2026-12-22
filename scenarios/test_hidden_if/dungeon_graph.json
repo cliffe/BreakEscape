@@ -1,0 +1,25 @@
+{
+  "scenario": "test_hidden_if",
+  "start_room": "hall",
+  "nodes": [
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "hall",
+      "to": "annex",
+      "soft": false
+    }
+  ]
+}

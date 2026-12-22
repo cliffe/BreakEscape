@@ -45,12 +45,24 @@ function aimToastIsClosedWithGap(aim) {
 // How long a task-complete toast holds the line before the next one shows (its 5 s plus a beat).
 const TASK_DONE_TOAST_GAP_MS = 5400;
 // A toast the player has just caused (a pickup) may cut the current one short, but only
-// after this long on screen, so the earlier line can still be read. Never two at once.
+// after this long on screen (counted from its paint, not from the moment it was raised: it paints
+// a beat late), so the earlier line can still be read. Never two at once.
 const TASK_DONE_TOAST_MIN_MS = 1500;
+// How often a cut waits to see whether the toast on screen has painted yet.
+const TOAST_PAINT_POLL_MS = 100;
 // While a scenario clock runs, task and unlock toasts wait (the player's eyes belong on the clock).
 // Re-check each second; a clock that never stops cannot hold them longer than the cap.
 const CLOCK_HOLD_POLL_MS = 1000;
 const CLOCK_HOLD_MAX_MS = 60000;
+// A batch of objective updates lists at most this many lines, then "+N more (see Objectives)".
+const TOAST_BATCH_MAX_LINES = 4;
+// Batch line order: completions (task, aim complete, aim closed), then new aims, then new tasks.
+const TOAST_BATCH_GROUP = { task: 0, aim: 0, newAim: 1, unlock: 2 };
+
+/** A batch member's own staleIf; a throwing one keeps the member. */
+function toastMemberStale(member) {
+  try { return member?.staleIf?.() === true; } catch { return false; }
+}
 
 export class ObjectivesManager {
   constructor(eventDispatcher) {
@@ -2778,7 +2790,8 @@ export class ObjectivesManager {
     if (!this._doneToasts) this._doneToasts = { waiting: [], busy: false, timer: null, shownAt: 0, current: null, el: null, replays: [] };
     const q = this._doneToasts;
     const playerAction = meta.playerAction === true || this._pickupToastWave === true;
-    const wave = playerAction ? (this._pickupWaveId || 1) : 0;
+    // a batch flushes a microtask after its pickup wave ended, so it carries the wave it was raised in
+    const wave = playerAction ? (meta.wave || this._pickupWaveId || 1) : 0;
     q.waiting.push({
       show,
       playerAction,
@@ -2788,6 +2801,7 @@ export class ObjectivesManager {
       text: meta.text || '',
       title: meta.title || '',
       staleIf: typeof meta.staleIf === 'function' ? meta.staleIf : null,
+      members: Array.isArray(meta.members) ? meta.members : null,
     });
     // A pickup wave jumps non-pickup backlog only. Earlier pickup waves keep their place,
     // and raise order within every wave stays.
@@ -2829,7 +2843,19 @@ export class ObjectivesManager {
     if (!q) return;
     if (q.timer) { clearTimeout(q.timer); q.timer = null; }
     q.polling = false;
-    if (ObjectivesManager.prototype._holdForClock.call(this, q)) return;
+    // A replay whose condition no longer holds is dropped, not shown late. Dropped before the clock is
+    // asked, so the entry behind it is still held when it should be.
+    const staleReplay = (e) => { try { return e?.replayed === true && e.staleIf?.() === true; } catch { return false; } };
+    const dropStaleReplays = () => { while (staleReplay(q.waiting[0])) q.waiting.shift(); };
+    dropStaleReplays();
+    if (ObjectivesManager.prototype._holdForClock.call(this, q)) {
+      // Replays are exempt from the hold: a cut toast that has not come back yet shows now
+      ObjectivesManager.prototype._flushReplaysAfterWave.call(this, null);
+      dropStaleReplays();
+      if (q.waiting[0]?.replayed !== true) return;
+      if (q.timer) { clearTimeout(q.timer); q.timer = null; }
+      q.polling = false;
+    }
     const entry = q.waiting.shift();
     if (!entry) {
       q.busy = false; q.current = null; q.el = null;
@@ -2840,19 +2866,31 @@ export class ObjectivesManager {
     q.busy = true;
     q.current = entry;
     q.shownAt = Date.now();
-    q.el = entry.show() || null;
+    // First show stamps the raise time. A replay raises the toast again as seen, with that time, so the
+    // notification hold can pull it back at most once and drop it once it is old.
+    if (typeof entry.originAt !== 'number') entry.originAt = Date.now();
+    q.el = (entry.replayed === true && typeof window.asToastReplay === 'function'
+      ? window.asToastReplay(entry.originAt, () => entry.show())
+      : entry.show()) || null;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), gap);   // the override is for tests
     q.timer?.unref?.();
-    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, q.current?.wave);
+    // The cutter's wave. A replay on screen has none: it was placed ahead of the wave that cut, so
+    // replays from the same cut go behind that pickup wave (the first one waiting) too.
+    const cutterWave = q.current?.replayed === true ? q.waiting.find((e) => e.playerAction)?.wave : q.current?.wave;
+    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, cutterWave);
     // Expedite only for a later pickup wave, never for the current wave's own later toasts.
     if (q.waiting.some((e) => e.playerAction && e.wave !== q.current?.wave)) {
       ObjectivesManager.prototype._expediteDoneToast.call(this);
     }
   }
 
-  /** Task and unlock toasts are the ones a holding clock holds; aim toasts always pass. */
+  /**
+   * Task and unlock toasts are the ones a holding clock holds; aim toasts always pass. A batch is
+   * held only when every member is a held kind: an aim in it is the player's next step.
+   */
   _clockHeldKind(meta) {
+    if (meta?.kind === 'batch') return !!meta.members?.length && meta.members.every((m) => m.kind === 'task' || m.kind === 'unlock');
     return meta?.kind === 'task' || meta?.kind === 'unlock';
   }
 
@@ -2872,10 +2910,12 @@ export class ObjectivesManager {
     const P = ObjectivesManager.prototype;
     const clock = window.scenarioTimerUI?.hasToastHoldingClock?.() === true;
     if (!clock) q.holdCapped = false;
-    const isHeld = (e) => P._clockHeldKind.call(this, e);
+    // A replay of a toast the player already saw is shown straight after the toast that cut it: a
+    // clock never holds it, and it never counts as the interruption that ends a hold
+    const isHeld = (e) => e?.replayed !== true && P._clockHeldKind.call(this, e);
     const headHeld = q.waiting.length > 0 && isHeld(q.waiting[0]);
     const clockActive = clock && !q.holdCapped;
-    const interrupted = q.waiting.some((e) => !isHeld(e));
+    const interrupted = q.waiting.some((e) => e.replayed !== true && !isHeld(e));
     const ended = P._missionEnded.call(this);
     return { isHeld, headHeld, clockActive, interrupted, ended, hold: headHeld && clockActive && !interrupted && !ended };
   }
@@ -2916,14 +2956,29 @@ export class ObjectivesManager {
     if (run.length > 1) {
       const count = run.length;
       const last = run[count - 1];
-      const hasTask = run.some((e) => e.kind === 'task');   // a run of unlocks only is info, no chime
-      run = [{
-        show: () => {
-          if (hasTask && window.playUISound) window.playUISound('objective_complete');
-          return window.gameAlert?.(last.text, hasTask ? 'success' : 'info', `${count} updates`, 5000, { overEpisode: true });
-        },
-        playerAction: false, wave: 0, kind: last.kind, id: last.id, text: last.text, title: `${count} updates`, staleIf: null,
-      }];
+      // a run of unlocks only is info, no chime
+      const hasTask = run.some((e) => e.kind === 'task' || e.members?.some((m) => m.kind === 'task'));
+      if (run.some((e) => e.members?.length)) {
+        // A batch in the run: the merged entry keeps every member, so _doneToastKept and the cut
+        // replay still see them, and its body lists the members still fresh when it shows.
+        const members = run.flatMap((e) => (e.members?.length ? e.members : [P._entryAsToastMember.call(this, e)]));
+        // "N updates" whatever the titles, success and a chime only with a task in it, as the plain merge
+        const clock = { hasTask };
+        run = [{
+          show: () => P._showToastBatch.call(this, members, clock),
+          playerAction: false, wave: 0, kind: 'batch', id: null,
+          text: P._composeToastBatch.call(this, members, clock)?.text || '', title: `${members.length} updates`,
+          staleIf: () => members.every(toastMemberStale), members,
+        }];
+      } else {
+        run = [{
+          show: () => {
+            if (hasTask && window.playUISound) window.playUISound('objective_complete');
+            return window.gameAlert?.(last.text, hasTask ? 'success' : 'info', `${count} updates`, 5000, { overEpisode: true });
+          },
+          playerAction: false, wave: 0, kind: last.kind, id: last.id, text: last.text, title: `${count} updates`, staleIf: null,
+        }];
+      }
     }
     q.waiting.unshift(...run);
     return false;
@@ -2953,25 +3008,38 @@ export class ObjectivesManager {
     for (const e of q.waiting) {
       if (e.playerAction && e.wave === wave) mine.push(e);
       else if (e.playerAction && e.wave > 0 && e.wave < wave) earlier.push(e);
+      else if (e.replayed === true) earlier.push(e);   // a replay already waiting keeps its place ahead of the new wave
       else rest.push(e);
     }
     q.waiting = earlier.concat(mine, rest);
-    ObjectivesManager.prototype._flushReplaysAfterWave.call(this, wave);
   }
 
-  /** Replays of cut toasts sit immediately after the player-action wave, in cut order. */
+  /**
+   * Replays of cut toasts go straight after the cutting wave: behind the last waiting entry of the
+   * wave of the toast now on screen (`wave`, the cutter's), so a pickup wave is never split and the
+   * replay is not itself cut by the wave's next toast. With no such entry waiting (or no wave) they go
+   * to the head of the line. They keep cut order. One whose message no longer applies is dropped: the panel holds it by now, its
+   * own staleIf says so, or the same toast is on screen or waiting (a replay is never a second copy).
+   */
   _flushReplaysAfterWave(wave) {
     const q = this._doneToasts;
     if (!q?.replays?.length) return;
     const replays = q.replays;
     q.replays = [];
-    let idx = -1;
-    for (let i = 0; i < q.waiting.length; i++) {
-      if (q.waiting[i].playerAction && (!wave || q.waiting[i].wave === wave)) idx = i;
+    const same = (a, b) => a && b && a.kind && a.id && a.kind === b.kind && a.id === b.id
+      || (a && b && a.text && a.text === b.text && a.title === b.title);
+    const live = replays.filter((r) => {
+      try { if (r.staleIf?.() === true) return false; } catch { /* keep it */ }
+      if (ObjectivesManager.prototype._doneToastKept.call(this, r)) return false;
+      return !(same(r, q.current) || q.waiting.some((e) => same(r, e)));
+    });
+    let at = 0;
+    if (wave) {
+      for (let i = 0; i < q.waiting.length; i++) {
+        if (q.waiting[i].wave === wave && q.waiting[i].replayed !== true) at = i + 1;
+      }
     }
-    if (idx >= 0) q.waiting.splice(idx + 1, 0, ...replays);
-    else if (q.current?.playerAction && (!wave || q.current.wave === wave)) q.waiting.unshift(...replays);
-    else q.waiting.push(...replays);
+    q.waiting.splice(at, 0, ...live);
   }
 
   /** A pickup toast is waiting: let the current one finish a 1.5 s read, then advance. */
@@ -2984,22 +3052,83 @@ export class ObjectivesManager {
     const minMs = this._doneToastMinMs ?? TASK_DONE_TOAST_MIN_MS;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     if (gap <= minMs) return;
-    const elapsed = Date.now() - (q.shownAt || 0);
-    const wait = Math.max(0, minMs - elapsed);
-    if (q.timer) clearTimeout(q.timer);
-    q.timer = setTimeout(() => {
+    ObjectivesManager.prototype._scheduleDoneToastCut.call(this);
+  }
+
+  /**
+   * When the toast on screen has been up its read time, cut it and move on. The read time counts from
+   * the paint (notifications.js paints a beat after the raise, and a toast waiting for a place paints
+   * later still), so a toast is never cut before it could be read. One that has not painted by the time
+   * its own slot ends is cut as before.
+   */
+  _scheduleDoneToastCut() {
+    const q = this._doneToasts;
+    if (!q) return;
+    const minMs = this._doneToastMinMs ?? TASK_DONE_TOAST_MIN_MS;
+    const gap = ObjectivesManager.prototype._doneToastGap.call(this);
+    const step = () => {
+      const now = Date.now();
+      const deadline = (q.shownAt || 0) + gap;
+      const paintedAt = ObjectivesManager.prototype._doneToastPaintedAt.call(this, q);
+      // a clock that started since the cut was scheduled holds the queue: leave the toast to its slot
+      if (ObjectivesManager.prototype._clockHoldPlan.call(this, q).hold) {
+        q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), Math.max(0, deadline - now));
+        q.timer?.unref?.();
+        return;
+      }
+      // the player is reading it (hover or focus): wait out the slot, then move the queue on without
+      // cutting it, so it stays up (and is never replayed) until the player lets go
+      const shown = Array.isArray(q.el) ? q.el.element : q.el;
+      if (shown?._hoverHeld || shown?._focusHeld) {
+        if (now < deadline) {
+          q.timer = setTimeout(step, Math.min(TOAST_PAINT_POLL_MS, deadline - now));
+          q.timer?.unref?.();
+        } else {
+          ObjectivesManager.prototype._pumpDoneToasts.call(this);
+        }
+        return;
+      }
+      const due = paintedAt == null ? Math.min(now + TOAST_PAINT_POLL_MS, deadline) : paintedAt + minMs;
+      if (now < due && now < deadline) {
+        q.timer = setTimeout(step, Math.max(0, due - now));
+        q.timer?.unref?.();
+        return;
+      }
       ObjectivesManager.prototype._cutCurrentDoneToast.call(this);
       ObjectivesManager.prototype._pumpDoneToasts.call(this);
-    }, wait);
+    };
+    if (q.timer) clearTimeout(q.timer);
+    q.timer = setTimeout(step, 0);
     q.timer?.unref?.();
+  }
+
+  /**
+   * When the current toast painted: a Date.now() time, or null while it has not painted yet (a
+   * deferred or waiting toast: gameAlert returns a handle with no element, or null). A stand-in
+   * element with no _toast record (tests) counts from the raise.
+   */
+  _doneToastPaintedAt(q) {
+    const el = Array.isArray(q.el) ? q.el.element : q.el;
+    if (!el) return Array.isArray(q.el) ? null : (q.shownAt || 0);
+    const t = el._toast;
+    if (!t) return q.shownAt || 0;
+    return t.pending || typeof t.shownAt !== 'number' ? null : t.shownAt;
   }
 
   _cutCurrentDoneToast() {
     const q = this._doneToasts;
     if (!q) return;
     const cur = q.current;
-    const el = q.el;
+    const handle = q.el;
+    q.current = null;   // the cut toast is gone: it is not a copy a replay must avoid
+    // A deferred toast is a handle: its element once painted. One with no element is held for a
+    // panel or waiting for a place; it shows by itself, so there is nothing to cut or replay.
+    const el = Array.isArray(handle) ? (handle.element || null) : handle;
+    const unpainted = Array.isArray(handle) && !handle.element;
     q.el = null;
+    // a toast that ran its full time has been read; it closed itself
+    const finished = el?._toast?.closing === true;
+    if (unpainted) return;
     if (el) {
       try {
         if (typeof window.removeNotification === 'function') window.removeNotification(el);
@@ -3007,23 +3136,46 @@ export class ObjectivesManager {
       } catch { /* a toast cut must never undo the pickup */ }
     }
     // BE0: a cut toast the panel does not already hold is shown again after the pickup wave.
-    if (el && cur && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
+    // A replay is never queued again: one toast, one replay (pickups arrive in waves, and each wave
+    // used to cut the replay on screen and queue another).
+    if (el && !finished && cur && cur.replayed !== true && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
       if (!q.replays) q.replays = [];
+      // A cut batch replays only the members the panel does not hold: on its own, a kept task's
+      // tick would not have come back, so it must not come back inside the batch either.
+      let show = cur.show;
+      let members = cur.members || null;
+      let staleIf = cur.staleIf || null;
+      if (members?.length) {
+        const P = ObjectivesManager.prototype;
+        const unkept = members.filter((m) => !P._doneToastKept.call(this, { kind: m.kind, id: m.id }));
+        if (unkept.length < members.length) {
+          members = unkept;
+          show = () => P._showToastBatch.call(this, unkept);
+          staleIf = () => unkept.every(toastMemberStale);
+        }
+      }
       q.replays.push({
-        show: cur.show,
+        show,
+        replayed: true,
+        originAt: cur.originAt,
         playerAction: false,
         wave: 0,
         kind: cur.kind || null,
         id: cur.id ?? null,
         text: cur.text,
         title: cur.title,
-        staleIf: cur.staleIf || null,
+        staleIf,
+        members,
       });
     }
   }
 
-  /** Kept by identity: the panel already holds this task or aim, so a cut toast need not replay. */
+  /**
+   * Kept by identity: the panel already holds this task or aim, so a cut toast need not replay.
+   * A batch is kept only when every member is.
+   */
   _doneToastKept(entry) {
+    if (entry?.members?.length) return entry.members.every((m) => ObjectivesManager.prototype._doneToastKept.call(this, { kind: m.kind, id: m.id }));
     const kind = entry?.kind;
     const id = entry?.id;
     if (!id) return false;
@@ -3043,14 +3195,17 @@ export class ObjectivesManager {
    * toast shows at once unless a task toast is still waiting, in which case it waits behind it so it
    * cannot show first ("Objective Complete!" before the task that completed it). Cyber awareness
    * episodes merge and order their own toasts in flushToastQueue, so only their task toasts wait.
+   * A toastDuringCall task (meta.duringCall) shows at once while a chat is open: it takes no queue
+   * slot, so the queue's next entry keeps its own time, and the queued entries are held by the chat.
    */
   showDesktopToast(show, alwaysQueue = false, meta = {}) {
-    if (!ObjectivesManager.prototype._claimToast.call(this, meta)) return;
+    if (!meta._claimed && !ObjectivesManager.prototype._claimToast.call(this, meta)) return;
     meta = { ...meta, _claimed: true };
+    if (meta.duringCall === true && window.chatOpen?.() === true) { show(); return; }
     const waiting = this._doneToasts?.waiting?.length > 0;
     // A pickup wave keeps its own toasts on the queue so the task still shows
     // before its aim-complete, even when the waiting line is empty.
-    if (this._pickupToastWave === true) {
+    if (this._pickupToastWave === true || meta.playerAction === true) {
       ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
       return;
     }
@@ -3060,24 +3215,188 @@ export class ObjectivesManager {
     ObjectivesManager.prototype.queueDesktopToast.call(this, show, meta);
   }
 
+  /**
+   * Objective toasts raised in one synchronous run (a task, the aim it closed, the next aim and its
+   * task) show as ONE desktop toast. Every member waits one microtask, so a later member of the run
+   * can join; a lone member then shows exactly as it did on its own. Not batched: cyber awareness
+   * episodes (their own queue in flushToastQueue), phone fold lines (checked before this), a
+   * toastDuringCall task, and a bare `this` (no manager state), which shows at once.
+   * Each member is claimed now, so a repeat raise is dropped and never shows inside a batch.
+   * Returns true when the member was taken (or dropped as a repeat).
+   */
+  _batchToast(member) {
+    const P = ObjectivesManager.prototype;
+    if (!(this instanceof ObjectivesManager) || P.isEpisodeToastQueue.call(this)) return false;
+    if (!P._claimToast.call(this, member.meta)) return true;
+    member.playerAction = this._pickupToastWave === true;
+    member.wave = member.playerAction ? (this._pickupWaveId || 1) : 0;
+    P._openToastBatch.call(this);
+    this._toastBatch.push(member);
+    return true;
+  }
+
+  /** Open the batch for this run, flushed one microtask later. */
+  _openToastBatch() {
+    if (this._toastBatch) return;
+    this._toastBatch = [];
+    queueMicrotask(() => ObjectivesManager.prototype._flushToastBatch.call(this));
+  }
+
+  _flushToastBatch() {
+    const P = ObjectivesManager.prototype;
+    // Unlocks raised after the first member of the run join it here (this replaces the unlock microtask).
+    if (this._pendingUnlockToasts?.length) this.flushUnlockToasts();
+    const members = this._toastBatch || [];
+    this._toastBatch = null;
+    if (!members.length) return;
+    // No episode kiosk case here: a kiosk opens only for social.awarenessEpisode, and that mission
+    // never batches (isEpisodeToastQueue), so a batch never meets an open kiosk.
+    P._showMemberBatch.call(this, members);
+  }
+
+  /** Show members collected in one run: a lone member as its own toast, two or more as one batch. */
+  _showMemberBatch(members) {
+    const P = ObjectivesManager.prototype;
+    const playerAction = members.some((m) => m.playerAction);
+    const wave = playerAction ? Math.max(...members.map((m) => m.wave || 0)) : 0;
+    if (members.length === 1) {
+      const m = members[0];
+      P.showDesktopToast.call(this, m.show, m.alwaysQueue, { ...m.meta, _claimed: true, playerAction, wave });
+      return;
+    }
+    const hasTask = members.some((m) => m.kind === 'task');
+    const composed = P._composeToastBatch.call(this, members);
+    P.showDesktopToast.call(this, () => P._showToastBatch.call(this, members), hasTask, {
+      _claimed: true,
+      kind: 'batch',
+      id: null,
+      members,
+      text: composed?.text || '',
+      title: composed?.title || '',
+      staleIf: () => members.every(toastMemberStale),
+      playerAction,
+      wave,
+    });
+  }
+
+  /** A plain queue entry as a batch member, for a #491 clock merge that includes a batch. */
+  _entryAsToastMember(e) {
+    const completes = e.kind === 'task' || (e.kind === 'aim' && e.title === 'Objective Complete!');
+    // a closed aim's own toast is its bare title under "Objective Closed"; as a line it needs the prefix
+    const closed = e.kind === 'aim' && e.title === 'Objective Closed';
+    return {
+      kind: e.kind, id: e.id ?? null, line: closed ? `Objective Closed: ${e.text || ''}` : (e.text || ''), title: e.title || '',
+      staleIf: e.staleIf || null, group: TOAST_BATCH_GROUP[e.kind] ?? 0, completes, overEpisode: true,
+      // a lone survivor (a cut replay, a held merge rebuilt) shows and reads as the entry's own toast
+      show: e.show, meta: { text: e.text || '', title: e.title || '' },
+    };
+  }
+
+  /** The batch body: completions first, then new aims, then new tasks, at most four lines. */
+  _toastBatchLines(members) {
+    const lines = members
+      .map((m, i) => ({ m, i }))
+      .sort((a, b) => ((a.m.group ?? 0) - (b.m.group ?? 0)) || (a.i - b.i))
+      .map(({ m }) => m.line);
+    if (lines.length <= TOAST_BATCH_MAX_LINES) return lines.join('\n');
+    return [...lines.slice(0, TOAST_BATCH_MAX_LINES), `+${lines.length - TOAST_BATCH_MAX_LINES} more (see Objectives)`].join('\n');
+  }
+
+  /**
+   * What a batch shows now, from the members still fresh (each by its own staleIf): null for none,
+   * `lone` for one (it shows as its own toast), `unlocks` for unlocks only (the merged unlock
+   * wording), else the batch toast's text, title and type. `clock` (a #491 clock merge) keeps that
+   * merge's wording: "N updates" always, success only with a task in it.
+   */
+  _composeToastBatch(members, clock = null) {
+    const live = members.filter((m) => !toastMemberStale(m));
+    if (!live.length) return null;
+    if (live.length === 1) return { lone: live[0], text: live[0].meta?.text || live[0].line, title: live[0].meta?.title || live[0].title };
+    if (clock) {
+      return {
+        count: live.length,
+        text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
+        title: `${live.length} updates`,
+        type: clock.hasTask ? 'success' : 'info',
+        chime: clock.hasTask,
+        completes: live.some((m) => m.completes),
+        overEpisode: true,
+      };
+    }
+    if (live.every((m) => m.kind === 'unlock' && m.subject)) {
+      const tasks = live.map((m) => m.subject);
+      return { unlocks: tasks, count: live.length, text: ObjectivesManager.prototype._tasksUnlockedText.call(this, tasks), title: 'Objective Updated' };
+    }
+    const titles = new Set(live.map((m) => m.title));
+    const completes = live.some((m) => m.completes);
+    return {
+      count: live.length,
+      text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
+      title: titles.size === 1 ? live[0].title : `${live.length} updates`,
+      type: completes ? 'success' : 'info',
+      chime: completes,
+      completes,
+      overEpisode: live.some((m) => m.overEpisode),
+    };
+  }
+
+  /**
+   * Paint a batch (built now, at paint time). One chime if any member completed. The toast carries
+   * refresh: held through a call or behind a panel, notifications.js asks it again just before the
+   * toast shows, so a member that went stale meanwhile is left out (a lone survivor then reads as
+   * its own toast) and a batch with nothing left is dropped. Members are only ever removed, never
+   * added, so nothing already shown comes back.
+   */
+  _showToastBatch(members, clock = null) {
+    const P = ObjectivesManager.prototype;
+    const c = P._composeToastBatch.call(this, members, clock);
+    if (!c) return null;
+    if (c.lone) return c.lone.show();
+    const refresh = () => {
+      const now = P._composeToastBatch.call(this, members, clock);
+      return now ? { title: now.title, message: now.text, count: now.lone ? 1 : now.count } : null;
+    };
+    const staleIf = () => members.every(toastMemberStale);
+    // batchCount: a panel covering it before it could be read pulls it back once (notifications.js glimpsedBatch)
+    const batchCount = c.count;
+    if (c.unlocks) return window.gameAlert?.(c.text, 'info', 'Objective Updated', 5000, { staleIf, refresh, batchCount });
+    if (c.chime && window.playUISound) window.playUISound('objective_complete');
+    return window.gameAlert?.(c.text, c.type, c.title, 5000, {
+      ...(c.overEpisode ? { overEpisode: true } : {}),
+      ...(c.completes ? { completes: true } : {}),
+      staleIf,
+      refresh,
+      batchCount,
+    });
+  }
+
   showTaskCompleteNotification(task) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
-    // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
-    // wrapping as it needs, with no title over it (review R1 M2)
     // A task can carry its own completion line (completionText) so the toast says what was done,
     // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
     const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    // "toastDuringCall": true shows this tick over an open call or thread, with the line that earned it
+    const duringCall = task.toastDuringCall === true;
+    const callOption = duringCall ? { toastDuringCall: true } : {};
+    // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
+    // wrapping as it needs, with no title over it (review R1 M2)
     if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
       if (window.playUISound) window.playUISound('objective_complete');
-      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true });
+      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true, ...callOption });
       return;
     }
-    ObjectivesManager.prototype.showDesktopToast.call(this, () => {
+    const show = () => {
       if (window.playUISound) window.playUISound('objective_complete');
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      return window.gameAlert?.(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
-    }, true, { text: `✓ ${doneText}`, title: 'Task Complete', kind: 'task', id: task.taskId || null });
+      return window.gameAlert?.(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true, ...callOption });
+    };
+    const meta = { text: `✓ ${doneText}`, title: 'Task Complete', kind: 'task', id: task.taskId || null, ...(duringCall ? { duringCall: true } : {}) };
+    if (!duringCall && ObjectivesManager.prototype._batchToast.call(this, {
+      kind: 'task', id: meta.id, line: `✓ ${doneText}`, title: 'Task Complete', group: TOAST_BATCH_GROUP.task,
+      completes: true, overEpisode: true, staleIf: null, show, alwaysQueue: true, meta,
+    })) return;
+    ObjectivesManager.prototype.showDesktopToast.call(this, show, true, meta);
   }
 
   /**
@@ -3085,8 +3404,10 @@ export class ObjectivesManager {
    * unlockTask ids, an ink line with several #unlock_task tags) merge into one toast.
    * Only the notification is batched; the unlock itself, its persistence and the panel
    * update happen at once. One unlock in the run shows exactly the usual toast, in the
-   * same task (a microtask later). A task or aim toast about to show flushes the batch
-   * first, so toasts keep the order they were raised in.
+   * same task (a microtask later). A task or aim toast raised in the run flushes the pending
+   * unlocks first: on a phone their fold lines keep raise order, and on a desktop they join
+   * that run's batch (one toast). Outside episodes the batch microtask flushes them; in an
+   * episode they go through the episode queue.
    *
    * Known and accepted: a lone unlock toast fires one microtask late, so it can swap order with
    * a non-objective gameAlert raised later in the same synchronous handler. Nothing depends on
@@ -3097,16 +3418,14 @@ export class ObjectivesManager {
     if (this.isEpisodeToastQueue()) { this.raiseToast('unlock', task); return; }
     if (!this._pendingUnlockToasts) this._pendingUnlockToasts = [];
     this._pendingUnlockToasts.push(task);
-    if (this._unlockToastQueued) return;
-    this._unlockToastQueued = true;
-    queueMicrotask(() => this.flushUnlockToasts());
+    ObjectivesManager.prototype._openToastBatch.call(this);
   }
 
   /**
    * S2 (R1205): cyber awareness episodes (scenario social.awarenessEpisode) queue task, aim and unlock
    * toasts in the order raised and flush them in one microtask, so a task that closes its aim in the
-   * same tick is one toast, not "Task Complete" then "Objective Complete!". Every other mission keeps
-   * its synchronous toasts. The queue is local and never synced.
+   * same tick is one toast, not "Task Complete" then "Objective Complete!". Every other mission
+   * batches its desktop objective toasts per run instead (_batchToast). The queue is local and never synced.
    */
   isEpisodeToastQueue() {
     const ep = window.gameScenario?.social?.awarenessEpisode;
@@ -3167,7 +3486,7 @@ export class ObjectivesManager {
     return !aimToastIsClosedWithGap(aim);
   }
 
-  /** One toast for a task and the aim it closed in the same tick: one chime, one phone fold line. */
+  /** One toast for a task and the aim it closed in the same tick: one chime, one phone fold line. Episodes only, never batched. */
   showTaskAimCompleteNotification(task, aim) {
     if (window.playUISound) window.playUISound('objective_complete');
     const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
@@ -3194,21 +3513,46 @@ export class ObjectivesManager {
     this.showTasksUnlockedNotification(tasks);
   }
 
+  /** "3 new optional tasks: A, B, C and 1 more" (the merged unlock wording). */
+  _tasksUnlockedText(tasks) {
+    const allOptional = tasks.every(t => t.optional === true || this.aimIndex?.[t.aimId]?.optional === true);
+    const headline = `${tasks.length} new ${allOptional ? 'optional tasks' : 'tasks'}`;
+    const MAX_LISTED = 3;
+    // "Optional: " in a title repeats the headline when every task is optional
+    const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
+    const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
+    return `${headline}: ${names}${more}`;
+  }
+
   showTasksUnlockedNotification(tasks) {
     const allOptional = tasks.every(t => t.optional === true || this.aimIndex[t.aimId]?.optional === true);
     const headline = `${tasks.length} new ${allOptional ? 'optional tasks' : 'tasks'}`;
     // A phone: the pill blinks and its count and sheet show the new tasks
     if (window.objectivesPanel?.foldToast?.('New tasks', headline)) return;
     if (window.gameAlert) {
-      const MAX_LISTED = 3;
-      // "Optional: " in a title repeats the headline when every task is optional
-      const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
-      const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
+      // Outside episodes each unlock joins the run's batch; a batch of unlocks only keeps this wording
+      if (this instanceof ObjectivesManager && !this.isEpisodeToastQueue()) {
+        tasks.forEach((t) => ObjectivesManager.prototype._batchToast.call(this, ObjectivesManager.prototype._unlockToastMember.call(this, t)));
+        return;
+      }
+      const text = ObjectivesManager.prototype._tasksUnlockedText.call(this, tasks);
       const staleIf = () => !tasks.some(t => t.status === 'active');
-      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(text, 'info', 'Objective Updated', 5000, {
         staleIf,
-      }), false, { text: `${headline}: ${names}${more}`, title: 'Objective Updated', kind: 'unlock', id: tasks[0]?.taskId || null, staleIf });
+      }), false, { text, title: 'Objective Updated', kind: 'unlock', id: tasks[0]?.taskId || null, staleIf });
     }
+  }
+
+  /** One unlocked task as a batch member; its show is the lone "New Task" toast. */
+  _unlockToastMember(task) {
+    const staleIf = () => task.status !== 'active';
+    const text = `New Task: ${task.title}`;
+    return {
+      kind: 'unlock', id: task.taskId || null, line: text, title: 'Objective Updated', group: TOAST_BATCH_GROUP.unlock,
+      completes: false, overEpisode: false, staleIf, subject: task, alwaysQueue: false,
+      show: () => window.gameAlert(text, 'info', 'Objective Updated', 5000, { staleIf }),
+      meta: { text, title: 'Objective Updated', kind: 'unlock', id: task.taskId || null, staleIf },
+    };
   }
 
   // The three unlock toasts wait behind an open panel (the episode kiosk included) and carry staleIf:
@@ -3218,13 +3562,12 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
-      const staleIf = () => task.status !== 'active';
-      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
-        staleIf,
-      }), false, { text: `New Task: ${task.title}`, title: 'Objective Updated', kind: 'unlock', id: task.taskId || null, staleIf });
+      const member = ObjectivesManager.prototype._unlockToastMember.call(this, task);
+      if (ObjectivesManager.prototype._batchToast.call(this, member)) return;
+      ObjectivesManager.prototype.showDesktopToast.call(this, member.show, false, member.meta);
     }
   }
-  
+
   showAimCompleteNotification(aim) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // Closed with a gap (rule in aimToastIsClosedWithGap): no trophy, no sound, no "complete" wording
@@ -3234,7 +3577,13 @@ export class ObjectivesManager {
         window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
         return;
       }
-      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert?.(aim.title, 'info', 'Objective Closed', 5000, { overEpisode: true }), false, { text: aim.title, title: 'Objective Closed', kind: 'aim', id: aim.aimId || null });
+      const show = () => window.gameAlert?.(aim.title, 'info', 'Objective Closed', 5000, { overEpisode: true });
+      const meta = { text: aim.title, title: 'Objective Closed', kind: 'aim', id: aim.aimId || null };
+      if (ObjectivesManager.prototype._batchToast.call(this, {
+        kind: 'aim', id: meta.id, line: `Objective Closed: ${aim.title}`, title: 'Objective Closed', group: TOAST_BATCH_GROUP.aim,
+        completes: false, overEpisode: true, staleIf: null, show, alwaysQueue: false, meta,
+      })) return;
+      ObjectivesManager.prototype.showDesktopToast.call(this, show, false, meta);
       return;
     }
     // A phone: as for a task, a short line (the pill moves on to the next aim)
@@ -3243,25 +3592,37 @@ export class ObjectivesManager {
       window.gameAlert?.(`🏆 ${aim.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
-    ObjectivesManager.prototype.showDesktopToast.call(this, () => {
+    const show = () => {
       if (window.playUISound) window.playUISound('objective_complete');
       return window.gameAlert?.(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
-    }, false, { text: `🏆 ${aim.title}`, title: 'Objective Complete!', kind: 'aim', id: aim.aimId || null });
+    };
+    const meta = { text: `🏆 ${aim.title}`, title: 'Objective Complete!', kind: 'aim', id: aim.aimId || null };
+    if (ObjectivesManager.prototype._batchToast.call(this, {
+      kind: 'aim', id: meta.id, line: `🏆 ${aim.title}`, title: 'Objective Complete!', group: TOAST_BATCH_GROUP.aim,
+      completes: true, overEpisode: true, staleIf: null, show, alwaysQueue: false, meta,
+    })) return;
+    ObjectivesManager.prototype.showDesktopToast.call(this, show, false, meta);
   }
-  
+
   showAimUnlockedNotification(aim) {
     if (this._holdOut) { this._heldOut.push(() => { if (aim.status === 'active') this.showAimUnlockedNotification(aim); }); return; }
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
-      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
-        // Stale once the aim is done, or while its last open task is completing: the aim
-        // stays active for one server round trip after that task leaves 'active'. An aim
-        // with no active task for another reason (later tasks still locked) stays fresh.
-        staleIf: () => aim.status !== 'active'
-          || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
-      }), false, { text: `New Objective: ${aim.title}`, title: 'Mission Updated', kind: 'newAim', id: aim.aimId || null });
+      // Stale once the aim is done, or while its last open task is completing: the aim
+      // stays active for one server round trip after that task leaves 'active'. An aim
+      // with no active task for another reason (later tasks still locked) stays fresh.
+      const staleIf = () => aim.status !== 'active'
+        || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active'));
+      const text = `New Objective: ${aim.title}`;
+      const show = () => window.gameAlert(text, 'info', 'Mission Updated', 5000, { staleIf });
+      const meta = { text, title: 'Mission Updated', kind: 'newAim', id: aim.aimId || null };
+      if (ObjectivesManager.prototype._batchToast.call(this, {
+        kind: 'newAim', id: meta.id, line: text, title: 'Mission Updated', group: TOAST_BATCH_GROUP.newAim,
+        completes: false, overEpisode: false, staleIf, show, alwaysQueue: false, meta,
+      })) return;
+      ObjectivesManager.prototype.showDesktopToast.call(this, show, false, meta);
     }
   }
   
@@ -3308,6 +3669,8 @@ export class ObjectivesManager {
   reset() {
     this._loadCompletions.clear();
     this._claimedToasts?.clear();
+    if (this._doneToasts?.timer) clearTimeout(this._doneToasts.timer);
+    this._doneToasts = null;
     this._conclusionHandled = false;
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {

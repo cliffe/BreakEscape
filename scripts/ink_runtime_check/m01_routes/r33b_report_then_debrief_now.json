@@ -3,7 +3,7 @@
   {"note": "R33b (batch 2, PX P01i): after a post-abort Shatter report, HaX offers the debrief straight away. 'I'm ready now.' places the closing_debrief call; 'Give me a minute.' is the way back to the hub."},
   {"set": {"entropy_reveal_read": true, "player_aborted_attack": true}},
   {"talk": "phone", "picks": ["I discovered what ENTROPY is planning", "They're planning mass casualties", "I'm ready now."]},
-  {"said": ["Debrief's ready when you are", "[choice] I'm ready now.", "Shatter's dead in the water"]},
+  {"said": ["Debrief's ready when you are", "[choice] I'm ready now.", "Good work in there"]},
   {"expect": {"operation_shatter_reported": true}}
  ]
 }

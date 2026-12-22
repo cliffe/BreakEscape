@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tapPickList, seatsGiveWay, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, OVERLAP_MARGINS, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, PENDING_TAP_USE_MS } from '../../public/break_escape/js/systems/tap-pick.js';
+import { tapPickList, seatsGiveWay, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, OVERLAP_MARGINS, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, PENDING_TAP_USE_MS } from '../../public/break_escape/js/systems/tap-pick.js';
 import { withoutChairsIfOthers, withoutLeavingNpcsIfObjects } from '../../public/break_escape/js/systems/interaction-reach.js';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
@@ -349,15 +349,15 @@ test('pending use: a menu or confirm opening on the way drops it (busy)', () => 
 // ── game.js and player.js wiring ──
 test('game.js: pointerdown builds the far lists with farUnderTap and the pick list with tapPickList', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint \} from '\.\.\/systems\/tap-pick\.js'/);
-    assert.match(src, /const nearClick = gatherInteractablesNearClick\(worldX, worldY, tapObjectIds, tapTests\);/);
+    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint \} from '\.\.\/systems\/tap-pick\.js'/);
+    assert.match(src, /const nearClick = gatherInteractablesNearClick\(worldX, worldY, tapObjectIds, tapTests\)\.filter\(c => !\(bossAtTap && c\.isChair\)\);/, 'a chair under a boss gives way');
     assert.match(src, /tapPickList\(nearClick, farObjects, farNpcs\)/);
     assert.doesNotMatch(src, /farObjectCandidate/, 'no walk entries (overlap plan D5)');
     assert.match(src, /withoutLeavingNpcsIfObjects\(withoutChairsIfOthers\(gathered\)\)/);
     assert.match(src, /pendingTapUse\.clear\(\)/);
     assert.match(src, /pendingTapUse\.update\(Date\.now\(\)\)/);
     assert.match(src, /window\.__pendingNpcTalk = \(\) => pendingNpcTalk\.get\(\)/);
-    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingCoverRepick = null; pendingHandoverWalk\.clear\(\); pendingNpcTalk\.clear\(\); pendingDoorUse\.clear\(\); clearOverlapWalk\(\); \}/);
+    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingCoverRepick = null; pendingHandoverWalk\.clear\(\); pendingNpcTalk\.clear\(\); pendingPunchReach\.clear\(\); pendingDoorUse\.clear\(\); clearOverlapWalk\(\); \}/);
     assert.match(src, /pendingOverlapWalk\.update\(Date\.now\(\)\)/);
     assert.match(src, /pendingNpcTalk\.update\(Date\.now\(\)\)/, 'the scene update hands the far talk on');
     assert.match(src, /pendingNpcTalk\.clear\(\);\s+\/\/ \.\.\.and a far tap on a person/);
@@ -702,7 +702,9 @@ test('player.js and game.js: a far tap\'s walk passes { avoidNpcs } to every pla
     assert.equal((player.match(/hasPlayerLineOfSight\([^;]*playerLosOpts\)/g) || []).length, 3);
     assert.match(player, /smoothWorldPathForPlayer\(cx, cy, path, true, playerLosOpts\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(game, /movePlayerToPoint\(target\.x, target\.y, \{ avoidNpcs: true \}\)/);
+    assert.match(game, /movePlayerToPoint\(target\.x, target\.y, walkOptsTo\(target, obj\)\)/);
+    assert.equal(objectWalkOpts({ x: 0, y: 0 }, () => true, 8).avoidNpcs, true);
+    assert.equal(objectWalkOpts({ x: 0, y: 0 }, () => false, 8).avoidNpcs, true);
 });
 
 // ── Overlap plan: pixel hits, the sole hit, the overlap stand point (unit tests 1 to 15) ──
@@ -1303,4 +1305,21 @@ test('tapPickList: the same NPC stays when she has no prop beside her, is within
 test('tapPickList: a far object under the tap still drops a frame-only NPC (guard)', () => {
     const her = { label: 'Siobhan', isNpc: true, underTap: false, inBounds: true, frameOnly: true };
     assert.deepEqual(tapPickList([her], [{ id: 'pc' }]), []);
+});
+
+// ── objectWalkOpts: the walk ends in reach, not up to 8px short of it ──
+test('objectWalkOpts: a stand point near the edge of reach gets a tight arrival, one well inside does not', () => {
+    const obj = { x: 0, y: 0 };
+    const inReachWith = (p, margin) => Math.hypot(p.x - obj.x, p.y - obj.y) <= RANGE - margin;
+    assert.deepEqual(objectWalkOpts({ x: 16, y: 0 }, inReachWith, 8), { avoidNpcs: true });
+    assert.deepEqual(objectWalkOpts({ x: 28, y: 0 }, inReachWith, 8), { avoidNpcs: true, arrival: 2 });
+});
+
+test('objectWalkOpts: every stand point objectStandPoint accepts ends in reach from any side', () => {
+    const obj = { x: 0, y: 0 };
+    const inReachWith = (p, margin) => Math.hypot(p.x - obj.x, p.y - obj.y) <= RANGE - margin;
+    for (let r = 0; r <= RANGE - 4; r++) {
+        const opts = objectWalkOpts({ x: r, y: 0 }, inReachWith, 8);
+        assert.ok(r + (opts.arrival ?? 8) <= RANGE, `stand ${r}px out ends in reach`);
+    }
 });

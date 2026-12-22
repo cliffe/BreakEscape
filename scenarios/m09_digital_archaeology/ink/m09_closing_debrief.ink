@@ -216,7 +216,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     - sleeper_shortlist:
         Director Magnus Netherton: Two names. I have worked with both for eleven years. One of them is lying to me tonight.
     - else:
-        Director Magnus Netherton: One of four. I have known all four of them for years, and it does not help.
+        Director Magnus Netherton: One of my four agents. I have known all four of them for years, and it does not help.
     }
     -> hub
 + { not asked_recruiter } [The Recruiter.]

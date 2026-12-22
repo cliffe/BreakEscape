@@ -5,5 +5,5 @@
   "collection": "test_scenarios",
   "estimated_duration_minutes": 2,
   "test_type": "phone_call_line_tags",
-  "test_objective": "Phone-chat: Task Complete toast appears with the 'Same hand.' line, not at call close. Person-chat holds toasts until close. A global set before a choice is set when the choice shows"
+  "test_objective": "Phone-chat: match_hand carries toastDuringCall, so its Task Complete toast appears with the 'Same hand.' line, not at call close; other toasts wait for the close. Person-chat holds toasts until close. A global set before a choice is set when the choice shows"
 }

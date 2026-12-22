@@ -5054,7 +5054,10 @@
   "test_atmosphere_fx": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "vestry_stander",
+    "vestry_walker"
+   ]
   },
   "test_away_timing": {
    "fightDifficulty": "story",
@@ -5198,6 +5201,67 @@
     "test_boss_bystander"
    ]
   },
+  "test_boss_tap_reach": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "test_tap_boss": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 96,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
+     "bossBar": "Tall Boss"
+    },
+    "test_tap_guard": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_ca01_panel": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5323,6 +5387,14 @@
     "agent_vector"
    ]
   },
+  "test_call_toast_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_vector"
+   ]
+  },
   "test_calm_after_leash": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5383,6 +5455,41 @@
    },
    "defaultNpcs": []
   },
+  "test_candle_snuff": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "crypt_ghoul": {
+     "chaseSpeed": 70,
+     "fleeSpeed": 180,
+     "aggroDistance": 96,
+     "chaseRange": 100,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 1,
+     "attackRange": 32,
+     "attackCooldown": 1500,
+     "attackDamageResolved": 1,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "verger"
+   ]
+  },
   "test_capture_log": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5412,6 +5519,13 @@
     "dispatch",
     "sentry",
     "usher"
+   ]
+  },
+  "test_chat_skip_all": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
    ]
   },
   "test_chatter_pool_gate": {
@@ -6181,6 +6295,14 @@
     "proof_voice"
    ]
   },
+  "test_hidden_if": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ana",
+    "sam"
+   ]
+  },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6425,6 +6547,20 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_lodge_sound": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_m01_reception_lighting": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "fatima_begum",
+    "graham_whitfield",
+    "test_receptionist"
+   ]
   },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
@@ -6854,6 +6990,13 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_ops_event_rows": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_osei"
    ]
   },
   "test_ops_findings": {
@@ -8142,6 +8285,11 @@
    "defaultNpcs": [
     "ghost"
    ]
+  },
+  "test_wall_tops": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_wearable": {
    "fightDifficulty": "story",

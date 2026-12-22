@@ -335,6 +335,66 @@
     cursor: not-allowed;
 }
 
+/* Skip and Skip all side by side; each at least 44px tall for a finger */
+.person-chat-skip-row {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.person-chat-skip-row > .person-chat-continue-button,
+.person-chat-skip-row > .person-chat-skipall-button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+}
+
+/* Skip all: same frame as Skip, quieter colour so the one-line Skip stays the main button */
+.person-chat-skipall-button {
+    background-color: rgba(42, 42, 42, 0.9);
+    color: #b8ffb6;
+    border: 2px solid #555;
+    border-radius: 0;
+    padding: 12px 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: all 0.1s ease;
+}
+
+.person-chat-skipall-button .person-chat-continue-hint {
+    color: #b8ffb6;
+}
+
+.person-chat-skipall-button:hover {
+    background-color: rgba(58, 58, 58, 0.95);
+    border-color: #4eff4a;
+    color: #4eff4a;
+}
+
+.person-chat-skipall-button:active {
+    background-color: #4eff4a;
+    color: #000;
+    border-color: #4eff4a;
+}
+
+.person-chat-skipall-button:focus {
+    outline: none;
+    border-color: #4eff4a;
+}
+
+.person-chat-skipall-button:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
 /* Portrait styles (for canvases) */
 .person-chat-portrait {
     image-rendering: pixelated;

@@ -74,6 +74,7 @@ const fs = require('fs');
 const path = require('path');
 const { briefTasks } = require(path.join(__dirname, '../../.claude/skills/playtest-scenario/scripts/brief-tasks'));
 const { createVmSteps } = require(path.join(__dirname, '../../.claude/skills/playtest-scenario/scripts/vm-steps'));
+const { takeBrowserSlot } = require(path.join(__dirname, '../../.claude/skills/playtest-scenario/scripts/browser-slot'));
 const { completeConfiguration } = require(path.join(__dirname, '../../.claude/skills/playtest-scenario/scripts/config-gate'));
 const { nextBootstrapTarget, readBootstrapFacts, converseEnding } = require(path.join(__dirname, '../../.claude/skills/playtest-scenario/scripts/bootstrap-steps'));
 const { installToastCapture } = require(path.join(__dirname, '../../.claude/skills/playtest-scenario/scripts/toast-capture'));
@@ -180,6 +181,7 @@ const vmSteps = createVmSteps({
   // PLAYWRIGHT_CHROMIUM_EXECUTABLE: use a preinstalled Chromium when the
   // project's Playwright expects a browser build that is not installed (cloud
   // containers: /opt/pw-browsers/chromium).
+  await takeBrowserSlot('phone-calls session');
   const browser = await chromium.launch({
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE } : {}),
     headless: argv.headless === true || argv.headless === 'true',

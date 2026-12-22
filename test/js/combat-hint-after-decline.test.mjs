@@ -131,7 +131,7 @@ test('non-hostile NPCs never reach it: every call sits behind a hostile check', 
         assert.match(before, /isNPCHostile\(/, 'a hostile check comes first');
     }
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(game, /yieldDeps\.hostile\(n\)[\s\S]{0,400}showPastTalkingToast\?\.\(hostileOnFigure\.npcId\)/);
+    assert.match(game, /yieldDeps\.hostile\(n\)[\s\S]{0,700}showPastTalkingToast\?\.\(hostileOnFigure\.npcId\)/);
 });
 
 test('no hostile tap, no hint: the hint only rides on the toast', () => {

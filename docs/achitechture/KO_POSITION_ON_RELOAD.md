@@ -32,8 +32,9 @@ Stored under `player_state['npcHostility'][npc_id]` beside the existing fields:
   "koRoom": "break_room", "koX": 412, "koY": 268 }
 ```
 
-`koRoom` is a scenario room id, `koX`/`koY` are the sprite's world pixel position
-rounded to integers, written once at the moment of the KO.
+`koRoom` is a scenario room id, `koX`/`koY` are the sprite's body centre (`sprite.body.center`,
+falling back to `sprite.x`/`sprite.y`) in world pixels, rounded to integers, written once at the
+moment of the KO (npc-hostile.js).
 
 ## How it travels (the delta)
 

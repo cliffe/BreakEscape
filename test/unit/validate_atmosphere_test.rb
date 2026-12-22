@@ -20,6 +20,14 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_empty check_atmosphere('rooms' => { 'a' => room })
   end
 
+  test 'a vignette with no lighting block warns; with lighting it does not' do
+    assert_match(/vignette is set but the scenario has no lighting block/, check_atmosphere('atmosphere' => { 'vignette' => true }).join)
+    assert_match(/vignette is set but/, check_atmosphere('rooms' => { 'a' => room('lighting' => { 'atmosphere' => { 'vignette' => { 'strength' => 0.4 } } }) }).join)
+    assert_match(/vignette is set but/, check_atmosphere('atmosphere' => { 'vignette' => true }, 'lighting' => { 'enabled' => false }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'vignette' => true }, 'lighting' => { 'enabled' => true })
+    assert_empty check_atmosphere('atmosphere' => { 'vignette' => false })
+  end
+
   test 'the key list is the schema list' do
     schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
     assert_equal schema['definitions']['atmosphere']['properties'].keys.sort, known_atmosphere_keys.sort
@@ -28,6 +36,15 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
   test 'an unknown key warns, a known one does not' do
     assert_match(/key "sparkles" on the scenario is unknown/, check_atmosphere('atmosphere' => { 'sparkles' => true }).join)
     assert_empty check_atmosphere('atmosphere' => { 'dust' => true })
+  end
+
+  test 'windowRain is a known key, quiet on a window room and warns where no window shows' do
+    on = { 'lighting' => { 'atmosphere' => { 'windowRain' => true } } }
+    assert_empty check_atmosphere('rooms' => { 'a' => room(on.merge('type' => 'room_eh_lodge_office')) })
+    assert_match(/windowRain on room a: its map places no window with pane data/, check_atmosphere('rooms' => { 'a' => room(on.merge('type' => 'room_lodge_vestry')) }).join)
+    assert_match(/windowRain is on for the scenario but no room places a window/, check_atmosphere('atmosphere' => { 'windowRain' => true }, 'rooms' => { 'a' => room }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'windowRain' => true }, 'rooms' => { 'a' => room('type' => 'room_eh_lodge_office') })
+    assert_empty check_atmosphere('atmosphere' => { 'windowRain' => false }, 'rooms' => { 'a' => room })
   end
 
   test 'the probe marker warns outside a test_ scenario and is quiet inside one' do
@@ -50,10 +67,23 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
   end
 
   test 'wall tops: known materials and a good tint are clean; an odd tint or material warns' do
-    assert_empty check_wall_tops('wallTop' => 'oak', 'rooms' => { 'a' => room('wallTop' => { 'material' => 'iron', 'tint' => '#aabbcc' }) })
-    assert_match(/tint "red" on room a is not #rrggbb/, check_wall_tops('rooms' => { 'a' => room('wallTop' => { 'material' => 'iron', 'tint' => 'red' }) }).join)
-    assert_match(/"velvet"/, check_wall_tops('wallTop' => 'velvet').join)
+    assert_empty check_wall_tops('wallTop' => 'oak', 'rooms' => { 'a' => room('type' => 'room_eh_lodge_foyer', 'wallTop' => { 'material' => 'stone', 'tint' => '#aabbcc' }) })
+    assert_match(/tint "red" on room a is not #rrggbb/, check_wall_tops('rooms' => { 'a' => room('wallTop' => { 'material' => 'plank', 'tint' => 'red' }) }).join)
+    assert_match(/"velvet".*uses stone/, check_wall_tops('wallTop' => 'velvet').join)
     assert_empty check_wall_tops('rooms' => { 'a' => room })
+  end
+
+  test 'wall tops: the built list is read from wall-top-patterns.js; an unbuilt material warns' do
+    assert_includes wall_top_built_materials, 'stone'
+    assert_match(/"iron" on room a is not drawn yet.*uses stone/, check_wall_tops('rooms' => { 'a' => room('wallTop' => 'iron') }).join)
+    assert_empty check_wall_tops({ 'wallTop' => 'iron' }, WALL_TOP_MATERIALS)
+    assert_equal WALL_TOP_MATERIALS, wall_top_built_materials('/no/such/file.js')
+  end
+
+  test 'wall tops: an object with extra keys, no material, or a non-string value warns' do
+    assert_match(/keys evil; only material and tint/, check_wall_tops('wallTop' => { 'material' => 'stone', 'evil' => { 'x' => 1 } }).join)
+    assert_match(/no material string/, check_wall_tops('rooms' => { 'a' => room('wallTop' => { 'material' => { 'x' => 1 } }) }).join)
+    assert_match(/not a material name/, check_wall_tops('wallTop' => 7).join)
   end
 
   def candle(extra = {})
