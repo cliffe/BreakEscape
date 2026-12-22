@@ -856,7 +856,7 @@ BAR_PROPS = [
     # the SW corner below Oduya's briefcase. Nothing in the lanes, the counter front (y 140-176) or the hidden rows.
     {"key": "lodge_float_net1", "x": 32, "y_top": 16, "layer": "items", "base": 0},
     {"key": "lodge_lifebuoy1", "x": 290, "y_top": 18, "layer": "items", "base": 0},
-    {"key": "lodge_tankards1", "x": 104, "y_top": 61, "layer": "table_items", "base": 0},
+    {"key": "lodge_tankards1", "x": 104, "y_top": 59, "layer": "table_items", "base": 0},
     {"key": "eh_lodge_settle", "x": 258, "y_top": 224, "layer": "items", "base": 10, "inset": 3},
     {"key": "lodge_barrel1", "x": 38, "y_top": 228, "layer": "items", "base": 8, "inset": 3},
 ]
