@@ -334,7 +334,7 @@ test('a feet gauge puts the cause and drift lines in feet; a change that rounds 
   const causes = [{ amount: -16, reason: 'You helped', count: 2 }, { amount: 25, reason: 'Wrong one', count: 1 }, { amount: 0.5, reason: 'A nudge', count: 1 }];
   const at = (display) => riteView({ trigger: 'seal', data: { level: 23, max: 100, drift: 4, causes }, tiers, display });
   const ft = (n) => readout(feet, n, 100);
-  assert.deepEqual(at(feet).causes.map((c) => c.line), [`-${ft(16)} (2 times) You helped`, `+${ft(25)} Wrong one`, '+a little: A nudge']);
+  assert.deepEqual(at(feet).causes.map((c) => c.line), [`-${ft(16)} (2 times) You helped`, `+${ft(25)} Wrong one`, 'a little higher: A nudge']);
   assert.equal(at(feet).driftLine, `+${ft(4)} ${RITE_STRINGS.drift}`);
   const plain = at(undefined);
   assert.deepEqual(plain.causes.map((c) => c.line), ['-16 (2 times) You helped', '+25 Wrong one', '+0.5 A nudge']);

@@ -267,12 +267,18 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     if (!b) return '';
     return `<p class="doom-card-below">${esc(b.tierLine)}</p>${b.because ? `<p class="doom-card-because">${esc(b.because)}</p>` : ''}`;
   }
+  /** A gauge read in a unit (feet) lists its recent changes in that unit; one that rounds to nothing reads "a little". */
+  function recentSize(n) {
+    if (cfg.display?.format !== 'unit') return String(Math.abs(n));
+    const reading = readout(cfg.display, Math.abs(n), max);
+    return parseFloat(reading) === 0 ? 'a little' : reading;
+  }
   function fillCard() {
     const marks = markerModel(cfg, snap.level, snap.crossed);
     const rows = marks.map((m) => `<li>${esc(m.label)} (${esc(readout(cfg.display, m.at, max))})${m.passed ? ` <span class="doom-card-passed">${esc(S.cardPassed || SR_STRINGS.passed)}</span>` : ''}</li>`).join('');
     const recent = (snap.recent || []).slice(-3).reverse().map((e) => {
       const n = Number(e.amount) || 0;
-      return `<li>${n >= 0 ? '+' : '−'}${Math.abs(n)}${e.reason ? ` ${esc(e.reason)}` : ''}</li>`;
+      return `<li>${n >= 0 ? '+' : '−'}${esc(recentSize(n))}${e.reason ? ` ${esc(e.reason)}` : ''}</li>`;
     }).join('');
     card.innerHTML = `<h2>${esc(cfg.label || '')}</h2><p class="doom-card-readout">${esc(readoutNow())}</p>`
       + (cfg.description ? `<p>${esc(cfg.description)}</p>` : '')

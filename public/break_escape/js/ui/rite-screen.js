@@ -21,7 +21,8 @@ export const RITE_STRINGS = Object.freeze({
     drift: 'The tide came in while you worked.',
     noCauses: 'Nothing you did pushed it.',
     below: 'Below: <tier>.', // used when the case's tier gives no `below` sentence of its own
-    little: 'a little',
+    littleUp: 'a little higher:',
+    littleDown: 'a little lower:',
     atRite: '<name> is at the rite.',
     unmasked: 'Anyone you have not unmasked may be there too.',
     allUnmasked: 'That is everyone. The way below is open.',
@@ -57,17 +58,18 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
     const below = level === null ? null : belowNowView({ level, tiers, wronged, helped, lost });
     // One unit on the card: a feet gauge turns every amount into feet, through the gauge's own readout
     const feet = display?.format === 'unit' && display.unit === 'ft';
+    // The signed amount; one that rounds to no feet reads "a little higher:" or "a little lower:"
     const sizeText = (amount) => {
-        if (!feet) return `${Math.abs(amount)}`;
+        const sign = amount < 0 ? '-' : '+';
+        if (!feet) return `${sign}${Math.abs(amount)}`;
         const reading = readout(display, Math.abs(amount), max);
-        return parseFloat(reading) === 0 ? `${R.little}:` : reading;
+        return parseFloat(reading) === 0 ? (amount < 0 ? R.littleDown : R.littleUp) : `${sign}${reading}`;
     };
     const causes = (Array.isArray(d.causes) ? d.causes : []).filter((c) => c && Number.isFinite(c.amount) && typeof c.reason === 'string' && c.reason).map((c) => {
-        const sign = c.amount < 0 ? '-' : '+';
         const n = c.count | 0;
         const size = sizeText(c.amount);
         // A repeated cause gives its total, then the count, so "+15 (3 times)" cannot read as +15 each
-        const line = n > 1 ? `${sign}${size} (${n} times) ${c.reason}` : `${sign}${size} ${c.reason}`;
+        const line = n > 1 ? `${size} (${n} times) ${c.reason}` : `${size} ${c.reason}`;
         return { amount: c.amount, reason: c.reason, count: c.count | 0, line };
     });
     return {
@@ -85,7 +87,7 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         because: below ? below.because : '',
         causes,
         unavailable: unavailable === true,
-        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `+${sizeText(d.drift)} ${R.drift}` : '',
+        driftLine: Number.isFinite(d.drift) && d.drift > 0 ? `${sizeText(d.drift)} ${R.drift}` : '',
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: trigger === 'all_revealed' ? R.allUnmasked : R.unmasked
     };
