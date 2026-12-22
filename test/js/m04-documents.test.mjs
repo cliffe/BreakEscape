@@ -64,7 +64,7 @@ const ROWS = {
     'S3-19': ['Rack Bank C: PRIMARY', 'Rack Bank B: PRIMARY overcharge vector armed'],
     'S3-20': ['Rack Banks A & B: REDUNDANCY', 'Rack Banks A & C: REDUNDANCY backups armed'],
     'S3-22': ['Grid Safety Auditor', 'Jan 12 - Grid-safety regulator, audit (scheduled)'],
-    'S3-23': ['Status: ADVISORY [AMBER]', 'Status: ELEVATED [above advisory], rising'],
+    'S3-23': ['Status: ADVISORY [AMBER]', 'Status: ELEVATED [above advisory], rising', 3], // PX X6: the base reading plus the two alarm-state textVariants
     'S3-24': ['Hydrogen venting and ESD interlocks disabled.', 'Hydrogen vent fans and software ESD interlocks disabled.'],
     'S3-25': ['dumped by the loading-dock door', 'A grab-bag stashed by the loading-dock door: the cell\'s extraction kit.'],
     'S3-26': ['Get a Level 2 workshop card from Relay', "Get Relay's Level 2 card"],
@@ -73,7 +73,7 @@ const ROWS = {
     'S3-37': ["You're on the OT network.", "That terminal's on their OT network."],
     'S3-38': ['OptiGrid case by the bench', 'Their tool case is on the bench.', 2], // R4 m9: the all_flags_in workshop twin repeats it
     'S3-39': ['shoved against the end of the bench', 'at the end of the bench. Padlocked.'],
-    'S3-40': ['keep pressing for harder', 'fight: F or E punches. Hold Q to block.', 4], // ERB loop: one copy per hostile NPC
+    'S3-40': ['keep pressing for harder', 'fight: F or E punches. Hold Q to block.', 5], // ERB loop: one copy per hostile NPC, plus the hunter's first-fight text (PX X1)
     'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "That's the kit. Vance's print is on the Hall 1 duty panel.", 2], // second copy is the attack_mechanism_known variant
     'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches.'],
     'S3-43': ["inducting anyone tonight", "Nobody's inducting anyone this morning, are they?"],

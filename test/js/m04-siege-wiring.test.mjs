@@ -44,7 +44,7 @@ test('S1-02/03/04 alert, blackout and hunt mappings on HaX', () => {
     assert.ok(hunt.length >= 1);
 });
 
-test('S1-05 relay_hunter is hidden, hostile on reveal, patrols both halls, carries no card', () => {
+test('S1-05 relay_hunter is hidden, hostile on reveal, patrols both halls, carries a Level 2 card copy (PX X10)', () => {
     const h = npc('relay_hunter');
     assert.ok(h);
     assert.strictEqual(h.behavior.initiallyHidden, true);
@@ -52,9 +52,15 @@ test('S1-05 relay_hunter is hidden, hostile on reveal, patrols both halls, carri
     const P = h.patrol || h.behavior.patrol; assert.equal(P.startWhen, 'globalVars.relay_hunting === true');
     const rooms = new Set(JSON.stringify(P).match(/battery_hall_[12]/g));
     assert.deepEqual([...rooms].sort(), ['battery_hall_1', 'battery_hall_2']);
-    assert.ok(!h.itemsHeld?.length && !h.card_id && !h.keyId, 'no card or items');
+    // PX X10: the hunt can start before anyone holds a Level 2 card, so her KO drops one (and the cloner reads her rfidCard).
+    assert.equal(h.itemsHeld.length, 1);
+    assert.equal(h.itemsHeld[0].opens_lock, 'server_room_keycard');
+    assert.equal(h.rfidCard.card_id, 'server_room_keycard');
     assert.equal(h.globalVarOnKO, 'operative_relay_defeated');
-    assert.equal(maps(h, 'npc_ko:relay_hunter').length, 2);
+    assert.equal(maps(h, 'npc_ko:relay_hunter').length, 3);
+    const ko = maps(h, 'npc_ko:relay_hunter')[2];
+    assert.deepEqual(ko.setGlobal, { relay_hunter_ko: true });
+    assert.equal(SC.globalVariables.relay_hunter_ko, false);
 });
 
 test('S1-07 both halls carry the red blackout variant first', () => {

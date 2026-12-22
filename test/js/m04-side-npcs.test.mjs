@@ -165,11 +165,22 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.ok(r8.every(m => /fingerprint_kit_found === true/.test(m.condition) && /vance_print_lifted !== true/.test(m.condition)));
     assert.match(r8[0].condition, /attack_mechanism_known !== true/);
     // MI2 VM wording (22 Dec): the page-source nudge for the web flag, once, while flag 1 is unsubmitted.
-    const vm = after.slice(49);
+    const vm = after.slice(49, 50);
     assert.equal(vm.length, 1);
     assert.equal(vm[0].eventPattern, 'global_variable_changed:server_room_reached');
     assert.match(vm[0].condition, /flag_network_scan_submitted !== true/);
     assert.equal(vm[0].sendTimedMessage.skipIfGlobal, 'flag_network_scan_submitted');
+    // MI2 PX lift (22 Dec): the hunter's first-fight text (keyed on her sight line, not her reveal) and the three
+    // plant-door twins that drop "Hold Q" once the first-fight text has been sent (t10).
+    const px = after.slice(50);
+    assert.equal(px.length, 4);
+    assert.equal(px[0].eventPattern, 'player_spotted:relay_hunter');
+    assert.match(px[0].condition, /fight_phone_texted !== true/);
+    assert.equal(px[0].setGlobal.fight_phone_texted, true);
+    assert.ok(/Hold Q to block\.$/.test(px[0].sendTimedMessage.message));
+    assert.ok(px.slice(1).every(m => m.eventPattern === 'door_unlocked' && m.setGlobal.plant_door_warned === true && /fight_phone_texted === true/.test(m.condition) && !/Hold Q/.test(m.sendTimedMessage.message)));
+    // The three originals are now disjoint from the twins.
+    assert.ok(after.slice(0, 3).every(m => /fight_phone_texted !== true/.test(m.condition) && /Hold Q to block\.$/.test(m.sendTimedMessage.message)));
     assert.match(r8[1].condition, /attack_mechanism_known === true/);
     assert.ok(/Hurry\.$/.test(r8[1].sendTimedMessage.message) && !/Hurry/.test(r8[0].sendTimedMessage.message));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
@@ -183,10 +194,15 @@ test('R7: the bay Relay no longer reveals the hunter; she hides on relay_hunting
     const s104 = bay.eventMappings.find(m => m.eventPattern === 'global_variable_changed:attack_mechanism_known');
     assert.equal(s104.setVisible, false);
     assert.ok(!JSON.stringify(s104).includes('reveal_hostiles'));
-    const tail = bay.eventMappings.slice(-2);
+    const tail = bay.eventMappings.slice(-3, -1);
     assert.deepEqual(tail.map(m => m.eventPattern), ['global_variable_changed:relay_hunting', 'room_entered']);
     assert.ok(tail.every(m => /^m04 R7: /.test(m._comment) && m.setVisible === false && m.onceOnly === true));
     assert.equal(tail[1].condition, 'globalVars.relay_hunting === true');
+    // PX X10: a hunter KO also hides her (the hunter's body holds the card), with no card term.
+    const x10 = bay.eventMappings.slice(-1)[0];
+    assert.equal(x10.eventPattern, 'room_entered:battery_hall_2');
+    assert.equal(x10.condition, 'globalVars.relay_hunter_ko === true');
+    assert.ok(x10.setVisible === false && x10.onceOnly === true);
 });
 
 test('R8: a second minigame after the kit text sends nothing, whether or not the clock started in between', () => {

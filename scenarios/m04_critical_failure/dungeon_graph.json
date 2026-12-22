@@ -462,6 +462,21 @@
       "soft": false
     },
     {
+      "from": "battery_hall_2",
+      "to": "npc_entropy_operative_relay",
+      "soft": false
+    },
+    {
+      "from": "npc_entropy_operative_relay",
+      "to": "workshop_keycard_level_2",
+      "soft": false
+    },
+    {
+      "from": "workshop_keycard_level_2",
+      "to": "door_engineering_workshop",
+      "soft": false
+    },
+    {
       "from": "plant_room",
       "to": "lock_esd_pushbutton",
       "soft": false
