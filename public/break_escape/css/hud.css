@@ -992,6 +992,106 @@ html .game-display-dialog {
     color: #ff0000;
 }
 
+/* Progress bars ("progressBar" timers, scenario-timer.js _renderBars): an NPC preparing something. Each row is a
+   label (and PAUSED while a hit has stopped it) over a 2px-bordered track; the fill moves in whole steps (2px on the
+   96px track). No numbers, no radius, no animation: the fill only moves as the NPC works. Under a clock, a rule
+   like the second clock's separates them. Their own colours: the clock's amber and red urgency do not tint them. */
+#scenario-timer-display .scenario-timer-bars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+#scenario-timer-display .scenario-timer-bars--with-clock {
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 2px solid rgba(255, 255, 255, 0.35);
+    align-self: stretch;
+}
+#scenario-timer-display .scenario-timer-bar-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+#scenario-timer-display .scenario-timer-bar-head {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    font-size: 8px;
+    line-height: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+#scenario-timer-display .scenario-timer-bar-label {
+    color: #ffffff;
+}
+#scenario-timer-display .scenario-timer-bar-state {
+    color: #8fd3ff;
+}
+#scenario-timer-display .scenario-timer-bar-state:empty {
+    display: none;
+}
+#scenario-timer-display .scenario-timer-bar-track {
+    box-sizing: content-box;
+    width: 96px;
+    height: 8px;
+    border: 2px solid #ffffff;
+    border-radius: 0;
+    background: #000000;
+    overflow: hidden;
+}
+#scenario-timer-display .scenario-timer-bar-fill {
+    height: 100%;
+    width: 0;
+    background: #ff4040;
+    border-radius: 0;
+}
+#scenario-timer-display .scenario-timer-bar--paused .scenario-timer-bar-track {
+    border-color: #8fd3ff;
+}
+#scenario-timer-display .scenario-timer-bar--paused .scenario-timer-bar-fill {
+    background: #8fd3ff;
+}
+/* Compact screens with a panel open (the one-line dock above): the bars join the line after the clock, each a
+   label, a 48px track and the PAUSED tag, with the same left rule the second clock uses. */
+@media (max-width: 899.98px), (max-height: 500px) {
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bars {
+        flex-direction: row;
+        flex: 0 1 auto;
+        min-width: 0;
+        gap: 6px;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bars--with-clock {
+        margin: 0;
+        padding: 0 0 0 6px;
+        border-top: 0;
+        border-left: 2px solid rgba(255, 255, 255, 0.35);
+        align-self: auto;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-row {
+        flex-direction: row;
+        min-width: 0;
+        gap: 6px;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-head {
+        min-width: 0;
+        gap: 6px;
+        line-height: 16px;
+        letter-spacing: 0;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    body:not(:has(.doom-bar--on)):has(.minigame-container) #scenario-timer-display .scenario-timer-bar-track {
+        flex: none;
+        width: 48px;
+        height: 6px;
+    }
+}
+
 /* The clue achievement popup (ui/clue-popup.js): the square 9-slice skin, pixel fonts, no radius, whole-pixel steps. */
 #clue-popup-layer {
     /* The HUD lanes (ui/hud-lanes.js) place this layer as the notify lane's first member; these are the spot without them */
