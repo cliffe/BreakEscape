@@ -411,9 +411,11 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 
 === arrest_outcome ===
 // R3: the narrator line comes before the tags, so it shows before the close
-Narrator: Backup is at the front door within minutes. You send Derek out to meet them.
+// He leaves with them, so he is gone when the chat closes (#remove_npc, as in expose_outcome).
+Narrator: Backup is at the door within minutes. They take Derek out in cuffs.
 #set_global:derek_confronted:true
 #give_item:launch-device
+#remove_npc
 #exit_conversation
 -> END
 

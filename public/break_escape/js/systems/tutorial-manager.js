@@ -340,6 +340,7 @@ export class TutorialManager {
                     title: 'Movement',
                     instruction: (tap ? 'Tap' : 'Click or tap') + ' on the ground where you want to move. Your character will walk to that position.',
                     objective: 'Try moving around by ' + (tap ? 'tapping' : 'clicking') + ' different locations',
+                    short: (tap ? 'Tap' : 'Click') + ' the ground to walk there.',
                     checkComplete: () => this.playerMoved
                 },
                 {
@@ -348,18 +349,21 @@ export class TutorialManager {
                         ? 'Touch and hold anywhere on the ground to keep walking toward your finger. Drag around to steer your character.'
                         : 'Press and hold anywhere on the ground to keep walking toward the pointer. Drag around to steer your character.',
                     objective: 'Hold down and drag to walk continuously',
+                    short: (tap ? 'Touch' : 'Press') + ' and hold the ground, then drag to steer.',
                     checkComplete: () => this.playerUsedHoldWalk
                 },
                 {
                     title: 'Interaction',
                     instruction: (tap ? 'Tap' : 'Click or tap') + ' on objects, items, or characters to interact with them.',
                     objective: 'Look for highlighted objects you can interact with',
+                    short: (tap ? 'Tap' : 'Click') + ' a highlighted object to use it, or a person to talk.',
                     checkComplete: () => this.playerInteracted
                 },
                 {
                     title: 'Inventory',
                     instruction: 'Your inventory is at the bottom of the screen. ' + (tap ? 'Tap' : 'Click') + ' on items like the Notepad to use them.',
                     objective: (tap ? 'Tap' : 'Click') + ' the Notepad in your inventory to open it',
+                    short: (tap ? 'Tap' : 'Click') + ' the Notepad in your inventory, at the bottom.',
                     checkComplete: () => this.playerClickedInventoryItem
                 },
                 {
@@ -368,6 +372,7 @@ export class TutorialManager {
                         ? 'Tapping the screen always walks or interacts. To fight, use the buttons at the bottom right: tap Punch (tap again quickly for jab, jab, cross) and hold Block to guard.'
                         : 'Clicking the ground always walks or interacts. To fight, use the buttons at the bottom right: click Punch (click again quickly for jab, jab, cross) and hold Block to guard.',
                     objective: (tap ? 'Tap' : 'Click') + ' Punch, then hold Block',
+                    short: (tap ? 'Tap' : 'Click') + ' Punch (bottom right), then hold Block.',
                     checkComplete: () => this.playerToggledCombatMode && this.playerAttackedInCombatMode
                 }
             ];
@@ -378,42 +383,49 @@ export class TutorialManager {
                     title: 'Movement',
                     instruction: 'Use W, A, S, D keys to move your character around.',
                     objective: 'Try moving in different directions',
+                    short: 'Move with W, A, S and D.',
                     checkComplete: () => this.playerMoved
                 },
                 {
                     title: 'Running',
                     instruction: 'Hold Shift while moving to run faster.',
                     objective: 'Hold Shift and move with WASD',
+                    short: 'Hold Shift while you move to run.',
                     checkComplete: () => this.playerRan
                 },
                 {
                     title: 'Interaction',
                     instruction: 'Press E to interact with nearby objects, pick up items, or talk to characters.',
                     objective: 'Look for highlighted objects and press E to interact',
+                    short: 'Walk up to a highlighted object and press E.',
                     checkComplete: () => this.playerInteracted
                 },
                 {
                     title: 'Alternative Movement',
                     instruction: 'You can also click on the ground to move to that location.',
                     objective: 'Try clicking where you want to go',
+                    short: 'Click the ground to walk there.',
                     checkComplete: () => this.playerClickedToMove
                 },
                 {
                     title: 'Hold to Walk',
                     instruction: 'Press and hold the mouse button on the ground to keep walking toward the cursor. Move the mouse while holding to steer your character.',
                     objective: 'Hold the mouse button down and move the cursor to walk continuously',
+                    short: 'Hold the mouse button on the ground and steer with the cursor.',
                     checkComplete: () => this.playerUsedHoldWalk
                 },
                 {
                     title: 'Inventory',
                     instruction: 'Your inventory is at the bottom of the screen. Click on items like the Notepad to use them.',
                     objective: 'Click on the Notepad in your inventory to open it',
+                    short: 'Click the Notepad in your inventory, at the bottom.',
                     checkComplete: () => this.playerClickedInventoryItem
                 },
                 {
                     title: 'Combat Mode',
                     instruction: 'Clicking always walks or interacts. To fight, right-click or press F to punch (press again quickly for jab, jab, cross) and hold Q to block. Touch players get Punch and Block buttons at the bottom right.',
                     objective: 'Punch with F or right-click, then hold Q to block',
+                    short: 'Punch with F or right-click, then hold Q to block.',
                     checkComplete: () => this.playerToggledCombatMode && this.playerAttackedInCombatMode
                 }
             ];
@@ -428,6 +440,9 @@ export class TutorialManager {
                 instruction: 'The objectives panel in the top-left corner tracks your current tasks. ' +
                     (tap ? 'Tap' : 'Click') + ' the panel header to expand and collapse it.',
                 objective: 'Expand and collapse the objectives panel by ' + (tap ? 'tapping' : 'clicking') + ' it',
+                short: (tap ? 'Tap' : 'Click') + ' the objectives panel header to open and close it.',
+                // The strip goes to the foot of the screen, clear of the panel (BL1)
+                place: 'bottom',
                 checkComplete: () => this.playerToggledObjectives
             });
         }
@@ -468,9 +483,10 @@ export class TutorialManager {
             <div class="tutorial-panel">
                 <div class="tutorial-header">
                     <span class="tutorial-progress"></span>
-                    <button class="tutorial-skip" title="Skip Tutorial">Skip Tutorial</button>
+                    <button class="tutorial-skip" title="Skip Tutorial" aria-label="Skip Tutorial">Skip<span class="tutorial-skip-rest"> Tutorial</span></button>
                 </div>
                 <h3 class="tutorial-title"></h3>
+                <p class="tutorial-short"></p>
                 <p class="tutorial-instruction"></p>
                 <div class="tutorial-objective">
                     <strong>Objective:</strong>
@@ -484,6 +500,13 @@ export class TutorialManager {
         `;
 
         document.body.appendChild(this.tutorialOverlay);
+
+        // On a phone (hud-lanes' compact layout) the panel is a strip at one edge (BL1)
+        this.applyCompactLayout();
+        if (!this.resizeHandler && typeof window.addEventListener === 'function') {
+            this.resizeHandler = () => this.applyCompactLayout();
+            window.addEventListener('resize', this.resizeHandler);
+        }
 
         // Skip button
         this.tutorialOverlay.querySelector('.tutorial-skip').addEventListener('click', () => {
@@ -593,7 +616,25 @@ export class TutorialManager {
             document.removeEventListener('keydown', this.keyHandler);
             this.keyHandler = null;
         }
+        if (this.resizeHandler) {
+            window.removeEventListener?.('resize', this.resizeHandler);
+            this.resizeHandler = null;
+        }
         this.stepReady = false;
+    }
+
+    /**
+     * The compact strip (BL1): on a phone the full panel covered most of an 844x390 room, and
+     * the taps step 1 and 3 ask for landed on it. There it is one strip at the top edge (the
+     * bottom for the Objectives step, whose panel is at the top) with the step and one short
+     * line; Continue and Skip stay. The rule for "phone" is hud-lanes' isCompactViewport.
+     */
+    applyCompactLayout() {
+        const overlay = this.tutorialOverlay;
+        if (!overlay?.classList) return false;
+        const compact = isCompactHud();
+        overlay.classList.toggle('tutorial-compact', compact);
+        return compact;
     }
 
     /**
@@ -619,6 +660,9 @@ export class TutorialManager {
         overlay.querySelector('.tutorial-title').textContent = step.title;
         overlay.querySelector('.tutorial-instruction').textContent = step.instruction;
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
+        const shortLine = overlay.querySelector('.tutorial-short');
+        if (shortLine) shortLine.textContent = step.short || step.objective;
+        if (overlay.dataset) overlay.dataset.place = step.place || 'top';
 
         // Remove completed class from objective
         const objectiveElement = overlay.querySelector('.tutorial-objective');
