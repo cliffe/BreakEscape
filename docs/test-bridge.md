@@ -489,6 +489,46 @@ something to say, so a view with no discovery and no services answers the keys i
 which sets Phaser's `_limitRate` and checks the real step rate over `opts.windowMs`, default 600) and
 `window.__test.unthrottleFps(opts)` undoes it. The `test_ops_scan` playtest calls it with 20 before driving. It refuses when physics fixed steps are off.
 
+`await window.__test.advanceScenarioClock(ms, { sync })` stands in for a real wait (`systems/test-bridge/scenario-clock.js`).
+It cuts the jump into steps that end where the next thing falls due, and after each step runs the dispatcher's
+update and the NPC manager's timed check, so each due timer fires once and in due order, and a timer or timed text
+that a fired timer starts counts only the rest of the jump (a mapping's `delayMs` does not).
+
+- **Stops for a conversation:** the jump ends at the first step where one has started but not yet opened (a timed
+  conversation delivered, even one its guard then skips; a scripted one queued or in its start delay; a phone call
+  queued, ringing or answered and not yet open). The reply has `stopped: 'conversation'` and `leftMs`. Let it open,
+  play it, then jump `leftMs`. Timers due at that same moment have fired. If one is already waiting when you call,
+  nothing moves (`advancedMs: 0`). A conversation that is already open does not stop the jump.
+  `pendingConversations` counts what is waiting: one held by a fight, the VM or the tutorial prompt keeps every
+  jump at 0 until that ends. So does a call held behind an open minigame, and an `untilAnswered` ring until it is
+  answered or declined (an ordinary ring gives up after 20 real seconds). After "End the episode" in a Cyber Aware
+  episode a queued conversation never opens, so do any clock jumps before it.
+
+- **Moves:** the ScenarioTimerDispatcher (game-start timers, started `startOnGlobal` timers, idle marks), the HUD's
+  own copy in `ui/scenario-timer.js`, the GameClock (in-game time, message stamps, saved `scenarioClock.elapsedMs`),
+  NPC `timedMessages` and `timedConversation` (and the text pacing gap), and mail job deadlines.
+- **Does not move:** NPC routines, needs and bark cooldowns, Phaser scene time and tweens, the mail client's authored
+  scene time (a fixed HH:MM), the server's doom drift (server time) and anything read from the wall clock. Also
+  on real time: event mapping `delayMs` and `barkDelay` (`pendingDelayedMappings` counts those still waiting) and
+  `holdWhileGlobal` releases.
+- **As in play:** a dormant `startOnGlobal` timer stays dormant, a cancelled one stays cancelled, a `holdWhileForced`
+  timer does not run while a forced call plays, and a `waitUntilIdle` timer due while the player is busy is listed
+  in `waiting` and fires once they are free.
+- **Refuses** (`{ ok: false, reason }`): `not-a-number`, `not-finite`, `negative`, `no-dispatcher` (the scenario has no `timers`, so there is no scenario clock to jump, even if a timed text is pending), `load-overlay`
+  (Resume dialog or title screen up), `game-paused`.
+- **Returns** `{ ok, advancedMs, leftMs, stopped, fired, cancelled, texts, conversations, waiting,
+  pendingConversations, pendingDelayedMappings, steps, truncated }`; `fired` is in firing order (a timer skipped by
+  its condition counts).
+- `texts` also lists texts dropped by their `skipIfGlobal` condition.
+- Past 500 steps the rest is applied at once (`truncated: true`) and due order is not kept: a timer due after a
+  conversation may already have fired. Treat that jump as proving nothing, and repeat it in smaller jumps.
+- A timed conversation still pending at a reload restarts its full delay, as in play.
+- **Save and reload:** the saved clock grows by the jump and fired ids are saved, so a reload neither refires nor
+  undoes it. The server keeps the larger elapsed value and caps it at 7 days total; it has no rate check against
+  real time. A clock-only change is sent on the next timed clock sync or the pagehide flush (a reload forces it);
+  `{ sync: true }` runs a state sync straight away. `synced: true` means that call finished, not that the server
+  was written: a clock-only change may go later.
+
 ---
 
 ## Network view (`window.__test.network`)

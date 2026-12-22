@@ -136,6 +136,16 @@ test('spray splashes sit inside the water rect and nowhere else', () => {
     }
 });
 
+test('waterRects: w and e edges are a one-tile column h tiles long; n and s stay a tile-deep row', () => {
+    const room = rects.quay;
+    assert.deepEqual(waterRects({ edges: [{ x: 2, y: 8, w: 4, side: 'n' }] }, room), [{ x: 704, y: 256, w: 128, h: 32 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 2, y: 8, w: 4, side: 's' }] }, room), [{ x: 704, y: 256, w: 128, h: 32 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 4, w: 1, h: 3, side: 'w' }] }, room), [{ x: 640 + 160, y: 128, w: 32, h: 96 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 4, w: 2, h: 3, side: 'e' }] }, room), [{ x: 640 + 192, y: 128, w: 32, h: 96 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 4, w: 1, side: 'w' }] }, room), [{ x: 640 + 160, y: 128, w: 32, h: 32 }]);
+    assert.deepEqual(waterRects({ edges: [{ x: 5, y: 14, w: 1, h: 3, side: 'w' }] }, room), [{ x: 640 + 160, y: 448, w: 32, h: 32 }]);
+});
+
 test('density is even left to right: the leftward drift does not thin the bottom-left', () => {
     seeded();
     const { state } = setup('quay', { intensity: 1 });

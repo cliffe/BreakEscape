@@ -52,6 +52,7 @@ const { default: NPCManager } = await load('systems/npc-manager.js', {
     '../utils/parse-literal.js': parseLiteralUrl,
     './npc-los.js': dataUrl(readFileSync(join(js, 'systems/npc-los.js'), 'utf8')),
     './talk-busy.js': dataUrl(readFileSync(join(js, 'systems/talk-busy.js'), 'utf8')),
+    './timed-text-hold.js': dataUrl(readFileSync(join(js, 'systems/timed-text-hold.js'), 'utf8')),
     '../minigames/phone-chat/phone-chat-speaker.js':
         dataUrl(readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'))
 });
