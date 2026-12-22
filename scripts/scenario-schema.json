@@ -1415,7 +1415,7 @@
         "ditherFalloff": { "type": "boolean" },
         "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
         "dust": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "rects": { "$ref": "#/definitions/lightingRects" }, "count": { "type": "integer", "minimum": 4, "maximum": 24 } }, "additionalProperties": false } ] },
-        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } } }, "additionalProperties": false } ] },
+        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] }, "loop": { "$ref": "#/definitions/waterLoop" } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } }, "rects": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "loop": { "$ref": "#/definitions/waterLoop" }, "shape": { "type": "string", "enum": ["ellipse"] }, "tint": { "$ref": "#/definitions/hexColour" } }, "required": ["x", "y", "w", "h"], "additionalProperties": false } }, "channels": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "len": { "type": "number", "exclusiveMinimum": 0 }, "dir": { "type": "string", "enum": ["e", "w", "n", "s"] }, "rows": { "type": "integer", "minimum": 1, "maximum": 24 }, "loop": { "$ref": "#/definitions/waterLoop" }, "tint": { "$ref": "#/definitions/hexColour" } }, "required": ["x", "y", "len", "dir"], "additionalProperties": false } }, "masks": { "type": "array", "maxItems": 16, "items": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 } }, "tint": { "$ref": "#/definitions/hexColour" } }, "additionalProperties": false } ] },
         "rain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 }, "spray": { "type": "boolean" } }, "additionalProperties": false } ] },
         "lightning": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "gapS": { "type": "array", "items": { "type": "number", "minimum": 8 }, "minItems": 2, "maxItems": 2 }, "strength": { "type": "number", "minimum": 0, "maximum": 0.2 } }, "additionalProperties": false } ] },
         "roomGrade": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3 }, "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3 } }, "additionalProperties": false } ] },
@@ -1693,6 +1693,15 @@
           "description": "A toast that folds several entries: default \"{title} by {amount}\" (title is the rise or fall title)."
         }
       }
+    },
+    "waterLoop": {
+      "description": "A waterLap loop sheet (systems/atmosphere/water-lap.js LOOPS): sea (64x64 open water), shore (64x16 lap strip) or channel (64x24 flow). Edges default to shore, rects to sea, channels to channel.",
+      "type": "string",
+      "enum": ["sea", "shore", "channel"]
+    },
+    "hexColour": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
     },
     "lightingRects": {
       "type": "array",
