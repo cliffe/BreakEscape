@@ -19,7 +19,7 @@ const anything = () => new Proxy(function () {}, {
 });
 globalThis.AudioContext = window.AudioContext = function () { return anything(); };
 globalThis.Audio = window.Audio = globalThis.AudioContext;
-globalThis.Phaser = { Scale: { FIT: 3, NONE: 0, CENTER_BOTH: 1, NO_CENTER: 0 }, Geom: { Rectangle: class { static Contains() {} } } };
+globalThis.Phaser = { Scale: { FIT: 3, NONE: 0, CENTER_BOTH: 1, NO_CENTER: 0 }, Geom: { Rectangle: class { constructor(x, y, w, h) { Object.assign(this, { x, y, w, h }); } static Contains() {} } } };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, '../../public/break_escape/js/minigames/lockpicking');
@@ -27,6 +27,8 @@ const load = (f) => import(pathToFileURL(join(dir, f)).href);
 const { LockpickingMinigamePhaser: L } = await load('lockpicking-game-phaser.js');
 const { KeySelection } = await load('key-selection.js');
 const { ToolManager } = await load('tool-manager.js');
+const { KeyOperations } = await load('key-operations.js');
+const { centredPixelLines } = await load('pixel-label.js');
 const H = L.prototype;
 const { PIXEL_FONT, PIXEL_FONT_SIZE, pixelTextBox, pixelSafe, wrapPixelText } = await import(pathToFileURL(join(here, '../../public/break_escape/js/utils/pixel-text.js')).href);
 // The real GNF sheet data, as Phaser parses gnf.xml
@@ -59,6 +61,7 @@ function thing(extra = {}) {
     self.add = (c) => { self.list.push(c); return self; };
     self.destroy = () => {};
     self.setText = (text) => { self.text = text; return self; };
+    self.setInteractive = (area) => { self.hit = area; return self; };
     return self;
 }
 
@@ -94,7 +97,7 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
         container: document.querySelector('.minigame-container'),
         gameContainer: document.querySelector('.game'),
         lockConfig: { resetPinsToOriginalPositions() {} },
-        keyOps: { createKeyVisual: () => thing(), selectKey() {} },
+        keyOps: { createKeyVisual: () => thing({ isKey: true, inkBottom: opts.inkBottom ?? 40 }), selectKey() {} },
         _itemSection: sec, _syncObsButton() {},
         _lockRoom: () => (sec.classList.contains('lockpicking-compact') ? rooms.compact : rooms.full),
         _lockFitApplied: st, _portraitCameraOffset: st.fit ? { x: 0, y: st.portrait ? 20 : 30 } : null,
@@ -292,14 +295,15 @@ test('the longest key names: each fits its column and the panel, no name overlap
             const c = t.p.keySelectionContainer;
             const panel = { w: c.list[0].size.w, h: c.list[0].size.h };
             assert.equal(panel.h, 160, 'the panel keeps its 160px height');
-            // Key name lines: bitmap texts below the keys (the title, arrows and counter sit higher)
-            const lines = c.list.filter((i) => i.type === 'BitmapText' && i.pixelShown && i.y >= 100);
+            // Key name lines: bitmap texts below the drawn keys (the title, arrows and counter sit higher)
+            const inkEnd = c.list.find((i) => i.isKey === true).y + 40;
+            const lines = c.list.filter((i) => i.type === 'BitmapText' && i.pixelShown && i.y > inkEnd && !['<', '>'].includes(i.pixelShown));
             const boxes = lines.map((i) => { const b = pixelTextBox(i); return { x: i.x + b.left, y: i.y + b.top, w: b.width, h: b.height, scale: i.size / PIXEL_FONT_SIZE, s: i.pixelShown }; });
             assert.ok(boxes.length >= 3, `${w}x${h}: name lines drawn, got ${boxes.length}`);
             for (const b of boxes) {
                 assert.ok(Number.isInteger(b.x) && Number.isInteger(b.y), `${b.s}: whole pixels`);
                 assert.ok(b.scale === 1 || b.scale === 2, `${b.s}: x1 or x2, got x${b.scale}`);
-                assert.ok(b.x >= 0 && b.x + b.w <= panel.w && b.y >= 110 && b.y + b.h <= panel.h - 1,
+                assert.ok(b.x >= 0 && b.x + b.w <= panel.w && b.y >= inkEnd + 2 && b.y + b.h <= panel.h - 1,
                     `${w}x${h} "${b.s}" inside the panel under the keys: ${JSON.stringify(b)} in ${panel.w}x${panel.h}`);
                 assert.ok(!/[^\x20-\x7e]/.test(b.s) || [...b.s].every((ch) => GNF.chars[ch.codePointAt(0)]), `${b.s}: every glyph is in the font`);
             }
@@ -308,8 +312,7 @@ test('the longest key names: each fits its column and the panel, no name overlap
                 const hit = a.x < b.x + b.w + 2 && b.x < a.x + a.w + 2 && a.y < b.y + b.h + 1 && b.y < a.y + a.h + 1;
                 assert.ok(!hit, `${w}x${h}: "${a.s}" and "${b.s}" touch`);
             }
-            // x2 wherever a name fits in two lines: every name here but none of 27 characters needs x1
-            // x2 wherever the name fits two lines of its column; x1 only for a name x2 would need three for
+            // x2 wherever the name fits three lines of its column
             // Lines belong to the key whose column they are centred in (the first page shows names 0-2)
             const centres = [];
             for (const b of boxes) { const c = b.x + b.w / 2; if (!centres.some((x) => Math.abs(x - c) < 4)) centres.push(c); }
@@ -319,8 +322,76 @@ test('the longest key names: each fits its column and the panel, no name overlap
                 const name = names[centres.findIndex((x) => Math.abs(x - (b.x + b.w / 2)) < 4)];
                 assert.ok(pixelSafe(name, GNF.chars).replace(/ /g, '').includes(b.s.replace(/ /g, '')), `"${b.s}" is part of "${name}"`);
                 const x2Lines = wrapPixelText(GNF.chars, pixelSafe(name, GNF.chars), 156, { scale: 2 }).split('\n').length;
-                assert.equal(b.scale, x2Lines <= 2 ? 2 : 1, `${w}x${h} "${name}": x2 needs ${x2Lines} lines, drawn x${b.scale}`);
+                assert.equal(b.scale, x2Lines <= 3 ? 2 : 1, `${w}x${h} "${name}": x2 needs ${x2Lines} lines, drawn x${b.scale}`);
             }
         }
     }
+});
+
+test('a three-line name is x2, inside the panel and under its key; four lines fall to x1', () => {
+    const three = 'Server Room Maintenance Key';
+    assert.equal(wrapPixelText(GNF.chars, three, 156, { scale: 2 }).split('\n').length, 3, 'the name really needs three lines');
+    for (const inkBottom of [40, 80]) {   // a taller picture is capped at 50
+        const t = open(390, 844, 3, undefined, { sheet: true, names: [three, three, 'Maintenance '.repeat(4).trim()], inkBottom });
+        const list = t.p.keySelectionContainer.list;
+        const keys = list.filter((i) => i.isKey === true);
+        const names = list.filter((i) => i.type === 'BitmapText' && i.pixelShown && i.y > keys[0].y + 40);
+        const of = (k) => names.filter((i) => Math.abs(i.x + pixelTextBox(i).left + pixelTextBox(i).width / 2 - (k.x + 70)) < 4);
+        for (const k of keys.slice(0, 2)) {
+            const lines = of(k);
+            assert.equal(lines.length, 3);
+            assert.ok(lines.every((l) => l.size === PIXEL_FONT_SIZE * 2), 'x2');
+            assert.equal(lines[0].y, k.y + Math.min(inkBottom, 50) + 6);
+            assert.ok(lines[0].y < k.y + 80, 'the name starts over its own key box, so a tap there picks it');
+            assert.ok(lines[2].y + pixelTextBox(lines[2]).height <= 158, 'inside the panel');
+        }
+        assert.ok(of(keys[2]).every((l) => l.size === PIXEL_FONT_SIZE), 'four x2 lines: x1');
+        assert.ok(names.every((l) => !('hit' in l)), 'names take no taps');
+    }
+});
+
+test('the key and arrow tap areas keep their sizes and places', () => {
+    for (const sheet of [false, true]) {
+        const paged = open(390, 844, 4, undefined, { sheet }).p.keySelectionContainer;
+        const area = (i) => [i.x + i.hit.x, i.y + i.hit.y, i.hit.w, i.hit.h];
+        assert.deepEqual(paged.list.filter((i) => i.isKey === true).map(area), [[50, 30, 140, 80], [210, 30, 140, 80], [370, 30, 140, 80]]);
+        // The background (the whole panel) is the other big one; the arrows are 30px squares
+        assert.deepEqual(paged.list.filter((i) => i.hit?.w === 30).map(area), [[10, 70, 30, 30], [540, 70, 30, 30]]);
+        const few = open(390, 844, 3, undefined, { sheet }).p.keySelectionContainer;
+        assert.deepEqual(few.list.filter((i) => i.isKey === true).map(area), [[30, 30, 140, 80], [190, 30, 140, 80], [350, 30, 140, 80]]);
+    }
+});
+
+test('without the sheet a three-line name stays x2 in the panel, a longer one takes x1', () => {
+    const made = [];
+    const scene = { add: { text: (x, y, s, style) => {
+        // Canvas lines of about 22px at 20px type, half that at 10px
+        const t = thing({ x, y, text: s, type: 'Text', pixelParts: undefined, width: 100, font: parseFloat(style.fontSize) });
+        Object.defineProperty(t, 'height', { get: () => Number(t.text) * t.font * 1.1 });
+        t.setFontSize = (f) => { t.font = parseFloat(f); return t; };
+        made.push(t);
+        return t;
+    } } };
+    for (const n of ['3', '4']) centredPixelLines(scene, 100, 86, n, { wrap: 156, maxLines: 3 });
+    assert.equal(made[0].font, 20.48);
+    assert.equal(made[1].font, 10.24);
+    assert.ok(made.every((t) => 86 + t.height <= 158));
+});
+
+test('the key picture reports where it ends, in its own box', () => {
+    const boxes = [];
+    const scene = { add: { container: () => {
+        const c = { x: 0, y: 0, sy: 1, list: [], add(i) { c.list.push(i); }, setScale(v) { c.sy = v; }, setPosition(x, y) { c.x = x; c.y = y; },
+            // A 660x130 picture hung from its middle, as createKey's render texture is
+            getBounds() { return { width: 660 * c.sy, height: 130 * c.sy, bottom: c.y + 65 * c.sy }; } };
+        boxes.push(c);
+        return c;
+    } } };
+    const parent = { scene, keyData: {}, pinCount: 4 };
+    const ops = new KeyOperations(parent);
+    ops.createKey = () => { parent.keyGroup = scene.add.container(); };
+    const box = ops.createKeyVisual({ pinCount: 4 }, 140, 80);
+    const group = box.list[0];
+    assert.equal(box.inkBottom, Math.ceil(group.y + 65 * group.sy));
+    assert.ok(box.inkBottom > 30 && box.inkBottom <= 50, `inkBottom ${box.inkBottom}`);
 });

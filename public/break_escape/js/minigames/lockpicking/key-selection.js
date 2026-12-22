@@ -223,9 +223,9 @@ export class KeySelection {
         const keyHeight = 80;
         const spacing = 20;
         const padding = 20;
-        // Key names in GNF x2, up to two lines (pixel-label.js keyNameLines): 46px. The title
-        // row and the gap above the keys are tighter than before, so the panel keeps its 160px
-        // height (it ends at the foot of a 520px canvas)
+        // Key names in GNF x2, up to three lines (pixel-label.js keyNameLines), from just under
+        // the drawn key. The title row and the gap above the keys are tighter than before, so the
+        // panel keeps its 160px height (it ends at the foot of a 520px canvas)
         const labelHeight = 30; // the panel's height budget below the keys, as before
         const keysPerPage = 3; // Always show 3 keys at a time
         const buttonWidth = 30;
@@ -320,9 +320,13 @@ export class KeySelection {
                 
                 // Add key label (use name if available, otherwise use number)
                 const keyName = keyData.name || `Key ${actualIndex + 1}`;
-                // Wrapped to the key's column (its width and the gap beside it, 2px clear each side)
-                const keyLabels = centredPixelLines(scene, Math.round(keyX + keyWidth / 2), keyY + keyHeight + 2, displayDashes(keyName),
-                    { color: '#ffffff', wrap: keyWidth + spacing - 4 });
+                // Wrapped to the key's column (its width and the gap beside it, 2px clear each side).
+                // It starts 6px under the drawn key, not under the 80px hit box, which is mostly
+                // blank below the picture: that leaves room for three x2 lines. The names are not
+                // interactive, so a tap on one over its key's box still picks that key
+                const inkBottom = Number.isFinite(keyVisual.inkBottom) ? Math.min(keyVisual.inkBottom, 50) : 50;
+                const keyLabels = centredPixelLines(scene, Math.round(keyX + keyWidth / 2), keyY + inkBottom + 6, displayDashes(keyName),
+                    { color: '#ffffff', wrap: keyWidth + spacing - 4, maxLines: 3 });
                 keyLabels.forEach((t) => keySelectionContainer.add(t));
             });
             

@@ -243,7 +243,8 @@ export class PinManagement {
             // Add pin number
             const pinText = pixelText(this.parent.scene, 0, 40, (i + 1).toString(), { scale: 2, color: '#ffffff', origin: [0.5, 0.5] });
             pin.container.add(pinText);
-            // The pin's container sits on a fraction of a pixel (400 / (pins + 1) spacing)
+            // The pin's container sits on a fraction of a pixel (400 / (pins + 1) spacing). Snapped
+            // once: nothing moves a pin's container sideways afterwards
             snapToWorldPixel(pinText, pin.container);
             
             // Store reference to pin text for hiding

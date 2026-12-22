@@ -316,6 +316,9 @@ export class KeyOperations {
             
             // Add the key group to the container
             keyContainer.add(keyGroup);
+            // Where the drawn key ends inside its box (the container is still at 0,0, so these
+            // bounds are local): the panel starts the key's name just under it
+            keyContainer.inkBottom = Math.ceil(keyGroup.getBounds().bottom);
         }
         
         // Restore the original key data and pin count

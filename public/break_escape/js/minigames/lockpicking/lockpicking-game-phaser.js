@@ -25,7 +25,8 @@ import { escapeHtml as escapeItemText } from '../../utils/escape-html.js';
 // Item names and observations are scenario text: escaped before they reach HTML
 
 // Phaser Lockpicking Minigame Scene implementation
-// Smallest desktop zoom: labels still reach 16px on screen at it (the solver raises the font)
+// Smallest desktop zoom. The labels stop at x3 GNF, so they reach a 16px em only from about
+// 0.52 (label-layout.js MIN_LAYOUT_SCALE); at this zoom it is about 15px
 const LOCK_ZOOM_FLOOR = 0.5;
 // Below this zoom the full-size item strip gives way to the compact one, when that gives the lock more
 const LOCK_COMPACT_BELOW = 0.75;

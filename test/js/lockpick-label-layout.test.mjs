@@ -13,7 +13,7 @@ const mod = await import(pathToFileURL(join(here, '../../public/break_escape/js/
 const { TEACHING_LABEL, layoutLockLabels, labelTextScale, layoutTextScale, MAX_LABEL_SCALE, LABEL_PAD_X, LABEL_PAD_Y, clearLayoutMemo, MIN_LAYOUT_SCALE, leaderLegs, segmentHitsRect, leaderRects, LockLabels, PIN_TOP, PIN_BOTTOM, PIN_HALF_WIDTH, WRENCH_UPRIGHT } = mod;
 const src = (f) => readFileSync(join(here, '../../public/break_escape/js/minigames/lockpicking/' + f), 'utf8');
 
-const { measurePixelLabel, pixelLabel, pixelLabelSize } = await import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/lockpicking/pixel-label.js')).href);
+const { measurePixelLabel, pixelLabel, pixelLabelSize, pixelFontNearest } = await import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/lockpicking/pixel-label.js')).href);
 const { GNF_NATIVE_EM } = await import(pathToFileURL(join(here, '../../public/break_escape/js/utils/pixel-text.js')).href);
 
 // The real GNF glyph metrics, as the sheet's XML gives them to Phaser
@@ -23,7 +23,7 @@ const GNF_CHARS = (() => {
     const chars = {};
     for (const m of xml.matchAll(/<char [^>]*>/g)) {
         const c = m[0];
-        chars[num(c, 'id')] = { width: num(c, 'width'), xOffset: num(c, 'xoffset'), xAdvance: num(c, 'xadvance') };
+        chars[num(c, 'id')] = { width: num(c, 'width'), height: num(c, 'height'), yOffset: num(c, 'yoffset'), xOffset: num(c, 'xoffset'), xAdvance: num(c, 'xadvance') };
     }
     return chars;
 })();
@@ -205,8 +205,11 @@ function fakeParent(opts = {}) {
     const g = { rects: [], visible: true, clear() { this.rects = []; }, fillStyle() {}, fillRect(x, y, w, h) { this.rects.push([x, y, w, h]); }, setVisible(v) { this.visible = v; }, setDepth() {} };
     const handlers = {};
     let labelsMade = false;
+    const bitmap = (x, y, _font, s, size) => Object.assign(new Txt({ fontSize: size }), { x, y, text: s, size, bitmap: true });
     const scene = {
+        ...(opts.sheet ? { cache: { bitmapFont: { get: () => ({ data: { chars: GNF_CHARS } }) } } } : {}),
         add: {
+            ...(opts.sheet ? { bitmapText: bitmap } : {}),
             graphics: () => (labelsMade ? g : backing()),
             container: (x, y) => new Box(x, y),
             text: (x, y, s, style) => new Txt(style)
@@ -251,6 +254,33 @@ test('LockLabels.apply sets whole-pixel positions, wrench-local coordinates, dar
     assert.ok(p.hookPickLabel.x === r.labels.hook.x - 80 && p.hookPickLabel.y === r.labels.hook.y - 160, 'hook label is in wrench-local space');
     assert.ok(p.springLabel.x === r.labels.spring.x, 'spring label is in world space');
     assert.ok(p.g.rects.length >= 4 && p.g.rects.every((q) => q.every(Number.isInteger)), 'leaders drawn as whole-pixel rects');
+});
+
+test('LockLabels.apply with the sheet: bitmap lines at x3, and each backing is the laid-out box', () => {
+    const p = fakeParent({ sheet: true });
+    const r = new LockLabels(p).apply();
+    assert.ok(r && r.font === 3, 'x3, got ' + (r && r.font));
+    for (const [n, c] of Object.entries({ spring: p.springLabel, driver: p.driverPinLabel, key: p.keyPinLabel, shear: p.shearLineText, wrench: p.wrenchText, hook: p.hookPickLabel })) {
+        const st = c.pixelLabel;
+        assert.ok(st.texts.length && st.texts.every((t) => t.bitmap), `${n} drawn from the sheet`);
+        const [, , bw, bh] = st.bg.rects[0];
+        assert.deepEqual([bw, bh], [r.labels[n].w, r.labels[n].h], `${n} backing is the laid-out box`);
+        assert.ok(st.texts.every((t) => Number.isInteger(t.x) && Number.isInteger(t.y)), `${n} whole pixels`);
+    }
+});
+
+test('the font sheets are loaded and sampled without smoothing', () => {
+    const g = src('lockpicking-game-phaser.js');
+    assert.ok(/preload\(\) \{[^}]*preloadPixelFont\(this\)/.test(g), 'preload queues the sheets');
+    const nearest = g.indexOf('pixelFontNearest(this)'), labels = g.indexOf('new LockLabels(self)');
+    assert.ok(nearest > g.indexOf('create() {') && nearest < labels, 'create sets the filter before the labels are made');
+    const set = [];
+    const textures = (have) => ({ exists: (k) => have.includes(k), get: (k) => ({ setFilter: (f) => set.push([k, f]) }) });
+    pixelFontNearest({ textures: textures(['gnf', 'gnf-shadow']) });
+    assert.deepEqual(set, [['gnf', 1], ['gnf-shadow', 1]]);
+    set.length = 0;
+    pixelFontNearest({ textures: textures(['gnf']) });
+    assert.deepEqual(set, [['gnf', 1]], 'a sheet that did not load is left alone');
 });
 
 test('the first pin press hides every label and every leader (pointer and keyboard paths)', () => {

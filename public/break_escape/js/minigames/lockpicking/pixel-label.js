@@ -119,6 +119,9 @@ export function centredPixelLines(scene, cx, top, text, { color = '#ffffff', wra
     }
     const t = pixelText(scene, cx, top, text, { scale: 2, color, origin: [0.5, 0], wrap });
     t.setAlign?.('center');
+    // A canvas line can be a little taller than the sheet's; past `maxLines` of them it would run
+    // out of the key panel, so it takes x1 as the sheet path does
+    if (wrap > 0 && t.height > maxLines * PIXEL_LINE_HEIGHT * 2) setPixelScale(t, 1);
     return [t];
 }
 
@@ -134,6 +137,7 @@ export function snapToWorldPixel(t, parent) {
 export function pixelFontNearest(scene) {
     const nearest = globalThis.Phaser?.Textures?.FilterMode?.NEAREST ?? 1;
     for (const key of [PIXEL_FONT, PIXEL_FONT_SHADOW]) {
-        try { scene?.textures?.get?.(key)?.setFilter?.(nearest); } catch (e) { /* not loaded */ }
+        // get() hands back Phaser's shared placeholder for a sheet that failed to load
+        if (scene?.textures?.exists?.(key)) scene.textures.get(key).setFilter?.(nearest);
     }
 }
