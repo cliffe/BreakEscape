@@ -48,13 +48,13 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  */
-export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, unavailable = false } = {}) {
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false } = {}) {
     const R = RITE_STRINGS;
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
     const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
     const tierInfo = level === null ? null : tierFor(level, tiers);
-    const below = level === null ? null : belowNowView({ level, tiers, wronged, helped });
+    const below = level === null ? null : belowNowView({ level, tiers, wronged, helped, lost });
     // One unit on the card: a feet gauge turns every amount into feet, through the gauge's own readout
     const feet = display?.format === 'unit' && display.unit === 'ft';
     const sizeText = (amount) => {

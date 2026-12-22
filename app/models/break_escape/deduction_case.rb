@@ -154,11 +154,26 @@ module BreakEscape
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
           view['finale'] = deduction_finale?
+          # lost fights that raised the tide, for the "Harder because" line (the key is left out at 0)
+          lost = deduction_lost_fight_tide_count
+          view['lostFights'] = lost if lost.positive?
           # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
           view['fighting'] = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['state'] == 'open' }.keys.sort
           view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
         end
       end
+    end
+
+    # How many lost fights raised the tide: the doom record's apply count of each source the lost-fight list
+    # (`accusation.onLost`) names with a rise. A lost fight past the source's repeat cost nothing and is not counted.
+    def deduction_lost_fight_tide_count
+      applied = doom_record && doom_record['applied']
+      sources = doom_model_config && doom_model_config['sources']
+      return 0 unless applied.is_a?(Hash) && sources.is_a?(Hash)
+
+      actions = Array(deduction_config.dig('accusation', 'onLost'))
+      ids = actions.filter_map { |a| a['source'].to_s if a.is_a?(Hash) && a['type'] == 'doom_add' }.uniq
+      ids.sum { |id| sources.dig(id, 'amount').to_i.positive? ? applied[id].to_i : 0 }
     end
 
     # Issued client effects whose `ded_ran:<token>` mark is not stored (§5.14 "Reload"): the payload only.
