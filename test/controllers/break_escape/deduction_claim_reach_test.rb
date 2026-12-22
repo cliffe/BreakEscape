@@ -36,14 +36,40 @@ module BreakEscape
       objects << { 'id' => 'lobby_pc', 'type' => 'pc', 'name' => 'PC', 'locked' => true, 'lockType' => 'login',
                    'contents' => [{ 'id' => 'pc_file', 'type' => 'text_file', 'name' => 'File',
                                     'triggerOnInteract' => grant.call('c_a_item') }] }
+      s.dig('rooms', 'lobby', 'npcs').first['itemsHeld'] <<
+        { 'id' => 'phone', 'type' => 'phone', 'name' => 'Phone', 'locked' => true, 'lockType' => 'pin',
+          'contents' => [{ 'id' => 'sms', 'type' => 'notes', 'name' => 'SMS', 'triggerOnInteract' => grant.call('c_a_item') }] }
       facts = s.dig('social', 'intelFacts')
       facts['c_a_item']['deduction']['routes'] = %w[memo slip flyer pc_file].map { |id| { 'via' => 'object', 'id' => id } } +
-                                                 [{ 'via' => 'object', 'id' => 'card', 'room' => 'lobby' }]
-      facts['c_b_trig']['deduction']['routes'] << { 'via' => 'trigger', 'id' => 't_memo' }
-      s['triggers'] << { 'id' => 't_memo', 'on' => 'item_picked_up', 'where' => { 'itemId' => 'memo' },
-                         'actions' => grant.call('c_b_trig') }
+                                                 %w[card sms].map { |id| { 'via' => 'object', 'id' => id, 'room' => 'lobby' } }
+      # c_b_trig: triggers on picking up the memo or the card, on opening the tin, and on a server-owned and a
+      # client-written global
+      facts['c_b_trig']['deduction']['routes'] += %w[t_memo t_card t_tin_open t_key t_desk_seen].map do |id|
+        { 'via' => 'trigger', 'id' => id, 'room' => 'lobby' }
+      end
+      s['triggers'] += [
+        { 'id' => 't_memo', 'on' => 'item_picked_up', 'where' => { 'itemId' => 'memo' } },
+        { 'id' => 't_card', 'on' => 'item_picked_up', 'where' => { 'itemId' => 'card' } },
+        { 'id' => 't_tin_open', 'on' => 'item_unlocked', 'where' => { 'itemId' => 'tin' } },
+        { 'id' => 't_key', 'on' => "global_variable_changed:#{SERVER_GLOBAL}", 'where' => { 'value' => true } },
+        { 'id' => 't_desk_seen', 'on' => 'global_variable_changed:desk_seen', 'where' => { 'value' => true } }
+      ].map { |t| t.merge('actions' => grant.call('c_b_trig')) }
       s
     end
+
+    # Written only by the server (the onEarn of c_a_motive); the memo below makes it a server-owned name
+    SERVER_GLOBAL = 'a_key_sighted'
+
+    def server_owned(extra = {})
+      { 'serverDeductionGlobals' => [SERVER_GLOBAL] }.merge(extra)
+    end
+
+    def given(*entries)
+      { 'npc_given_items' => { 'witness' => entries } }
+    end
+
+    CARD = { 'type' => 'keycard', 'id' => 'card', 'name' => 'Card' }.freeze
+    PHONE = { 'type' => 'phone', 'id' => 'phone', 'name' => 'Phone' }.freeze
 
     def reach_game(state = {})
       DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: reach_scenario, state: state)
@@ -126,6 +152,45 @@ module BreakEscape
       assert_refused claim(game, fact: 'c_a_item', via: 'object', id: 'card'), 'still with the witness'
       held = reach_game('inventory' => [{ 'id' => 'card', 'type' => 'keycard', 'name' => 'Card' }])
       assert claim(held, fact: 'c_a_item', via: 'object', id: 'card')['granted']
+    end
+
+    # R1 M1: a claim retried after the player handed the given item on still earns its cell
+    test 'an NPC-given item earns its cell after it has left the inventory, by object route and by trigger' do
+      game = reach_game(given(CARD))
+      assert claim(game, fact: 'c_a_item', via: 'object', id: 'card')['granted']
+      assert claim(game, via: 'trigger', id: 't_card', n: 0)['granted']
+    end
+
+    test 'a trigger on an item still with its NPC is refused' do
+      assert_refused claim(reach_game, via: 'trigger', id: 't_card', n: 0)
+    end
+
+    # R1 M1: a note read in place inside a container an NPC gave
+    test 'an item inside a given NPC container counts once that container is open' do
+      assert_refused claim(reach_game, fact: 'c_a_item', via: 'object', id: 'sms'), 'phone still with the witness'
+      assert_refused claim(reach_game(given(PHONE)), fact: 'c_a_item', via: 'object', id: 'sms'), 'phone given, still locked'
+      open = reach_game(given(PHONE).merge('unlockedObjects' => ['phone']))
+      assert claim(open, fact: 'c_a_item', via: 'object', id: 'sms')['granted']
+    end
+
+    # R1 minor: an item_unlocked trigger names the box itself, so the box's own lock counts
+    test 'an item_unlocked trigger on a box is refused while that box is locked' do
+      assert_refused claim(reach_game('unlockedObjects' => ['drawer']), via: 'trigger', id: 't_tin_open', n: 0)
+      assert claim(reach_game('unlockedObjects' => %w[drawer tin]), via: 'trigger', id: 't_tin_open', n: 0)['granted']
+    end
+
+    # R1 M2: a server-owned global is stored before the browser hears of it, so its trigger's claim can be checked
+    test 'a trigger on a server-owned global is refused until the server has stored the value' do
+      assert_refused claim(reach_game(server_owned), via: 'trigger', id: 't_key', n: 0)
+      wrong = reach_game(server_owned('globalVariables' => { SERVER_GLOBAL => false }))
+      assert_refused claim(wrong, via: 'trigger', id: 't_key', n: 0)
+      set = reach_game(server_owned('globalVariables' => { SERVER_GLOBAL => true }))
+      assert claim(set, via: 'trigger', id: 't_key', n: 0)['granted']
+    end
+
+    # R1 M2: a client-written global reaches the server on a later sync, usually after the claim, so it is not checked
+    test 'a trigger on a client-written global is not refused for a value the server has not seen yet' do
+      assert claim(reach_game, via: 'trigger', id: 't_desk_seen', n: 0)['granted']
     end
   end
 end
