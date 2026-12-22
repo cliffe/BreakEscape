@@ -80,7 +80,7 @@ Anchor: `m03_npc_victoria.ink` knot `nighttime_confrontation`, after the closing
 }
 ```
 - Source check: the scene is the conference room, and it has a table (victoria.ink:140). Nothing between 685 and 832 mentions or denies a sale, a phone or a payment. Both branches get the line.
-- Fit: the opener narration puts her "standing by the window" (694, 696), so "beside her" needs the table to sit near the window; the builder checks the room layout when voicing. On the alerted branch she already has car keys in her hand (694), so the phone is the one thing she has left behind; keep the line as written.
+- Fit: on the alerted branch she already has her car keys in her hand (694), so the phone is still on the table while she packs up. No fact about where the table stands is needed.
 - Routes: every route where the sale lands before her fate is set, left included. It is skipped when the player backs out of the final choice with "Not yet" (`confront_held`, 688-690) and on a reload (`victoria_night_opened`, :125); a replay of the opener repeats it with the rest of the scene.
 
 ### C7. Sterling on her call after the sale (ink, voiced: Sterling)
