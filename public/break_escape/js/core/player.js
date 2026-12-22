@@ -358,6 +358,7 @@ function setupKeyboardInput() {
         
         // Spacebar for jump
         if (key === ' ') {
+            if (peopleWait) stopClickToMove();
             keyboardInput.space = true;
             if (window.seating?.isSeated()) { // on a chair: sit -> stand on it -> jump off
                 if (!event.repeat) window.seating.onJumpKey();
@@ -383,6 +384,9 @@ function setupKeyboardInput() {
             event.preventDefault();
             return;
         }
+
+        // Interact and punch are new actions: a waiting walk must not set off after them
+        if (peopleWait && (key === 'e' || key === 'f')) stopClickToMove();
 
         // E key for interaction: always interacts (a hostile NPC is punched)
         if (key === 'e') {
@@ -917,7 +921,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                 drawPathDebug(cx, cy, smoothed, path);
 
                 playerFinalGoal = goal;
-                throughPeople = through ? { hist: [], dest: snappedDest, goal: { x, y } } : null;
+                throughPeople = through ? { hist: [], dest: snappedDest, goal: { x, y }, apply: applyPath } : null;
                 playerPath = smoothed;
                 playerPathIndex = 0;
                 playerFollowingPath = true;
@@ -1702,9 +1706,9 @@ function updatePlayerMouseMovement() {
 
 // Stop pushing but keep the walk: stand idle (facing the way it was going) until a way round opens
 function startPeopleWait(heading) {
-    const { dest, goal } = throughPeople;
-    peopleWait = { dest, goal, heading, waited: 0, askedAt: 0, lastAt: gameRef?.loop?.time ?? performance.now(),
-        open: false, asking: false,
+    const { dest, goal, apply } = throughPeople;
+    peopleWait = { dest, goal, apply, heading, waited: 0, askedAt: 0, lastAt: performance.now(),
+        path: null, asking: false,
         against: personAgainst(player.body, npcSpritesForPath(), npcIsDown, undefined, heading) };
     throughPeople = null;
     playerPath = [];
@@ -1718,13 +1722,17 @@ function startPeopleWait(heading) {
 function updatePeopleWait() {
     const w = peopleWait;
     player.body.setVelocity(0, 0);
-    // Game time, and only frames the walk was updated, so a pause does not use up the wait
-    const now = gameRef?.loop?.time ?? performance.now();
-    if (now - w.lastAt <= THROUGH_PEOPLE_GAP_MS) w.waited += now - w.lastAt;
+    // Clock time, with each gap between updates capped: a pause costs one capped step, slow frames still add up
+    const now = performance.now();
+    w.waited += Math.min(now - w.lastAt, THROUGH_PEOPLE_GAP_MS);
     w.lastAt = now;
-    if (w.open) {
-        // isMoving stays true and targetPoint null until the replan's own path arrives
-        movePlayerToPoint(w.goal.x, w.goal.y, { replan: true });
+    if (w.path) {
+        // Walk the very path the retry found, still watched as a route through people: if they have
+        // stepped back it stalls and waits again, never a straight line at the goal
+        peopleWait = null;
+        playerLosOpts = { avoidNpcs: true };
+        directWalk = directWalkForMove(directWalk, true);
+        w.apply(w.path, w.goal, true);
         return;
     }
     if (w.waited >= THROUGH_PEOPLE_WAIT_MS) {
@@ -1740,7 +1748,7 @@ function updatePeopleWait() {
     window.pathfindingManager.findWorldPath(x, y, w.dest.x, w.dest.y, (path) => {
         if (peopleWait !== w) return; // cancelled or timed out
         w.asking = false;
-        w.open = !!path?.length;
+        w.path = path?.length ? path : null;
     }, true);
 }
 

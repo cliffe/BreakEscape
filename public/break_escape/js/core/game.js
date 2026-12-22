@@ -2807,6 +2807,7 @@ export async function create() {
         // a row). Left click and touch always move or interact; touch players
         // punch with the on-screen button (hud.js).
         if (pointer.rightButtonDown()) {
+            if (window.isWalkWaiting?.()) stopClickToMove();
             if (window.playerCombat) {
                 window.playerCombat.attack({ x: worldX, y: worldY });
             }
@@ -2819,6 +2820,9 @@ export async function create() {
             closeInteractionMenu();
             return;
         }
+
+        // A new action ends a walk waiting for someone to move (player.js), so it cannot set off later
+        if (window.isWalkWaiting?.()) stopClickToMove();
 
         // A tap goes to the thing under the pointer (tap-pick.js). An in-reach thing acts at once;
         // two or more in reach under or near the tap open the pick-one menu; out of reach, the

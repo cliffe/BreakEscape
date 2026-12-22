@@ -110,8 +110,9 @@ export async function waitForMovementEnd({ timeoutMs = DEFAULT_TIMEOUT_MS, still
     // frame) without going anywhere, and the engine never gives up on its own.
     // Judged on velocity alone, that held moveTo for its whole 20s timeout
     // (measured: library furniture, Oct 2026). Track displacement too, and call
-    // it stuck after STUCK_MS without moving a pixel.
-    const STUCK_MS = 800;
+    // it stuck after STUCK_MS without moving a pixel. STUCK_MS is longer than a push through people lasts
+    // (path-doorways.js THROUGH_PEOPLE_STALL_MS) before the walk stands and waits.
+    const STUCK_MS = 1500;
     let anchor = null;
     // Give the click a few frames to actually start a path before judging.
     await sleepFrames(4);
@@ -125,7 +126,7 @@ export async function waitForMovementEnd({ timeoutMs = DEFAULT_TIMEOUT_MS, still
             return { ok: true, x: Math.round(p.x), y: Math.round(p.y), elapsedMs: Math.round(performance.now() - started) };
         }
         const now = performance.now();
-        if (!moving || !anchor || Math.hypot(p.x - anchor.x, p.y - anchor.y) >= 1) {
+        if (!moving || window.isWalkWaiting?.() || !anchor || Math.hypot(p.x - anchor.x, p.y - anchor.y) >= 1) {
             anchor = { x: p.x, y: p.y, t: now };
         } else if (now - anchor.t > STUCK_MS) {
             const b = p.body?.blocked || {};

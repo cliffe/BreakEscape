@@ -237,6 +237,7 @@ export class PlayerHUD {
 
     const punch = (e) => {
       e.preventDefault();
+      if (window.isWalkWaiting?.()) window.cancelClickToMove?.(); // a punch ends a waiting walk
       window.playerCombat?.attack();
     };
     this.punchButton.addEventListener('touchstart', punch, { passive: false });

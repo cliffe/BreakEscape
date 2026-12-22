@@ -9,7 +9,8 @@
 // whose core/player.js and systems/path-doorways.js are `git show 1ae6f524a2:` copies).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
@@ -18,6 +19,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const realJs = join(here, '../../public/break_escape/js');
 const js = process.env.BL1_OLD_JS ? resolve(process.env.BL1_OLD_JS) : realJs;
 const modUrl = (rel) => pathToFileURL(join(js, rel)).href;
+
+// The walk's clock is performance.now(): the frames drive it
+let clock = 0;
+globalThis.performance.now = () => clock;
 
 const mk = (own = {}) => new Proxy(function () {}, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : mk(), apply: () => mk(), construct: () => mk() });
 globalThis.window = globalThis;
@@ -83,8 +88,9 @@ function world({ people = [], door = 'open', hostile = [] } = {}) {
         anims: { exists: () => false, create() {} },
         tweens: { add() {} },
         time: { delayedCall() {} },
-        loop: { time: 0 },
-        game: { loop: { delta: 1000 / 60, rawDelta: 1000 / 60 } },
+        // the Scene's shape: the loop is on scene.game, there is no scene.loop
+        loop: undefined,   // (the catch-all proxy would otherwise answer it)
+        game: { loop: { time: 0, delta: 1000 / 60, rawDelta: 1000 / 60 } },
         input: { activePointer: { isDown: false, x: 0, y: 0 } },
         cameras: { main: { zoom: 1, scrollX: 0, scrollY: 0, width: 320, height: 320 } }
     });
@@ -160,7 +166,7 @@ function session(w, start = PLAYER_START) {
     const settle = async () => { for (let i = 0; i < 200 && w.pending.n > 0; i++) await new Promise(r => setTimeout(r, 1)); };
     const step = async () => {
         await settle();
-        w.game.loop.time += 1000 / 60;
+        clock += 1000 / 60;
         res.frame++;
         playerMod.updatePlayerMovement();          // reads the contacts the last physics step left
         player.body.blocked.none = true;
@@ -390,7 +396,7 @@ test('m2: a pause in the walk (a dialog, KO, seating) is not a stall: the histor
     playerMod.movePlayerToPoint(TARGET.x, TARGET.y, { onPersonBlocks: s.toast });
     await s.run(600, () => s.player.y < 215);
     assert.ok(playerMod.isMoving && s.player.y < 215, 'on the route through people, not yet at the gap');
-    w.game.loop.time += 3000;   // updatePlayerMovement did not run for three seconds
+    clock += 3000;   // updatePlayerMovement did not run for three seconds
     await s.run(600, () => !playerMod.isMoving);
     await s.run(30);
     assert.ok(past(s), `the walk went on after the pause (stopped at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
@@ -511,7 +517,7 @@ test('wait: a person who never moves: standing still, still a walk, then the mes
 
 test('wait: time with no updates (a pause) does not use it up', async () => {
     const { w, s } = await stalled();
-    w.game.loop.time += 60000;
+    clock += 60000;
     await s.run(30);
     assert.ok(window.isWalkWaiting());
     assert.equal(s.res.toasts, 0);
@@ -584,4 +590,98 @@ test('wait: a pending tap use is not called blocked while the walk waits', async
     for (let i = 0; i < 20; i++) pend.update(now += 100);
     assert.equal(blocked, 0);
     assert.ok(pend.get(), 'the use is still armed for the arrival');
+});
+
+// ---- review R1 ------------------------------------------------------------------------------------
+test('wait: E (an in-reach use) ends it, and the player does not walk off when the person later leaves', async () => {
+    const keys = {};
+    const real = document.addEventListener;
+    document.addEventListener = (type, fn) => { keys[type] = fn; };
+    let ctx;
+    try { ctx = await stalled(); } finally { document.addEventListener = real; }
+    const { s, npc } = ctx;
+    for (const key of ['e']) keys.keydown({ key, preventDefault() {}, target: null });
+    assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+    npc.x = 40; npc.y = 290;
+    const at = { x: s.player.x, y: s.player.y };
+    await s.run(300);
+    assert.equal(s.dist(at), 0, 'stayed put');
+});
+
+test('wait: a person stepping back as the way opens: no straight walk at the goal; waits again, then says so', async () => {
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+    const { w, s } = await stalled([npc]);
+    const real = w.pm.findWorldPath;
+    let opened = false;
+    w.pm.findWorldPath = (sx, sy, ex, ey, cb, avoid) => real(sx, sy, ex, ey, (p) => {
+        cb(p);
+        if (p?.length && !opened) { opened = true; npc.x = GAP_CENTRE.x; npc.y = GAP_CENTRE.y; }
+    }, avoid);
+    npc.x = 40; npc.y = 290;
+    await s.run(900, () => !playerMod.isMoving);
+    await s.run(30);
+    assert.ok(opened, 'the way did open for a moment');
+    assert.ok(!past(s) && !playerMod.isMoving);
+    assert.equal(s.res.toasts, 1);
+});
+
+test('wait: frames over the gap cap still add up (under 4 fps the wait still ends)', async () => {
+    const { s } = await stalled();
+    let frames = 0;
+    for (; frames < 40 && window.isWalkWaiting(); frames++) { clock += 500; await s.step(); }
+    assert.ok(!window.isWalkWaiting(), 'ended');
+    assert.equal(s.res.toasts, 1);
+});
+
+/** The bridge's real waitForMovementEnd, its frames being ours. */
+async function bridgeWait() {
+    const dir = mkdtempSync(join(tmpdir(), 'walk-wait-'));
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(join(dir, 'input.js'), 'export async function sleepFrames(n = 1) { for (let i = 0; i < n; i++) await globalThis.__frame(); }');
+    writeFileSync(join(dir, 'wait.js'), readFileSync(join(realJs, 'systems/test-bridge/wait.js'), 'utf8'));
+    return (await import(pathToFileURL(join(dir, 'wait.js')).href)).waitForMovementEnd;
+}
+
+for (const leaves of [true, false]) {
+    test(`bridge: waitForMovementEnd sits out the push and the wait (the person ${leaves ? 'leaves' : 'stays'})`, async () => {
+        const waitForMovementEnd = await bridgeWait();
+        const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+        const s = session(world({ people: [npc] }), { x: 160, y: 215 });
+        let frames = 0;
+        globalThis.__frame = async () => { if (leaves && ++frames === 150) { npc.x = 40; npc.y = 290; } await s.step(); };
+        playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+        const r = await waitForMovementEnd();
+        assert.equal(r.ok, true, JSON.stringify(r));
+        assert.ok(!playerMod.isMoving, 'the walk is really over');
+        assert.equal(past(s), leaves);
+    });
+}
+
+test('bridge: a player pushing at a wall is still reported stuck', async () => {
+    const waitForMovementEnd = await bridgeWait();
+    window.isWalkWaiting = () => false;
+    window.player = { x: 10, y: 10, isMoving: true, body: { velocity: { x: -150, y: 0 }, blocked: { left: true } } };
+    globalThis.__frame = async () => { clock += 1000 / 60; };
+    const r = await waitForMovementEnd();
+    assert.equal(r.reason, 'stuck');
+    assert.ok(r.elapsedMs < 2000);
+});
+
+test('wait: an object tap behind a person is used on arrival after the resume', async () => {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+    const s = session(world({ people: [npc] }), { x: 160, y: 215 });
+    const stand = { x: 160, y: 100 };
+    let used = 0, blocked = 0;
+    const pend = createPendingTapUse({ inReach: () => s.dist(stand) <= 10, isMoving: () => playerMod.isMoving, use: () => used++,
+        alive: () => true, busy: () => false, feet: () => ({ x: s.player.x, y: s.player.y }), onBlocked: () => blocked++ });
+    playerMod.movePlayerToPoint(stand.x, stand.y, { avoidNpcs: true });
+    pend.arm({}, clock);
+    for (let i = 0; i < 900 && !used; i++) {
+        if (i === 150) { npc.x = 40; npc.y = 290; }
+        await s.step();
+        pend.update(clock);
+    }
+    assert.equal(blocked, 0);
+    assert.equal(used, 1);
 });
