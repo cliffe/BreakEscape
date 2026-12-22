@@ -181,6 +181,7 @@ const TABLE = {
     placeResearch: 'your research',
     placeMail: 'your mail',
     placeFavour: "<name>'s favour",
+    placeFight: 'the fight with <name>',
     // verdict words
     verdictLine: 'Verdict: <noun> (<kind word>)',
     notNamed: 'Not named',
@@ -354,7 +355,7 @@ export function nudgeHowLine(S, ev, clues) {
     return S.nudgeHowCount;
 }
 
-/** The batch grant toast text (`grant_facts`, a favour): singular for one clue. */
+/** The batch grant toast text (`grant_facts`, a favour, a settled fight): singular for one clue. */
 export function grantNotice(S, n, place) {
     const withPlace = typeof place === 'string' && place.trim() !== '';
     const key = n === 1 ? (withPlace ? 'grantOne' : 'grantOneNoPlace') : (withPlace ? 'grantMany' : 'grantManyNoPlace');
@@ -387,7 +388,9 @@ export const QUESTS_STRINGS = Object.freeze({
     empty: 'Nobody has asked you for anything yet.',
     keyOne: 'Two marks: in the circle. Three clean: cleared.',
     keyTwo: 'One mark proves nothing.',
-    gate: 'Members who trust you: <n> of <k>',
+    keyBar: 'Trust bar: the fuller, the more they trust you. In a talk, green is more than at the start, red is less.',
+    gate: 'Members who trust you: <n> (<k> needed)',
+    gateNone: 'Members who trust you: none yet (<k> needed)',
     stepsDone: 'Both steps done',
     stepsSome: 'One step done',
     stepsNone: 'Not started',
@@ -396,6 +399,8 @@ export const QUESTS_STRINGS = Object.freeze({
     stepNo: 'to do',
     ready: 'Ready to hand over. You cannot take it back.',
     bring: 'Both steps done. Bring what was asked for.',
+    // T4 1b: steps done, the item not taken, and it sits in a locked container the player has opened (server itemIn)
+    bringFrom: 'Both steps done. What was asked for is still in <where>. Take it, then bring it.',
     closed: 'Closed.',
     summaryReady: 'Quests (<n> ready)',
     summaryOpen: 'Quests (<n> open)',

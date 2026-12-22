@@ -1447,6 +1447,7 @@
             "lodge_bar"
           ],
           "needsKnownRooms": { "lodge_bar": ["caffeine"] },
+          "needsDeferMin": 1,
           "interests": {
             "lodge_av_kit": {
               "weight": 4,
@@ -1534,7 +1535,8 @@
                 "address": "r.menon",
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
-              }
+              },
+              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded a sign-in. It is in the Capture log." }]
             },
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
@@ -1798,6 +1800,7 @@
           "routeFacts": ["lodge_menon_b"],
           "routeKeepsText": true,
           "sprite": "bag3",
+          "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
           "lockType": "key",
           "requires": "lodge_menon_bag_lock",
@@ -2501,10 +2504,11 @@
           "maxAttempts": 3,
           "contents": [
             {
-              "type": "text_file",
+              "type": "notes",
               "id": "lodge_q_tide",
               "name": "Tide table",
               "takeable": true,
+              "addToNotes": false,
               "readable": true,
               "text": "High water tonight, when the last bell goes. Copied off the tablet's harbour page.",
               "observations": "The tide time Tomasz asked for."
@@ -2638,9 +2642,10 @@
             "x": 7.62,
             "y": 6.25
           },
-          "observations": "Wrona's duffel. He keeps it at his feet.",
+          "observations": "Wrona's duffel. He keeps it at his feet. He keeps his tablet case separate.",
           "routeFacts": ["lodge_wrona_m"],
           "sprite": "bag7",
+          "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
           "lockType": "key",
           "requires": "lodge_wrona_duffel_lock",
@@ -3112,10 +3117,11 @@
           "difficulty": "easy",
           "contents": [
             {
-              "type": "text_file",
+              "type": "notes",
               "id": "lodge_q_slides",
               "name": "Quayle's slides",
               "takeable": true,
+              "addToNotes": false,
               "readable": true,
               "text": "The slides for the evening's talk, as saved on the lectern laptop.",
               "observations": "The slides Prof. Quayle asked for."
@@ -3215,13 +3221,14 @@
           "name": "Quayle's handbag",
           "takeable": false,
           "position": {
-            "x": 2.8,
+            "x": 2.84,
             "y": 5.2
           },
           "observations": "A handbag beside the armchair.",
           "routeFacts": ["lodge_quayle_b", "lodge_quayle_have_3"],
           "routeKeepsText": true,
           "sprite": "bag5",
+          "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
           "lockType": "key",
           "requires": "lodge_quayle_handbag_lock",
@@ -3271,6 +3278,7 @@
           "observations": "A canvas tote beside the desk.",
           "routeFacts": ["lodge_hargreaves_b"],
           "sprite": "bag11",
+          "affordance": { "useFrom": { "dx": 1, "dy": 0 } },
           "locked": true,
           "lockType": "key",
           "requires": "lodge_hargreaves_tote_lock",
@@ -3344,8 +3352,9 @@
           "maxAttempts": 3,
           "contents": [
             {
-              "type": "text_file",
+              "type": "notes",
               "id": "lodge_q_phone",
+              "addToNotes": false,
               "name": "Hargreaves's phone",
               "takeable": true,
               "readable": true,
@@ -3564,7 +3573,8 @@
                 "address": "s.doyle",
                 "host": "Desk keyboard",
                 "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
-              }
+              },
+              "actions": [{ "type": "hint", "title": "Keylogger", "message": "Your keylogger has recorded a sign-in. It is in the Capture log." }]
             },
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
@@ -3626,7 +3636,7 @@
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
           "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
-          "observations": "A small box under the desk that runs the door cards.",
+          "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
           "contents": [
             {
               "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
@@ -4008,7 +4018,7 @@
             "anomaly": {"rowId": "s2"},
             "flagActionLabel": "Flag it",
             "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
-            "flaggedNote": "Saved as a lead. That print opened the vestry door when it should not have.",
+            "flaggedNote": "Saved as a lead. Someone tried the vestry door who had no business there.",
             "flagCue": true,
             "flagActions": [
               {
@@ -4667,7 +4677,14 @@ CREDITS
 <%= member_credits %>
           { "text": "Your handler: Dagon's gone back down. I'll file him under weather.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
           { "text": "Your handler: He's gone back down, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
-          { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
+          { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" },
+          { "section": "WHAT YOU USED", "lines": [
+            { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
+            { "text": "You guessed a phone code from what its owner had posted in public. Birthdays, even a cat's, are the first thing anyone tries.", "condition": "globalVars.lodge_se_pin" },
+            { "text": "You lifted a print off a glass and a reader let you in on it. A reader that also asks for a code would have kept you out.", "condition": "globalVars.lodge_vestry_print" },
+            { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
+          ] },
+          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -4694,6 +4711,13 @@ CREDITS
           { "text": "LOST", "style": "subtitle" },
           { "text": "" },
 <%= member_credits.sub(/,\z/, '') %>
+          ,{ "section": "WHAT YOU USED", "lines": [
+            { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
+            { "text": "You guessed a phone code from what its owner had posted in public. Birthdays, even a cat's, are the first thing anyone tries.", "condition": "globalVars.lodge_se_pin" },
+            { "text": "You lifted a print off a glass and a reader let you in on it. A reader that also asks for a code would have kept you out.", "condition": "globalVars.lodge_vestry_print" },
+            { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
+          ] },
+          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" }
         ]
       }<% end %>
     ]
@@ -6568,7 +6592,7 @@ CREDITS
             },
             {
               "type": "hint",
-              "title": "Down",
+              "title": "Cultist Unmasked",
               "message": "Prof. Harriet Quayle was one of the circle. One fewer voice at the rite."
             }
           ],
@@ -6655,7 +6679,7 @@ CREDITS
             },
             {
               "type": "hint",
-              "title": "Down",
+              "title": "Cultist Unmasked",
               "message": "Ravi Menon was one of the circle. One fewer voice at the rite."
             }
           ],
@@ -6686,7 +6710,7 @@ CREDITS
             {
               "kind": "log_read",
               "id": "oduya_mail_relay",
-              "label": "Read the Mail relay panel in the foyer"
+              "label": "Read the foyer Mail relay panel or the office mailer log"
             },
             {
               "kind": "feed_fact",
@@ -6742,7 +6766,7 @@ CREDITS
             },
             {
               "type": "hint",
-              "title": "Down",
+              "title": "Cultist Unmasked",
               "message": "Delphine Oduya was one of the circle. One fewer voice at the rite."
             }
           ],
@@ -6822,7 +6846,7 @@ CREDITS
             },
             {
               "type": "hint",
-              "title": "Down",
+              "title": "Cultist Unmasked",
               "message": "Tomasz Wrona was one of the circle. One fewer voice at the rite."
             }
           ],
@@ -6846,7 +6870,7 @@ CREDITS
         },
         "ded_l_hargreaves": {
           "title": "Mei Lin Hargreaves's phone",
-          "want": "Find Mei Lin Hargreaves's missing phone.",
+          "want": "Get into Mei Lin Hargreaves's locked phone, on charge on her library desk, and bring it to her.",
           "room": "lodge_library",
           "item": "lodge_q_phone",
           "steps": [
@@ -6909,7 +6933,7 @@ CREDITS
             },
             {
               "type": "hint",
-              "title": "Down",
+              "title": "Cultist Unmasked",
               "message": "Mei Lin Hargreaves was one of the circle. One fewer voice at the rite."
             }
           ],
@@ -7080,7 +7104,7 @@ CREDITS
         },
         "credits": {
           "ded_l_quayle": {
-            "beaten": "Prof. Quayle came at you in the dark, and went down.",
+            "beaten": "Prof. Quayle was one of the circle. You said so to their face, and won the fight.",
             "wronged": "Prof. Quayle was never in the circle. You hit them for nothing.",
             "handed_cultist": "Prof. Quayle had your help, and used it for the rite.",
             "helped_innocent": "Prof. Quayle got home safe, thanks to you.",
@@ -7088,7 +7112,7 @@ CREDITS
             "untouched": "Prof. Quayle was left alone."
           },
           "ded_l_menon": {
-            "beaten": "Ravi Menon came at you in the dark, and went down.",
+            "beaten": "Ravi Menon was one of the circle. You said so to their face, and won the fight.",
             "wronged": "Ravi Menon was never in the circle. You hit them for nothing.",
             "handed_cultist": "Ravi Menon had your help, and used it for the rite.",
             "helped_innocent": "Ravi Menon got home safe, thanks to you.",
@@ -7096,7 +7120,7 @@ CREDITS
             "untouched": "Ravi Menon was left alone."
           },
           "ded_l_oduya": {
-            "beaten": "Delphine Oduya came at you in the dark, and went down.",
+            "beaten": "Delphine Oduya was one of the circle. You said so to their face, and won the fight.",
             "wronged": "Delphine Oduya was never in the circle. You hit them for nothing.",
             "handed_cultist": "Delphine Oduya had your help, and used it for the rite.",
             "helped_innocent": "Delphine Oduya got home safe, thanks to you.",
@@ -7104,7 +7128,7 @@ CREDITS
             "untouched": "Delphine Oduya was left alone."
           },
           "ded_l_wrona": {
-            "beaten": "Tomasz Wrona came at you in the dark, and went down.",
+            "beaten": "Tomasz Wrona was one of the circle. You said so to their face, and won the fight.",
             "wronged": "Tomasz Wrona was never in the circle. You hit them for nothing.",
             "handed_cultist": "Tomasz Wrona had your help, and used it for the rite.",
             "helped_innocent": "Tomasz Wrona got home safe, thanks to you.",
@@ -7112,7 +7136,7 @@ CREDITS
             "untouched": "Tomasz Wrona was left alone."
           },
           "ded_l_hargreaves": {
-            "beaten": "Mei Lin Hargreaves came at you in the dark, and went down.",
+            "beaten": "Mei Lin Hargreaves was one of the circle. You said so to their face, and won the fight.",
             "wronged": "Mei Lin Hargreaves was never in the circle. You hit them for nothing.",
             "handed_cultist": "Mei Lin Hargreaves had your help, and used it for the rite.",
             "helped_innocent": "Mei Lin Hargreaves got home safe, thanks to you.",
@@ -7231,7 +7255,7 @@ CREDITS
         },
         "m_deleted": {
           "slot": "M",
-          "icon": "chip-no",
+          "icon": "mail-deleted",
           "label": "Deleted the link",
           "short": "Link deleted"
         }
@@ -8399,6 +8423,8 @@ CREDITS
     "lodge_door_log_done": false,
     "lodge_door_log_tried": false,
     "lodge_siobhan_clone_done": false,
+    "lodge_se_bag": false,
+    "lodge_se_pin": false,
      "lodge_siobhan_push_owed": false,
      "lodge_card_copier_held": true,
     "siobhan_trick_done": false,
@@ -8562,7 +8588,7 @@ CREDITS
         },
         {
           "taskId": "lodge_read_profiles",
-          "title": "Read the profiles in your casebook",
+          "title": "Open your casebook",
           "type": "manual",
           "status": "active"
         },
@@ -8574,13 +8600,13 @@ CREDITS
         },
         {
           "taskId": "lodge_ready_below",
-          "title": "Tell your handler you're ready to go below",
+          "title": "Tell your handler to start the rite",
           "type": "manual",
           "status": "locked"
         },
         {
           "taskId": "lodge_case_solved",
-          "title": "Get every call right",
+          "title": "Accuse every cultist, and no innocent",
           "type": "manual",
           "skippedLabel": "lost",
           "optional": true,
@@ -10156,6 +10182,12 @@ CREDITS
       "_why": "MCI G (plan 4.2): getting into Siobhan's PC (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
       "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "unlocking her PC" } ]
     },
+    { "id": "t_lodge_se_bag_menon", "on": "item_unlocked", "where": { "itemId": "lodge_menon_bag" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_oduya", "on": "item_unlocked", "where": { "itemId": "lodge_oduya_briefcase" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_wrona", "on": "item_unlocked", "where": { "itemId": "lodge_wrona_duffel" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_quayle", "on": "item_unlocked", "where": { "itemId": "lodge_quayle_handbag" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_hargreaves", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_tote" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_pin", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_phone" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_pin", "value": true } ] },
     {
       "id": "t_lodge_taught_laptop",
       "on": "object_interacted",

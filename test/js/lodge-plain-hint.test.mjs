@@ -95,7 +95,7 @@ test('board icons: every slot and clue has an existing icon and a short; the one
     assert.deepEqual(ded.slots.map((s) => [s.id, s.icon, s.short]),
         [['W', 'slot-where', 'Where'], ['O', 'slot-online', 'Online'], ['B', 'slot-has', 'Bag'], ['M', 'slot-sent', 'Mail']]);
     const want = { w_mark: 'door-vestry', w_hall: 'hall', w_library: 'shelf', o_mark: 'forum', o_own: 'name-tag', o_none: 'forum/none',
-        b_mark: 'leaf', b_flask: 'flask', b_glasses: 'eye', m_mark: 'envelope-out', m_unopened: 'envelope-out/none', m_deleted: 'chip-no' };
+        b_mark: 'leaf', b_flask: 'flask', b_glasses: 'eye', m_mark: 'envelope-out', m_unopened: 'envelope-out/none', m_deleted: 'mail-deleted' };
     assert.deepEqual(Object.fromEntries(Object.entries(ded.clues).map(([id, c]) => [id, c.icon])), want);
     for (const x of [...ded.slots, ...Object.values(ded.clues)]) {
         assert.ok(existsSync(file(x.icon)), `${x.icon}.png exists`);

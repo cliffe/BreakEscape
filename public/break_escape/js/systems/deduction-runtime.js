@@ -1443,7 +1443,7 @@ export function installDeductionRuntime({
         return (async () => {
             const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
             if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
-            grantFavourFacts(s, answer.facts);
+            grantFavourFacts(s, answer.facts, 'placeFight');
             await whenFree();
             if (installed) await runEffects(answer.effects);
             return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
@@ -1607,7 +1607,8 @@ export function installDeductionRuntime({
     const freeWaiters = [];
     /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
     const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
-    function grantFavourFacts(s, facts) {
+    /** `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). */
+    function grantFavourFacts(s, facts, from = 'placeFavour') {
         const map = isObj(facts) ? facts : {};
         const live = window.gameScenario?.social || social;
         live.intelFacts = live.intelFacts || {};
@@ -1621,7 +1622,7 @@ export function installDeductionRuntime({
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
         // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
-        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S[from], { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
@@ -1788,13 +1789,17 @@ export function installDeductionRuntime({
 
     // ---- the Quests page: step ticks (read-only, role-neutral) and the "Below now" line ------------
     let questStepsCache = null;
+    let questItemInCache = null; // T4 1b: { quest id: name of the opened container still holding its item }
     /** Ask the server for the two ticks per quest; cached for the board. Resolves to the cache (null when there is nothing to show). */
     function refreshQuestSteps() {
         if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return Promise.resolve(null);
         return enqueue(async () => {
             try {
                 const a = await request('quest_steps', {});
-                if (a && isObj(a.steps)) questStepsCache = clone(a.steps);
+                if (a && isObj(a.steps)) {
+                    questStepsCache = clone(a.steps);
+                    questItemInCache = isObj(a.itemIn) ? clone(a.itemIn) : null;
+                }
             } catch (e) { /* keep the last ticks */ }
             return questStepsCache;
         });
@@ -2038,6 +2043,7 @@ export function installDeductionRuntime({
         refreshQuestSteps,
         syncQuestReady,
         questSteps: () => questStepsCache,
+        questItemIn: () => questItemInCache,
         refreshReach,
         quietCells: () => [...(Array.isArray(kase.quiet) ? kase.quiet : [])],
         closedCells: () => [...(Array.isArray(kase.closedCells) ? kase.closedCells : [])],

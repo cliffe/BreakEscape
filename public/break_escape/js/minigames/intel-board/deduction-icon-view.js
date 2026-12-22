@@ -714,7 +714,8 @@ export function renderIconBoard(root, model, handlers, st) {
             if (st.fitsSig[s] !== r.fits.sig) { if (st.rendered) msgs.push(r.fits.live); st.fitsSig[s] = r.fits.sig; }
         }
         card.appendChild(mc);
-        if (sx.verdictLine && !r.result) card.appendChild(h('p', { class: 'ded-verdict', text: sx.verdictLine }));
+        // the locked line in the marks cell already says it (a quests case draws no locked line)
+        if (sx.verdictLine && !r.result && !(sx.locked && !ib.quests)) card.appendChild(h('p', { class: 'ded-verdict', text: sx.verdictLine }));
         if (mc.dataset.pop) { card.classList.add('ded-card-pop'); if (mc.popoverEl) card.appendChild(mc.popoverEl); }
         if (r.result) {
             const strip = stripEl(r, r.result, ib, S, sx.name);

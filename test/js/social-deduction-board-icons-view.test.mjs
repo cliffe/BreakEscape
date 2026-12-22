@@ -846,6 +846,14 @@ function countCall() {
     return null;
 }
 const CC = countCall();
+test('a recorded verdict shows once on the card: the locked line, and no verdict line under it', async () => {
+    const { social, globals } = pub(CC.held);
+    const { scene } = await open({ social, globals, caseView: { verdicts: { [CC.sid]: { value: 'guilty', kind: 'report' } } } });
+    const c = scene.container.querySelector(`.ded-card[data-suspect="${CC.sid}"]`);
+    assert.match(c.querySelector('.ded-locked').textContent, /^Verdict given: /);
+    assert.equal(c.querySelector('.ded-verdict'), null);
+});
+
 const stampCase = (extra) => ({ closed: true, retry: 'none', verdicts: { [CC.sid]: { value: 'guilty', kind: 'final' } }, outcomes: { [CC.sid]: 'right_guilty' }, deduced: { [CC.sid]: CC.ev.matched }, ...(extra || {}) });
 const stamps = (scene) => [...scene.container.querySelectorAll('[data-control="deduced-stamp"]')];
 

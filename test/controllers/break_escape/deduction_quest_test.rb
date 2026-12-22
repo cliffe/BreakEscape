@@ -610,8 +610,31 @@ module BreakEscape
       assert_equal [true, true], steps[VALE]
       assert_equal [false, false], steps[ROSS]
       assert_equal [VALE, ROSS, NKEM, 'ded_pq_handler'].sort, steps.keys.sort
-      assert_equal %w[steps], response.parsed_body.keys
+      assert_equal %w[itemIn steps], response.parsed_body.keys.sort
       assert_equal before, game.reload.player_state.to_json
+    end
+
+    # T4 1b: the Quests page can say the item is still in a container, but only one the player has unlocked
+    test 'quest_steps names the opened container that still holds a quest item, and nothing else' do
+      post deduction_quest_steps_game_url(game_for(ready: [READY[VALE]])), params: {}, as: :json
+      assert_equal({ VALE => 'Slide case' }, response.parsed_body['itemIn'], 'the slide case is unlocked and the slides are still in it')
+      post deduction_quest_steps_game_url(game_for), params: {}, as: :json
+      assert_not response.parsed_body.key?('itemIn'), 'a container the player has not opened is never named'
+      post deduction_quest_steps_game_url(game_for(ready: [READY[VALE]], extra: { 'inventory' => [ITEM.call('pq_slides')] })), params: {}, as: :json
+      assert_not response.parsed_body.key?('itemIn'), 'taken: nothing to say'
+    end
+
+    # T4 1a scenario case: the slide case lists pq_vale_w in routeFacts and still holds the slides
+    test 'the opened slide case is not flagged held while the slides are still inside' do
+      earned = { 'deduction' => { 'v' => 1, 'earned' => %w[pq_vale_w] } }
+      case_of = lambda do |game|
+        get room_game_url(game, room_id: 'pq_hall')
+        assert_response :success
+        (response.parsed_body.dig('room', 'objects') || response.parsed_body['objects']).find { |o| o['id'] == 'pq_case' }
+      end
+      assert_not case_of.call(game_for(ready: [READY[VALE]], extra: earned)).key?('routeHeld'), 'the slides are still in the case'
+      taken = earned.merge('inventory' => [ITEM.call('pq_slides')])
+      assert_equal true, case_of.call(game_for(ready: [READY[VALE]], extra: taken))['routeHeld'], 'slides taken: nothing left there'
     end
 
     test 'quest_steps answers the same bytes whoever is dealt the circle' do
