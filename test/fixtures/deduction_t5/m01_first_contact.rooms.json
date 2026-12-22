@@ -1276,11 +1276,11 @@
                 "facePlayerDistance": 48
               },
               "position": {
-                "x": 7.31,
+                "x": 7.81,
                 "y": 4.89
               },
               "needsHome": {
-                "x": 7.31,
+                "x": 7.81,
                 "y": 4.89,
                 "room": "main_office_area",
                 "facing": "north"
@@ -1399,7 +1399,7 @@
               "takeable": false,
               "affordance": {
                 "useFrom": {
-                  "dx": 0.16,
+                  "dx": 0.66,
                   "dy": 1.15
                 },
                 "restores": 40,
@@ -1483,7 +1483,7 @@
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders."
+              "observations": "A wall screen cycling through campaign schedules and meeting reminders."
             },
             {
               "id": "main_office_area_chalkboard_5",
@@ -1494,7 +1494,7 @@
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
+              "observations": "A shared whiteboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
             },
             {
               "id": "main_office_area_bookcase_6",
