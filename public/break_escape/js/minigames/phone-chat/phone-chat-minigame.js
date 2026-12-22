@@ -83,6 +83,15 @@ const TERMINAL_CLIP_WAIT_CAP_MS = 8000;
 /** Busy retries (300 ms apart) before a pending choice refresh gives up: about 20 s */
 const CHOICE_RETRY_LIMIT = 66;
 
+/** The npcIds of the carried phone(s) with this phoneId; null when there is none, or one lists nobody (show all). */
+function deviceContactIds(items, phoneId) {
+    const lists = (items || []).map(item => item?.scenarioData)
+        .filter(data => data?.type === 'phone' && data.phoneId === phoneId)
+        .map(data => data.npcIds);
+    if (!lists.length || lists.some(ids => !Array.isArray(ids) || !ids.length)) return null;
+    return [...new Set(lists.flat())];
+}
+
 export class PhoneChatMinigame extends MinigameScene {
     // Newest lines are last, so getState().text keeps the tail when it must cut.
     static keepsTextTail = true;
@@ -125,7 +134,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // State
         this.currentNPCId = safeParams.npcId || null;
         this.phoneId = safeParams.phoneId || 'player_phone';
-        this.allowedNpcIds = safeParams.npcIds || null;  // Filter contacts to only these NPCs if provided
+        // Filter contacts to these NPCs. A toast tap or a ringer call opens the phone without the list,
+        // so it comes from the device itself: a contact outside npcIds stays unlisted until it has a thread
+        this.allowedNpcIds = safeParams.npcIds || deviceContactIds(window.inventory?.items, this.phoneId);
         this.isConversationActive = false;
         this._menuHoldChose = false;
         this._outgoingConnected = false;   // set by _connectOutgoing once someone answers

@@ -34,7 +34,7 @@ Order of play and triggers (sc pointers are line hints)
 5. Patricia's office: briefcase (lockpick) holds Derek's office key and her notes.
 6. Derek's office: PC (framing evidence, contingency file), safes, filing cabinet (casualty projections, campaign materials), personal safe (the Architect's letter).
 7. Server room (keycard): Kali station, drop-site terminal; VM flags unlock the ENTROPY Encrypted Archive (ENTROPY Network Architecture sets entropy_reveal_read).
-8. Report Operation Shatter to HaX (phone), then Derek in the break room; ending choice; launch device used (abort or launch); debrief call; credits.
+8. Report Operation Shatter to HaX (phone), then Derek in the break room (he texts the player there first, see Derek below); ending choice; launch device used (abort or launch); debrief call; credits.
 Side beats: Derek's walk-on twin in the IT room after the server room, where he wipes the door log (sc derek_lawson_walkon), the floor clearing (m01_floor_cleared), Kevin frame-up branch after the contingency file.
 
 ## 3. Cast
@@ -63,7 +63,7 @@ Kevin. Knows night access to the server room, 2 AM logins on Derek's credentials
 
 Maya. Knows Operation Shatter, the casualty range, Sunday 6 AM, Derek is ENTROPY in Social Fabric, Kevin and Sarah are innocent, Patricia was fired for finding out. Learns the player is SAFETYNET only by the player's choice (maya:reveal_check). Never learns the player's name or the frame-up.
 
-Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor.", or "You again. Found anything in my server room, or just wandering?" once the player has heard him in the server room walk-in, m01_derek_walk_heard). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya or Patricia; names Kevin only after the player does, on the paper-log wipe choice.
+Derek. Before the archive is read he plays along ("Oh, you must be the IT contractor.", or "You again. Found anything in my server room, or just wandering?" once the player has heard him in the server room walk-in, m01_derek_walk_heard). After entropy_reveal_read he knows the player is not a contractor and has found Shatter (derek:start "You're not an IT contractor."). Hears "SAFETYNET" only if the player says it. Never names Maya or Patricia; names Kevin only after the player does, on the paper-log wipe choice. He has the player's number from the contractor booking: once HaX has the report and his walk-on is over, in either order, "Derek Lawson (mobile)" texts "I know what you opened. Break room. We'll talk." (sc derek_lawson_phone; not a contact before that text; not sent once he is confronted, fighting or down, the device is used, the talk has started or the player is in the break room). Summoned, his confrontation opens "You came. Good."
 
 Fatima. Knows Patricia's file was pulled the morning she left, Derek's name on the request (gate: talked_to_kevin or talked_to_maya). Nothing about ENTROPY.
 
@@ -149,6 +149,8 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | talked_to_kevin / talked_to_maya | met them | kevin:start / maya:start | fatima, graham, phone, debrief, credits |
 | revealed_informant | Maya has said she sent the tip | maya:reveal_check | maya hub; sc meet_kevin catch-up for talk_to_maya |
 | m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
+| m01_derek_summoned | Derek has texted the player to the break room | sc derek_lawson_phone rows | derek:start opener |
+| m01_derek_talk_started | the player has started the confrontation proper | derek:start tag | sc derek_lawson_phone rows (no summons mid-talk or after) |
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
 | m01_kevin_wipe_said | Kevin's wipe bark was shown | sc kevin_park wipe rows (applyOnShow) | kevin:hub (drops the paper-log pointer) |
 | m01_kevin_wipe_greeted | Kevin has opened a chat on the wipe | kevin:hub | kevin:start, hub; sc wipe rows |
