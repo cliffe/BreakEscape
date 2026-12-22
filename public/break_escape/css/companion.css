@@ -1,0 +1,442 @@
+/* Play companion (dev only, owner only). Linked at run time by js/companion/index.js, so no
+   other page carries it. Pixel-art UI rules: 2px borders, pixel fonts, no rounded corners,
+   44px touch targets, X closes. Above minigames (1500), the tutorial (1700) and the VM
+   overlays (2000); below the game menu and modals (2500). */
+
+.be-companion-button {
+    position: fixed;
+    right: 0;
+    top: 38%;
+    z-index: 2400;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 8px;
+    background: #111;
+    color: #f2b705;
+    border: 2px solid #f2b705;
+    border-right: 0;
+    border-radius: 0;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 8px;
+    cursor: pointer;
+    image-rendering: pixelated;
+}
+
+.be-companion-button[aria-expanded="true"] {
+    background: #f2b705;
+    color: #000;
+}
+
+.be-companion-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 360px;
+    max-width: 100vw;
+    z-index: 2400;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: #111;
+    color: #eee;
+    border-left: 2px solid #f2b705;
+    border-radius: 0;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    line-height: 1.1;
+    overflow-y: auto;
+}
+
+.be-companion-panel[hidden] {
+    display: none;
+}
+
+.be-companion-panel * {
+    box-sizing: border-box;
+    border-radius: 0;
+}
+
+.be-companion-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.be-companion-title {
+    flex: 1;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 8px;
+    color: #f2b705;
+}
+
+.be-companion-panel button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 4px 8px;
+    background: #222;
+    color: #eee;
+    border: 2px solid #888;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 8px;
+    cursor: pointer;
+}
+
+.be-companion-panel button:focus-visible,
+.be-companion-field:focus-visible {
+    outline: 2px solid #f2b705;
+    outline-offset: 0;
+}
+
+.be-companion-panel button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.be-companion-panel .be-companion-close {
+    border-color: #f2b705;
+    color: #f2b705;
+}
+
+.be-companion-more {
+    display: none;
+}
+
+.be-companion-status,
+.be-companion-hint,
+.be-companion-result {
+    margin: 0;
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-result {
+    color: #7fd67f;
+    min-height: 20px;
+}
+
+.be-companion-result--error {
+    color: #ff7a7a;
+}
+
+.be-companion-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+}
+
+.be-companion-chip[aria-pressed="true"] {
+    background: #f2b705;
+    color: #000;
+    border-color: #f2b705;
+}
+
+.be-companion-field {
+    width: 100%;
+    min-height: 88px;
+    resize: vertical;
+    padding: 6px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #888;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+}
+
+.be-companion-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.be-companion-panel .be-companion-save {
+    border-color: #7fd67f;
+}
+
+/* Wider screens: the tab rides on the drawer's edge, so a second click on it closes the drawer.
+   During a conversation the drawer moves to the left and stops above the caption: the reply
+   buttons are on the right and must stay in reach. */
+@media (min-width: 601px) {
+    .be-companion-button[aria-expanded="true"] {
+        right: 360px;
+    }
+
+    body:has(.person-chat-root) .be-companion-panel {
+        right: auto;
+        left: 0;
+        bottom: 160px;
+        border-left: 0;
+        border-right: 2px solid #f2b705;
+        border-bottom: 2px solid #f2b705;
+    }
+
+    body:has(.person-chat-root) .be-companion-button[aria-expanded="true"] {
+        right: auto;
+        left: 360px;
+        border-right: 2px solid #f2b705;
+        border-left: 0;
+    }
+}
+
+/* A phone: a bottom sheet half the screen high */
+@media (max-width: 600px) {
+    .be-companion-button {
+        top: 30%;
+    }
+
+    .be-companion-panel {
+        top: auto;
+        left: 0;
+        width: 100%;
+        height: 50vh;
+        border-left: 0;
+        border-top: 2px solid #f2b705;
+    }
+
+    .be-companion-hint {
+        display: none;
+    }
+
+    /* After a send: a one-line strip, keyboard down */
+    .be-companion-panel.be-companion--strip {
+        height: auto;
+    }
+
+    .be-companion--strip .be-companion-status,
+    .be-companion--strip .be-companion-chips,
+    .be-companion--strip .be-companion-field,
+    .be-companion--strip .be-companion-actions {
+        display: none;
+    }
+
+    .be-companion--strip .be-companion-more {
+        display: inline-block;
+    }
+}
+
+/* Slice 2b: chat with the guide, the Ask/Feedback choice and the unread mark */
+.be-companion-panel [hidden] {
+    display: none !important;
+}
+
+.be-companion-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 3px;
+    background: #ff7a7a;
+    color: #000;
+    border: 2px solid #000;
+}
+
+/* The badge sits in the button, outside the panel rule above */
+.be-companion-badge[hidden] {
+    display: none;
+}
+
+.be-companion-button--unread {
+    border-color: #ff7a7a;
+}
+
+.be-companion-chat {
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    min-height: 44px;
+    max-height: 40vh;
+    overflow-y: auto;
+    border: 2px solid #444;
+    background: #000;
+}
+
+.be-companion-chat:empty {
+    display: none;
+}
+
+.be-companion-line {
+    margin: 0 0 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.be-companion-line--guide .be-companion-who {
+    color: #f2b705;
+}
+
+.be-companion-line--you .be-companion-who {
+    color: #7fbfff;
+}
+
+.be-companion-thinking {
+    margin: 0;
+    font-size: 18px;
+    color: #f2b705;
+}
+
+.be-companion-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+}
+
+.be-companion-panel .be-companion-mode[aria-pressed="true"] {
+    background: #f2b705;
+    color: #000;
+    border-color: #f2b705;
+}
+
+@media (max-width: 600px) {
+    .be-companion-chat {
+        max-height: 18vh;
+    }
+
+    /* Typing: a shorter chat leaves room for the field and buttons above the keyboard */
+    .be-companion-panel:has(.be-companion-field:focus) .be-companion-chat {
+        max-height: 12vh;
+    }
+
+    /* The strip keeps the latest chat line and the thinking note */
+    .be-companion--strip .be-companion-modes {
+        display: none;
+    }
+
+    /* Three lines of the chat's 1.1 line height, the rest hidden */
+    .be-companion--strip .be-companion-chat {
+        max-height: 3.3em;
+        overflow: hidden;
+        border: 0;
+        padding: 0;
+    }
+
+    .be-companion--strip .be-companion-line:not(:last-child) {
+        display: none;
+    }
+}
+
+/* Slice 3: the guide-questions choice (On / Quiet / Off) and the held-questions button */
+.be-companion-proactive {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr 1fr;
+    align-items: center;
+    gap: 4px;
+}
+
+.be-companion-proactive-label {
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-panel .be-companion-setting[aria-pressed="true"] {
+    background: #f2b705;
+    color: #000;
+    border-color: #f2b705;
+}
+
+/* Read out, not seen; out of the flow so it adds no gap */
+.be-companion-held-say {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.be-companion-panel .be-companion-held {
+    border-color: #f2b705;
+    color: #f2b705;
+    text-align: left;
+}
+
+@media (max-width: 600px) {
+    .be-companion--strip .be-companion-proactive {
+        display: none;
+    }
+}
+
+/* Slice 4: who is playing, "Take back", and the "Let the guide play" row */
+.be-companion-drive,
+.be-companion-handover {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.be-companion-driver {
+    flex: 1;
+    margin: 0;
+    color: #aaa;
+}
+
+.be-companion-driver--guide {
+    color: #f2b705;
+}
+
+.be-companion-panel .be-companion-takeback {
+    border-color: #ff7a7a;
+    color: #ff7a7a;
+}
+
+.be-companion-handover {
+    padding: 4px;
+    border: 2px solid #444;
+}
+
+.be-companion-handover-label {
+    width: 100%;
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-goal {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    appearance: none;
+    padding: 4px 8px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #888;
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+}
+
+.be-companion-goal:focus-visible {
+    outline: 2px solid #f2b705;
+    outline-offset: 0;
+}
+
+.be-companion-panel .be-companion-hand {
+    border-color: #f2b705;
+}
+
+.be-companion-handover-note {
+    width: 100%;
+    margin: 0;
+    font-size: 18px;
+    color: #aaa;
+}
+
+.be-companion-mark {
+    display: block;
+    margin-top: 4px;
+}
+
+.be-companion-mark[hidden] {
+    display: none;
+}
+
+#game-container.be-companion-driven {
+    outline: 2px solid #f2b705;
+    outline-offset: -2px;
+}
+
+@media (max-width: 600px) {
+    .be-companion--strip .be-companion-handover {
+        display: none;
+    }
+}
