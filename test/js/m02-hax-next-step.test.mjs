@@ -69,6 +69,37 @@ test('standing in the boardroom, HaX neither sends the player there nor hints at
     assert.match(lines('general_advice', { ...OPENED, insider_identified: true }), /keypad/);
 });
 
+// Ask twice in one conversation, as a stuck player does
+function secondAsk(vars) {
+    const st = new Story(json);
+    st.BindExternalFunction('player_name', () => 'Agent');
+    for (const [k, v] of Object.entries(vars)) st.variablesState[k] = v;
+    let out = '';
+    for (let i = 0; i < 2; i++) {
+        out = '';
+        st.ChoosePathString('general_advice');
+        while (st.canContinue) out += st.Continue();
+    }
+    return out;
+}
+
+test('remind me, asked twice: the keypad code is pointed at once, and never from inside the boardroom', () => {
+    const after = secondAsk({ ...OPENED, read_night_rota: true });
+    assert.equal(after.split("Kim's desk diary").length - 1, 1);
+    const before = { ...OPENED, ransom_decision_made: false, restore_manifest_obtained: false, read_night_rota: true };
+    assert.match(secondAsk(before), /The boardroom is a post too\. Kim's desk diary has the keypad code\./);
+    assert.match(secondAsk({ ...before, in_conference_room: true }), /The boardroom's is in there with you\./);
+    for (const v of [before, OPENED]) assert.doesNotMatch(secondAsk({ ...v, read_night_rota: true, in_conference_room: true }), /keypad|diary/);
+});
+
+test('post log read, player elsewhere: HaX asks for the name and no longer sends them to read it', () => {
+    for (const knot of ['general_advice', 'hint_press_terminal']) {
+        const t = lines(knot, { ...OPENED, read_night_rota: true, inspected_asset_post: true });
+        assert.match(t, /You've read the boardroom post log\. Put a name to SC-4471\. Then the emergency comms relay, in the boardroom\./);
+        assert.doesNotMatch(t, /boardroom next|keypad/);
+    }
+});
+
 test("naming Reeves: the rota is only quoted to a player who has read it or heard it from Val", () => {
     const none = lines('badge_named_reeves', {});
     assert.match(none, /boardroom comms post\. And an internal phone/);

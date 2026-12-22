@@ -37,10 +37,10 @@ test('M1: the badge text for a strike route waits for the pump reset and follows
     for (const g of ['paid_ransom', 'ghost_keys_used', 'ward_nurse_ko', 'patient_bed2_ko']) {
         assert.equal(onFlag.filter(x => holds(x.condition, undefined, { [g]: true })).length, 1, g);
     }
-    // R1 SF2: held until the player is idle, off the console pointer, and skipped once the insider is named
+    // R1 SF2: held until the player is idle, off the console pointer, and skipped once the boardroom post log is read
     assert.ok(m.sendTimedMessage.delay >= 30000);
     assert.equal(m.sendTimedMessage.waitUntilIdle, true);
-    assert.equal(m.sendTimedMessage.skipIfGlobal, 'insider_identified');
+    assert.equal(m.sendTimedMessage.skipIfGlobal, 'inspected_asset_post');
 });
 
 test('M1 (R1 SF1): over every combination of the four no-strike states, at most one badge text fires, exactly one when any is set', () => {

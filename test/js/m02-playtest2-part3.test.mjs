@@ -237,7 +237,7 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     // doors_nudge: once its tier-4 plain answer has been given (second ask), the pointer is not offered after it
     const nudge = knot(H, 'doors_nudge').join('\n');
     const t4 = nudge.slice(nudge.indexOf('- tier == 4:'), nudge.indexOf('- else:'));
-    assert.ok(/\{doors_asks > 1:\s*\n\s*~ keypad_hint_pointed = true\s*\n\s*\}/.test(t4), 'tier 4 sets keypad_hint_pointed on the plain answer');
+    assert.ok(/\{doors_asks > 1 and not in_conference_room:\s*\n\s*~ keypad_hint_pointed = true\s*\n\s*\}/.test(t4), 'tier 4 sets keypad_hint_pointed on the plain answer');
 });
 
 test('HaX: Bed 2 ladder and the ghost_clinical_cut arms (S59, S29)', () => {

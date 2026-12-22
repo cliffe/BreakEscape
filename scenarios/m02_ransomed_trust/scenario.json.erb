@@ -1953,11 +1953,11 @@ ops_escrow_bed4 = [
               "completeTask": "investigate_gary_office"
             },
             {
-              "_comment": "R4 M1: flag 4's badge text for a player the strike reached. It is held until the pump is reset (every end of the strike sets bed2_pump_reset: bedside save, Doyle by hand, the ward finding it, the arrest revive). HaX's outcome text lands 2 s after the reset and the console pointer 4 s, so this one is held 30 s and until the player is idle (R4 R1 SF2), skipped once the insider is named: one pointer at a time. A player the strike does not reach gets the task-completed mapping instead. Appended last (indexed).",
+              "_comment": "R4 M1: flag 4's badge text for a player the strike reached. It is held until the pump is reset (every end of the strike sets bed2_pump_reset: bedside save, Doyle by hand, the ward finding it, the arrest revive). HaX's outcome text lands 2 s after the reset and the console pointer 4 s, so this one is held 30 s and until the player is idle (R4 R1 SF2), skipped once the boardroom post log is read (naming him needs it): one pointer at a time. A player the strike does not reach gets the task-completed mapping instead. Appended last (indexed).",
               "eventPattern": "global_variable_changed:bed2_pump_reset",
               "condition": "value === true && globalVars.flag_ghost_log_submitted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "waitUntilIdle": true, "skipIfGlobal": "insider_identified", "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
+              "sendTimedMessage": { "delay": 30000, "waitUntilIdle": true, "skipIfGlobal": "inspected_asset_post", "message": "Ghost's operational log names the badge that held the doors: SC-4471. The badge is issued to a post, not a named employee. Whoever works that post." }
             },
             {
               "_comment": "R4 M1: flag 4's badge text where the strike will not arm because Doyle is down (the bed2_hijack_arm condition). Split from the paid mapping because conditions take no '||'. Appended last (indexed).",

@@ -950,7 +950,11 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
     {in_conference_room:
         SC-4471's post is in there with you. Put a name to it, then use the emergency comms relay.
     - else:
-        The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+        {inspected_asset_post:
+            You've read the boardroom post log. Put a name to SC-4471. Then the emergency comms relay, in the boardroom.
+        - else:
+            The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+        }
     }
 - else:
     {in_conference_room:
@@ -1015,10 +1019,10 @@ That's the last decision tonight.
 - tier == 3:
     {doors_asks > 1:The boardroom post log lists a badge number. The rota shows who is on it.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
-    {doors_asks > 1:
+    {doors_asks > 1 and not in_conference_room:
         ~ keypad_hint_pointed = true
     }
-    {doors_asks > 1:Every post keeps a log. The boardroom is a post too. Kim's desk diary has the keypad code.|The rota accounts for Val and her number. It isn't 4471.}
+    {doors_asks > 1:Every post keeps a log. {in_conference_room:The boardroom's is in there with you.|The boardroom is a post too. Kim's desk diary has the keypad code.}|The rota accounts for Val and her number. It isn't 4471.}
 - else:
     {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put the badge number from Ghost's log next to the boardroom post log.}
 }
@@ -1061,7 +1065,8 @@ That's the last decision tonight.
     -> support_hub
 }
 // Once the recovery is decided and Ghost's log is still unfiled, the lockbox comes first and gives the badge: one place to go.
-{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not (ransom_decision_made and not flag_ghost_log_submitted):
+// With the badge in hand after the decision, the lines at the end of this knot name the step, so the nudge would repeat them.
+{cover_burned and not insider_identified and not mission_complete and not relay_decision_sent and not (ransom_decision_made and (insider_badge_id_found or not flag_ghost_log_submitted)):
     -> doors_nudge ->
 }
 {scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
@@ -1128,7 +1133,11 @@ That's the last decision tonight.
         {in_conference_room:
             SC-4471's post is in there with you. Put a name to it, then use the emergency comms relay.
         - else:
-            The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+            {inspected_asset_post:
+                You've read the boardroom post log. Put a name to SC-4471. Then the emergency comms relay, in the boardroom.
+            - else:
+                The boardroom next. SC-4471's post is in there: put a name to it. Then the emergency comms relay.
+            }
         }
     - else:
         {in_conference_room:
