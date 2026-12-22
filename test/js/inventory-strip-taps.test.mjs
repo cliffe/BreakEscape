@@ -255,6 +255,7 @@ test('a health style or theme switch places the band again', () => {
     const frames = [];
     globalThis.requestAnimationFrame = (fn) => frames.push(fn);
     inv.watchTrayOverflow(c);
+    inv.updateTrayOverflow();
     assert.equal(px(c, '--tray-row-left'), 252);
     define(c.querySelector('#player-hud-buttons'), { offsetWidth: 218 }); // hearts to bar
     window.dispatchEvent(new dom.window.CustomEvent('be:display-settings-changed'));
