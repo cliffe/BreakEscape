@@ -330,6 +330,10 @@ export class GameOverScreen {
   }
 
   async restart() {
+    // reset() below clears the KO, but the reload is up to 2 s later (the sync). Scripted
+    // conversations stay held until then (npc-manager.js _koHold): one opened in that window would
+    // leave the saved hold and be lost with the page. In memory only, never saved.
+    window.breakEscapeRespawning = true;
     // Full health, saved with the reset below, so the reload doesn't bring back
     // the HP from before the knockout (m05 E6)
     if (window.playerHealth) {
@@ -367,6 +371,8 @@ export class GameOverScreen {
     const url = new URL(window.location.href);
     url.searchParams.set('skip_resume', '1');
     window.location.href = url.toString();
+    // In case the page is still here (a navigation that never happened): let conversations open again
+    setTimeout(() => { window.breakEscapeRespawning = false; }, 30000)?.unref?.();
   }
 
   mainMenu() {

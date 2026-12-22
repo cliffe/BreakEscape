@@ -8,25 +8,40 @@ Hands: 84 (4 tamper sets x 21 talk closures).
 
 ## Minimal settling sets per call
 
-### quayle (clear), 1 set(s)
+### quayle (clear), 4 set(s)
 
-- 
+- quayle_w + quayle_o + quayle_b
+- quayle_w + quayle_o + quayle_m
+- quayle_w + quayle_b + quayle_m
+- quayle_o + quayle_b + quayle_m
 
-### menon (clear), 1 set(s)
+### menon (clear), 4 set(s)
 
-- 
+- menon_w + menon_o + menon_b
+- menon_w + menon_o + menon_m
+- menon_w + menon_b + menon_m
+- menon_o + menon_b + menon_m
 
-### oduya (clear), 1 set(s)
+### oduya (clear), 4 set(s)
 
-- 
+- oduya_w + oduya_o + oduya_b
+- oduya_w + oduya_o + oduya_m
+- oduya_w + oduya_b + oduya_m
+- oduya_o + oduya_b + oduya_m
 
-### wrona (clear), 1 set(s)
+### wrona (clear), 4 set(s)
 
-- 
+- wrona_w + wrona_o + wrona_b
+- wrona_w + wrona_o + wrona_m
+- wrona_w + wrona_b + wrona_m
+- wrona_o + wrona_b + wrona_m
 
-### hargreaves (clear), 1 set(s)
+### hargreaves (clear), 4 set(s)
 
-- 
+- hargreaves_w + hargreaves_o + hargreaves_b
+- hargreaves_w + hargreaves_o + hargreaves_m
+- hargreaves_w + hargreaves_b + hargreaves_m
+- hargreaves_o + hargreaves_b + hargreaves_m
 
 ## Profile parts of the guilty calls
 

@@ -201,7 +201,8 @@ export class SightChallengeWatcher {
 
     /**
      * Let an NPC challenge again at once: the player is still in sight, and a challenge that was
-     * dropped (the player was in a fight) has not been delivered.
+     * dropped (the player was in a fight or on the VM) has not been delivered. A KO or a failed
+     * start does not come here (npc-manager.js _dropForCombat).
      */
     rearm(npcId) {
         const state = this._state.get(npcId);

@@ -15,6 +15,18 @@
       "optional": false
     },
     {
+      "id": "vmch_submit_extra_flags",
+      "label": "Optional: submit the 3 extra challenge flags from desktop",
+      "kind": "vm",
+      "optional": false
+    },
+    {
+      "id": "vmfl_submit_extra_flags",
+      "label": "Extra Flags Flag",
+      "kind": "flag",
+      "optional": false
+    },
+    {
       "id": "instruction_room",
       "label": "Instruction Room",
       "kind": "room",
@@ -32,6 +44,16 @@
       "from": "vmch_submit_all_flags",
       "to": "vmfl_submit_all_flags",
       "soft": false
+    },
+    {
+      "from": "vmch_submit_extra_flags",
+      "to": "vmfl_submit_extra_flags",
+      "soft": false
+    },
+    {
+      "from": "vmfl_submit_all_flags",
+      "to": "vmch_submit_extra_flags",
+      "soft": true
     },
     {
       "from": "instruction_room",
