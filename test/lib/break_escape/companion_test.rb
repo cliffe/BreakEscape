@@ -418,6 +418,40 @@ module BreakEscape
       assert_not line['minigame'].key?('text'), 'minigame text stays in the item only'
     end
 
+    test 'the inbox line stays under 1 KB when every field is control characters' do
+      ctl = "\u0001" * 500
+      ctx = { 'room' => ctl, 'minigame' => { 'id' => ctl, 'title' => ctl } }
+      line = C.inbox_line(1, 'looks_wrong', "\u0002" * 2000, ctx, 'owner')
+      assert_operator C.json_line(line.merge('seq' => 99_999, 't' => Time.now.utc.iso8601)).bytesize, :<=, C::INBOX_LINE_MAX
+      assert_nil line['room']
+      assert_nil line['minigame']
+    end
+
+    test 'a torn or foreign last line does not restart the seq' do
+      with_root do
+        path = C.session_dir(FakeGame.new(16, nil)).join('inbox.jsonl')
+        File.binwrite(path.to_s, "#{JSON.generate('seq' => 4)}\n7\nnot json\n{\"seq\":5,\"t\":\"\xC3".b)
+        assert_equal 4, C.last_seq_in(path)
+        assert_equal 5, C.append_jsonl(path, {})
+        assert_equal 6, C.append_jsonl(path, {})
+      end
+    end
+
+    test 'the owner token expires 7 days after it was written' do
+      with_root do |root|
+        dir = Pathname.new(root.to_s).join('tmp/handover/companion')
+        FileUtils.mkdir_p(dir.to_s)
+        path = dir.join('owner.token').to_s
+        File.write(path, 'a' * 40)
+        File.chmod(0o600, path)
+        File.utime(Time.now, Time.now - C::TOKEN_MAX_AGE + 60, path)
+        assert C.owner_token
+        File.utime(Time.now, Time.now - C::TOKEN_MAX_AGE - 60, path)
+        assert_nil C.owner_token
+        assert_not C.claim_valid?('a' * 40)
+      end
+    end
+
     # --- caps ---
 
     test 'a full session folder or a full sessions tree refuses the item' do
@@ -530,6 +564,16 @@ module BreakEscape
 
     def masker
       M.for_game(game)
+    end
+
+    test "the demo scenario's PIN is collected from its rendered data" do
+      template = BreakEscape::Engine.root.join('scenarios/test_play_companion/scenario.json.erb')
+      data = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(template.to_s)))
+      pin = data.dig('rooms', 'store_room', 'requires').to_s
+      # Messages never hold the PIN
+      assert pin.length >= M::MIN_SECRET, 'the demo store room has no PIN to mask'
+      out = M.for_game(FakeGame.new(data, nil)).mask("code #{pin} then")
+      assert out == 'code [masked] then', 'the demo PIN is not masked'
     end
 
     test 'PIN, password, answer and flags are masked in text' do

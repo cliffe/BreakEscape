@@ -52,6 +52,15 @@ module BreakEscape
       assert_equal fresh, File.read(token_path).strip
     end
 
+    test 'a token over 7 days old is replaced' do
+      assert_equal BreakEscape::Companion::TOKEN_MAX_AGE, CompanionClaim::TOKEN_MAX_AGE
+      token_of = -> { CompanionClaim.run(['5'], root: @root)[1][/token=(\S+)/, 1] }
+      first = token_of.call
+      path = File.join(@root, 'tmp/handover/companion/owner.token')
+      File.utime(Time.now, Time.now - CompanionClaim::TOKEN_MAX_AGE - 60, path)
+      assert_not token_of.call == first, 'the expired token was reused'
+    end
+
     test 'bad arguments print usage and write nothing' do
       [[], %w[abc], %w[0], %w[012], %w[5 6], %w[5 --port 80], %w[5 --port x]].each do |argv|
         status, out, = T.run(argv, root: @root)

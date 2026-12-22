@@ -18,6 +18,8 @@ module BreakEscape
     OWNER_FORMAT = /\A(User|DemoUser):(\d{1,18})\z/
     COOKIE = :be_companion_owner
     TOKEN_FORMAT = /\A[A-Za-z0-9_-]{32,128}\z/
+    # The owner token, and so the cookie made from it, lasts 7 days from the file's mtime.
+    TOKEN_MAX_AGE = 7 * 24 * 60 * 60
     ROOT_PARTS = %w[tmp handover companion].freeze
 
     KINDS = %w[bug confusing boring looks_wrong great idea].freeze
@@ -93,11 +95,12 @@ module BreakEscape
       end
 
       # The owner token, or nil: a regular file (not a symlink), readable by its owner only,
-      # holding one token of the right shape.
+      # holding one token of the right shape, written within the last TOKEN_MAX_AGE.
       def owner_token
         path = root_dir.join('owner.token').to_s
         st = File.lstat(path)
         return nil unless st.file? && (st.mode & 0o077).zero? && st.size <= 512
+        return nil if Time.now - st.mtime > TOKEN_MAX_AGE
 
         token = File.open(path, File::RDONLY | File::NOFOLLOW, &:read).to_s.strip
         token.match?(TOKEN_FORMAT) ? token : nil
@@ -251,30 +254,46 @@ module BreakEscape
         JSON.generate(hash).gsub("\u2028", '\\u2028').gsub("\u2029", '\\u2029')
       end
 
-      # The seq of a JSONL file's last line, read from the file (0 when there is none).
-      # Call under the folder lock.
+      # The seq of the last line of a JSONL file that parses and carries one (0 when none does),
+      # read from the file, so a torn or foreign line does not restart the count. Call under the
+      # folder lock.
       def last_seq_in(path)
         st = File.lstat(path.to_s)
         raise Refused, 'symlink' if st.symlink?
         return 0 if st.size.zero?
 
-        tail = File.open(path.to_s, File::RDONLY | File::NOFOLLOW) do |f|
-          f.seek([st.size - 8192, 0].max)
-          f.read
+        jsonl_tail(path, st.size).split("\n").reverse_each do |line|
+          seq = seq_of(line)
+          return seq if seq
         end
-        line = tail.split("\n").reverse.find { |l| !l.strip.empty? }
-        seq = line && JSON.parse(line)['seq']
-        seq.is_a?(Integer) && seq >= 0 ? seq : 0
+        0
       rescue Errno::ENOENT
         0
-      rescue JSON::ParserError
-        0
+      end
+
+      def jsonl_tail(path, size)
+        File.open(path.to_s, File::RDONLY | File::NOFOLLOW) do |f|
+          f.binmode
+          f.seek([size - 8192, 0].max)
+          f.read.to_s
+        end
+      end
+
+      def seq_of(line)
+        parsed = JSON.parse(line.dup.force_encoding(Encoding::UTF_8))
+        seq = parsed.is_a?(Hash) ? parsed['seq'] : nil
+        seq.is_a?(Integer) && seq >= 0 ? seq : nil
+      rescue JSON::ParserError, EncodingError, ArgumentError
+        nil
       end
 
       # Appends one line with the next seq and a time. Call under the folder lock.
       def append_jsonl(path, hash)
         seq = last_seq_in(path) + 1
         line = json_line({ 'seq' => seq, 't' => Time.now.utc.iso8601 }.merge(hash))
+        size = File.size?(path.to_s)
+        # A torn last line is ended first, so this one stays a line of its own
+        line = "\n#{line}" if size && !jsonl_tail(path, size).end_with?("\n")
         open_append(path) { |f| f.write("#{line}\n") }
         seq
       end
@@ -372,11 +391,17 @@ module BreakEscape
                  'minigame' => mg&.transform_values { |v| v.is_a?(String) ? v[0, 64] : nil },
                  'text' => text.to_s }
         budget = 600
-        while json_line(line.merge('seq' => 0, 't' => Time.now.utc.iso8601)).bytesize > INBOX_LINE_MAX - 20 && budget.positive?
+        while inbox_line_over?(line) && budget.positive?
           line['text'] = "#{text.to_s[0, budget]}..."
           budget -= 100
         end
+        # Control characters cost 6 bytes each in JSON: the item file keeps what is dropped here
+        line.merge!('room' => nil, 'minigame' => nil) if inbox_line_over?(line)
         line
+      end
+
+      def inbox_line_over?(line)
+        json_line(line.merge('seq' => 0, 't' => Time.now.utc.iso8601)).bytesize > INBOX_LINE_MAX - 20
       end
 
       def write_meta(dir, game)
