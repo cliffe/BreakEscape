@@ -80,7 +80,7 @@ test('m6: Val\'s bark is last on her list; the report task no longer counts at t
     assert.equal(task.endingCheck, false);
 });
 
-test('m7: left_lobby drops the ransom-note text; Val\'s-safe and drill texts wait for idle; the 30 s nudges hold while Bed 4 is in crisis', () => {
+test('m7: left_lobby drops the ransom-note text; Val\'s-safe and drill texts wait for idle; the drill text and the 30 s nudges hold while Bed 4 is in crisis', () => {
     const note = HAX.find(x => /Ransom note read/.test(x.sendTimedMessage?.message || ''));
     assert.equal(note.sendTimedMessage.skipIfGlobal, 'left_lobby');
     for (const room of ['office_corridor', 'hospital_ward', 'staff_room']) {
@@ -94,7 +94,8 @@ test('m7: left_lobby drops the ransom-note text; Val\'s-safe and drill texts wai
         assert.ok(m.sendTimedMessage.delay >= 12000, String(m.sendTimedMessage.delay));
     }
     const nudges = HAX.filter(x => x.holdWhileGlobal === 'bed4_crisis_live');
-    assert.equal(nudges.length, 2);
+    assert.equal(nudges.length, 3);
+    assert.ok(nudges.some(x => /^Tonight's 'drill'/.test(x.sendTimedMessage?.message || '')));
     assert.ok(HAX.some(x => x.setGlobal?.bed4_crisis_live === true && x.setGlobal?.slow_path_window_open === true));
     const closers = HAX.filter(x => x.setGlobal && 'bed4_window_closed' in x.setGlobal);
     assert.equal(closers.length, 2);
@@ -301,4 +302,22 @@ test('Val\'s challenge: once Reeves is known "Who benefits?" goes, and a player 
     while (after.st.canContinue) { lines.push(after.st.Continue()); tags.push(...(after.st.currentTags || [])); }
     assert.match(lines.join(''), /guarding a door\. Where am I going\?/);
     assert.ok(tags.includes('exit_conversation') && !tags.some(t => t.startsWith('hostile')));
+});
+
+test('Boardroom keypad: the hub offers the question the "Ask me if you\'re stuck" text invites, until it is answered', () => {
+    const open = (v) => ink('m02_phone_agent0x99', v, 'support_hub');
+    const at = (r) => r.choices.findIndex(c => c.includes("Who'd have the boardroom code?"));
+    assert.equal(at(open({ keypad_nudge_sent: false })), -1);
+    for (const done of ['found_boardroom_code', 'inspected_asset_post', 'relay_decision_sent']) {
+        assert.equal(at(open({ keypad_nudge_sent: true, [done]: true })), -1, done);
+    }
+    for (const cracker of [false, true]) {
+        const r = open({ keypad_nudge_sent: true, pin_cracker_found: cracker });
+        assert.notEqual(at(r), -1, JSON.stringify(r.choices));
+        r.st.ChooseChoiceIndex(at(r));
+        let said = '';
+        while (r.st.canContinue) said += r.st.Continue();
+        assert.match(said, /Kim's desk diary has the keypad code\./);
+        assert.equal(/clamp the cracker/.test(said), cracker);
+    }
 });
