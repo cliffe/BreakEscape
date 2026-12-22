@@ -17,7 +17,7 @@ let root;
 let n = 0;
 const started = [];
 const freshDir = () => { const d = join(root, `d${n += 1}`); mkdirSync(d); return d; };
-const env = (dir, extra = {}) => ({ ...trainEnv(), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', ...extra });
+const env = (dir, extra = {}) => ({ ...trainEnv(), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', HEAVY_SLOT_BROWSER_MAX_WAIT: '45', ...extra });
 
 // Start a command in a slot; .err collects this script's lines, .done resolves with the exit code.
 function start(dir, args, extra = {}) {
@@ -62,7 +62,8 @@ test('passes the exit status, the output and --out through', opts, () => {
 
 test('usage errors exit 2', opts, () => {
     const dir = freshDir();
-    for (const args of [[], ['--label'], ['--bogus', 'true'], ['--while-pid', 'x', 'true']]) {
+    for (const args of [[], ['--label'], ['--bogus', 'true'], ['--while-pid', 'x', 'true'], ['--pool', 'a b', 'true'],
+        ['--pool', 'x/y', 'true'], ['--pool', 'browsers', 'true'], ['--hold', 'true'], ['--status', 'true'], ['--hold', '--status']]) {
         assert.equal(spawnSync('bash', [SCRIPT, ...args], { env: env(dir) }).status, 2, args.join(' '));
     }
 });
@@ -165,14 +166,19 @@ test('HEAVY_SLOT_SKIP=1, a nested call and the longest wait all run while the sl
     assert.equal(nested.err, '');
 });
 
-test('--status names the holder and shows a free slot', opts, async () => {
+test('--status lists both pools, names the holder and how long it has held its slot', opts, async () => {
     const dir = freshDir();
     const a = start(dir, job(dir, 'a'));
     await until('a runs', () => on(dir, 'a'));
     const s = start(dir, ['--status']);
     assert.equal(await s.done, 0);
-    assert.match(s.out, /^slot 1 held by a, pid \d+/);
-    assert.match(s.out, /^slot 2 free$/m);
+    assert.match(s.out, /^tests slot 1 held by a, pid \d+, .*, since \d\d:\d\d, held \d+ s$/m);
+    assert.match(s.out, /^tests slot 2 free$/m);
+    assert.equal(s.out.trim().split('\n').length, 8, s.out);
+    assert.match(s.out, /^browser slot 6 free$/m);
+    const b = start(dir, ['--pool', 'browser', '--status']);
+    assert.equal(await b.done, 0);
+    assert.equal(b.out.trim().split('\n').length, 6, 'one pool when --pool is given');
     go(dir, 'a');
     await a.done;
 });
@@ -215,4 +221,102 @@ test('without flock it runs straight away and says so', opts, () => {
     const s = spawnSync(join(bin, 'bash'), [SCRIPT, '--status'], { env: env(dir, { PATH: bin }), encoding: 'utf8', cwd: dir });
     assert.equal(s.status, 0);
     assert.doesNotMatch(s.stderr, /running/);
+});
+
+// A --hold process in pool `pool`: .out collects stdout, closing .stdin lets it go.
+const hold = (dir, pool, label, extra = {}) => start(dir, ['--pool', pool, '--label', label, '--hold'], extra);
+const status = (dir, extra = {}) => spawnSync('bash', [SCRIPT, '--status'], { env: env(dir, extra), encoding: 'utf8', cwd: dir }).stdout;
+
+test('pools are independent, with their own lock files and their own HELD mark', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_BROWSER_COUNT: '1' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    const b = start(dir, ['--pool', 'browser', ...job(dir, 'b')], one);
+    await until('b runs beside a', () => on(dir, 'b'));
+    assert.ok(existsSync(join(dir, 'slots', 'slot.1')), 'the tests pool keeps its file names');
+    assert.ok(existsSync(join(dir, 'slots', 'browser.slot.1')));
+    // Holding a tests slot does not let a browser command past the browser queue, and the other way round.
+    const c = start(dir, ['--pool', 'browser', '--label', 'c', 'true'], { ...one, HEAVY_SLOT_HELD: '1' });
+    const d = start(dir, ['--label', 'd', 'true'], { ...one, HEAVY_SLOT_HELD_BROWSER: '1' });
+    await until('c and d wait', () => /c waits for one of 1 browser slots/.test(c.err) && /d waits for one of 1 tests slots/.test(d.err));
+    // Inside its own pool's slot, a nested call runs at once.
+    const e = start(dir, ['--pool', 'browser', 'echo', 'in'], { ...one, HEAVY_SLOT_HELD_BROWSER: '1' });
+    assert.equal(await e.done, 0);
+    assert.equal(e.out, 'in\n');
+    go(dir, 'a'); go(dir, 'b');
+    assert.equal(await a.done, 0);
+    assert.equal(await b.done, 0);
+    assert.equal(await c.done, 0);
+    assert.equal(await d.done, 0);
+});
+
+test('a waiter repeats a short line, and a browser waiter is told to start in the background', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_BROWSER_COUNT: '1', HEAVY_SLOT_REPEAT: '1' };
+    const a = start(dir, ['--pool', 'browser', ...job(dir, 'a')], one);
+    await until('a runs', () => on(dir, 'a'));
+    const b = start(dir, ['--pool', 'browser', ...job(dir, 'b')], one);
+    await until('b repeats twice', () => (b.err.match(/b still waits for a browser slot/g) || []).length >= 2);
+    const first = b.err.split('\n')[0];
+    assert.match(first, /b waits for one of 1 browser slots, held by \[a, pid \d+, .*, held \d+ s\]/);
+    assert.match(first, /in the background/);
+    assert.match(b.err.split('\n')[1], /^heavy-slot: b still waits for a browser slot \(\d+ s so far; tools\/heavy-slot\.sh --status\)$/);
+    go(dir, 'a');
+    await until('b runs', () => on(dir, 'b'));
+    go(dir, 'b');
+    assert.equal(await b.done, 0);
+    // The tests pool says nothing about the background, and repeats only on its own interval.
+    const c = start(dir, job(dir, 'c'), { HEAVY_SLOT_COUNT: '1' });
+    await until('c runs', () => on(dir, 'c'));
+    const d = start(dir, ['--label', 'd', 'true'], { HEAVY_SLOT_COUNT: '1' });
+    await until('d waits', () => /d waits/.test(d.err));
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.doesNotMatch(d.err, /background|still waits/);
+    go(dir, 'c');
+    assert.equal(await d.done, 0);
+    assert.equal(await c.done, 0);
+});
+
+test('--hold keeps a slot until stdin closes; kill -9 frees it too', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_BROWSER_COUNT: '1' };
+    const h = hold(dir, 'browser', 'h', one);
+    await until('h holds', () => h.out === 'held browser slot 1\n');
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.match(status(dir, one), /^browser slot 1 held by h, pid \d+/m, 'still held while stdin is open');
+    h.stdin.end();
+    assert.equal(await h.done, 0);
+    assert.match(status(dir, one), /^browser slot 1 free$/m);
+    const k = hold(dir, 'browser', 'k', one);
+    await until('k holds', () => k.out !== '');
+    k.kill('SIGKILL');
+    await k.done;
+    assert.match(status(dir, one), /^browser slot 1 free$/m);
+});
+
+test('--hold: stdin closing while it waits gives up without taking a slot', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_BROWSER_COUNT: '1' };
+    const h = hold(dir, 'browser', 'h', one);
+    await until('h holds', () => h.out !== '');
+    const w = hold(dir, 'browser', 'w', one);
+    await until('w waits', () => /w waits/.test(w.err));
+    w.stdin.end();
+    assert.equal(await w.done, 75);
+    assert.equal(w.out, '', 'a waiter that gave up prints nothing on stdout');
+    assert.match(w.err, /w gave up/);
+    h.stdin.end();
+    await h.done;
+    assert.match(status(dir, one), /^browser slot 1 free$/m, 'w did not take the slot that h freed');
+});
+
+test('--hold with HEAVY_SLOT_SKIP=1 or a held mark prints its line and takes nothing', opts, async () => {
+    const dir = freshDir();
+    for (const [extra, line] of [[{ HEAVY_SLOT_SKIP: '1' }, 'no browser slot: queue skipped\n'], [{ HEAVY_SLOT_HELD_BROWSER: '3' }, 'inside browser slot 3\n']]) {
+        const h = hold(dir, 'browser', 'h', extra);
+        assert.equal(await h.done, 0);
+        assert.equal(h.out, line);
+    }
+    assert.doesNotMatch(status(dir), /held/);
 });
