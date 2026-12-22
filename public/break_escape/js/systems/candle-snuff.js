@@ -9,6 +9,13 @@
  * candle textures match no built-in lighting.js EMITTERS entry, so nothing else keeps the pool on.
  * tools/candle_snuff_snippets.rb prints all three snippets for one candle.
  *
+ * Where the controller looks: the browser's window.gameScenario is the bootstrap, whose rooms keep `lighting` but no
+ * `objects`. So the candle ids come from each room's lighting.emitters (an id-keyed list whose first entry reads
+ * globalVars.<id>_snuffed), and the candles themselves from the live sprites in window.rooms[id].objects
+ * (scenarioData.snuffable). A candle with nothing else to it is no tap target while lit (utils/inert-object.js,
+ * core/rooms.js); it becomes one when out. The `_out` pictures load before a room is built (preloadRoom, called from
+ * core/rooms.js and core/game.js), so a candle already out is built unlit.
+ *
  * State is the global `<id>_snuffed`, written through writeGlobal (the sprite swaps through rooms.js's
  * spriteVariants listener and the value syncs as a delta). Cosmetic only: no lock, objective or clue reads it.
  *

@@ -149,3 +149,25 @@ test('a lighting variant that does not name the id is ignored', { skip }, () => 
     room(s).lighting.variants = [{ condition: 'globalVars.night', ambient: '#000000' }];
     assert.deepEqual(issues(s), []);
 });
+
+test('"snuffable": false is ignored, as the game ignores it', { skip }, () => {
+    const s = clean();
+    obj(s).snuffable = false;
+    delete obj(s).spriteVariants;
+    delete room(s).lighting;
+    assert.deepEqual(issues(s), []);
+});
+
+test('candle_1 does not satisfy candle_10: whole-name match on the variant and the emitter', { skip }, () => {
+    const s = clean();
+    obj(s).id = 'candle_1';
+    obj(s).spriteVariants[0].condition = 'globalVars.candle_10_snuffed';
+    assertHas(errors(issues(s)), 'has no spriteVariants row with condition globalVars.candle_1_snuffed');
+    const t = clean();
+    obj(t).id = 'candle_1';
+    obj(t).spriteVariants[0].condition = 'globalVars.candle_1_snuffed';
+    room(t).lighting.emitters = { candle_1: [{ condition: 'globalVars.candle_10_snuffed', intensity: 0 }, { color: '#ffb066', radius: 36 }] };
+    assertHas(errors(issues(t)), 'the first emitter entry must have condition globalVars.candle_1_snuffed');
+    room(t).lighting.emitters.candle_1[0].condition = 'globalVars.candle_1_snuffed';
+    assert.deepEqual(issues(t), []);
+});

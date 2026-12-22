@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED, TYPE_HANDLED_PATTERNS } from '../../public/break_escape/js/utils/inert-object.js';
+import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED, TYPE_HANDLED_PATTERNS, bindCandleTarget, candleIsTarget } from '../../public/break_escape/js/utils/inert-object.js';
+import { pixelHits } from '../../public/break_escape/js/systems/tap-pick.js';
 
 const decor = (extra = {}) => ({ name: 'Slate chair', type: 'chair', takeable: false, readable: false, observations: '', ...extra });
 
@@ -166,6 +167,60 @@ test('rooms.js applies the verdict after the data copy, phones excepted', async 
     const { readFileSync } = await import('node:fs');
     const rooms = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
     assert.match(rooms, /isInertScenarioObject\(scenarioObj\)/);
-    assert.match(rooms, /if \(inertScenario\) \{\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
+    assert.match(rooms, /\} else if \(inertScenario\) \{\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
+    assert.match(rooms, /if \(inertScenario && scenarioObj\.snuffable\) \{[^}]*bindCandleTarget\(sprite, scenarioObj/);
     assert.ok(rooms.indexOf('if (inertScenario') > rooms.indexOf('sprite[key] = scenarioObj[key]'));
+});
+
+// ---- snuffable candles (F4): a tap target only while out ----
+const candle = (extra = {}) => ({ id: 'c1', name: 'Candle', type: 'candles', sprite: 'candles', position: { x: 1, y: 2 },
+    snuffable: { by: 'hostile' }, spriteVariants: [{ condition: 'globalVars.c1_snuffed', value: 'candles_out' }], ...extra });
+const candleSprite = (data, globals, extra = {}) => {
+    const sprite = { scenarioData: data, interactable: true, input: { cursor: 'pointer' }, active: true, visible: true, alpha: 1, ...extra };
+    bindCandleTarget(sprite, data, () => globals);
+    return sprite;
+};
+
+test('a candle with only the snuffable key is inert data; any other key keeps it live', () => {
+    assert.equal(isInertScenarioObject(candle()), true);
+    assert.equal(isInertScenarioObject(candle({ observations: 'Wax.' })), false);
+    assert.equal(isInertScenarioObject(candle({ referenced: true })), false);
+    assert.equal(isInertScenarioObject(candle({ locked: true })), false);
+});
+
+test('a lit candle is no tap target (no hand, not interactable); an out one is; read at tap time', () => {
+    const globals = {};
+    const s = candleSprite(candle(), globals);
+    assert.equal(s.interactable, false);
+    assert.equal(s.input.cursor, undefined);
+    assert.equal(s.inertDecor, true);
+    globals.c1_snuffed = true;
+    assert.equal(s.interactable, true);
+    assert.equal(s.input.cursor, 'pointer');
+    globals.c1_snuffed = false;
+    assert.equal(s.interactable, false);
+    s.interactable = true;
+    s.input.cursor = 'pointer';
+    assert.equal(s.interactable, false, 'a later write cannot make a lit candle live');
+    assert.equal(s.input.cursor, undefined);
+});
+
+test('an out candle with relight never is no target; one with no id is never one', () => {
+    assert.equal(candleSprite(candle({ snuffable: { relight: 'never' } }), { c1_snuffed: true }).interactable, false);
+    assert.equal(candleIsTarget(candle({ id: '' }), { _snuffed: true }), false);
+    assert.equal(candleIsTarget({ id: 'c1' }, { c1_snuffed: true }), false, 'not snuffable');
+    assert.equal(candleIsTarget(candle(), undefined), false);
+});
+
+test('a clue 20 px from a lit candle gets the tap; once the candle is out both are picked', () => {
+    const globals = {};
+    const lit = candleSprite(candle(), globals, { x: 100, y: 200, depth: 5 });
+    const clue = { scenarioData: { id: 'note' }, interactable: true, active: true, visible: true, alpha: 1, x: 120, y: 200, depth: 4 };
+    const deps = { onPixels: () => true, npcOnFigure: () => false };
+    let r = pixelHits({ objectsUnderTap: [lit, clue] }, deps);
+    assert.deepEqual(r.allHits, [clue], 'the lit candle takes no part');
+    assert.deepEqual(r.menuHits, [clue]);
+    globals.c1_snuffed = true;
+    r = pixelHits({ objectsUnderTap: [lit, clue] }, deps);
+    assert.deepEqual(r.allHits, [lit, clue]);
 });

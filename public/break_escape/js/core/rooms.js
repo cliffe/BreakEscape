@@ -87,7 +87,7 @@ import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
-import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
+import { dropHandCursorIfInert, isInertScenarioObject, bindCandleTarget } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
@@ -432,7 +432,11 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
         sprite.interactable = true;
     }
 
-    if (inertScenario) {
+    if (inertScenario && scenarioObj.snuffable) {
+        // A candle with nothing else to it: a tap target only while it is out, judged at tap time (no cursor, no
+        // E target, no pick-one entry while lit). Setters are ignored so later writes cannot make a lit one live.
+        bindCandleTarget(sprite, scenarioObj, () => window.gameState?.globalVariables);
+    } else if (inertScenario) {
         sprite.interactable = false;
         sprite.inertDecor = true;
         if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes

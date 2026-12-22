@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    createCandleSnuff, scenarioHasSnuffable, outKeys, distSqToRect, nearFootprint, feetOf, globalName,
+    createCandleSnuff, scenarioHasSnuffable, snuffIdsByRoom, outKeysOf, readsGlobal, browserDeps, distSqToRect, nearFootprint, feetOf, globalName,
     SNUFF_MARGIN, FOOTPRINT_H, TICK_EVERY_MS,
 } from '../../public/break_escape/js/systems/candle-snuff.js';
 import { createRegistry } from '../../public/break_escape/js/systems/atmosphere/registry.js';
@@ -26,9 +26,18 @@ const npcSprite = (npcId, fx, fy, extra = {}) => ({
     body: { enable: true, bottom: fy, center: { x: fx, y: fy - 8 } }, ...extra,
 });
 
+// The shape the browser has: rooms keep `lighting` (id-keyed emitters, first entry reads the global) and no objects.
+const bootstrap = (ids, room = 'crypt') => ({
+    rooms: {
+        [room]: { lighting: { mode: 'on', emitters: Object.fromEntries(ids.map(id => [id, [
+            { condition: `globalVars.${id}_snuffed`, intensity: 0 }, { color: '#ffb066', radius: 36, intensity: 0.75 }]])) } },
+        hall: { lighting: { mode: 'on' } },
+    },
+});
+
 function world({ candles = ['c1'], extraObj = {}, hostile = { h1: true }, ko = {}, walking = {}, playerKO = false } = {}) {
     const objs = candles.map(id => candleObj(id, extraObj[id]));
-    const scenario = { rooms: { crypt: { objects: objs }, hall: { objects: [] } } };
+    const scenario = bootstrap(candles);
     const sprites = {};
     candles.forEach((id, i) => { sprites[id] = candleSprite(id, objs[i], 100 + i * 200); });
     const globals = {};
@@ -52,7 +61,7 @@ function world({ candles = ['c1'], extraObj = {}, hostile = { h1: true }, ko = {
         isPlayerKO: () => w.playerKO,
         getPlayer: () => w.player,
         playSound: (key) => sounds.push(key),
-        preload: (keys) => preloaded.push(...keys),
+        preload: (keys) => { preloaded.push(...keys); return w.scene === false ? null : Promise.resolve(); },
         on: (ev, fn) => listeners.set(ev, fn),
         off: (ev) => listeners.delete(ev),
     });
@@ -75,13 +84,128 @@ test('distance maths: point to rect, footprint band and margin', () => {
     assert.deepEqual(feetOf({ x: 3, y: 10, displayHeight: 20, originY: 0.5 }, out), { x: 3, y: 20 });
 });
 
-test('enabled() and the _out keys come from the scenario', () => {
+test('enabled() and the ids come from the bootstrap lighting; the _out keys from live objects', () => {
     const w = world();
     assert.equal(w.ctl.enabled(w.scenario), true);
-    assert.equal(scenarioHasSnuffable({ rooms: { a: { objects: [{ id: 'x', type: 'candle' }] } } }), false);
+    assert.deepEqual(snuffIdsByRoom(w.scenario), { crypt: ['c1'] });
+    assert.equal(scenarioHasSnuffable({ rooms: { a: { lighting: { emitters: { x: [{ intensity: 0.5 }] } } } } }), false, 'no condition');
+    assert.equal(scenarioHasSnuffable({ rooms: { a: { lighting: { emitters: { x: [{ condition: 'globalVars.y_snuffed' }] } } } } }), false, 'another id');
+    assert.equal(scenarioHasSnuffable({ rooms: { a: { objects: [{ id: 'x', snuffable: {} }] } } }), false, 'objects are not what the browser has');
     assert.equal(scenarioHasSnuffable(undefined), false);
-    assert.equal(scenarioHasSnuffable({ rooms: { a: { objects: [{ type: 'c', snuffable: {} }] } } }), false, 'no id, no global');
-    assert.deepEqual(outKeys(w.scenario), ['spooky-candles-eh_lodge_stand_out']);
+    const live = Object.values(w.rooms.crypt.objects).map(s => s.scenarioData);
+    assert.deepEqual(outKeysOf(live), ['spooky-candles-eh_lodge_stand_out']);
+    assert.deepEqual(outKeysOf([{ type: 'c', snuffable: {} }, null]), [], 'no id, no key');
+});
+
+test('whole-name match: candle_1 never matches candle_10 (the validator uses the same rule)', () => {
+    assert.equal(readsGlobal('globalVars.candle_1_snuffed', 'candle_1_snuffed'), true);
+    assert.equal(readsGlobal('globalVars.candle_10_snuffed', 'candle_1_snuffed'), false);
+    assert.equal(readsGlobal('globalVars.candle_1_snuffedX', 'candle_1_snuffed'), false);
+    assert.equal(readsGlobal('!globalVars.candle_1_snuffed && x', 'candle_1_snuffed'), true);
+    assert.equal(readsGlobal('globalVars.a.globalVars.candle_1_snuffed', 'candle_1_snuffed'), false, 'a property of another path');
+    const s = bootstrap(['candle_10']);
+    s.rooms.crypt.lighting.emitters.candle_1 = [{ condition: 'globalVars.candle_10_snuffed', intensity: 0 }];
+    assert.deepEqual(snuffIdsByRoom(s), { crypt: ['candle_10'] }, 'candle_1 reading candle_10 is not a candle_1');
+});
+
+test('a candle is found from the live sprite and snuffed with a bootstrap-shaped scenario (no objects in it)', () => {
+    const w = world();
+    assert.equal(Object.values(w.scenario.rooms).some(r => 'objects' in r), false);
+    w.rooms.crypt.npcSprites.push(npcSprite('h1', 100, 205));
+    w.tick();
+    assert.equal(w.ctl.attached, true);
+    assert.equal(w.globals.c1_snuffed, true);
+});
+
+test('KO relights a candle whose room is not loaded (no sprites: relightOnRespawn defaults to true)', () => {
+    const w = world({ candles: ['c1'] });
+    w.tick();
+    w.rooms = {};   // nothing loaded
+    w.globals.c1_snuffed = true;
+    w.listeners.get('player_ko')();
+    assert.equal(w.globals.c1_snuffed, false);
+});
+
+test('KO reads relightOnRespawn false from a loaded sprite', () => {
+    const w = world({ candles: ['c1', 'c2'], extraObj: { c2: { relightOnRespawn: false } } });
+    w.tick();
+    Object.assign(w.globals, { c1_snuffed: true, c2_snuffed: true });
+    w.listeners.get('player_ko')();
+    assert.equal(w.globals.c1_snuffed, false);
+    assert.equal(w.globals.c2_snuffed, true);
+});
+
+// ---- browserDeps().preload and preloadRoom ----
+function fakeScene(existing = []) {
+    const have = new Set(existing);
+    const sc = {
+        queued: [], started: 0, loading: false, handlers: {},
+        sys: { isActive: () => true },
+        cameras: { main: {} },
+        textures: { exists: (k) => have.has(k) },
+        load: {
+            image: (k) => sc.queued.push(k),
+            isLoading: () => sc.loading,
+            start: () => { sc.started++; sc.loading = true; },
+            once: (ev, fn) => { sc.handlers[ev] = fn; },
+            off: (ev) => { delete sc.handlers[ev]; },
+        },
+    };
+    return sc;
+}
+
+test('browserDeps().preload: window.game as a Scene, as a Phaser.Game, and null with no scene', async () => {
+    const scene = fakeScene();
+    const asScene = browserDeps({ game: scene });
+    const p = asScene.preload(['k_out']);
+    assert.ok(p instanceof Promise);
+    assert.deepEqual(scene.queued, ['k_out']);
+    assert.equal(scene.started, 1);
+    scene.handlers.complete();
+    await p;
+    const scene2 = fakeScene();
+    const asGame = browserDeps({ game: { scene: { scenes: [scene2] } } });
+    const p2 = asGame.preload(['k_out']);
+    assert.deepEqual(scene2.queued, ['k_out']);
+    scene2.handlers.complete();
+    await p2;
+    assert.equal(browserDeps({}).preload(['k_out']), null);
+    assert.equal(browserDeps({ game: { scene: { scenes: [] } } }).preload(['k_out']), null);
+    const have = fakeScene(['k_out']);
+    await browserDeps({ game: have }).preload(['k_out']);
+    assert.deepEqual(have.queued, [], 'a loaded key is not queued again');
+});
+
+test('browserDeps().preload resolves on its own when the load never completes (a missing PNG never holds a room)', async () => {
+    const scene = fakeScene();
+    const t0 = Date.now();
+    await browserDeps({ game: scene }).preload(['missing_out']);
+    assert.ok(Date.now() - t0 >= 2500 && Date.now() - t0 < 4500);
+    assert.equal(scene.handlers.complete, undefined, 'the handler is removed');
+});
+
+test("preloadRoom: loads a room payload's _out keys; resolves at once with none or with no scene", async () => {
+    const w = world();
+    await w.ctl.preloadRoom({ objects: [candleObj('c1'), { id: 'x', type: 'desk' }] });
+    assert.deepEqual(w.preloaded, ['spooky-candles-eh_lodge_stand_out']);
+    await w.ctl.preloadRoom({ objects: [{ id: 'x', type: 'desk' }] });
+    await w.ctl.preloadRoom(undefined);
+    assert.equal(w.preloaded.length, 1, 'no candles, no preload call');
+    w.scene = false;
+    await w.ctl.preloadRoom({ objects: [candleObj('c1')] });
+});
+
+test('the live preload retries on a later tick until there is a scene, then stops', () => {
+    const w = world();
+    w.scene = false;
+    w.tick();
+    w.tick();
+    assert.equal(w.preloaded.length, 2, 'asked again while there was no scene');
+    w.scene = true;
+    w.tick();
+    w.tick();
+    w.tick();
+    assert.equal(w.preloaded.length, 3, 'one more call, then latched');
 });
 
 test('a hostile NPC whose feet reach the candle snuffs it, once', () => {
@@ -157,7 +281,7 @@ test('player_ko relights every snuffed candle unless relightOnRespawn is false',
     assert.equal(w.writes.length, 1);
 });
 
-test('attach once: listeners and the _out preload happen on the first tick only; detach removes them', () => {
+test('attach once: listeners and the live _out preload happen on the first ticks only; detach removes them', () => {
     const w = world();
     assert.equal(w.listeners.size, 0);
     w.tick();
@@ -180,7 +304,7 @@ test('a candle sprite added to the room after the first tick is found', () => {
 });
 
 test('through the registry: no work in a scenario without candles, a 100 ms throttle in one with them', () => {
-    let scenario = { rooms: { a: { objects: [] } } };
+    let scenario = { rooms: { a: { lighting: { mode: 'on' } } } };
     const reg = createRegistry({
         governor: { warmupFrames: 0 },
         deps: {
@@ -198,7 +322,7 @@ test('through the registry: no work in a scenario without candles, a 100 ms thro
     reg.registerTicker('candleSnuff', { everyMs: TICK_EVERY_MS, enabled: ctl.enabled, update: (...a) => { calls++; ctl.update(...a); } });
     for (let i = 0; i < 20; i++) reg.update(i * 16, 16, ['a']);
     assert.equal(calls, 0, 'not enabled without a snuffable object');
-    scenario = { rooms: { a: { objects: [candleObj('c1')] } } };
+    scenario = bootstrap(['c1'], 'a');
     for (let i = 0; i < 20; i++) reg.update(i * 16, 16, ['a']);
     // 16 ms frames: a run at 112 ms and 224 ms (the accumulator restarts at 0 after each run), 96 ms left over
     assert.equal(calls, 2, '320 ms of frames at a 100 ms throttle');
