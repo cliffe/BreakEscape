@@ -334,7 +334,10 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
     Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone. Nothing we hold leads back to them.
 - else:
     Agent HaX: No payment means no money trail. Ransomware Incorporated paid for that night out of its own pocket.
-    Agent HaX: Ghost is gone. Nothing we hold leads back to them, and the group is still operating.
+    // Free keys: ghost_keys_outcomes has just said Ghost is still in the network.
+    {not ghost_keys_used:
+        Agent HaX: Ghost is gone. Nothing we hold leads back to them, and the group is still operating.
+    }
 }
 
 * [Ghost escaped. We failed.]

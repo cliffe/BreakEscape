@@ -35,3 +35,10 @@ HaX has a TTS voice, so the three HaX lines (V3 twice, V4) need new clips. None 
 - New: "Somebody sold Ghost this hospital. Find the proof on the hospital's backup server."
 
 Not changed: the privilege escalation field guide is still offered, and its description still reads "Enumerating sudo rights and moving into the user or root context that can reach restricted files", though Gary has no sudo.
+
+## Slice 3: outcomes for the findings
+
+- **1 fixed.** The unpaid "Ghost is gone..." line is gated on `not ghost_keys_used` (a cut on that route, no reword, no new audio). r100 and r110 assert it. The paid branch can't follow the free-keys text, because the outcome knots test `paid_ransom` first.
+- **2 withdrawn.** The line was added on purpose in 91cef15457: without it HaX says nothing when the player raises the phone call after confronting Reeves.
+- **3 deferred.** Both knots look unreachable.
+- The privilege escalation guide stays on offer as a general reference; HaX now says Gary's account does not lead to root.
