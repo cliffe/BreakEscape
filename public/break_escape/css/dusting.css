@@ -318,7 +318,7 @@
 .dusting-short .dusting-panel { grid-column: 2; grid-row: 2; min-width: 0; width: auto; overflow-y: auto; align-self: stretch;
     --d-pin-h: 44px; --d-strip-h: calc(var(--d-pin-h) + 36px); scroll-padding-top: 36px; scroll-padding-bottom: var(--d-strip-h); display: flex; flex-direction: column; }
 /* Strip height 80 = buttons 44 + Coverage meter 36 (16 label + 16 bar + 2 rule + 2 padding). Tighter text rows
-   and compact one-line tool cards (no icon, 28 px) keep the tool row in the room above the strip. */
+   and compact one-line tool cards (no icon, 40 px for a thumb) keep the tool row in the room above the strip. */
 .dusting-short .dusting-panel h3 { margin: 0 0 4px; }
 .dusting-short .dusting-panel p { margin: 0 0 4px; }
 /* Instruction text only (direct children of the panel on the dust and lift steps): GNF-crisp 16 px, one line = 16 px */
@@ -352,7 +352,7 @@
     position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 .dusting-short .dusting-tools { flex-wrap: nowrap; gap: 4px; margin-bottom: 4px; }
-.dusting-short .dusting-tools .dusting-tool { flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 2px 4px; line-height: 16px; font-size: 16px; white-space: nowrap; text-align: center; justify-content: center; overflow: hidden; text-overflow: clip; }
+.dusting-short .dusting-tools .dusting-tool { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 2px 4px; line-height: 16px; font-size: 16px; white-space: nowrap; text-align: center; justify-content: center; overflow: hidden; text-overflow: clip; }
 .dusting-short .dusting-tools .dusting-tool [data-slot], .dusting-short .dusting-actions .dusting-btn [data-slot] { display: none; }
 .dusting-short .dusting-forensic { grid-column: 2; grid-row: 3; margin: 4px 0 0; padding-top: 4px; font-size: 16px; }
 .dusting-short .dusting-status { grid-column: 2; grid-row: 4; font-size: 16px; }
@@ -385,7 +385,10 @@
 .dusting-short .dusting-actions { display: contents; position: static; border-top: 0; padding-top: 0; margin: 0; }
 .dusting-short .dusting-actions .dusting-meters { display: contents; margin: 0; }
 .dusting-short .dusting-actions .dusting-meter { margin: 0 0 2px; font-size: 16px; line-height: 16px; }
-.dusting-short .dusting-actions .dusting-meter:nth-child(2) { order: 1; }
+.dusting-short .dusting-actions .dusting-meter:nth-child(2) { order: 1; display: flex; align-items: center; gap: 8px; }
+/* Clarity is one 16 px line, label then bar: the 16 px this saves is what lets the tool row above be 40 px tall */
+.dusting-short .dusting-actions .dusting-meter:nth-child(2) label { flex: 0 0 auto; white-space: nowrap; }
+.dusting-short .dusting-actions .dusting-meter:nth-child(2) .dusting-bar { flex: 1 1 auto; min-width: 0; }
 .dusting-short .dusting-actions .dusting-estimate { order: 2; flex: 0 0 auto; margin: 0 0 4px; }
 .dusting-short .dusting-actions .dusting-feedback { order: 3; flex: 0 0 auto; margin: 0 0 4px; }
 .dusting-short .dusting-actions .dusting-meter:first-child {
@@ -394,10 +397,10 @@
 }
 .dusting-short .dusting-actions .dusting-buttons {
     order: 5; position: sticky; bottom: 0; z-index: 3; background: var(--d-bg); box-sizing: border-box;
-    height: var(--d-pin-h); margin: 0; padding: 4px 0; gap: 6px; flex-wrap: nowrap; align-items: stretch;
+    height: var(--d-pin-h); margin: 0; padding: 2px 0; gap: 6px; flex-wrap: nowrap; align-items: stretch;
 }
 .dusting-short .dusting-actions .dusting-btn {
-    flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 2px 4px; font-size: 16px; white-space: nowrap; text-align: center;
+    flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 2px 4px; font-size: 16px; white-space: nowrap; text-align: center;
     overflow: hidden; text-overflow: clip;   /* guard only: the short labels fit */
 }
 .dusting-short .dusting-actions .dusting-buttons { gap: 4px; }
@@ -435,6 +438,11 @@
 .dusting-short.dusting-tight .dusting-pattern { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px; font-size: 16px; line-height: 16px; text-align: center; }
 .dusting-short.dusting-tight .dusting-pattern .mg-section-label { font-size: 16px; }
 .dusting-short.dusting-tight .dusting-ref, .dusting-short.dusting-tight .dusting-view { font-size: 16px; line-height: 16px; }
+/* Examine: the choices share one 16 px row, so the pinned foot leaves the description room (two stacked 24 px rows cut it mid-line) */
+.dusting-short.dusting-tight[data-step="examine"] .dusting-foot .dusting-btn { font-size: 16px; line-height: 16px; min-height: 40px; }
+/* Finished step tabs: the tick goes under the word, where a 50 px tab clipped it off "Powder" */
+.dusting-short.dusting-tight .dusting-steps li.done::after { content: '\2713'; display: block; line-height: 16px; }
+.dusting-short.dusting-tight .dusting-steps li { line-height: 16px; }
 /* "More below" sits on the panel's bottom edge (above the pinned strip on dust and lift) and lets taps through */
 .dusting-more { display: none; }
 .dusting-short.dusting-tight .dusting-more {
@@ -443,6 +451,8 @@
 }
 .dusting-short.dusting-tight .dusting-more[hidden] { display: none; }
 .dusting-short.dusting-tight:is([data-step="dust"], [data-step="lift"]) .dusting-more { margin-bottom: 80px; }
+/* Examine: above the pinned choices (their measured height), so the cue never covers "Use normally" */
+.dusting-short.dusting-tight[data-step="examine"] .dusting-more { margin-bottom: var(--d-foot-h, 56px); }
 
 /* Compare: the lift and one card magnified side by side (whole-number scale, no smoothing). Tags are text with a 2px box. */
 .dusting-zoom { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
@@ -477,6 +487,18 @@
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-panel p { margin-bottom: 4px; }
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-refs { margin: 4px 0; }
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-status {
+        position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
+
+/* Powder and dust on a 720 px high desktop frame: the jar, brush and wand art at its own size (32 px wide, whole-number scale), and
+   on dust the panel's instruction is read aloud only (the prompt bar says it), so the third jar and the Lift button are above the fold. */
+@media (min-width: 761px) and (max-height: 860px) {
+    .dusting-root:not(.dusting-short) .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
+    .dusting-root:not(.dusting-short) .dusting-tool [data-slot] canvas { width: 32px !important; height: 64px !important; }
+    /* The button is as tall as that art, not the 2x icon: with the wand's long coaching line the 136 px button pushed Lift off the frame */
+    .dusting-root:not(.dusting-short) .dusting-tool { min-height: 72px; padding-top: 2px; padding-bottom: 2px; }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-panel > .dusting-instr {
         position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
     }
 }

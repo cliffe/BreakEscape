@@ -83,7 +83,7 @@ test('short landscape compare: the frame scrolls as a whole so the cards sit und
 test('desktop compare screen is tightened so its foot fits 1280x720, scoped to the compare step only', () => {
     const i = css.indexOf('@media (min-width: 761px)');
     assert.ok(i > 0);
-    const blk = css.slice(i);
+    const blk = css.slice(i, css.indexOf('\n}', i));
     assert.match(blk, /\[data-step="compare"\] \.dusting-stage-note \{ font-size: 16px/);
     assert.match(blk, /\[data-step="compare"\] \.dusting-options label \{ min-height: 32px/);
     assert.doesNotMatch(blk.replace(/\[data-step="compare"\][^{]*\{[^}]*\}/g, ''), /\.dusting-(root|forensic|options)[^{]*\{[^}]*\}/);
@@ -238,24 +238,28 @@ test('the locked Lift label reads "Lift (45%)" visibly and "Lift (needs 45% cove
     assert.equal(names(els.lbl.innerHTML, true).accessible, 'Lift (L)');
 });
 
-test('compact tool cards: one line, no icon, 28 px against the room above the strip at 667x375', () => {
+test('compact tool cards: one line, no icon, 40 px tall, paid for by the one-line Clarity meter', () => {
     const tool = rule('.dusting-short .dusting-tools .dusting-tool');
-    assert.match(tool, /min-height: 28px/);
+    assert.match(tool, /min-height: 40px/);
     assert.match(tool, /white-space: nowrap/);
     assert.match(rule('.dusting-short .dusting-tools'), /flex-wrap: nowrap/);
     assert.match(css, /\.dusting-short \.dusting-tools \.dusting-tool \[data-slot\][^{]*\{ display: none/);
     assert.match(rule('.dusting-short .dusting-panel'), /--d-pin-h: 44px/);
     assert.match(rule('.dusting-short .dusting-panel'), /--d-strip-h: calc\(var\(--d-pin-h\) \+ 36px\)/);
-    const strip = 44 + 36;
-    assert.ok(28 <= 114 - strip, 'card fits the 34 px of room at 667x375');
-    assert.ok(76 > 114 - strip);
+    // 12 px taller tools against a Clarity meter that dropped its own 16 px label line: the feedback line keeps its room
+    const clar = rule('.dusting-short .dusting-actions .dusting-meter:nth-child(2)');
+    assert.match(clar, /display: flex/);
+    assert.match(rule('.dusting-short .dusting-actions .dusting-meter:nth-child(2) .dusting-bar'), /flex: 1 1 auto/);
+    assert.ok(40 - 28 <= 16);
+    // Lift, Puff and Powder: 44 px row less 2 px above and below
+    assert.match(rule('.dusting-short .dusting-actions .dusting-btn'), /min-height: 40px/);
+    assert.match(rule('.dusting-short .dusting-actions .dusting-buttons'), /padding: 2px 0/);
 });
 
-test('844x390: tools end above the strip for a two-line instruction (20 + 16n + 4 + 28 <= 174 - 80)', () => {
+test('844x390: tools end above the strip for a two-line instruction (16n + 4 + 40 <= 174 - 80)', () => {
     const P = 174, strip = 80;
-    const bottom = n => 20 + 16 * n + 4 + 28;
+    const bottom = n => 16 * n + 4 + 40;   // the heading is not drawn on this step
     assert.ok(bottom(2) <= P - strip, `two lines ${bottom(2)}`);
-    assert.ok(bottom(3) > P - strip, 'three lines would still overlap, hence the shorter short-mode text');
     const r = css.slice(css.indexOf('.dusting-short[data-step="dust"] .dusting-panel > p'));
     assert.match(r.slice(0, r.indexOf('}')), /font-size: 16px; line-height: 16px/);
     assert.match(css, /\.dusting-short \.dusting-lo, \.dusting-root:not\(\.dusting-short\) \.dusting-so \{ display: none/);

@@ -1,0 +1,25 @@
+{
+  "scenario": "test_ko_calls",
+  "start_room": "safe",
+  "nodes": [
+    {
+      "id": "safe",
+      "label": "Safe Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "ring",
+      "label": "The Ring",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "safe",
+      "to": "ring",
+      "soft": false
+    }
+  ]
+}

@@ -10,8 +10,14 @@
 #
 # Usage:
 #   tools/check_mapping_index_drift.rb BASE_REF [scenario.json.erb ...]
-#       Compares each changed scenarios/*/scenario.json.erb (BASE_REF to the working tree) or the
-#       paths given. A scenario absent from BASE_REF is new and skipped.
+#       Compares each changed scenarios/*/scenario.json.erb (base to the working tree) or the
+#       paths given. The base is the merge-base of BASE_REF and HEAD, so mappings that landed on
+#       BASE_REF after the branch was cut are not reported as removed by the branch. (On a tree with
+#       BASE_REF merged in, as the merge bot tests, that is BASE_REF itself.) With several
+#       merge-bases, or a merge in progress, the tree is compared with each of them. A scenario
+#       absent from a base is new and skipped.
+#       Not reported on a branch behind BASE_REF: both sides appending to the same NPC. That shows
+#       as a merge conflict, or here once BASE_REF is merged in.
 #   tools/check_mapping_index_drift.rb --pair NAME BASE.erb HEAD.erb
 #       Compares two files directly (used by tests and for branches not checked out).
 #
@@ -142,9 +148,38 @@ def git(*args)
   [out, status.success?]
 end
 
+# Every merge-base of base_ref with HEAD and, while a merge is in progress, with the commits being
+# merged: the working tree holds their mappings too. A base that is an ancestor of another is left
+# out, or a shift already made on base_ref between the two would be blamed on this tree. No common
+# history (a shallow clone): the ref itself.
+# With two bases, a conflict over one NPC's list settled by hand on base_ref can be reported although
+# the tree matches base_ref; that is accepted, since it can't be told apart from a real shift here.
+def drift_bases(base_ref)
+  merge_file = git('rev-parse', '--git-path', 'MERGE_HEAD').first.strip
+  merging = !merge_file.empty? && File.exist?(merge_file) ? File.readlines(merge_file, chomp: true) : []
+  bases = ['HEAD', *merging].flat_map { |tip| git('merge-base', '--all', base_ref, tip).first.split }.uniq
+  bases = git('merge-base', '--independent', *bases).first.split if bases.size > 1
+  bases.empty? ? [base_ref] : bases
+end
+
+def changed_scenarios(base)
+  out, = git('diff', '--name-only', base, '--', 'scenarios')
+  out.split("\n").grep(%r{\Ascenarios/[^/]+/scenario\.json\.erb\z})
+end
+
+# The failure lines for one path against one base, or nil when there is nothing to compare.
+def drift_lines(base, path)
+  base_text, ok = git('show', "#{base}:#{path}")
+  return nil unless ok && File.exist?(path) # new or deleted scenario: nothing to drift
+
+  retry_base = -> { MappingDrift.render_in_base_tree(base, path, base_text) }
+  MappingDrift.check_texts(path, base_text, File.read(path), base_retry: retry_base)
+rescue StandardError => e
+  ["MAPDRIFT #{path} render-error #{e.class}: #{e.message[0, 160]}"]
+end
+
 if $PROGRAM_NAME == __FILE__
   lines = []
-  count = 0
   if ARGV[0] == '--pair'
     _, name, base_file, head_file = ARGV
     abort 'usage: --pair NAME BASE.erb HEAD.erb' unless head_file
@@ -153,21 +188,17 @@ if $PROGRAM_NAME == __FILE__
   else
     # MAPDRIFT_BASE: the merge bot pins each run's base so a landing mid-run cannot shift it.
     base_ref = ARGV.shift || ENV.fetch('MAPDRIFT_BASE', nil) || 'main'
-    paths = ARGV.dup
-    if paths.empty?
-      out, = git('diff', '--name-only', base_ref, '--', 'scenarios')
-      paths = out.split("\n").grep(%r{\Ascenarios/[^/]+/scenario\.json\.erb\z})
-    end
-    paths.each do |path|
-      base_text, ok = git('show', "#{base_ref}:#{path}")
-      next unless ok && File.exist?(path) # new or deleted scenario: nothing to drift
+    checked = []
+    drift_bases(base_ref).each do |base|
+      (ARGV.empty? ? changed_scenarios(base) : ARGV).each do |path|
+        found = drift_lines(base, path)
+        next unless found
 
-      count += 1
-      retry_base = -> { MappingDrift.render_in_base_tree(base_ref, path, base_text) }
-      lines.concat(MappingDrift.check_texts(path, base_text, File.read(path), base_retry: retry_base))
-    rescue StandardError => e
-      lines << "MAPDRIFT #{path} render-error #{e.class}: #{e.message[0, 160]}"
+        checked |= [path]
+        lines |= found
+      end
     end
+    count = checked.size
   end
   lines.each { |l| puts l }
   puts "MAPDRIFT-CHECK #{count} scenarios, #{lines.size} failures"

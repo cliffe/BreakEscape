@@ -14,6 +14,19 @@
     pointer-events: none;
 }
 
+/* A confirm or read-only popup (3000, 65% fill) dimmed a warning or error raised over it. While one is
+   up the block rides above it, under the read-only popup's ringing banner (3100) and the ending check
+   (10001). ui/hud-lanes.js places it clear of the dialog's buttons and X. */
+body:has(.game-confirm-overlay:not(.ending-check-overlay)) #notification-container {
+    z-index: 3001;
+}
+
+/* Only warnings and errors show above the popup. The rest are hidden, not dismissed: their timers
+   are held (notifications.js) and they come back when it closes. */
+body:has(.game-confirm-overlay:not(.ending-check-overlay)) #notification-container .notification:not(.warning):not(.error) {
+    display: none !important;
+}
+
 /* The phone (400px, centred) keeps warnings such as "You're being hit!" on top. Its width
    is set inline by ui/hud-lanes.js (applyLanes keeps the lane right of the phone, m06 F3;
    placeNotifyBlock moves the block off the phone's controls). */

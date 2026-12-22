@@ -1,0 +1,13 @@
+{
+  "key": "80ebf0046bf1bb69b8d37812d770481c",
+  "npc": "monitor_guard",
+  "text": "Camera's dead and the desk wants someone in the hall. I'm going.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T07:51:55Z"
+}

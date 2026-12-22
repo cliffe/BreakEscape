@@ -249,7 +249,7 @@ test('mode rows round trip pick -> key -> pick -> key without losing a way back'
             lockConfig: { resetPinsToOriginalPositions() {} },
             keyInsertion: { updateFeedback() {} },
             // createKeySelectionUI lives on the KeySelection helper, not on the minigame
-            keySelection: { createKeySelectionUI: () => selections.push('ui') },
+            keySelection: { inShownOrder: (k) => k, createKeySelectionUI: () => selections.push('ui') },
         };
         const tm = new ToolManager(parent);
         doc.strip.appendChild(tm.buildPickButtonRow());
