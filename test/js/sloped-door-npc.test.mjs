@@ -4,6 +4,7 @@
 // Run with: node test/js/sloped-door-npc.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -106,4 +107,86 @@ test('route walker: with the next room not loaded no leaf is opened (the retry c
     const w = reloadedGuard({ doorSprites: [leaf()], rooms: ['room_a'] });
     assert.equal(w.opened.length, 0);
     assert.equal(w._pathRetryAfter, 3000);
+});
+
+// Depth table (sloped-door depth plan, test 9): the real NPCBehavior.updateDepth and the player formula
+// (core/player.js updatePlayerDepth: y + height*scaleY/2 - 6, plus 0.5) against slopedDoorDepths. Depth line = visible feet + 6.
+const dsMod = await import(join(js, 'systems/door-styles.js'));
+const WALL_OFFSET = 0.2;
+function npcDepth(feetLine, padding, displayHeight) {
+    const sprite = { y: feetLine - displayHeight / 2 + (padding === undefined ? 0 : padding - 6), displayHeight, body: {}, _paddingBottom: padding, setDepth(d) { this.depth = d; } };
+    npcb.NPCBehavior.prototype.updateDepth.call({ sprite });
+    return sprite.depth;
+}
+// The player row calls the real updatePlayerDepth (core/player.js does not export it: its source text is run with the real
+// atlas padding constant, as player-idle-depth.test.mjs does), so a change to the padding or the formula moves this row.
+const { SPRITE_PADDING_BOTTOM_ATLAS } = await import(join(js, 'utils/constants.js'));
+const playerSrc = readFileSync(join(js, 'core/player.js'), 'utf8');
+const playerFnSrc = (() => {
+    const start = playerSrc.indexOf('function updatePlayerDepth(');
+    assert.ok(start > 0, 'updatePlayerDepth found in player.js');
+    const next = playerSrc.indexOf('\nfunction ', start + 10);
+    const body = playerSrc.slice(start, next > 0 ? next : undefined).replace(/^function updatePlayerDepth/, 'function');
+    return body.slice(0, body.lastIndexOf('}') + 1);
+})();
+function playerDepth(feetLine, height, scaleY) {
+    // the player sprite's visible feet line is y + height*scaleY/2 - SPRITE_PADDING_BOTTOM_ATLAS; the depth line is feet + 6
+    const y = feetLine - (height * scaleY) / 2 + SPRITE_PADDING_BOTTOM_ATLAS;
+    const player = { height, scaleY, setDepth(d) { this.depth = d; } };
+    new Function('player', 'SPRITE_PADDING_BOTTOM_ATLAS', `return (${playerFnSrc});`)(player, SPRITE_PADDING_BOTTOM_ATLAS)(0, y);
+    return player.depth;
+}
+// The NPC sprite path (npc-sprites.js updateNPCDepth: placement and every frame through updateNPCDepths)
+const npcSprites = await import(join(js, 'systems/npc-sprites.js'));
+function npcSpriteDepth(feetLine, padding, displayHeight, isAtlas = true) {
+    const pad = Number.isFinite(padding) ? padding : (isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : 4);
+    const sprite = { y: feetLine - displayHeight / 2 + pad, displayHeight, body: {}, isAtlas, _paddingBottom: padding, setDepth(d) { this.depth = d; } };
+    npcSprites.updateNPCDepth(sprite);
+    return sprite.depth;
+}
+
+test('depth table: NPC updateDepth gives line + 0.5 at padding 6, -1 and 5, and an unset padding', () => {
+    for (const [pad, h] of [[6, 80], [-1, 96], [5, 128], [undefined, 80]]) {
+        for (const line of [100, 250.25]) assert.equal(npcDepth(line, pad, h), line + 0.5, `padding ${pad} height ${h}`);
+    }
+});
+
+test('depth table: the real updatePlayerDepth and npc-sprites updateNPCDepth give the feet line + 0.5 as well', () => {
+    for (const [h, sy] of [[128, 1], [128, 1.5], [80, 1]]) for (const line of [100, 250.25]) assert.equal(playerDepth(line, h, sy), line + 0.5, `player ${h} x ${sy}`);
+    for (const [pad, h] of [[6, 80], [-1, 96], [5, 128], [undefined, 80]]) {
+        for (const line of [100, 250.25]) assert.equal(npcSpriteDepth(line, pad, h), line + 0.5, `npc-sprites padding ${pad} height ${h}`);
+    }
+    assert.equal(npcSpriteDepth(100, undefined, 64, false), 100.5, 'a legacy sprite (padding 4)');
+    // and it is a real call: the player's padding constant is read, not restated
+    assert.equal(SPRITE_PADDING_BOTTOM_ATLAS, 6);
+});
+
+test('depth table: a figure sorts over the leaf, under the cut and square from the north frame edge to the south edge', () => {
+    const doorY = 400;
+    const d = dsMod.slopedDoorDepths(doorY);
+    for (const [name, make] of [['npc 6', (l) => npcDepth(l, 6, 80)], ['npc -1', (l) => npcDepth(l, -1, 96)], ['npc 5', (l) => npcDepth(l, 5, 128)], ['player', (l) => playerDepth(l, 128, 1)], ['npc-sprites 6', (l) => npcSpriteDepth(l, 6, 80)], ['npc-sprites 5', (l) => npcSpriteDepth(l, 5, 128)]]) {
+        for (const line of [doorY - 2, doorY + 12]) {
+            const f = make(line);
+            assert.ok(d.leaf < f && f < d.cut, `${name} at ${line - doorY}: leaf < figure < cut`);
+            assert.ok(f < d.square, `${name} at ${line - doorY}: under the square`);
+        }
+        for (const line of [doorY + 30, doorY + 60]) {
+            const f = make(line);
+            assert.ok(d.cut < f && d.square < f, `${name} at +${line - doorY}: over the cut and square`);
+        }
+    }
+});
+
+test('depth table: a figure north of the gap sorts over the north wall layer and under the leaf', () => {
+    const doorY = 400; const roomWorldY = 0;
+    const d = dsMod.slopedDoorDepths(doorY);
+    const f = npcDepth(doorY - 20, 6, 80);
+    assert.ok(f > roomWorldY + WALL_OFFSET, 'over the north wall layer');
+    assert.ok(f < d.leaf, 'under the leaf');
+    assert.ok(npcDepth(doorY - 2, 6, 80) > d.leaf, 'at the gap it is over the leaf');
+});
+
+test('depth table: both column edges of the gap keep the same ordering (the depths do not depend on x)', () => {
+    const d1 = dsMod.slopedDoorDepths(320); const d2 = dsMod.slopedDoorDepths(416);
+    assert.equal(d2.leaf - d1.leaf, 96); assert.equal(d2.cut - d1.cut, 96); assert.equal(d2.square, d2.cut);
 });

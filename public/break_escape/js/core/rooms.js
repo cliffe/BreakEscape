@@ -89,7 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor } from '../utils/room-stacking.js';
+import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor, seamPairsFor } from '../utils/room-stacking.js';
 
 // Shared wall column paint: the east room's col-0 tiles are hidden (visible=false, alpha 0, never removed) in the
 // rows the west room's last column covers, whichever room loaded last and whatever the two rooms' y. Keyed by
@@ -98,7 +98,10 @@ import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, room
 const seamHides = new Map();
 
 export function restoreSeamHiding(westId) {
-    return restoreSeamHidingFor(westId, seamHides);
+    const shown = restoreSeamHidingFor(westId, seamHides);
+    // A sloped doorway's wall cut copies the west room's column: hide it while that column is given back
+    try { window.hideSlopedCutsFor?.(westId); } catch (error) { console.warn('Sloped door cut hide failed:', error); }
+    return shown;
 }
 
 export function applySeamHiding(roomId) {
@@ -1068,6 +1071,8 @@ function discardFailedRoom(roomId) {
     console.error(`Room ${roomId} was left half-built by a failed preview; loading it again`);
     window.roomDormancy?.discardRoom?.(roomId);
     delete window.rooms[roomId];
+    // The sloped-doorway cuts copy a painter room's column and sit on an owner room: take them down with the room
+    window.hideSlopedCutsForDiscarded?.(roomId);
     window.roomPreload?.abandonPreview?.(roomId);
 }
 
@@ -1317,6 +1322,8 @@ export function initializeRooms(gameInstance) {
     // Paint-order bias for a room's wall-depth parts (side doors), the same one its tile layers get
     window.applySeamHiding = applySeamHiding;
     window.restoreSeamHiding = restoreSeamHiding;
+    // The seams a room takes part in (west/east ids and shared rows), for the sloped doorway's wall cut
+    window.seamPairsForRoom = (id) => seamPairsFor(id, window.rooms, window.roomDimensions);
     window.roomSeamBias = (id) => {
         const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
         return seamDepthBias(window.roomDimensions?.[id]?.widthTiles, pos?.x);
@@ -2511,7 +2518,7 @@ export function createRoom(roomId, roomData, position) {
         
         regularTilesets.forEach(tileset => {
             console.log(`Attempting to add tileset: ${tileset.name}`);
-            const loadedTileset = map.addTilesetImage(tileset.name, tileset.name);
+            const loadedTileset = map.addTilesetImage(tileset.name, window.WallTops?.textureFor?.(roomId, tileset.name) ?? tileset.name);
             if (loadedTileset) {
                 tilesets.push(loadedTileset);
                 console.log(`Added regular tileset: ${tileset.name}`);
