@@ -83,7 +83,7 @@ test('F6: after hanging up on the closing call, the hub still offers to ring it 
 });
 
 test('after-device report: flags it, and "Give me a minute." gets a reply before the exit', () => {
-    const s = hub({ entropy_reveal_read: true, player_aborted_attack: true, operation_shatter_reported: false });
+    const s = hub({ entropy_reveal_read: true, player_aborted_attack: true, ready_for_debrief: true, operation_shatter_reported: false });
     s.ChooseChoiceIndex(labels(s).findIndex((l) => /I discovered what ENTROPY is planning/.test(l)));
     const tags = [];
     const out = [];
@@ -199,7 +199,9 @@ test('timed out: what_now and Who is ENTROPY send the player to Derek, then to t
     assert.ok(ask({}).includes(LOOSE));
     assert.ok(ask({ derek_confronted: true }).includes('Enter the authorisation code from the shatter account on the device.'));
     assert.ok(ask({ derek_confronted: true, ready_for_debrief: true }).includes("It's done."));
-    const s = hub(TIMED_OUT);
+    const s = story(TIMED_OUT);
+    s.ChoosePathString('general_advice');
+    lines(s);
     s.ChooseChoiceIndex(labels(s).findIndex((l) => l === "Who's ENTROPY?"));
     assert.ok(lines(s).join(' ').includes(LOOSE));
 });
