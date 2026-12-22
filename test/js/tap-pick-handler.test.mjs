@@ -17,7 +17,7 @@ import { swallowWorldPressAfterClose } from '../../public/break_escape/js/core/w
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
 import * as punchReach from '../../public/break_escape/js/systems/punch-reach.js';
 import { openDoorwayWalkThrough, personAgainst } from '../../public/break_escape/js/systems/path-doorways.js';
-import { shutDoorForTap, openWays } from '../../public/break_escape/js/systems/door-tap-through.js';
+import { shutDoorForTap, openWays, openlyReachable } from '../../public/break_escape/js/systems/door-tap-through.js';
 import { createDoorWalkIn, sameDoorway } from '../../public/break_escape/js/systems/door-walk-in.js';
 import { isRepeatInteraction, REPEAT_WINDOW_MS } from '../../public/break_escape/js/systems/interaction-repeat.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
@@ -95,22 +95,24 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'actOnTappedNpc', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget'];
+    'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget',
+    'openWaysNow', 'pastOpenWay', 'openWayTapNow'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
     'closeInteractionMenu', 'resolveObjectField', 'worldObservations', 'TILE_SIZE', 'SPRITE_PADDING_BOTTOM_ATLAS',
     'SPRITE_PADDING_BOTTOM_LEGACY', 'DOOR_INTERACTION_RANGE', 'INTERACTION_RANGE', 'ARRIVAL_THRESHOLD', 'stopClickToMove',
-    'menuIconsFor', 'punchOrigin', 'punchConeHalfAngle', 'COMBAT_CONFIG', 'attacksDisabled'];
+    'menuIconsFor', 'punchOrigin', 'punchConeHalfAngle', 'COMBAT_CONFIG', 'attacksDisabled', 'roomIdOfTarget'];
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { ...punchReach, sameDoorway, personAgainst,shutDoorForTap, openWays,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORTS = { ...punchReach, sameDoorway, personAgainst,shutDoorForTap, openWays, openlyReachable, REPEAT_WINDOW_MS,isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'keepsTapNpc', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
-    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway'];
+    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile', 'shutDoorForTap', 'openWays', 'personAgainst', 'sameDoorway',
+    'openlyReachable', 'REPEAT_WINDOW_MS'];
 const body = [
     ...HELPERS.map(fnSource),
     'let pendingCoverRepick = null;',
@@ -199,6 +201,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         stopClickToMove: () => { state.stopped = (state.stopped || 0) + 1; state.moving = false; state.serial++; },
         ARRIVAL_THRESHOLD: 8,
         sameRoomFrom: (from, t) => roomOf(from) === roomOf(t),
+        roomIdOfTarget: (t) => roomOf(t),
         playerFeet: (p) => ({ x: p.x, y: p.y, room: p.room }),
         wallClearFrom: wallClear,
         findClearStandPoint: (...a) => findStand(...a),
@@ -3017,8 +3020,8 @@ for (const [what, spoil] of [
     });
 }
 
-test('object tap through: a locked door, or a gate, leaves the far object as before (walked towards, not used, door untouched)', () => {
-    for (const opts of [{ door: { locked: true } }, { door: { gate: {} } }]) {
+test('object tap through: a gate leaves the far object as before (walked towards, not used, door untouched)', () => {
+    for (const opts of [{ door: { gate: {} } }, { gates: { isGate: () => true, walkThroughTarget: () => null } }]) {
         for (const player of [NEAR(), FAR()]) {
             const w = objWorld(player, opts);
             w.tap(104, 18);
@@ -3028,6 +3031,165 @@ test('object tap through: a locked door, or a gate, leaves the far object as bef
             assert.equal(w.pendingDoorUse.get(), null);
         }
     }
+});
+
+// Item 8: a tap on an object or person past a LOCKED door is a tap on that door: its lock message or screen
+const PAST_LOCKED = [
+    ['object', {}, [104, 18]],
+    ['person', { objects: [], npcs: [npc('nina', 104, 30)] }, [104, 30]]
+];
+for (const [kind, extra, at] of PAST_LOCKED) {
+    for (const locked of [true, undefined]) {
+        test(`${kind} past a locked door (locked: ${locked}), in reach of the door: the door's own tap at once, nothing onward`, () => {
+            const w = objWorld(NEAR(), { ...extra, door: { locked } });
+            w.tap(...at);
+            assert.deepEqual(w.log, ['door:door1']);
+            assert.equal(w.pendingTapUse.get(), null);
+            assert.equal(w.pendingNpcTalk.get(), null);
+            assert.equal(w.pendingDoorUse.get(), null);
+        });
+        test(`${kind} past a locked door (locked: ${locked}), far: walked to the door, its own tap there, nothing used even once unlocked`, () => {
+            const w = objWorld(FAR(), { ...extra, door: { locked } });
+            w.tap(...at);
+            assert.equal(w.log.length, 1, w.log.join());
+            assert.ok(w.log[0].startsWith('walk:100,'), w.log.join());
+            assert.equal(w.pendingDoorUse.get()?.obj, w.door);
+            assert.equal(w.pendingDoorUse.get()?.onward ?? null, null);
+            w.win.player.x = 100; w.win.player.y = 160; w.state.moving = false;
+            w.pendingDoorUse.update(Date.now());
+            assert.deepEqual(w.log.slice(1), ['door:door1']);
+            // unlocked and opened from the lock screen: still nothing walked on to or used
+            Object.assign(w.door.doorProperties, { locked: false, open: true });
+            w.win.player.y = 84;
+            for (const p of [w.pendingDoorUse, w.pendingTapUse, w.pendingNpcTalk]) p.update(Date.now() + 2000);
+            assert.deepEqual(w.log.slice(1), ['door:door1']);
+        });
+    }
+}
+
+test('a floor tap past a locked door still walks as before (item 8 is for targets only)', () => {
+    for (const player of [NEAR(), FAR()]) {
+        const w = objWorld(player, { door: { locked: true } });
+        w.tap(200, 40);
+        assert.deepEqual(w.log, ['walk:200,40']);
+        assert.equal(w.pendingDoorUse.get(), null);
+    }
+});
+
+// Item 5: an object or person past an ALREADY OPEN door: walked to and used once, from its own room only
+const openWorld = (player, opts = {}) => {
+    const w = objWorld(player, { door: { open: true }, roomOf: (p) => p.room || roomByY(p), ...opts });
+    w.win.rooms.r1.buildComplete = true;
+    w.win.rooms.r2 = { buildComplete: true };
+    return w;
+};
+const arrive = (w) => {
+    const walk = w.log.filter(l => l.startsWith('walk:')).pop();
+    const [x, y] = walk.slice(5).split(',').map(Number);
+    Object.assign(w.win.player, { x, y });
+    w.state.moving = false;
+};
+const laterBy = (ms, fn) => {
+    const real = Date.now;
+    Date.now = () => real() + ms;
+    try { return fn(); } finally { Date.now = real; }
+};
+
+test('object past an open door, far: walked to, used once on arrival in its room', () => {
+    const w = openWorld(FAR());
+    w.tap(104, 18);
+    assert.equal(w.log.length, 1, w.log.join());
+    assert.ok(w.log[0].startsWith('walk:'), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'book');
+    arrive(w);
+    assert.ok(w.win.player.y < 116, 'the stand point is in the object\'s room');
+    w.pendingTapUse.update(Date.now());
+    w.pendingTapUse.update(Date.now() + 100);
+    assert.deepEqual(w.log.slice(1), ['use:book']);
+});
+
+test('object past an open door: in reach but with his feet still on his own side, never used', () => {
+    const w = openWorld(FAR());
+    w.tap(104, 18);
+    arrive(w);
+    w.win.player.room = 'r1';   // in reach, but feet in his own room (a wall or the doorway between)
+    for (const dt of [0, 100, 2000]) w.pendingTapUse.update(Date.now() + dt);
+    assert.equal(times(w.log, 'use:book'), 0, w.log.join());
+});
+
+test('person past an open door, far: walked to, talked to once on arrival in her room', () => {
+    const w = openWorld(FAR(), { objects: [], npcs: [npc('nina', 104, 30)] });
+    w.tap(104, 30);
+    assert.equal(w.pendingNpcTalk.get()?.obj?.id, 'nina', w.log.join());
+    arrive(w);
+    w.pendingNpcTalk.update(Date.now());
+    assert.equal(times(w.log, 'talk:nina'), 1, w.log.join());
+    const w2 = openWorld(FAR(), { objects: [], npcs: [npc('nina', 104, 30)] });
+    w2.tap(104, 30);
+    arrive(w2);
+    w2.win.player.room = 'r1';
+    for (const dt of [0, 100, 2000]) w2.pendingNpcTalk.update(Date.now() + dt);
+    assert.equal(times(w2.log, 'talk:nina'), 0, 'not from his own side');
+});
+
+test('object past an open door: a later tap, or a minigame, drops the use', () => {
+    const w = openWorld(FAR());
+    w.tap(104, 18);
+    w.tap(300, 400);
+    assert.equal(w.pendingTapUse.get(), null);
+    const w2 = openWorld(FAR());
+    w2.tap(104, 18);
+    w2.win.MinigameFramework.currentMinigame = {};
+    arrive(w2);
+    w2.pendingTapUse.update(Date.now());
+    assert.equal(times(w2.log, 'use:book'), 0);
+});
+
+test('object past an open door: gone or hidden before he arrives, nothing is used', () => {
+    for (const spoil of [(o) => { o.visible = false; }, (o) => { o.interactable = false; }, (o) => { o.destroyed = true; o.active = false; }]) {
+        const w = openWorld(FAR());
+        w.tap(104, 18);
+        spoil(w.pendingTapUse.get().obj);
+        arrive(w);
+        w.pendingTapUse.update(Date.now());
+        assert.equal(times(w.log, 'use:book'), 0, w.log.join());
+    }
+});
+
+test('object past an open door: a quick second tap, the camera following him, is a repeat: used once', () => {
+    const w = openWorld(FAR());
+    w.tap(104, 18);
+    const armed = w.pendingTapUse.get();
+    w.state.moving = true;
+    w.cam.scrollX += -36; w.cam.scrollY += -27;
+    w.tap(104, 18);   // the same screen spot, now bare floor
+    assert.equal(w.pendingTapUse.get(), armed, w.log.join());
+    assert.equal(w.log.length, 1, w.log.join());
+    arrive(w);
+    w.pendingTapUse.update(Date.now());
+    assert.equal(times(w.log, 'use:book'), 1, w.log.join());
+});
+
+test('object past an open door: a second tap on it, wherever it is now, uses it once', () => {
+    const w = openWorld(FAR());
+    w.tap(104, 18);
+    w.state.moving = true;
+    laterBy(REPEAT_WINDOW_MS + 500, () => w.tap(104, 18));
+    arrive(w);
+    w.pendingTapUse.update(Date.now());
+    w.pendingTapUse.update(Date.now() + 100);
+    assert.equal(times(w.log, 'use:book'), 1, w.log.join());
+});
+
+// The double-tap fix's residual: a bare-floor tap at the old screen spot long after the first is a new tap
+test('object past an open door: a floor tap at the old screen spot well after the first walks there instead', () => {
+    const w = openWorld(FAR());
+    w.tap(104, 18);
+    w.state.moving = true;
+    w.cam.scrollX += -36; w.cam.scrollY += -27;
+    laterBy(REPEAT_WINDOW_MS + 100, () => w.tap(104, 18));
+    assert.equal(w.pendingTapUse.get(), null);
+    assert.equal(w.log.at(-1), 'walk:68,-9');
 });
 
 test('object tap through: the next room already open another way: the object behaves as before, the door stays shut', () => {

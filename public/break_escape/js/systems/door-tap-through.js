@@ -19,7 +19,9 @@
  *   found without loading it), beyond the doorway's centre line, and not inside the player's own room
  *   (rooms overlap at the doorway rows: a tap there is a tap on the wall, not a request to go through).
  * A route that merely passes near a door never opens it. Two rooms away is not handled: such a tap walks
- * as before. A locked door is left alone: the walk stops at it as it did, with no new message.
+ * as before. A locked door is left alone for a ground tap: the walk stops at it as it did, with no new
+ * message. With `allowLocked` (a tap on an object or person past it), a locked door is found too, and
+ * game.js treats the tap as a tap on that door alone: its lock message or screen, nothing used after.
  *
  * Nor is a shut door opened when the tapped room can already be walked to through open ways (opened
  * doors, gates that let him by, built outdoor joins), directly or through other rooms: openWays() and
@@ -107,9 +109,10 @@ export function beyondDoorway(door, tap) {
  * @param {function(string): ?{x:number,y:number,w:number,h:number}} a.roomRect - any room's world rect, loaded or not
  * @param {function(object): boolean} [a.isGate] - door-gates.js knows this doorway as a gate
  * @param {function(): Array<[string,string]>} [a.ways] - openWays(), asked only once a door qualifies
+ * @param {boolean} [a.allowLocked] - a locked door (`locked !== false`) counts too; gates never do
  * @returns {?object}
  */
-export function shutDoorForTap({ tap, playerRoom, doors, roomRect, isGate, ways } = {}) {
+export function shutDoorForTap({ tap, playerRoom, doors, roomRect, isGate, ways, allowLocked = false } = {}) {
     if (!tap || !Number.isFinite(tap.x) || !Number.isFinite(tap.y) || !playerRoom || !Array.isArray(doors)) return null;
     if (inRect(tap, roomRect?.(playerRoom))) return null;
     let best = null, bestD = Infinity;
@@ -117,7 +120,7 @@ export function shutDoorForTap({ tap, playerRoom, doors, roomRect, isGate, ways 
         const pr = d?.doorProperties;
         if (!pr || d.active === false || d.scene === null) continue;
         if (pr.roomId !== playerRoom || !pr.connectedRoom || pr.connectedRoom === playerRoom) continue;
-        if (pr.open === true || pr.locked !== false) continue;
+        if (pr.open === true || (pr.locked !== false && !allowLocked)) continue;
         if (pr.gate || pr.gateKey) continue;
         let gate = false;
         try { gate = !!isGate?.(d); } catch (e) { gate = true; }
