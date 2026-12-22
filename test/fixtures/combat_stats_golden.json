@@ -1576,6 +1576,7 @@
     "agent_0x99",
     "briefing_cutscene",
     "closing_debrief_person",
+    "derek_lawson_phone",
     "derek_lawson_walkon"
    ]
   },
@@ -6452,6 +6453,14 @@
     "agent_0x99"
    ]
   },
+  "test_keeps_tap": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kt_keeper",
+    "kt_twin"
+   ]
+  },
   "test_key_first_lock": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6893,6 +6902,11 @@
    "defaultNpcs": [
     "ruth"
    ]
+  },
+  "test_notice_styles": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_npc_avoidance": {
    "fightDifficulty": "story",
@@ -8214,6 +8228,11 @@
     "south_guard",
     "west_guard"
    ]
+  },
+  "test_slot_keep": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_social_board_indicators": {
    "fightDifficulty": "story",

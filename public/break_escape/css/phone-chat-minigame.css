@@ -1459,9 +1459,13 @@
     .phone-terminal-theme .phone-skip-hint { bottom: 8px; }
     .phone-terminal-theme .phone-skip-hint-cue { display: none; }
     /* Voiced call: the call header row sits at about 96px here and the hint covered the speaker's
-       name and "(on the line)" (call-header proof r1b). The caption is at the top and the replies
-       area under it is empty while a line plays, so the hint goes to the bottom. */
-    .phone-voice-skip-hint { top: auto; bottom: 12px; }
+       name and "(on the line)" (call-header proof r1b), so the hint goes to the bottom. A long call
+       fills the thread down to the bottom edge, so while a hint shows the thread stops 36px short of
+       it and the hint sits in that strip, never on the line being spoken (same sums as the terminal
+       strip above: 27.2px tall at bottom 8px). The thread's bottom pin keeps the newest line in view
+       when the strip comes and goes. The terminal look has its own strip already. */
+    .phone-voice-skip-hint { top: auto; bottom: 8px; }
+    .phone-messages-container:not(.phone-terminal-theme) .phone-screen:has(> .phone-voice-skip-hint:not([hidden])) .conversation-view:has(.choices-container:empty) .messages-container { margin-bottom: 36px; }
     /* Social (DM) chat header on one row: the stacked name, handle and "View profile" button came to
        about 64px and grew the header to about 74px, which clipped the replies and hid the "more
        choices" cue. Name and button share the row (button 32px tall, inside the 36px headshot row);
@@ -1499,6 +1503,7 @@
         padding: 0 8px;
         white-space: nowrap;
     }
+    .phone-social-theme:not(.phone-call-mode) .npc-profile-link::after { inset: -6px; }
     /* Voiced call mode in landscape. The id selector beats the call-mode and :has() rules above and
        the base call rules further down.
        The phone screen is not always 253px: the shell is min(700, max(70vh, 100vh - 125)) less 20px
@@ -1851,7 +1856,10 @@
     padding: 1px 8px;
     margin-top: 2px;
     cursor: pointer;
+    position: relative;
 }
+/* Drawn 24px tall; the tap area is 40px (8px a side, 10px from inside the 2px border) */
+.phone-social-theme .npc-profile-link::after { content: ''; position: absolute; inset: -10px; }
 
 .phone-social-theme .npc-profile-link:hover {
     background: color-mix(in srgb, var(--dm-on-accent) 20%, transparent);
@@ -2359,6 +2367,12 @@
     cursor: pointer;
 }
 .phone-call-mode .call-panel-button[hidden] { display: none; }
+/* Drawn 36px with an 8px gap: each tap area grows 4px (6px from inside the 2px border),
+   so neighbours meet and never overlap */
+.phone-call-mode .call-panel-button,
+.phone-call-mode .call-end-button { position: relative; }
+.phone-call-mode .call-panel-button::after,
+.phone-call-mode .call-end-button::after { content: ''; position: absolute; inset: -6px; }
 .phone-call-mode .call-panel-button img { width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; }
 .phone-call-mode .call-panel-button:hover { background: rgba(0, 0, 0, 0.25); }
 .phone-call-mode .call-panel-button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
@@ -2421,4 +2435,26 @@
    under it. Must follow the 820px rule above (same selector). */
 @media (max-height: 500px) {
     .phone-terminal-theme .terminal-call-panel .call-panel-button::after { inset: -6px -8px -10px; }
+}
+
+/* Touch phones (phone sweep F13): the back arrow (24px high sideways) takes a 40px tap from an
+   invisible area, so nothing moves. Insets count from inside the 2px border: 8px above, below and
+   left of the button, only 2px right, so the 8px gap to the contact photo stays.
+   The pointer query is nested inside the size query on purpose: phone-call-landscape.test.mjs
+   reads every rule of a query that names max-height 500px as part of the landscape call block. */
+@media (max-height: 500px), (max-width: 600px) {
+    @media (pointer: coarse) {
+        .conversation-header .back-button { position: relative; }
+        .conversation-header .back-button::after { content: ''; position: absolute; inset: -10px -4px -10px -10px; }
+    }
+}
+/* Sideways: one-line replies are 36px, not 29. Two still fit the smallest replies box (84px, with
+   the influence bar and the "more choices" cue). flex-shrink 0 because min-height replaces the
+   flex default that stops a two-line reply being squashed. Calls keep their own tighter budget. */
+@media (max-height: 500px) {
+    @media (pointer: coarse) {
+        .phone-messages-container:not(.phone-call-mode) .conversation-view .choice-button { min-height: 36px; flex-shrink: 0; }
+        /* That box: 84 = 2 border + 3 + 36 + 4 gap + 36 + 3, so its 4px padding gives up 1px a side */
+        .phone-messages-container:not(.phone-call-mode) .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .choices-container { padding-top: 3px; padding-bottom: 3px; }
+    }
 }

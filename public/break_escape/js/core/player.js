@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS, THROUGH_PEOPLE_WAIT_MS, PEOPLE_WAIT_RETRY_MS, PEOPLE_SAME_BLOCK_PX } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -102,8 +102,11 @@ let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path o
 // Per tap (BL1, a person in a doorway): the one search that may route through people, and the
 // caller's "someone's in the way" (opts.onPersonBlocks, said at most once). A replan keeps it.
 let tapPeople = { tried: false, onBlocked: null, said: false };
-// The stall watch of a route through people ({ hist } for directWalkStall), or null on any other walk
+// The stall watch of a route through people ({ hist, dest, goal } for directWalkStall), or null on any other walk
 let throughPeople = null;
+// A walk through people that stalled: standing, still a walk (isMoving), until a way round opens or
+// THROUGH_PEOPLE_WAIT_MS passes. Every cancel path nulls it; null also makes a late search stale.
+let peopleWait = null;
 
 /**
  * Returns the world position of the player's physics body centre (feet collider).
@@ -289,6 +292,8 @@ export function createPlayer(gameInstance) {
     // True while a click-to-move walk or a held walk is under way (the episode runner waits on it
     // before it reopens the kiosk over a learner who is walking to someone).
     window.isPlayerWalking = () => !!(isMoving || player?.isMoving);
+    // Standing on purpose in a walk that waits for someone to move: not arrived, and not blocked yet
+    window.isWalkWaiting = () => !!peopleWait;
     
     // Setup keyboard input listeners
     setupKeyboardInput();
@@ -356,6 +361,7 @@ function setupKeyboardInput() {
         
         // Spacebar for jump
         if (key === ' ') {
+            window.endWaitingWalk?.();
             keyboardInput.space = true;
             if (window.seating?.isSeated()) { // on a chair: sit -> stand on it -> jump off
                 if (!event.repeat) window.seating.onJumpKey();
@@ -372,7 +378,9 @@ function setupKeyboardInput() {
         // F punches (jab, jab, cross for presses in a row); Q held blocks.
         // A held key's auto-repeat doesn't count as more presses.
         if (key === 'f') {
-            if (!event.repeat && window.playerCombat) window.playerCombat.attack();
+            if (!event.repeat && window.playerCombat) {
+                window.endWaitingWalk?.(); window.playerCombat.attack();
+            }
             event.preventDefault();
             return;
         }
@@ -385,6 +393,7 @@ function setupKeyboardInput() {
         // E key for interaction: always interacts (a hostile NPC is punched)
         if (key === 'e') {
             // E acts on what is near now, so a far tap's use on arrival is dropped (tap-pick.js)
+            window.endWaitingWalk?.();
             window.__clearPendingTapUse?.();
             if (window.tryInteractWithNearest) {
                 window.tryInteractWithNearest();
@@ -835,9 +844,9 @@ function walkHeading(px, py) {
     return targetPoint ? { x: targetPoint.x - px, y: targetPoint.y - py } : null;
 }
 // The walk stopped short: if a person is against the player, ahead of him, say so once per tap (the caller's words)
-function notePersonBlocked(heading) {
+function notePersonBlocked(heading, wasAgainst = false) {
     if (!tapPeople.onBlocked || tapPeople.said) return;
-    if (!personAgainst(player?.body, npcSpritesForPath(), npcIsDown, undefined, heading)) return;
+    if (!wasAgainst && !personAgainst(player?.body, npcSpritesForPath(), npcIsDown, undefined, heading)) return;
     tapPeople.said = true;
     tapPeople.onBlocked();
 }
@@ -854,6 +863,7 @@ export function movePlayerToPoint(x, y, opts = null) {
     if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
     if (!replan) tapPeople = { tried: false, onBlocked: typeof opts?.onPersonBlocks === 'function' ? opts.onPersonBlocks : null, said: false };
     throughPeople = null;
+    peopleWait = null;
     const worldBounds = gameRef.physics.world.bounds;
 
     // Ensure coordinates are within bounds
@@ -914,7 +924,7 @@ export function movePlayerToPoint(x, y, opts = null) {
                 drawPathDebug(cx, cy, smoothed, path);
 
                 playerFinalGoal = goal;
-                throughPeople = through ? { hist: [] } : null;
+                throughPeople = through ? { hist: [], dest: snappedDest, goal: { x, y }, apply: applyPath } : null;
                 playerPath = smoothed;
                 playerPathIndex = 0;
                 playerFollowingPath = true;
@@ -1029,6 +1039,7 @@ export function stopClickToMove() {
     playerFollowingPath = false;
     playerFinalGoal = null;
     holdWalkActive = false;
+    peopleWait = null;
     if (!player) return;
     try { player.body?.setVelocity?.(0, 0); } catch (e) { /* no body yet */ }
     if (player.isMoving) {
@@ -1080,6 +1091,7 @@ function updateHoldWalk() {
     moveSerial++; lastMoveTarget = null; // a held button steers him now
     directWalk.armed = false;
     throughPeople = null;
+    peopleWait = null;
     tapPeople.onBlocked = null; // a held walk is steered into whatever he likes: no toast
     targetPoint = { x: worldX, y: worldY };
     isMoving = true;
@@ -1090,6 +1102,14 @@ function updateHoldWalk() {
 
 // Exposed globally so teleport handlers (collision.js) can cancel in-flight paths
 // without creating a circular import.
+// A jump, E or punch ends a waiting walk and its use on arrival, so it cannot set off later.
+// Any other walk carries on, and is still used on arrival.
+window.endWaitingWalk = () => {
+    if (!window.isWalkWaiting?.()) return;
+    stopClickToMove();
+    window.__clearPendingTapUse?.();
+};
+
 window.cancelClickToMove = () => {
     moveSerial++; lastMoveTarget = null;
     playerPath          = [];
@@ -1101,6 +1121,7 @@ window.cancelClickToMove = () => {
     isMoving            = false;
     targetPoint         = null;
     holdWalkActive      = false;
+    peopleWait          = null;
 };
 
 // For seating.js: the walk onto a chair and the step off it move the player without input.
@@ -1189,6 +1210,9 @@ export function updatePlayerMovement() {
     if (!player || !player.body) {
         return;
     }
+
+    // A KO or a cutscene (movement disabled) ends a waiting walk
+    if (peopleWait && (window.playerHealth?.isKO() || player.disableMovement)) stopMouseWalk();
 
     // Check if player is KO (knocked out) - disable movement
     if (window.playerHealth && window.playerHealth.isKO()) {
@@ -1290,6 +1314,7 @@ function updatePlayerKeyboardMovement() {
         playerFollowingPath = false;
         playerFinalGoal = null;
         holdWalkActive = false;
+        peopleWait = null;
     }
     
     // Calculate movement direction based on keyboard input
@@ -1453,6 +1478,11 @@ function updatePlayerKeyboardMovement() {
 function updatePlayerMouseMovement() {
     // If the press is being held, continuously retarget toward the live cursor.
     updateHoldWalk();
+
+    if (peopleWait) {
+        updatePeopleWait();
+        return;
+    }
 
     if (!isMoving || !targetPoint) {
         if (player.body.velocity.x !== 0 || player.body.velocity.y !== 0) {
@@ -1661,12 +1691,8 @@ function updatePlayerMouseMovement() {
         const verdict = directWalkStall(throughPeople, { blocked: false, dist: remaining, now },
             { windowMs: THROUGH_PEOPLE_STALL_MS, speed: MOVEMENT_SPEED, share: THROUGH_PEOPLE_STALL_SHARE });
         if (verdict === 'replan') {
-            console.log(`🖱️ Route through people stalled at feet(${px.toFixed(0)},${py.toFixed(0)}): stopping`);
-            const heading = walkHeading(px, py);
-            throughPeople = null;
-            playerFollowingPath = false;
-            stopMouseWalk();
-            notePersonBlocked(heading);
+            console.log(`🖱️ Route through people stalled at feet(${px.toFixed(0)},${py.toFixed(0)}): waiting`);
+            startPeopleWait(walkHeading(px, py));
             return;
         }
     }
@@ -1689,13 +1715,63 @@ function updatePlayerMouseMovement() {
     }
 }
 
-// End a click-to-move walk where the feet are (a contact, or a stalled route through people)
-function stopMouseWalk() {
-    isMoving = false;
+// Stop pushing but keep the walk: stand idle (facing the way it was going) until a way round opens
+function startPeopleWait(heading) {
+    const { dest, goal, apply, block } = throughPeople;
+    const at = playerBodyPos();
+    // Stalling again where the last wait began is the same block (the retry's path can lead straight
+    // into someone who has since become immovable): its wait carries on, plus the push just spent
+    const same = !!block && Math.hypot(at.x - block.feet.x, at.y - block.feet.y) < PEOPLE_SAME_BLOCK_PX;
+    const waited = same ? block.waited + THROUGH_PEOPLE_STALL_MS : 0;
+    peopleWait = { dest, goal, apply, heading, waited, askedAt: waited, lastAt: performance.now(),
+        feet: same ? block.feet : at, path: null, asking: false,
+        against: (same && block.against)
+            || personAgainst(player.body, npcSpritesForPath(), npcIsDown, undefined, heading) };
+    throughPeople = null;
     playerPath = [];
     playerPathIndex = 0;
     playerFollowingPath = false;
     playerFinalGoal = null;
+    targetPoint = null;
+    showStanding();
+}
+
+function updatePeopleWait() {
+    const w = peopleWait;
+    player.body.setVelocity(0, 0);
+    // Clock time, with each gap between updates capped: a pause costs one capped step, slow frames still add up
+    const now = performance.now();
+    w.waited += Math.min(now - w.lastAt, THROUGH_PEOPLE_GAP_MS);
+    w.lastAt = now;
+    if (w.path) {
+        // Walk the very path the retry found, still watched as a route through people: if they have
+        // stepped back it stalls and waits again, never a straight line at the goal
+        peopleWait = null;
+        playerLosOpts = { avoidNpcs: true };
+        directWalk = directWalkForMove(directWalk, true);
+        w.apply(w.path, w.goal, true);
+        throughPeople.block = { feet: w.feet, waited: w.waited, against: w.against };
+        return;
+    }
+    if (w.waited >= THROUGH_PEOPLE_WAIT_MS) {
+        stopMouseWalk();
+        notePersonBlocked(w.heading, w.against);
+        return;
+    }
+    if (w.asking || w.waited - w.askedAt < PEOPLE_WAIT_RETRY_MS) return;
+    w.asking = true;
+    w.askedAt = w.waited;
+    const { x, y } = playerBodyPos();
+    // The answer only marks the wait: the next update resumes, so nothing starts in a KO or a pause
+    window.pathfindingManager.findWorldPath(x, y, w.dest.x, w.dest.y, (path) => {
+        if (peopleWait !== w) return; // cancelled or timed out
+        w.asking = false;
+        w.path = path?.length ? path : null;
+    }, true);
+}
+
+// Zero velocity and the idle pose
+function showStanding() {
     player.body.setVelocity(0, 0);
     player.isMoving = false;
 
@@ -1705,6 +1781,17 @@ function stopMouseWalk() {
         const animDir = getAnimationKey(player.direction);
         player.anims.play(`idle-${animDir}`, true);
     }
+}
+
+// End a click-to-move walk where the feet are (a contact, or a wait that found no way)
+function stopMouseWalk() {
+    peopleWait = null;
+    isMoving = false;
+    playerPath = [];
+    playerPathIndex = 0;
+    playerFollowingPath = false;
+    playerFinalGoal = null;
+    showStanding();
 }
 
 function getStartingRoomCenter(startRoomId) {

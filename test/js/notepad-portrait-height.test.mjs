@@ -75,7 +75,9 @@ test('portrait phones: the notepad keeps the image shape and the container wraps
 });
 
 test('no rule slices or stretches the notepad non-uniformly (the art has per-ring detail, so no 3-slice)', () => {
-    assert.doesNotMatch(notes, /border-image/);
+    // The notice-paper looks (notes.css, from the first .notice-paper rule on) are their own
+    // 9-slice art; the notepad image above it is never sliced
+    assert.doesNotMatch(notes.split('.notice-paper')[0], /border-image/);
     for (const m of notes.matchAll(/\.notes-minigame-notepad \{([^}]*)\}/g)) {
         const body = m[1];
         if (!/100% 100%/.test(body)) continue;

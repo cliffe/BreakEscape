@@ -3771,14 +3771,19 @@ module BreakEscape
       room = room_data(room_id)&.deep_dup
       return nil unless room
 
+      # The authored objects before the player's changes, so the slots of those taken can be held
+      authored = room['objects'].is_a?(Array) ? room['objects'].dup : []
+
       # Apply dynamic room state changes (delta overlay)
       apply_room_state_changes!(room, room_id)
+      gone = authored_objects_gone(authored, room, room_id)
 
       # S5c: an account with no person behind it is never a room NPC in any answer.
       room['npcs'].reject! { |npc| AccessIdentities.account_only?(npc) } if room['npcs'].is_a?(Array)
 
       # PQ S7a: rite figures, altar objects and the boss and wave scaling exist only after the stamp
       apply_finale_payload!(room)
+      slot_gaps = room_slot_gaps(authored, gone, room)
 
       # Remove ONLY the 'requires' field (the solution) and locked 'contents'
       # Keep lockType, locked, observations visible to client. The work plans built on the way
@@ -3819,7 +3824,64 @@ module BreakEscape
       # Card 20b: which objects something else in the scenario names (rooms.js keeps those live)
       mark_referenced_objects!(room)
 
+      # Map slots the player's taken objects held (rooms.js holds them empty): set last, so no filter above sees it
+      room['slotGaps'] = slot_gaps if slot_gaps.any?
+
       room
+    end
+
+    # The authored objects that apply_room_state_changes! took out of the room: taken, collected, planted,
+    # carried by an NPC or removed by a story action. An object matching a start item is left out unless it
+    # was recorded removed, since the inventory filter hid it from the first load and it never held a slot.
+    def authored_objects_gone(authored, room, room_id)
+      return [] if authored.empty?
+
+      kept = served_object_set(room)
+      removed_ids = Array(player_state.dig('room_states', room_id, 'objects_removed'))
+      start_items = Array(scenario_data['startItemsInInventory'])
+      authored.select do |obj|
+        next false if !obj.is_a?(Hash) || kept.include?(obj)
+        # No slot of its own: a patch-panel jack, a hiddenWith overlay, a table (its items are never taken out)
+        next false if obj['panelOf'] || obj['hiddenWith'] || obj.key?('tableItems')
+
+        removed_ids.include?(obj['id']) || start_items.empty? || !item_in_inventory?(obj, start_items)
+      end
+    end
+
+    # The room's served objects as an identity set (apply_room_state_changes! filters in place)
+    def served_object_set(room)
+      Set.new.compare_by_identity.merge(Array(room['objects']))
+    end
+
+    # The slot list rooms.js reads (slotGaps): for each object gone, only what matches it to a map slot (its
+    # type, a string sprite, an "as-type:" position) and `at`, the index in the served list it stood before.
+    # `at` counts served objects only, so an object withheld from this answer leaves no gap in the numbers, and
+    # an object the finale filter withholds (apply_finale_payload!) is never listed. Nothing is stored.
+    def room_slot_gaps(authored, gone, room)
+      return [] if gone.empty?
+
+      # The finale filter, run on the gone objects alone: one it would withhold is not listed
+      probe = { 'objects' => gone.dup }
+      apply_finale_payload!(probe)
+      listable = Set.new.compare_by_identity.merge(probe['objects'])
+      served = served_object_set(room)
+      at = 0
+      authored.each_with_object([]) do |obj, gaps|
+        if served.include?(obj)
+          at += 1
+        elsif listable.include?(obj)
+          gaps << slot_gap_entry(obj, at)
+        end
+      end
+    end
+
+    def slot_gap_entry(obj, at)
+      entry = { 'type' => obj['type'].to_s }
+      entry['sprite'] = obj['sprite'] if obj['sprite'].is_a?(String)
+      position = obj['position']
+      entry['position'] = position if position.is_a?(String) && position.start_with?('as-type:')
+      entry['at'] = at
+      entry
     end
 
     # The finale payload (PQ S7a, plan 2.5). Before the stamp every rite NPC and altar object is removed, the same in every
