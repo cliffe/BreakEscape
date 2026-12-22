@@ -338,15 +338,18 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     - else:
         Agent HaX: Danny's nine hospitals, the ones on St. Catherine's build, were all rung before breakfast. Those FTP boxes are off the internet.
     }
+// MI2 sale choice: Sterling named it for the drive (that closes recruiting, so never recruited here).
+- next_site_sold and sterling_site_traded:
+    Agent HaX: Sterling named the hospital she'd sold. We rang them before six, and it's patched.
+    { victoria_fate == "arrested":
+        Agent HaX: And it's in her file that she helped.
+    }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
         Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
     - else:
         Agent HaX: Danny's nine hospitals were rung after the sale. Whichever one sold is patched, and the buyer paid for a hole that's already shut.
     }
-// MI2 sale choice: Sterling named it for the drive (that closes recruiting, so never recruited here).
-- next_site_sold and sterling_site_traded:
-    Agent HaX: Sterling named the hospital she'd sold. We rang them before six, and it's patched.
 // Owner call, 22 Dec: a recruited Sterling knows who bought, so HQ isn't guessing.
 - next_site_sold and victoria_fate == "recruited":
     Agent HaX: The next hospital was sold last night. Sterling knows which one. We'll let her tell us when it won't burn her.

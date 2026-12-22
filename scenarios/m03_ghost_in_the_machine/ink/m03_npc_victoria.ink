@@ -852,18 +852,18 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 
 === confrontation_decision ===
 #speaker:victoria_sterling
-// PX R5 m2: recruit_declined has just said "Still one move", so it skips "Well?".
-{ victoria_decision_reached and not decline_just_said:
-    Victoria Sterling: Well?
-}
-~ decline_just_said = false
-~ victoria_decision_reached = true
 // MI2 sale choice: a "Not yet" return or a reload can reach the decision without the opener,
 // so the button below would point at a phone the player never saw. Same line, same clip.
 { next_site_sold and not danny_named_sites and not sterling_sale_asked and not payment_notice_seen:
     ~ payment_notice_seen = true
     Narrator: Her phone lies on the table, lit with a payment notice.
 }
+// PX R5 m2: recruit_declined has just said "Still one move", so it skips "Well?".
+{ victoria_decision_reached and not decline_just_said:
+    Victoria Sterling: Well?
+}
+~ decline_just_said = false
+~ victoria_decision_reached = true
 // MI2 sale choice (BE0 22 Dec): the drive buys the hospital's name and closes the recruit offer.
 + {next_site_sold and not danny_named_sites and not sterling_sale_asked and (usb_seen or lore_directive_found or not sale_refused_nodrive)} [That payment. Which hospital?]
     -> sale_question
@@ -904,7 +904,7 @@ Victoria Sterling: Still one move. Choose it.
 === sale_question ===
 #speaker:victoria_sterling
 { not (usb_seen or lore_directive_found):
-    Victoria Sterling: For nothing? You've nothing I'd trade it for.
+    Victoria Sterling: For free? You've nothing I'd trade it for.
     ~ sale_refused_nodrive = true
     ~ decline_just_said = true
     -> confrontation_decision

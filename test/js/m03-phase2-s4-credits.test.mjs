@@ -115,6 +115,6 @@ test('hospital rows: one per danny_named_sites x next_site_sold; Danny KO withou
     assert.deepEqual(hospital({ ...F, danny_named_sites: false, next_site_sold: false }), [NEI]);
     const ST = 'THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Sterling named it';
     assert.deepEqual(hospital({ ...F, danny_named_sites: false, next_site_sold: true, sterling_site_traded: true }), [ST]);
-    assert.deepEqual(hospital({ ...F, danny_named_sites: true, next_site_sold: true, sterling_site_traded: true }), [SN], 'Danny named the sites too: one row');
+    assert.deepEqual(hospital({ ...F, danny_named_sites: true, next_site_sold: true, sterling_site_traded: true }), [ST], 'Danny named the sites too: one row');
     assert.deepEqual(hospital({ ...F, danny_ko: true, danny_fate: 'ko', next_site_sold: false }), [NEI]);
 });

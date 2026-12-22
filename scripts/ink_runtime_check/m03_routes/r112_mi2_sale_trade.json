@@ -14,5 +14,5 @@
 {"talk": "victoria", "picks": ["not walking out"]},
 {"expect": {"victoria_fate": "arrested", "sterling_site_traded": true, "sterling_sale_asked": true}},
 {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["In custody", "Sterling named the hospital she'd sold"], "notSaid": ["we don't know which", "could have told us which one", "transaction records", "Our car saw him"]}
+{"said": ["In custody", "Sterling named the hospital she'd sold", "And it's in her file that she helped."], "notSaid": ["we don't know which", "could have told us which one", "transaction records", "Our car saw him"]}
 ]}
