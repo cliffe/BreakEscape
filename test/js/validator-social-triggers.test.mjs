@@ -395,6 +395,19 @@ test('DL48: exactly one of delta and set', { skip }, () => {
   assert.deepEqual(dl48(setOnly), []);
 });
 
+test('DL48: `doing` is a short non-empty string, shown only for the "caught" reason', { skip }, () => {
+  const [ok, long, empty, notCaught] = lintAll([
+    inf((j) => { act(j).reason = 'caught'; act(j).doing = 'picking a lock'; }),
+    inf((j) => { act(j).reason = 'caught'; act(j).doing = 'x'.repeat(61); }),
+    inf((j) => { act(j).reason = 'caught'; act(j).doing = '  '; }),
+    inf((j) => { act(j).doing = 'picking a lock'; }),
+  ]);
+  assert.deepEqual(dl48(ok), []);
+  assert.ok(dl48(long).some((s) => s.includes('over 60 characters')), long.join('\n'));
+  assert.ok(dl48(empty).some((s) => s.includes('not a non-empty string')), empty.join('\n'));
+  assert.ok(dl48(notCaught).some((s) => s.includes('reason is not "caught"')), notCaught.join('\n'));
+});
+
 test('DL48: friend names another character, not itself, not a stranger', { skip }, () => {
   const [stranger, self, ok] = lintAll([
     inf((j) => { j.social.characters.ben.friend = 'nobody'; }),

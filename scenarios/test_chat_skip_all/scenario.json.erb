@@ -1,0 +1,93 @@
+{
+  "scenario_brief": "TEST: Chat Skip all\n\nTalk to the Records Clerk. (1) On the first line press Skip all (or Shift+Space): the rest of the reply goes by unvoiced and the choices come up; the globals skip_a and skip_b are set. (2) Pick 'Can I have the archive key?' and press Skip all: it stops on 'Here it is.' (the hand-over line, voiced), and the key note is in your inventory. (3) Pick 'Anything in the lost property box?': the last line is voiced, then the slip arrives (a tag after the last line stops the skip too). (4) Pick 'Can I use the practice assistant?': it stops on the line that opens the minigame. (5) Pick 'Tell me the long story.' and press Skip all: it runs to 'Then the lights.', skip_c is set, then the conversation ends. A plain Skip or Space is always one line.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "globalVariables": { "skip_a": 0, "skip_b": 0, "skip_c": false, "skip_key_given": false, "skip_box_given": false },
+
+
+  "social": {
+    "exercises": [
+      {
+        "id": "skip_assistant",
+        "scene": "assistant-chat",
+        "setGlobalPrefix": "skip_ex_",
+        "config": {
+          "title": "Practice Assistant",
+          "intro": "Ask the assistant anything on the list. Close this window when you are done.",
+          "disclaimer": "The assistant can make mistakes. Check important information.",
+          "exchanges": [
+            { "id": "ex_rota", "prompt": "Who is on the rota today?", "reply": "The clerk is on the rota today." }
+          ]
+        }
+      }
+    ]
+  },
+
+  "objectives": [
+    {
+      "aimId": "try_skip_all",
+      "title": "Try Skip all",
+      "description": "Skip the clerk's replies to the next choice.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "talk_clerk", "title": "Talk to the Records Clerk", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Records",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "clerk",
+          "displayName": "Records Clerk",
+          "npcType": "person",
+          "position": { "x": 4, "y": 3 },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_chat_skip_all/ink/clerk.json",
+          "voice": { "name": "Charon", "style": "A patient records clerk. Consistent British accent. Plain and unhurried.", "language": "en-GB" },
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "skip_box_note",
+              "name": "Lost property slip",
+              "takeable": true,
+              "readable": true,
+              "observations": "A slip from the lost property box.",
+              "text": "LOST PROPERTY (test)\n\nHanded over by a tag after the last spoken line."
+            },
+            {
+              "type": "notes",
+              "id": "skip_archive_key",
+              "name": "Archive key tag",
+              "takeable": true,
+              "readable": true,
+              "observations": "A key tag from the records clerk.",
+              "text": "ARCHIVE KEY (test)\n\nHanded over on the line where Skip all stopped."
+            }
+          ],
+          "eventMappings": []
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: talk to the Records Clerk and use Skip all (Shift+Space) on each reply.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}
