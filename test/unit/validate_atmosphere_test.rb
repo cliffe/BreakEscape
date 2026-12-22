@@ -114,6 +114,13 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_equal 1, out.length
     assert_match(/rects 0 in room q uses loop "font", drawn for one 100x32 px ellipse rect/, out.first)
     assert_no_match(/names loop/, out.first)
+    square = check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 2, 'w' => 3.125, 'h' => 1, 'loop' => 'font' }]))
+    assert_match(/drawn for one 100x32 px ellipse rect/, square.join)
+  end
+
+  test 'waterLap: the schema names the same loops as the validator' do
+    schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
+    assert_equal WATER_LOOPS.sort, schema['definitions']['waterLoop']['enum'].sort
   end
 
   test 'waterLap: an ellipse over 256 px wide warns, a narrower one and a wide plain rect do not' do

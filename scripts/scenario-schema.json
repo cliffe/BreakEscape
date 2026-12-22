@@ -1714,9 +1714,9 @@
       }
     },
     "waterLoop": {
-      "description": "A waterLap loop sheet (systems/atmosphere/water-lap.js LOOPS): sea (64x64 open water), shore (64x16 lap strip) or channel (64x24 flow). Edges default to shore, rects to sea, channels to channel.",
+      "description": "A waterLap loop sheet (systems/atmosphere/water-lap.js LOOPS): sea (64x64 open water), shore (64x16 lap strip), channel (64x24 flow) or font (one 100x32 px ellipse rect, the crypt font). Edges default to shore, rects to sea, channels to channel.",
       "type": "string",
-      "enum": ["sea", "shore", "channel"]
+      "enum": ["sea", "shore", "channel", "font"]
     },
     "hexColour": {
       "type": "string",

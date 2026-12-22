@@ -218,7 +218,7 @@ def check_water_lap(json_data)
     %w[edges rects channels].each do |list|
       Array(cfg[list]).each_with_index do |entry, i|
         loop_name = entry['loop'] if entry.is_a?(Hash)
-        if loop_name == 'font' && !(list == 'rects' && [entry['w'], entry['h']].all?(Numeric) &&
+        if loop_name == 'font' && !(list == 'rects' && entry['shape'] == 'ellipse' && [entry['w'], entry['h']].all?(Numeric) &&
                                      [(entry['w'] * WATER_TILE).round, (entry['h'] * WATER_TILE).round] == WATER_FONT_PX)
           issues << "⚠️ WARNING: waterLap #{list} #{i} in room #{id} uses loop \"font\", drawn for one #{WATER_FONT_PX.join('x')} px ellipse rect; at another size its ripples tile or crop"
         end
