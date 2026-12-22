@@ -576,6 +576,9 @@ export class NpcWorldBubbles {
         this.chatterSkipped = new Map();  // npcId -> line
         this.chatterMust = new Map();     // npcId -> an exchange or call line: never skipped (R5 m2)
         this._updatedAt = null;
+        // Hidden for a game snapshot (holdHidden): holds in force, and the boxes to show again
+        this._holds = 0;
+        this._unseen = new Set();
         // Bubble text scale and wrap (q105 R1 M2): set by setDisplayScale from main.js's
         // applyPixelPerfectScale, on every resize and Display page change
         this.textScale = SPEECH_FONT_SCALE;
@@ -689,6 +692,32 @@ export class NpcWorldBubbles {
             Promise.resolve(p).then(() => { this.fontsReady = true; }, () => { this.fontsReady = true; });
         }
         return false;
+    }
+
+    /**
+     * Keep every bubble off the canvas until the returned function is called (the play companion's
+     * picture: a bubble may say a code). Bubbles are still placed and timed as usual, only unseen.
+     */
+    holdHidden() {
+        this._holds++;
+        this._hideShown();
+        let released = false;
+        return () => {
+            if (released) return;
+            released = true;
+            if (--this._holds === 0) this._showUnseen();
+        };
+    }
+
+    _hideShown() {
+        for (const bb of this.bubbles.values()) {
+            if (bb.box.visible) { this._unseen.add(bb.box); bb.box.setVisible(false); }
+        }
+    }
+
+    _showUnseen() {
+        for (const box of this._unseen) if (!isGone(box)) box.setVisible(true);
+        this._unseen.clear();
     }
 
     /** A scene to ask about the font: the first speaker's. */
@@ -1099,6 +1128,13 @@ export class NpcWorldBubbles {
 
     /** Per-frame: one bubble per NPC that is saying a line now. */
     update() {
+        if (!this._holds) { this._pass(); return; }
+        // Held: the pass sees the bubbles as it left them, then they go unseen again
+        this._showUnseen();
+        try { this._pass(); } finally { this._hideShown(); }
+    }
+
+    _pass() {
         this._updatedAt = this.now();
         this._tickSays();
         const sys = win().npcNeedsSystem;

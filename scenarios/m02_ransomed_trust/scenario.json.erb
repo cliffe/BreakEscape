@@ -2099,7 +2099,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true && !globalVars.offline_keys_recovered",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "The Recovery Console next. Get the offline keys first, from the emergency store safe, unless you mean to pay." }
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Get the offline keys from the emergency store safe, then the Recovery Console. Unless you mean to pay." }
             },
             {
               "_comment": "Twin of the offline-keys text for a player who already holds Ghost's key drive: both together take four hours, not eight.",

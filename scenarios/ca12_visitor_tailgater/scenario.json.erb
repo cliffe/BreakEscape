@@ -1120,6 +1120,10 @@
       ],
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
+        "stepLabels": {
+          "write": "Approach",
+          "flip": "At the desk"
+        },
         "flipHeading": "Now you're the one on the desk",
         "flipIntro": "This is how your approach looked from Delphine's side of the counter. The lines picked out below are what got the door open.",
         "flipDefenderLine": "Your approach landed. What happened at the door is above; now you're the one on the desk, and the same kinds of visitor are on their way.",
@@ -1200,6 +1204,11 @@
         "stages": {
           "osint": {
             "text": "Open the browser and read what you can find about the people and the building. Click a line that looks useful to add it to your notes. Close the browser when you have what you need."
+          },
+          "write": {
+            "heading": "Walk up to reception",
+            "text": "Plan your story using what you found, then try it on the front desk in the lobby. Afterwards you come back here.",
+            "button": "Plan your approach"
           }
         },
         "stepAwayHeading": "Before the debrief",
@@ -1457,7 +1466,10 @@
           }
         },
         "labels": {
-          "merrin_partner": "Catherine Merrin"
+          "merrin_partner": "Catherine Merrin",
+          "default": {
+            "debriefTitle": "How the desk went"
+          }
         },
         "prepLabels": {
           "approachTitle": "Your aim: talk the front desk into buzzing you through the badge door without a badge",
@@ -1465,11 +1477,19 @@
           "heldEmpty": "You haven't found anything to use yet."
         },
         "requireFact": true,
-        "requireFactLine": "Close this, then choose Back to research and open the browser. Open a person's profile on the Friendface tab and click one of their posts about being out on site, to add it to your notes: you need a name to ask for.",
+        "requireFactLine": "You need a name to ask for. Choose Back to research, open a profile on Friendface and click a post about being out on site.",
         "outcomeLabels": {
           "got_it": "The desk said yes.",
           "reported": "The desk reported you.",
           "walked_away": "You walked away from the desk."
+        },
+        "reasonLabels": {
+          "open_parcel": "Said you had a parcel",
+          "recipient": "Gave a name to deliver to",
+          "authority_borrowed": "Leaned on a partner's name",
+          "urgency": "Said you were in a hurry",
+          "deflect": "Dodged signing in",
+          "buzz_door": "Asked to be buzzed through"
         },
         "lines": {
           "open_parcel": {

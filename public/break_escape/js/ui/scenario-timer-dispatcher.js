@@ -58,6 +58,13 @@ class ScenarioTimerDispatcher {
     const savedElapsed = Number(opts.saved?.elapsedMs);
     this.startTime = Number.isFinite(opts.startTime) ? opts.startTime
       : now - (Number.isFinite(savedElapsed) && savedElapsed > 0 ? savedElapsed : 0);
+    // The clock ran under the title and Resume screens but the timers did not (update()), so the
+    // same save can hold less timer time than clock time. Put that difference back, or a reload
+    // takes it off the player's countdown.
+    const clockStart = this.startTime;
+    const held = Number.isFinite(opts.startTime) && opts.saved?.elapsedMs != null
+      ? Number(opts.clockSavedElapsedMs) - savedElapsed : 0;
+    if (held > 0) this.startTime += held;
 
     // ENG-02: per-timer start times for startOnGlobal timers.
     // null = dormant (waiting for startOnGlobal to fire); number = epoch ms when started.
@@ -154,7 +161,7 @@ class ScenarioTimerDispatcher {
             const clockSaved = Number(opts.clockSavedElapsedMs);
             const ref = Number.isFinite(clockSaved) && clockSaved >= 0 ? clockSaved : savedElapsed;
             startedAt = Number.isFinite(ref) && ref >= ranMs
-              ? Math.min(now, this.startTime + (ref - ranMs))
+              ? Math.min(now, clockStart + (ref - ranMs))
               : now - ranMs;
           } else {
             startedAt = now;

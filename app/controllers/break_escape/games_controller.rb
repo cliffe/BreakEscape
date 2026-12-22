@@ -7,6 +7,7 @@ module BreakEscape
     include BreakEscape::HelpdeskActions
 
     helper PlayerPreferencesHelper
+    helper CompanionHelper
 
     # --- S8c unit 14: second step on any lock (one block; helpers in lock_step_requests.rb) ---
     include BreakEscape::LockStepRequests
