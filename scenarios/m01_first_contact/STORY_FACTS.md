@@ -81,7 +81,7 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 
 | Figure | Meaning | Pointer |
 |---|---|---|
-| 42 to 85 | projected deaths, first 24 hours | maya:operation_details; derek:derek_admits_casualties; phone:shatter_reaction; debrief:normal_opening; credits sc 139-140 |
+| 42 to 85 | projected deaths, first 24 hours | maya:operation_details; derek:derek_admits_casualties; phone:support_hub (the player's own report); debrief:normal_opening; credits sc 139-140 |
 | "Call it sixty" | Derek's rhetoric inside the range | derek:evil_monologue_part3 |
 | 2.3 million | people profiled (target database) | sc archive Authorisation note and Target Database; debrief:evidence_partial_database |
 | Sunday 06:00 | launch | maya:operation_details; sc archive Authorisation note |
@@ -148,7 +148,7 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | found_casualty_projections | took the projections | sc derek_cabinet item onPickup | derek choices; debrief; credits |
 | found_target_database | took the database | sc archive item onPickup | debrief; credits |
 | architect_letter_taken | took the safe letter | sc pickup mapping 1304-1306 | derek; debrief; credits |
-| operation_shatter_reported | reported to HaX | phone:mission_commitment, shatter_reported_after_device | phone hub |
+| operation_shatter_reported | reported to HaX | phone:report_operation_shatter, shatter_reported_after_device | phone hub |
 | server_room_entered | entered the server room | sc room_entered:server_room | phone hub; walk-on twin |
 | contingency_file_read / framing_evidence_seen | saw the frame-up | sc derek_computer items | kevin; phone; debrief |
 | talked_to_kevin / talked_to_maya | met them | kevin:start / maya:start | fatima, graham, phone, debrief, credits |
