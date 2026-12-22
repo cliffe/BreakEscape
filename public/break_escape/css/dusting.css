@@ -412,6 +412,38 @@
 /* A capped 144px card holds its 128px canvas with even 4px padding (8px sides would leave 4px on the right only) */
 .dusting-short .dusting-refs:not([data-count="4"]) .dusting-ref { padding: 4px; }
 
+/* Tight short landscape (a small phone on its side, 667x375; class set in _layout). The lift stays pinned on the left at
+   every step, only the panel scrolls, and each step's choices are in view without scrolling. */
+.dusting-short.dusting-tight:is([data-step="find"], [data-step="powder"], [data-step="compare"]) .dusting-panel > h3 {
+    position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;   /* the step tab and the prompt say it; still read aloud */
+}
+.dusting-short.dusting-tight[data-step="compare"] { grid-template-rows: auto minmax(0, 1fr) auto auto auto; overflow: hidden; }
+.dusting-short.dusting-tight[data-step="compare"] .dusting-panel { overflow-y: auto; align-self: stretch; }
+.dusting-short.dusting-tight:is([data-step="powder"], [data-step="compare"]) .dusting-panel { scroll-padding-bottom: 6px; }
+.dusting-short.dusting-tight[data-step="compare"] .dusting-status { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dusting-short.dusting-tight[data-step="compare"] .dusting-panel > .dusting-buttons.dusting-foot { position: static; border-top: 0; padding: 0; margin: 4px 0; }
+.dusting-short.dusting-tight .dusting-panel > .dusting-options { flex: 0 0 auto; margin-top: 4px; }
+.dusting-short.dusting-tight .dusting-feedback:empty { min-height: 0; margin: 0; }
+/* Powder: three one-line jar rows (the jar art is left out; a long hint wraps inside its row) */
+.dusting-short.dusting-tight .dusting-jars { gap: 4px; }
+.dusting-short.dusting-tight .dusting-jar { min-height: 44px; padding: 2px 8px; font-size: 16px; }
+.dusting-short.dusting-tight .dusting-jar [data-slot], .dusting-short.dusting-tight .dusting-jar br { display: none; }
+.dusting-short.dusting-tight .dusting-jar-text { line-height: 16px; }
+.dusting-short.dusting-tight .dusting-jar .mg-section-label { font-size: 16px; margin-right: 8px; }
+/* Pattern: Loop, Whorl and Arch across */
+.dusting-short.dusting-tight .dusting-patterns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.dusting-short.dusting-tight .dusting-pattern { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px; font-size: 16px; line-height: 16px; text-align: center; }
+.dusting-short.dusting-tight .dusting-pattern .mg-section-label { font-size: 16px; }
+.dusting-short.dusting-tight .dusting-ref, .dusting-short.dusting-tight .dusting-view { font-size: 16px; line-height: 16px; }
+/* "More below" sits on the panel's bottom edge (above the pinned strip on dust and lift) and lets taps through */
+.dusting-more { display: none; }
+.dusting-short.dusting-tight .dusting-more {
+    display: block; grid-column: 2; grid-row: 2; align-self: end; justify-self: end; z-index: 5; pointer-events: none;
+    padding: 0 6px; border: 2px solid var(--d-accent); background: var(--d-bg); color: var(--d-accent); font-size: 16px; line-height: 16px;
+}
+.dusting-short.dusting-tight .dusting-more[hidden] { display: none; }
+.dusting-short.dusting-tight:is([data-step="dust"], [data-step="lift"]) .dusting-more { margin-bottom: 80px; }
+
 /* Compare: the lift and one card magnified side by side (whole-number scale, no smoothing). Tags are text with a 2px box. */
 .dusting-zoom { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .dusting-zoom[hidden] { display: none; }

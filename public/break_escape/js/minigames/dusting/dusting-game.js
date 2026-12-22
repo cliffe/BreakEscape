@@ -146,6 +146,9 @@ const STEP_SAY = {
     lift: 'Step 4, lift. Press the tape down, then peel and mount.',
     compare: 'Step 5, compare. Name the pattern, then pick the matching card.'
 };
+// Below this width, or at this height or less, a short landscape screen takes the tight layout (667x375, 812x375, not 844x390)
+const TIGHT_BELOW_W = 760;
+const TIGHT_MAX_H = 380;
 const FORENSIC_IN_PANEL = ['examine', 'find', 'powder'];
 
 const FORENSIC_MATCH = 'England and Wales dropped the fixed 16-point standard in 2001; examiners now judge the whole comparison.';
@@ -388,6 +391,7 @@ export class DustingMinigame extends MinigameScene {
                     <label><input type="checkbox" class="dusting-opt-steady"> Steady hand (gentler powder)</label>
                     <span class="dusting-keys" data-keys>Keys: arrows move, Space acts, Shift = big steps</span>
                 </div>
+                <div class="dusting-more" aria-hidden="true" hidden>More below</div>
                 </div>
             </div>`;
         this.root = this.gameContainer.querySelector('.dusting-root');
@@ -399,6 +403,8 @@ export class DustingMinigame extends MinigameScene {
         this.statusEl = this.root.querySelector('.dusting-status');
         this.forensicEl = this.root.querySelector('.dusting-forensic');
         this.keysEl = this.root.querySelector('[data-keys]');
+        this.optionsEl = this.root.querySelector('.dusting-options');
+        this.more = this.root.querySelector('.dusting-more');
         this.promptEl = this.root.querySelector('[data-prompt]');
         this.root.querySelector('.dusting-object').textContent = displayDashes(this.data.name || 'Surface');
         this.img = this.ctx.createImageData(N, N);
@@ -454,6 +460,7 @@ export class DustingMinigame extends MinigameScene {
             if (el && !el.disabled) this._action(el.dataset.action, el.dataset, e.detail === 0);
         };
         this.addEventListener(this.panel, 'click', onClick);
+        this.addEventListener(this.panel, 'scroll', () => this._updateMore());
         // On phone portrait the action footer row is the last child of the scrolling body (see _placeFoot), outside the panel.
         const body = this.root && this.root.querySelector && this.root.querySelector('.dusting-body');
         if (body) this.addEventListener(body, 'click', e => { if (e.target.closest('.dusting-body > .dusting-foot')) onClick(e); });
@@ -479,6 +486,11 @@ export class DustingMinigame extends MinigameScene {
         const short = window.innerHeight <= SHORT_LANDSCAPE_MAX_H && window.innerWidth > window.innerHeight;
         const was = this.root.classList.contains('dusting-short');
         this.root.classList.toggle('dusting-short', short);
+        // A small phone held sideways (844x390 and up fit the ordinary short layout): see .dusting-tight in dusting.css
+        const tight = short && (window.innerWidth < TIGHT_BELOW_W || window.innerHeight <= TIGHT_MAX_H);
+        const wasTight = !!this._tight;
+        this._tight = tight;
+        this.root.classList.toggle('dusting-tight', tight);
         this._placeFoot();
         this._placeForensic();
         if (was !== short) {
@@ -502,6 +514,31 @@ export class DustingMinigame extends MinigameScene {
             if (this._zoomShort !== undefined && this._zoomShort !== short) this._renderPanel(); else this._drawZoom();
         }
         this._zoomShort = short;
+        // the panel's markup order differs in the tight layout (compare), so a change of layout re-renders it
+        if (wasTight !== tight && this._drawnStage && this.step === 'compare') this._renderPanel();
+        if (this.more) this._updateMore();
+    }
+
+    /** Tight short landscape, powder and compare: High contrast and Steady hand end the panel's own scroll, so they take no
+     *  fixed row. Otherwise they sit after the status line, where the template has them. */
+    _placeOptions() {
+        const opts = this.optionsEl;
+        if (!opts || !this.panel || !this.root) return;
+        if (this.root.classList.contains('dusting-tight') && (this.step === 'powder' || this.step === 'compare')) {
+            // before the forensic note, which ends the panel
+            const note = this.forensicEl && this.forensicEl.parentNode === this.panel ? this.forensicEl : null;
+            if (opts.parentNode !== this.panel || opts.nextElementSibling !== note) this.panel.insertBefore(opts, note);
+            return;
+        }
+        const body = this.root.querySelector('.dusting-body');
+        if (body && opts.parentNode !== body) body.insertBefore(opts, this.more);
+    }
+
+    /** Tight layout: "More below" shows while the panel has content under its foot, and goes at the end. */
+    _updateMore() {
+        const p = this.panel;
+        if (!this.more || !p) return;
+        this.more.hidden = !(this._tight && p.scrollHeight - p.clientHeight - p.scrollTop > 2);
     }
 
     /** True while the magnified pair stands in for the lift canvas (compare, pattern named, not short, whole lift not asked for). */
@@ -592,7 +629,8 @@ export class DustingMinigame extends MinigameScene {
         const short = root.classList.contains('dusting-short');
         const phone = narrow && !short;
         // short landscape compare: .dusting-root is the scroller (the panel does not scroll), so the row is its last child
-        const dest = phone ? body : (short && this.step === 'compare' ? root : this.panel);
+        // (not the tight layout: there the panel scrolls and the row stays in it, in markup order)
+        const dest = phone ? body : (short && this.step === 'compare' && !root.classList.contains('dusting-tight') ? root : this.panel);
         if (foot.parentNode !== dest) dest.appendChild(foot);
         const h = foot.offsetHeight;
         if (h && root.style && root.style.setProperty) root.style.setProperty('--d-foot-h', `${h + 6}px`);
@@ -608,12 +646,14 @@ export class DustingMinigame extends MinigameScene {
 
     _renderPanel() {
         const p = this.panel;
-        // A new step opens at the top; a re-render of the same step keeps the scroll (the panel is emptied below)
-        const same = this._drawnStep === this.step;
+        // A new stage opens at the top; a re-render of the same stage keeps the scroll (the panel is emptied below).
+        // Compare has three stages: the pattern, the cards, the match.
+        const stage = this.step === 'compare' ? `compare:${!!this.patternOk}:${!!this.identified}` : this.step;
+        const same = this._drawnStage === stage;
         const scroller = this.step === 'compare' && this.root && this.root.classList.contains('dusting-short') ? this.root : null;
         const keepPanel = same ? p.scrollTop || 0 : 0;
         const keepRoot = same && scroller ? scroller.scrollTop || 0 : 0;
-        this._drawnStep = this.step;
+        this._drawnStage = stage;
         const oldFoot = this.root && this.root.querySelector && this.root.querySelector(MOVED_FOOT);
         if (oldFoot) oldFoot.remove();   // a footer moved out of the panel is not cleared by the panel's innerHTML
         p.innerHTML = '';
@@ -656,6 +696,9 @@ export class DustingMinigame extends MinigameScene {
         this._refreshDynamic();
         p.scrollTop = keepPanel;
         if (scroller) scroller.scrollTop = keepRoot;
+        // the outer scrollers too (portrait scrolls .dusting-body, a very small screen the window itself)
+        if (!same) for (const s of [this.root, this.root.querySelector && this.root.querySelector('.dusting-body'), this.container]) if (s) s.scrollTop = 0;
+        this._updateMore();
     }
 
     /** Short landscape, examine, find and powder: the forensic note ends the panel's own scroll (before the foot row), so it
@@ -664,13 +707,16 @@ export class DustingMinigame extends MinigameScene {
     _placeForensic() {
         const note = this.forensicEl, root = this.root;
         if (!note || !root || !root.querySelector || !this.panel) return;
-        if (root.classList.contains('dusting-short') && FORENSIC_IN_PANEL.includes(this.step)) {
-            const foot = this.panel.querySelector('.dusting-foot');
+        const tightCompare = this.step === 'compare' && root.classList.contains('dusting-tight');
+        if (root.classList.contains('dusting-short') && (FORENSIC_IN_PANEL.includes(this.step) || tightCompare)) {
+            const foot = tightCompare ? null : this.panel.querySelector('.dusting-foot');
             if (note.parentNode !== this.panel || note.nextElementSibling !== foot) this.panel.insertBefore(note, foot);
+            this._placeOptions();
             return;
         }
         const main = root.querySelector('.dusting-main');
         if (main && (note.parentNode !== main.parentNode || main.nextElementSibling !== note)) main.parentNode.insertBefore(note, main.nextSibling);
+        this._placeOptions();
     }
 
     /** True when the player is on a touch screen: the last pointer seen, else whether any fine pointer exists. */
@@ -784,7 +830,7 @@ export class DustingMinigame extends MinigameScene {
         const jars = Object.values(POWDERS).map((pw, i) => `
             <button class="dusting-jar" data-action="powder" data-powder="${pw.id}" aria-pressed="${this.powder === pw.id}" title="Press ${i + 1}">
                 <span data-slot="jar-${pw.id}" data-scale="2"></span>
-                <span class="dusting-jar-text"><span class="mg-section-label">${i + 1}. ${escapeHtml(pw.label)}</span><br>${escapeHtml(pw.kitLabel)}</span>
+                <span class="dusting-jar-text"><span class="mg-section-label">${i + 1}. ${escapeHtml(pw.label)}</span> <br>${escapeHtml(pw.kitLabel)}</span>
             </button>`).join('');
         return `
             <h3>Choose a powder</h3>
@@ -864,20 +910,54 @@ export class DustingMinigame extends MinigameScene {
                 </div>`;
         }
         if (this.identified) {
-            return `${head}<p class="dusting-feedback good">Match: ridge detail agrees at the ${this.print.pattern === 'arch' ? 'ridge flow' : this.print.deltas.length > 1 ? 'core and both deltas' : 'core and the delta'}. The numbered tags mark the same ridge detail on both cards.</p>
+            if (this._tight) {
+                // the words, then the next step, then the cards: nothing is pinned over the text
+                return `<h3>Compare and identify</h3>${this._matchLine()}
+                <p>This is ${escapeHtml(this.ownerName)}'s print.</p>
+                ${this._finishRow()}
+                <div class="dusting-refs" data-count="${this.candidates.length}" data-done="1"></div>
+                ${this._zoomHtml()}
+                ${head.slice(head.indexOf('<p'))}`;
+            }
+            return `${head}${this._matchLine()}
                 <p>This is ${escapeHtml(this.ownerName)}'s print.</p>
                 ${this._zoomShort ? this._zoomHtml() : ''}
                 <div class="dusting-refs" data-count="${this.candidates.length}" data-done="1"></div>
-                <div class="dusting-buttons dusting-foot">${this._wholeLiftButton()}<button class="dusting-btn dusting-primary" data-action="finish">Log the print</button></div>`;
+                ${this._finishRow()}`;
         }
         const opens = this.print.pattern === 'loop' && this.print.canonical && this.print.canonical.opens
             ? ` It opens to the ${this.print.canonical.opens}.` : '';
-        return `${head}<p>That is ${/^[aeiou]/i.test(this.print.pattern) ? 'an' : 'a'} ${PATTERN_INFO[this.print.pattern].label.toLowerCase()}, marked on the card.${opens} Check the class first: rule out any card with a different pattern${this.print.pattern === 'loop' ? ' or a loop that opens the other way' : ''}.</p>
+        const named = `That is ${/^[aeiou]/i.test(this.print.pattern) ? 'an' : 'a'} ${PATTERN_INFO[this.print.pattern].label.toLowerCase()}, marked on the card.`;
+        const rule = `Check the class first: rule out any card with a different pattern${this.print.pattern === 'loop' ? ' or a loop that opens the other way' : ''}.`;
+        if (this._tight) {
+            // one line above the cards, so the first row is in view beside the lift; the rest follows them
+            return `<h3>Compare and identify</h3><p>${named}</p>
+            <p class="dusting-feedback" data-dyn="feedback"></p>
+            <div class="dusting-refs" data-count="${this.candidates.length}" data-done="0"></div>
+            ${this._unidentifiedRow()}
+            <p>${opens.trim()}${opens ? ' ' : ''}${rule}</p>
+            ${this._compareNote()}
+            ${this._zoomHtml()}
+            ${head.slice(head.indexOf('<p'))}`;
+        }
+        return `${head}<p>${named}${opens} ${rule}</p>
             <p class="dusting-feedback" data-dyn="feedback"></p>
             ${this._zoomShort ? this._zoomHtml() : ''}
             ${this._compareNote()}
             <div class="dusting-refs" data-count="${this.candidates.length}" data-done="0"></div>
-            <div class="dusting-buttons dusting-foot">${this._wholeLiftButton()}<button class="dusting-btn" data-action="unidentified">Log as unidentified</button></div>`;
+            ${this._unidentifiedRow()}`;
+    }
+
+    _finishRow() {
+        return `<div class="dusting-buttons dusting-foot">${this._wholeLiftButton()}<button class="dusting-btn dusting-primary" data-action="finish">Log the print</button></div>`;
+    }
+
+    _unidentifiedRow() {
+        return `<div class="dusting-buttons dusting-foot">${this._wholeLiftButton()}<button class="dusting-btn" data-action="unidentified">Log as unidentified</button></div>`;
+    }
+
+    _matchLine() {
+        return `<p class="dusting-feedback good">Match: ridge detail agrees at the ${this.print.pattern === 'arch' ? 'ridge flow' : this.print.deltas.length > 1 ? 'core and both deltas' : 'core and the delta'}. The numbered tags mark the same ridge detail on both cards.</p>`;
     }
 
     /** The magnified lift and card pair; it is drawn by _drawZoom. The lift pane is turned upright to the card's frame. */
@@ -1594,6 +1674,7 @@ export class DustingMinigame extends MinigameScene {
             this._refreshMetrics(false);
             this._draw();
         }
+        if (this._tight) this._updateMore();   // panel content changes by many routes; the cue follows them all
         this._raf = requestAnimationFrame(() => this._frame());
     }
 
