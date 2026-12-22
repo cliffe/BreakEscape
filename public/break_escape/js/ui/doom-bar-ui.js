@@ -295,6 +295,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   const zoomNow = () => parseFloat(W.getComputedStyle(root).getPropertyValue('--hud-zoom')) || 1;
   function placeFloat(el, aroundY = null) {
     const z = zoomNow();
+    if (el === card) el.style.maxHeight = '';
     const b = bar.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const vw = W.innerWidth; const vh = W.innerHeight;
@@ -308,6 +309,17 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     }
     l = Math.max(4, Math.min(l, vw - r.width - 4));
     t = Math.max(4, Math.min(t, vh - r.height - 4));
+    // The Block and Punch buttons sit above every HUD panel: the card opens beside them (a phone held sideways),
+    // or ends above them and scrolls (a narrow one). Their bezel ring reaches 11 px out.
+    const c = el === card ? q('#combat-buttons')?.getBoundingClientRect() : null;
+    if (c && c.width > 0) {
+      const ring = 14 * z;
+      const cl = c.left - ring; const ct = c.top - ring;
+      if (l + r.width > cl && l < c.right + ring && t + r.height > ct && t < c.bottom + ring) {
+        if (cl - r.width >= 4) l = cl - r.width;
+        else if (ct - t >= 80 * z) el.style.maxHeight = `${(ct - t) / z}px`;
+      }
+    }
     el.style.left = `${l / z}px`; el.style.top = `${t / z}px`;
   }
   function showTip(text, glyph) {

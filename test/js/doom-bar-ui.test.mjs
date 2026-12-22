@@ -464,3 +464,25 @@ test('the bar measures the timer where the CSS puts it while hud-lanes has it mo
   assert.deepEqual([t.style.left, t.style.top, t.style.transform], ['1000px', '400px', 'none'], 'placement put back');
   r.ui.destroy();
 });
+
+// Tide proof, 22 Dec: at 844x390 the Block and Punch buttons (above every HUD panel) covered the card's last lines
+test('the card opens clear of the Block and Punch buttons: beside them when there is room, else ending above them', async () => {
+  const r = rig(); await r.ui.ready;
+  const card = r.doc.getElementById('doom-card'); const bar = r.doc.getElementById('doom-bar');
+  const btns = r.doc.createElement('div'); btns.id = 'combat-buttons'; r.doc.body.append(btns);
+  const px = (v) => parseFloat(v);
+  bar.classList.remove('doom-bar--rail');
+  card._r = [0, 0, 260, 270];   // the rig's bar box ends at y 592 and x 1266, so the card lands at 942 to 1202, clamped to the screen
+  btns._r = [1100, 640, 1250, 704];
+  bar.click();
+  assert.equal(px(card.style.left) + 260, 1100 - 14, 'beside the buttons'); assert.equal(card.style.maxHeight, '');
+  bar.click();
+  btns._r = [200, 640, 1250, 704];   // no room to the left of them
+  bar.click();
+  assert.equal(px(card.style.top) + px(card.style.maxHeight), 640 - 14, 'ends above the buttons');
+  bar.click();
+  btns._r = [20, 640, 170, 704];   // clear of the card: nothing moves
+  bar.click();
+  assert.equal(card.style.maxHeight, '');
+  r.ui.destroy();
+});
