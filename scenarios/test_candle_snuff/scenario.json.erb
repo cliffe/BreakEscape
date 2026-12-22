@@ -1,0 +1,127 @@
+{
+  "scenario_id": "test_candle_snuff",
+  "scenario_name": "Test: candle snuff",
+  "scenario_brief": "Engine check for candle-out (systems/candle-snuff.js). A hostile ghoul patrols across two candles in a lit undercroft and puts them out; tap a dark candle to relight it. The verger is calm and never snuffs. The dark crypt to the east has one more candle.",
+  "endGoal": "Watch the candles go out, relight them, and check a respawn relights them all.",
+  "version": "1.0",
+  "show_scenario_brief": "on_start",
+  "startRoom": "undercroft",
+  "startPosition": { "x": 2, "y": 8 },
+  "player": { "id": "player", "displayName": "Agent", "spriteSheet": "female_hacker_hood_v2" },
+  "globalVariables": { "demo_night": false },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "propAnimations": {
+    "spooky-candles-eh_lodge_stand": { "fps": 4 },
+    "spooky-candles-eh_lodge_cluster": { "fps": 4 },
+    "spooky-candles-eh_lodge_candelabra": { "fps": 4 }
+  },
+  "rooms": {
+    "undercroft": {
+      "type": "room_lodge_undercroft",
+      "door_sign": "Undercroft",
+      "connections": { "east": "crypt_dark" },
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#4a526e",
+        "emitters": {
+          "cand_stand": [
+            { "condition": "globalVars.cand_stand_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ],
+          "cand_cluster": [
+            { "condition": "globalVars.cand_cluster_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ],
+          "cand_candelabra": [
+            { "condition": "globalVars.cand_candelabra_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ]
+        },
+        "variants": [
+          { "condition": "globalVars.demo_night", "ambient": "#444e72" }
+        ]
+      },
+      "npcs": [
+        {
+          "id": "crypt_ghoul",
+          "displayName": "Ghoul",
+          "npcType": "person",
+          "position": { "x": 12, "y": 4 },
+          "spriteSheet": "male_security_guard_v2",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 100,
+              "aggroDistance": 96,
+              "chaseSpeed": 70,
+              "attackDamage": 1,
+              "attackCooldown": 1500
+            },
+            "patrol": {
+              "enabled": true,
+              "pauseForPlayer": false,
+              "waypointMode": "sequential",
+              "speed": 50,
+              "waypoints": [
+                { "x": 4, "y": 4, "dwellTime": 500 },
+                { "x": 12, "y": 4, "dwellTime": 500 }
+              ]
+            }
+          }
+        },
+        {
+          "id": "verger",
+          "displayName": "Verger",
+          "npcType": "person",
+          "position": { "x": 15, "y": 8 },
+          "spriteSheet": "male_security_guard_v2"
+        }
+      ],
+      "objects": [
+        {
+          "type": "spooky-candles-eh_lodge_stand", "id": "cand_stand", "name": "Candle", "takeable": false,
+          "position": { "x": 6, "y": 4 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [{ "condition": "globalVars.cand_stand_snuffed", "value": "spooky-candles-eh_lodge_stand_out" }]
+        },
+        {
+          "type": "spooky-candles-eh_lodge_cluster", "id": "cand_cluster", "name": "Candles", "takeable": false,
+          "position": { "x": 10, "y": 4 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [{ "condition": "globalVars.cand_cluster_snuffed", "value": "spooky-candles-eh_lodge_cluster_out" }]
+        },
+        {
+          "type": "spooky-candles-eh_lodge_candelabra", "id": "cand_candelabra", "name": "Candelabra", "takeable": false,
+          "position": { "x": 15, "y": 7 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [{ "condition": "globalVars.cand_candelabra_snuffed", "value": "spooky-candles-eh_lodge_candelabra_out" }]
+        }
+      ]
+    },
+    "crypt_dark": {
+      "type": "room_lodge_culvert",
+      "door_sign": "Crypt",
+      "connections": { "west": "undercroft" },
+      "lighting": {
+        "mode": "dark",
+        "emitters": {
+          "cand_dark": [
+            { "condition": "globalVars.cand_dark_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ]
+        }
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "spooky-candles-eh_lodge_stand", "id": "cand_dark", "name": "Candle", "takeable": false,
+          "position": { "x": 5, "y": 5 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [{ "condition": "globalVars.cand_dark_snuffed", "value": "spooky-candles-eh_lodge_stand_out" }]
+        }
+      ]
+    }
+  }
+}
