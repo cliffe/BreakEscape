@@ -66,7 +66,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // R4 KO residual (20 Dec) appended HaX 111-113 (t15 Sterling pointer on npc_ko:danny_foster, one per read state) and HaX 114 (KO latch).
 // m03 polish (20 Dec) appended HaX 115-116 (t16 last_move_held close and KO latches) and HaX 117-118 (PX-A exposed and left KO texts).
 // m03 polish R1 fixes (20 Dec) appended HaX 119 (short decode text on last_move_held_short); the six t15 senders also set sterling_pointer_texted in place.
-const NEW = { agent_0x99: 53, closing_debrief: 9, terry_mott: 16, victoria_sterling: 4, danny_foster: 4 };
+// m03 PX lift (Dec 22) appended HaX 120 (left twin of the sale text: no list promise); the two M5 rows gained skipIfGlobal in place.
+const NEW = { agent_0x99: 54, closing_debrief: 9, terry_mott: 16, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -303,6 +304,8 @@ test('t15 latch: a second close with exposed Danny cannot send a second Sterling
         "global_variable_changed:danny_ko | send: Danny's out cold. We'll find the hospital the slow way.",
         "global_variable_changed:danny_ko | send: Danny's out cold. We'll find the hospital the slow way.",
         "global_variable_changed:directive_decoded | send: She's your last move.",
+        // PX lift C1 (22 Dec): the left twin of the sale text; it fires on next_site_sold, never on a close.
+        "global_variable_changed:next_site_sold | send: Too late. The next hospital's just been sold.",
     ], 'rows after the close latch');
     const senders = mm.map((m, i) => [m, i]).filter(([m]) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /She's your last move/.test(m.sendTimedMessage.message)).map(([, i]) => i);
     assert.ok(senders.every((i) => i < latch), 'every sender runs before the setter (array order)');
@@ -337,7 +340,7 @@ test('R5 t16/t17: drive read but undecoded when Danny settles holds the pointer;
     assert.equal(sc.globalVariables.last_move_held_short, false);
     assert.equal(sc.globalVariables.sterling_pointer_texted, false);
     assert.ok(sendShort > holdClose && sendShort > holdKo, 'appended after the holds');
-    assert.equal(sendShort, hax().length - 1, 'appended last');
+    assert.equal(sendShort, hax().length - 2, 'appended last but the PX lift left twin');
     assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, victoria_fate: '' }), true);
     assert.equal(fires('agent_0x99', send, evt(true), { last_move_held_short: true, last_move_held: true, victoria_fate: '' }), false, 'old row stays out of the short route');
     assert.equal(fires('agent_0x99', sendShort, evt(true), { last_move_held_short: true, last_move_held: true, victoria_fate: '' }), false, 'and the short row stays out of the long route');
@@ -945,4 +948,52 @@ test('MS2 S1: the reload twin starts the Terry timer on wing entry (20 s, not be
     const gt = { ...g, guard_told_safetynet: true };
     assert.equal(ev(toldIn.condition, evt(true), gt), true, 'told walk: the bark plays');
     assert.equal(ev(toldIn.condition, evt(true), { ...gt, terry_stayed_put: true }), false, 'told reload path: no walk-in');
+});
+
+// m03 PX lift C1 / C1b: the sale text on the left route, and the M5 "still live" texts that drop out once the sale has run.
+const saleRows = () => {
+    const rows = hax().filter(m => m.eventPattern === 'global_variable_changed:next_site_sold' && m.sendTimedMessage);
+    return {
+        rows,
+        list: rows.find(m => /can still get it patched/.test(m.sendTimedMessage.message)),
+        ko: rows.find(m => /danny_ko === true/.test(m.condition)),
+        left: rows.find(m => /danny_fate === 'left'/.test(m.condition)),
+    };
+};
+test('PX C1: the left twin of the sale text is the last HaX row, same text as the KO twin, no list promise', () => {
+    const { rows, list, ko, left } = saleRows();
+    assert.equal(rows.length, 3);
+    assert.ok(left && list && ko);
+    assert.equal(left, hax()[hax().length - 1], 'appended last');
+    assert.equal(left.onceOnly, true); assert.equal(left.sendTimedMessage.delay, 1000);
+    assert.equal(left.sendTimedMessage.message, "Too late. The next hospital's just been sold.");
+    assert.equal(left.sendTimedMessage.message, ko.sendTimedMessage.message);
+    assert.match(list.condition, /danny_fate !== 'left'/);
+});
+test('PX C1: exactly one of the three sale rows fires per route once the sale ran, none after the debrief', () => {
+    const { rows } = saleRows();
+    for (const danny_ko of [false, true]) for (const danny_fate of ['', 'exposed', 'left', 'protected']) for (const debrief_played of [false, true]) {
+        const g = { danny_ko, danny_fate, debrief_played };
+        const hits = rows.filter(m => ev(m.condition, evt(true), g));
+        assert.equal(hits.length, debrief_played ? 0 : 1, JSON.stringify(g));
+        assert.equal(rows.filter(m => ev(m.condition, evt(false), g)).length, 0, 'value false never fires');
+    }
+    // a left Danny who is also knocked out falls to the KO twin, not the left twin
+    const { ko, left } = saleRows();
+    assert.equal(ev(ko.condition, evt(true), { danny_ko: true, danny_fate: 'left' }), true);
+    assert.equal(ev(left.condition, evt(true), { danny_ko: true, danny_fate: 'left' }), false);
+});
+test('PX C1b: both M5 "still live" rows carry skipIfGlobal next_site_sold', () => {
+    const m5 = hax().filter(m => m.eventPattern === 'global_variable_changed:danny_fate' && m.sendTimedMessage && /That sale's still live/.test(m.sendTimedMessage.message));
+    assert.equal(m5.length, 2);
+    for (const m of m5) assert.equal(m.sendTimedMessage.skipIfGlobal, 'next_site_sold');
+});
+test('PX C1 chain: Danny left, then the sale: one text, the left twin, no list promise', () => {
+    const r = rig();
+    r.set('danny_fate', 'left'); r.ftp(); r.tick(30 * MIN);
+    assert.equal(r.globals.next_site_sold, true);
+    const t = r.texts().filter(x => /just been sold/.test(x));
+    assert.equal(t.length, 1, r.texts().join(' | '));
+    assert.match(t[0], /Too late\. The next hospital's just been sold\.$/);
+    assert.ok(!r.texts().some(x => /can still get it patched/.test(x)), r.texts().join(' | '));
 });
