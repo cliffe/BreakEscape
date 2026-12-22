@@ -1,0 +1,13 @@
+{
+  "key": "66c6c94a1a27b9066b2d0ec07daf2e6d",
+  "npc": "tunnel_guard",
+  "text": "Hall's gone quiet. That was you, wasn't it.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T07:36:02Z"
+}

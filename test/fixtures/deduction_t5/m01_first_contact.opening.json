@@ -540,7 +540,7 @@
         "hasPresentNpc": false
       },
       "derek_office": {
-        "type": "small_office_room1_1x1gu",
+        "type": "room_m01_derek",
         "connections": {
           "south": "hallway_east"
         },
@@ -556,7 +556,25 @@
         ],
         "chatBackground": "assets/backgrounds/rooms/m01_derek_office_blended.png",
         "lighting": {
-          "mode": "on"
+          "mode": "motion",
+          "lights": [
+            {
+              "x": 2.1,
+              "y": 3.2,
+              "color": "#ffd29a",
+              "radius": 88,
+              "intensity": 1.0
+            }
+          ],
+          "panels": false,
+          "ambient": "#b9b2a9",
+          "emitters": {
+            "m01_brass_lamp": [
+              {
+                "intensity": 0.65
+              }
+            ]
+          }
         },
         "hasPresentNpc": false
       },
@@ -636,7 +654,7 @@
         }
       },
       "reception_area": {
-        "type": "room_reception",
+        "type": "room_m01_reception",
         "connections": {
           "north": "main_office_area"
         },
@@ -657,7 +675,66 @@
           }
         ],
         "lighting": {
+          "lights": [
+            {
+              "x": 5.2,
+              "y": 3.4,
+              "color": "#ffe2b8",
+              "radius": 64,
+              "intensity": 0.75
+            },
+            {
+              "x": 5.0,
+              "y": 7.5,
+              "color": "#ffd29a",
+              "radius": 66,
+              "intensity": 1.0
+            }
+          ],
+          "panels": false,
+          "ambient": "#b9b2a9",
           "emitters": {
+            "cctv_camera": [
+              {
+                "above": true,
+                "color": "#ff2414",
+                "radius": 4,
+                "offsetX": -6,
+                "offsetY": -1,
+                "intensity": 1.0
+              }
+            ],
+            "m01_vdm_sign": [
+              {
+                "color": "#fff0dc",
+                "radius": 40,
+                "offsetY": 15,
+                "intensity": 0.8
+              }
+            ],
+            "coffee_station": [
+              {
+                "color": "#ffb060",
+                "radius": 20,
+                "offsetY": -6,
+                "intensity": 0.8
+              }
+            ],
+            "m01_signin_stand": [
+              {
+                "color": "#9fd4ff",
+                "effect": "screen",
+                "radius": 34,
+                "offsetY": -11,
+                "intensity": 0.8
+              }
+            ],
+            "office-misc-lamp4": [
+              {
+                "radius": 56,
+                "intensity": 0.75
+              }
+            ],
             "reception_desk_phone": [
               {
                 "above": true,
@@ -687,7 +764,7 @@
         }
       },
       "conference_room": {
-        "type": "room_meeting",
+        "type": "room_m01_conference",
         "connections": {
           "north": "break_room"
         },
@@ -697,16 +774,30 @@
         "lighting": {
           "mode": "motion",
           "emitters": {
-            "office-misc-lamp": [
+            "m01_conf_table1": [
               {
-                "intensity": 0.6
+                "above": true,
+                "color": "#60d278",
+                "effect": "breathe",
+                "radius": 6,
+                "offsetY": -8,
+                "intensity": 0.8
+              }
+            ],
+            "m01_conf_screen1": [
+              {
+                "color": "#ffe6dc",
+                "effect": "screen",
+                "radius": 56,
+                "offsetY": 6,
+                "intensity": 0.5
               }
             ]
           }
         }
       },
       "main_office_area": {
-        "type": "room_office",
+        "type": "room_m01_office",
         "connections": {
           "east": "it_room",
           "west": "break_room",
@@ -730,11 +821,25 @@
           "mode": "motion",
           "ambient": "#e4e8ee",
           "emitters": {
+            "m01_ring_light": {
+              "color": "#fff2dc",
+              "effect": null,
+              "radius": 36,
+              "offsetY": -12,
+              "intensity": 0.6
+            },
             "office-misc-lamp": [
               {
                 "intensity": 0.6
               }
             ],
+            "m01_editing_screen": {
+              "color": "#9fd4ff",
+              "effect": "screen",
+              "radius": 44,
+              "offsetY": 0,
+              "intensity": 0.65
+            },
             "main_office_area_office-misc-lamp3_90": [
               {
                 "radius": 48,
@@ -1198,8 +1303,9 @@
     "formatVersion": 3,
     "roomToneTypes": {
       "room_break": "quiet_office",
-      "room_office": "it",
-      "room_reception": "quiet_office"
+      "room_m01_office": "it",
+      "room_m01_reception": "quiet_office",
+      "room_m01_conference": "meeting"
     },
     "creditsOverlay": {
       "ticker": [
@@ -1251,6 +1357,7 @@
       "decoded_whiteboard": false,
       "doc_patricia_notes": false,
       "evidence_collected": false,
+      "m01_door_log_wiped": false,
       "ssh_flag_submitted": false,
       "all_flags_submitted": false,
       "audit_wrong_answers": 0,
@@ -1312,6 +1419,7 @@
       "derek_storage_safe_opened": false,
       "doc_infiltration_timeline": false,
       "lockpicking_guide_offered": false,
+      "m01_reported_after_device": false,
       "navigation_flag_submitted": false,
       "priv_esc_guide_hint_given": false,
       "cyberchef_guide_hint_given": false,

@@ -16,7 +16,7 @@
     --ded-tile-size: calc(var(--ded-icon-size) + 12px);
     --ded-badge-size: 16px;
     --ded-name-col: minmax(172px, 184px); /* headshot 48 + gap 8 + the FRIENDLY chip (about 112): the chip must not run into the first column */
-    --ded-mark-col: max-content;
+    --ded-mark-col: minmax(min-content, max-content); /* must shrink: a max-content track spills a stamp under the full-row padlock; the words wrap instead */
     --ded-ink: #2a2118;
     --ded-edge: #5a4632;
     --ded-paper: #fffaf0;

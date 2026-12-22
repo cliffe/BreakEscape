@@ -1,0 +1,59 @@
+<%# Boss tap walk (EH1 bossreach): the 128 px dagon atlas as a boss, a table between it and the start, and one ordinary
+    hostile far from it. No kept damage, so a Respawn's wake comes from the per-tab latch alone. %>
+{
+  "scenario_id": "test_boss_tap_reach",
+  "scenario_name": "Test: boss tap reach",
+  "scenario_brief": "TEST: boss tap reach.\n\nA probe, not a mission. One tall boss behind a table (tap its figure from the start: you walk round to a spot a punch lands from, with no message), and one ordinary hostile in the far corner (tap it from a distance: the past-talking message, no walk). The east door leads to an annex. Nothing here unlocks anything.",
+  "endGoal": "Demo only: tap the boss and watch the walk.",
+  "startRoom": "arena",
+  "startPosition": { "x": 2, "y": 7 },
+  "globalVariables": {},
+  "rooms": {
+    "arena": {
+      "type": "room_office",
+      "door_sign": "Arena",
+      "connections": { "east": "annex" },
+      "npcs": [
+        {
+          "id": "test_tap_boss",
+          "displayName": "Tall Boss",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "dagon",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "pushable": false,
+            "hostile": {
+              "startHostile": true, "leash": true, "chaseRange": 700, "aggroDistance": 96,
+              "attackDamage": 4, "maxHP": 200,
+              "bossBar": "Tall Boss"
+            }
+          }
+        },
+        {
+          "id": "test_tap_guard",
+          "displayName": "Guard",
+          "npcType": "person",
+          "position": { "x": 8, "y": 8 },
+          "spriteSheet": "kevin_park",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 200, "aggroDistance": 48, "attackDamage": 4, "maxHP": 30 }
+          }
+        }
+      ],
+      "objects": [
+        { "type": "table", "name": "Table", "position": { "x": 3.6, "y": 4.8 }, "takeable": false, "sprite": "desk1", "tableItems": [] }
+      ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": { "west": "arena" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}

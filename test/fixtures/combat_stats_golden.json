@@ -5201,6 +5201,67 @@
     "test_boss_bystander"
    ]
   },
+  "test_boss_tap_reach": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "test_tap_boss": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 96,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 200,
+     "currentHP": 200,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null,
+     "bossBar": "Tall Boss"
+    },
+    "test_tap_guard": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 200,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 4,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_ca01_panel": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5393,6 +5454,41 @@
     }
    },
    "defaultNpcs": []
+  },
+  "test_candle_snuff": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "crypt_ghoul": {
+     "chaseSpeed": 70,
+     "fleeSpeed": 180,
+     "aggroDistance": 96,
+     "chaseRange": 100,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 1,
+     "attackRange": 32,
+     "attackCooldown": 1500,
+     "attackDamageResolved": 1,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "verger"
+   ]
   },
   "test_capture_log": {
    "fightDifficulty": "story",
@@ -6307,6 +6403,44 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_ko_calls": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ko_brute": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 1000,
+     "currentHP": 1000,
+     "startHP": null,
+     "attackDamage": 20,
+     "attackRange": 32,
+     "attackCooldown": 1200,
+     "attackDamageResolved": 20,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "ko_person",
+    "ko_phone",
+    "ko_timer",
+    "ko_video"
+   ]
+  },
   "test_ko_countdown": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6456,6 +6590,15 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_m01_reception_lighting": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "fatima_begum",
+    "graham_whitfield",
+    "test_receptionist"
+   ]
   },
   "test_m03_phase2_probe": {
    "fightDifficulty": "standard",
@@ -8180,6 +8323,11 @@
    "defaultNpcs": [
     "ghost"
    ]
+  },
+  "test_wall_tops": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_wearable": {
    "fightDifficulty": "story",

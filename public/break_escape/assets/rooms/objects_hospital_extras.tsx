@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="743" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="799" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2229,5 +2229,173 @@
  </tile>
  <tile id="752">
   <image source="../objects/pnw_reclose_pedestal1.png" width="20" height="33"/>
+ </tile>
+ <tile id="760">
+  <image source="../objects/m10_core_cabinet1.png" width="24" height="48"/>
+ </tile>
+ <tile id="761">
+  <image source="../objects/m10_core_cabinet2.png" width="24" height="48"/>
+ </tile>
+ <tile id="762">
+  <image source="../objects/m10_core_cabinet3.png" width="24" height="48"/>
+ </tile>
+ <tile id="763">
+  <image source="../objects/m10_core_cabinet4.png" width="24" height="49"/>
+ </tile>
+ <tile id="764">
+  <image source="../objects/m10_beacon_red1.png" width="12" height="16"/>
+ </tile>
+ <tile id="765">
+  <image source="../objects/m10_steel_chair_n1.png" width="16" height="31"/>
+ </tile>
+ <tile id="780">
+  <image source="../objects/m01_reception_counter1.png" width="174" height="47"/>
+ </tile>
+ <tile id="781">
+  <image source="../objects/m01_signin_stand1.png" width="24" height="40"/>
+ </tile>
+ <tile id="782">
+  <image source="../objects/m01_vdm_sign1.png" width="96" height="37"/>
+ </tile>
+ <tile id="783">
+  <image source="../objects/m01_desk1.png" width="78" height="39"/>
+ </tile>
+ <tile id="784">
+  <image source="../objects/chalkboard4.png" width="52" height="54"/>
+ </tile>
+ <tile id="785">
+  <image source="../objects/chalkboard5.png" width="40" height="52"/>
+ </tile>
+ <tile id="786">
+  <image source="../objects/bookcase2.png" width="43" height="50"/>
+ </tile>
+ <tile id="787">
+  <image source="../objects/m01_ring_light1.png" width="22" height="44"/>
+ </tile>
+ <tile id="788">
+  <image source="../objects/m01_editing_screen1.png" width="34" height="22"/>
+ </tile>
+ <tile id="789">
+  <image source="../objects/m01_mug1.png" width="8" height="8"/>
+ </tile>
+ <tile id="790">
+  <image source="../objects/m01_paper_tray1.png" width="16" height="11"/>
+ </tile>
+ <tile id="791">
+  <image source="../objects/m01_heart_poster1.png" width="16" height="22"/>
+ </tile>
+ <tile id="792">
+  <image source="../objects/m01_play_poster1.png" width="16" height="22"/>
+ </tile>
+ <tile id="793">
+  <image source="../objects/m01_exec_desk1.png" width="68" height="36"/>
+ </tile>
+ <tile id="794">
+  <image source="../objects/m01_credenza1.png" width="38" height="30"/>
+ </tile>
+ <tile id="795">
+  <image source="../objects/m01_exec_chair1.png" width="26" height="34"/>
+ </tile>
+ <tile id="796">
+  <image source="../objects/filing_cabinet_locked3.png" width="29" height="60"/>
+ </tile>
+ <tile id="797">
+  <image source="../objects/safe6.png" width="24" height="30"/>
+ </tile>
+ <tile id="798">
+  <image source="../objects/m01_art_print1.png" width="40" height="24"/>
+ </tile>
+ <tile id="799">
+  <image source="../objects/m01_brass_lamp1.png" width="12" height="22"/>
+ </tile>
+ <tile id="800">
+  <image source="../objects/m01_visitor_chair1.png" width="22" height="26"/>
+ </tile>
+ <tile id="801">
+  <image source="../objects/notes8.png" width="12" height="13"/>
+ </tile>
+ <tile id="806">
+  <image source="../objects/m01_conf_table1.png" width="144" height="52"/>
+ </tile>
+ <tile id="807">
+  <image source="../objects/m01_conf_side_table1.png" width="56" height="40"/>
+ </tile>
+ <tile id="808">
+  <image source="../objects/bin12.png" width="16" height="22"/>
+ </tile>
+ <tile id="809">
+  <image source="../objects/m01_conf_screen1.png" width="72" height="42"/>
+ </tile>
+ <tile id="810">
+  <image source="../objects/m01_conf_whiteboard1.png" width="44" height="40"/>
+ </tile>
+ <tile id="811">
+  <image source="../objects/notes7.png" width="24" height="30"/>
+ </tile>
+ <tile id="812">
+  <image source="../objects/m01_conf_clock1.png" width="12" height="12"/>
+ </tile>
+ <tile id="820">
+  <image source="../objects/hq_task_chair_s1.png" width="20" height="36"/>
+ </tile>
+ <tile id="821">
+  <image source="../objects/hq_task_chair_n1.png" width="20" height="35"/>
+ </tile>
+ <tile id="822">
+  <image source="../objects/hq_task_chair_e1.png" width="20" height="35"/>
+ </tile>
+ <tile id="823">
+  <image source="../objects/hq_task_chair_w1.png" width="20" height="35"/>
+ </tile>
+ <tile id="824">
+  <image source="../objects/hq_ops_feed1.png" width="44" height="28"/>
+ </tile>
+ <tile id="825">
+  <image source="../objects/hq_evidence_pinboard1.png" width="46" height="30"/>
+ </tile>
+ <tile id="826">
+  <image source="../objects/hq_intel_chair_n1.png" width="20" height="35"/>
+ </tile>
+ <tile id="827">
+  <image source="../objects/hq_ops_clocks1.png" width="36" height="19"/>
+ </tile>
+ <tile id="828">
+  <image source="../objects/fire_alarm_point2.png" width="16" height="20"/>
+ </tile>
+ <tile id="829">
+  <image source="../objects/chair-oak-rotate1.png" width="32" height="44"/>
+ </tile>
+ <tile id="830">
+  <image source="../objects/chair-oak-rotate2.png" width="32" height="44"/>
+ </tile>
+ <tile id="831">
+  <image source="../objects/chair-oak-rotate3.png" width="32" height="44"/>
+ </tile>
+ <tile id="832">
+  <image source="../objects/chair-oak-rotate4.png" width="32" height="44"/>
+ </tile>
+ <tile id="833">
+  <image source="../objects/chair-oak-rotate5.png" width="32" height="44"/>
+ </tile>
+ <tile id="834">
+  <image source="../objects/chair-oak-rotate6.png" width="32" height="44"/>
+ </tile>
+ <tile id="835">
+  <image source="../objects/chair-oak-rotate7.png" width="32" height="44"/>
+ </tile>
+ <tile id="836">
+  <image source="../objects/chair-oak-rotate8.png" width="32" height="44"/>
+ </tile>
+ <tile id="837">
+  <image source="../objects/lodge_pinned_notice1.png" width="20" height="26"/>
+ </tile>
+ <tile id="838">
+  <image source="../objects/lodge_loose_sheet1.png" width="25" height="21"/>
+ </tile>
+ <tile id="839">
+  <image source="../objects/lodge_notice_board1.png" width="40" height="30"/>
+ </tile>
+ <tile id="840">
+  <image source="../objects/lodge_tide_board1.png" width="26" height="20"/>
  </tile>
 </tileset>

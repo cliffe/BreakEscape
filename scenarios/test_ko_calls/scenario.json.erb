@@ -1,0 +1,366 @@
+{
+  "scenario_id": "test_ko_calls",
+  "scenario_name": "Test: calls around a knock-out",
+  "scenario_brief": "TEST: conversations around a knock-out. Punch the Brute in the ring (north) to start a fight; he knocks you out in a few seconds. Respawn returns you to the Safe Room. Levers (both rooms) set off a person-chat, a video call and a phone call, or set the global that drops the video call or the timed conversation. The timed conversation falls due 45 seconds after each load until it has been seen.",
+  "endGoal": "Demo only: get knocked out, respawn and hear each call once.",
+  "show_scenario_brief": "never",
+  "startRoom": "safe",
+  "startPosition": {
+    "x": 4,
+    "y": 5
+  },
+  "globalVariables": {
+    "ko_person_go": false,
+    "ko_video_off": false,
+    "ko_timed_done": false
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "ko_phone"
+      ],
+      "observations": "Your phone."
+    }
+  ],
+  "rooms": {
+    "safe": {
+      "type": "room_office",
+      "door_sign": "Safe Room",
+      "connections": {
+        "north": "ring"
+      },
+      "npcs": [
+        {
+          "id": "ko_timer",
+          "displayName": "Timed Caller",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "storyPath": "scenarios/test_ko_calls/ink/timer.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          },
+          "timedConversation": {
+            "delay": 45000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "timed_call",
+            "skipIfGlobal": "ko_timed_done",
+            "setGlobalOnStart": "ko_timed_done"
+          },
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png"
+        },
+        {
+          "id": "ko_person",
+          "displayName": "Person Caller",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 6
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "storyPath": "scenarios/test_ko_calls/ink/person.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ko_person_go",
+              "condition": "value === true",
+              "conversationMode": "person-chat",
+              "targetKnot": "person_call",
+              "onceOnly": true
+            }
+          ],
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png"
+        },
+        {
+          "id": "ko_video",
+          "displayName": "Video Caller",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "storyPath": "scenarios/test_ko_calls/ink/video.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": false,
+            "immovable": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "ko_video_go",
+              "conversationMode": "video-call",
+              "targetKnot": "video_call",
+              "skipIfGlobal": "ko_video_off",
+              "cooldown": 0,
+              "onceOnly": true
+            }
+          ],
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png"
+        },
+        {
+          "id": "ko_phone",
+          "displayName": "Phone Caller",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "storyPath": "scenarios/test_ko_calls/ink/phone.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "ko_phone_go",
+              "conversationMode": "phone-chat",
+              "targetKnot": "phone_call",
+              "cooldown": 0,
+              "onceOnly": true
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_person_safe",
+          "name": "Lever: person-chat (safe)",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ko_person_go",
+              "value": true
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_video_safe",
+          "name": "Lever: video call (safe)",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "ko_video_go"
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_phone_safe",
+          "name": "Lever: phone call (safe)",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "ko_phone_go"
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_drop_video_safe",
+          "name": "Lever: drop the video call (safe)",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ko_video_off",
+              "value": true
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_drop_timed_safe",
+          "name": "Lever: drop the timed conversation (safe)",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ko_timed_done",
+              "value": true
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        }
+      ]
+    },
+    "ring": {
+      "type": "room_office",
+      "door_sign": "The Ring",
+      "connections": {
+        "south": "safe"
+      },
+      "npcs": [
+        {
+          "id": "ko_brute",
+          "displayName": "Brute",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "leash": true,
+              "chaseRange": 400,
+              "maxHP": 1000,
+              "attackDamage": 20,
+              "attackCooldown": 1200
+            }
+          },
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+        }
+      ],
+      "objects": [
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_person_ring",
+          "name": "Lever: person-chat (ring)",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ko_person_go",
+              "value": true
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_video_ring",
+          "name": "Lever: video call (ring)",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "ko_video_go"
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_phone_ring",
+          "name": "Lever: phone call (ring)",
+          "position": {
+            "x": 4,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "emit_event",
+              "event_name": "ko_phone_go"
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_drop_video_ring",
+          "name": "Lever: drop the video call (ring)",
+          "position": {
+            "x": 6,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ko_video_off",
+              "value": true
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        },
+        {
+          "type": "ups_cabinet1",
+          "id": "lever_drop_timed_ring",
+          "name": "Lever: drop the timed conversation (ring)",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "ko_timed_done",
+              "value": true
+            }
+          ],
+          "observations": "A test lever. Its name says what it sets off."
+        }
+      ]
+    }
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png"
+  }
+}

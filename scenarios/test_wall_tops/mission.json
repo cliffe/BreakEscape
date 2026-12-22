@@ -1,0 +1,7 @@
+{
+  "display_name": "Wall Tops Test",
+  "description": "Technical test for painted wall tops per room (stone, oak, plank, tint) with one plain room for comparison.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
