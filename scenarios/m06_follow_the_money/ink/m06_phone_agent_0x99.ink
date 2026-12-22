@@ -96,6 +96,7 @@ VAR ready_to_extract = false      // A1: money settled and all four flags in (Ha
 VAR start_debrief_cutscene = false // Synced scenario global (A1): set by extract_go; opens the debrief
 VAR lockpick_guide_offered = false
 VAR lockpick_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false
 VAR minder_passed = false        // Synced scenario global (round 2, R2-m10)
 VAR minder_ko = false            // Synced scenario global (round 2, R2-m10)
 VAR minder_fighting = false      // Synced scenario global (post-engine follow-ups, 2026-10-16): Kemal hostile right now; a Restart clears it
@@ -509,7 +510,7 @@ Try the other way first.
 === function h_word ===
 ~ return (irina_ko or irina_taken or irina_struck) && not found_password_lists && has_text_file
 === function h_guide ===
-~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given)
+~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given) or (signing_case_tried && not fingerprint_guide_hint_given)
 === function h_safe ===
 ~ return found_architects_fund && not architect_identity_found && not executive_safe_opened
 === function h_money ===
@@ -1011,6 +1012,8 @@ Which one?
     -> request_cracking_guide
 + {privesc_guide_offered and not privesc_guide_hint_given} [Privilege escalation.]
     -> request_privesc_guide
++ {signing_case_tried and not fingerprint_guide_hint_given} [Fingerprints.]
+    -> request_fingerprint_guide
 + [Never mind.]
     -> hub
 
@@ -1023,6 +1026,14 @@ Lockpicking guide sent.
 {not guard_resolved:
     The checkpoint door's a cheap lock. The guard's the hard part. Pick while his back's turned.
 }
+-> hub
+
+=== request_fingerprint_guide ===
+#speaker:agent_0x99
+~ fingerprint_guide_hint_given = true
+#set_variable:fingerprint_guide_hint_given=true
+#give_item:lab-workstation:safetynet_field_guide_fingerprints
+On its way. Dust lightly, and press out every bubble before you peel the tape.
 -> hub
 
 === request_cracking_guide ===
