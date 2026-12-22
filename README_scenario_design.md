@@ -1786,6 +1786,12 @@ A flag reward `{ "type": "unlock_door", "target_room": "server_room" }` (or `"ro
 }
 ```
 
+Optional live state (absent = the device only knows what the player chose):
+
+- `armedTextWhenGlobal` (`{ "global", "text" }`): replaces the armed line on the ABORT/LAUNCH panel while that global is true.
+- `launchedByGlobal`: a global that means the launch went out without the player (a countdown ran out). While true the device shows LAUNCHED and never offers ABORT/LAUNCH; without the code it still asks for it. An abort already applied still shows as aborted.
+- `launchedPromptText`: the status line under LAUNCHED while the code is still wanted.
+
 ### Decorative / Environment Objects
 
 These objects have no special gameplay function but improve immersion. They use `takeable: false` and `observations`.

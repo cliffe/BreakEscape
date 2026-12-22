@@ -7781,6 +7781,21 @@
           "type": "string",
           "description": "launch-device: the status line under the code prompt (where the code comes from; never the code). A neutral default is used when absent"
         },
+        "armedTextWhenGlobal": {
+          "type": "object",
+          "description": "launch-device: replaces the armed line on the ABORT/LAUNCH panel while the named global is true",
+          "required": ["global", "text"],
+          "additionalProperties": false,
+          "properties": { "global": { "type": "string" }, "text": { "type": "string" } }
+        },
+        "launchedByGlobal": {
+          "type": "string",
+          "description": "launch-device: a global that means the launch has gone out without the player (a timer ran out). While true the device shows LAUNCHED and never offers ABORT/LAUNCH; an abort already applied still shows as aborted"
+        },
+        "launchedPromptText": {
+          "type": "string",
+          "description": "launch-device: the status line under LAUNCHED while launchedByGlobal is true and the code is still wanted"
+        },
         "itemsHeld": {
           "type": "array",
           "items": { "$ref": "#/definitions/item" }
