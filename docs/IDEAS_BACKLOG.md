@@ -633,8 +633,8 @@ Checked against main 0ca648a062.
 
 ## m08 debrief hold follow-ups: EH2 batch (EH2, 19 Dec)
 After #191 (d7ada15a83).
-- **Reload between lock-in and Intel Board skips the board.** On `game_loaded` the runtime opens the debrief if it is closed but not finished (`deduction-runtime.js:1222`), so the board never shows. Fix (consider): restore the board step on reload; test reload at that point.
-- **Board finished before the fate (unverified on main 19 Dec).** The hold releases on a global change (`:1235`) and a poll (`:973`), but `room_entered` (`:1769`) does not open the debrief, so it may wait for the next room entry. Fix (consider): open the debrief when the hold releases, wherever the player is.
+- ~~**Reload between lock-in and Intel Board skips the board.**~~ FIXED on fix/debrief-board-reload (22 Dec, unit tests only). The cause given before was wrong: the runtime did relaunch the board, but the debrief's room-entry backstop fired first and the debrief chat closes any board. An ending gate (`ending-check.js` `setGate`) now holds `endingCheck` mappings until the board has been shown and closed. Stood-down sibling mappings are not saved as fired.
+- ~~**Board finished before the fate.**~~ FIXED on the same branch: real. Finish is refused while the debrief is held, and the board comes back when the hold lifts.
 - **KO before the fate never shows the board.** `holdDebriefUntil` holds until the fate (`:1018-1022`); a nightshade confrontation KO ends the mission first. Fix (consider): show the board before the KO ending, or let the ending carry it.
 
 ## Other: EH2 batch (EH2, 19 Dec)
