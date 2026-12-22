@@ -1,7 +1,7 @@
 // m05 R2 delta M-A: the guard and Halloran each have their own escort latch, and each walks once.
 // Halloran goes when the player is out of Patricia's office; the guard when they can see him, in the corridor.
 // Drives the real NPCManager mapping handler through a real event dispatcher.
-// Run with: node --test test/js/m05_escort_latches.test.mjs
+// Run with: node test/js/m05_escort_latches.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -51,7 +51,7 @@ function makeDispatcher() {
     };
 }
 
-function setup(globals) {
+function setup(globals, ids = ['qdc_corridor_guard', 'dr_halloran']) {
     const npcs = Object.values(scenario.rooms).flatMap(r => r.npcs || []);
     const d = makeDispatcher();
     const m = new NPCManager(d, { showBark() {} });
@@ -62,7 +62,7 @@ function setup(globals) {
         walkNPCOut: (id) => { walks.push(`${id}:out`); },
         setNPCVisible() {}
     };
-    for (const id of ['qdc_corridor_guard', 'dr_halloran']) {
+    for (const id of ids) {
         const n = npcs.find(x => x.id === id);
         m.npcs.set(id, { id, npcType: 'person', displayName: id });
         m._setupEventMappings(id, n.eventMappings);
@@ -157,6 +157,14 @@ test('accused in Patricia\'s office: nobody walks and no latch is set until rece
     assert.equal(t.walks.length, 0);
     assert.notEqual(t.g.guard_escort_started, true);
     assert.notEqual(t.g.halloran_walked_out, true);
+});
+
+test('a reload in the corridor clears the marker, with only the start room\'s characters loaded', { skip }, () => {
+    const start = scenario.rooms[scenario.startRoom].npcs.filter(n => n.eventMappings?.some(m => m.setGlobal && 'in_main_corridor' in m.setGlobal)).map(n => n.id);
+    assert.deepEqual(start, ['agent_0x99_handler'], 'the corridor guard is not loaded yet on a reload');
+    const t = setup({ in_main_corridor: true }, start);
+    t.d.emit('game_loaded', { startRoom: scenario.startRoom });
+    assert.equal(t.g.in_main_corridor, false);
 });
 
 test('the latches are declared and the reload twins still read the shared flag', { skip }, () => {

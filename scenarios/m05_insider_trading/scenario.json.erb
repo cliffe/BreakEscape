@@ -1835,7 +1835,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "sendTimedMessage": { "delay": 2000, "message": "The upload's dead and Torres is hurt but breathing. Good. Finish the research server: all four flags in the drop-site. Then sweep the vault and call me." }
             },
 <% end %>
-            { "_comment": "m05 lift C11: the player has been through the server hallway, so HaX stops saying the hallway wants a staff badge. Appended last (index rule).", "eventPattern": "room_entered:server_hallway", "onceOnly": true, "setGlobal": { "server_hallway_entered": true } }
+            { "_comment": "m05 lift C11: the player has been through the server hallway, so HaX stops saying the hallway wants a staff badge. Appended last (index rule).", "eventPattern": "room_entered:server_hallway", "onceOnly": true, "setGlobal": { "server_hallway_entered": true } },
+            { "_comment": "A reload puts the player back in reception, wherever they saved, and no room_exited fires for the corridor. Here, not on the corridor guard: his rows do not exist until that room loads.", "eventPattern": "game_loaded", "condition": "globalVars.in_main_corridor === true", "cooldown": 0, "onceOnly": false, "setGlobal": { "in_main_corridor": false } }
           ]
         },
         {
