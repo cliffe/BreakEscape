@@ -162,4 +162,5 @@ if (typeof window !== 'undefined') {
     window.initColorGrade = (scene, scenario) => applyColorGrade(scene, readGradeConfig(scenario));
     window.setColorGrade = (cfg) => applyColorGrade(activeScene || window.game, cfg);
     window.colorGradeMatrix = gradeMatrix;
+    window.keepPostFxSized = keepGradeSized;   // any object with postPipelines (npc-sprite-style.js glow)
 }
