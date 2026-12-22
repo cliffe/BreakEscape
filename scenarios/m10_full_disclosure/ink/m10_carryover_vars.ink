@@ -197,6 +197,8 @@ VAR zd_guards_recalled = false     // row 11: the desk recalled the hall guards 
 VAR zd_recall_heard = false        // a recalled guard has said the desk line to the player; stops the lead-in bark following it
 VAR hall_a_ko = false              // hall_guard_a is KO'd (globalVarOnKO); lets the recall bark pick a live speaker
 VAR hall_b_ko = false              // as hall_a_ko, for hall_guard_b
+VAR monitor_waiting = false        // the gallery guard's scene has opened; he stays on the waiting opener
+VAR monitor_fought = false         // the player has had the gallery guard's fight; the scene does not open on him again
 VAR hall_a_warnings = 0           // times the player has backed off hall_guard_a; a VAR so the escalation survives a reload, and a mapping re-challenges once it is above 0
 VAR hall_a_engaged = false        // hall_guard_a has turned hostile; stops the repeat challenge
 VAR hall_b_warnings = 0            // as hall_a_warnings, for hall_guard_b (one Back off)
@@ -268,6 +270,7 @@ VAR core_greeted = false
 VAR flag4_heard = false
 VAR case_heard = false
 VAR wren_entering = false
+// wren_stopped: retired, never set. Kept because route seeds name it.
 VAR wren_stopped = false
 VAR quintero_enters_core = false
 VAR six_done = false

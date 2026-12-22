@@ -182,12 +182,26 @@ test('CSS: the .ob-reaction* rules follow the pixel-art UI rule', () => {
 // other stylesheet the game page links, it is the same, unless an ancestor names a class that
 // never sits on the browser's ancestor chain (`.mail-client img` cannot reach it).
 const OSINT_CSS = 'public/break_escape/css/osint-browser-minigame.css';
-const PSEUDO_ELEMENT = /::?(before|after|marker|placeholder|selection|backdrop|first-line|first-letter|file-selector-button)\b/;
+const PSEUDO_ELEMENT = /::|:(before|after|first-line|first-letter)\b/; // two colons, or the four names CSS still takes with one
+
+// Splits a selector list on its own commas, not those inside :is(), :not() or [attr="a,b"]
+function selectorList(text) {
+    const sels = [];
+    let depth = 0;
+    let cur = '';
+    for (const c of text) {
+        if (c === '(' || c === '[') depth++;
+        if (c === ')' || c === ']') depth--;
+        if (c === ',' && depth === 0) { sels.push(cur); cur = ''; } else cur += c;
+    }
+    sels.push(cur);
+    return sels.map((x) => x.trim()).filter(Boolean);
+}
 
 function cssRules(css) {
     const rules = [];
     for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const sels = m[1].split(',').map((x) => x.trim()).filter(Boolean);
+        const sels = selectorList(m[1]);
         if (sels.some((s) => s.startsWith('@') || /^(from|to|[\d.]+%)$/.test(s))) continue; // @font-face, keyframe steps
         const decls = {};
         for (const d of m[2].split(';')) {
@@ -316,10 +330,17 @@ test('CSS: the q80 icon check reaches every rule that can size the icon (review 
     assert.ok(bad('@media (max-width: 700px) { body img { height: 20px; } }', false).length, 'phone query elsewhere');
     assert.ok(bad('.minigame-container img { width: 16px; }', false).length, 'framework container');
     assert.ok(bad('.osint-browser-game-container .ob-reaction-icon { width: 16px !important; }', false).length, '!important');
+    // a comma inside :is() does not end the selector, and :is() hides nothing from the check
+    assert.ok(bad('.ob-post:is([data-a="1"], [data-a="2"]) img { width: 16px; }', false).length, ':is() on an ancestor');
+    assert.ok(bad(':is(.mail-icon, .ob-reaction-icon) { width: 16px; }', false).length, ':is() on the icon');
+    assert.ok(bad('.mail-client img, .ob-reactions img { width: 16px; }', false).length, 'second selector of a list');
     // rules that cannot reach it stay out
     for (const css of ['.mail-client img.mail-icon { width: 16px; }', '.ob-reaction::before { width: 4px; }',
         '.ob-reaction-count { width: 16px; }', '.contact-avatar img { width: 16px; }', '#other img { width: 16px; }',
-        '.ob-post > img { width: 16px; }']) {
+        '.ob-post > img { width: 16px; }',
+        ':is(.mg-pixel-scroll, .siem-panel)::-webkit-scrollbar { width: 12px; }',
+        '.dusting-short:is([data-step="find"], [data-step="powder"]) .dusting-status { width: 1px; }',
+        '.dusting-short:is([data-step="find"], [data-step="powder"], [data-step="compare"]) .dusting-panel > h3 { width: 1px; }']) {
         assert.deepEqual(iconRuleReport(css, false), [], css);
     }
     assert.equal(iconRuleReport('.ob-post > img { width: 16px; }', true).length, 1, 'in its own sheet every img rule counts');

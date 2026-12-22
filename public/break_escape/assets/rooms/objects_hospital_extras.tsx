@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="787" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="799" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2361,5 +2361,41 @@
  </tile>
  <tile id="828">
   <image source="../objects/fire_alarm_point2.png" width="16" height="20"/>
+ </tile>
+ <tile id="829">
+  <image source="../objects/chair-oak-rotate1.png" width="32" height="44"/>
+ </tile>
+ <tile id="830">
+  <image source="../objects/chair-oak-rotate2.png" width="32" height="44"/>
+ </tile>
+ <tile id="831">
+  <image source="../objects/chair-oak-rotate3.png" width="32" height="44"/>
+ </tile>
+ <tile id="832">
+  <image source="../objects/chair-oak-rotate4.png" width="32" height="44"/>
+ </tile>
+ <tile id="833">
+  <image source="../objects/chair-oak-rotate5.png" width="32" height="44"/>
+ </tile>
+ <tile id="834">
+  <image source="../objects/chair-oak-rotate6.png" width="32" height="44"/>
+ </tile>
+ <tile id="835">
+  <image source="../objects/chair-oak-rotate7.png" width="32" height="44"/>
+ </tile>
+ <tile id="836">
+  <image source="../objects/chair-oak-rotate8.png" width="32" height="44"/>
+ </tile>
+ <tile id="837">
+  <image source="../objects/lodge_pinned_notice1.png" width="20" height="26"/>
+ </tile>
+ <tile id="838">
+  <image source="../objects/lodge_loose_sheet1.png" width="25" height="21"/>
+ </tile>
+ <tile id="839">
+  <image source="../objects/lodge_notice_board1.png" width="40" height="30"/>
+ </tile>
+ <tile id="840">
+  <image source="../objects/lodge_tide_board1.png" width="26" height="20"/>
  </tile>
 </tileset>

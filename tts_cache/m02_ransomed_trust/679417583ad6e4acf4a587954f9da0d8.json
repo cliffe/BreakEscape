@@ -1,0 +1,13 @@
+{
+  "key": "679417583ad6e4acf4a587954f9da0d8",
+  "npc": "night_security_supervisor",
+  "text": "Then bring me that post's log.",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:01:42Z"
+}

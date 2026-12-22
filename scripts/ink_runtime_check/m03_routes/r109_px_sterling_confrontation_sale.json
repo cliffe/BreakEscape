@@ -1,0 +1,18 @@
+{"steps":[
+{"note": "PX C6: the confrontation shows the payment on her phone after the sale, alerted and not alerted, between the opener narration and the 'You came back' line. Sale false: no such line."},
+{"set": {"night_confrontation_ready": true, "victoria_fate": "", "confront_held": false, "victoria_decision_reached": false, "victoria_night_opened": false, "next_site_sold": true, "sterling_alerted": false}},
+{"talk": "victoria", "knot": "nighttime_confrontation", "picks": []},
+{"said": ["She has been waiting for you.", "Her phone lies on the table, lit with a payment notice.", "You came back after hours."], "notSaid": ["car keys in her hand"]},
+{"set": {"sterling_alerted": true, "victoria_night_opened": false}},
+{"talk": "victoria", "reload": "wipe", "knot": "nighttime_confrontation", "picks": []},
+{"said": ["car keys in her hand", "Her phone lies on the table, lit with a payment notice.", "You came back after hours."]},
+{"set": {"sterling_alerted": false, "next_site_sold": false, "victoria_night_opened": false}},
+{"talk": "victoria", "reload": "wipe", "knot": "nighttime_confrontation", "picks": []},
+{"said": ["You came back after hours."], "notSaid": ["payment notice"]},
+{"note": "later in the same route, with the drive found, the recruit pick runs unchanged after the new line"},
+{"set": {"next_site_sold": true, "victoria_night_opened": false, "usb_seen": true}},
+{"talk": "victoria", "reload": "wipe", "knot": "nighttime_confrontation", "picks": ["SAFETYNET. And I've read", "That's the story", "Work for us from inside"]},
+{"said": ["Her phone lies on the table, lit with a payment notice.", "You came back after hours."], "notSaid": ["pick not found"]},
+{"expect": {"victoria_fate": "recruited"}},
+{"maxRun": 14}
+]}

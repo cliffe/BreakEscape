@@ -18,7 +18,7 @@ const REAL = [
     'systems/lock-step-wiring.js', 'systems/lock-step.js', 'systems/npc-game-bridge.js', 'systems/mfa-client.js',
     'ui/lock-step-pane.js', 'ui/lock-step-push.js', 'api-client.js', 'config.js', 'state-sync.js',
     'utils/lock-scope-refusal.js', 'systems/test-bridge/lock-step.js', 'systems/test-bridge/input.js',
-    'systems/npc-manager.js', 'systems/talk-busy.js', 'systems/npc-los.js', 'minigames/person-chat/person-chat-conversation.js',
+    'systems/npc-manager.js', 'systems/talk-busy.js', 'systems/timed-text-hold.js', 'systems/npc-los.js', 'minigames/person-chat/person-chat-conversation.js',
     'minigames/helpers/influence-message.js', 'minigames/phone-chat/phone-chat-speaker.js',
     'systems/unlock-system.js', 'systems/doors.js', 'systems/minigame-starters.js', 'systems/interaction-repeat.js',
     'systems/room-ready.js', 'systems/ui-sounds.js', 'systems/key-lock-system.js', 'systems/lockpick-catch.js',

@@ -1092,7 +1092,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass.", "skipIfGlobal": "reception_badge_cloned" }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern. R4 m27: skipped once Terry has already stopped the player (guard_challenged), because the warning then lands after the stop; the silent twin appended last sets the same two globals.",
@@ -1507,9 +1507,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.3: the sale clock ran out (timer next_site_sale sets next_site_sold). Not shown after the debrief.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.3: the sale clock ran out (timer next_site_sale sets next_site_sold). Not shown after the debrief. PX lift: not when Danny has left (the left twin, appended last, drops the list promise).",
               "eventPattern": "global_variable_changed:next_site_sold",
-              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true && globalVars.danny_fate !== 'left'",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1000,
@@ -1533,7 +1533,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. I think it's for Sterling."
+                "message": "A car's pulled up at the front, engine running. I think it's for Sterling.", "urgent": true, "overMinigame": true
               }
             },
             {
@@ -1544,7 +1544,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "car_warning_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
+                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true
               }
             },
             {
@@ -1637,7 +1637,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 500,
-                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now."
+                "message": "Her driver's out front with the car door open. Two minutes, maybe less. If you want her, it's now.", "urgent": true, "overMinigame": true
               }
             },
             {
@@ -1674,7 +1674,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true && globalVars.victoria_night_started !== true",
               "onceOnly": true,
               "setGlobal": { "car_warning_sent": true },
-              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 11000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M2: first night entry to Sterling's office names the paper trail. The revelation call no longer lists cabinet, roster or drive. Appended last.",
@@ -1688,21 +1688,21 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value === 'exposed' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live." }
+              "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live.", "skipIfGlobal": "next_site_sold" }
             },
             {
               "_comment": "M5: same when Danny is left to decide. Same 6 s delay as the exposed row.",
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value === 'left' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live." }
+              "sendTimedMessage": { "delay": 6000, "message": "He's not giving us the list tonight. That sale's still live.", "skipIfGlobal": "next_site_sold" }
             },
             {
               "_comment": "M8: if the clock is armed and the player has just settled Danny, send the eight-minute car text unless the confrontation has already opened. Mapping grammar cannot read the current room. Appended last.",
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 20000, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M8: mark the car warning sent after the Danny-fate text, so a later wing entry does not repeat it.",
@@ -1716,7 +1716,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 5500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got about eight minutes. Get to the conference room.", "urgent": true, "overMinigame": true, "skipIfGlobal": "victoria_night_started" }
             },
             {
               "_comment": "M8: mark the car warning sent after the wing-entry text.",
@@ -1915,6 +1915,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.last_move_held_short === true && globalVars.last_move_held !== true && globalVars.sterling_pointer_texted !== true && globalVars.victoria_ko !== true && globalVars.victoria_fate === '' && globalVars.sterling_gone !== true && globalVars.sterling_clock_armed !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 8000, "message": "She's your last move." }
+            },
+            {
+              "_comment": "PX C1: left twin of the sale text. Danny has walked out, so no list promise. Same text as the KO twin. Not after the debrief; a left Danny who is also KO'd falls to the KO twin. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:next_site_sold",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true && globalVars.danny_fate === 'left'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Too late. The next hospital's just been sold." }
             }
           ]
         },
@@ -3011,6 +3018,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "locked": false,
           "observations": "Danny's computer, unlocked. Open on his own files. Click a file to read it.",
+          "observationVariants": [
+            { "condition": "globalVars.next_site_sold === true", "value": "Danny's computer, unlocked. Open on his own files, with the inbox flagged. Click a file to read it." }
+          ],
           "contents": [
             {
               "type": "text_file",
@@ -3028,6 +3038,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "readable": true,
               "text": "It was my map. My vulnerability notes. She said it was a security-awareness client.\n\nThen I saw the news. The ward. They got in through the FTP box I flagged.\n\nI asked her. She said I was being paranoid, that hospitals get attacked all the time. Then she offered me a raise and called me 'essential'. She knows that I know.\n\nI should go to someone. But if I do, I'm the man who drew the map. What happens to them? To me?",
               "observations": "Danny's own notes to himself. Not sent to anyone."
+            },
+            {
+              "_comment": "PX C2: after the sale the Inbox shows Sterling's request. Name is static (file names have no variants); not takeable so a copy cannot hold the old text.",
+              "type": "text_file",
+              "name": "Inbox",
+              "takeable": false,
+              "readable": true,
+              "text": "No new messages.",
+              "textVariants": [
+                { "condition": "globalVars.next_site_sold === true", "value": "From: V. Sterling\nThe client wants your network notes for the next site. Send them." }
+              ],
+              "observations": "Danny's mail."
             }
           ]
         }
