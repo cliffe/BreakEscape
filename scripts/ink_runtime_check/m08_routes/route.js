@@ -244,7 +244,7 @@ for (const step of route.steps) {
     }
     continue;
   }
-  if (step.enter) { out(`   {enter ${step.enter}}`); emit(`room_entered:${step.enter}`, { data: { roomId: step.enter } }); continue; }
+  if (step.enter) { out(`   {enter ${step.enter}}`); emit('room_entered', { data: { roomId: step.enter } }); emit(`room_entered:${step.enter}`, { data: { roomId: step.enter } }); continue; }
   if (step.pickup) { out(`   {pickup ${step.pickup}}`); receive(step.pickup, false); continue; }
   if (step.read) { readItem(step.read); continue; }
   if (step.event) { out(`   {event ${step.event}}`); emit(step.event, { data: step.data || {}, value: (step.data || {}).value }); continue; }

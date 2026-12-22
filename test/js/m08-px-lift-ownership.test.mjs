@@ -1,0 +1,257 @@
+// m08 PX lift: who owns the move between phases (PX_LIFT_BUILD.md, "ownership rule").
+// The record on screen writes ns_next and walks out; only its npc_left moves ns_move.
+// Real NPCManager and dispatcher with the rendered scenario's mappings; the walk module is a
+// stub that records calls, so the test says when an NPC arrives or has left.
+// Run with: node test/js/m08-px-lift-ownership.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test, { mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { rubySync } from './helpers/ruby-preload.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const js = join(root, 'public/break_escape/js');
+const skip = rubySync(['--version']).status !== 0 && 'ruby not found';
+
+function render() {
+    const erb = process.env.M08_SCENARIO || join(root, 'scenarios/m08_the_mole/scenario.json.erb');
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      d, _ = render_erb_to_json(${JSON.stringify(erb)}, {}, include_rendered: true)
+      puts JSON.generate(d)`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+const scenario = skip ? null : render();
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+['log', 'info', 'warn', 'debug'].forEach((k) => { console[k] = () => {}; });
+const NPCManager = (await import(pathToFileURL(join(js, 'systems/npc-manager.js')))).default;
+const Dispatcher = (await import(pathToFileURL(join(js, 'systems/npc-events.js')))).default;
+
+const IDS = ['receptionist_ai', 'nightshade_lobby', 'nightshade_clearout', 'agent_nightshade', 'agent_0x99_person'];
+const records = () => IDS.map(id => Object.values(scenario.rooms).flatMap(r => r.npcs || []).find(n => n.id === id));
+
+// One game, or one page load of it when `saved` carries the globals and visibility of the last.
+function world(globals = {}, saved = null) {
+    mock.timers.reset();
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+    const g = saved ? { ...saved.g } : { ...structuredClone(scenario.globalVariables), ...globals };
+    window.gameState = { globalVariables: g, npcVisibility: saved ? { ...saved.vis } : {} };
+    window.eventDispatcher = new Dispatcher();
+    const walks = [], barks = [], chats = [], hints = [];
+    const m = new NPCManager(window.eventDispatcher, null);
+    const show = (id, v) => m.recordNpcVisibility(id, v);
+    window.npcBehaviorManager = {
+        walkNPCIn(id) { walks.push(`in:${id}`); show(id, true); },
+        walkNPCOut(id) { walks.push(`out:${id}`); show(id, false); },
+        cancelWalk: () => null,
+        setNPCVisible: show,
+    };
+    window.applyActions = (actions) => actions.forEach(a => a.type === 'hint' && hints.push(a.message));
+    window.MinigameFramework = { currentMinigame: null, startMinigame: (type, _c, p) => chats.push(p?.npcId) };
+    m.barkSystem = { showBark: (b) => barks.push(b.message ?? b.text), answersInView: () => false };
+    for (const r of records()) m.registerNPC(structuredClone(r));
+    const emit = (name, data = {}) => window.eventDispatcher.emit(name, data);
+    const set = (k, value) => { const oldValue = g[k]; g[k] = value; emit(`global_variable_changed:${k}`, { name: k, value, oldValue }); };
+    const tick = (ms) => { for (let t = 0; t < ms; t += 100) mock.timers.tick(100); };
+    const enter = (roomId) => { emit('room_entered', { roomId }); emit(`room_entered:${roomId}`, { roomId }); };
+    const save = () => ({ g: { ...g }, vis: m.exportNpcVisibility() });
+    const shown = (id) => m.getNPC(id).isVisible !== false;
+    return { g, m, walks, barks, chats, hints, emit, set, tick, enter, save, shown, count: w => walks.filter(x => x === w).length };
+}
+
+// Clock known and audit read; the player steps into a room that starts the move, then the lobby.
+function started(extra = {}) {
+    const w = world({ found_timeline: true, clock_known: true, found_badge_audit: true, ...extra });
+    w.enter('operations_floor');
+    assert.equal(w.g.ns_move, 'lobby');
+    return w;
+}
+const BENCH_IN = 'in:agent_nightshade';
+
+for (const [name, extra, next] of [
+    ['(c) something already out of the locker', { found_go_bag: true }, 'done'],
+    ['(a) nothing taken', {}, 'locker'],
+    ['named', { mole_identified: true }, 'done'],
+]) {
+    test(`L1/L4: beat ${name}: the phase moves only once the lobby record has gone`, { skip }, () => {
+        const w = started(extra);
+        w.emit('npc_left:agent_nightshade');
+        w.enter('main_lobby');
+        w.emit('npc_arrived:nightshade_lobby');
+        w.tick(9000);
+        assert.equal(w.count('out:nightshade_lobby'), 1, 'he walks out once');
+        assert.equal(w.g.ns_move, 'lobby', 'still his phase while he is on screen');
+        assert.equal(w.count('in:nightshade_clearout'), 0);
+        assert.equal(w.count(BENCH_IN), 0);
+        const insBefore = w.count('in:nightshade_lobby');
+        w.enter('operations_floor');
+        w.enter('main_lobby');
+        w.tick(9000);
+        assert.equal(w.count('in:nightshade_lobby'), insBefore, 'nothing turns him back');
+        assert.equal(w.count('out:nightshade_lobby'), 1);
+        w.emit('npc_left:nightshade_lobby');
+        w.tick(9000);
+        assert.equal(w.g.ns_move, next);
+        if (next === 'locker') assert.equal(w.count('in:nightshade_clearout'), 1);
+        if (name === 'named') assert.deepEqual(w.barks.filter(b => b === 'I know the way.'), ['I know the way.']);
+    });
+}
+
+test('M2: nothing fires at an empty desk; arriving with the player there fires it, once', { skip }, () => {
+    const w = started();
+    w.enter('main_lobby');
+    w.tick(20000);
+    assert.equal(w.count('out:nightshade_lobby'), 0);
+    assert.deepEqual(w.barks, []);
+    w.emit('npc_arrived:nightshade_lobby');
+    w.tick(5000);
+    assert.equal(w.count('out:nightshade_lobby'), 1);
+    assert.deepEqual(w.barks, ['Agent, your door log for tonight is being read. From this desk.']);
+    w.enter('main_lobby');
+    w.tick(9000);
+    assert.equal(w.barks.length, 1, 'ATHENA says it once');
+});
+
+test('M2: a reload with him at the desk still gets its beat', { skip }, () => {
+    const a = started();
+    a.emit('npc_arrived:nightshade_lobby'); // player elsewhere: no beat yet
+    assert.equal(a.count('out:nightshade_lobby'), 0);
+    const b = world({}, a.save());
+    b.enter('main_lobby');
+    b.emit('game_loaded');
+    b.tick(9000);
+    assert.equal(b.count('out:nightshade_lobby'), 1);
+});
+
+test('ownership backstops: a reload mid walk-out, or a KO, still ends the phase', { skip }, () => {
+    for (const [extra, next] of [[{}, 'locker'], [{ found_go_bag: true }, 'done']]) {
+        const a = started(extra);
+        a.enter('main_lobby');
+        a.emit('npc_arrived:nightshade_lobby');
+        a.tick(5000);
+        assert.equal(a.g.ns_next, next);
+        const b = world({}, a.save());
+        b.enter('main_lobby');
+        b.emit('game_loaded');
+        assert.equal(b.g.ns_move, next);
+        assert.equal(b.count('in:nightshade_lobby'), 0, 'no second walk-in');
+    }
+    const w = started();
+    w.set('nightshade_ko', true);
+    assert.equal(w.g.ns_move, 'done');
+});
+
+// Plays the move to the clear-out, the player arriving in the break room before or after him.
+function atLocker() {
+    const w = started();
+    w.enter('main_lobby');
+    w.emit('npc_arrived:nightshade_lobby');
+    w.tick(5000);
+    w.emit('npc_left:nightshade_lobby');
+    assert.equal(w.g.ns_move, 'locker');
+    return w;
+}
+
+test('the locker chat opens whichever of the two gets there first', { skip }, () => {
+    const first = atLocker();
+    first.enter('break_room');
+    first.tick(2000);
+    assert.deepEqual(first.chats, ['nightshade_clearout']);
+
+    const late = atLocker();
+    late.g.ns_move = 'lobby'; // he is still walking when the player gets to the break room
+    late.enter('break_room');
+    late.tick(2000);
+    assert.deepEqual(late.chats, []);
+    late.set('ns_move', 'locker');
+    late.emit('npc_arrived:nightshade_clearout');
+    late.tick(2000);
+    assert.deepEqual(late.chats, ['nightshade_clearout']);
+});
+
+test('clear-out closed without choosing: the cost is said, and done waits for him to leave (m2, L1)', { skip }, () => {
+    const w = atLocker();
+    w.enter('break_room');
+    w.tick(2000);
+    w.emit('conversation_closed:nightshade_clearout', { npcId: 'nightshade_clearout' });
+    assert.equal(w.g.clearout_outcome, 'let');
+    assert.equal(w.g.ns_move, 'locker', 'he is still walking out');
+    assert.equal(w.hints.length, 1);
+    w.tick(9000);
+    assert.equal(w.count(BENCH_IN), 0);
+    w.emit('npc_left:nightshade_clearout');
+    w.tick(7000);
+    assert.equal(w.g.ns_move, 'done');
+    assert.ok(w.count(BENCH_IN) >= 1); // two twins ask; the walk module ignores the second
+});
+
+test('M1: after a KO or hostile move to done, a late chat cannot write "let", and the desk and locker copies hide', { skip }, () => {
+    const w = atLocker();
+    w.set('nightshade_hostile', true);
+    assert.equal(w.g.ns_move, 'done');
+    w.emit('conversation_closed:nightshade_clearout', { npcId: 'nightshade_clearout' });
+    assert.equal(w.g.clearout_outcome, '');
+    w.g.nightshade_hostile = false; // the reset after a player death
+    for (const [room, id] of [['main_lobby', 'nightshade_lobby'], ['break_room', 'nightshade_clearout']]) {
+        w.m.recordNpcVisibility(id, true);
+        w.enter(room);
+        assert.equal(w.shown(id), false, id);
+    }
+});
+
+test('decision A: the reload hold lasts until a room that is not the lobby, and nothing is tidied during it', { skip }, () => {
+    const a = atLocker();
+    const b = world({}, a.save());
+    b.emit('game_loaded');
+    assert.equal(b.g.ns_tidy_hold, true);
+    b.enter('main_lobby');
+    b.tick(20000);
+    assert.equal(b.g.ns_tidy_hold, true);
+    assert.equal(b.g.nightshade_tidied, false);
+    b.enter('director_office');
+    assert.equal(b.g.ns_tidy_hold, false);
+});
+
+test('decision B: the lobby walk-in waits for the bench copy, and a stuck flag is recovered', { skip }, () => {
+    const w = started();
+    assert.equal(w.g.ns_bench_walking, true);
+    w.enter('main_lobby');
+    w.tick(9000);
+    assert.equal(w.count('in:nightshade_lobby'), 0, 'he is still crossing the lab');
+    w.emit('npc_left:agent_nightshade');
+    assert.equal(w.count('in:nightshade_lobby'), 1);
+    assert.equal(w.g.ns_bench_walking, false);
+
+    const a = started(); // npc_left never comes
+    const b = world({}, a.save());
+    b.enter('main_lobby');
+    b.emit('game_loaded');
+    assert.equal(b.g.ns_bench_walking, false);
+    assert.equal(b.count('in:nightshade_lobby'), 1);
+
+    const k = started();
+    k.set('nightshade_ko', true);
+    assert.equal(k.g.ns_bench_walking, false);
+});
+
+test('m1 and L2: who a room shows when it is first loaded', { skip }, () => {
+    const at = (globals) => world(globals);
+    assert.equal(at({ ns_move: 'locker' }).shown('agent_0x99_person'), false);
+    assert.equal(at({ ns_move: 'done' }).shown('agent_0x99_person'), true);
+    // named and in the suite: the bench stays empty; done without the suite: he is at it
+    const w = started();
+    w.set('mole_identified', true);
+    w.set('all_flags_submitted', true);
+    assert.equal(w.g.ns_move, 'done');
+    assert.equal(world({}, { g: w.save().g, vis: {} }).shown('agent_nightshade'), false);
+    const v = atLocker();
+    v.set('mole_identified', true);
+    assert.equal(world({}, { g: v.save().g, vis: {} }).shown('agent_nightshade'), true);
+});

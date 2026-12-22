@@ -50,3 +50,34 @@ Text only: the two locker choices, "[Step back.]", HaX's phone copies, two objec
 ## Not done
 
 - Live proof (another agent held the browser), TTS, push.
+
+## Fix round 1: ownership rule (written before the code)
+
+**The record on screen owns the end of its phase.** A scene never writes `ns_move` while it walks its Nightshade out. It writes the target to `ns_next` ('locker' or 'done') and walks him out; `npc_left:<that record>` then copies it into `ns_move`. So the next record cannot appear until this one has gone.
+
+- Applies to every lobby beat and to both clear-out chat endings.
+- While `ns_next` names the next phase, nothing walks that record back in.
+- Backstops, where no `npc_left` will come: KO or hostile moves to `done` at once (he stays where he is); `game_loaded` copies `ns_next` into `ns_move` (a walk-out saves him as gone).
+- Direct writes of `done` stay where no walk can be doubled: the locker tidy (player two rooms away), naming during the locker phase, and the suite move. Any lobby or clear-out record still standing is hidden on the next entry to its room.
+- A lobby beat also needs `ns_at_desk` (set on his arrival), and fires on whichever comes second: the player entering or him arriving.
+
+## Fix round 1: outcomes (build review R1 and the live run)
+
+| Finding | Outcome |
+|---|---|
+| L1 two Nightshades | Fixed by the ownership rule. Every lobby beat and both clear-out endings. |
+| L4 overlap on the way to the locker | Fixed by the same rule. Because `locker` now comes later, the clear-out chat also opens on his arrival if the player got to the break room first (`ns_in_break_room`). |
+| L3 / M2 beats at an empty desk | Fixed: beats and ATHENA's line need `ns_at_desk`, with arrival twins and a reload walk-in. The wait in the lobby is his walk plus 3 s (0.5 s for ATHENA). In the worst case the bench copy is still crossing (about 10 s, in view as he passes) before the walk-in starts. |
+| M1 two Nightshades after a hostile reset | Fixed: both records hide on entry in `done`; a late `conversation_closed` cannot write "let". |
+| M3 `ns_bench_walking` stuck | Fixed: cleared on `done` as well as on load. Unit tests for decisions A and B. |
+| m1 HaX flash | Fixed with `hiddenIf`. |
+| m2 closed without choosing | Unvoiced hint: "Nightshade empties the holdall into his coat and walks out." |
+| m3 tidy test | Exact counts, 7 + 7. |
+| m4 `test_ns_move` | No change: the demo has a working `hiddenIf` at HEAD; the two comments describe it. |
+| m5 | Left. |
+| L2 bench copy flash | Fixed: its `hiddenIf` reads `ns_bench_gone` (lobby, locker, or in the suite). |
+| L5 walks east | Left. `walkOut` picks the cell out of view itself; steering it needs hand-picked lab tiles and a live check. |
+
+Also: ATHENA's lines and "I know the way." now bark off a global change, because a bark whose own mapping writes a global it reads is dropped as stale. Ink routes r80 to r82 send the arrival and left events, and the m08 route runner emits the bare `room_entered`. `test_ns_move` keeps the old shape: it does not have the ownership rule.
+
+Not live-proven.

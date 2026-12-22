@@ -94,10 +94,12 @@ test('asked_recruit is a declared synced global', { skip }, () => {
 test('the tidy the breach feeds is still wired: every tidy room latch needs nightshade_tipped_off', { skip }, () => {
     const athena = npcs.find((n) => n.id === 'receptionist_ai');
     const tidy = athena.eventMappings.filter((x) => x.setGlobal?.nightshade_tidied === true);
-    assert.ok(tidy.length >= 7);
-    // PX lift plan slice 2: the tidy at the locker (he has walked there to clear it) stands in for the tip-off term.
-    for (const t of tidy) assert.ok(t.condition.includes('nightshade_tipped_off === true')
-        || t.condition.includes("ns_move === 'locker' && globalVars.clearout_met !== true"), t.eventPattern);
+    // Seven latch on a tip-off; seven more are the 15 s tidy once he is at the locker (PX lift), which needs none.
+    const tipped = tidy.filter((t) => t.condition.includes('nightshade_tipped_off === true'));
+    const atLocker = tidy.filter((t) => t.condition.includes("ns_move === 'locker' && globalVars.clearout_met !== true"));
+    assert.equal(tipped.length, 7);
+    assert.equal(atLocker.length, 7);
+    assert.equal(tidy.length, 14);
 });
 
 test('PX R3 m1: locker first, then the server room, keeps one clock', { skip }, () => {

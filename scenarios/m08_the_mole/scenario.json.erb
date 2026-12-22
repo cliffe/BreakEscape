@@ -815,8 +815,11 @@ CREDITS
    end
    maps << { eventPattern: "global_variable_changed:nightshade_tidied", condition: "value === true && globalVars.ns_archive_seen === true && globalVars.nightshade_tipped_off !== true", setGlobal: { nightshade_tipped_off: true, tipoff_source: "archive" } }
    ath = "globalVars.ns_move === 'lobby' && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && #{ns_alive}"
-   maps << { eventPattern: "room_entered:main_lobby", condition: "#{ath} && globalVars.mole_identified !== true", onceOnly: true, delayMs: 1500, whenPerceivable: true, bark: "Agent, your door log for tonight is being read. From this desk." }
-   maps << { eventPattern: "room_entered:main_lobby", condition: "#{ath} && globalVars.mole_identified === true", onceOnly: true, delayMs: 1500, whenPerceivable: true, bark: "Agent Nightshade, your access is suspended. Return to your desk. The Director will send for you." }
+   # "From this desk" needs him at it (ns_at_desk). The arrival twins are at the end; ns_athena_spoke keeps it to once.
+   ath_there = "globalVars.ns_in_lobby === true && globalVars.ns_at_desk === true && globalVars.ns_athena_spoke !== true && #{ath}"
+   ath_lines = [["globalVars.mole_identified !== true", "Agent, your door log for tonight is being read. From this desk."],
+                ["globalVars.mole_identified === true", "Agent Nightshade, your access is suspended. Return to your desk. The Director will send for you."]]
+   maps << { eventPattern: "room_entered:main_lobby", condition: ath_there, delayMs: 1500, whenPerceivable: true, setGlobal: { ns_athena_spoke: true } }
    %w[nightshade_ko nightshade_hostile].each do |g|
      %w[lobby locker].each { |ph| maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true && globalVars.ns_move === '#{ph}'", setGlobal: { ns_move: "done" } } }
    end
@@ -831,7 +834,27 @@ CREDITS
    maps << { eventPattern: "room_entered", condition: "data.roomId !== 'main_lobby'", cooldown: 0, setGlobal: { ns_tidy_hold: false } }
    # Overlap: the lobby copy waits for the bench copy to leave (nightshade_lobby below).
    maps << { eventPattern: "npc_left:agent_nightshade", cooldown: 0, setGlobal: { ns_bench_walking: false } }
-   maps << { eventPattern: "game_loaded", setGlobal: { ns_bench_walking: false } } %>
+   maps << { eventPattern: "game_loaded", setGlobal: { ns_bench_walking: false } }
+   # Fix round 1. Where the player is, for beats that fire on an arrival.
+   { "ns_in_lobby" => "main_lobby", "ns_in_break_room" => "break_room" }.each do |g, r|
+     maps << { eventPattern: "room_entered", condition: "data.roomId === '#{r}'", cooldown: 0, setGlobal: { g => true } }
+     maps << { eventPattern: "room_entered", condition: "data.roomId !== '#{r}'", cooldown: 0, setGlobal: { g => false } }
+   end
+   maps << { eventPattern: "global_variable_changed:ns_at_desk", condition: "value === true && #{ath_there}", delayMs: 500, whenPerceivable: true, setGlobal: { ns_athena_spoke: true } }
+   ath_lines.each { |c, line| maps << { eventPattern: "global_variable_changed:ns_athena_spoke", condition: "value === true && #{c}", onceOnly: true, bark: line } }
+   # Reload backstops for the ownership rule: a walk-out saves him as gone, so npc_left never comes.
+   maps << { eventPattern: "game_loaded", condition: "globalVars.ns_next === 'locker' && globalVars.ns_move === 'lobby' && globalVars.mole_identified !== true", setGlobal: { ns_move: "locker" } }
+   maps << { eventPattern: "game_loaded", condition: "globalVars.ns_next === 'locker' && globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "game_loaded", condition: "globalVars.ns_next === 'done' && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done'", setGlobal: { ns_bench_walking: false } }
+   # ns_bench_gone drives the bench copy's hiddenIf: away in lobby and locker, and once he is in the suite.
+   suite = "globalVars.mole_identified === true && globalVars.all_flags_submitted === true"
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", setGlobal: { ns_bench_gone: true } }
+   %w[mole_identified all_flags_submitted].each do |g|
+     maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.#{g} !== true", setGlobal: { ns_bench_gone: false } }
+     maps << { eventPattern: "global_variable_changed:#{g}", condition: "value === true && #{suite}", setGlobal: { ns_bench_gone: true } }
+   end
+   maps << { eventPattern: "game_loaded", condition: suite, setGlobal: { ns_bench_gone: true } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
           "observations": "The reception console is lit and awake. ATHENA greets everyone by name now, and logs everyone by name too."
@@ -840,26 +863,36 @@ CREDITS
     come from offscreen so the lab is never loaded by them. Each beat is one
     branch of PX_LIFT_PLAN.md C1; together they cover every state. %>
 <% maps = []
-   ns_wait = "globalVars.ns_bench_walking !== true"
-   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby' && #{ns_wait}", delayMs: 2500, walkIn: { from: "offscreen" } }
-   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby' && #{ns_wait}", walkIn: { from: "offscreen" } }
-   maps << { eventPattern: "npc_left:agent_nightshade", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "offscreen" } }
-   guard = "globalVars.ns_move === 'lobby' && #{ns_alive} && globalVars.fate_decided !== true"
+   ns_wait = "globalVars.ns_bench_walking !== true && !globalVars.ns_next"
+   come_in = { from: "offscreen", arriveIfPresent: true }
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby' && #{ns_wait}", delayMs: 2500, walkIn: come_in }
+   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby' && #{ns_wait}", walkIn: come_in }
+   maps << { eventPattern: "npc_left:agent_nightshade", condition: "globalVars.ns_move === 'lobby' && !globalVars.ns_next", walkIn: come_in }
+   # A beat needs him at the desk and the player in the lobby, and fires on whichever comes second (twins at the end).
+   # It writes ns_next, never ns_move: npc_left moves the phase (PX_LIFT_BUILD.md, ownership rule).
+   guard = "globalVars.ns_move === 'lobby' && !globalVars.ns_next && globalVars.ns_at_desk === true && globalVars.ns_in_lobby === true && #{ns_alive} && globalVars.fate_decided !== true"
    untouched = "globalVars.found_go_bag !== true && globalVars.found_architect_comms_local !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_tidied !== true"
-   beat = ->(cond, extra) { { eventPattern: "room_entered:main_lobby", condition: "#{guard} && #{cond}", delayMs: 4000, whenPerceivable: true }.merge(extra) }
    out = { to: "cryptography_lab" }
    unnamed = "globalVars.mole_identified !== true"
-   maps << beat.call("#{unnamed} && globalVars.nightshade_tipped_off !== true && #{untouched}", { setGlobal: { ns_move: "locker", ns_archive_seen: true }, walkOut: out })
-   maps << beat.call("#{unnamed} && globalVars.nightshade_tipped_off === true && #{untouched}", { setGlobal: { ns_move: "locker" }, walkOut: out })
+   beats = [["#{unnamed} && globalVars.nightshade_tipped_off !== true && #{untouched}", { setGlobal: { ns_next: "locker", ns_archive_seen: true }, walkOut: out }],
+            ["#{unnamed} && globalVars.nightshade_tipped_off === true && #{untouched}", { setGlobal: { ns_next: "locker" }, walkOut: out }]]
    %w[found_go_bag found_architect_comms_local found_deep_state_manual nightshade_tidied].each do |g|
-     maps << beat.call("#{unnamed} && globalVars.#{g} === true", { setGlobal: { ns_move: "done" }, walkOut: out })
+     beats << ["#{unnamed} && globalVars.#{g} === true", { setGlobal: { ns_next: "done" }, walkOut: out }]
    end
-   # Named: the phase moves once he has left (a bark whose own event writes ns_move is dropped as stale).
-   maps << beat.call("globalVars.mole_identified === true", { walkOut: out, bark: "I know the way." })
-   maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", setGlobal: { ns_move: "done" } }
+   beats << ["globalVars.mole_identified === true", { setGlobal: { ns_next: "done" }, walkOut: out }]
+   beats.each { |cond, extra| maps << { eventPattern: "room_entered:main_lobby", condition: "#{guard} && #{cond}", delayMs: 4000, whenPerceivable: true }.merge(extra) }
+   maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", cooldown: 0, setGlobal: { ns_move: "done" } }
    maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true", setVisible: false }
    maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true", setVisible: false }
-   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false } %>
+   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false }
+   # Fix round 1, appended.
+   maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'done' && #{ns_alive}", cooldown: 0, setVisible: false }
+   maps << { eventPattern: "npc_arrived:nightshade_lobby", cooldown: 0, setGlobal: { ns_at_desk: true } }
+   beats.each { |cond, extra| maps << { eventPattern: "global_variable_changed:ns_at_desk", condition: "value === true && #{guard} && #{cond}", delayMs: 3000, whenPerceivable: true }.merge(extra) }
+   maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.ns_next === 'locker' && #{unnamed}", cooldown: 0, setGlobal: { ns_move: "locker" } }
+   maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.ns_next === 'done'", cooldown: 0, setGlobal: { ns_move: "done" } }
+   maps << { eventPattern: "game_loaded", condition: "globalVars.ns_move === 'lobby' && #{ns_wait}", walkIn: come_in }
+   maps << { eventPattern: "global_variable_changed:ns_next", condition: "value === 'done' && globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", bark: "I know the way." } %>
         {
           "id": "nightshade_lobby",
           "displayName": "Agent 0x47 'Nightshade'",
@@ -2613,7 +2646,7 @@ CREDITS
             "language": "en-GB"
           },
           <%# PX lift: once he has moved, a lab loaded later shows no bench copy. %>
-          "hiddenIf": "globalVars.ns_move && globalVars.ns_move !== 'done'",
+          "hiddenIf": "globalVars.ns_bench_gone === true",
           "currentKnot": "start",
           <%# PASS 5 (puzzle chains C1, m2): a punch makes any NPC hostile; without
               this block he chased at 145 for 10 a hit. Range as m06 Kemal / m07 Hollis. %>
@@ -2926,6 +2959,8 @@ CREDITS
               the chase start (npc-behavior.js:694, :1369); 0 would fall back to 160. %>
           "behavior": { "hostile": { "leash": true, "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "aggroDistance": 1 } },
           "globalVarOnKO": "hax_ko",
+          <%# Fix round 1: a break room first loaded in the locker phase must not show her for a moment. %>
+          "hiddenIf": "globalVars.ns_move === 'locker' && globalVars.hax_ko !== true && globalVars.hax_hostile !== true",
 <%# PX lift: she steps out while Nightshade is at the locker, so the clear-out
     is between him and the player. %>
 <% maps = []
@@ -2943,16 +2978,28 @@ CREDITS
     choice; walking away from the chat counts as letting him finish. %>
 <% maps = []
    met = "globalVars.ns_move === 'locker' && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true"
-   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker'", walkIn: { from: "cryptography_lab" } }
-   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker'", walkIn: { from: "cryptography_lab" } }
-   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
-   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''", delayMs: 800, whenPerceivable: true, conversationMode: "person-chat", targetKnot: "start", background: "assets/backgrounds/rooms/m08_break_room_blended.png" }
-   maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome === ''", setGlobal: { ns_move: "done", clearout_outcome: "let" }, walkOut: { to: "cryptography_lab" } }
-   maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome !== ''", setGlobal: { ns_move: "done" }, walkOut: { to: "cryptography_lab" } }
+   staying = "globalVars.ns_next !== 'done'"
+   chat = { delayMs: 800, whenPerceivable: true, conversationMode: "person-chat", targetKnot: "start", background: "assets/backgrounds/rooms/m08_break_room_blended.png" }
+   # ns_move moves when he has left (npc_left, at the end), never while he is walking out.
+   leaving = "globalVars.ns_move !== 'done' && #{staying}"
+   maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && #{staying}", walkIn: { from: "cryptography_lab" } }
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker' && #{staying}", walkIn: { from: "cryptography_lab" } }
+   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && #{staying} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
+   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && #{staying} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''" }.merge(chat)
+   maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome === '' && #{leaving}", setGlobal: { ns_next: "done", clearout_outcome: "let" }, walkOut: { to: "cryptography_lab" },
+             actions: [{ type: "hint", title: "Locker 0x47", message: "Nightshade empties the holdall into his coat and walks out." }] }
+   maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome !== '' && #{leaving}", setGlobal: { ns_next: "done" }, walkOut: { to: "cryptography_lab" } }
    %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.clearout_met !== true && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true && globalVars.#{g} !== true", walkOut: { to: "cryptography_lab" } } }
    maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true", setVisible: false }
    maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true", setVisible: false }
-   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false } %>
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false }
+   # Fix round 1, appended.
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'done' && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true", cooldown: 0, setVisible: false }
+   maps << { eventPattern: "npc_left:nightshade_clearout", condition: "globalVars.ns_move === 'locker' && globalVars.ns_next === 'done'", cooldown: 0, setGlobal: { ns_move: "done" } }
+   # He reaches the locker with the player already in the break room.
+   arrived = "#{met} && #{staying} && globalVars.ns_in_break_room === true"
+   maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
+   maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''" }.merge(chat) %>
         {
           "id": "nightshade_clearout",
           "displayName": "Agent 0x47 'Nightshade'",
@@ -3600,6 +3647,12 @@ CREDITS
 
 <%# --- PX lift: Nightshade's move (ns_move '' > lobby > locker > done) --- %>
     "ns_move": "",
+    "ns_next": "",
+    "ns_at_desk": false,
+    "ns_athena_spoke": false,
+    "ns_in_lobby": false,
+    "ns_in_break_room": false,
+    "ns_bench_gone": false,
     "clock_known": false,
     "ns_archive_seen": false,
     "clearout_met": false,
