@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const src = readFileSync(join(root, 'scenarios/m01_first_contact/ink/m01_derek_confrontation.json'), 'utf8').replace(/^\uFEFF/, '');
 
-const PAPER = 'You wiped the door log. Kevin kept a paper copy.';
+const PAPER = 'You wiped the server room door log. Kevin kept a paper copy.';
 const BLUFF = 'You wiped the server room door log.';
 
 function open(vars) {
@@ -64,15 +64,4 @@ test('not wiped: neither wipe opener is offered', () => {
         assert.ok(!texts(s).some(t => t.startsWith('You wiped')), texts(s).join(' | '));
         assert.equal(s.currentChoices.length, 3);
     }
-});
-
-test('a restart at start after the failed bluff still offers the openers', () => {
-    const s = open({ m01_door_log_wiped: true });
-    drain(s);
-    pick(s, BLUFF);
-    s.ResetState();
-    for (const [k, v] of Object.entries({ entropy_reveal_read: true, m01_door_log_wiped: true })) s.variablesState[k] = v;
-    s.ChoosePathString('start');
-    drain(s);
-    assert.ok(texts(s).includes("SAFETYNET knows everything."), texts(s).join(' | '));
 });

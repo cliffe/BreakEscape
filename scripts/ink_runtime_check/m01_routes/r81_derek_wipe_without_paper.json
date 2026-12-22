@@ -1,6 +1,6 @@
 {
  "steps": [
-  {"note": "R81 (PX lift 2 C4): door log wiped, paper log not read. The accusation fails once, the opening does not replay, and another opener works."},
+  {"note": "R81 (PX lift 2 C4): door log wiped, paper log not read. The accusation fails, the opening does not replay, and another opener works. A page reload offers the accusation again; it fails again and changes nothing."},
   {"set": {"entropy_reveal_read": true, "m01_door_log_wiped": true}},
   {"talk": "derek", "picks": []},
   {"said": ["[choice] You wiped the server room door log."], "notSaid": ["Kevin kept a paper copy"]},

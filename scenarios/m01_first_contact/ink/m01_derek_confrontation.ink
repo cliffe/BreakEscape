@@ -88,12 +88,12 @@ You're not an IT contractor. And you've found Operation Shatter.
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     -> confrontation_choice
-+ {m01_door_log_wiped && doc_it_incident_log} [You wiped the door log. Kevin kept a paper copy.]
++ {m01_door_log_wiped && doc_it_incident_log} [You wiped the server room door log. Kevin kept a paper copy.]
     ~ confrontation_approach = "evidence_based"
     ~ derek_knows_safetynet = true
     Kevin. Of course he kept paper.
     -> confrontation_choice
-// Once only: the bluff fails, and the player must open with something else.
+// Once per conversation: the bluff fails, and the player must open with something else. A page reload offers it again, harmlessly.
 * {m01_door_log_wiped && not doc_it_incident_log} [You wiped the server room door log.]
     Did I? Then there's nothing to say I was ever in there.
     -> openers

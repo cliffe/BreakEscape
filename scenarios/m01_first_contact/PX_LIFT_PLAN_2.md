@@ -46,7 +46,7 @@ The other knock-out row (erb:1318-1321, archive not yet read) stays. Voicing: [b
 Every evidence opener needs the archive, which is behind the server room, and Derek wipes the log on the player's first exit from it. By the confrontation it is nearly always wiped, and nobody notices an option that was never there. So the loss happens in front of the player.
 
 In derek:start, label the opening menu `- (openers)` just before the first choice (derek:67) and add:
-- `+ {m01_door_log_wiped && doc_it_incident_log} [You wiped the door log. Kevin kept a paper copy.]` -> Derek: `Kevin. Of course he kept paper.` -> confrontation_choice, setting confrontation_approach "evidence_based" and derek_knows_safetynet true like its neighbours.
+- `+ {m01_door_log_wiped && doc_it_incident_log} [You wiped the server room door log. Kevin kept a paper copy.]` -> Derek: `Kevin. Of course he kept paper.` -> confrontation_choice, setting confrontation_approach "evidence_based" and derek_knows_safetynet true like its neighbours.
 - `* {m01_door_log_wiped && not doc_it_incident_log} [You wiped the server room door log.]` -> Derek: `Did I? Then there's nothing to say I was ever in there.` -> openers. It fails, goes, and the player must use something else. Derek's opening lines do not replay.
 
 The first three openers are sticky and unconditional, so nobody is stranded. confrontation_choice (derek:273-296) assumes no earlier speech: it introduces the device and the other cells itself, and nothing in the ink now reads heard_reasoning. So the landing option needs only the two VARs above, the same state as the "It's over, Derek" openers plus the approach they also set.
