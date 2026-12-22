@@ -626,7 +626,8 @@
     line-height: 1;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
+    /* A swipe on the strip is forwarded to the caption by script */
+    touch-action: none;
 }
 
 .person-chat-more:hover {

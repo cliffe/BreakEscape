@@ -16,7 +16,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { portraitFor } from '../../utils/portrait-variants.js';
 import { cameraViewFor, phonePortraitSize, PHONE_FRAME_PX } from './person-chat-camera.js';
 import { ChatInfluence } from '../../ui/pretext-chrome.js';
-import { MoreBelowTapGuard, scrollCaptionOn } from './more-below.js';
+import { MoreBelowTapGuard, scrollCaptionOn, forwardStripScroll } from './more-below.js';
 import { prefersReducedMotion } from '../../systems/sprite-breath.js';
 
 export const MORE_BELOW_TEXT = 'More below';
@@ -243,8 +243,14 @@ export default class PersonChatUI {
         moreBelow.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (e.detail > 0 && this._stripScroll.wasDrag()) return;
             this.scrollMoreBelow();
             if (e.detail > 0) this._moreTaps.tapped(e.clientX, e.clientY, now());
+        });
+        // Wheel and swipe begun on the strip scroll the caption. A short drag can reach the end and
+        // hide the strip while the browser still calls it a tap: that must not pick either.
+        this._stripScroll = forwardStripScroll(moreBelow, captionArea, {
+            onDragEnd: (x, y) => { if (!this.updateScrollCue()) this._moreTaps.tapped(x, y, now()); },
         });
         // The second tap of a double tap lands where the strip was once the caption reaches its
         // end: the choice that scrolled into that place was never seen, so the tap is dropped.
@@ -853,6 +859,8 @@ export default class PersonChatUI {
     }
 
     destroy() {
+        this._stripScroll?.detach();
+        this._stripScroll = null;
         if (this._boxObserver) { this._boxObserver.disconnect(); this._boxObserver = null; }
         if (this._onBoxChange && typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('resize', this._onBoxChange);
         if (this._captionObserver) {

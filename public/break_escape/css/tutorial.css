@@ -546,7 +546,7 @@
     grid-area: short;
     margin: 0;
     font-family: 'GNF', monospace;
-    font-size: 18px;
+    font-size: 16px;
     line-height: 1.1;
 }
 
@@ -579,7 +579,7 @@
 
 .tutorial-overlay.tutorial-compact .tutorial-next {
     grid-area: next;
-    font-size: 10px;
+    font-size: 8px;
 }
 
 /* Phone portrait: the line gets the full width, the buttons share the top row with the step */

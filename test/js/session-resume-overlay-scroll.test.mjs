@@ -38,3 +38,9 @@ test('the heading and every button stay in the overlay (the script still shows i
     for (const id of ['session-resume-btn', 'session-restart-btn', 'session-new-btn']) assert.ok(body.includes(`id="${id}"`), id);
     assert.match(erb, /overlay\.style\.display = 'flex'/);
 });
+
+test('the gap is a whole number of pixels at every height, smaller on a short screen', () => {
+    assert.doesNotMatch(style, /gap:/);
+    assert.match(erb, /#session-resume-overlay \{ gap: 30px; \}/);
+    assert.match(erb, /@media \(max-height: 600px\) \{ #session-resume-overlay \{ gap: 16px; \} \}/);
+});

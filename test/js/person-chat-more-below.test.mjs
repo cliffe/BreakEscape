@@ -161,3 +161,84 @@ test('the UI honours reduced motion when it scrolls', () => {
     const ui = readFileSync(join(js, 'minigames/person-chat/person-chat-ui.js'), 'utf8');
     assert.match(ui, /scrollCaptionOn\(area, \{ coverPx, reduced: prefersReducedMotion\(\) \}\)/);
 });
+
+// ---- wheel and swipe begun on the strip
+const fire = (el, type, props) => {
+    const e = new dom.window.Event(type, { bubbles: true, cancelable: true });
+    for (const [k, v] of Object.entries(props)) Object.defineProperty(e, k, { value: v });
+    el.dispatchEvent(e);
+    return e;
+};
+const pointer = (el, type, x, y, pointerType = 'touch') =>
+    fire(el, type, { pointerId: 1, pointerType, buttons: 1, clientX: x, clientY: y });
+const moved = (scrolls) => scrolls.reduce((n, s) => n + s.top, 0);
+
+test('a wheel turn on the strip scrolls the caption by deltaY', () => {
+    const { more, scrolls, picks } = build();
+    const e = fire(more, 'wheel', { deltaY: 100, deltaMode: 0 });
+    fire(more, 'wheel', { deltaY: -40, deltaMode: 0 });
+    fire(more, 'wheel', { deltaY: 3, deltaMode: 1 });
+    assert.deepEqual(scrolls.map(s => s.top), [100, -40, 48]);
+    assert.equal(e.defaultPrevented, true);
+    assert.deepEqual(picks, []);
+    const zoom = fire(more, 'wheel', { deltaY: 100, deltaMode: 0, ctrlKey: true });
+    assert.equal(zoom.defaultPrevented, false, 'pinch zoom is left alone');
+});
+
+test('a swipe on the strip scrolls the caption with the finger', () => {
+    const { more, scrolls, picks } = build();
+    pointer(more, 'pointerdown', 200, 370);
+    pointer(more, 'pointermove', 200, 340);
+    pointer(more, 'pointermove', 200, 300);
+    pointer(more, 'pointermove', 200, 320);
+    pointer(more, 'pointerup', 200, 320);
+    assert.equal(moved(scrolls), 50);
+    assert.deepEqual(picks, []);
+});
+
+test('a drag is not a tap; a wobble of a few pixels still is', () => {
+    const { more, scrolls, root } = build();
+    let reachedRoot = 0;
+    root.addEventListener('click', () => reachedRoot++);
+    pointer(more, 'pointerdown', 200, 370);
+    pointer(more, 'pointermove', 200, 355);
+    pointer(more, 'pointerup', 200, 355);
+    tap(more, 200, 355);
+    assert.equal(moved(scrolls), 15, 'the drag only, no tap step on top');
+    assert.equal(reachedRoot, 0);
+    scrolls.length = 0;
+    pointer(more, 'pointerdown', 200, 370);
+    pointer(more, 'pointermove', 204, 364);
+    pointer(more, 'pointerup', 204, 364);
+    tap(more, 204, 364);
+    assert.equal(moved(scrolls), 300 - MORE_OVERLAP_PX);
+});
+
+test('a mouse drag neither scrolls nor taps', () => {
+    const { more, scrolls } = build();
+    pointer(more, 'pointerdown', 200, 370, 'mouse');
+    pointer(more, 'pointermove', 260, 370, 'mouse');
+    pointer(more, 'pointerup', 260, 370, 'mouse');
+    tap(more, 260, 370);
+    assert.deepEqual(scrolls, []);
+});
+
+test('a drag that reaches the end cannot pick the choice now under the finger', () => {
+    const { more, area, picks, choice } = build();
+    pointer(more, 'pointerdown', 200, 370);
+    area.scrollTop = 600;
+    pointer(more, 'pointermove', 200, 355);
+    pointer(more, 'pointerup', 200, 355);
+    assert.equal(more.hidden, true);
+    tap(choice, 200, 357);
+    assert.deepEqual(picks, []);
+});
+
+test('closing the chat removes the strip listeners', () => {
+    const { ui, more, scrolls } = build();
+    ui.destroy();
+    fire(more, 'wheel', { deltaY: 100, deltaMode: 0 });
+    pointer(more, 'pointerdown', 200, 370);
+    pointer(more, 'pointermove', 200, 300);
+    assert.deepEqual(scrolls, []);
+});

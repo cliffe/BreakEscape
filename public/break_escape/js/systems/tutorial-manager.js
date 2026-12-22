@@ -356,7 +356,7 @@ export class TutorialManager {
                     title: 'Interaction',
                     instruction: (tap ? 'Tap' : 'Click or tap') + ' on objects, items, or characters to interact with them.',
                     objective: 'Look for highlighted objects you can interact with',
-                    short: (tap ? 'Tap' : 'Click') + ' a highlighted object or person to use it.',
+                    short: (tap ? 'Tap' : 'Click') + ' a highlighted object to use it, or a person to talk.',
                     checkComplete: () => this.playerInteracted
                 },
                 {

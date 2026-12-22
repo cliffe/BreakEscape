@@ -2,7 +2,7 @@
  * The "More below" strip of a person chat (BL1): a tap scrolls the caption on by most of what
  * can be seen, never picks a choice and never moves the dialogue on.
  *
- * Kept free of the DOM apart from the optional scroll call, so the arithmetic and the
+ * Kept free of the DOM apart from the scroll call and the strip's listeners, so the arithmetic and the
  * double-tap guard can be tested in node.
  */
 
@@ -52,4 +52,58 @@ export function scrollCaptionOn(area, { coverPx = 0, reduced = false } = {}) {
     if (typeof area.scrollBy === 'function') area.scrollBy({ top, behavior: reduced ? 'auto' : 'smooth' });
     else area.scrollTop += top;
     return top;
+}
+
+// A press that moves further than this is a drag, not a tap
+export const MORE_DRAG_PX = 10;
+// A wheel that reports lines rather than pixels
+const WHEEL_LINE_PX = 16;
+
+/**
+ * The strip is not inside the caption, so a wheel turn or a swipe begun on it would scroll
+ * nothing: forward both to `area`. A drag never counts as a tap; `onDragEnd(x, y)` hears where
+ * it finished. Returns { wasDrag, detach }; wasDrag() answers once, for the click after a drag.
+ */
+export function forwardStripScroll(strip, area, { onDragEnd } = {}) {
+    let press = null;
+    let dragged = false;
+    const scroll = (top) => {
+        if (!top) return;
+        if (typeof area.scrollBy === 'function') area.scrollBy({ top, behavior: 'auto' });
+        else area.scrollTop += top;
+    };
+    const wheel = (e) => {
+        if (e.ctrlKey) return; // pinch zoom
+        e.preventDefault();
+        const unit = e.deltaMode === 1 ? WHEEL_LINE_PX : e.deltaMode === 2 ? area.clientHeight : 1;
+        scroll(e.deltaY * unit);
+    };
+    const down = (e) => {
+        dragged = false;
+        press = { id: e.pointerId, x: e.clientX, y: e.clientY, lastY: e.clientY };
+    };
+    const move = (e) => {
+        if (!press || e.pointerId !== press.id) return;
+        // A mouse button let go off the strip sends no pointerup here
+        if (e.pointerType === 'mouse' && e.buttons === 0) { press = null; return; }
+        if (!dragged && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= MORE_DRAG_PX) return;
+        dragged = true;
+        // A mouse drag never scrolled the caption, so only a finger or pen moves it
+        if (e.pointerType !== 'mouse') scroll(press.lastY - e.clientY);
+        press.lastY = e.clientY;
+    };
+    const up = (e) => {
+        if (!press || e.pointerId !== press.id) return;
+        press = null;
+        if (dragged) onDragEnd?.(e.clientX, e.clientY);
+    };
+    const listeners = { wheel, pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+    for (const [type, fn] of Object.entries(listeners)) strip.addEventListener(type, fn, { passive: false });
+    return {
+        wasDrag() { const was = dragged; dragged = false; return was; },
+        detach() {
+            for (const [type, fn] of Object.entries(listeners)) strip.removeEventListener(type, fn);
+            press = null;
+        },
+    };
 }
