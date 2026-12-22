@@ -546,7 +546,8 @@ test('encoding lab: DES and AES answers stay on their own questions, with a way 
         pick(story, ask);
         const own = texts(story);
         pick(story, question);
-        assert.deepEqual(texts(story), own);
+        // Answered questions are once only
+        assert.deepEqual(texts(story), own.filter(t => t !== question));
         pick(story, 'Back to symmetric encryption');
         assert.ok(texts(story).includes('Tell me about DES') && texts(story).includes('Tell me about AES'));
     }
