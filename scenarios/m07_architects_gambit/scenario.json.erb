@@ -213,7 +213,7 @@ scada_password = "CascadeWindow19"
           { "text": "PACIFIC NORTHWEST REGIONAL GRID: SEQUENCE ABORTED", "style": "entry", "condition": "globalVars.grid_saved" },
           { "text": "CUSTOMERS AFFECTED: 0 of 8,400,000, 147 substations held", "style": "entry", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && !globalVars.breakers_lost" },
           { "text": "CUSTOMERS AFFECTED: Twelve substations dark for two hours, 135 of 147 substations held", "style": "warning", "condition": "globalVars.grid_saved && !globalVars.countdown_expired && globalVars.breakers_lost" },
-          { "text": "STEP ONE RAN: Seattle metro dark until the abort, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired" },
+          { "text": "STEP ONE RAN: Seattle metro went dark, steps two to four never executed", "style": "warning", "condition": "globalVars.grid_saved && globalVars.countdown_expired" },
           { "text": "CASCADE SEQUENCE RAN TO COMPLETION, three states dark", "style": "warning", "condition": "!globalVars.grid_saved" },
           { "text": "" },
           <%# PASS 5 alignment r1 (M1): unconditional, because the credits roll only
@@ -288,7 +288,7 @@ scada_password = "CascadeWindow19"
           { "text": "OPERATIONS STAFF: Struck, left the building", "style": "warning", "condition": "globalVars.ops_staff_upset && !globalVars.adaeze_ko && !globalVars.gwen_ko" },
           { "text": "" },
           { "text": "── RECOVERED ──", "style": "section-header" },
-          { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry" },
+          { "text": "SITE PAPERS: Bagged and logged for the evidence team", "style": "entry", "condition": "globalVars.found_tomb_gamma || globalVars.found_mole_evidence" },
           { "text": "TOMB GAMMA: Dossier recovered, the Architect's workshop, no coordinates on file", "style": "entry", "condition": "globalVars.found_tomb_gamma" },
           { "text": "MOLE INTERCEPT: Evidence recovered, SAFETYNET tasking read before it was sent", "style": "entry", "condition": "globalVars.found_mole_evidence" },
           { "text": "NOTHING FURTHER RECOVERED: The site's other papers went to the evidence team unread", "style": "warning", "condition": "!globalVars.found_tomb_gamma && !globalVars.found_mole_evidence" },
@@ -1611,7 +1611,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:breakers_lost",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. The abort still goes through." }
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand." }
             },
             {
               "_comment": "S6-W8 C: reclosed in time.",

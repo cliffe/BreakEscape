@@ -193,7 +193,7 @@ security_checkpoint (start) -> operations_floor -> server_room ("Server Hall -- 
 | Axis | State | What happens | Stated in |
 |---|---|---|---|
 | Grid | saved before expiry | sequence cancelled, 0 customers affected | sc credits "CUSTOMERS AFFECTED: 0 of 8,400,000"; `CD:101` "All twenty-three transformers held" |
-| Grid | expired then saved | Seattle dark until abort, steps 2 to 4 cancelled | credits "STEP ONE RAN"; `sc:1106`; `AC:517`; `CD:108-109` |
+| Grid | expired then saved | Seattle dark from expiry and still dark at the debrief (crews are bringing it back), steps 2 to 4 cancelled | credits "STEP ONE RAN"; `sc:1106`; `AC:517`; `CD:108-109` |
 | Team | fracture / trojan / redirected / meltdown / none | covered or dark read-out per op | credits "TACTICAL TEAM:" lines; `CD:148-218`, `CD:327-416` |
 | Correction | found open, before commit, late, never | timing lines | credits "CORRECTION ..." / "PROJECTION UNCHALLENGED"; `CD:255-306`, `CD:393-407` |
 | Hollis | talked / ko / cloned / evaded / left | badge, arrest cost | credits Hollis lines; `CD:485-502` |

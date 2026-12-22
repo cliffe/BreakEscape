@@ -500,7 +500,7 @@ Director Magnus Netherton: The desk projects eighty to a hundred and forty patie
 
 // S7-I8: the feeders Mercer opened were not reclosed in time.
 {breakers_lost and not (grid_saved and not countdown_expired):
-    Director Magnus Netherton: Twelve substations south of the city lost power for two hours. Crews reclosed them by hand.
+    Director Magnus Netherton: Twelve substations south of the city are dark until crews reclose them by hand.
 }
 
 -> the_coda
@@ -542,12 +542,8 @@ Agent HaX: Four operations, one clock, one team, built as a controlled test. Som
 = coda_close
 // Fix round 5 (pace): the two reply stops and the two "Look at me" lines are one line.
 {countdown_expired:
-    // Fix round 7: Seattle and the feeder clock can both be lost.
-    {breakers_lost:
-        Director Magnus Netherton: Agent, look at me. Seattle and twelve substations lost power for a while. Everyone else kept it. He planned for you. You still stopped the rest.
-    - else:
-        Director Magnus Netherton: Agent, look at me. Seattle lost power for a while. The rest of three states never did. He planned for you. You still stopped the rest.
-    }
+    // Proof B3: the losses are told above and are still going on, so this line doesn't retell them.
+    Director Magnus Netherton: Agent, look at me. Three states were meant to go dark tonight. He planned for you. You still stopped the rest.
 - else:
     {breakers_lost:
         Director Magnus Netherton: Agent, look at me. Almost everyone has power. He planned for you. You still held the grid.
