@@ -1,0 +1,13 @@
+{
+  "key": "9424842fd2e19ed58be0d8b1633cd929",
+  "npc": "hall_guard_b",
+  "text": "You heard him. Off this floor.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T20:01:08Z"
+}
