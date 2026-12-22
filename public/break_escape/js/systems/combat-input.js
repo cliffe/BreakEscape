@@ -139,7 +139,8 @@ export function installCombatHintOnHostile(deps = {}) {
   const bus = deps.eventDispatcher ?? w.eventDispatcher;
   if (!bus?.on) return () => {};
   const minigameOpen = deps.minigameOpen
-    ?? (() => { const m = w.MinigameFramework?.currentMinigame; return !!m && !m._ending; });
+    // a Mission Brief about to open would cover the toast, and it is only shown once
+    ?? (() => { const m = w.MinigameFramework?.currentMinigame; return (!!m && !m._ending) || w.missionBriefPending === true; });
   const settleMs = deps.settleMs ?? 150;
   let waiting = false;
   let timer = null;

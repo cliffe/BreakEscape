@@ -212,6 +212,22 @@ test('M5: default minigameOpen reads MinigameFramework.currentMinigame and _endi
     assert.equal(t.shown.length, 1);
 });
 
+test('a Mission Brief about to open holds the hint until it closes (reload into a fight)', async () => {
+    const t = setup({ live: true });
+    window.MinigameFramework = { currentMinigame: null };
+    window.missionBriefPending = true;
+    t.bus.emit('npc_hostile_state_changed', { npcId: 'g', isHostile: true });
+    t.bus.emit('minigame_ended', {}); // the title screen closes, the brief is still to come
+    await tick();
+    assert.equal(t.shown.length, 0);
+    window.missionBriefPending = false;
+    window.MinigameFramework.currentMinigame = { _ending: false };
+    window.MinigameFramework.currentMinigame = null;
+    t.bus.emit('minigame_ended', {});
+    await tick();
+    assert.equal(t.shown.length, 1);
+});
+
 test('game.js installs it', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /installCombatHintOnHostile\(\)/);
