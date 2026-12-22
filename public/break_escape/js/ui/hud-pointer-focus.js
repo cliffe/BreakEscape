@@ -34,4 +34,9 @@ export function startHudPointerFocus(doc = document) {
     if (!doc || doc.__hudPointerFocus) return;
     doc.__hudPointerFocus = true;
     doc.addEventListener('mousedown', (e) => { if (pressKeepsFocus(e)) e.preventDefault(); }, true);
+    // Any press on the HUD (an item's menu, a consumable) ends a waiting walk, which never reaches the
+    // game canvas. Acts only while a walk waits, and leaves the press alone (player.js endWaitingWalk)
+    doc.addEventListener('pointerdown', (e) => {
+        if (e.target?.closest?.(HUD_ROOTS)) globalThis.window?.endWaitingWalk?.();
+    }, true);
 }

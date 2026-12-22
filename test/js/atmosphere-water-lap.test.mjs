@@ -1,6 +1,7 @@
 // waterLap (systems/atmosphere/water-lap.js): runs, cutting, piece geometry, frame stepping, depth, door lanes, the
 // sheet load path, ellipse fonts, and a registry run on the browser's real scenario shape (rooms with no objects list).
 // Run with: node test/js/atmosphere-water-lap.test.mjs
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRegistry, TICK_MS } from '../../public/break_escape/js/systems/atmosphere/registry.js';
@@ -139,12 +140,13 @@ function texelAt(s, px, py, fh) {
     if (a < 0 || b < 0 || a >= s.width || b >= s.height) return null;
     if (s.flipX) a = s.width - 1 - a;
     if (s.flipY) b = s.height - 1 - b;
-    // A sea strip is one named frame of the sheet (64 wide); the others tile the reversed copy of the sheet. Either way
+    // A sea strip is one named frame of the sheet (the loop's fw wide); the others tile the reversed copy of the sheet. Either way
     // the answer is the column of the ORIGINAL sheet: reversed frame j holds sheet frame (-j mod 16).
     const named = s.frameName !== undefined;
-    const sheet = named ? 64 : FRAMES * 64;
+    const fw = Object.values(LOOPS).find(l => l.key === s.key || l.reversedKey === s.key).fw;
+    const sheet = named ? fw : FRAMES * fw;
     const col = (((s._tpx + a) % sheet) + sheet) % sheet;
-    const sheetCol = named ? Number(s.frameName.slice(1)) * 64 + col : ((FRAMES - Math.floor(col / 64)) % FRAMES) * 64 + (col % 64);
+    const sheetCol = named ? Number(s.frameName.slice(1)) * fw + col : ((FRAMES - Math.floor(col / fw)) % FRAMES) * fw + (col % fw);
     return { col: sheetCol, row: (((s.tpy + b) % fh) + fh) % fh };
 }
 
@@ -184,8 +186,9 @@ function checkPicture(scene, run, f, holes) {
                 const t = texelAt(s, px, py, fh);
                 const { u, v } = wanted(run, px, py);
                 // a staggered strip: tile k shows sheet frame (f - k), as make_water_composites.py run(); the sea: frame f everywhere
-                const tile = Math.floor(u / 64);
-                const col = (LOOPS[run.loop].stagger ? ((((f - tile) % FRAMES) + FRAMES) % FRAMES) : f) * 64 + (((u % 64) + 64) % 64);
+                const fw = LOOPS[run.loop].fw;
+                const tile = Math.floor(u / fw);
+                const col = (LOOPS[run.loop].stagger ? ((((f - tile) % FRAMES) + FRAMES) % FRAMES) : f) * fw + (((u % fw) + fw) % fw);
                 assert.ok(t && t.col === col && t.row === ((v % fh) + fh) % fh, `pixel ${px},${py}: got ${JSON.stringify(t)} want col ${col} row ${((v % fh) + fh) % fh}`);
             }
         }
@@ -448,9 +451,19 @@ test('update: tilePositionX changes only when the frame does, and every piece st
     scene.sprites.forEach((s, i) => assert.equal(s._tpx, (before[i] - 64 + 1024) % 1024));
 });
 
-test('direction: the shore and channel strips tile a copy of the sheet with its frames reversed, drawn once per loop', () => {
-    const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }], channels: [{ x: 1, y: 2, len: 4, dir: 'e' }, { x: 1, y: 4, len: 4, dir: 'e' }] });
-    assert.equal(scene.stripCanvases.length, 2, 'one reversed copy for shore, one for channel');
+test('sheets: every shipped sheet is 16 frames of its loop\'s fw x fh, and none is wider than MAX_TEXTURE_PX', () => {
+    for (const [name, l] of Object.entries(LOOPS)) {
+        const png = readFileSync(new URL(`../../public/break_escape/assets/${l.url}`, import.meta.url));
+        const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+        assert.deepEqual([w, h], [l.fw * FRAMES, l.fh], name);
+        assert.ok(w <= W.MAX_TEXTURE_PX, `${name} is ${w} px wide`);
+    }
+});
+
+test('direction: the shore strips tile a copy of the sheet with its frames reversed, drawn once; channels need none', () => {
+    const { scene, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }, { x: 1, y: 9.75, w: 4, side: 'n' }], channels: [{ x: 1, y: 2, len: 4, dir: 'e' }] });
+    assert.equal(scene.stripCanvases.length, 1, 'one reversed copy, for shore');
+    assert.equal(scene.stripCanvases[0].key, LOOPS.shore.reversedKey);
     for (const c of scene.stripCanvases) {
         const loop = Object.values(LOOPS).find(l => l.reversedKey === c.key);
         assert.equal(c.w, loop.fw * FRAMES);
@@ -462,12 +475,23 @@ test('direction: the shore and channel strips tile a copy of the sheet with its 
         });
         assert.equal(c.refreshed, 1);
     }
-    assert.ok(scene.sprites.every(s => s.key.endsWith('_rev')));
+    assert.deepEqual(scene.sprites.map(s => s.key.endsWith('_rev')), [false, true, true], 'the channel (built first) is on its sheet');
     assert.deepEqual(scene.removed, []);
     // a recut and a second room reuse the copy
     waterLapEffect.update(10, 33, new Map([['quay', { state, ctx: ctxFor(scene) }]]));
-    assert.equal(scene.stripCanvases.length, 2);
-    assert.ok(LOOPS.shore.stagger && LOOPS.channel.stagger);
+    assert.equal(scene.stripCanvases.length, 1);
+    assert.ok(LOOPS.shore.stagger && !LOOPS.channel.stagger);
+});
+
+test('channel: not staggered (the sheet scrolls east itself), every tile of every piece is on the same named frame', () => {
+    const { scene, state } = buildRoom({ channels: [{ x: 1, y: 2, len: 4, dir: 'e' }, { x: 2, y: 4, len: 3, dir: 's', rows: 6 }] });
+    assert.equal(LOOPS.channel.stagger, false);
+    assert.equal(scene.sheetFrames.get(LOOPS.channel.key).size, FRAMES, 'f0..f15 defined on the sheet once');
+    assert.deepEqual(scene.sprites.map(s => [s.key, s.frameName]), [[LOOPS.channel.key, 'f0'], [LOOPS.channel.key, 'f0']]);
+    const rooms = new Map([['quay', { state }]]);
+    waterLapEffect.update(5 * 125 + 1, 33, rooms);
+    assert.deepEqual(scene.sprites.map(s => s.frameName), ['f5', 'f5']);
+    assert.equal(scene.sprites.reduce((n, s) => n + s.tpxWrites, 0), 0, 'tilePositionX is never moved for the channel');
 });
 
 test('sea: not staggered, one frame at a time: every tile of every piece is on the same named frame', () => {
@@ -658,8 +682,8 @@ test('ellipse: 16 frames drawn into one canvas, nothing drawn outside the ellips
             const col = dx - f * w + i;
             assert.ok(col < w, 'a draw stays inside its frame');
             drawn[f][dy][col]++;
-            assert.equal(sx + i, f * 64 + (col % 64), 'source column follows the frame and the 64 px tile');
-            assert.equal(sy, dy % 64);
+            assert.equal(sx + i, f * LOOPS.sea.fw + (col % LOOPS.sea.fw), 'source column follows the frame and the sheet tile');
+            assert.equal(sy, dy % LOOPS.sea.fh);
         }
     }
     let inside = 0;

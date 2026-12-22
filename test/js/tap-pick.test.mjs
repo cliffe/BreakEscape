@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tapPickList, seatsGiveWay, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, OVERLAP_MARGINS, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, PENDING_TAP_USE_MS } from '../../public/break_escape/js/systems/tap-pick.js';
+import { tapPickList, seatsGiveWay, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, OVERLAP_MARGINS, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, PENDING_TAP_USE_MS, keepsTapNpc } from '../../public/break_escape/js/systems/tap-pick.js';
 import { withoutChairsIfOthers, withoutLeavingNpcsIfObjects } from '../../public/break_escape/js/systems/interaction-reach.js';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
@@ -349,7 +349,7 @@ test('pending use: a menu or confirm opening on the way drops it (busy)', () => 
 // ── game.js and player.js wiring ──
 test('game.js: pointerdown builds the far lists with farUnderTap and the pick list with tapPickList', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint \} from '\.\.\/systems\/tap-pick\.js'/);
+    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc \} from '\.\.\/systems\/tap-pick\.js'/);
     assert.match(src, /const nearClick = gatherInteractablesNearClick\(worldX, worldY, tapObjectIds, tapTests\)\.filter\(c => !\(bossAtTap && c\.isChair\)\);/, 'a chair under a boss gives way');
     assert.match(src, /tapPickList\(nearClick, farObjects, farNpcs\)/);
     assert.doesNotMatch(src, /farObjectCandidate/, 'no walk entries (overlap plan D5)');
@@ -1323,3 +1323,40 @@ test('objectWalkOpts: every stand point objectStandPoint accepts ends in reach f
         assert.ok(r + (opts.arrival ?? 8) <= RANGE, `stand ${r}px out ends in reach`);
     }
 });
+
+// ── keepsTapNpc: a flagged NPC in front of an object keeps a tap on her figure ──
+{
+    const her = { id: 'her', _isNPC: true, npcId: 'her', depth: 80 };
+    const locker = { id: 'locker', depth: 10, interactable: true };
+    const base = { keepsTap: (n) => n === her, onFigure: () => true, onPixels: () => true };
+    test('keepsTapNpc: flagged, on her figure, drawn above the object: she keeps the tap', () => {
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [locker] }, base), her);
+    });
+    test('keepsTapNpc: off by default, and nothing without an object or a shut door under the tap', () => {
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [locker] }, { ...base, keepsTap: () => false }), null);
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [] }, base), null);
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], doorUnderTap: { depth: 5, doorProperties: { open: true } } }, base), null);
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], doorUnderTap: { depth: 5, doorProperties: {} } }, base), her);
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [locker] }, {}), null);
+    });
+    test('keepsTapNpc: a see-through pixel beside her (off her figure) stays the object\'s', () => {
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [locker] }, { ...base, onFigure: () => false }), null);
+    });
+    test('keepsTapNpc: an object drawn above her (or level with her) on its pixels keeps the tap; off its pixels it does not', () => {
+        const top = { ...locker, depth: 90 }, level = { ...locker, depth: 80 };
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [top] }, base), null);
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [level] }, base), null);
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her], objectsUnderTap: [top] }, { ...base, onPixels: () => false }), her);
+    });
+    test('keepsTapNpc: hostile, knocked out, hidden or another room: ignored', () => {
+        const q = { npcsUnderTap: [her], objectsUnderTap: [locker] };
+        assert.equal(keepsTapNpc(q, { ...base, hostile: (n) => n === her }), null);
+        assert.equal(keepsTapNpc(q, { ...base, ko: (n) => n === her }), null);
+        assert.equal(keepsTapNpc({ ...q, npcsUnderTap: [{ ...her, visible: false }] }, { ...base, keepsTap: () => true }), null);
+        assert.equal(keepsTapNpc(q, { ...base, sameRoom: (s) => s !== her }), null);
+    });
+    test('keepsTapNpc: an unflagged person drawn above her on the tap takes it away', () => {
+        const other = { id: 'other', _isNPC: true, npcId: 'other', depth: 85 };
+        assert.equal(keepsTapNpc({ npcsUnderTap: [her, other], objectsUnderTap: [locker] }, base), null);
+    });
+}

@@ -1,0 +1,13 @@
+{
+  "key": "305d82e017ea1fef81013ab96b39206b",
+  "npc": "narrator",
+  "text": "Nightshade has the holdall down from the top shelf of locker 0x47 and is moving papers from it into his coat.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:17:52Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "fe66a67149dad5ec7c84937f6affc80c",
+  "npc": "narrator",
+  "text": "Her phone lies on the table, lit with a buyer's offer.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:34:46Z"
+}
