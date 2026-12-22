@@ -577,6 +577,14 @@ export function preload() {
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
     this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
+    this.load.image('hq_task_chair_s1', 'objects/hq_task_chair_s1.png');
+    this.load.image('hq_task_chair_n1', 'objects/hq_task_chair_n1.png');
+    this.load.image('hq_task_chair_e1', 'objects/hq_task_chair_e1.png');
+    this.load.image('hq_task_chair_w1', 'objects/hq_task_chair_w1.png');
+    this.load.image('hq_ops_feed1', 'objects/hq_ops_feed1.png');
+    this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
+    this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
+    this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
     this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
     this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
     this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');

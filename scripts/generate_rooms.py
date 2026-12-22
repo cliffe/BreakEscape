@@ -1160,6 +1160,9 @@ WALL_MOUNTED_EXTRAS = {
     "lodge_hook_board",
     "lodge_robe_row",
     "lodge_sigil_banner",
+    "hq_ops_feed",
+    "hq_evidence_pinboard",
+    "hq_ops_clocks",
     "m10_beacon_red",
 }
 
