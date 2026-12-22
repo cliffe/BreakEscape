@@ -3057,8 +3057,22 @@ export class ObjectivesManager {
     // used to cut the replay on screen and queue another).
     if (el && cur && cur.replayed !== true && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
       if (!q.replays) q.replays = [];
+      // A cut batch replays only the members the panel does not hold: on its own, a kept task's
+      // tick would not have come back, so it must not come back inside the batch either.
+      let show = cur.show;
+      let members = cur.members || null;
+      let staleIf = cur.staleIf || null;
+      if (members?.length) {
+        const P = ObjectivesManager.prototype;
+        const unkept = members.filter((m) => !P._doneToastKept.call(this, { kind: m.kind, id: m.id }));
+        if (unkept.length < members.length) {
+          members = unkept;
+          show = () => P._showToastBatch.call(this, unkept);
+          staleIf = () => unkept.every(toastMemberStale);
+        }
+      }
       q.replays.push({
-        show: cur.show,
+        show,
         replayed: true,
         originAt: cur.originAt,
         playerAction: false,
@@ -3067,8 +3081,8 @@ export class ObjectivesManager {
         id: cur.id ?? null,
         text: cur.text,
         title: cur.title,
-        staleIf: cur.staleIf || null,
-        members: cur.members || null,
+        staleIf,
+        members,
       });
     }
   }
@@ -3180,6 +3194,8 @@ export class ObjectivesManager {
     return {
       kind: e.kind, id: e.id ?? null, line: e.text || '', title: e.title || '', staleIf: e.staleIf || null,
       group: TOAST_BATCH_GROUP[e.kind] ?? 0, completes, overEpisode: true,
+      // a lone survivor of a cut replay shows as the entry's own toast
+      show: e.show,
     };
   }
 
