@@ -865,6 +865,27 @@ function notePersonBlocked(heading, wasAgainst = false, held = false) {
     tapPeople.onBlocked(held);
 }
 
+// How far a floor tap's end may move to clear a body-less machine (3 tiles): past that, the tap is left alone
+const OUTSIDE_PROPS_REACH = 96;
+
+/**
+ * A floor tap whose end would leave the feet inside a body-less "route around" prop (a vending machine or
+ * kit cooler: cost-only on the grid, so a walk can end in it): the nearest cell the player can reach whose
+ * body clears every such footprint, near the tap. Anything else, or nothing clear close by, keeps the tap.
+ */
+function standOutsideProps(x, y) {
+    const pfm = window.pathfindingManager;
+    if (!pfm?.worldGrid || typeof pfm.getPreferAvoidRects !== 'function') return { x, y };
+    const rects = pfm.getPreferAvoidRects();
+    if (!rects?.length) return { x, y };
+    const hw = player?.body?.halfWidth ?? 9, hh = player?.body?.halfHeight ?? 5;
+    const clear = (p) => !rects.some(r => p.x - hw < r.right && p.x + hw > r.left && p.y - hh < r.bottom && p.y + hh > r.top);
+    if (clear({ x, y })) return { x, y };
+    const { x: px, y: py } = playerBodyPos();
+    const cell = pfm.findNearestReachableWorldCell(px, py, x, y, { accept: clear });
+    return cell && Math.hypot(cell.x - x, cell.y - y) <= OUTSIDE_PROPS_REACH ? cell : { x, y };
+}
+
 export function movePlayerToPoint(x, y, opts = null) {
     const replan = !!opts?.replan; // a stalled direct walk going through the grid once (R1 m4)
     if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
@@ -884,6 +905,8 @@ export function movePlayerToPoint(x, y, opts = null) {
     // Ensure coordinates are within bounds
     x = Phaser.Math.Clamp(x, worldBounds.x, worldBounds.x + worldBounds.width);
     y = Phaser.Math.Clamp(y, worldBounds.y, worldBounds.y + worldBounds.height);
+    // A floor tap ends clear of a machine with no body, not inside it (opts.outsideProps, game.js)
+    if (!replan && opts?.outsideProps) ({ x, y } = standOutsideProps(x, y));
 
     // Create click indicator (kept so it can be relocated if we end up
     // navigating to a nearby reachable point instead of the exact click).

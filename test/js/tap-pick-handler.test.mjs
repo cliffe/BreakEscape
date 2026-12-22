@@ -2000,6 +2000,29 @@ test('far door 8: a walk that keeps moving without progress is told it is blocke
     assert.equal(w.pendingDoorUse.get(), null);
 });
 
+// Backlog row "post_room door from across the lobby" (UX slice 15 R3, 13 Nov): test_access_work's lobby is the
+// start room, room_reception at (0,0), 320 x 320, stacking height 256. doors.js puts its south door (to
+// post_room) at (48, 288): sharedWallY 256 gives an even grid sum, so the left side, 1.5 tiles in, and y one tile
+// above the room's bottom. walkToDoor sends the feet to (48, 272). The feet are the body centre, 31 px below the
+// sprite centre (80 px frame, body 18 x 10 at offset 31,66), and the reach is measured from the sprite centre,
+// so wherever the walk may end (feet within ARRIVAL_THRESHOLD, 8 px, of the stand) the door is 39-55 px away,
+// inside DOOR_INTERACTION_RANGE (64). The reported stop "18 px from the door" is that stand point: the door
+// stayed shut because a far door tap only walked then; 70356d54fc (10 Dec) opens it on arrival.
+test('far door 8b: test_access_work lobby south door, real numbers: every arrival at the stand opens it', () => {
+    const FEET_BELOW_SPRITE = 66 + 10 / 2 - 80 / 2;   // 31
+    for (const feetY of [264, 270, 272, 280]) {        // the stand +-8, and the reported 18 px from the door
+        const door = doorAt('door_post_room', 48, 288, { originX: 0.5, originY: 0.5,
+            doorProperties: { direction: 'south', roomId: 'lobby', connectedRoom: 'post_room', open: false } });
+        const w = world({ player: { x: 250, y: 100 }, doors: [door] });   // across the lobby
+        w.tap(48, 288);
+        assert.deepEqual(w.log, ['walk:48,272'], 'feet to 16 px above the door centre');
+        w.win.player.x = 48; w.win.player.y = feetY - FEET_BELOW_SPRITE; w.state.moving = false;
+        assert.ok(Math.hypot(0, 288 - w.win.player.y) <= 64, `in reach with feet at y ${feetY}`);
+        w.pendingDoorUse.update(Date.now());
+        assert.deepEqual(w.log, ['walk:48,272', 'door:door_post_room'], `opened on arrival, feet at y ${feetY}`);
+    }
+});
+
 // ── Door walks that stop just short (B4, 16 Dec): steer round people, retry once ──
 const DOOR_STAND = 'walk:100,132';
 const walksTo = (log, w) => log.filter(l => l === w);

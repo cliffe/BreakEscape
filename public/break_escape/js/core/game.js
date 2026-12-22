@@ -3181,7 +3181,7 @@ export async function create() {
         // A spot in the next room past a shut door that is not locked: a tap on that door, near or far,
         // and on through it to the spot (door-tap-through.js). No hold-to-walk for this tap.
         if (tapThroughShutDoor(worldX, worldY)) return;
-        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay, outsideProps: true });
         startHoldWalk();
     });
 
@@ -3696,10 +3696,11 @@ if (typeof window !== 'undefined') {
             const d = doorwayOf(door);
             return !!d && inDoorwayTapZone(d, point);
         },
+        // outsideProps: the onward spot is a floor tap's; the doorway's far side is never in a machine
         moveTo: (x, y, onBlocked) => movePlayerToPoint(x, y, { onPersonBlocks: () => {
             window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
             onBlocked?.();
-        } }),
+        }, outsideProps: true }),
         feet: (p) => playerFeet(p),
         range: DOOR_INTERACTION_RANGE,
         busy: () => tapWalkBusy(),
@@ -4633,7 +4634,7 @@ function useDoorThenOnward(door, to = null) {
     // A ground tap only opens a door still known to be unlocked: locked since the tap (the walk there takes a
     // while), it is left alone and he walks toward the spot as any floor tap would
     if (to && door.doorProperties?.locked !== false) {
-        movePlayerToPoint(to.x, to.y, { onPersonBlocks: () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true }) });
+        movePlayerToPoint(to.x, to.y, { onPersonBlocks: () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true }), outsideProps: true });
         return;
     }
     facePlayerToward(door.x, door.y);

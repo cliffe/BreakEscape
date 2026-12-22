@@ -1187,8 +1187,10 @@ export class NPCPathfindingManager {
      * unreachable so the player walks as close as possible instead of bee-lining.
      *
      * Returns a world {x, y}, or null if no walkable start cell can be found.
+     * `accept` (a test on a cell centre {x, y}): only cells it passes are picked, measured centre to
+     * target; null when none passes. Without it the pick is as it always was.
      */
-    findNearestReachableWorldCell(startX, startY, targetX, targetY) {
+    findNearestReachableWorldCell(startX, startY, targetX, targetY, { accept = null } = {}) {
         if (!this.worldGrid || !this.worldGridBounds) return null;
         const { minX, minY, cols, rows, step } = this.worldGridBounds;
 
@@ -1223,12 +1225,13 @@ export class NPCPathfindingManager {
             [-1, -1], [-1, 1], [1, -1], [1, 1]
         ];
 
+        const off = accept ? 0.5 : 0;
         for (let head = 0; head < queue.length; head++) {
             const [cx, cy] = queue[head];
-            const distSq = (cx - targetCX) ** 2 + (cy - targetCY) ** 2;
+            const distSq = (cx + off - targetCX) ** 2 + (cy + off - targetCY) ** 2;
             if (distSq < bestDistSq) {
-                bestDistSq = distSq;
-                best = { x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 };
+                const c = { x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 };
+                if (!accept || accept(c)) { bestDistSq = distSq; best = c; }
             }
             for (const [dx, dy] of neighbours) {
                 const nx = cx + dx, ny = cy + dy;
