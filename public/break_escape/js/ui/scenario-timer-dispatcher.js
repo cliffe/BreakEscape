@@ -16,7 +16,8 @@ export function scenarioQuietLeftMs(now = Date.now()) {
 // `holdCardsUntil` (a timer key beside quietMs): {"global": name, "maxMs": n}. From the moment the timer's quiet
 // moment opens, bark cards (systems/npc-barks.js) stay held until that global is true, the player goes down, or maxMs
 // (from the opening, clamped 0-60000, 60000 when left out) has passed. A minigame opening does not end it (the panel
-// hold covers that). It holds cards only: captions, toasts and the combat hint follow the quiet moment alone.
+// hold covers that). Info and success toasts are held with the cards (_tendCardHold), since on a phone one covers the
+// scene as a card does; captions and the combat hint follow the quiet moment alone, and warnings and errors still show.
 // Module memory only, like the quiet moment: a reload starts with none.
 let cardHold = null;   // { endsAt, global }
 
@@ -51,6 +52,8 @@ export function endScenarioCardHold() { cardHold = null; }
 
 // `holdCardsUntil.maxMs`: the longest a card hold can last
 const CARD_HOLD_MAX_MS = 60000;
+// How far ahead a running card hold keeps toasts held, renewed each tick
+const CARD_HOLD_TOAST_MS = 800;
 
 /** End the quiet moment now and let held toasts go. Safe with none running. */
 export function endScenarioQuiet() {
@@ -393,6 +396,7 @@ class ScenarioTimerDispatcher {
     this._trackIdle(currentTimeMs);
     this._trackScreens(currentTimeMs);
     this._tendQuiet();
+    this._tendCardHold();
     this._holdVmTimers(currentTimeMs);
     this._holdForcedCallTimers(currentTimeMs);
     for (const timer of this.timers) {
@@ -602,14 +606,25 @@ class ScenarioTimerDispatcher {
   }
 
   /**
+   * Keep info and success toasts held while a `holdCardsUntil` hold runs. A short expectation is renewed each tick
+   * rather than one set for the whole hold, so toasts go within CARD_HOLD_TOAST_MS of its global being set.
+   * @private
+   */
+  _tendCardHold() {
+    const left = scenarioCardHoldLeftMs();
+    if (!left) return;
+    try { window.expectPanelWithin?.(Math.min(left, CARD_HOLD_TOAST_MS)); } catch (error) { /* toasts just show */ }
+  }
+
+  /**
    * True while some code has said a panel is about to open (systems/notifications.js panelExpected, read through
-   * window). A quiet moment uses the same expectation to hold toasts, so it is ignored while one runs: the later
+   * window). A quiet moment and a card hold use the same expectation to hold toasts, so it is ignored while one runs: the later
    * timers of the scene must still play inside it.
    * @private
    */
   _panelExpected() {
     try {
-      if (scenarioQuietLeftMs() > 0) return false;
+      if (scenarioCardsHeldMs() > 0) return false;
       return window.panelExpected?.() === true;
     } catch (error) { return false; }
   }

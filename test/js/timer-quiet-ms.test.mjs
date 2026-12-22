@@ -251,3 +251,22 @@ test('holdCardsUntil: opens only with its quiet moment (a failed condition opens
     const fresh = await load('reload-hold');
     assert.equal(fresh.scenarioCardsHeldMs(), 0);
 });
+
+test('holdCardsUntil: info toasts stay held after the quiet moment, and go soon after the global is set', () => {
+    reset();
+    const { d, t0 } = fireHold();
+    const real = Date.now;
+    try {
+        Date.now = () => t0 + 10000;                       // past the quiet moment
+        hush(() => d.update(d.startTime + 10000));
+        assert.equal(scenarioQuietLeftMs(), 0);
+        assert.ok(expectedUntil > t0 + 10000, 'renewed each tick');
+        assert.ok(expectedUntil <= t0 + 11000, 'only a moment ahead');
+        assert.equal(d._panelExpected(), false, 'its own expectation does not hold the scene\'s other timers');
+        window.gameState.globalVariables.foe_ko = true;
+        const until = expectedUntil;
+        Date.now = () => t0 + 10100;
+        hush(() => d.update(d.startTime + 10100));
+        assert.equal(expectedUntil, until, 'not renewed once the foe is down');
+    } finally { Date.now = real; }
+});
