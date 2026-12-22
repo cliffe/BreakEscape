@@ -7,7 +7,7 @@
    "notSaid": ["Understood. Find Kevin, tell him what's coming", "Kevin walks away clean without ever knowing", "[choice] These files point at Kevin"]},
   {"expect": {"kevin_choice": "", "kevin_protected": false}},
   {"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-  {"said": ["Kevin Park was arrested this morning"],
+  {"said": ["They're arresting Kevin Park now", "He'll be questioned for hours before he's cleared"],
    "notSaid": ["you warned Kevin about the frame-up", "His life isn't ruined"]},
   {"expect": {"kevin_choice": "ignore", "kevin_protected": false}}
  ]
