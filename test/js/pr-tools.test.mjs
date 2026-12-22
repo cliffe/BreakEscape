@@ -333,6 +333,84 @@ test('pr-sweep (loud): prints every step and the needs judgement list', () => {
   assert.equal(run('pr-sweep.sh', ['--bogus'], { gh, root: f.root }).status, 2);
 });
 
+// ---------- Notify: line parsing ----------
+
+const NOTIFY_539 = 'Notify: EH1 (the lodge scenario can now use the five ambience loops and the eh and eh_threat playlists)';
+
+// Landed engine PRs, one per [number, body]; `states` are streams that have polled.
+function notifyRun(prs, { states = [], open = [], args = ['--quiet'] } = {}) {
+  const r = repo();
+  for (const s of states) writeFileSync(join(r.dir, `pr-verdicts.state.${s}`), '');
+  const files = [{ path: 'public/break_escape/js/systems/x.js' }];
+  const { gh } = stubGh({
+    all: [], open,
+    merged: prs.map(([n, body]) => pr(n, { state: 'MERGED', mergedAt: ago(120), body, files })),
+  });
+  const sweep = () => {
+    const out = run('pr-sweep.sh', args, { gh, root: r.root });
+    assert.equal(out.status, 0, out.stderr);
+    return out.stdout;
+  };
+  return { ...r, sweep, items: (s) => s.split('\n').filter((l) => /^- #/.test(l)).map((l) => l.slice(2)) };
+}
+
+const unseen = (n, s) => `#${n} engine landing: Notify stream ${s} has not seen it`;
+const typo = (n, s) => `#${n} Notify names ${s}, not a known stream (typo?)`;
+
+test('pr-sweep Notify: bracketed words are not streams (#539)', () => {
+  const f = notifyRun([[539, `Stream: MI1\n${NOTIFY_539}`]], { states: ['EH1'] });
+  assert.deepEqual(f.items(f.sweep()), [unseen(539, 'EH1')]);
+});
+
+test('pr-sweep Notify: [ ], nesting and an unclosed bracket are dropped', () => {
+  const f = notifyRun([
+    [40, 'Notify: ON [for the lodge], (a (nested) note) SLEEPY'],
+    [41, 'Notify: ON (the lodge and the rest'],
+    [42, 'Notify: ON, [eh and eh_threat'],
+  ], { states: ['ON', 'SLEEPY'] });
+  assert.deepEqual(f.items(f.sweep()), [unseen(40, 'ON'), unseen(40, 'SLEEPY'), unseen(41, 'ON'), unseen(42, 'ON')]);
+});
+
+test('pr-sweep Notify: a typo shows once over two sweeps, with no other note', () => {
+  const f = notifyRun([[43, 'Notify: lodge, LODGE']]);
+  assert.deepEqual(f.items(f.sweep()), [typo(43, 'LODGE')]);
+  assert.equal(f.sweep(), '');
+  const action = readFileSync(join(f.dir, 'sweep.ACTION'), 'utf8');
+  assert.equal(action.split('(typo?)').length, 2);
+  assert.doesNotMatch(action, /no Notify: line|has not seen it/);
+});
+
+test('pr-sweep Notify: "all" is not a stream, though the sweep keeps state.all', () => {
+  const f = notifyRun([[44, 'Notify: all']]);
+  assert.deepEqual(f.items(f.sweep()), [typo(44, 'ALL')]);
+});
+
+test('pr-sweep Notify: a stream is known by a Stream: line alone or a state file alone', () => {
+  const f = notifyRun(
+    [[45, 'Stream: MERGEDONE\nNotify: openone, mergedone, FILEONE']],
+    { states: ['FileOne'], open: [pr(46, { body: 'Stream: OpenOne' })] },
+  );
+  assert.deepEqual(f.items(f.sweep()), [unseen(45, 'OPENONE'), unseen(45, 'MERGEDONE'), unseen(45, 'FILEONE')]);
+});
+
+test('pr-sweep Notify: none, with or without a bracketed reason, and "-" mean nobody', () => {
+  const f = notifyRun([
+    [47, 'Notify: none (docs only)'], [48, 'Notify: none'], [49, 'Notify: -'], [50, 'Notify: None [tools only'],
+  ]);
+  assert.equal(f.sweep(), '');
+});
+
+test('pr-verdicts: reads the #539 Notify line as EH1 only', () => {
+  const { root } = repo();
+  const { gh } = stubGh({ all: [pr(539, { state: 'MERGED', body: `Stream: MI1\n${NOTIFY_539}`, mergedAt: ago(5) })], issues: [] });
+  for (const word of ['lodge', 'eh', 'eh_threat', 'playlists']) {
+    assert.equal(run('pr-verdicts.sh', [word], { gh, root }).stdout.trim(), 'no new verdicts', word);
+  }
+  const r = run('pr-verdicts.sh', ['EH1'], { gh, root });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /#539\s+landed [\s\S]*you were notified \(Notify: EH1\)/);
+});
+
 // ---------- closes-tally.sh ----------
 
 test('closes-tally: per mission ids from landed PRs only, with the closing PR', () => {
