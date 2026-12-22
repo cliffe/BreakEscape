@@ -24,22 +24,33 @@ ActiveSupport::TestCase.set_fixture_class(
 )
 ActiveSupport::TestCase.fixtures :break_escape_missions, :break_escape_demo_users
 
-# Parallel workers, opt-in (the train check sets BE_TEST_WORKERS; owner's yes, 1 Dec 2026). Rails gives
-# worker n its own database, "<test db>-<n>", and on every run drops, re-creates and loads the schema into
-# it. That is allowed for break_escape_test-<n> only: anything but the plain test database as the base
-# stops the run before a worker starts. PARALLEL_WORKERS (Rails' own switch) is refused so nobody turns
-# this on by accident. Unset or 1: one process on break_escape_test, as before.
+require "etc"
+require_relative "support/test_worker_count"
+require_relative "support/test_database_sets"
+
+# Parallel workers, on by default: see test/support/test_worker_count.rb (BE_TEST_WORKERS overrides,
+# 1 for serial; CI runs serial). Rails gives worker n its own database, "<test db>-<n>", and on every run
+# drops, re-creates and loads the schema into it. That is allowed for break_escape_test-<n> only: anything
+# but the plain test database as the base stops the run before a worker starts. Two runs at once claim
+# different sets of numbers (test/support/test_database_sets.rb). PARALLEL_WORKERS (Rails' own switch) is
+# refused so nobody bypasses the guard. Runs below ActiveSupport.test_parallelization_threshold (50)
+# still run in one process.
 if ENV["PARALLEL_WORKERS"]
-  abort "test_helper: PARALLEL_WORKERS is not used here; set BE_TEST_WORKERS (2-16) for parallel workers"
+  abort "test_helper: PARALLEL_WORKERS is not used here; set BE_TEST_WORKERS (1-16) for parallel workers"
 end
-be_test_workers = ENV.fetch("BE_TEST_WORKERS", "1").to_i
+worker_inputs = { env: ENV, cpus: Etc.nprocessors, available_mb: TestWorkerCount.available_memory_mb }
+be_test_workers = TestWorkerCount.workers(**worker_inputs)
+memory_note = TestWorkerCount.memory_note(**worker_inputs)
+puts memory_note if memory_note
 if be_test_workers > 1
   base_db = ActiveRecord::Base.connection_db_config
-  unless Rails.env.test? && base_db.adapter == "postgresql" && base_db.database == "break_escape_test" && be_test_workers <= 16
+  unless Rails.env.test? && base_db.adapter == "postgresql" && base_db.database == TestDatabaseSets::BASE_DATABASE &&
+         be_test_workers <= TestDatabaseSets::SET_SIZE
     abort "test_helper: BE_TEST_WORKERS=#{be_test_workers} refused: parallel workers need RAILS_ENV=test on the " \
           "postgresql database break_escape_test and at most 16 workers (got #{Rails.env}, " \
           "#{base_db.adapter} #{base_db.database})"
   end
+  TestDatabaseSets.install!
   ActiveSupport::TestCase.parallelize(workers: be_test_workers)
 end
 
