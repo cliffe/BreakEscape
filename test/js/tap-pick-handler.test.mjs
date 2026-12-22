@@ -117,6 +117,7 @@ const body = [
     'let coveredTapRetried = false;',
     'let coveredPathCache = null;',
     'let doorTapOnward = null;',
+    'let lastTapScreen = null;',
     stmtSource('const pendingTapUse = createPendingTapUse({'),
     src.match(/^const NPC_STAND_OFFSET = .*;$/m)[0],
     src.match(/^const NPC_RETRY_OFFSET = \d+;$/m)[0],
@@ -219,7 +220,8 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
     };
     const { handler, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, onwardNow, useTargetPastDoor, useBlockingTarget } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    // cam: the scene camera, so a test can scroll it between taps (it follows the walking player)
+    return { onwardNow, useTargetPastDoor, useBlockingTarget, ovr,tap, log, state, cam: scene.cameras.main, pendingPunchReach, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -3421,6 +3423,67 @@ for (const [kind, opts, at, used] of THINGS) {
         w.pendingDoorUse.update(Date.now());
         w.finish();
         assert.equal(times(w.log, used), 1, w.log.join());
+    });
+}
+
+// The camera follows him (startFollow, no lerp; 150 px/s), so a double tap 300 ms apart at the same screen spot
+// lands about 45 world px from the first tap: off a 16 px sign, or out of a person's 80 px frame (live, 22 Dec)
+for (const [kind, opts, at, used, drift] of [
+    ['object', () => ({}), [104, 18], 'use:book', [-36, -27]],
+    ['person', () => ({ objects: [], npcs: [npc('nina', 104, 30)] }), [104, 30], 'talk:nina', [-44, -8]]
+]) {
+    test(`double tap on the ${kind} past the door, the camera following him between taps: used once`, () => {
+        const w = carryWorld(FAR(), opts());
+        w.tap(...at);
+        const armed = w.pendingDoorUse.get();
+        assert.equal(armed?.onward?.target?.id, kind === 'object' ? 'book' : 'nina');
+        w.state.moving = true;
+        w.cam.scrollX += drift[0]; w.cam.scrollY += drift[1];
+        w.tap(...at);   // the same screen spot
+        assert.equal(w.pendingDoorUse.get(), armed, w.log.join());
+        Object.assign(w.win.player, { x: 100, y: 150 }); w.state.moving = false;
+        w.pendingDoorUse.update(Date.now());
+        w.finish();
+        assert.equal(times(w.log, used), 1, w.log.join());
+    });
+    test(`second tap on the ${kind} as the door opens, the camera having moved since the first: used once`, () => {
+        const w = carryWorld(NEAR(), opts());
+        w.tap(...at);
+        w.cam.scrollX += drift[0]; w.cam.scrollY += drift[1];
+        w.s.clock += REPEAT_WINDOW_MS + 100;
+        w.tap(...at);
+        assert.equal(w.s.uses, 1, 'the door is not used again');
+        w.finish();
+        assert.equal(times(w.log, used), 1, w.log.join());
+    });
+}
+
+test('double tap: a later tap at the old screen spot that is on another thing now is that thing\'s', () => {
+    const w = carryWorld(FAR());
+    w.tap(104, 18);
+    w.state.moving = true;
+    w.cam.scrollX += 44; w.cam.scrollY += 0;   // the lamp (140..156) is under the old screen spot now
+    w.tap(104, 18);
+    assert.equal(w.pendingDoorUse.get()?.onward?.target?.id, 'lamp', w.log.join());
+});
+
+// Item 2 of the live run: A, then B before the door opens. With B tapped where it is on screen now, B is used
+for (const [stage, player] of [['walking to the door', FAR], ['door opening', NEAR]]) {
+    test(`tap A then B (where B is on screen now), ${stage}: only B is used`, () => {
+        const w = carryWorld(player());
+        w.tap(104, 18);
+        w.state.moving = stage === 'walking to the door';
+        w.cam.scrollX += -36; w.cam.scrollY += -27;
+        w.s.clock += REPEAT_WINDOW_MS + 100;
+        w.tap(148 + 36, 18 + 27);   // the lamp's screen spot under the moved camera
+        if (stage === 'walking to the door') {
+            assert.equal(w.pendingDoorUse.get()?.onward?.target?.id, 'lamp', w.log.join());
+            Object.assign(w.win.player, { x: 100, y: 150 }); w.state.moving = false;
+            w.pendingDoorUse.update(Date.now());
+        }
+        w.finish();
+        assert.equal(times(w.log, 'use:lamp'), 1, w.log.join());
+        assert.equal(times(w.log, 'use:book'), 0, w.log.join());
     });
 }
 
