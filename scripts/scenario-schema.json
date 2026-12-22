@@ -1405,6 +1405,11 @@
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           },
+          "fireWhileKnockedOut": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt out of the knockout hold. By default a timer that comes due while the player is knocked out (or Respawn is under way) waits, its clock reading 00:00, and fires once the player is up, the Mission Brief has closed and no chat, notes screen, modal or VM view is open (a timer restored overdue by a reload waits the same way). True fires on time under the KO card, as before (a timer that must end the run while the player is down)."
+          },
           "idleForMs": {
             "type": "integer",
             "minimum": 1,
@@ -1414,6 +1419,18 @@
             "type": "integer",
             "minimum": 1,
             "description": "Caps the idleForMs wait: once the timer has been due this long it needs only a quiet spell of min(idleForMs, 30000) ms since the player was last busy (a chat, phone chat, notes screen, VM context or modal), restarting if they become busy again. After two caps the spell is dropped for notes, modal and VM closes (unless a chat closed within its spell, min(idleForMs, 30 s), which still gets it), but a chat or phone chat close always gets it. Use it on a backstop that must arrive."
+          },
+          "progressBar": {
+            "type": "object",
+            "description": "Draws this timer as a bar showing an NPC preparing something, never as a clock. delayMs is the working time that fills it. A landed hit on the NPC pauses it, knocking the NPC out stops it for good, and when full it runs the timer's setGlobal and actions (unless cancelOnGlobal is set). It holds while the player is busy, in a minigame, on the Mission Brief, down, or the tab is hidden.",
+            "properties": {
+              "npc": {"type": "string", "description": "Id of the NPC (in some room) doing the preparing."},
+              "pauseOnHitMs": {"type": "integer", "minimum": 0, "description": "How long a landed hit on the NPC stops the fill. A further hit restarts the pause. The pause left is not saved."},
+              "firstPauseGlobal": {"type": "string", "description": "Global set to true the first time a hit pauses the bar. Declare it in globalVariables."},
+              "revealText": {"type": "string", "minLength": 1, "maxLength": 32, "description": "A second line under the label that is uncovered as the bar fills; the rest shows as dots. It reaches the browser from the start, so it must be a prop: never a VM flag or anything the player has to work out."}
+            },
+            "required": ["npc"],
+            "additionalProperties": false
           }
         },
         "type": "object",

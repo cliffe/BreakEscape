@@ -46,6 +46,7 @@ require_relative 'validate_plant_hiding'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
+require_relative 'validate_progress_bar'
 require_relative '../lib/break_escape/scenario_schema'
 require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
@@ -7513,7 +7514,7 @@ def check_globals_never_read(json_data, repo_root)
           next
         elsif PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each_key { |name| setters[name] ||= "#{path}/#{k}" }
-        elsif k != 'setGlobalPrefix' && (k =~ /\AsetGlobal/ || k == 'globalVarOnKO') && v.is_a?(String)
+        elsif k != 'setGlobalPrefix' && (k =~ /\AsetGlobal/ || %w[globalVarOnKO firstPauseGlobal].include?(k)) && v.is_a?(String)
           setters[v] ||= "#{path}/#{k}"
         elsif k == 'setGlobal' && v.is_a?(String)
           setters[v] ||= "#{path}/#{k}"
@@ -7685,7 +7686,7 @@ def check_ink_global_collisions(json_data, repo_root)
         next if k == 'globalVariables'
         if PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each_key { |name| scenario_writers[name] << "#{path}/#{k}" }
-        elsif k != 'setGlobalPrefix' && (k == 'setGlobal' || k == 'globalVarOnKO' || k =~ /\AsetGlobal/) && v.is_a?(String)
+        elsif k != 'setGlobalPrefix' && (%w[setGlobal globalVarOnKO firstPauseGlobal].include?(k) || k =~ /\AsetGlobal/) && v.is_a?(String)
           scenario_writers[v] << "#{path}/#{k}"
         else
           walk.call(v, "#{path}/#{k}")
@@ -7851,7 +7852,7 @@ def carry_over_json_writes(json_data)
         next if %w[globalVariables importGlobals exportGlobals].include?(k)
         if PASS4C_SET_KEYS_HASH.include?(k) && v.is_a?(Hash)
           v.each { |name, val| writes[name] << ["#{path}/#{k}", val] }
-        elsif k != 'setGlobalPrefix' && (k == 'setGlobal' || k == 'globalVarOnKO' || k =~ /\AsetGlobal/) && v.is_a?(String)
+        elsif k != 'setGlobalPrefix' && (%w[setGlobal globalVarOnKO firstPauseGlobal].include?(k) || k =~ /\AsetGlobal/) && v.is_a?(String)
           writes[v] << ["#{path}/#{k}", nil]
         else
           walk.call(v, "#{path}/#{k}")
@@ -12454,6 +12455,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
   run.call('check_room_preload') { check_room_preload(json_data) }
+  run.call('check_progress_bar') { check_progress_bar(json_data) }
   habits_copy = nil
   habits_report = nil
   run.call('NpcHabits.expanded_copy') do
