@@ -4905,7 +4905,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "bb12ae55f54b0e10f4018ee20a8de0243233bf5dc26ba75d3b9b65014931b7f6",
+      "sourceHash": "822a339f3a4d1bb1fc1cf85146fdc22744618989ddef30665dec0d356ffcdf55",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4937,20 +4937,24 @@
         "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 312: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 9 dialogue lint finding(s)",
-        "  Totals by rule: not-x-but-y=2 inflated=2 you-after-choice=1 banned-word=1 transition=1 exit-no-reply=1 blank-reentry=1",
+        "⚠️ WARNING: 13 dialogue lint finding(s)",
+        "  Totals by rule: you-after-choice=5 not-x-but-y=2 inflated=2 banned-word=1 transition=1 exit-no-reply=1 blank-reentry=1",
+        "  you-after-choice (5):",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:341  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:450  choice is verbal; fold the words into the choice  | Second question: I've been reviewing the access logs. What c...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:485  choice is verbal; fold the words into the choice  | Third: password security. What's your assessment of the bigg...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:519  choice is verbal; fold the words into the choice  | Fourth: personnel security. What's the biggest red flag you ...",
+        "    ...and 1 more",
         "  not-x-but-y (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:268  \"That's not murder. That\"  | Sixty deaths to save tens of thousands per year. That's not ...",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:729  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:770  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
         "  inflated (2):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:192  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:193  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:85  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
-        "  you-after-choice (1):",
-        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:341  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
         "  banned-word (1):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:369  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:371  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
         "  transition (1):",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:614  \"overall\"  | You've identified some key issues. A few things we see diffe...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:655  \"overall\"  | You've identified some key issues. A few things we see diffe...",
         "  exit-no-reply (1):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_maya.ink:58  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Not here. I'll come to your office.",
         "  blank-reentry (1):",
@@ -5715,8 +5719,8 @@
           }
         ]
       },
-      "graphMdHash": "4921caa3917e18b3e750c02c167db0bc7af890f87f3f1a6a45dc6976cde42455",
-      "graphHtmlHash": "a17eb1d64e1ccde13da7b9bd97c0256602f749951524096e681efab6c2585d5c"
+      "graphMdHash": "8ae980991f1ee4cb2832fbf83fd3f3425070e902340d101062ed37b830cd470e",
+      "graphHtmlHash": "57df19980bbdba24b233597753e35dc6a61b814dc94bde8db6bd86f0d8fcaf59"
     },
     "m02_ransomed_trust": {
       "sourceHash": "ffb3900df5d1306a4e4c10c61a3876f408286eb8675eef488b0020f20d3907d5",
@@ -7696,6 +7700,13 @@
         "m01_first_contact"
       ],
       "reason": "m01 launch bar and countdown, on main after #651 (merge)",
+      "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 PX follow-ups on the launch bar and main (merge)",
       "date": "2026-12-22"
     }
   ]

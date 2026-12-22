@@ -1393,11 +1393,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "npc_ko:derek_lawson", "condition": "globalVars.entropy_reveal_read === true && globalVars.derek_fight_triggered !== true", "onceOnly": true,
               "setGlobal": { "m01_derek_ko": true },
               "sendTimedMessage": { "delay": 2000, "skipIfGlobal": "launch_timed_out", "message": "Derek's down. He dropped the launch device: pick it up. Backup's on the way." } },
-            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. This row clears presence ('heard' is kept: it is set on npc_arrived, as his line shows, so the player has heard him); the next one sets walk_done, which the wipe rows key on. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
+            { "_comment": "Lift 2 E24: a reload during Derek's walk. It sits on HaX because she is registered when game_loaded fires and the walk-on (an IT room NPC) usually is not; her own wipe rows above then hear walk_done turn true. This row clears presence and wipes the log (a reload before he arrives must not lose the wipe; 'heard' is left as it was: it is set on npc_arrived, as his line shows); the next one sets walk_done, which the wipe rows key on. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_player_in_it_room": false } },
+              "setGlobal": { "m01_player_in_it_room": false, "m01_door_log_wiped": true } },
             { "_comment": "Lift 2 E24, second half: runs after the row above on the same event, so presence is already cleared when the wipe rows hear walk_done.",
               "eventPattern": "game_loaded",
               "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
@@ -2270,11 +2270,11 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "condition": "globalVars.m01_derek_walk_seen === true",
               "onceOnly": true,
               "setGlobal": { "m01_derek_walk_done": true } },
-            { "_comment": "R6 Proof 2 (Cvar) / S2: once the player is out of the IT room before his walk has ended, he is hidden. Before arrival that means no line and no wipe; after it the log is already wiped and HaX reports it.",
+            { "_comment": "R6 Proof 2 (Cvar) / S2: once the player is out of the IT room before his walk has ended, he is hidden and the log is wiped, whether or not he had arrived (before arrival: no line, so m01_derek_walk_heard stays unset). The last row on this list then marks the walk done, so the wipe is set before the wipe rows hear walk_done.",
               "eventPattern": "room_entered",
               "condition": "data.roomId !== 'it_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
               "cooldown": 0, "onceOnly": false,
-              "setGlobal": { "m01_derek_walk_done": true },
+              "setGlobal": { "m01_door_log_wiped": true },
               "setVisible": false },
             { "_comment": "R6 delta m4 / S2: set on arrival (where the engine releases his line). m01_derek_walk_heard is what the confrontation's 'I said I'd want to know' line keys on; m01_door_log_wiped is the wipe itself, with Derek at the screen.",
               "eventPattern": "npc_arrived:derek_lawson_walkon",
@@ -2298,7 +2298,12 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
               "eventPattern": "room_entered:it_room",
               "condition": "globalVars.m01_derek_walk_done === true",
               "cooldown": 0, "onceOnly": false,
-              "setVisible": false }
+              "setVisible": false },
+            { "_comment": "Second half of the 'player is out of the IT room' row above: same event and condition, runs after it in list order. Two rows because key order inside one setGlobal is lost in a live game (jsonb). Appended so saved-game indices hold.",
+              "eventPattern": "room_entered",
+              "condition": "data.roomId !== 'it_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+              "cooldown": 0, "onceOnly": false,
+              "setGlobal": { "m01_derek_walk_done": true } }
           ]
         }
       ],
@@ -2784,6 +2789,18 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
           "readable": true,
           "text": "DEREK LAWSON - PERSONAL CALENDAR\n\nToday: Client meeting (cover for this operation)\nTomorrow: Final coordination call with ZDS\nSunday: LAUNCH DAY - Operation Shatter goes live\n\nNote to self: Kevin's fingerprints are already on the fake logs.",
           "observations": "Derek's calendar showing Operation Shatter launches Sunday"
+        },
+        {
+          "type": "m01_art_print",
+          "name": "Art Print",
+          "takeable": false,
+          "observations": "An abstract print, a coral disc over charcoal. Signed by nobody."
+        },
+        {
+          "type": "m01_brass_lamp",
+          "name": "Brass Lamp",
+          "takeable": false,
+          "observations": "A heavy brass lamp. He's left it on."
         }
       ]
     },
