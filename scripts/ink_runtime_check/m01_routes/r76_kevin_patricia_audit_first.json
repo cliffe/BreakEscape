@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R76: the audit debrief is Kevin's first mention of Patricia, so it says who she is; the intro flag is then set."},
+  {"talk": "kevin", "picks": ["Happy to help", "That's what I'm here to investigate", "I'll take all of it", "preliminary security audit update",
+    "The old mechanical locks", "Derek's credentials being used", "Staff are using predictable patterns", "A manager investigating security concerns", "Derek's encrypted comms", "I'll keep investigating"]},
+  {"said": ["Patricia, our old manager, was asking the right questions. Then she was gone"], "notSaid": ["Ever since they fired Patricia"]}
+ ]
+}

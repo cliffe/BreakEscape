@@ -151,10 +151,6 @@ Agent HaX: They're going to live. Because of you.
 === close_call ===
 Agent HaX: 72 hours. That's how close we cut it.
 
-Agent HaX: If our AI hadn't flagged those data collection patterns, if you hadn't found the documentation...
-
-Agent HaX: But you did. And those people will never know how close they came.
-
 -> evidence_review
 
 // ================================================
@@ -212,8 +208,6 @@ Agent HaX: This is exactly what prosecutors need. Derek's death calculations, wi
 Agent HaX: You found the casualty projections, the smoking gun. Derek's death calculations, The Architect's approval.
 
 Agent HaX: We're missing the full target demographics database, but that's recoverable from their servers now that we have access.
-
-Agent HaX: The critical evidence is secured. That's what matters for prosecution.
 
 -> npc_interactions
 
@@ -936,7 +930,7 @@ Agent HaX: And if Social Fabric was willing to do this... what are the other cel
 === architect_mystery ===
 Agent HaX: We don't know. ENTROPY's leader, strategist, philosopher.
 
-Agent HaX: The Architect signed off on the deaths, and Derek believed every word.
+Agent HaX: Derek ran the numbers. The Architect approved them.
 
 Agent HaX: Whoever they are, they've built an organisation of fanatics.
 

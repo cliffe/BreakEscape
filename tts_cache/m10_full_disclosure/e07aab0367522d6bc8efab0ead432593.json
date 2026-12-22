@@ -1,0 +1,13 @@
+{
+  "key": "e07aab0367522d6bc8efab0ead432593",
+  "npc": "farah_guard",
+  "text": "Console's been touched, and here you are again.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:06:25Z"
+}

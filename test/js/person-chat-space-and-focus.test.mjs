@@ -74,3 +74,54 @@ test('the listeners are wired: keydown goes to onChatKeydown, chat clicks to the
     assert.match(body, /addEventListener\(window, 'keydown', \(e\) => this\.onChatKeydown\(e\)\)/);
     assert.match(body, /addEventListener\(this\.container, 'click', \(e\) => this\.blurChatButtonAfterPointer\(e\), \{ capture: true \}\)/);
 });
+
+// A keydown as the browser sends it to a focused element; `pressed` is false when its default (the click) is prevented
+const keyOn = (el, key, repeat) => {
+    const r = { stopped: 0, pressed: true };
+    r.ev = { key, code: key === ' ' ? 'Space' : key, repeat, target: el, preventDefault() { r.pressed = false; }, stopPropagation() { r.stopped++; } };
+    return r;
+};
+
+test('a held Enter presses a focused chat button once: the repeats are swallowed', () => {
+    const { document, chat } = page(false); const calls = [];
+    const self = fake(document, chat, calls);
+    const onKey = method('onChatKeydown', {});
+    const x = document.getElementById('x');
+    const first = keyOn(x, 'Enter', false);
+    onKey.call(self, first.ev);
+    assert.equal(first.pressed, true, 'the first press still clicks the button');
+    for (let i = 0; i < 3; i++) {
+        const again = keyOn(x, 'Enter', true);
+        onKey.call(self, again.ev);
+        assert.deepEqual([again.pressed, again.stopped], [false, 1]);
+    }
+    assert.deepEqual(calls, []);
+});
+
+test('a key on a select (the menu\'s Dialogue row) is left to the select', () => {
+    const { document, chat } = page(false); const calls = [];
+    const r = keyOn({ tagName: 'SELECT' }, ' ', false);
+    method('onChatKeydown', {}).call(fake(document, chat, calls), r.ev);
+    assert.deepEqual([calls, r.pressed, r.stopped], [[], true, 0]);
+});
+
+test('Skip all from the keyboard gives up its focus, so the next plain Space moves one line', () => {
+    const dom = new JSDOM('<div id="chat"><button id="skip">Skip all</button><button id="other">o</button></div>');
+    const { document } = dom.window;
+    const skip = document.getElementById('skip'), other = document.getElementById('other'); const calls = [];
+    const self = {
+        container: document.getElementById('chat'), ui: { elements: { skipAllButton: skip } },
+        addEventListener: (el, type, fn, opts) => el?.addEventListener(type, fn, opts),
+        skipToNextChoice() { calls.push('skipAll'); }, blurChatButtonAfterPointer() {}, onChatKeydown() {}
+    };
+    self.ui.elements.choicesContainer = document.createElement('div');
+    method('setupEventListeners', { window: dom.window, document }).call(self);
+    skip.focus();
+    skip.click();
+    assert.deepEqual(calls, ['skipAll']);
+    assert.notEqual(document.activeElement, skip);
+    other.focus();
+    skip.click();
+    assert.equal(document.activeElement, other, 'focus elsewhere is left alone');
+    dom.window.close();
+});

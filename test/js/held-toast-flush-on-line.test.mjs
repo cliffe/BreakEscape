@@ -1,8 +1,8 @@
-// E5: phone-chat holds toasts while the call is open, then flushHeldNotifications() releases
-// them each time a line is shown, so a "Task Complete" arrives with its line (m09 HaX
-// "Same hand."). Person-chat keeps the same hold, but the line flush is a no-op: toasts
-// wait until the conversation closes (m02 Sarah Kim). The np1 ordered queue is not touched here.
-// Run with: node --test test/js/held-toast-flush-on-line.test.mjs
+// Chats still call flushHeldNotifications() after each line (E5), but while any chat is open
+// (chatOpen: a person-chat, a phone call or thread) the flush is a no-op: toasts wait for the close
+// and show spaced, the earned Task Complete first (toast plan P, reversing m09 F10). flushHeldEntries
+// is the plain release for queues held by other panels. The np1 ordered queue is not touched here.
+// Run with: node test/js/held-toast-flush-on-line.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -68,7 +68,7 @@ test('the chat code asks for a flush through window.flushHeldNotifications, and 
     assert.equal(typeof mod.flushHeldNotifications, 'function');
 });
 
-test('person-chat still calls flush (a no-op while it is open); phone-chat flushes per line', () => {
+test('person-chat and phone-chat still call flush per line; it is a no-op while any chat is open', () => {
     const person = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
     const body = person.slice(person.indexOf('async displayDialogueBlocksSequentially('));
     assert.match(body.slice(0, 800), /if \(blockIndex < blocks\.length\) window\.flushHeldNotifications\?\.\(\)/);
@@ -76,18 +76,25 @@ test('person-chat still calls flush (a no-op while it is open); phone-chat flush
     assert.match(person, /Person-chat holds a toast a line's tag raised until the chat closes/);
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     assert.ok(phone.split('window.flushHeldNotifications?.()').length - 1 >= 3, '_runLineTags flushes before, after and once the tags settle');
-    assert.match(phone, /so "Task Complete" arrives with the line/);
-    assert.match(notifSrc, /if \(conversationHoldsToasts\(\)\) return 0/);
-    assert.doesNotMatch(notifSrc, /if \(anyPanelOpen\(\) \|\| panelExpected\(\) \|\| conversationHoldsToasts\(\)\) return 0/);
+    assert.match(phone, /While the call or thread is open \(chatOpen in notifications\.js\) the flush is a no-op/);
+    assert.doesNotMatch(phone, /so "Task Complete" arrives with the line/);
+    const flush = notifSrc.slice(notifSrc.indexOf('export function flushHeldNotifications'));
+    assert.match(flush.slice(0, 400), /if \(chatOpen\(\)\) return 0/);
+    assert.doesNotMatch(notifSrc, /conversationHoldsToasts\(\)\) return 0/, 'the engine no longer asks conversationHoldsToasts');
 });
 
-// Live m09 (run 5): the line's Task Complete reached the screen with the flush, but two other toasts
-// (Mission Updated, Objective Updated) already filled the two places, so it sat in the waiting line for
-// 6.5 s. A completion released by a line flush skips that line, as the phone pill's finished-task toast does.
-test('flushHeldEntries lets a released completion skip the waiting line, and only a completion', () => {
+// Live m09 (run 5): a Task Complete sat 6.5 s behind Mission Updated and Objective Updated. The
+// spaced release at a chat close (releaseSpaced) puts it first, with immediate; the plain release
+// (flushHeldEntries, other panels) no longer marks it.
+test('flushHeldEntries no longer lets a Complete skip the line; releaseSpaced puts it first with immediate', () => {
     const now = 1000;
     const q = [entry('Objective Updated', 'info', {}, now), entry('Task Complete', 'success', { overEpisode: true }, now)];
     const shown = [];
     mod.flushHeldEntries(q, (...args) => shown.push([args[2], args[5]?.immediate === true]), now);
-    assert.deepEqual(shown, [['Objective Updated', false], ['Task Complete', true]]);
+    assert.deepEqual(shown, [['Objective Updated', false], ['Task Complete', false]]);
+    const q2 = [entry('Objective Updated', 'info', {}, now), entry('Task Complete', 'success', { overEpisode: true }, now)];
+    const first = [];
+    mod.releaseSpaced(q2, (...args) => first.push([args[2], args[5]?.immediate === true]), now);
+    assert.deepEqual(first, [['Task Complete', true]], 'only item 0 renders now; the rest wait their stamp');
+    mod.clearWaitingToasts();
 });
