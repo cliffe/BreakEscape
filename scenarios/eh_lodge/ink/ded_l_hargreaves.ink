@@ -363,8 +363,10 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
     }
     ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 }
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> hargreaves_push_close
 
 === hargreaves_gossip_price ===

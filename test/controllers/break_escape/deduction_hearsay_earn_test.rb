@@ -88,6 +88,20 @@ module BreakEscape
       end
     end
 
+    test 'said and the said label are withheld until the claim, whose answer carries them' do
+      scenario = dealt_scenario
+      entry = scenario.dig('social', 'intelFacts', HS)
+      entry['hearsay']['said'] = 'Walked past the desk twice'
+      entry['label'] = 'Heard from Ife: Walked past the desk twice'
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player,
+                                          state: { 'encounteredNPCs' => [NKEM], 'globalVariables' => {} }, scenario: scenario)
+      assert_not_includes bootstrap(game).to_json, 'Walked past the desk twice'
+
+      body = claim(game, fact: HS, via: 'npc', id: NKEM)
+      assert_equal 'Walked past the desk twice', body.dig('facts', HS, 'hearsay', 'said')
+      assert_equal 'Heard from Ife: Walked past the desk twice', body.dig('facts', HS, 'label')
+    end
+
     test 'a claim from an NPC who does not say it, an unmet NPC, another route, an unknown id or a missing NPC is refused' do
       game = game_for(met: [ROSS])
       [{ fact: HS, via: 'npc', id: ROSS },          # met, but the line is not in Ross's story

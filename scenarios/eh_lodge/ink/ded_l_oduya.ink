@@ -385,6 +385,10 @@ Narrator: Hearsay. Noted, unconfirmed.
 === oduya_forum_followup ===
 // Already paid for with the codex answer: no influence change here.
 -> oduya_forum_aside ->
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> hub.topics
 
 === oduya_gossip_price ===

@@ -370,8 +370,10 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
     ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 }
 Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
-~ lodge_nar_hs_heard = true
-Narrator: Hearsay. Noted, unconfirmed.
+{ hearsay_dealt:
+    ~ lodge_nar_hs_heard = true
+    Narrator: Hearsay. Noted, unconfirmed.
+}
 -> quayle_push_close
 
 === quayle_gossip_price ===
