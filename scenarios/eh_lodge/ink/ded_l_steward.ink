@@ -200,7 +200,7 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time.
 -> hub.topics
 
 === gwen_witness ===
-// Hearsay H3 (true). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
+// Hearsay H3: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
 { ded_l_steward_influence < 5: -> gwen_witness_price }
 -> gwen_witness_grant
 

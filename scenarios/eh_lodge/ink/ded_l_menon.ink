@@ -328,7 +328,7 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 -> hub.topics
 
 === menon_gossip ===
-// Hearsay H7 (true) and H8 (an honest mistake). Priced at +10 influence, shown from the first line.
+// Hearsay H7 and H8, both dealt per game (stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_menon_influence < 10: -> menon_gossip_price }
 -> menon_gossip_grant
 
@@ -343,7 +343,7 @@ Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only p
     }
     ~ se_intel_lodge_hs_menon_wrona_flask = true
     {lodge_hs_mark_menon_wrona_vestry:
-        Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
+        Ravi Menon: As for the vestry at the bell, Tomasz was there. I saw him at the door. #grant_fact:lodge_hs_menon_wrona_vestry
     - else:
         Ravi Menon: As for the vestry at the bell, Tomasz was nowhere near it. I'd have seen him. #grant_fact:lodge_hs_menon_wrona_vestry
     }

@@ -191,7 +191,7 @@ Siobhan Doyle: Most of them use the same password for everything here. Portal, f
 -> hub.topics
 
 === siobhan_menon ===
-// Hearsay H4 (true). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
+// Hearsay H4: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
 { ded_l_secretary_influence < 5: -> siobhan_menon_price }
 -> siobhan_menon_grant
 
@@ -237,7 +237,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_menon_grant
 
 === siobhan_oduya ===
-// Hearsay H5 (true). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
+// Hearsay H5: dealt per game (stance mark or clean, true or false). Priced at +5 influence; below it is a push (Not yet / Ask anyway).
 { ded_l_secretary_influence < 5: -> siobhan_oduya_price }
 -> siobhan_oduya_grant
 
@@ -245,7 +245,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_siobhan_oduya_deepone:
-        Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+        Siobhan Doyle: Delphine posts on the hidden board, on a login Ravi lent her. #grant_fact:lodge_hs_siobhan_oduya_deepone
     - else:
         Siobhan Doyle: Delphine only ever posts under her own name. I've checked the logins. #grant_fact:lodge_hs_siobhan_oduya_deepone
     }

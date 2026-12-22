@@ -351,7 +351,7 @@ Delphine Oduya: Hm. Very well. #delivery: reluctant
 -> oduya_trick_grant
 
 === oduya_gossip ===
-// Hearsay H9 (true, but pointed) and H10 (a lie: she is the one who posts as DeepOne). Priced at +10 influence, shown from the first line.
+// Hearsay H9 (fixed) and H10 (dealt per game: stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_oduya_influence < 10: -> oduya_gossip_price }
 -> oduya_gossip_grant
 
@@ -361,7 +361,7 @@ Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf 
 // The dealt forum claim is an aside: with no stance known it is left out and the codex line still answers the question.
 { hearsay_dealt:
     {lodge_hs_mark_oduya_hargreaves_deepone:
-        Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+        Delphine Oduya: And Mei Lin and the forum? She posts on the hidden board. She told me so herself. #grant_fact:lodge_hs_oduya_hargreaves_deepone
     - else:
         Delphine Oduya: And Mei Lin and the forum? She's never been on the hidden board, as far as I know. #grant_fact:lodge_hs_oduya_hargreaves_deepone
     }

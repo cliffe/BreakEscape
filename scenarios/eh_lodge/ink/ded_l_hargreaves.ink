@@ -349,7 +349,7 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_trick_grant
 
 === hargreaves_gossip ===
-// Hearsay H12 (true) and H13 (an honest mistake). Priced at +10 influence, shown from the first line.
+// Hearsay H12 (fixed) and H13 (dealt per game: stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_hargreaves_influence < 10: -> hargreaves_gossip_price }
 -> hargreaves_gossip_grant
 
@@ -359,7 +359,7 @@ Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was som
 // The dealt codex claim is an aside: with no stance known it is left out and the topic still answers its question.
 { hearsay_dealt:
     {lodge_hs_mark_hargreaves_menon_codex:
-        Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his hand. I couldn't tell you which page. #grant_fact:lodge_hs_hargreaves_menon_codex
+        Mei Lin Hargreaves: Oh, and I saw Ravi slip a Codex page into his bag in the library. #grant_fact:lodge_hs_hargreaves_menon_codex
     - else:
         Mei Lin Hargreaves: Oh, and I saw Ravi's bag open in the library. Just cables and chargers in it. #grant_fact:lodge_hs_hargreaves_menon_codex
     }

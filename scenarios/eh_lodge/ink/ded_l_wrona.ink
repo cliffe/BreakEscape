@@ -344,7 +344,7 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 -> wrona_trick_grant
 
 === wrona_gossip ===
-// Hearsay H11 (true). Priced at +10 influence, shown from the first line.
+// Hearsay H11: dealt per game (stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_wrona_influence < 10: -> wrona_gossip_price }
 -> wrona_gossip_grant
 
@@ -352,9 +352,9 @@ Tomasz Wrona: Hm. Very well. #delivery: reluctant
 // Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
 { hearsay_dealt:
     {lodge_hs_mark_wrona_quayle_own_name:
-        Tomasz Wrona: Not on the forum myself, but Kwame showed me the professor's posts on that hidden board, the one called Below. #grant_fact:lodge_hs_wrona_quayle_own_name
+        Tomasz Wrona: Not on the forum myself, but Kwame showed me the professor's posts on the hidden board. #grant_fact:lodge_hs_wrona_quayle_own_name
     - else:
-        Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. Ask me what I made of them. #grant_fact:lodge_hs_wrona_quayle_own_name
+        Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar, and I read them. All under her own name. #grant_fact:lodge_hs_wrona_quayle_own_name
     }
     ~ se_intel_lodge_hs_wrona_quayle_own_name = true
 }

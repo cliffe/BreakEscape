@@ -3,7 +3,7 @@
 // refuses -40, reports -60), no Cool/Cold stages. One witness topic, free and gated only on its own se_intel
 // global: hearsay H2 (Tomasz was on the terrace, true; the old cuff topic is gone, the show-me is Quayle's own). The press now
 // pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
-// went down the vestry corridor twice, which is true), and the third
+// and the vestry at the bell, dealt per game: stance mark or clean, true or false; skipped when hearsay_dealt is false), and the third
 // reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
 // names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
 // member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
@@ -203,7 +203,7 @@ Kwame Mensah: Forgotten already.
 // The second push gives the dealt vestry claim. With no stance known (hearsay_dealt false) it falls through to "Enough".
 - ded_l_barman_questions == 2 and hearsay_dealt:
     {lodge_hs_mark_kwame_quayle_vestry:
-        Kwame Mensah: The professor left the bar at the bell. I didn't see where she went. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+        Kwame Mensah: The professor left the bar at the bell and headed for the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     - else:
         Kwame Mensah: The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     }

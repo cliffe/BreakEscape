@@ -355,7 +355,7 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 -> quayle_trick_grant
 
 === quayle_gossip ===
-// Hearsay H6, and a lie: she covers for Delphine. Priced at +10 influence, shown from the first line.
+// Hearsay H6: dealt per game (stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_quayle_influence < 10: -> quayle_gossip_price }
 -> quayle_gossip_grant
 
@@ -365,7 +365,7 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
     {lodge_hs_mark_quayle_oduya_own_name:
         Prof. Harriet Quayle: Delphine has an account on that hidden board, the one called Below. Ask her about it. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
     - else:
-        Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+        Prof. Harriet Quayle: I post as myself, now and then, and so does Delphine. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
     }
     ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 }
