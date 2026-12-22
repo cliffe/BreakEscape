@@ -77,7 +77,7 @@
     "holdTimedTexts": {
       "type": "boolean",
       "default": true,
-      "description": "A timed phone text that comes due while the player is talking waits until the chat closes; one due while the player is otherwise busy (a minigame, a modal) waits too, for at most 120 s. Held texts arrive in trigger order (phoneTextGapMs apart) once the player has been free for 1.5 s. A text with urgent: true is exempt. false: texts arrive on time whatever is open, unless a per-text option holds them."
+      "description": "A timed phone text that comes due while the player is talking waits until the chat closes; one due while the player is otherwise busy (a minigame, a modal) waits too, for at most 120 s of busy time. A connected call holds every non-urgent text until it ends. A text from the contact whose phone thread is open lands at once when that thread is at rest (only choices showing). Held texts arrive in trigger order (phoneTextGapMs apart) once the player has been free for 1.5 s. A text with urgent: true is exempt. false: texts arrive on time whatever is open, unless a per-text option holds them."
     },
     "showTitleScreen": {
       "type": "boolean",
@@ -6818,7 +6818,7 @@
                 "description": "Event pattern to wait for before sending this timed message"
               },
               "skipIfGlobal": {"type": "string", "description": "The message is not sent when this global is truthy at delivery (npc-manager.js)."},
-              "urgent": {"type": "boolean", "default": false, "description": "Deliver this text on time even while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Absent: the text is held. Also exempts the text from the call hold: a text for a contact on a connected call otherwise waits until the call ends (at most 120 s past its due time)."},
+              "urgent": {"type": "boolean", "default": false, "description": "Do not hold this text while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Its row and the phone badge land on time; its toast still waits while a chat or minigame is open and is dropped if that lasts over 8 s more. Absent: the text is held; a connected call holds every non-urgent text until the call ends."},
               "deliverWhileTalking": {"type": "boolean", "description": "Alias of urgent, kept for existing scenarios."}
             }
           }
@@ -7228,10 +7228,10 @@
             "message": { "type": "string" },
             "targetKnot": { "type": "string" },
             "skipIfGlobal": { "type": "string" },
-            "urgent": {"type": "boolean", "default": false, "description": "Deliver this text on time even while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Absent: the text is held. Also exempts the text from the call hold: a text for a contact on a connected call otherwise waits until the call ends (at most 120 s past its due time)."},
+            "urgent": {"type": "boolean", "default": false, "description": "Do not hold this text while the player is talking or busy (countdowns, deadlines, alarms, fail-state warnings, or instructions for the open chat or minigame). Its row and the phone badge land on time; its toast still waits while a chat or minigame is open and is dropped if that lasts over 8 s more. Absent: the text is held; a connected call holds every non-urgent text until the call ends."},
             "deliverWhileTalking": {"type": "boolean", "description": "Alias of urgent, kept for existing scenarios."},
             "waitUntilIdle": { "type": "boolean", "default": false, "description": "Hold this text while the player is busy (any open minigame, a chat, notes, the VM context, a modal), even if it is urgent or holdTimedTexts is false. Non-urgent texts are held this way by default." },
-            "maxWaitMs": { "type": "integer", "minimum": 1, "default": 120000, "description": "Only read together with waitUntilIdle: true (ignored without it): hard cap. Once the text has been due this long it is delivered even if the player is still busy (default 120000). It does not end the hold while the player is talking." }
+            "maxWaitMs": { "type": "integer", "minimum": 1, "default": 120000, "description": "Only read together with waitUntilIdle: true (ignored without it): hard cap. Once the player has been busy with it this long it is delivered anyway (default 120000; counted from when the busy hold first takes the text, or from its due time if it is urgent or holdTimedTexts is false). It does not end the hold while the player is talking." }
           }
         },
         "sendEmail": {
