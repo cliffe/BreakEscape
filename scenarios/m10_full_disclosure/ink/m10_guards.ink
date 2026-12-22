@@ -473,7 +473,7 @@ Guard: You're the one they're after.
     ~ monitor_fought = true
     // zd_recall_heard: a hall guard has already said the desk line to the player.
     {zd_recall_heard:
-        Guard: Hall's gone quiet. That was you, wasn't it. #hostile:monitor_guard
+        Guard: Heard the fight from up here. Don't move. #hostile:monitor_guard
     - else:
         Guard: Desk says somebody was on the hall console, and now the hall's gone quiet. That was you. #hostile:monitor_guard
     }
@@ -540,7 +540,7 @@ Guard: That's more of you than they pay me for. I'm on my break.
 // A recalled guard will not be waved off again.
 === hall_a_refusal ===
 ~ hall_a_wave_refused = true
-Guard: Not this time. The desk's watching us.
+Guard: Wave all you like. I'm not losing my job over you.
 ->->
 
 === hall_b_refusal ===
