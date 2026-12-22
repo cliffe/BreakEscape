@@ -168,10 +168,10 @@ Agent HaX: The way you got there matters. You got onto their operative's account
 }
 
 {not player_launched_attack and m01_door_log_wiped and not doc_it_incident_log:
-    Agent HaX: He wiped the door log before we copied it. Those night entries are gone from the system.
+    Agent HaX: Derek wiped the door log before we copied it. Those night entries are gone from the system.
 }
 {not player_launched_attack and m01_door_log_wiped and doc_it_incident_log:
-    Agent HaX: He wiped the door log, but Kevin's paper log kept it.
+    Agent HaX: Derek wiped the door log, but the entries are still in Kevin's paper log.
 }
 
 {found_casualty_projections && found_target_database:
