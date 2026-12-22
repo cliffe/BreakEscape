@@ -51,7 +51,7 @@
 }
 
 .pretext-who {
-    margin: 0;
+    margin: 0 0 8px;
     font-size: 16px;
 }
 
@@ -241,6 +241,62 @@
     }
     .pretext-prep * {
         max-width: 100%;
+    }
+}
+
+/* A phone on its side: a wider frame, the close button beside the title and one row of buttons, so
+   the brief and the card keep most of the height (at 800x420 they had 22px of it). */
+@media (max-height: 480px) {
+    .pretext-prep {
+        width: min(760px, 96vw);
+        margin: 0 auto;
+    }
+    .pretext-head {
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        padding: 4px 12px;
+    }
+    .pretext-title {
+        min-width: 0;
+    }
+    .pretext-scroll {
+        padding-top: 8px;
+    }
+    .pretext-bar {
+        flex-wrap: nowrap;
+        padding: 4px 12px;
+    }
+    .pretext-gate {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0;
+    }
+    .pretext-bar button {
+        flex: 0 0 auto;
+    }
+}
+
+/* A small phone on its side (667x375, 568x320): the frame takes the full height of its container,
+   the title uses the reading face so it fits one or two lines, and the note about what is missing
+   has a row of its own above the buttons, where it wraps to two lines instead of five. */
+@media (max-height: 400px) {
+    .pretext-prep {
+        max-height: 100%;
+    }
+    .pretext-title {
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 20px;
+    }
+    .pretext-bar {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 10px;
+    }
+    .pretext-gate {
+        order: -1;
+        flex: 1 0 100%;
+        line-height: 20px;
     }
 }
 

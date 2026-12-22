@@ -92,6 +92,8 @@ test('renderDebrief shows the themed title and outcome line (social = chat)', ()
 test('callWords/callBeginLabel: a phone call versus a social DM (prepLabels still wins)', () => {
     const phoneNpc = { npcType: 'phone' };
     assert.equal(C.callWords({}, phoneNpc, null).title, 'Prepare the call');
+    assert.equal(C.callWords({}, phoneNpc, null).who, 'Calling:');
+    assert.equal(C.callWords({}, { npcType: 'person' }, null).who, 'Speaking to:', 'an in-person visit is not a call');
     assert.equal(C.callWords({}, phoneNpc, 'social').title, 'Prepare the chat');
     assert.equal(C.callBeginLabel({}, phoneNpc, null), 'Make the call');
     assert.equal(C.callBeginLabel({}, phoneNpc, 'social'), 'Start the chat');

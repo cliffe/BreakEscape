@@ -40,7 +40,7 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   // m07 R3 minors appended four rows after that; R1 M1 appended the PIN-text delivery latch last.
   // m07 lift then appended four HaX rows after that.
   // Row 11 appended the shut-window text and the flag-3 twin.
-  const last = maps[maps.length - 51];
+  const last = maps[maps.length - 58];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });

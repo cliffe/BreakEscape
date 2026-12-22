@@ -140,12 +140,13 @@ export class PretextPrepMinigame extends SocialOverlayScene {
 
         const head = h('div', { class: 'pretext-head' },
             h('h2', { class: 'pretext-title', text: words.title }),
-            brief.characterName ? h('p', { class: 'pretext-who', text: `Calling: ${brief.characterName}` }) : null,
             this._closeButton()
         );
         root.appendChild(head);
 
         const scroll = h('div', { class: 'pretext-scroll' });
+        // In the scrolling part, so a long title on a short screen leaves room for the card.
+        if (brief.characterName) scroll.appendChild(h('p', { class: 'pretext-who', text: `${words.who} ${brief.characterName}` }));
         scroll.appendChild(this._briefBlock(brief, held, words));
         const hint = hintLine(spec, this.globals);
         if (hint) scroll.appendChild(h('p', { class: 'pretext-hint', text: hint }));
