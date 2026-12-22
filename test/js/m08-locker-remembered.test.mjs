@@ -79,6 +79,12 @@ test('before the locker scene the original question and reply stand', () => {
     assert.ok(r.tags.includes('give_item:key:nightshade_locker_key'));
 });
 
+test('before the locker scene, the question goes once the locker has been opened', () => {
+    const b = bench({ ...met, found_go_bag: true });
+    b.open('hub');
+    assert.ok(!b.choices().some((c) => c.startsWith('Your locker')));
+});
+
 test('one go-bag credit per outcome, and no observation the scene makes stale', () => {
     assert.match(erb, /GO-BAG: Packed nine days ago[^\n]*clearout_outcome === ''"/);
     assert.doesNotMatch(erb, /with the door open\."|One of them did this\. She keeps/);

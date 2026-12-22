@@ -261,6 +261,18 @@ test('a player who gets to the break room during his walk-in sees him reach the 
     assert.deepEqual(b.chats, ['nightshade_clearout']);
 });
 
+test('stepping out and straight back in still opens the locker chat, once', { skip }, () => {
+    const w = atLocker();
+    w.enter('break_room');
+    w.tick(500);
+    w.enter('operations_floor');
+    w.tick(1500);
+    assert.deepEqual(w.chats, []);
+    w.enter('break_room');
+    w.tick(4000);
+    assert.deepEqual(w.chats, ['nightshade_clearout']);
+});
+
 test('clear-out closed without choosing: the cost is said, and done waits for him to leave (m2, L1)', { skip }, () => {
     const w = atLocker();
     w.enter('break_room');

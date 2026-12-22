@@ -249,7 +249,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: I approved it, and that is on the record.
     Director Magnus Netherton: We are using a man who trades lives.
     { clearout_outcome == "stopped":
-        Director Magnus Netherton: And he warned ENTROPY from the break room tonight. We'll have to check everything he gives us.
+        Director Magnus Netherton: With ENTROPY warned, we'll have to check everything he gives us.
     }
     Director Magnus Netherton: Watch him as you would a live wire. If he burns you, it is on my signature.
 - else:

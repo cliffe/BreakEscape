@@ -36,7 +36,7 @@ New, voiced:
 | Nightshade | ATHENA logs the archives door too. You read the audit, and I read your entry. So I emptied my go-bag and wiped the file off the stick. |
 | Netherton | You made him put the bag back, so we have his passport and his ticket. He also had time to warn ENTROPY that he was burned. |
 | Netherton | You let him empty that bag in front of you. The passport went with him. ENTROPY doesn't know he's burned, though. |
-| Netherton | And he warned ENTROPY from the break room tonight. We'll have to check everything he gives us. |
+| Netherton | With ENTROPY warned, we'll have to check everything he gives us. |
 
 Changed, voiced (Nightshade):
 

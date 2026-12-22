@@ -49,7 +49,7 @@ VAR found_deep_state_manual = false
 ~ nightshade_interviewed = true
 // Engine regression fixes (2026-10-17, R6): he stands mid-lab, not at his desk, so he turns rather than looks up.
 { clearout_outcome != "":
-    Narrator: The Crypto Lab is quiet. Nightshade is back at his bench, as if the locker never happened.
+    Narrator: The Crypto Lab is quiet. Nightshade is back at his bench, as calm as he was at the locker.
     Narrator: His desk behind him is bare: no photographs, no mug.
     -> after_clearout ->
     -> back
@@ -133,7 +133,7 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
     Agent 0x47 'Nightshade': Yes, that row's right. {asked_alibi:I told you: I'm always here.|I'm always here.} You've proved I keep long hours, 0x00.
     Agent 0x47 'Nightshade': A door says who walked in. It doesn't say what anyone did at the bench. #set_global:nightshade_audit_confirmed:true
     -> back
-+ { (asked_audit or asked_training) and not gave_locker_key and clearout_outcome == "" } [Your locker in the break room. I want to see inside it.]
++ { (asked_audit or asked_training) and not gave_locker_key and clearout_outcome == "" and not (found_go_bag or found_architect_comms_local or found_deep_state_manual) } [Your locker in the break room. I want to see inside it.]
     ~ gave_locker_key = true
     #give_item:key:nightshade_locker_key
     // Blind A (D1, M5): no second tell on the hand-over, and no second "genuinely encourage".

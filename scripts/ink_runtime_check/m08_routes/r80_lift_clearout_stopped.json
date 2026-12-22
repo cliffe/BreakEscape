@@ -16,6 +16,7 @@
 {"said": ["your door log for tonight is being read"], "notSaid": ["access is suspended"]},
 {"enter": "break_room"},
 {"expect": {"clearout_met": true}},
+{"event": "npc_arrived:nightshade_clearout"},
 {"said": ["opens nightshade_clearout @start"]},
 {"talk": "clearout", "picks": ["Put it back"]},
 {"event": "conversation_closed:nightshade_clearout"},
