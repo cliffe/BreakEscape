@@ -2984,6 +2984,12 @@ test('wall tap: past the door column (the doorway) the tap goes through the shut
     assert.deepEqual(w.log, ['door:door1 onward:100,20']);
 });
 
+test('wall tap: inside the door gap at wall height the tap is the door\'s, not the wall\'s', () => {
+    const w = walled({ x: 100, y: 180 });
+    w.tap(96, 130);
+    assert.deepEqual(w.log, ['door:door1 onward:96,130']);
+});
+
 test('tap through: off with the walk-in switch', () => {
     const w = throughWorld(NEAR());
     w.win.__doorWalkInOff = true;

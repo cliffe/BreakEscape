@@ -37,13 +37,24 @@ test('outside the strip, and in the door gap, the tap is left alone', () => {
 });
 
 test('a player in the north room tapping his own floor inside the strip is left alone', () => {
-    for (const f of [feet(100, 200), feet(100, 290), feet(160, 290)]) {
+    for (const f of [feet(100, 200), feet(100, 290), feet(160, 200)]) {
         assert.equal(backWallFoot({ x: 70, y: 280 }, f, ROOMS), null, JSON.stringify(f));
     }
     // feet on both floors at once (the seam): the northern room wins
     const seam = feet(100, 320 - 5);
     assert.equal(standingRoom(seam, ROOMS), ROOMS.north);
     assert.equal(backWallFoot({ x: 70, y: 280 }, seam, ROOMS), null);
+});
+
+test('feet in a door gap of the back wall: a tap on the wall beside the door walks to its foot, not behind it', () => {
+    // feet bottom inside the south room's two wall rows, between the door jambs
+    for (const f of [feet(160, 251), feet(160, 290), feet(160, 314)]) {
+        assert.deepEqual(backWallFoot({ x: 70, y: 280 }, f, ROOMS), { x: 70, y: FOOT_Y }, JSON.stringify(f));
+    }
+    assert.equal(standingRoom(feet(160, 290), ROOMS), ROOMS.south);
+    // outdoor south room (no wall tiles, so no door gap either): the north room still wins
+    const yard = { north: ROOMS.north, south: { ...room(256), wallsLayers: [{ getTileAt: () => null }] } };
+    assert.equal(standingRoom(feet(160, 290), yard), yard.north);
 });
 
 test('a player behind the wall keeps raw taps', () => {
