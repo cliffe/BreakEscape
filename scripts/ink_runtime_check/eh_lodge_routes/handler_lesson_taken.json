@@ -1,0 +1,159 @@
+{
+ "steps": [
+  {
+   "note": "lesson taken: three cells, each set the way a cell mapping sets them (waiting, who, what); the hub routes to the lesson; a fourth cell gives nothing"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Go on",
+    "Talk me through"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_on": true,
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "set": {
+    "se_intel_lodge_quayle_b": true
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Prof. Harriet Quayle",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "I'm not sure",
+    "It shows the sign",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's Prof. Harriet Quayle's Bag tile",
+    "A line through the picture means no",
+    "Does it show the sign?",
+    "Find the same picture in the key",
+    "that's one. One proves nothing",
+    "Next, Mei Lin Hargreaves"
+   ],
+   "notSaid": [
+    "Next, Professor Quayle"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 1,
+    "lodge_lesson_waiting": false,
+    "lodge_lesson_done": false
+   }
+  },
+  {
+   "set": {
+    "se_intel_lodge_hargreaves_b": true
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Mei Lin Hargreaves",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "something else",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's Mei Lin Hargreaves's Bag tile",
+    "Three ruled out, and they can't reach two any more",
+    "Next, try a bag or a phone"
+   ],
+   "notSaid": [
+    "A line through the picture means no"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 2,
+    "lodge_lesson_waiting": false
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Ravi Menon",
+    "lodge_lesson_what": "Online"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "It shows the sign",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's Ravi Menon's Online tile",
+    "that counts toward two",
+    "Quests page says it short: two marks, in the circle; three clean, cleared",
+    "That's the lot"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 3,
+    "lodge_lesson_done": true,
+    "lodge_lesson_waiting": false
+   }
+  },
+  {
+   "note": "a fourth cell: the mapping's n < 3 holds it back; even if waiting were set, the hub does not route"
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Tomasz Wrona",
+    "lodge_lesson_what": "Mail"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Where do I start?"
+   ],
+   "notSaid": [
+    "Tomasz Wrona's"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

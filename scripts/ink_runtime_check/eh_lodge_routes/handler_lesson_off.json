@@ -1,0 +1,109 @@
+{
+ "steps": [
+  {
+   "note": "skipped at the call: no lesson ever; then taken and stopped after one lesson: no more"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Go on",
+    "myself"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_off": true,
+    "lodge_lesson_on": false
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Ravi Menon",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] Where do I start?"
+   ],
+   "notSaid": [
+    "Ravi Menon's",
+    "Does it show the sign?"
+   ]
+  },
+  {
+   "note": "stopped part-way"
+  },
+  {
+   "set": {
+    "lodge_lesson_off": false,
+    "lodge_lesson_on": false,
+    "lodge_lesson_waiting": false,
+    "eh_briefing_done": false
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "reload": "wipe",
+   "picks": [
+    "Go on",
+    "Talk me through"
+   ]
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Ravi Menon",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "something else",
+    "That's enough lessons"
+   ]
+  },
+  {
+   "said": [
+    "that sign's ruled out for them",
+    "You're on your own"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_off": true,
+    "lodge_lesson_n": 1
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Ravi Menon",
+    "lodge_lesson_what": "Mail"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Ravi Menon's Mail"
+   ]
+  }
+ ]
+}

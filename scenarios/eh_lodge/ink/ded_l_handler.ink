@@ -84,7 +84,8 @@ VAR call_is_callback = false
 - As far as the lodge knows, you're a hopeful new member. Five members are under suspicion. The staff aren't. Leave them out of it.
 Each member has four things worth checking. Any two of the four signs, and they're a cultist. One sign alone proves nothing.
 What you find goes on their row in your casebook. Do an errand for a cultist, though, and you've helped the rite.
-When you're sure, fight them. You'll confirm first. Fight an honest member and the tide comes in fast. High water calls up Dagon. You've about an hour before the last bell. #delivery: slow, dry
+When you're sure, fight them. You'll confirm first. Fight an honest member and the tide comes in fast. #delivery: slow, dry
+High water calls up Dagon. You've about an hour before the last bell.
 Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
 + [Talk me through the first few clues.]
     ~ lodge_lesson_on = true
@@ -293,7 +294,8 @@ Does it show the sign?
     That's the lot. You can count now, which puts you ahead of most of the lodge. #set_global:lodge_lesson_done:true
     -> hub.choices
 }
-+ [Thanks.] -> hub.choices
+// Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
++ [Thanks.] -> hub
 + [That's enough lessons.]
     ~ lodge_lesson_off = true
     Fine. You're on your own. Call me if you're stuck. #set_global:lodge_lesson_off:true

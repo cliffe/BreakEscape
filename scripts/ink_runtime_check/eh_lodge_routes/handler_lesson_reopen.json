@@ -1,0 +1,141 @@
+{
+ "steps": [
+  {
+   "note": "reopen mid-lesson: the knot top only shows text, so leaving at the question and coming back counts once; a page reload while waiting still routes"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Go on",
+    "Talk me through"
+   ]
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Delphine Oduya",
+    "lodge_lesson_what": "Where"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "said": [
+    "That's Delphine Oduya's Where tile",
+    "[choice] It shows the sign."
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 0,
+    "lodge_lesson_waiting": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "said": [
+    "That's Delphine Oduya's Where tile"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 0,
+    "lodge_lesson_waiting": true
+   }
+  },
+  {
+   "talk": "handler",
+   "reload": "page",
+   "knot": "start",
+   "picks": [
+    "It shows the sign",
+    "Thanks",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's Delphine Oduya's Where tile",
+    "that's one"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 1,
+    "lodge_lesson_waiting": false
+   }
+  },
+  {
+   "note": "a second cell landed while the first lesson was on screen: Thanks goes to the hub top and teaches it"
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Delphine Oduya's Where tile"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 1
+   }
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Ravi Menon",
+    "lodge_lesson_what": "Mail"
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "something else"
+   ]
+  },
+  {
+   "said": [
+    "That's Ravi Menon's Mail tile",
+    "Three ruled out"
+   ]
+  },
+  {
+   "set": {
+    "lodge_lesson_waiting": true,
+    "lodge_lesson_who": "Tomasz Wrona",
+    "lodge_lesson_what": "Bag"
+   }
+  },
+  {
+   "note": "the third cell lands while the second lesson's choices are on screen; the next open teaches it (in the game via Thanks -> hub, here via the runner's knot re-run)"
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "said": [
+    "That's Tomasz Wrona's Bag tile"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_n": 2,
+    "lodge_lesson_waiting": true
+   }
+  }
+ ]
+}

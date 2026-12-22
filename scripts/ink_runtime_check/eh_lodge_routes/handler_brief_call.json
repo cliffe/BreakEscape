@@ -12,15 +12,23 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
-    "Who opened it"
+    "Who opened it",
+    "Talk me through"
    ]
   },
   {
    "said": [
     "same minute",
     "Nobody's badge was used",
-    "The staff aren't members. Leave them out of it",
-    "the tide rises fast"
+    "The staff aren't. Leave them out of it",
+    "Any two of the four signs",
+    "the tide comes in fast",
+    "High water calls up Dagon",
+    "[choice] Talk me through the first few clues",
+    "[choice] I'll work it out myself",
+    "Yes, this is the tutorial",
+    "Find Professor Quayle in the library",
+    "I'll text you"
    ],
    "notSaid": [
     "Took your sweet time",
@@ -29,7 +37,9 @@
   },
   {
    "expect": {
-    "eh_briefing_done": true
+    "eh_briefing_done": true,
+    "lodge_lesson_on": true,
+    "lodge_lesson_off": false
    }
   },
   {
@@ -49,15 +59,25 @@
    "knot": "brief_call",
    "reload": "wipe",
    "picks": [
-    "Go on"
+    "Go on",
+    "myself"
    ]
   },
   {
    "said": [
     "Took your sweet time",
     "Cultists, a sea god",
+    "It's all in your casebook",
     "bolts behind you"
+   ],
+   "notSaid": [
+    "Yes, this is the tutorial"
    ]
+  },
+  {
+   "expect": {
+    "lodge_lesson_off": true
+   }
   },
   {
    "note": "callback"
@@ -65,7 +85,10 @@
   {
    "set": {
     "call_is_callback": true,
-    "eh_briefing_done": false
+    "eh_briefing_done": false,
+    "lodge_lesson_on": false,
+    "lodge_lesson_off": false,
+    "se_intel_lodge_quayle_b": true
    }
   },
   {
@@ -73,12 +96,17 @@
    "knot": "brief_call",
    "reload": "wipe",
    "picks": [
+    0,
     0
    ]
   },
   {
    "said": [
-    "You called back"
+    "You called back",
+    "Find Mei Lin Hargreaves in the library"
+   ],
+   "notSaid": [
+    "Find Professor Quayle"
    ]
   },
   {
