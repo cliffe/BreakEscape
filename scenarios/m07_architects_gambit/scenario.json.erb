@@ -3219,11 +3219,11 @@ scada_password = "CascadeWindow19"
               "setVisible": false
             },
             {
-              "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). If the player sits in a minigame past 90 s, the tell and the vanish can land in the same tick. Appended LAST.",
+              "_comment": "L8 (MI2 lift): a tell 30 s before the walk-out above. Same condition as the leave row plus its own latch; delayMs 60000 against the leave row's 90000, so the leave time is untouched. Not onceOnly: if the first tell never fires, a later exit may tell. The first exit's timers keep running if the player returns and exits again (existing behaviour of the leave row). The tell fires and shows over an open minigame (a VM console); the leave row still waits for it to close. Appended LAST.",
               "eventPattern": "room_exited",
               "condition": "data.roomId === 'scada_control' && globalVars.mercer_deferred && globalVars.grid_saved && !globalVars.in_scada_control && globalVars.mercer_fate === '' && !globalVars.mercer_ko && !globalVars.mercer_left && !globalVars.mercer_tell_told && !globalVars.debrief_requested",
               "delayMs": 60000,
-              "applyOnShow": true,
+              "applyOnShow": true, "fireDuringMinigame": true, "overMinigame": true,
               "bark": "I'm not waiting here to be arrested.",
               "setGlobal": { "mercer_tell_told": true }
             }
