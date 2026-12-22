@@ -87,3 +87,21 @@ test('RFID copier: menu rows, Back and footer buttons are 40px; on its side the 
     // the orange body layer sits 4px in: 12px of padding still clears it and the steps
     assert.ok(px(rule(side, '.flipper-zero-frame'), 'padding') >= 10);
 });
+
+test('BLE scanner: SAVE has a 40px hit area in its row; panel buttons and PIN field are 40px (4)', () => {
+    const css = atLeast40('ble-scanner.css',
+        ['.ble-clear-target-btn', '.ble-pin-btn', '.ble-pin-input', '.ble-replay-btn']);
+    assert.match(rule(css, '.ble-save-btn'), /position:\s*relative/);
+    const area = rule(css, '.ble-save-btn::after');
+    assert.match(area, /content:\s*''/);
+    assert.match(area, /position:\s*absolute/);
+    // padding box: 16px text at line height 1 plus 1px padding top and bottom = 18px
+    assert.ok(18 - px(area, 'top') - px(area, 'bottom') >= 40);
+    // up no further than the row's 8px top padding
+    assert.ok(px(area, 'top') >= -8);
+});
+
+test('scanner panels: chips, search and buttons are 40px (4)', () => {
+    atLeast40('scanner-panel.css',
+        ['.scanner-panel .scan-chips > *', '.scanner-panel .scan-search', '.scanner-panel .scan-button']);
+});

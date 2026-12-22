@@ -489,3 +489,30 @@
         max-width: 520px !important;
     }
 }
+
+/* Touch screens: 40px tap areas (phone sweep, group 6). SAVE keeps its small look in the
+   name line, so the device rows keep their height; its hit area reaches up into the row's
+   8px padding and down over the end of the MAC line, inside its own row (rows are 60px or
+   more apart, so two SAVE areas never meet). The panel's buttons and PIN field grow. */
+@media (pointer: coarse) {
+    .ble-save-btn {
+        position: relative;
+    }
+
+    .ble-save-btn::after {
+        content: '';
+        position: absolute;
+        top: -8px;
+        bottom: -14px;
+        left: -4px;
+        right: -4px;
+    }
+
+    .ble-clear-target-btn,
+    .ble-pin-btn,
+    .ble-pin-input,
+    .ble-replay-btn {
+        min-height: 40px;
+        box-sizing: border-box;
+    }
+}
