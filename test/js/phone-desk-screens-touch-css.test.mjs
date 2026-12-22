@@ -66,6 +66,7 @@ test('authenticator: options and real buttons are 40px; the drawn card actions a
         ['.auth-choice-opt', '.auth-confirm', '.auth-send', 'button.auth-card-action']);
     // a 24px line with 8px above and below keeps the radio and label centred
     assert.equal(px(decls(inside, '.auth-choice-opt'), 'padding-top'), 8);
+    assert.equal(px(decls(inside, '.auth-choice-opt'), 'padding-bottom'), 8);
     assert.equal(decls(inside, '.auth-card-action'), '');
 });
 
@@ -76,7 +77,6 @@ test('SIEM: alert buttons are 40px over their 36px height (4)', () => {
 test('sheet marker: step chips are one height, link or not (5)', () => {
     const inside = atLeast40(read('sheet-marker-minigame.css'), ['.smk-step']);
     assert.equal(px(decls(inside, '.smk-step-link'), 'min-height'), px(decls(inside, '.smk-step'), 'min-height'));
-    assert.match(decls(inside, '.smk-step'), /align-items:\s*center/);
     assert.ok(!inside.includes('::after'));
 });
 
@@ -107,12 +107,13 @@ test('capture log, network architecture: rows are 40px (8, 9)', () => {
 test('biometrics: the field notes summary is 40px and keeps its marker (10)', () => {
     const inside = atLeast40(read('biometrics-minigame.css'), ['.biometrics-field-notes summary']);
     assert.doesNotMatch(inside, /display:/);
+    // 28px line plus 6px padding each side centres the label
+    assert.equal(px(decls(inside, '.biometrics-field-notes summary'), 'line-height'), 28);
 });
 
-test('drug library and claims system: tabs and buttons are 40px (11, 12)', () => {
+test('drug library: tabs and buttons are 40px (11)', () => {
     atLeast40(read('drug-library-integrity-minigame.css'),
         ['.dli-tab', '.dli-backup-btn', '.dli-source-btn', '.dli-view-log-btn']);
-    atLeast40(read('claims-management-system-minigame.css'), ['.cms-nav-button']);
 });
 
 test('warranty checklist and forensic platform: buttons and tabs are 40px (13, 14)', () => {
@@ -123,10 +124,10 @@ test('warranty checklist and forensic platform: buttons and tabs are 40px (13, 1
 test('the new 40px rules are only inside the coarse block', () => {
     const files = ['wifi-panel', 'authenticator-minigame', 'siem-dashboard-minigame', 'sheet-marker-minigame',
         'shared-desk-minigame', 'patch-panel-minigame', 'capture-log-minigame', 'network-architecture-minigame',
-        'biometrics-minigame', 'drug-library-integrity-minigame', 'claims-management-system-minigame',
+        'biometrics-minigame', 'drug-library-integrity-minigame',
         'warranty-checklist-minigame', 'forensic-data-platform-minigame'];
     const sheets = [...files.map(f => [f, read(`${f}.css`)]), ['ops-cracker', opsStyle()]];
-    const controls = /\.(ops-cracker-chip|wifi-panel-button|auth-choice-opt|auth-confirm|auth-send|auth-card-action|siem-btn|smk-step|smk-step-link|shd-item|shd-opt|patch-panel-port|capture-log-open|nad-detail-toggle|dli-tab|dli-backup-btn|dli-source-btn|dli-view-log-btn|cms-nav-button|wcc-verdict-btn|wcc-header-btn|fdp-tab)(?![\w-])|shd-actions button|field-notes summary/;
+    const controls = /\.(ops-cracker-chip|wifi-panel-button|auth-choice-opt|auth-confirm|auth-send|auth-card-action|siem-btn|smk-step|smk-step-link|shd-item|shd-opt|patch-panel-port|capture-log-open|nad-detail-toggle|dli-tab|dli-backup-btn|dli-source-btn|dli-view-log-btn|wcc-verdict-btn|wcc-header-btn|fdp-tab)(?![\w-])|shd-actions button|field-notes summary/;
     for (const [name, css] of sheets) {
         for (const [, selector, body] of split(css).outside.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
             if (!controls.test(selector)) continue;

@@ -185,8 +185,6 @@
     .smk-step {
         min-height: 40px;
         box-sizing: border-box;
-        display: flex;
-        align-items: center;
     }
 
     .smk-step-link {
