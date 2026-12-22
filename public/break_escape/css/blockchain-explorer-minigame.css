@@ -765,3 +765,21 @@
     .bce-mx > * { flex-shrink: 0; }
     .bce-mx-body { flex: 0 0 auto; }
 }
+
+/* Touch screens: 40px tap areas. */
+@media (pointer: coarse) {
+    /* The link is the row's height and the row drops its own padding, so neighbours never overlap */
+    .bce-io-row {
+        padding: 0;
+    }
+
+    .bce-link {
+        min-height: 40px;
+        min-width: 40px;
+        line-height: 40px;
+    }
+
+    .bce-mx-help-btn, .bce-mx-work-btn {
+        min-height: 40px;
+    }
+}

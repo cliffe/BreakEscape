@@ -786,3 +786,30 @@
 .tri-push-sms { display: block; margin: 10px 0 0; padding: 6px 8px; background: #10152a; border: 2px solid var(--ui-line, #4c5b80); }
 .tri-push-sms-from { display: block; color: var(--ui-text-dim, #a8b2c8); }
 .tri-push-sms-text { display: block; }
+
+/* Touch screens: 40px tap areas. */
+@media (pointer: coarse) {
+    .tri-browser-bar .tri-address,
+    .tri-padlock,
+    .tri-cert-btn {
+        min-height: 40px;
+    }
+
+    /* The link sits in running text, so it keeps its drawn size; only its tap area grows */
+    .tri-sms-bubble .mail-chip-link {
+        position: relative;
+    }
+    .tri-sms-bubble .mail-chip-link::after {
+        content: '';
+        position: absolute;
+        top: -9px;
+        bottom: -9px;
+        left: 0;
+        right: 0;
+    }
+    /* Evidence highlights in the same text stay on top of the link's tap area */
+    .tri-sms-bubble .mail-highlight {
+        position: relative;
+        z-index: 1;
+    }
+}

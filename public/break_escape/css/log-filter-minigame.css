@@ -979,3 +979,9 @@
         box-sizing: border-box;
     }
 }
+/* On its side the screen is short: log rows give up 10px so more stay in view to compare */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+    .lf-log-table td {
+        height: 30px;
+    }
+}

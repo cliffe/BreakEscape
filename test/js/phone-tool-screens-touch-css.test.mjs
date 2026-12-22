@@ -67,6 +67,14 @@ test('log filter: tabs, filter builder, detail buttons and log rows are 40px (1)
     assert.ok(px(rule(css, '.lf-audit-anomaly-row td'), 'height') >= 40);
 });
 
+test('log filter: on its side the selectable log rows are 30px, so more stay in view (1)', () => {
+    const side = media(read('log-filter-minigame.css'), '(pointer: coarse) and (orientation: landscape) and (max-height: 640px)');
+    assert.equal(px(rule(side, '.lf-log-table td'), 'height'), 30);
+    // upright keeps 40px, and the short-screen block comes later so it wins
+    const css = read('log-filter-minigame.css');
+    assert.ok(css.indexOf('(pointer: coarse) and (orientation: landscape)') > css.indexOf('@media (pointer: coarse) {'));
+});
+
 const COARSE_SHORT = '(pointer: coarse) and (orientation: landscape) and (max-height: 640px)';
 
 test('SCADA historian: rack rows and buttons are 40px; on its side the toolbar is one swipeable row (2)', () => {
@@ -116,4 +124,23 @@ test('network view: row buttons and the finding alias are 40px (6)', () => {
     const css = atLeast40('network-view-minigame.css', ['.network-view .network-row-action', 'button.network-finding-alias']);
     assert.ok(px(rule(css, 'button.network-finding-alias'), 'min-width') >= 40);
     assert.match(rule(css, '.network-finding-head'), /align-items:\s*center/);
+});
+
+test('inbox triage: address bar, padlock and Certificate are 40px; the SMS link has a taller hit area only (7)', () => {
+    const css = atLeast40('inbox-triage-minigame.css', ['.tri-browser-bar .tri-address', '.tri-padlock', '.tri-cert-btn']);
+    const link = '.tri-sms-bubble .mail-chip-link';
+    assert.match(rule(css, link), /position:\s*relative/);
+    const area = rule(css, `${link}::after`);
+    assert.match(area, /content:\s*''/);
+    assert.match(area, /position:\s*absolute/);
+    // one line of the message is 24px high
+    assert.ok(24 - px(area, 'top') - px(area, 'bottom') >= 40);
+    assert.match(rule(css, '.tri-sms-bubble .mail-highlight'), /z-index:\s*1/);
+});
+
+test('blockchain explorer: row links and the mixer help and working buttons are 40px, rows do not overlap (8)', () => {
+    const css = atLeast40('blockchain-explorer-minigame.css', ['.bce-link', '.bce-mx-help-btn', '.bce-mx-work-btn']);
+    assert.ok(px(rule(css, '.bce-link'), 'min-width') >= 40);
+    assert.match(rule(css, '.bce-io-row'), /padding:\s*0;/);
+    assert.ok(!css.includes('::after'));
 });
