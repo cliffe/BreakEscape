@@ -577,6 +577,23 @@ h1 {
   }
 }
 
+/* Touch (phone sweep F5): the close X keeps its art and takes a centred 40 px tap, which fits the
+   header's padding so the frame doesn't clip it. */
+@media (pointer: coarse) {
+  .modal-close-button {
+    position: relative;
+  }
+  .modal-close-button::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Phones held sideways (500 px tall or less, the HUD's compact height): the fixed header and
    footer took most of a 375 px screen and left the scrolling body a 112 px strip with every
    character below it (phone sweep F4). The frame, header and footer tighten so the body gets most
