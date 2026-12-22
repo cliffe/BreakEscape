@@ -673,7 +673,7 @@ scada_password = "CascadeWindow19"
       "_comment": "S6-W5: appears when Mercer starts opening breakers. Optional: it never gates the ending. Reveals on mercer_sabotage_started.",
       "aimId": "reclose_the_feeders",
       "title": "Reclose The Feeders (Optional)",
-      "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the wall by the mimic board.",
+      "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the pedestal by the right-hand wall.",
       "status": "locked",
       "order": 6,
       "unlockCondition": { "globalVariable": "mercer_sabotage_started" },
@@ -3256,7 +3256,7 @@ scada_password = "CascadeWindow19"
           "observations": "The countdown display, four feet wide. The sequence is loaded and waiting for its start signal.",
           "observationVariants": [
             { "condition": "globalVars.breakers_lost", "value": "The countdown display, four feet wide. Twelve substations south of the city are dark, and crews are reclosing by hand." },
-            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. The feeders are opening. The reclose panel is on the wall by the mimic board." },
+            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "The countdown display, four feet wide. The feeders are opening. The reclose panel is on the pedestal by the right-hand wall." },
             { "condition": "globalVars.grid_saved", "value": "The countdown display, four feet wide. The sequence has stopped. Nobody has thought to switch it off." },
             { "condition": "globalVars.countdown_expired", "value": "The countdown display, four feet wide. Step one has run. Seattle is dark. The rest of the sequence is waiting on the abort." },
             { "condition": "globalVars.cascade_armed", "value": "The countdown display, four feet wide. The sequence is counting down." }
@@ -3293,7 +3293,7 @@ scada_password = "CascadeWindow19"
           "position": { "x": 8.3, "y": 3.1 },
           "takeable": false,
           "locked": false,
-          "observations": "A grey panel on the wall by the mimic board, a hinged flap over one button. Feeder reclose, all blocks.",
+          "observations": "A grey control pedestal, a hinged flap over one button. Feeder reclose, all blocks.",
           "minigameData": {
             "interactionType": "esd_button",
             "label": "Feeder reclose panel",

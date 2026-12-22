@@ -102,10 +102,10 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
     -> start
 }
 {mercer_ko:
-    Narrator: He is out cold. The feeders he opened stay open. The reclose panel on the wall by the mimic board will close them.
+    Narrator: He is out cold. The feeders he opened stay open. The reclose panel on the pedestal by the right-hand wall will close them.
 - else:
     Dr. James Mercer: Not now. The feeders are opening, and I am not going to stop them for you.
-    Dr. James Mercer: The reclose panel's on the wall by the mimic board. You want them shut, close them yourself.
+    Dr. James Mercer: The reclose panel's on the pedestal by the right-hand wall. You want them shut, close them yourself.
 }
 ~ sabotage_quiet = true
 -> sabotage_running_rest
@@ -118,7 +118,7 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
     -> mercer_down
 }
 {not sabotage_quiet:
-    Narrator: The feeders are still opening. The reclose panel is on the wall by the mimic board.
+    Narrator: The feeders are still opening. The reclose panel is on the pedestal by the right-hand wall.
 }
 ~ sabotage_quiet = false
 + [(Leave him.)]
