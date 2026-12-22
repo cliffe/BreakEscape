@@ -10,7 +10,7 @@ HaX's sold text (erb:1510-1518) promises "The ZD-S-214 site list can still get i
 
 Debrief (`m03_closing_debrief.ink` 321-367) and credits (erb:221-224) already split sold, sold and named, sold and KO, exposed or left and not sold. They stay as they are.
 
-Timer facts a builder needs: the timer holds while the player is in a chat, call, notes screen or VM session (`waitUntilIdle`, erb:3132; `scenario-timer-dispatcher.js` in `public/break_escape/js/ui/`) and fires on the first idle frame after it closes. So the sale never lands in the middle of a line of ink. Ink variables whose names match a scenario global are synced into the story at every chat open (`npc-conversation-state.js:975-1029`), so an ink VAR named `next_site_sold` is current whenever Danny's or Sterling's ink reads it. Ink-local VARs (names that are not scenario globals) are saved and restored per NPC, including across a reload.
+Timer facts a builder needs: the timer holds while the player is in a chat, call, notes screen or VM session (`waitUntilIdle`, erb:3132; `scenario-timer-dispatcher.js` in `public/break_escape/js/ui/`) and fires on the first idle frame after it closes. So the sale never lands in the middle of a line of ink. Ink variables whose names match a scenario global are synced into the story at every chat open (`npc-conversation-state.js:975-1029`), so an ink VAR named `next_site_sold` is current whenever Danny's or Sterling's ink reads it. Ink-local VARs (names that are not scenario globals) are saved and restored per NPC, including across a reload (R3 N1: the state manager restores them). The comment at `m03_npc_victoria.ink:91`, which said ink locals are not restored after a reload, is corrected in the build.
 
 ## 2. Changes
 
@@ -126,13 +126,17 @@ Anchor: `m03_npc_victoria.ink` knot `the_reckoning_close`, lines 827-830:
 Anchor: `m03_danny_choice.ink` knot `next_job`, line 134 ("Take them. Get them patched before she sells the next one.").
 ```
 { next_site_sold:
-    Danny Foster: Take them. Get them patched before anyone uses them.
+    Danny Foster: Take them. And get them patched.
 - else:
     Danny Foster: Take them. Get them patched before she sells the next one.
 }
 ```
-- Why: with C4 the player has just seen, in the same scene, that the sale has gone through. The old line speaks as if it had not, and it still reads right when no sale has happened, so it stays for that case. The new line does not say "sold".
+- Why: with C4 the player has just seen, in the same scene, that the sale has gone through. The old line speaks as if it had not, and it still reads right when no sale has happened, so it stays for that case. The new line does not say "sold" (R3 N7: the text is "Take them. And get them patched.", replacing "Get them patched before anyone uses them").
+- Ink comment (R3 N2): "Of course there's a next one" (`next_job`, line 133) means the job after this one, not a further sale of this site; no text change, a one-line comment above it says so.
 - Voiced: yes (the old line keeps its cached audio). Routes: any route where the sale ran before the list choice (sold before Danny is met; exposed, then sold, then the list choice).
+
+### 2.0 R3 calls built with the plan
+N1 (comment fix, r107 reload, L5 reload step), N2 (ink comment in `next_job`), N5 (L12 night look-in), N6 (L3 split into L3a and L3b), N7 (T8 text). N3: no declared global records that the player read the Inbox mail (the Inbox is a new file with no `onRead`), so T4 and T5 are not gated on it and none was added.
 
 ### 2.1 Not changed
 Debrief, credits, Market Board text and emitter, the Drop-Site Terminal, the walk-out (already on main, erb:3065-3081), and the HUD countdown (it leaves as now; no "SOLD" label is added). No office-life, lock or revoke_card additions: Ffion and Terry have no reason to know of the sale, `lock_screen` on Danny's PC would hide C2, and a card revoke adds late friction.
@@ -164,7 +168,7 @@ At the reckoning, the callback "I said I'd do it myself" (line 829) plays only o
 | T5 | danny_choice.ink `after_choice`, 183-185 | Danny Foster | "Sterling's messaged me. I haven't answered." | yes | exposed, `next_site_sold and not danny_named_sites and not danny_inbox_told` |
 | T6 | victoria.ink `nighttime_confrontation`, after 697 | Narrator | "Her phone lies on the table, lit with a payment notice." | yes | `next_site_sold`; both branches |
 | T7 | victoria.ink `night_on_call` after 927 and `idle` after 992 | Victoria Sterling | "The buyer gets the notes. If Danny won't send them, I will." | yes | not alerted, `next_site_sold and not sterling_sale_call_heard`; once in total |
-| T8 | danny_choice.ink `next_job`, line 134 | Danny Foster | "Take them. Get them patched before anyone uses them." (old line "Take them. Get them patched before she sells the next one." stays when there is no sale) | yes | `next_site_sold` |
+| T8 | danny_choice.ink `next_job`, line 134 | Danny Foster | "Take them. And get them patched." (old line "Take them. Get them patched before she sells the next one." stays when there is no sale) | yes | `next_site_sold` |
 
 No other line changes. Voiced lines: five (T4 to T8): two Narrator (T4, T6), three character (T5 and T8 Danny, T7 Sterling). T7 is one recording used in two knots. Line 927 and the reckoning lines 828-829 keep their text and their audio.
 
@@ -177,7 +181,7 @@ Each fact, and the lines that carry it:
 - "Sterling will see the buyer gets them herself": T7 only. It adds a fact T3 lacks (she will do it if he will not). A player can meet both T3 and T7: the mail makes the demand, the call shows she has a fallback.
 - "Get the sites patched": T8 on a sale route replaces the old line; no route gets both. HaX's "can still get it patched" (erb:1516) is a phone text from a different speaker earlier in the route and is untouched.
 - HaX's earlier "He's not giving us the list tonight" (erb:1691, 1698) and its "can still get it patched" (erb:1516) are old text and untouched; the proof run records their order (L2).
-- No line says the same thing twice in one scene: C4, C5 and C9 are in Danny's chat and each says a different thing (the message exists; he has not answered; patch them before use). C6 and C7 are Sterling's: the payment shows on the phone, the call is about the notes.
+- No line says the same thing twice in one scene: C4, C5 and C9 are in Danny's chat and each says a different thing (the message exists; he has not answered; take the sites and get them patched). C6 and C7 are Sterling's: the payment shows on the phone, the call is about the notes.
 
 ## 3. Tests and route files
 
@@ -190,9 +194,9 @@ Edit these existing tests (all in `test/js/`):
 - Also run every `test/js/m03-*.test.mjs` (the reload-replay test touches ink variables) and `test/js/run-ink-routes.test.mjs`.
 
 Add ink routes in `scripts/ink_runtime_check/m03_routes/` (r104 is the highest today; r105 onward are free). Format as r55 and r65: `set`, `talk` with `knot` and `picks`, `said` and `notSaid`, `reload`.
-- `r105_px_exposed_sale_retalk.json`: sale false, Danny exposed; first re-talk says "Still here. Was there something else?". Set `next_site_sold` true; first re-talk says "Sterling's messaged me. I haven't answered." and not "Still here"; second re-talk says "Still here" and not that line; the list choice is present and its pick plays `next_job`, which says "before anyone uses them" and not "before she sells the next one". Repeat with `danny_named_sites` true: T5 never plays. Fail-first on the old ink.
-- `r106_px_sale_before_danny_met.json`: fate "" and sale true: the opener says T4 once, between the screen line and the dark-office line; pick `next_job` (the list choice): it says T8 ("before anyone uses them") and not the old line; the first re-talk after an expose pick says "Still here" and not T5 (T4 set the VAR). With sale false the opener has no T4 line. A KO'd Danny (`danny_fate` "ko") never reaches it.
-- `r107_px_sterling_call_after_sale.json`: not alerted, `clone_call_done`, sale true, `sterling_on_call_seen` false: `night_on_call` says "I said I'd deal with it myself" and then "The buyer gets the notes. If Danny won't send them, I will." in that order; a second look-in (knot `idle`) prints the old idle line, not T7. Alerted: the old lines both times and no T7. Sale false: the old line only.
+- `r105_px_exposed_sale_retalk.json`: sale false, Danny exposed; first re-talk says "Still here. Was there something else?". Set `next_site_sold` true; first re-talk says "Sterling's messaged me. I haven't answered." and not "Still here"; second re-talk says "Still here" and not that line; the list choice is present and its pick plays `next_job`, which says "And get them patched." and not "before she sells the next one". Repeat with `danny_named_sites` true: T5 never plays. Fail-first on the old ink.
+- `r106_px_sale_before_danny_met.json`: fate "" and sale true: the opener says T4 once, between the screen line and the dark-office line; pick `next_job` (the list choice): it says T8 ("Take them. And get them patched.") and not the old line; the first re-talk after an expose pick says "Still here" and not T5 (T4 set the VAR). With sale false the opener has no T4 line. A KO'd Danny (`danny_fate` "ko") never reaches it.
+- `r107_px_sterling_call_after_sale.json` (R3 N1: the runner has `"reload": "page"`, which restores ink locals; r107 replays `night_on_call` after a page reload and T7 does not repeat): not alerted, `clone_call_done`, sale true, `sterling_on_call_seen` false: `night_on_call` says "I said I'd deal with it myself" and then "The buyer gets the notes. If Danny won't send them, I will." in that order; a second look-in (knot `idle`) prints the old idle line, not T7. Alerted: the old lines both times and no T7. Sale false: the old line only.
 - `r108_px_sterling_idle_after_sale.json`: `sterling_on_call_seen` true (first look-in was before the sale), sale true, not alerted: knot `idle` says the narrator line then T7 once; the next idle says the old line only. Alerted: old line. `night_confrontation_ready` true: no call line at all.
 - `r109_px_sterling_confrontation_sale.json`: `night_confrontation_ready` true, sale true, alerted and not alerted: "Her phone lies on the table, lit with a payment notice." sits between the opener narration and "You came back after hours"; sale false: no such line. Also fate "recruited" later in the same route (T6 then the recruit lines run unchanged).
 - `r110_px_reckoning_callback.json` (C8). Each leg plays the first look-in, then the reckoning (knot `the_reckoning_close`):
@@ -213,17 +217,18 @@ Port 3997 from this worktree, seeded with `new-game --set`, a test copy and neve
 | Leg | Set up and do | Must see | Debrief line and credit to quote |
 |---|---|---|---|
 | L1 left, then sale, never named | fate left (chat closes, Danny walks out), rewind, sale fires; open the Inbox; reload and open it again | One HaX text: "Too late. The next hospital's just been sold." (no list promise); Danny absent; Inbox mail; no "still live" after it | debrief.ink:353 or 355; credit erb:223 and erb:216 |
-| L2 exposed, then sale, then named | fate exposed, rewind, sale fires; re-talk; take the list choice | "Sterling's messaged me. I haven't answered." once, then "Still here" on a second re-talk; the list choice says "before anyone uses them"; the order of HaX's "He's not giving us the list tonight. That sale's still live." and "...can still get it patched..." recorded | debrief.ink:343 (341 recruited); credit erb:222 |
-| L3 sale before Danny is met | fate "", rewind, sale fires, then walk in and talk | The opener line "Over the folder, a new message from Sterling sits unanswered."; HaX text with the list promise; the list choice says "before anyone uses them"; after expose no T5 | not named: 353 or 355, credit erb:223; named: 343, credit erb:222 |
+| L2 exposed, then sale, then named | fate exposed, rewind, sale fires; re-talk; take the list choice | "Sterling's messaged me. I haven't answered." once, then "Still here" on a second re-talk; the list choice says "And get them patched."; the order of HaX's "He's not giving us the list tonight. That sale's still live." and "...can still get it patched..." recorded | debrief.ink:343 (341 recruited); credit erb:222 |
+| L3a sale before Danny is met, sites named later | fate "", rewind, sale fires, then walk in and talk, take the list choice (game 1: the debrief names the buyer's site) | The opener line "Over the folder, a new message from Sterling sits unanswered."; HaX text with the list promise; the list choice says "And get them patched."; after expose no T5 | named: 343, credit erb:222 |
+| L3b sale before Danny is met, sites never named | as L3a, but take no list choice (game 2: the debrief does not name the buyer's site) | The opener line; HaX text with the list promise; after expose no T5 | not named: 353 or 355, credit erb:223 |
 | L4 workstation open at the flip | open the PC, leave it open, let the sale fire | Old text until closed and reopened; reload shows the new text | none |
-| L5 Sterling first look-in, then the reckoning | not alerted, clone call done, flags incomplete, sale true; later play the confrontation to the reckoning | Line 927 then T7 ("The buyer gets the notes. If Danny won't send them, I will.") in `night_on_call`; second look-in shows the old idle line. Second leg with `sterling_on_call_seen` true: T7 in idle once. Alerted leg: old lines at the look-in, and at the reckoning line 828 plays and line 829 does not; not-alerted: both play | none |
+| L5 Sterling first look-in, then the reckoning | not alerted, clone call done, flags incomplete, sale true; later play the confrontation to the reckoning | Line 927 then T7 ("The buyer gets the notes. If Danny won't send them, I will.") in `night_on_call`; second look-in shows the old idle line. Second leg with `sterling_on_call_seen` true: T7 in idle once. After T7, reload and look in again: T7 does not replay (R3 N1). Alerted leg: old lines at the look-in, and at the reckoning line 828 plays and line 829 does not; not-alerted: both play | none |
 | L6 Sterling confrontation | left route, sale before her fate, then confront (alerted and not) | "Her phone lies on the table, lit with a payment notice." between the opener and "You came back after hours" | the final debrief line for the chosen fate; credit erb:223 |
 | L7 clock due during Danny's chat | start the chat at about 19 min from the FTP flag, leave Danny to decide (and a second leg: expose), close | One HaX text only. If both "still live" and "just been sold" appear, record the order and stop (C1b caveat) | left: 353 or 355; exposed: per the next leg |
 | L8 KO | knock out Danny before the sale | KO twin text; Inbox readable; no T4 or T5 | 347 or 349; credit erb:223 |
 | L9 protected or named | protected, or named the list in Danny's scene | Timer never fires; board LOT WITHDRAWN once named | 337 (335 recruited); credit erb:221 |
 | L10 debrief before the sale | left, then exposed, then unmet; pull the player out before the clock | No sale text on site or on the phone | 360; 358; 363 or 365; credit erb:224 |
 | L11 the route that stays at 3 | left, Sterling's fate set first, sale after | Board and Inbox only; HaX left twin; confirm no beat on site | 353 or 355; credit erb:223 |
-| L12 recruited, sale, never named | sale before her fate, recruit her | The phone line (C6) and T7 play, then the shared 353 or 355 plays ("we don't know which"): record this for O1 | 353 or 355; credit erb:223 |
+| L12 recruited, sale, never named | night look-in before Sterling is alerted (so T7 can play), then the sale, then recruit her | The phone line (C6) and T7 play, then the shared 353 or 355 plays ("we don't know which"): record this for O1 | 353 or 355; credit erb:223 |
 
 Debrief and credit lines to quote verbatim are the ones listed in section 2.2. Every leg also confirms: no `console.error` about an unsupported condition term, and the HUD countdown leaves as before.
 
@@ -247,7 +252,7 @@ Debrief and credit lines to quote verbatim are the ones listed in section 2.2. E
   The md also quotes SecGen file lines (`m03_ghost_in_the_machine.xml:320`, `:281-296`): those belong to the SecGen mirror refresh and are not touched here. The erb Ruby header comment at erb:75 is out of scope: do not read or edit it.
 - Update `scenarios/m03_ghost_in_the_machine/STORY_FACTS.md` for the three new facts (Sterling mails Danny for his network notes after the sale; on the phone she says the buyer gets them and she will send them herself if Danny will not; the buyer's payment shows on her phone):
   - the order-of-play step 7 summary (`:56`): add what Danny's scene, workstation and Sterling now show once the sale has run;
-  - the Danny entry (`:103`): he has had a message from Sterling asking for his network notes (only if the sale has run) and has not answered; after the sale he names the sites "before anyone uses them";
+  - the Danny entry (`:103`): he has had a message from Sterling asking for his network notes (only if the sale has run) and has not answered; after the sale he says "Take them. And get them patched." instead of "before she sells the next one";
   - the Victoria Sterling entry (section 4, `:94-100`): her night call after the sale (the buyer gets the notes, she will send them herself) and the payment notice on her phone at the confrontation; her "I said I'd do it myself" callback plays only after the not-alerted look-in;
   - the `next_site_sold` row (`:247`): add "Danny's inbox, Sterling's call and confrontation" to its readers.
   Proof: a grep of the file for "notes" in the build review shows the three entries and no stale statement that the sale shows only on HaX and the board.
