@@ -956,6 +956,30 @@ export function installNpcWalk(manager, env = {}) {
     /** Over, or fading out (a hide cut the walk while an async exit search was running): start nothing more. */
     const stopped = (w) => w.done || w.phase === 'fading';
 
+    /**
+     * walkOut openDoor: the lockless-door handshake for an unloaded far room (the walk-in's step in chooseSpawn).
+     * Refuses a door locked for the player, a gate or one the hook alone lets through: nothing opens that the
+     * player could not open by a click. Failures are logged; the caller falls back as without the key.
+     */
+    async function handshakeDoor(w, d) {
+        if (d?.props?.locked !== false || E.rooms()[d.far] || typeof E.openRoomForNpc !== 'function') return;
+        try {
+            const r = await E.openRoomForNpc(d.sprite, w.id, { loadOnly: true });
+            if (!r?.ok) log(`${w.id}: walk-out could not open ${d.far} (${r?.why || 'no answer'})`);
+        } catch (e) { log(`${w.id}: walk-out opening ${d.far} failed: ${e?.message || e}`); }
+    }
+
+    /** The usable, unlocked door from near to room after the handshake, or null (today's behaviour then). */
+    async function openDoorTo(w, near, room, here) {
+        const d = candidateDoors(near, room, here)[0];
+        if (!d) { log(`${w.id}: walk-out openDoor: no door from ${near} to ${room}`); return null; }
+        const pass = await doorPassable(w, d);
+        if (stopped(w)) return null;
+        if (pass !== true || d.props?.locked !== false) { log(`${w.id}: walk-out openDoor: door to ${room} not usable (locked or gated)`); return null; }
+        await handshakeDoor(w, d);
+        return d;
+    }
+
     async function chooseExit(w, ov = {}) {
         const { opts, behavior } = w;
         const near = ov.near || behavior.roomId || w.homeRoom;
@@ -965,9 +989,22 @@ export function installNpcWalk(manager, env = {}) {
         const vo = viewOpts(sprite);
         if (to && typeof to === 'object') {
             const room = to.room || near;
-            if (room !== near && !(await ensureLoaded(room, w))) return { fadeInPlace: true };
+            // openDoor: true (opt-in) — a tile in a room next door goes by the connecting door: the walker's
+            // own handshake (openRoomForNpc, loadOnly, as the walk-in) lets the server serve a lockless room
+            // the player has not opened yet, then goTo walks to the door, opens it and carries on.
+            let viaDoor = null;
+            if (room !== near && opts.openDoor === true) {
+                viaDoor = await openDoorTo(w, near, room, here);
+                if (stopped(w)) return null;
+            }
+            if (room !== near && !(await ensureLoaded(room, w))) {
+                if (stopped(w)) return null;
+                // A keyed walk whose door is usable but whose room did not load: walk to the door and fade
+                // in the doorway (the string-`to` fallback), never in place on camera.
+                return viaDoor ? { ...doorStart(viaDoor, near).fadeAt, how: 'faded', door: null } : { fadeInPlace: true };
+            }
             const pt = tileToWorld(room, to);
-            return pt ? { ...pt, how: 'walked', farRoom: room !== near ? room : null, handover: !!opts.endInView } : { fadeInPlace: true };
+            return pt ? { ...pt, how: 'walked', farRoom: room !== near ? room : null, handover: !!opts.endInView, door: viaDoor } : { fadeInPlace: true };
         }
         const pfm = E.pfm();
         if (to === 'offscreen') {
@@ -981,6 +1018,11 @@ export function installNpcWalk(manager, env = {}) {
             const pass = await doorPassable(w, d);
             if (stopped(w)) return null;
             if (!pass) continue;
+            // openDoor: true and a named room the player has not opened: the walker's handshake first
+            if (opts.openDoor === true && pass === true && typeof to === 'string' && d.far === to) {
+                await handshakeDoor(w, d);
+                if (stopped(w)) return null;
+            }
             const ok = await ensureLoaded(d.far, w);
             if (stopped(w)) return null;
             if (!ok) continue;
