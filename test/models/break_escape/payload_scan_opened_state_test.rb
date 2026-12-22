@@ -114,9 +114,10 @@ module BreakEscape
 
       report_scan(per_scenario, exceptions, skipped, refusals)
 
-      messages = findings.map do |f|
-        "#{f[:scenario]} | #{f[:route]} | #{f[:path]} | #{f[:klass]} | value=#{f[:value].inspect}"
-      end
+      # No value in the message: the merge bot withholds any line that could carry a secret, so a
+      # line with the value in it hid which scenario, route and path failed (B279). The shape (type
+      # and length) is enough to tell a short-PIN coincidence from a real copy without showing it.
+      messages = findings.map { |f| finding_line(f) }
       assert_equal [], messages + stale, "opened-state payload scan findings:\n#{(messages + stale).join("\n")}"
     end
 
@@ -270,6 +271,23 @@ module BreakEscape
       assert_equal [], findings.map { |f| "#{f[:path]} #{f[:klass]}" }, 'the seeded feed leaked a secret'
     ensure
       game&.destroy
+    end
+
+    # The corpus scan's failure line names scenario, route and path but never the value, so the
+    # merge bot can show it (B279 withheld both lines). A planted answer under a stray key still fails.
+    test 'finding line: a planted leak is reported with scenario, route and path, and no value' do
+      data = { 'rooms' => { 'r' => { 'objects' => [
+        { 'id' => 'case', 'locked' => true, 'lockType' => 'password', 'requires' => 'Satchel42' }
+      ] } } }
+      answers = SecretLeaks.collect_answers(data)
+      planted = { 'rooms' => { 'r' => { 'objects' => [{ 'id' => 'case', 'leakedAnswer' => 'Satchel42' }] } } }
+      findings = PS.scan_body(nil, planted, 'GET scenario', '', 'scenarios/fixture/scenario.json.erb', answers, [])
+      assert_equal 1, findings.size, 'the planted answer must still be a finding'
+      line = finding_line(findings.first)
+      assert_equal 'OPENED-SCAN FINDING scenarios/fixture/scenario.json.erb | GET scenario | ' \
+                   '/rooms/r/objects[0]/leakedAnswer | class4 | shape String(9)', line
+      refute_includes line, 'Satchel42'
+      refute_includes line, 'value='
     end
 
     # ── the feedPosts class-4 allowance (plan 6a-2 table; review R1 m2) ──
@@ -854,6 +872,13 @@ module BreakEscape
           }
         }
       }
+    end
+
+    # One finding as a value-free line: scenario, route, path, class and the value's shape only.
+    def finding_line(finding)
+      v = finding[:value]
+      shape = v.is_a?(Array) ? "Array(#{v.size})" : "#{v.class}(#{v.to_s.length})"
+      "OPENED-SCAN FINDING #{finding[:scenario]} | #{finding[:route]} | #{finding[:path]} | #{finding[:klass]} | shape #{shape}"
     end
 
     def parsed_body

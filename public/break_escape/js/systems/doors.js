@@ -2022,8 +2022,14 @@ function openDoor(doorSprite, opts = {}) {
             releaseDoorwayVisual(props);
 
             // Remove the matching door sprite from the connected room
-            removeMatchingDoorSprite(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
-            
+            const twin = removeMatchingDoorSprite(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
+            // A side door's twin had a 32 x 32 body on its tile, still there when markDoorWalkable copied the door
+            // tiles' cells from a fresh build, so its one-cell padding stayed blocked beside the corridor. Copy the
+            // twin's tile again now it is gone: the walk through below plans on this grid before the delayed rebuild.
+            if (twin && props.isSideDoor && window.pathfindingManager) {
+                window.pathfindingManager.markDoorWalkable(props.connectedRoom, twin.x, twin.y, twin.direction);
+            }
+
             // Create animated door sprite on the opposite side
             createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle, props.shared === true, props.sloped === true);
             
@@ -2334,7 +2340,8 @@ export async function openRoomForNpc(doorSprite, npcId, { loadOnly = false } = {
 }
 window.openRoomForNpc = openRoomForNpc;
 
-// Function to remove the matching door sprite from the connected room
+// Function to remove the matching door sprite from the connected room.
+// Returns { x, y, direction } of the one removed when its body was enabled (its grid cells need clearing), else null.
 function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doorWorldY) {
     console.log(`Removing matching door sprite in room ${roomId} for door from ${fromRoomId} (${direction}) at (${doorWorldX}, ${doorWorldY})`);
 
@@ -2342,7 +2349,7 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
     const room = window.rooms ? window.rooms[roomId] : null;
     if (!room || !room.doorSprites) {
         console.log(`No door sprites found for room ${roomId}`);
-        return;
+        return null;
     }
 
     // Calculate the opposite direction to find the matching door
@@ -2385,6 +2392,9 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
 
     if (matchingDoorSprite) {
         console.log(`Found matching door sprite in room ${roomId} at (${matchingDoorSprite.x}, ${matchingDoorSprite.y}), removing it`);
+        const mp = matchingDoorSprite.doorProperties;
+        const hadBody = matchingDoorSprite.body?.enable
+            ? { x: mp.worldX ?? matchingDoorSprite.x, y: mp.worldY ?? matchingDoorSprite.y, direction: mp.direction } : null;
 
         // Clean up lock icon indicator before destroying
         if (matchingDoorSprite.interactionIndicator) {
@@ -2417,9 +2427,11 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
         if (index > -1) {
             room.doorSprites.splice(index, 1);
         }
+        return hadBody;
     } else {
         console.log(`No matching door sprite found in room ${roomId} for direction ${oppositeDirection} at position (${doorWorldX}, ${doorWorldY})`);
     }
+    return null;
 }
 
 // Function to create animated door sprite on the opposite side
