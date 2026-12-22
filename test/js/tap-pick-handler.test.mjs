@@ -15,6 +15,7 @@ import * as npcReach from '../../public/break_escape/js/systems/npc-reach.js';
 import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
 import { swallowWorldPressAfterClose } from '../../public/break_escape/js/core/world-click-guard.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
+import * as punchReach from '../../public/break_escape/js/systems/punch-reach.js';
 import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
@@ -89,21 +90,23 @@ const HELPERS = ['findObjectsAtPosition',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
-    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox'];
+    'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
+    'isBossNpc', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
     'closeInteractionMenu', 'resolveObjectField', 'worldObservations', 'TILE_SIZE', 'SPRITE_PADDING_BOTTOM_ATLAS',
     'SPRITE_PADDING_BOTTOM_LEGACY', 'DOOR_INTERACTION_RANGE', 'INTERACTION_RANGE', 'ARRIVAL_THRESHOLD', 'stopClickToMove',
-    'menuIconsFor'];
+    'menuIconsFor', 'punchOrigin', 'punchConeHalfAngle', 'COMBAT_CONFIG'];
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORTS = { ...punchReach, isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
+    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom',
+    'punchLandsFrom', 'punchSearchRadius', 'isBossHostile'];
 const body = [
     ...HELPERS.map(fnSource),
     'let pendingCoverRepick = null;',
@@ -119,6 +122,8 @@ const body = [
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
     stmtSource('const pendingHandoverWalk = createPendingTapUse({'),
+    'let punchReachReplanned = false;',
+    stmtSource('const pendingPunchReach = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
     'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, pendingHandoverWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
