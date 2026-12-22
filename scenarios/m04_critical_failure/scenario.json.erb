@@ -381,7 +381,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "description": "Work the BMS jump server from the workshop terminal and prove how they took control",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "reach_the_workshop" },
-      "order": 3,
+      "order": 4,
       "tasks": [
         {
           "taskId": "scan_scada_network",
@@ -463,7 +463,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
       "description": "Once you have the crew's kit from the workshop, the man holding the trigger is in the plant room, off Battery Hall 2",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "confirm_the_lie" },
-      "order": 4,
+      "order": 3,
       "tasks": [
         {
           "taskId": "neutralize_operative_cipher",
@@ -1066,15 +1066,17 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             },
             {
               "eventPattern": "item_picked_up:fingerprint_kit",
+              "_comment": "m04 R8: text moved to the minigame_ended twins at the end of this list (it was lost behind the open case). Kept (index rule); it only repeats the kit global.",
               "condition": "globalVars.attack_mechanism_known !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" }
+              "setGlobal": { "fingerprint_kit_found": true }
             },
             {
               "eventPattern": "item_picked_up:fingerprint_kit",
+              "_comment": "m04 R8: text moved to the minigame_ended twins at the end of this list. Kept (index rule); it only repeats the kit global.",
               "condition": "globalVars.attack_mechanism_known === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" }
+              "setGlobal": { "fingerprint_kit_found": true }
             },
             <%# PASS 4 fix 6 (quiet route): Relay's Level 2 card is old prox too, so
                 the m03 cloner can copy it while she talks. Clone rule: the task and
@@ -1659,9 +1661,11 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 R4 m17: freed Dee is a visible result. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office. She was shouting for help, so Relay heard it too.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R5 n3: freed Dee with Relay already down; no Relay clause. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R5 n3: freed Dee with Relay calmed (and not down); no Relay clause. Split from the one above: conditions take no '||'. Appended last (index rule).", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true && globalVars.relay_calmed === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Dee's out. She's in the ops office.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R6 hunt twin: the alarm came after the mechanism was known, so S1-04 (on attack_mechanism_known) had already passed. Appended last (index rule).", "eventPattern": "global_variable_changed:cell_alert_1", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 R6 hunt twin: the alarm came after the mechanism was known, so S1-04 (on attack_mechanism_known) had already passed. R7 (PX #488): not when the alarm is Relay herself turning hostile (relay_engaged is set by the mapping before S1-02 c); she is already fighting the player, so no hunter and no text. Appended last (index rule).", "eventPattern": "global_variable_changed:cell_alert_1", "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.relay_engaged !== true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 R6 hunt twin: both flags already true when the page loaded, so neither change event fires. Same idea as the PX M1 room_entered backstop. Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.cell_alert_1 === true && globalVars.attack_mechanism_known === true && globalVars.relay_hunting !== true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true && globalVars.relay_calmed !== true && globalVars.attack_prevented !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true }, "sendTimedMessage": { "delay": 2000, "message": "They know you're on site. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "m04 R7: the hunter appears whenever the hunt starts (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] }
+            { "_comment": "m04 R7: the hunter appears whenever the hunt starts (moved from the bay Relay S1-04 mapping, which only fired if Hall 2 was loaded). Appended last (index rule).", "eventPattern": "global_variable_changed:relay_hunting", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "reveal_hostiles", "npcs": ["relay_hunter"] } ] },
+            { "_comment": "m04 R8 (PX P04e): the kit text waits for the case (or whatever minigame is open) to close, so it is not lost behind it. minigame_ended fires for every minigame: kit_text_sent keeps it to one text across both twins. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known !== true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel.", "skipIfGlobal": "vance_print_lifted" } },
+            { "_comment": "m04 R8: the same, once the clock is running. Appended last (index rule).", "eventPattern": "minigame_ended", "condition": "globalVars.fingerprint_kit_found === true && globalVars.vance_print_lifted !== true && globalVars.kit_text_sent !== true && globalVars.attack_mechanism_known === true", "onceOnly": true, "setGlobal": { "kit_text_sent": true }, "sendTimedMessage": { "delay": 1500, "message": "That's the kit. Vance's print is on the Hall 1 duty panel. Hurry.", "skipIfGlobal": "vance_print_lifted" } }
           ]
         },
         {
@@ -3608,6 +3612,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "plant_reader_seen": false,
     "plant_reader_tried": false,
     "fingerprint_kit_found": false,
+    "kit_text_sent": false,
 
     <%# PASS 4. vance_card_cloned / relay_card_cloned: set by the card_cloned
         mappings (debrief "what failed" beat; Relay's quiet route).
