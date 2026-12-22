@@ -4710,7 +4710,7 @@ module BreakEscape
       if login_lockouts.include?(key)
         # Ops log L1b: a refusal that saves nothing else, so it saves only when the row stored
         r = write_log_row!('signin_refused', as: { typed: username.to_s }, where: { kind: 'pc', id: pc['id'].to_s },
-                                              result: 'blocked', save_limit: true)
+                                              result: 'blocked', save_limit: true, own: true)
         save! if r&.stored?
         return login_locked_out_answer
       end
@@ -4724,7 +4724,7 @@ module BreakEscape
           r = write_log_row!('signin_refused', as: { account: npc['creds']['username'] },
                                                 where: { kind: 'pc', id: pc['id'].to_s }, result: 'denied',
                                                 detail: kind ? { 'kind' => kind } : nil,
-                                                save_limit: true)
+                                                save_limit: true, own: true)
           save! if r&.stored?
           return { status: :unprocessable_entity,
                    body: { success: false, message: LOGIN_NOT_PERMITTED, notPermitted: true } }
@@ -5770,7 +5770,7 @@ module BreakEscape
       max = login_max_attempts(pc)
       # Ops log L1b: the typed username as the key holds it (normalised); this method saves
       write_log_row!('signin_fail', as: { typed: AccessIdentities.lockout_key_parts(key)&.last.to_s },
-                                    where: { kind: 'pc', id: pc['id'].to_s }, result: 'fail')
+                                    where: { kind: 'pc', id: pc['id'].to_s }, result: 'fail', own: true)
       if max && count >= max
         add_login_lockout!(key, account: account)
         save!
@@ -5804,7 +5804,7 @@ module BreakEscape
 
       # Ops log L1b: one per lockout; record_login_failure! saves
       pc_part, typed_part = AccessIdentities.lockout_key_parts(key)
-      write_log_row!('signin_lockout', as: { typed: typed_part.to_s }, where: { kind: 'pc', id: pc_part.to_s })
+      write_log_row!('signin_lockout', as: { typed: typed_part.to_s }, where: { kind: 'pc', id: pc_part.to_s }, own: true)
 
       unless account
         usernames = account_usernames
@@ -5847,12 +5847,14 @@ module BreakEscape
       record['access'] = access.to_s if access.present?
       record['technique'] = technique.to_s if technique.present?
       player_state['sessions'][pc_id.to_s] = record
+      # own: true on every sign-in row: only the player's own request reaches this method or the
+      # login failure path, so a log with markOwnRows can say the row is theirs.
       # Ops log L1b: a typed password or a credential; a claim, and S3's technique, write no
       # sign-in row here. Both callers save.
       if %w[password credential].include?(via)
         route = if relay then 'relay' elsif from.present? then 'from' elsif foothold.present? then 'foothold' else 'keyboard' end
         write_log_row!('signin_ok', as: ops_account_as(npc['id']), where: { kind: 'pc', id: pc_id.to_s },
-                                    detail: { 'method' => via, 'route' => route })
+                                    detail: { 'method' => via, 'route' => route }, own: true)
       end
       # Neither a relay nor a token sign-in is a lasting sign-in (K2, K5 plan 10): signedInPcs is
       # grow-only and proves `session` credentials and sign-in tasks for good
