@@ -568,15 +568,17 @@ test('pass: a phone\'s open objectives sheet has the timer below it, and closing
 
 // A sheet, a 170 px clock (84 tall, 150 with two) and the dock. The sheet's right edge follows
 // --sheet-clock-room as the CSS width rule does; its bottom is 201 (50vh) sideways.
-function sheetScene(vw, vh, { clockHeight = 84, bottom = 201, dockTop = 280 } = {}) {
+function sheetScene(vw, vh, { clockWidth = 170, clockHeight = 84, bottom = 201, dockTop = 280 } = {}) {
   const r = rig(vw, vh);
   const was = r.win.Element.prototype.getBoundingClientRect;
   const rect = (left, top, right, b) => ({ left, top, right, bottom: b, width: right - left, height: b - top });
   r.win.Element.prototype.getBoundingClientRect = function () {
     if (this === r.timer) {
-      const left = this.style.left ? parseFloat(this.style.left) : (vw - 170) / 2;
+      // A max-width narrower than the label wraps it onto one more 12px line
+      const w = Math.min(clockWidth, parseFloat(this.style.maxWidth) || Infinity);
+      const left = this.style.left ? parseFloat(this.style.left) : (vw - w) / 2;
       const top = this.style.top ? parseFloat(this.style.top) : 92;
-      return rect(left, top, left + 170, top + clockHeight);
+      return rect(left, top, left + w, top + clockHeight + (w < clockWidth ? 12 : 0));
     }
     if (this.classList?.contains('objectives-sheet')) {
       return rect(16, 14, vw - 16 - (parseFloat(this.style.getPropertyValue('--sheet-clock-room')) || 0), bottom);
@@ -611,6 +613,26 @@ test('pass: sideways (667x375) the timer stands beside the narrowed sheet and th
   applyLanes(r.doc, r.win);
   assert.equal(r.room(), '178px', 'steady on the next pass');
   assert.equal(r.timer.getBoundingClientRect().left, c.left);
+  r.win.close();
+});
+
+test('pass: sideways, a long label (sis02, about 380 px) wraps beside the sheet, and goes home whole', () => {
+  const r = sheetScene(667, 375, { clockWidth: 380 });
+  applyLanes(r.doc, r.win);
+  const s = r.panel.getBoundingClientRect();
+  const c = r.timer.getBoundingClientRect();
+  assert.equal(c.width, 240);
+  assert.equal(c.left - s.right, 8);
+  assert.ok(s.width >= 320, `sheet ${s.width}`);
+  assert.equal(r.timer.style.pointerEvents, 'auto', 'no tap through to the buttons it covers');
+  const { measured, lanes } = r.win.__hudLanes;
+  assert.equal(measured.topBarBottom, 201);
+  assert.ok(lanes.notify.maxHeight + lanes.message.maxHeight > 50, JSON.stringify(lanes));
+  r.panel.classList.remove('objectives-sheet');
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.maxWidth, '');
+  assert.equal(r.timer.style.pointerEvents, '');
+  assert.equal(r.timer.getBoundingClientRect().width, 380);
   r.win.close();
 });
 

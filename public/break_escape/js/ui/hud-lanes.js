@@ -1043,7 +1043,7 @@ function placeTimer(doc, win, measure, panelOpen) {
   const panel = doc.querySelector('.objectives-panel');
   if (!el) { setSheetClockRoom(panel, ''); return null; }
   const home = () => {
-    for (const k of ['top', 'left', 'transform']) if (el.style[k]) el.style[k] = '';
+    for (const k of ['top', 'left', 'transform', 'maxWidth', 'pointerEvents']) if (el.style[k]) el.style[k] = '';
     if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
   };
   home();
@@ -1069,6 +1069,8 @@ function placeTimer(doc, win, measure, panelOpen) {
 
 // The narrowest (screen px) the objectives sheet may get to make room for the countdown beside it
 export const SHEET_MIN_WIDTH = 320;
+const SHEET_CLOCK_MAX_WIDTH = 240;   // beside the sheet a longer label wraps (screen px)
+const SHEET_CLOCK_MIN_WIDTH = 170;   // a short label and the digits in a themed frame
 const SHEET_CLOCK_ROOM = '--sheet-clock-room';   // read by .objectives-sheet's width (css/objectives.css)
 
 /** Set or remove the room the sheet leaves for the countdown, only on a change: the sheet's size is observed. */
@@ -1088,26 +1090,33 @@ function setSheetClockRoom(panel, value) {
 function placeTimerBySheet(win, el, panel) {
   const sheet = panel?.classList.contains('objectives-sheet') ? shownRect(panel) : null;
   if (!sheet) { setSheetClockRoom(panel, ''); return null; }
-  const box = el.getBoundingClientRect();
   const vw = win.innerWidth;
   const vh = win.innerHeight;
-  const room = box.width + LANE_GAP;
-  if (vh <= COMPACT_MAX_HEIGHT && vw > vh && vw - 2 * SIDE_GUTTER - room >= SHEET_MIN_WIDTH) {
-    setSheetClockRoom(panel, `${Math.ceil(room / zoomOf(panel))}px`);
+  // The sheet's 16px margins are inside its zoom, so the countdown keeps the same one
+  const margin = SIDE_GUTTER * zoomOf(panel);
+  const most = Math.min(SHEET_CLOCK_MAX_WIDTH, vw - 2 * margin - LANE_GAP - SHEET_MIN_WIDTH);
+  const beside = vh <= COMPACT_MAX_HEIGHT && vw > vh && most >= SHEET_CLOCK_MIN_WIDTH;
+  if (beside) setPx(el, 'maxWidth', most);        // measured with its label wrapped
+  const box = el.getBoundingClientRect();
+  if (beside && box.width <= most + 1) {
+    setSheetClockRoom(panel, `${Math.ceil((box.width + LANE_GAP) / zoomOf(panel))}px`);
     const top = Math.round(sheet.top);
-    const left = Math.round(vw - SIDE_GUTTER - box.width);
+    const left = Math.round(vw - margin - box.width);
     el.style.transform = 'none';
+    el.style.pointerEvents = 'auto';   // it covers the music and menu buttons: no tap through to them
     setPx(el, 'top', top);
     setPx(el, 'left', left);
     el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
     return { name: 'sheet', top, left, box: { left, top, right: left + box.width, bottom: top + box.height } };
   }
+  if (el.style.maxWidth) el.style.maxWidth = '';
   setSheetClockRoom(panel, '');
-  const top = Math.round(Math.min(sheet.bottom + 4, vh - box.height));
-  if (top <= box.top) return null;
+  const under = el.getBoundingClientRect();
+  const top = Math.round(Math.min(sheet.bottom + 4, vh - under.height));
+  if (top <= under.top) return null;
   setPx(el, 'top', top);
   el.setAttribute(TIMER_AWAY_ATTR, 'sheet');
-  return { name: 'sheet', top, left: box.left, box: { left: box.left, top, right: box.right, bottom: top + box.height } };
+  return { name: 'sheet', top, left: under.left, box: { left: under.left, top, right: under.right, bottom: top + under.height } };
 }
 
 // ------------------------------------------------- the toast block over an open panel
