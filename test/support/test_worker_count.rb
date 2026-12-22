@@ -3,9 +3,12 @@
 # How many parallel test workers a run uses. Everything it depends on is passed in, so it can be tested.
 module TestWorkerCount
   MAX_DEFAULT = 8
-  # Memory in MB, set from a measurement (see below).
-  PER_WORKER_MB = 500
-  RESERVE_MB = 1500
+  # Memory in MB (PSS). Measured 22 Dec 2026 over the full suite at BE_TEST_WORKERS=4 (9335 tests):
+  # largest worker 414, or 696 with the subprocesses its tests started; its postgres backends 14 (private
+  # memory); the parent 173; all of it together peaked at 1894. PER_WORKER_MB takes the largest worker,
+  # not the average (about 430). RESERVE_MB is the parent plus room for the rest of the machine.
+  PER_WORKER_MB = 710
+  RESERVE_MB = 1024
 
   module_function
 
