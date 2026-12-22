@@ -20,11 +20,6 @@ module BreakEscape
       [JSON.generate(game.filtered_scenario_for_bootstrap), game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')]
     end
 
-    def without_stances(boot)
-      boot['globalVariables']&.reject! { |k, _| k.start_with?('lodge_hs_mark_') }
-      boot
-    end
-
     def o_states(deal)
       %w[ded_l_quayle ded_l_wrona].map { |m| DeductionDealer.cell_state(deal, m, 'O') }
     end
@@ -41,8 +36,24 @@ module BreakEscape
         break
       end
       assert other, 'a second deal with different Quayle/Wrona O cells exists'
-      # the hearsay stance globals (lodge_hs_mark_*) are what each rumour says, not its truth: they may differ
-      assert_equal without_stances(JSON.parse(first)), without_stances(JSON.parse(other))
+      assert_equal JSON.parse(first), JSON.parse(other)
+    end
+
+    # Hearsay deal R1 (MAJOR): no card's stance reaches the bootstrap, met NPC or not. GET /ink sends a met NPC's own.
+    test 'the bootstrap names no hearsay stance VAR, and a sync cannot store one' do
+      rendered = authored
+      names = rendered.dig('social', 'deduction', 'roleSets', 'hearsay').filter_map { |c| c['saysGlobal'] }
+      assert_equal 10, names.uniq.size, 'every lodge card names its stance VAR'
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                      scenario_data: rendered.deep_dup)
+      game.deal_deduction_case!(seed: 3)
+      game.save(validate: false)
+      game.merge_global_variables!(names.to_h { |n| [n, true] }.merge('hearsay_dealt' => true))
+      stored = game.player_state['globalVariables'] || {}
+      (names + ['hearsay_dealt']).each { |n| refute stored.key?(n), "#{n} is never stored from a sync" }
+      game.player_state['encounteredNPCs'] = NpcRecords.scenario_npc_records(game.scenario_data).map { |n| n['id'] }
+      json = JSON.generate(game.filtered_scenario_for_bootstrap)
+      (names + ['hearsay_dealt']).each { |n| refute_includes json, n, "#{n} is not in the bootstrap" }
     end
 
     test 'no dealt text value appears anywhere in the bootstrap' do

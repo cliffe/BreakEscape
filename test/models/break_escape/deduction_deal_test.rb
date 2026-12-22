@@ -247,9 +247,10 @@ module BreakEscape
       assert_includes 1..2, Array(lodge_record['guilty']).size
     end
 
-    # Hearsay deal (eh1/hearsay-deal): the lodge's dealt stance reaches the intel fact and the card's saysGlobal, which the
-    # ink branches on; the clue, label and mark clue depend on the stance alone, so nothing shipped tells a true card from a
-    # false one. The card texts themselves are not compared with the ink here (unverified; see HEARSAY_DEAL.md).
+    # Hearsay deal (eh1/hearsay-deal): the lodge's dealt stance reaches the intel fact; the card's saysGlobal names the
+    # ink VAR its source NPC branches on, which is never a scenario global (GET /ink sets it once the NPC is met:
+    # ink_hearsay_stances_test.rb). The clue, label and mark clue depend on the stance alone, so nothing shipped tells a
+    # true card from a false one. The card texts themselves are not compared with the ink here (see HEARSAY_DEAL.md).
     def lodge_games
       lodge = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
       fixtures = D.fixtures(lodge).map { |f| f['id'] }
@@ -257,7 +258,7 @@ module BreakEscape
         (1..24).map { |s| Game.new(scenario_data: lodge.deep_dup).tap { |g| g.deal_deduction_case!(seed: s) } }
     end
 
-    test 'lodge: every card writes its stance to its saysGlobal and its fact; clue, label and markClue follow the stance only' do
+    test 'lodge: every card writes its stance to its fact, never to a global; clue, label and markClue follow the stance only' do
       by_card = Hash.new { |h, k| h[k] = Hash.new { |hh, kk| hh[kk] = [] } }
       truths = Hash.new { |h, k| h[k] = [] }
       lodge_games.each do |game|
@@ -267,8 +268,8 @@ module BreakEscape
         cards.each do |id, card|
           assert_includes %w[mark clean], card['says']
           name = card['saysGlobal']
-          assert name.is_a?(String) && data['globalVariables'].key?(name), "#{id}: saysGlobal declared"
-          assert_equal card['says'] == 'mark', data['globalVariables'][name], "#{id}: the global holds the dealt stance"
+          assert name.is_a?(String) && !name.empty?, "#{id}: saysGlobal names an ink VAR"
+          refute data['globalVariables'].key?(name), "#{id}: saysGlobal is not a scenario global"
           hs = data.dig('social', 'intelFacts', id, 'hearsay')
           assert_equal card['says'], hs['says']
           assert_equal card['markClue'], hs['markClue']

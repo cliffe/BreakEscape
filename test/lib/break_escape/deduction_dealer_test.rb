@@ -407,6 +407,34 @@ module BreakEscape
       shares.each_value { |v| assert_in_delta 0.5, v, 0.08 }
     end
 
+    # Hearsay deal R1: a card's saysGlobal is an ink VAR GET /ink sets, so declaring it as a scenario global fails R10.
+    test 'R10 fails a saysGlobal declared in globalVariables and passes an undeclared one' do
+      r10 = ->(sc) { D.run(sc)[:failures].select { |f| f.rule == 'R10' }.map(&:message) }
+      ok = mutated { |rs, _d, _s| rs['hearsay'][0]['saysGlobal'] = 'pq_hs_stance_vale' }
+      assert_empty r10.call(ok).grep(/saysGlobal/)
+      bad = mutated do |rs, _d, sc|
+        rs['hearsay'][0]['saysGlobal'] = 'pq_hs_stance_vale'
+        (sc['globalVariables'] ||= {})['pq_hs_stance_vale'] = false
+      end
+      assert(r10.call(bad).any? { |m| m.include?('pq_hs_stance_vale') && m.include?('declared in globalVariables') })
+    end
+
+    # Hearsay deal R1 (minor, made a rule): the board settles a claim against one markClue per slot, so a slot a hearsay
+    # card names whose mark variants carry two clues fails R10. A single mark clue passes.
+    test 'r10_mark_clue fails a hearsay slot whose mark variants carry two clues' do
+      clean_run = D.run(base)[:failures].select { |f| f.rule == 'R10' }.map(&:message)
+      assert_empty clean_run.grep(/mark variants/)
+      slot = nil
+      bad = mutated do |rs, _d, _s|
+        slot = rs['hearsay'][0]['dealFrom']['slot']
+        t = rs['templates'][slot]
+        first = t['mark'].is_a?(Array) ? t['mark'].first : t['mark']
+        t['mark'] = [first, first.merge('clue' => "#{first['clue']}_other")]
+      end
+      msgs = D.run(bad)[:failures].select { |f| f.rule == 'R10' }.map(&:message)
+      assert(msgs.any? { |m| m.include?("slot #{slot} mark variants carry 2 clues") }, msgs.inspect)
+    end
+
     test 'every fixture renders every note, document and hearsay card with no placeholder left' do
       s = base
       D.fixtures(s).each do |fx|
