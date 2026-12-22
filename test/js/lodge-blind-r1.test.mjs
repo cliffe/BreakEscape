@@ -53,5 +53,5 @@ test('the timed tool texts carry the how and point at the kit menu or the notice
 test('the desk line previews a calling card', () => {
     const line = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_secretary_line');
     assert.equal(line.livePreview, true);
-    assert.match(readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8'), /Front desk\. Call any time\./);
+    assert.match(readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8'), /Secretary.s office\. Ring through any time\./);
 });

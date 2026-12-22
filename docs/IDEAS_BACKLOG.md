@@ -668,7 +668,7 @@ Live proof of the hint hold (tmp/handover/eh/toasthold/proof1/REPORT.md, minor 1
 
 - 2026-12-21, from MS2's ending-check fixes (#385; S to M, not scheduled): the client ending check mirrors only the server's task rule. The server also refuses /conclude on globals and evidence (game.rb concludeRequires, about lines 10181-10200), so a player can pass the client check and still get the server's Not Yet. A client mirror of those two rules must never show a hidden global or evidence name: at most a plain "something is still missing" line before the server refusal, and no answer the player has not opted into.
 
-## Crack toast busy answer is held behind the screen it describes (EH1, 21 Dec)
+## DONE on eh1/crack-toast: ~~Crack toast busy answer is held behind the screen it describes~~ (EH1, 21 Dec)
 `keyring.js:611-618 openCracker` answers a press over an open minigame, menu or chat with an `'info'` toast (`CRACKER_BUSY_TEXT`), which is held while that screen is open and shows only after it closes. It also misses the workstation popups (`laptop-popup`, `lab-popup`) and the confirm overlay, so a press over CyberChef opens the cracker over it. Fix as the post toast's `postOpenBlocked` (friendface-phone.js) does: the same busy set, a `'warning'`, and silence under the confirm and ending overlays. Size S.
 
 ## CLOSED: Key lock opens in pick mode first when the player holds a lockpick (EH1, PR #420 proof 2; predates #420)
