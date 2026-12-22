@@ -187,6 +187,7 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.ok(/operative_relay_defeated !== true/.test(back.condition) && /relay_calmed !== true/.test(back.condition));
     assert.deepEqual(back.actions, r7[0].actions);
     assert.deepEqual(back.setGlobal, r7[0].setGlobal);
+    assert.equal(back.delayMs, r7[0].delayMs, 'a room change just after the hunt starts must not bring her out before the text');
     assert.equal(px[0].eventPattern, 'player_spotted:relay_hunter');
     assert.match(px[0].condition, /fight_phone_texted !== true/);
     assert.equal(px[0].setGlobal.fight_phone_texted, true);
