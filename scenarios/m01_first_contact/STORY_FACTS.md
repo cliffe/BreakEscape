@@ -27,10 +27,10 @@ Before the mission
 During the mission: a weekday morning (briefing:arrival "A weekday morning in the city centre."). Launch is Sunday 6 AM, three days away (maya:operation_details "Sunday. 6 AM."; "You have three days to stop it."). The debrief says "72 hours" (debrief:close_call).
 
 Order of play and triggers (sc pointers are line hints)
-1. Briefing (HaX), arrival. Sarah at reception hands over badge and office key (sarah:receive_items).
+1. Briefing (HaX), arrival. HaX's thread is empty until the first ring (no opening text). Sarah at reception hands over badge and office key (sarah:receive_items).
 2. Main office: HaX's first ring on room entry (sc room_entered:main_office_area). Fatima and Graham at work.
 3. Kevin in the IT room (keypad door, code: see scenario): gear, Derek suspicion, optional audit.
-4. Maya in her office (east corridor): reveal by player choice, operation details, Derek intel.
+4. Maya in her office (east corridor): reveal by player choice (this ticks "Find whoever tipped off SAFETYNET" once Kevin is met), operation details, Derek intel. She skips the briefcase if the player has Patricia's notes, and says the launch date and the anonymous tip once each.
 5. Patricia's office: briefcase (lockpick) holds Derek's office key and her notes.
 6. Derek's office: PC (framing evidence, contingency file), safes, filing cabinet (casualty projections, campaign materials), personal safe (the Architect's letter).
 7. Server room (keycard): Kali station, drop-site terminal; VM flags unlock the ENTROPY Encrypted Archive (ENTROPY Network Architecture sets entropy_reveal_read).
@@ -96,6 +96,8 @@ Organisations: Viral Dynamics Media; SAFETYNET; ENTROPY; Social Fabric (the cell
 
 Not real (said in game, not true in the story): Derek's "IT contractor? Security audit" brush-off and "education" framing; Sarah's "time zones" excuse for Derek's night access; Patricia's "performance issues"; the "IT contractor hired for their security audit" cover (briefing:start).
 
+Said once (lift 2 E): the Base64/ROT13 identification is in Patricia's note and the two captions, the CyberChef step in HaX's opt-in decode topic and the guide (no automatic decode text); the month-first date order is only on the Anniversary Card in the break-room bin. The debrief starts straight from HaX's "ready" choices (hub, post-device report, after-abort call), with the one ending check; phone:closing_debrief remains only for saved games parked on it.
+
 ## 6. Outcomes
 
 Launch axis
@@ -145,6 +147,7 @@ Evidence axis: complete, key items only, projections only, database only, minima
 | server_room_entered | entered the server room | sc room_entered:server_room | phone hub; walk-on twin |
 | contingency_file_read / framing_evidence_seen | saw the frame-up | sc derek_computer items | kevin; phone; debrief |
 | talked_to_kevin / talked_to_maya | met them | kevin:start / maya:start | fatima, graham, phone, debrief, credits |
+| revealed_informant | Maya has said she sent the tip | maya:reveal_check | maya hub; sc meet_kevin catch-up for talk_to_maya |
 | m01_derek_walk_heard | heard the walk-on line | sc npc_arrived:derek_lawson_walkon | derek:start opener |
 | m01_floor_cleared | Derek sent staff home | sc † | HaX text sc 1301-1303 |
 | m01_kevin_wipe_said | Kevin's wipe bark was shown | sc kevin_park wipe rows (applyOnShow) | kevin:hub (drops the paper-log pointer) |
