@@ -634,3 +634,51 @@ test('schema: a misspelt eventrows key and a seed-style id are refused; eventRow
     assertHas(run(withEvents([eventRow({ id: 's1' })])), 'eventRows');
     assertHas(run(withEvents(Array.from({ length: 21 }, (_, i) => eventRow({ id: `e${i + 1}` })))), 'eventRows');
 });
+
+// Fix V R1: a jack or an access point has its room as an object does, so a source filtered by room admits it.
+const LINK_EVENTS = `{
+  'tst_link' => { label: 'LINK', places: %w[jack ap], results: %w[ok] }
+}`;
+function withLink(kind, id, room) {
+    const s = clean();
+    s.logSources.link_log = { title: 'Links', events: ['tst_link'], where: { rooms: ['lobby'] }, eventRows: [{ id: 'e1', event: 'tst_link', where: { kind, id }, result: 'ok' }] };
+    s.rooms.lobby.objects.push(reader('link_log'));
+    s.rooms[room].objects.push({ id, type: 'notes1', name: 'Wall socket', takeable: false });
+    s.rooms.lobby.npcs[0].eventMappings = [{ eventPattern: 'global_variable_changed:alarm', onceOnly: true, actions: [logRowAction({ logSource: 'link_log' })] }];
+    return s;
+}
+
+test('an event row at a jack or access point in a room the source admits is clean (net_link_up)', { skip }, () => {
+    for (const kind of ['jack', 'ap']) {
+        const out = issues(withLink(kind, `${kind}_1`, 'lobby'), LINK_EVENTS);
+        assert.deepEqual(only(errors(out), 'link_log'), [], out.join('\n'));
+    }
+});
+
+test('error: an event row at a jack in a room the source does not admit', { skip }, () => {
+    assertHas(errors(issues(withLink('jack', 'jack_1', 'vault'), LINK_EVENTS)), 'does not admit jack "jack_1"');
+});
+
+test('a log_row or a reader under an _-prefixed note key is not read', { skip }, () => {
+    const s = withEvents();
+    s._notes = { old: [{ type: 'log_row', logSource: 'nope', row: 'e9' }] };
+    assert.deepEqual(only(errors(issues(s)), 'nope'), []);
+    const r = withEvents();
+    r.rooms.lobby.objects = r.rooms.lobby.objects.filter(o => o.type !== 'ops_log_terminal' || o.minigameData.logSource !== 'door_log');
+    r.rooms.lobby._draft = { objects: [reader('door_log')] };
+    assertHas(errors(issues(r)), 'no ops_log_terminal reads it');
+});
+
+test('error: event and seed row text equal to a declared password through an NPC display name or a place name', { skip }, () => {
+    const named = withEvents([eventRow()]);
+    named.rooms.lobby.npcs[0].displayName = 'Gate-Pass-77';
+    assertHas(errors(issues(named)), 'event row "e1" holds text equal to a declared password');
+    const place = withEvents([eventRow({ where: { kind: 'object', id: 'recep_pc' } })], [logRowAction()], { where: { objects: ['recep_pc'] } });
+    place.rooms.lobby.objects.find(o => o.id === 'recep_pc').name = 'Gate-Pass-77';
+    assertHas(errors(issues(place)), 'event row "e1" holds text equal to a declared password');
+    const seed = clean();
+    seed.gameClock = { start: 'Tue 09:00' };
+    seed.rooms.lobby.npcs[0].displayName = 'Gate-Pass-77';
+    Object.assign(seed.logSources.door_log, { seedRows: [{ id: 's1', at: '08:00', event: 'tst_door', as: 'guard', where: { kind: 'door', id: 'lobby' }, result: 'ok' }] });
+    assertHas(errors(issues(seed)), 'seed row "s1" holds text equal to a declared password');
+});

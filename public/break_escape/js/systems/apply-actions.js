@@ -265,7 +265,6 @@ function runtimeCall(fn, type) {
  *                                    'object_interact'). Defaults to 'scenario'.
  * @param {*}      [opts.gameId]      Game ID passed to ApiClient for server-side persists.
  */
-// The scenario data of a world object or a held item by id (open_wifi_panel, lock_screen).
 // POST /log_row (PLAN_V). A 4xx is the server refusing the ids (the validator should have caught it): one
 // warning, no retry. A network error or a 5xx is retried once after LOG_ROW_RETRY_MS, then warned. Only
 // `stored: true` tells an open reader to refetch.
@@ -294,6 +293,7 @@ function postLogRow(logSource, row, retried = false) {
     }, fail);
 }
 
+// The scenario data of a world object or a held item by id (open_wifi_panel, lock_screen).
 function findObjectData(id) {
     for (const item of window.inventory?.items || []) {
         if (item?.scenarioData?.id === id) return item.scenarioData;

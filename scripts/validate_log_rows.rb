@@ -259,15 +259,15 @@ def log_check_seed_rows(source, label, data, events, kinds, index, taken, err, w
     log_check_seed_where(row['where'], definition, row['event'], what, kinds, index, err)
     log_check_seed_as(row['as'], row['event'], what, index, err)
     log_check_seed_detail(row['detail'], definition, index, what, err)
-    log_check_row_secrets(row, secrets, what, err)
+    log_check_row_secrets(row, secrets, what, err, index)
   end
 end
 
 # A seed row or an event row whose text equals a declared password, PIN or credential is an error. This is
 # the only check for authored text: the runtime guard runs in test and development only, and it excuses
 # scenario ids.
-def log_check_row_secrets(row, secrets, what, err)
-  return unless log_seed_texts(row).any? { |text| secrets.include?(text.strip.downcase) }
+def log_check_row_secrets(row, secrets, what, err, index)
+  return unless log_seed_texts(row, index).any? { |text| secrets.include?(text.strip.downcase) }
 
   err.call("#{what} holds text equal to a declared password or credential value")
 end
@@ -329,7 +329,7 @@ def log_check_event_rows(source, label, data, events, kinds, index, err, warn, m
     log_check_event_as(row['as'], what, index, err)
     log_check_seed_detail(row['detail'], definition, index, what, err)
     log_check_event_admitted(source, row['where'], what, index, err)
-    log_check_row_secrets(row, secrets, what, err)
+    log_check_row_secrets(row, secrets, what, err, index)
   end
 end
 
@@ -356,7 +356,7 @@ def log_check_event_admitted(source, where, what, index, err)
   id = where['id']
   room = case kind
   when 'door' then id
-  when 'object', 'pc' then index[:objects][id]
+  when 'object', 'pc', 'jack', 'ap' then index[:objects][id]
   end
   return if room && Array(filter['rooms']).include?(room)
   return if room && Array(filter['objects']).include?(id)
@@ -373,7 +373,7 @@ def log_reader_sources(data)
     when Hash
       source = node.dig('minigameData', 'logSource') if node['type'] == 'ops_log_terminal' && node['minigameData'].is_a?(Hash)
       found << source if source.is_a?(String)
-      node.each_value { |value| walk.call(value) }
+      node.each { |key, value| walk.call(value) unless key.to_s.start_with?('_') }
     when Array then node.each { |value| walk.call(value) }
     end
   end
@@ -393,7 +393,7 @@ def log_check_row_actions(data, err, warn)
       if node['type'] == 'log_row'
         log_check_row_action(node, declared, fired, err)
       end
-      node.each_value { |value| walk.call(value) }
+      node.each { |key, value| walk.call(value) unless key.to_s.start_with?('_') }
     when Array
       pairs = node.filter_map { |a| [a['logSource'], a['row']] if a.is_a?(Hash) && a['type'] == 'log_row' }
       pairs.group_by(&:itself).each do |(source, row), list|
@@ -544,10 +544,16 @@ def log_check_seed_detail(detail, definition, index, what, err)
   end
 end
 
-# Every string a seed row would show (not its event or result code).
-def log_seed_texts(row)
+# Every string a seed row would show (not its event or result code): the ids, and the NPC's display name
+# and the place's name, which the reader shows in their place.
+def log_seed_texts(row, index)
   out = [row['as'], row['at']]
-  out << row['where']['id'] if row['where'].is_a?(Hash)
+  out << index[:npc_names][row['as']] if row['as'].is_a?(String)
+  if row['where'].is_a?(Hash)
+    out << row['where']['id']
+    id = row['where']['id']
+    out << (row['where']['kind'] == 'door' ? index[:room_names][id] : index[:object_names][id]) if id.is_a?(String)
+  end
   out.concat(row['detail'].values) if row['detail'].is_a?(Hash)
   out.select { |t| t.is_a?(String) && !t.strip.empty? }
 end
@@ -660,8 +666,27 @@ def log_place_index(data)
     end
   end
   rooms.each { |room_id, room| walk.call(room['objects'], room_id.to_s) if room.is_a?(Hash) }
+  object_names = {}
+  npc_names = {}
+  room_names = {}
+  collect = lambda do |node|
+    case node
+    when Hash
+      object_names[node['id']] = node['name'] if node['id'].is_a?(String) && node['name'].is_a?(String)
+      node.each_value { |value| collect.call(value) }
+    when Array then node.each { |value| collect.call(value) }
+    end
+  end
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    collect.call(room['objects'])
+    room_names[room_id.to_s] = [room['door_sign'], room['name']].find { |t| t.is_a?(String) && !t.empty? }
+    Array(room['npcs']).each { |n| npc_names[n['id']] = n['displayName'] if n.is_a?(Hash) && n['id'].is_a?(String) && n['displayName'].is_a?(String) }
+  end
   npcs = rooms.values.flat_map { |r| r.is_a?(Hash) ? Array(r['npcs']).filter_map { |n| n['id'] if n.is_a?(Hash) && n['id'].is_a?(String) } : [] }
-  { rooms: rooms.keys.map(&:to_s), objects: objects, pcs: pcs, npcs: npcs, object_ids: Set.new(objects.keys) | npcs }
+  { rooms: rooms.keys.map(&:to_s), objects: objects, pcs: pcs, npcs: npcs, object_names: object_names, npc_names: npc_names,
+    room_names: room_names, object_ids: Set.new(objects.keys) | npcs }
 end
 
 # The ids a row can store (13.1, plan section 9): rooms, objects, NPCs, items, hosts, networks, shares,
