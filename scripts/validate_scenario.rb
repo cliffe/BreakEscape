@@ -4751,6 +4751,171 @@ def check_spent_bark(json_data)
   issues
 end
 
+# Top-level knot names of a compiled ink story, each with its stitch names: { knot => Set[stitch] }.
+# The named content is the last element of the root container (inkjs reads it the same way); a knot's
+# stitches are the keys of its own trailing hash. '#f'/'#n' are container metadata, not names.
+# Returns nil when the file is missing or is not a compiled story. Memoised per full path in `cache`.
+def compiled_ink_knots(full_path, cache)
+  return cache[full_path] if cache.key?(full_path)
+
+  cache[full_path] = begin
+    data = File.file?(full_path) ? JSON.parse(File.read(full_path, encoding: 'bom|utf-8')) : nil
+    named = data.is_a?(Hash) && data['root'].is_a?(Array) ? data['root'].last : nil
+    if named.is_a?(Hash)
+      named.each_with_object({}) do |(name, body), out|
+        next if name.start_with?('#')
+
+        inner = body.is_a?(Array) ? body.last : nil
+        subs = Set.new(inner.is_a?(Hash) ? inner.keys.reject { |k| k.start_with?('#') } : [])
+        compiled_ink_label_names(body, subs)
+        out[name] = subs
+      end
+    end
+  rescue JSON::ParserError, EncodingError
+    nil
+  end
+end
+
+# Adds every '#n' (a labelled gather or choice, stored inline) found under `node` to `into`.
+def compiled_ink_label_names(node, into)
+  case node
+  when Array then node.each { |v| compiled_ink_label_names(v, into) }
+  when Hash
+    into << node['#n'] if node['#n'].is_a?(String)
+    node.each_value { |v| compiled_ink_label_names(v, into) if v.is_a?(Array) || v.is_a?(Hash) }
+  end
+  into
+end
+
+# A submit_flags target no station can report. The server names a submitted flag after the station that takes
+# it: "<first acceptsVms>-flag<position in the station's flags>", plain or as "<station id or name>:<that>"
+# (games_controller generate_flag_identifiers). A flag lock is named by its own `requires` reference. A target
+# that is none of these never matches, so the task, its aim and anything waiting on it never complete, while
+# the player's own count still goes up. Typical cause: a station that accepts two VMs, with a target naming the
+# second (lab_exploitation, 22 Dec 2026).
+def check_submit_flag_targets_reachable(json_data)
+  reachable = Set.new
+  takers = Set.new
+  walk = lambda do |obj|
+    next unless obj.is_a?(Hash)
+
+    if %w[flag-station flag_station launch-device].include?(obj['type']) && obj['flags'].is_a?(Array)
+      vm = Array(obj['acceptsVms']).first
+      key = [obj['id'], obj['name']].find { |v| !v.to_s.empty? }
+      if vm
+        obj['flags'].each_index do |i|
+          id = "#{vm}-flag#{i + 1}"
+          takers << id
+          reachable << id
+          reachable << "#{key}:#{id}" if key
+        end
+      end
+    end
+    reachable << obj['requires'] if obj['lockType'] == 'flag' && obj['requires'].is_a?(String)
+    %w[itemsHeld contents].each { |k| Array(obj[k]).each { |item| walk.call(item) } }
+  end
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each_value do |room|
+    next unless room.is_a?(Hash)
+
+    walk.call(room)
+    %w[objects npcs].each { |k| Array(room[k]).each { |o| walk.call(o) } }
+  end
+
+  issues = []
+  Array(json_data['objectives']).each_with_index do |aim, ai|
+    next unless aim.is_a?(Hash)
+
+    Array(aim['tasks']).each_with_index do |task, ti|
+      next unless task.is_a?(Hash) && task['type'] == 'submit_flags'
+
+      missing = Array(task['targetFlags']).reject { |target| reachable.include?(target) }
+      next if missing.empty?
+
+      issues << "⚠️ WARNING: objectives[#{ai}]/tasks[#{ti}] (#{task['taskId']}) targetFlags " \
+                "#{missing.map { |x| "'#{x}'" }.join(', ')}: no station reports a flag by that name, so the task can " \
+                "never complete. A station names every flag after the FIRST machine in its acceptsVms, numbered by " \
+                "position in its flags list. Names available: #{takers.empty? ? 'none' : takers.to_a.join(', ')}."
+    end
+  end
+  issues
+end
+
+# A targetKnot that is not in the NPC's compiled ink. npc-manager.js sets npc.currentKnot to it, and a
+# person-chat or timedConversation opens a chat at it: inkjs ChoosePathString throws on an unknown path,
+# so the chat opens empty and stays open, blocking movement, until the player closes it. Checked: each NPC's
+# timedConversation.targetKnot and eventMappings[].targetKnot (Array or Hash form; rooms[*].npcs, npcs,
+# phoneNPCs), against the storyPath the NPC has when the mapping fires: a mapping's own changeStoryPath,
+# else the NPC's storyPath. "knot.stitch" needs a stitch or labelled gather/choice of that name inside the
+# knot; deeper paths need the knot only. Skipped: no storyPath, and values still holding ERB ('<%' or '#{'). A storyPath whose compiled
+# JSON is missing or unreadable gets one warning, and its knots are not checked.
+# WARNING for now: whether it becomes an ERROR is decided from what it flags across the scenarios.
+def check_target_knots_exist(json_data, base_dir)
+  issues = []
+  cache = {}
+  unreadable_warned = Set.new
+  templated = ->(s) { s.include?('<%') || s.include?('#{') }
+
+  check = lambda do |knot, story, where, what|
+    return unless knot.is_a?(String) && !knot.empty? && story.is_a?(String) && !story.empty?
+    return if templated.call(knot) || templated.call(story)
+
+    rel = story.sub(/\.ink\z/, '.json')
+    knots = compiled_ink_knots(File.join(base_dir, rel), cache)
+    if knots.nil?
+      if unreadable_warned.add?(rel)
+        issues << "⚠️ WARNING: '#{where}' storyPath '#{story}': the compiled ink '#{rel}' is missing or is not a " \
+                  "compiled ink story, so its targetKnots cannot be checked. Compile the ink (scripts/compile-ink.sh)."
+      end
+      return
+    end
+    parts = knot.split('.')
+    name = parts.first
+    stitch = parts.length == 2 ? parts[1] : nil
+    if !knots.key?(name)
+      issues << "⚠️ WARNING: '#{where}' #{what} '#{knot}' is not a knot in '#{rel}'. When it fires, the chat " \
+                "opens at a missing path (inkjs throws), shows no line and stays open until the player closes it. " \
+                "Add the knot to the ink, or point #{what} at a knot that exists."
+    elsif stitch && !knots[name].include?(stitch)
+      issues << "⚠️ WARNING: '#{where}' #{what} '#{knot}': knot '#{name}' in '#{rel}' has no stitch or label '#{stitch}'. " \
+                "When it fires, the chat opens empty and stays open until the player closes it. Add the stitch, or fix the name."
+    end
+  end
+
+  holders = []
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    Array(room['npcs']).each_with_index { |npc, i| holders << [npc, "rooms/#{room_id}/npcs[#{i}]"] }
+  end
+  %w[npcs phoneNPCs].each do |key|
+    Array(json_data[key]).each_with_index { |npc, i| holders << [npc, "#{key}[#{i}]"] }
+  end
+
+  holders.each do |npc, path|
+    next unless npc.is_a?(Hash)
+
+    story = npc['storyPath']
+    tc = npc['timedConversation']
+    check.call(tc['targetKnot'], story, "#{path}/timedConversation", 'targetKnot') if tc.is_a?(Hash)
+
+    maps = npc['eventMappings']
+    entries = if maps.is_a?(Hash)
+                maps.values.each_with_index.map { |cfg, idx| [cfg, idx] }
+    elsif maps.is_a?(Array)
+                maps.each_with_index.to_a
+    else
+                []
+    end
+    entries.each do |m, idx|
+      next unless m.is_a?(Hash)
+
+      own = m['changeStoryPath'].is_a?(String) && !m['changeStoryPath'].empty? ? m['changeStoryPath'] : story
+      check.call(m['targetKnot'], own, "#{path}/eventMappings[#{idx}]", 'targetKnot')
+    end
+  end
+  issues
+end
+
 # nonCombatant NPCs (npc-hostile.js isNPCNonCombatant) are never in a fight, so nothing that waits on a
 # fight with one can fire. ERROR for an eventMapping on npc_ko:<id>, npc_attacked:<id>,
 # npc_shrugged_off:<id>, npc_phase:<id>[:<n>] or npc_calmed:<id> naming one; WARNING for a social combatHostile effect on a channel person that
@@ -12234,6 +12399,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
   run.call('check_npc_pop') { check_npc_pop(json_data) }
   run.call('check_spent_bark') { check_spent_bark(json_data) }
+  run.call('check_target_knots_exist') { check_target_knots_exist(json_data, repo_root) }
+  run.call('check_submit_flag_targets_reachable') { check_submit_flag_targets_reachable(json_data) }
   run.call('check_references') { check_references(json_data, repo_root) }
   run.call('check_room_types') { check_room_types(json_data, repo_root) }
   run.call('check_lock_credentials') { check_lock_credentials(json_data) }
