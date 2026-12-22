@@ -103,3 +103,7 @@ User decision 2026-10-02: commit each mission as it completes.
 ## ca16 R5 C16 fix set (fix/ca-r5-c16)
 - Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
 - Engine backlog, not fixed: kiosk description toast stays pinned after close; sort Result tab never shown; reply-board modal taller than 1000px; black camera band; two ending cards with no credits (owner question pending).
+
+## Play companion slice 4 (feat/play-companion-drive)
+- Engine, for approval: `core/player.js` gains a read-only getter, `getPlayerPathRequestId()`. The test bridge uses it to show that a pending walk was dropped. No behaviour change.
+- Test bridge, for approval: its synthetic input can be put on hold, so nothing more is sent once the player takes the game back. The hold is off on a fresh page, so existing proofs run as before. The bridge does not load in production.
