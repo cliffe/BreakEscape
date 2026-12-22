@@ -105,13 +105,13 @@ function keepsEntry(error) {
 }
 
 /** The default transport: ApiClient.post, loaded with import() on the first request (after the gate). */
-function defaultApi() {
+function defaultApi(finishLimitMs, load) {
     let mod = null;
     return {
         async post(endpoint, body) {
-            if (!mod) mod = await import('../api-client.js');
+            if (!mod) mod = await load();
             // Finish is bounded: the ending gate waits for it, so a request that hangs must end in an error
-            const signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(30000) : undefined;
+            const signal = endpoint.endsWith('/finish') ? globalThis.AbortSignal?.timeout?.(finishLimitMs) : undefined;
             return mod.ApiClient.post(endpoint, body, { signal });
         }
     };
@@ -125,7 +125,7 @@ function defaultApi() {
  *                                   `deductionCase`, `deductionEffects` and `deductionReveal`
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
- * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs], [opts.gateWaitMs]  timings (tests shorten them)
+ * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs], [opts.gateWaitMs], [opts.finishLimitMs]  timings (tests shorten them)
  * @param {Object} [opts.riteTimings]  { capMs, settleMs, retryMs, hudWaitMs } for whenRiteMayOpen (tests shorten them)
  * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
@@ -135,7 +135,7 @@ function defaultApi() {
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
     idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
-    gateWaitMs = 60000, loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
+    gateWaitMs = 60000, finishLimitMs = 30000, loadApiClient = () => import('../api-client.js'), loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
 } = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
@@ -147,7 +147,7 @@ export function installDeductionRuntime({
     }
 
     const events = dispatcher || window.eventDispatcher || null;
-    const transport = api || defaultApi();
+    const transport = api || defaultApi(finishLimitMs, loadApiClient);
     const S = deductionStrings(deduction.strings);
     // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
     window.deductionStrings = S;
@@ -1191,6 +1191,7 @@ export function installDeductionRuntime({
         if (player) player.disableMovement = true;
         runtime.blockingInventory = true;
         let holdForCredits = false;
+        let endHeld = false;
         const giveBack = () => { if (player) player.disableMovement = found; };
         try {
             // 0. the engine's ending warning
@@ -1207,9 +1208,15 @@ export function installDeductionRuntime({
             }
             if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction', { noGate: true });
             // 1. the browser's globals on the server first
-            try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* Finish still asks; the server rechecks */ }
+            // A sync that hangs ends Finish like a failed request: nothing is sent, however late it answers
+            let timer;
+            const hung = await Promise.race([
+                Promise.resolve().then(() => window.stateSync?.syncConfirmed?.()).then(() => false, () => false /* Finish still asks; the server rechecks */),
+                new Promise((resolve) => { timer = setTimeout(resolve, finishLimitMs, true); })
+            ]);
+            clearTimeout(timer);
             // 2. the request
-            const { answer, error } = await queued('finish', { endingConfirmed });
+            const { answer, error } = hung ? { error: new Error('state sync timed out') } : await queued('finish', { endingConfirmed });
             if (error || !answer) {
                 if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
@@ -1230,6 +1237,8 @@ export function installDeductionRuntime({
             }
             const credits = creditsGlobals();
             holdForCredits = !over && player && Object.keys(isObj(answer.serverGlobals) ? answer.serverGlobals : {}).some((g) => credits.has(g));
+            // "End the mission now" here also ends an ending held by an earlier "Keep going": its opener stood down
+            endHeld = endingConfirmed;
             return { ok: true, settled: true };
         } finally {
             runtime.blockingInventory = false;
@@ -1246,6 +1255,8 @@ export function installDeductionRuntime({
                 giveBack();
             }
             syncPoll();
+            // last, so the debrief it opens keeps whatever it does to the player's movement
+            if (endHeld && window.endingCheck?.hasHeld?.()) window.endingCheck.endHeld();
         }
     }
 
