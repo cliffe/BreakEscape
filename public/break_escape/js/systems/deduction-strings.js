@@ -22,6 +22,8 @@ export const OVERRIDABLE_KEYS = [
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // MCI J (m2): a route object's examine line once everything it offers is held
     'routeHeld', 'routeFaded',
+    // the line said when Finish is refused because the mission holds the debrief (holdDebriefUntil)
+    'toastFinishHeld',
     // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
     'countsHeadingGrid', 'nudgeSummary',
     // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
@@ -169,6 +171,7 @@ const TABLE = {
     tamperDefault: 'Someone has been at the evidence: <name>, <slot label>. It may turn up elsewhere.',
     toastFinishStopped: 'The case file could not be closed yet. Open the case file to try again.',
     toastFinishStays: "The case file stays open on the debrief. Finish it when you're ready.",
+    toastFinishHeld: "Not yet. There's something to settle first.",
     toastLoading: 'Opening the case file…',
     summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>',
     summaryReasoned: ', <reasoned> with a reason',
