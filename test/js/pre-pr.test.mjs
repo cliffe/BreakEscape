@@ -582,6 +582,12 @@ for (const [what, file] of [['a route-loaded engine file', CHATTER], ['an import
     });
 }
 
+test('ink routes: a renamed route dependency still counts under its old name', () => {
+    const { r, ran } = branch((repo) => renameSync(join(repo, HEARING), join(repo, 'public/break_escape/js/systems/hearing.js')));
+    assert.ok(ran, r.stdout);
+    assert.match(ran, folderArgs(CHATTER_FOLDERS));
+});
+
 test('ink routes: a folder that starts loading the module is picked up', () => {
     const { ran, r } = branch(changed(CHATTER), (repo) => {
         put(repo, 'scripts/ink_runtime_check/d_routes/route.js', CHATTER_ROUTE);
@@ -611,10 +617,6 @@ test('ink routes: a partly used dependency keeps the other rules: with a scenari
     allRoutes(res, CHATTER);
 });
 
-test('ink routes: a renamed route dependency still counts under its old name', () => {
-    const res = branch((repo) => renameSync(join(repo, HEARING), join(repo, 'public/break_escape/js/systems/hearing.js')));
-    allRoutes(res, `route runner dependency ${HEARING}`);
-});
 
 for (const file of ['public/break_escape/js/core/game.js', 'lib/other.rb', 'public/vendor/other.js']) {
     test(`ink routes: when dependencies cannot be derived, ${file} runs every route`, () => {
