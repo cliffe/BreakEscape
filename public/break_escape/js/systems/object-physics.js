@@ -279,11 +279,14 @@ const BACK_WALL_ROWS = 2;
 
 /**
  * The strips a room's back wall covers: one rectangle per run of columns with a wall tile in the
- * top two rows, door gaps left open (rooms.js removes the tiles under doors). Cached on the room.
+ * top two rows, door gaps left open (rooms.js removes the tiles under doors). Read fresh on every
+ * call, never cached: opening a door (collision.js removeWallTilesForDoorInRoom) can take a wall
+ * tile away after the room has loaded, and a stale band would throw a chair out of the doorway.
+ * keepPushablesInView only asks for a room whose top strip a pushed chair touches, so this is
+ * at most cols x 2 tile reads per such room per frame.
  */
 export function backWallBands(room, tile = TILE_SIZE) {
     if (!room) return [];
-    if (room._backWallBands) return room._backWallBands;
     const layers = room.wallsLayers || [];
     const pos = room.position, cols = room.map?.width;
     if (!layers.length || !pos || !(cols > 0)) return [];
@@ -304,7 +307,6 @@ export function backWallBands(room, tile = TILE_SIZE) {
             start = -1;
         }
     }
-    room._backWallBands = bands;
     return bands;
 }
 
@@ -332,20 +334,45 @@ export function bandPushOut(rect, bands) {
 
 /**
  * Put every free pushable (window.chairs: chairs, carts, trolleys) that a push left inside a back
- * wall band back out of it. A chair someone sits on moves with its sitter and is left alone.
+ * wall band back out of it. Only a pushable that has moved from where it was first seen is
+ * touched: maps place some chairs in the bottom 64 px of a room (room_lw_records, the lw open
+ * plans and others), which a room to the south draws its back wall over, and those must stay on
+ * their map spots (and one the map placed there is never thrown out by a nudge either). A chair
+ * someone sits on moves with its sitter and is left alone.
  * Runs in the scene update, after the physics step and before the body-to-sprite write-back, so
  * the sprite and the body are moved together. Returns how many were moved.
+ * Cost per frame: one rect test per pushed chair per loaded room; tiles are read only for a room
+ * whose top strip a pushed chair touches.
  */
-export function keepPushablesInView(chairs = window.chairs, rooms = window.rooms) {
+export function keepPushablesInView(chairs = window.chairs, rooms = window.rooms, tile = TILE_SIZE) {
     if (!chairs?.length || !rooms) return 0;
-    const bands = [];
-    for (const room of Object.values(rooms)) bands.push(...backWallBands(room));
-    if (!bands.length) return 0;
+    const roomList = Object.values(rooms);
+    const bandsOf = new Map();
     let moved = 0;
     for (const chair of chairs) {
         const b = chair?.body;
         if (!b || !b.enable || chair.active === false || chair.seatedBy) continue;
-        const m = bandPushOut({ x: b.position.x, y: b.position.y, w: b.width, h: b.height }, bands);
+        if (!chair._pushHome) chair._pushHome = { x: chair.x, y: chair.y };
+        if (!chair._pushedOnce) {
+            if (Math.abs(chair.x - chair._pushHome.x) <= 1 && Math.abs(chair.y - chair._pushHome.y) <= 1) continue;
+            chair._pushedOnce = true;
+        }
+        const rect = { x: b.position.x, y: b.position.y, w: b.width, h: b.height };
+        // Where the body was on its map spot (same offset as now, so no wait for the body's sizing)
+        const home = { ...rect, x: rect.x - (chair.x - chair._pushHome.x), y: rect.y - (chair.y - chair._pushHome.y) };
+        const bands = [];
+        for (const room of roomList) {
+            const pos = room?.position, cols = room?.map?.width;
+            if (!pos || !(cols > 0)) continue;
+            const strip = { x: pos.x, y: pos.y, w: cols * tile, h: BACK_WALL_ROWS * tile };
+            if (!overlapsRect(rect, strip) && !overlapsRect(home, strip)) continue;
+            if (!bandsOf.has(room)) bandsOf.set(room, backWallBands(room, tile));
+            bands.push(...bandsOf.get(room));
+        }
+        if (!bands.length) continue;
+        // A chair the map put under a back wall stays the map's call: a nudge never throws it out
+        if (bands.some(bd => overlapsRect(home, bd))) continue;
+        const m = bandPushOut(rect, bands);
         if (!m) continue;
         chair.x += m.dx;
         chair.y += m.dy;
