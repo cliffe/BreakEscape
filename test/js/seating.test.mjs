@@ -89,10 +89,54 @@ test('only known chairs are seats; trolleys and carts are not', () => {
     assert.equal(seatSpec({ texture: { key: 'chair-waiting-left-1' } })?.facing, 'west');
     assert.equal(seatSpec({ texture: { key: 'leather_sofa1' } })?.places.length, 2); // two places
     assert.equal(seatSpec({ texture: { key: 'm10_steel_chair1' } })?.facing, 'south');
+    assert.equal(seatSpec({ texture: { key: 'm10_steel_chair_n1' } })?.facing, 'north');
+    assert.deepEqual(seatSpec({ texture: { key: 'm10_steel_chair_n1' } })?.seat, [8, 13]);
+    assert.ok(isStaticSeatTexture('m10_steel_chair_n1'));
     assert.equal(seatSpec({ texture: { key: 'm10_steel_bench1' } }), null); // a workbench
     assert.equal(seatSpec({ texture: { key: 'lecture_seat_row1' } }), null);
     assert.ok(isStaticSeatTexture('exec_chair_back1'));
     assert.ok(!isStaticSeatTexture('chair-grey-1')); // a static image that becomes a swivel chair
+});
+
+test('m08 intel console chair: the seat copy is a north seat, the ops task chair stays decor', () => {
+    // hq_intel_chair_n1 is a pixel copy of hq_task_chair_n1 (20x35). The seat sits 18 rows above
+    // the castor row (34), as the office40 swivels' north seat does (19 of 40), so the north
+    // sitter's heels land about 3 rows above the floor line (SEATED_SCALE_AUDIT.md).
+    const spec = seatSpec({ texture: { key: 'hq_intel_chair_n1' } });
+    assert.equal(spec?.kind, 'static');
+    assert.equal(spec.facing, 'north');
+    assert.deepEqual(spec.seat, [10, 16]);
+    assert.ok(isStaticSeatTexture('hq_intel_chair_n1'));
+    // the ops floor's analyst chair and the rest of the S1 set are plain decor
+    for (const key of ['hq_task_chair_n1', 'hq_task_chair_s1', 'hq_task_chair_e1', 'hq_task_chair_w1']) {
+        assert.equal(seatSpec({ texture: { key } }), null, key);
+        assert.ok(!isStaticSeatTexture(key), key);
+    }
+});
+
+test('m08 intel map: exactly one hq_intel_chair_n1 stands at the console, clear of Phantom', async () => {
+    // The seat is keyed by texture, so a regenerated map that placed hq_task_chair_n1 here would
+    // lose it silently. Read the map the game loads and find objects by their tile's image.
+    const { readFileSync } = await import('node:fs');
+    const map = JSON.parse(readFileSync(new URL('../../public/break_escape/assets/rooms/room_hq_intel.json', import.meta.url), 'utf8'));
+    const imageOf = (gid) => {
+        const ts = [...map.tilesets].filter(t => t.firstgid <= gid).sort((a, b) => b.firstgid - a.firstgid)[0];
+        const tile = (ts.tiles || []).find(t => t.id === gid - ts.firstgid);
+        return tile?.image?.split('/').pop().replace(/\.png$/, '');
+    };
+    const placed = map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects)
+        .filter(o => o.gid && imageOf(o.gid) === 'hq_intel_chair_n1');
+    assert.equal(placed.length, 1);
+    const c = placed[0];
+    assert.ok(isStaticSeatTexture(imageOf(c.gid)));
+    const rect = { x0: c.x, x1: c.x + c.width, y0: c.y - c.height, y1: c.y };
+    assert.deepEqual([rect.x0, rect.x1, rect.y0, rect.y1], [97, 117, 89, 124]);
+    // Phantom stands at (5.2, 3.95): his 80 px frame is x 126-206, y 56-135
+    const phantom = { x0: 126, x1: 206, y0: 56, y1: 135 };
+    const overlap = rect.x0 < phantom.x1 && phantom.x0 < rect.x1 && rect.y0 < phantom.y1 && phantom.y0 < rect.y1;
+    assert.ok(!overlap, 'the chair stays outside Phantom\'s frame');
+    // and no hq_task_chair_n1 (decor) is placed in this room in its place
+    assert.ok(!map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects).some(o => o.gid && imageOf(o.gid) === 'hq_task_chair_n1'));
 });
 
 test('a static image placed as a swivel chair is not also a static seat', () => {
@@ -403,6 +447,38 @@ test('needs NPC standing at its post fetches a chair again after a failed fetch,
         assert.ok(rig.behavior._fetch);
         assert.equal(moves.length, 2);
     } finally { rig.restore(); }
+});
+
+test('needs NPC knocked out mid-fetch: the fetch ends, the chair is freed, no animation (real cancelMove)', async () => {
+    const { NPCBehavior } = await import('../../public/break_escape/js/systems/npc-behavior.js');
+    const rig = labSeatRig(235);
+    const chair = Object.assign(swivel('chair-white-1-rotate', 1), { x: 196, y: 206, width: 16, height: 26, depth: 232, active: true, objectId: 'loose_chair' });
+    chair.body = { enable: true, offset: { x: 0, y: 18 }, width: 16, height: 8, velocity: { x: 0, y: 0 },
+        setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; }, reset(x, y) { chair.x = x; chair.y = y; } };
+    chair.setPosition = (x, y) => { chair.x = x; chair.y = y; };
+    window.rooms = { open_plan: { objects: { loose_chair: chair } } };
+    const b = rig.behavior;
+    b.config = { patrol: { enabled: true, speed: 80 } };
+    b.goToAndStay = (x, y) => { b._goToStayDest = { x, y }; };
+    b.cancelMove = NPCBehavior.prototype.cancelMove;
+    const prev = window.npcHostileSystem;
+    try {
+        assert.equal(seating.updateSeatedNPC(b, null), true, 'fetching');
+        assert.ok(b._fetch);
+        assert.ok(b._goToStayDest);
+        const played = [];
+        b.playAnimation = (s, d) => played.push(`${s}:${d}`);
+        window.npcHostileSystem = { isNPCKO: () => true };
+        window.npcNeedsSystem.world.npcStatus = () => ({ ko: true });
+        rig.sprite.body.checkCollision.none = true;
+        seating.updateSeatedNPC(b, null);
+        assert.equal(b._fetch, null, 'fetch ended');
+        assert.equal(b._goToStayDest, null, 'move cancelled');
+        assert.equal(chair.seatedBy, undefined, 'chair freed');
+        assert.equal(chair.body.enable, true);
+        assert.deepEqual(played, [], 'no animation over the death animation');
+        assert.equal(rig.sprite.body.checkCollision.none, true);
+    } finally { window.npcHostileSystem = prev; rig.restore(); }
 });
 
 test('a needs NPC stopped away from its post tries a chair once only', () => {
@@ -2411,6 +2487,96 @@ test('seated NPC knocked out: unseat leaves him where he sat', () => {
         assert.equal(inst.sprite.x, 204, 'still on the seat centre x');
         assert.ok(Number.isFinite(inst.sprite.y));
     } finally { inst.restore(); }
+});
+
+// A KO'd sitter is left lying in npc-hostile.js's death animation: it turned collisions off and
+// disables the body when that animation completes, so an idle here (or collisions back on) undoes it
+function recordAnims(rig) {
+    const played = [];
+    rig.behavior.playAnimation = (state, dir) => played.push(`${state}:${dir}`);
+    return played;
+}
+
+for (const instant of [false, true]) {
+    test(`seated NPC knocked out: unseat plays no animation and keeps collisions off (instant: ${instant})`, () => {
+        const rig = unseatRig({ ko: true });
+        const played = recordAnims(rig);
+        rig.sprite.body.checkCollision.none = true; // npc-hostile.js set it at the KO
+        try {
+            seating.unseatNPC(rig.behavior, instant ? { instant: true } : {});
+            assert.deepEqual(played, [], 'no idle over the death animation');
+            assert.equal(rig.sprite.body.checkCollision.none, true, 'collisions stay off');
+            assert.equal(rig.behavior._seat, null);
+            assert.equal(rig.behavior._seatMove, undefined, 'no step');
+            assert.equal(rig.sprite.x, 204, 'lies on the seat centre (the body centre at the KO)');
+        } finally { rig.restore(); }
+    });
+}
+
+test('seated NPC hostile or plain: unseat still plays idle and restores the saved collisions', () => {
+    for (const state of [{ hostile: true }, {}]) {
+        for (const instant of [false, true]) {
+            const rig = unseatRig(state);
+            const played = recordAnims(rig);
+            rig.sprite.body.checkCollision.none = true; // as left while seated
+            try {
+                seating.unseatNPC(rig.behavior, instant ? { instant: true } : {});
+                assert.equal(rig.sprite.body.checkCollision.none, false, 'saved collisions back');
+                assert.equal(played.length, 1);
+                assert.match(played[0], /^idle:/);
+                assert.equal(rig.behavior._seat, null);
+            } finally { rig.restore(); }
+        }
+    }
+});
+
+test('knocked out during the stand-up step: no more walking, no idle, collisions stay off', () => {
+    const mk = (ko) => {
+        const rig = unseatRig({ ko });
+        rig.behavior._seat = null;
+        rig.behavior._seatMove = { stage: 'step', target: { x: 300, y: 172 }, chair: null, savedImm: false, savedBody: null, ticks: 0, still: 0 };
+        rig.behavior.isMoving = true;
+        rig.behavior.direction = 'right';
+        rig.sprite.body.checkCollision.none = true;
+        return rig;
+    };
+    const rig = mk(true);
+    const played = recordAnims(rig);
+    try {
+        assert.equal(seating.updateSeatedNPC(rig.behavior, null), false);
+        assert.equal(rig.behavior._seatMove, null, 'the step is dropped');
+        assert.deepEqual([rig.sprite.body.velocity.x, rig.sprite.body.velocity.y], [0, 0]);
+        assert.deepEqual(played, [], 'no idle or walk over the death animation');
+        assert.equal(rig.sprite.body.checkCollision.none, true);
+    } finally { rig.restore(); }
+    const live = mk(false);
+    const livePlayed = recordAnims(live);
+    live.behavior.isMoving = false;
+    try {
+        assert.equal(seating.updateSeatedNPC(live.behavior, null), true, 'not knocked out: the step carries on');
+        assert.ok(live.behavior._seatMove);
+        assert.ok(livePlayed.some(a => a.startsWith('walk:')));
+    } finally { live.restore(); }
+});
+
+test('knocked out during a needs seat move or stand-up: the move ends with no idle', () => {
+    for (const stage of ['walk', 'mount']) {
+        const rig = labSeatRig(235);
+        const played = recordAnims(rig);
+        const prev = window.npcHostileSystem;
+        window.npcHostileSystem = { isNPCKO: () => true };
+        window.npcNeedsSystem.world.npcStatus = () => ({ ko: true });
+        rig.behavior._seatMove = { stage, chair: rig.chair, stopKey: 'k', savedImm: false,
+            savedBody: stage === 'mount' ? { w: 20, h: 10, ox: 30, oy: 35 } : null, ticks: 0, still: 0, opts: { ref: { x: 204, y: 172 } } };
+        rig.behavior.isMoving = true;
+        rig.sprite.body.checkCollision.none = true;
+        try {
+            assert.equal(seating.updateSeatedNPC(rig.behavior, null), false);
+            assert.equal(rig.behavior._seatMove, null, `${stage}: move ended`);
+            assert.deepEqual(played, [], `${stage}: no idle over the death animation`);
+            assert.equal(rig.sprite.body.checkCollision.none, true);
+        } finally { window.npcHostileSystem = prev; rig.restore(); }
+    }
 });
 
 test('R2 m3: a punch cone over a fixed chair calls no kick; over a loose one it does', async () => {

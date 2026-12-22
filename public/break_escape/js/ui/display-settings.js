@@ -44,7 +44,18 @@ export const ATMOSPHERE_LEVELS = [
     { value: 'reduced', label: 'Reduced' },
     { value: 'off', label: 'Off' },
 ];
-export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [] };
+// textAdvance: how a face-to-face conversation moves from one line to the next. 'auto' moves on when the voice
+// ends or the reading time runs out; 'tap' holds each line until the player presses (person-chat-minigame.js).
+export const TEXT_ADVANCE_MODES = [
+    { value: 'auto', label: 'Auto' },
+    { value: 'tap', label: 'Tap to continue' },
+];
+export const DEFAULTS = { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 'full', atmosphereOff: [], textAdvance: 'auto' };
+
+/** The dialogue advance mode for a stored value: anything but a known mode is 'auto'. */
+export function textAdvanceMode(value = settings.textAdvance) {
+    return TEXT_ADVANCE_MODES.some(m => m.value === value) ? value : DEFAULTS.textAdvance;
+}
 
 function read() {
     try {

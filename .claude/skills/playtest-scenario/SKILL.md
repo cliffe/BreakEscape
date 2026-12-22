@@ -337,6 +337,8 @@ node .claude/skills/playtest-scenario/scripts/playtest-session.js \
   --log tools/playtest/<scenario>-session.jsonl
 ```
 
+Browsers queue for one of six machine-wide slots: the session takes one before it launches and frees it when it ends, and its stderr says when it waits. Check `tools/heavy-slot.sh --status` first and, when every browser slot is taken, start the session in the background (foreground commands stop at 10 minutes). A driver that opens its own browser runs as `tools/heavy-slot.sh --pool browser node drv.mjs`. `HEAVY_SLOT_SKIP=1` skips the queue for an urgent run.
+
 | Option    | Effect                                                                                                                                                    |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--flags` | `FLAGS_XML` from `new-game.rb` — the flag values that game was seeded with. A comma-separated list also works                                             |

@@ -64,7 +64,7 @@ module BreakEscape
       assert_equal %w[hosts id swept], sweep['network'].keys.sort
       after = ops_state
       changed = (before.keys | after.keys).reject { |k| before[k] == after[k] }
-      assert_equal %w[opsDiscovered opsLog opsLogSeq].sort, (changed - %w[opsLogClockAt opsLogOnce]).sort
+      assert_equal %w[opsDiscovered opsLog opsLogSeq].sort, (changed - %w[opsLogClockAt opsLogOnce opsLogFired]).sort
       scan = ops_scan(OFFICE, host_id: 'sam_pc')
       assert_equal %w[host success], scan.keys.sort
       assert_equal %w[sam_pc], scan.values_at('host').map { |h| h['id'] }

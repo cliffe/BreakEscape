@@ -125,7 +125,7 @@ export function watchReadinessGlobals({ scenario = null, dispatcher = null } = {
         if (!board?.readinessSlots || !globals) return null;
         const res = evaluateReadiness(board.readinessSlots, globals, { people: board.people });
         if (toast && res.newlyReady.length && typeof window !== 'undefined') {
-            window.gameAlert?.(readyToastText(res.newlyReady), 'success', readyToastTitle(), 6000);
+            window.gameAlert?.(readyToastText(res.newlyReady), 'success', readyToastTitle(), 6000, { hint: true });
         }
         return res;
     };

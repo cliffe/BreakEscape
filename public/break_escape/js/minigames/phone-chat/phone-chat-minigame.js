@@ -630,6 +630,9 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     async openConversation(npcId) {
+        // A panel return is read once, here, so no path below can leave it for a later form return
+        this._panelReturn = this.params?.panelReturn === true;
+        if (this.params) this.params.panelReturn = false;
         this._resetSkip();   // a skip pressed in the last thread must not carry into this one
         this._ringerFirstLineShown = false;
         this._endingVisit = null;   // each thread or connected call is one visit: a "Keep going" elsewhere does not carry
@@ -646,9 +649,14 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         
         console.log(`💬 Opening conversation with ${npc.displayName || npcId}`);
+        // Opened from the contact list, where toasts paint: the thread is now a chat (chatOpen), so
+        // a toast just painted is pulled back and the waiting and deferred ones go into the hold,
+        // shown spaced once the thread closes (toast plan P, M1)
+        const fromList = this.ui?.getCurrentView?.() === 'contact-list';
         
         // Update current NPC
         this.currentNPCId = npcId;
+        if (fromList) window.holdRecentNotifications?.();
         this._menuHoldChose = false;
         
         // Track NPC context for tag processing and minigame return flow
@@ -2691,9 +2699,11 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * The Casebook the player holds, or null (the HUD button's own test, which sits under a call).
+     * The Casebook the player holds, or null (the HUD button's own test, which sits under a call:
+     * held and window.deductionRuntime up, as ui/casebook-button.js).
      */
     _heldCasebook() {
+        if (!window.deductionRuntime) return null;
         const items = window.inventory?.items;
         return (Array.isArray(items) && items.find(el => el?.scenarioData?.type === 'case-file'
             && el.scenarioData.minigameData?.mode === 'deduction')) || null;
@@ -2706,7 +2716,8 @@ export class PhoneChatMinigame extends MinigameScene {
      * from history, so the line is already there.
      */
     _replayLastLineAfterPanel(conversationHistory, reopen) {
-        const panel = this.params?.panelReturn === true;
+        const panel = this._panelReturn === true || this.params?.panelReturn === true;
+        this._panelReturn = false;
         if (this.params) this.params.panelReturn = false;
         if (!panel || !this.params?.ringerCall || !this.ui?.isCallMode || reopen?.renavigated) return false;
         // A return that already redrew this call's lines from history must not add the last one again
@@ -2753,8 +2764,8 @@ export class PhoneChatMinigame extends MinigameScene {
         const state = this._panelState();
         if (state !== 'ready' && state !== 'hold') return false;
         const fromHold = state === 'hold';   // the call has ended and its read hold is running
-        const cv = this.ui?.elements?.conversationView;
-        if (!fromHold && cv && !cv.classList.contains('call-has-choices')) return false;
+        // The choices on screen: the same test the buttons use (syncPanelButtons), in either look
+        if (!fromHold && this.ui && !this.ui._choicesUp?.()) return false;
         const held = kind === 'casebook' ? this._heldCasebook() : null;
         if (kind === 'casebook' && !held) return false;
         const returnTo = {
@@ -3476,12 +3487,15 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * E5: run the tags that went with a line that has just been shown, then release the toasts the
-     * open call is holding, so "Task Complete" arrives with the line. Flushed again once the tags
-     * finish, since a complete_task asks the server first.
+     * E5: run the tags that went with a line that has just been shown, then ask for the held toasts.
+     * While the call or thread is open (chatOpen in notifications.js) the flush is a no-op: toasts wait
+     * for the close and show spaced, the earned Task Complete first (toast plan P, reversing m09 F10).
+     * The calls stay for a flush that lands after the phone closes, and for "toastDuringCall" tasks,
+     * which paint over the call when raised. Flushed again once the tags finish, since a
+     * complete_task asks the server first.
      */
     _runLineTags(tags, npcId, conversation) {
-        // A line with no tags still releases what is held (an aim toast the task toast kept waiting)
+        // A line with no tags still asks (a no-op while the chat is open, see above)
         window.flushHeldNotifications?.();
         if (!tags || tags.length === 0) return;
         this._applyLineTags(tags, npcId, conversation);

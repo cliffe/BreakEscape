@@ -88,6 +88,7 @@ import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, 
 import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
+import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -264,6 +265,10 @@ export function preload() {
     this.load.tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'); // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'); // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'); // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_reception', 'rooms/room_m01_reception.json'); // m01 Viral Dynamics Media reception: counter, waiting area (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_derek', 'rooms/room_m01_derek.json'); // m01 Derek's office: exec desk, credenza, safe and keypad cabinet (1x1 GU)
+    this.load.tilemapTiledJSON('room_m01_office', 'rooms/room_m01_office.json'); // m01 open-plan office: desk pods, campaign screen, filming corner (2x2 GU)
+    this.load.tilemapTiledJSON('room_m01_conference', 'rooms/room_m01_conference.json'); // m01 conference room: meeting table, pitch screen, storyboard, refreshments (2x2 GU)
     this.load.tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'); // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
     this.load.tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'); // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
     this.load.tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'); // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
@@ -431,6 +436,10 @@ export function preload() {
     this.load.image('room_m10_hall_e', 'tiles/rooms/room_m10_hall_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_gallery', 'tiles/rooms/room_m10_gallery.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_core', 'tiles/rooms/room_m10_core.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_m01_reception', 'tiles/rooms/room_m01_reception.png'); // m01 Viral Dynamics Media sheet
+    this.load.image('room_m01_derek', 'tiles/rooms/room_m01_derek.png'); // m01 Derek's office sheet (dimmer walls, darker oak, charcoal rug)
+    this.load.image('room_m01_office', 'tiles/rooms/room_m01_office.png'); // m01 open-plan office sheet
+    this.load.image('room_m01_conference', 'tiles/rooms/room_m01_conference.png'); // m01 conference room sheet (charcoal rug under the table)
     this.load.image('room_lodge_office', 'tiles/rooms/room_lodge_office.png'); // eh_lodge sheet
     this.load.image('room_lodge_terrace', 'tiles/rooms/room_lodge_terrace.png'); // eh_lodge sheet
     this.load.image('room_lodge_library', 'tiles/rooms/room_lodge_library.png'); // eh_lodge sheet
@@ -575,6 +584,51 @@ export function preload() {
     this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
     this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
     this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
+    this.load.image('m01_reception_counter1', 'objects/m01_reception_counter1.png');
+    this.load.image('m01_signin_stand1', 'objects/m01_signin_stand1.png');
+    this.load.image('m01_vdm_sign1', 'objects/m01_vdm_sign1.png');
+    this.load.image('m01_exec_desk1', 'objects/m01_exec_desk1.png');
+    this.load.image('m01_credenza1', 'objects/m01_credenza1.png');
+    this.load.image('m01_exec_chair1', 'objects/m01_exec_chair1.png');
+    this.load.image('filing_cabinet_locked3', 'objects/filing_cabinet_locked3.png');
+    this.load.image('safe6', 'objects/safe6.png');
+    this.load.image('m01_art_print1', 'objects/m01_art_print1.png');
+    this.load.image('m01_brass_lamp1', 'objects/m01_brass_lamp1.png');
+    this.load.image('m01_visitor_chair1', 'objects/m01_visitor_chair1.png');
+    this.load.image('m01_conf_table1', 'objects/m01_conf_table1.png');
+    this.load.image('m01_conf_side_table1', 'objects/m01_conf_side_table1.png');
+    this.load.image('bin12', 'objects/bin12.png');
+    this.load.image('m01_conf_screen1', 'objects/m01_conf_screen1.png');
+    this.load.image('m01_conf_whiteboard1', 'objects/m01_conf_whiteboard1.png');
+    this.load.image('notes7', 'objects/notes7.png');
+    this.load.image('m01_conf_clock1', 'objects/m01_conf_clock1.png');
+    this.load.image('m01_desk1', 'objects/m01_desk1.png');
+    this.load.image('chalkboard4', 'objects/chalkboard4.png');
+    this.load.image('chalkboard5', 'objects/chalkboard5.png');
+    this.load.image('bookcase2', 'objects/bookcase2.png');
+    this.load.image('m01_ring_light1', 'objects/m01_ring_light1.png');
+    this.load.image('m01_editing_screen1', 'objects/m01_editing_screen1.png');
+    this.load.image('m01_mug1', 'objects/m01_mug1.png');
+    this.load.image('m01_paper_tray1', 'objects/m01_paper_tray1.png');
+    this.load.image('m01_heart_poster1', 'objects/m01_heart_poster1.png');
+    this.load.image('m01_play_poster1', 'objects/m01_play_poster1.png');
+    this.load.image('notes8', 'objects/notes8.png');
+    this.load.image('fire_alarm_point2', 'objects/fire_alarm_point2.png');
+    this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
+    this.load.image('hq_task_chair_s1', 'objects/hq_task_chair_s1.png');
+    this.load.image('hq_task_chair_n1', 'objects/hq_task_chair_n1.png');
+    this.load.image('hq_task_chair_e1', 'objects/hq_task_chair_e1.png');
+    this.load.image('hq_task_chair_w1', 'objects/hq_task_chair_w1.png');
+    this.load.image('hq_ops_feed1', 'objects/hq_ops_feed1.png');
+    this.load.image('hq_evidence_pinboard1', 'objects/hq_evidence_pinboard1.png');
+    this.load.image('hq_intel_chair_n1', 'objects/hq_intel_chair_n1.png');
+    this.load.image('hq_ops_clocks1', 'objects/hq_ops_clocks1.png');
+    this.load.image('m10_core_cabinet1', 'objects/m10_core_cabinet1.png');
+    this.load.image('m10_core_cabinet2', 'objects/m10_core_cabinet2.png');
+    this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
+    this.load.image('m10_core_cabinet4', 'objects/m10_core_cabinet4.png');
+    this.load.image('m10_beacon_red1', 'objects/m10_beacon_red1.png');
+    this.load.image('m10_steel_chair_n1', 'objects/m10_steel_chair_n1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
     this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');
@@ -2446,6 +2500,10 @@ export async function create() {
     // core/rooms.js syncs each room as its sprites are made.
     installPostitMarks(this);
 
+    // The punch hint when an NPC turns hostile, once, after any chat closes
+    try { window._removeCombatHintOnHostile?.(); } catch (e) { /* replaced below */ }
+    window._removeCombatHintOnHostile = installCombatHintOnHostile();
+
     // Initialize combat systems
     COMBAT_CONFIG.validate();
     // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
@@ -2493,6 +2551,7 @@ export async function create() {
     }
     window.npcHealthBars = new NPCHealthBars(this);
     installBossBar(window);
+    window.npcInfluencePips?.destroy?.();   // a scene restart: the old one stops listening
     window.npcInfluencePips = new NPCInfluencePips(this);
     window.gameOverScreen = new GameOverScreen();
     
@@ -2601,6 +2660,8 @@ export async function create() {
             }
         }
 
+        // A snuffable candle's unlit picture loads before the room is built, so a candle already out is built unlit
+        try { await window.candleSnuff?.preloadRoom?.(startingRoomData); } catch (e) { /* cosmetic */ }
         createRoom(startRoomId, startingRoomData, startingRoomPosition);
         // The start room skips the loader in core/rooms.js, so it gets the same per-room syncs here
         // (UX slice 2a R5 M1: a sign-in PC in the start room had no post-it mark, since
@@ -3029,11 +3090,14 @@ export async function create() {
         const doorwayThrough = window.player
             ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
             : null;
+        // A person who still holds the way once the walk gives up gets the same words an object tap
+        // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
+        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
-            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
         }
-        movePlayerToPoint(worldX, worldY);
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
         startHoldWalk();
     });
 
@@ -3069,6 +3133,8 @@ export async function create() {
         window.soundManager = soundManager;
     }
     console.log('🔊 Sound Manager initialized');
+    // Lodge loops download only when this scenario's rooms name them (no-op for other missions)
+    window.soundManager.loadLoopsForRooms?.(window.gameScenario?.rooms, window.gameScenario?.startRoom);
     
     // Show introduction
     introduceScenario();

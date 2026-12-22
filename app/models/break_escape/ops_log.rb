@@ -19,6 +19,7 @@ module BreakEscape
   #   opsLogSaves   { 12-hex digest => [count, windowStartMs] }, at most 256
   #   opsLogClockAt server epoch ms at which scenarioClock.elapsedMs was last true (stamped
   #                 elsewhere; read here for the game-time estimate)
+  #   opsLogFired   ["<source>:<row>", ...] authored event rows already written (PLAN_V); never evicted
   module OpsLog
     extend ActiveSupport::Concern
 
@@ -37,6 +38,10 @@ module BreakEscape
     MAX_SOURCE_ROWS = 150
     MAX_SEED_ROWS = 100
     SEED_ID = /\As[0-9]{1,3}\z/.freeze
+    EVENT_ID = /\Ae[0-9]{1,3}\z/.freeze
+    MAX_EVENT_ROWS = 20
+    # The same pattern as scripts/validate_log_rows.rb's LOG_SOURCE_ID.
+    SOURCE_ID = /\A[a-z][a-z0-9_]{0,39}\z/.freeze
     SEED_AT = /\A(?:(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?(?:[01][0-9]|2[0-3]):[0-5][0-9]\z/.freeze
     DEFAULT_SOURCE_ROWS = 50
     MAX_N = 99_999
@@ -329,20 +334,26 @@ module BreakEscape
 
     # Records one event in every declared log source that takes it. Never saves. See the header.
     # Answers an OpsLog::Result, or nil when nothing could change.
-    def write_log_row!(event, as:, where:, result: 'ok', detail: nil, once: false, save_limit: false)
-      return ops_log_write(event, as, where, result, detail, once, save_limit) if OpsLog.guard_enabled?
+    #
+    # only: names the one source that may take the row; event_row: marks an authored event row
+    # (fire_event_row! is the only caller), which never merges and is kept by eviction.
+    # own: true marks a row the player's own request caused (a sign-in attempt at a PC). Only a
+    # source with markOwnRows: true keeps the mark (a server-only `me` key), and its reader shows
+    # the row as the player's; every other source stores and shows exactly what it did before.
+    def write_log_row!(event, as:, where:, result: 'ok', detail: nil, once: false, save_limit: false, only: nil, event_row: false, own: false)
+      return ops_log_write(event, as, where, result, detail, once, save_limit, only, event_row, own) if OpsLog.guard_enabled?
 
       # Off the guard (production) the helper never raises: any error is one warning line (the
       # event name only, never a value) and the call answers nil (13.1).
       begin
-        ops_log_write(event, as, where, result, detail, once, save_limit)
+        ops_log_write(event, as, where, result, detail, once, save_limit, only, event_row, own)
       rescue StandardError => e
         Rails.logger.warn("ops log: #{event.is_a?(String) ? event : event.class} failed (#{e.class})")
         nil
       end
     end
 
-    def ops_log_write(event, as, where, result, detail, once, save_limit)
+    def ops_log_write(event, as, where, result, detail, once, save_limit, only = nil, event_row = false, own = false) # rubocop:disable Metrics/ParameterLists
       # Step 1: opt-in. No logSources, or a game loaded without its scenario: nothing to do.
       return nil unless has_attribute?(:scenario_data) && has_attribute?(:player_state)
 
@@ -352,7 +363,7 @@ module BreakEscape
 
       call = nil
       begin
-        call = ops_log_check_call(event, as, where, result, detail, once, save_limit)
+        call = ops_log_check_call(event, as, where, result, detail, once, save_limit, only, event_row, own)
         ops_log_guard!(call) if OpsLog.guard_enabled?
       rescue OpsLog::Malformed, OpsLog::SecretInRow => e
         raise e if OpsLog.guard_enabled?
@@ -365,6 +376,31 @@ module BreakEscape
     end
     private :ops_log_write
 
+    # Writes one authored event row (PLAN_V) of a declared source, once. Answers :stored (written
+    # now), :known (written before, no write) or nil (no such source or row, or the write was
+    # refused: nothing is recorded, so the call can be retried). Never saves: the caller saves on
+    # :stored, in the same game lock.
+    def fire_event_row!(source_id, row_id)
+      return nil unless has_attribute?(:scenario_data) && has_attribute?(:player_state) && player_state.is_a?(Hash)
+
+      entry = OpsLog.sources_for(scenario_data).find { |id, _source, _cap| id == source_id }
+      return nil unless entry
+
+      row = ops_log_event_rows(entry[1]).find { |r| r['id'] == row_id }
+      return nil unless row
+
+      fired = "#{source_id}:#{row_id}"
+      return :known if Array(player_state['opsLogFired']).include?(fired)
+
+      result = write_log_row!(row['event'], as: row['as'] ? { npc: row['as'] } : nil, where: row['where'],
+                                            result: row['result'], detail: row['detail'], once: false, only: source_id,
+                                            event_row: true)
+      return nil unless result&.stored?
+
+      player_state['opsLogFired'] = Array(player_state['opsLogFired']) + [fired]
+      :stored
+    end
+
     # The play rows stored for a source, for server-side readers: each row as stored, in seq order.
     # With compare: true, each row as [event, as, where, result, detail, n] with every time removed
     # (S6's parity run compares that). Neither writes.
@@ -374,6 +410,7 @@ module BreakEscape
       rows = rows.sort_by { |row| row['seq'].to_i }
       return rows.map(&:deep_dup) unless compare
 
+      # Stored-only keys (`ev`, `seq`, times) are never part of the comparison.
       rows.map { |row| [row['event'], row['as'], row['where'], row['result'], row['detail'], row['n'] || 1].deep_dup }
     end
 
@@ -382,6 +419,8 @@ module BreakEscape
     # built from an allow-list of exactly seven keys (id, elapsedMs, event, as, where, result,
     # detail); seq, serverMs, `last`, `p` (only the trailing `+`), raw ids and `show: false`
     # detail keys never leave. Seed rows (L2b) come first, with `at` for `elapsedMs`. Writes nothing.
+    # A source with markOwnRows: true adds an eighth key, `own: true`, to a play row the player's own
+    # sign-in wrote (the stored `me` mark); no other row and no other source ever carries it.
     def log_rows_for_client(source_id)
       entry = OpsLog.sources_for(scenario_data).find { |id, _source, _cap| id == source_id.to_s }
       return nil unless entry
@@ -389,11 +428,13 @@ module BreakEscape
       source = entry[1]
       title = source['title'].is_a?(String) && !source['title'].empty? ? source['title'] : 'Log'
       show_holder = source['showCardHolder'] == true
+      mark_own = source['markOwnRows'] == true
       # The authored seed rows come first (4.2), then the play rows. A seed row is built by its own
       # path and never reads `flagged`: it is authored, not stored, so no card holder rule applies.
       rows = ops_log_seed_rows(source).map { |row| ops_log_client_seed_row(row) }
       rows += log_rows_for(source_id).map do |row|
-        ops_log_client_row(source_id.to_s, row, hide_holder: !show_holder)
+        client = ops_log_client_row(source_id.to_s, row, hide_holder: !show_holder)
+        mark_own && row['me'] == 1 ? client.merge(own: true) : client
       end
       { rev: OpsLog.rows_rev(title, rows), title: title, rows: rows }
     end
@@ -411,6 +452,21 @@ module BreakEscape
         ok = definition && row['id'].is_a?(String) && OpsLog::SEED_ID.match?(row['id']) && !seen[row['id']] &&
              row['at'].is_a?(String) && OpsLog::SEED_AT.match?(row['at']) &&
              row['result'].is_a?(String) && Array(definition[:results]).include?(row['result'])
+        seen[row['id']] = true if ok
+        ok
+      end
+    end
+
+    # A source's authored event rows (PLAN_V): the first 20 hashes of `eventRows` with an id of the
+    # authored form seen once. A snapshot is not re-validated (the validator is); the helper's own
+    # checks refuse a bad row.
+    def ops_log_event_rows(source)
+      list = source.is_a?(Hash) ? source['eventRows'] : nil
+      return [] unless list.is_a?(Array)
+
+      seen = {}
+      list.first(OpsLog::MAX_EVENT_ROWS).select do |row|
+        ok = row.is_a?(Hash) && row['id'].is_a?(String) && OpsLog::EVENT_ID.match?(row['id']) && !seen[row['id']]
         seen[row['id']] = true if ok
         ok
       end
@@ -537,7 +593,7 @@ module BreakEscape
 
     # ----- step 2: checks ----------------------------------------------------------------------
 
-    def ops_log_check_call(event, as, where, result, detail, once, save_limit)
+    def ops_log_check_call(event, as, where, result, detail, once, save_limit, only = nil, event_row = false, own = false) # rubocop:disable Metrics/ParameterLists
       definition = OpsLog.events[event] if event.is_a?(String)
       ops_log_refuse(event, 'event', 'is not registered') unless definition.is_a?(Hash)
 
@@ -548,6 +604,14 @@ module BreakEscape
       ops_log_refuse(event, 'once', 'is not a Boolean') unless [true, false].include?(once)
       ops_log_refuse(event, 'save_limit', 'is not a Boolean') unless [true, false].include?(save_limit)
       ops_log_refuse(event, 'once', 'cannot be used with as.typed') if once && checked_as&.key?('typed')
+      ops_log_refuse(event, 'only', 'is not a non-empty String') unless only.nil? || (only.is_a?(String) && !only.empty?)
+      ops_log_refuse(event, 'event_row', 'is not a Boolean') unless [true, false].include?(event_row)
+      ops_log_refuse(event, 'own', 'is not a Boolean') unless [true, false].include?(own)
+      ops_log_refuse(event, 'own', 'cannot be used with event_row') if own && event_row
+      if event_row
+        ops_log_refuse(event, 'event_row', 'needs only') unless only
+        ops_log_refuse(event, 'event_row', 'cannot be used with once or save_limit') if once || save_limit
+      end
       limit = nil
       if save_limit
         ops_log_refuse(event, 'save_limit', 'cannot be used with once') if once
@@ -556,7 +620,8 @@ module BreakEscape
       end
 
       { event: event, definition: definition, as: checked_as, where: checked_where, result: checked_result,
-        detail: checked_detail, once: once, save_limit: save_limit, limit: limit }
+        detail: checked_detail, once: once, save_limit: save_limit, limit: limit, only: only, event_row: event_row,
+        own: own }
     end
 
     def ops_log_refuse(event, path, message)
@@ -721,12 +786,15 @@ module BreakEscape
       entry[0]
     end
 
-    # Step 3: the sources that take the event. [[id, cap], ...]
+    # Step 3: the sources that take the event. [[id, cap, own], ...]: own is true when the call is
+    # the player's own (own: true) and the source sets markOwnRows: true.
     def ops_log_targets(call, sources)
       event = call[:event]
       place = call[:where]
       room = place && OpsLog.kinds[place['kind']][:room].call(self, place['id'])
       sources.filter_map do |id, source, cap|
+        next if call[:only] && id != call[:only]
+
         events = Array(source['events']).select { |e| e.is_a?(String) }
         exact = events.include?(event)
         wildcard = events.any? { |e| e.end_with?('_*') && event.start_with?(e.delete_suffix('*')) }
@@ -734,10 +802,11 @@ module BreakEscape
 
         filter = source['where'].is_a?(Hash) ? source['where'] : {}
         filtered = %w[rooms objects places].any? { |k| filter[k].is_a?(Array) }
-        next [id, cap] unless filtered
+        own = call[:own] == true && source['markOwnRows'] == true
+        next [id, cap, own] unless filtered
         next unless place && ops_log_place_admitted?(filter, place, room)
 
-        [id, cap]
+        [id, cap, own]
       end
     end
 
@@ -759,6 +828,7 @@ module BreakEscape
       row['detail'] = call[:detail] if call[:detail]
       row['elapsedMs'] = elapsed
       row['serverMs'] = now
+      row['ev'] = 1 if call[:event_row] # server-only marker: never merges, kept by eviction
       row
     end
 
@@ -769,13 +839,15 @@ module BreakEscape
       seq = nil
       touched = []
       same = %w[event as where result detail]
-      targets.each do |source_id, cap|
+      targets.each do |source_id, cap, own|
+        # The own mark is per source: a source without markOwnRows stores the row as it always did.
+        built_here = own ? built.merge('me' => 1) : built
         rows = log[source_id].is_a?(Array) ? log[source_id].dup : []
         index = rows.length - 1
         found = nil
-        while call[:definition][:merge] != false && index >= 0 && rows.length - index <= OpsLog::MERGE_WINDOW
+        while call[:definition][:merge] != false && !built['ev'] && index >= 0 && rows.length - index <= OpsLog::MERGE_WINDOW
           candidate = rows[index]
-          if candidate.is_a?(Hash) && same.all? { |k| candidate[k] == built[k] }
+          if candidate.is_a?(Hash) && !candidate['ev'] && candidate['me'] == built_here['me'] && same.all? { |k| candidate[k] == built[k] }
             found = index
             break
           end
@@ -791,7 +863,7 @@ module BreakEscape
           touched << { source: source_id, row: merged, kind: :merged, index: found }
         else
           seq ||= player_state['opsLogSeq'].to_i + 1
-          appended = built.merge('seq' => seq).sort_by { |k, _| k == 'seq' ? 0 : 1 }.to_h
+          appended = built_here.merge('seq' => seq).sort_by { |k, _| k == 'seq' ? 0 : 1 }.to_h
           appended = ops_log_check_size!(call, appended)
           return [] unless appended
 
@@ -806,9 +878,10 @@ module BreakEscape
       touched
     end
 
-    # Step 7: a built row over 400 bytes is not written (the malformed-call rule).
+    # Step 7: a built row over 400 bytes is not written (the malformed-call rule). The server-only
+    # `me` mark is not counted, so a markOwnRows source takes exactly the rows any other source takes.
     def ops_log_check_size!(call, row)
-      return row if row.to_json.bytesize <= OpsLog::MAX_ROW_BYTES
+      return row if row.except('me').to_json.bytesize <= OpsLog::MAX_ROW_BYTES
 
       raise OpsLog::Malformed, "ops log #{call[:event]}: row is over #{OpsLog::MAX_ROW_BYTES} bytes" if OpsLog.guard_enabled?
 
@@ -826,7 +899,7 @@ module BreakEscape
       first_of_event = {}
       rows.each_with_index { |row, i| first_of_event[row['event']] ||= i }
       protected_row = lambda do |row, i|
-        first_of_event[row['event']] == i || (row['p'] && ops_log_in_window?(row, now))
+        first_of_event[row['event']] == i || row['ev'] || (row['p'] && ops_log_in_window?(row, now))
       end
       refusal = ->(row) { !OpsLog::REFUSAL_FREE_RESULTS.include?(row['result']) }
       pick = nil
