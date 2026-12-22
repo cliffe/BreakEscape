@@ -1910,8 +1910,9 @@ export class PersonChatMinigame extends MinigameScene {
         if (npc && npc.lastEnteredKnot === undefined && typeof seeded.k === 'string') {
             npc.lastEnteredKnot = seeded.k;
             // A knot a mapping set before the reload, unless something has moved it since
-            const scenarioKnot = this._scenarioKnot();
-            if (typeof seeded.c === 'string' && scenarioKnot !== undefined && npc.currentKnot === scenarioKnot) {
+            // (homeKnot: the scenario's own, kept by registerNPC; the client's scenario copy lists no room NPCs)
+            const unmoved = npc.homeKnot !== undefined && (npc.currentKnot || 'start') === npc.homeKnot;
+            if (typeof seeded.c === 'string' && unmoved) {
                 npc.currentKnot = seeded.c;
             }
         }
@@ -1921,19 +1922,6 @@ export class PersonChatMinigame extends MinigameScene {
             parseLine: line => this.parseDialogueLine(line),
             speakerFromTags: tags => this.determineSpeaker({ text: '', tags }),
             isChoiceEcho: choiceEchoMatcher(() => story.__beSource) } : null;
-    }
-
-    /** This NPC's currentKnot as the scenario gives it, or undefined when it cannot be found. */
-    _scenarioKnot() {
-        const scenario = window.gameScenario;
-        if (!scenario) return undefined;
-        const lists = [scenario.npcs, ...Object.values(scenario.rooms || {}).map(room => room?.npcs)];
-        for (const list of lists) {
-            if (!Array.isArray(list)) continue;
-            const found = list.find(n => n && n.id === this.npcId);
-            if (found) return typeof found.currentKnot === 'string' ? found.currentKnot : undefined;
-        }
-        return undefined;
     }
 
     /**
