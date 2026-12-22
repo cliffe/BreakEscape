@@ -463,7 +463,7 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     const game = readFileSync(join(realJs, 'core/game.js'), 'utf8');
     const player = readFileSync(join(realJs, 'core/player.js'), 'utf8');
     assert.equal((game.match(/const sayPersonInWay = \(\) => window\.gameAlert\?\.\("Someone's in the way\.", 'info', '', 2500, \{ low: true \}\);/g) || []).length, 1, 'one definition, the existing call and wording');
-    assert.equal((game.match(/onPersonBlocks: sayPersonInWay/g) || []).length, 2, 'the floor tap and the tap inside a doorway');
+    assert.equal((game.match(/onPersonBlocks: sayPersonInWay/g) || []).length, 3, 'the floor tap, the tap inside a doorway and the back-wall tap');
     assert.doesNotMatch(player, /gameAlert|Someone's in the way/);
     log('ok');
 });
