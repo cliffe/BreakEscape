@@ -1,0 +1,46 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "paid_ransom": true,
+  "dr_kim_met": true,
+  "advised_board_pay": true,
+  "ghost_deal_accepted": true,
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_asset_arrested": true,
+  "insider_asset_exposed": true,
+  "reeves_stance": "public"
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: paid on advice after taking the offer, quiet, Reeves arrested with a promise to name him that nothing published."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "One person died",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "Dr Kim paid, on your word",
+    "You promised to name him publicly, but nothing was published",
+    "You took Ghost's offer, then paid them anyway. Ghost got the money.",
+    "that's how it ended"
+   ],
+   "notSaid": [
+    "You named him publicly",
+    "still in that network",
+    "nothing to break",
+    "public example"
+   ]
+  }
+ ]
+}

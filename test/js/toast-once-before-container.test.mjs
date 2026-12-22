@@ -145,7 +145,7 @@ test('scripted conversations expect their panel before opening', () => {
     assert.ok(at > 0);
     // From the function start to the first immediate open: the holds above it (duplicate, combat, VM,
     // tutorial prompt) may grow, but both calls must come before any open path
-    const firstOpen = src.indexOf('this._openScriptedConversation(conv)', at);
+    const firstOpen = src.indexOf('this._attemptScriptedStart(conv', at);
     assert.ok(firstOpen > at);
     const head = src.slice(at, firstOpen);
     assert.match(head, /holdRecentNotifications/);

@@ -65,17 +65,18 @@ test('Server Hall: trace_the_intrusion opens on flag 1, not on entry, and flag 1
   const rfid = rfidRows[rfidRows.length - 1];
   assert.ok(rfid, 'RFID ops-floor row is still present');
   assert.doesNotMatch(rfid.sendTimedMessage.message, /PIN's the audit date/);
-  // C-2 and B-3 appended seven rows after the RFID ops-floor text; the vault-exit occupancy clear is now third to last.
+  // C-2 and B-3 appended seven rows after the RFID ops-floor text; the vault-exit occupancy clear was then third to last.
   // m16 appended the flag-2 "now's the time" row; m3 appended the text-free verdict latch.
   // m07 R3 minors appended four rows after that: the in_server_room set and clear, the m8 sheet-reader RFID text and the m3 staff-free red-screen text.
   // R1 M1 appended the PIN-text delivery latch; R4 n5 appended the server-hall plant-door offer after it.
-  const vaultExit = maps[maps.length - 10];
+  // m07 lift then appended four HaX rows after that. The vault-exit clear is now fourteenth from last.
+  const vaultExit = maps[maps.length - 14];
   assert.equal(vaultExit.eventPattern, 'room_entered');
   assert.equal(vaultExit.setGlobal.in_cable_vault, false);
-  const nudge = maps[maps.length - 9];
+  const nudge = maps[maps.length - 13];
   assert.equal(nudge.eventPattern, 'global_variable_changed:flag2_submitted');
   assert.equal(nudge.sendTimedMessage.message, "If you're moving them, now's the time.");
-  const last = maps[maps.length - 8];
+  const last = maps[maps.length - 12];
   assert.equal(last.eventPattern, 'conversation_closed:elena_rodriguez');
   assert.equal(last.sendTimedMessage, undefined);
   assert.deepEqual(last.setGlobal, { verdict_sent: true, verdict_from_elena: true });
@@ -139,9 +140,9 @@ test('Debrief: Mercer walked because the player let him', () => {
   assert.match(out, /because you let him walk out of that room/);
 });
 
-test('m07 t7: flag 1 before the server hall opens the trace aim only on reaching the hall (twin row last on HaX)', { skip }, () => {
+test('m07 t7: flag 1 before the server hall opens the trace aim only on reaching the hall (twin row fifth from last on HaX)', { skip }, () => {
   const maps = hax().eventMappings;
-  const twin = maps[maps.length - 1];
+  const twin = maps[maps.length - 5];
   assert.equal(twin.eventPattern, 'global_variable_changed:server_hall_reached');
   assert.equal(twin.onceOnly, true);
   assert.deepEqual(twin.setGlobal, { trace_aim_open: true });

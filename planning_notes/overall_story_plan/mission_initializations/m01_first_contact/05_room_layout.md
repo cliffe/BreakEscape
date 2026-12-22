@@ -45,6 +45,8 @@ This document describes the physical layout of Viral Dynamics Media and the puzz
 
 ## Room Details
 
+Built maps (Dec 2026): reception `room_m01_reception`, main office `room_m01_office`, conference room `room_m01_conference`, Derek's office `room_m01_derek`. The `Type:` lines below are the original plan.
+
 ### 1. RECEPTION (Start Room)
 **Lock:** None  
 **Type:** room_reception
