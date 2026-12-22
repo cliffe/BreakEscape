@@ -4601,7 +4601,12 @@ export default class NPCManager {
   _timedHold(m, elapsed, state) {
     if (state.e1Talking && !m.deliverWhileTalking) return 'hold';
     const capMs = (m.waitUntilIdle && NPCManager.normaliseMaxWaitMs(m.maxWaitMs)) || NPCManager.DEFAULT_WAIT_IDLE_MAX_MS;
-    return timedTextHold(m, elapsed, { ...this._holdStateFor(m, state), capMs });
+    const own = this._holdStateFor(m, state);
+    // The cap is a promise to a busy player, so its clock starts when the busy hold first takes the
+    // text (the settle included) and is then left running. Not saved: a reload starts it again.
+    if (!own.talking && (own.busy || own.settledIdle === false)
+      && !(m.holdWhileGlobal && this._skipGlobalSet(m.holdWhileGlobal))) m._busyHoldFrom ??= elapsed;
+    return timedTextHold(m, elapsed, { ...own, capMs, busyFrom: m._busyHoldFrom });
   }
 
   /** Deliver a text whose hold has lifted, with what the hold decision asks of delivery. */

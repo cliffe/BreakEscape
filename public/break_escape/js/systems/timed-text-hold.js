@@ -20,11 +20,13 @@ export const TIMED_TEXT_SETTLE_MS = 1500;
  *   release. Omitted counts as settled.
  * @param {boolean} state.scenarioOff the scenario root sets holdTimedTexts: false. Only the
  *   per-text waitUntilIdle hold applies then; the caller keeps the holdTimedTextsWhileTalking filter.
- * @param {number} state.capMs longest a busy player holds this text past its due time
+ * @param {number} state.capMs longest a busy player holds this text
+ * @param {number} [state.busyFrom] elapsed ms when the busy hold first took this text. The default
+ *   hold counts its cap from here, so time under a chat or a global does not use it up.
  * @returns {'urgent'|'hold'|'go'|'cap'} 'urgent', 'go' and 'cap' all mean deliver now. 'cap' is a
  *   release by the cap while still busy, so the caller can keep the toast until the screen closes.
  */
-export function timedTextHold(m, elapsedMs, { talking, busy, settledIdle, scenarioOff, capMs } = {}) {
+export function timedTextHold(m, elapsedMs, { talking, busy, settledIdle, scenarioOff, capMs, busyFrom } = {}) {
   const urgent = !!(m.urgent || m.deliverWhileTalking);
   const capped = elapsedMs - m.triggerTime >= capMs;
 
@@ -36,7 +38,8 @@ export function timedTextHold(m, elapsedMs, { talking, busy, settledIdle, scenar
   }
 
   if (talking) return 'hold';
-  if (busy || settledIdle === false) return capped ? 'cap' : 'hold';
+  const spent = elapsedMs - Math.max(m.triggerTime, busyFrom ?? m.triggerTime) >= capMs;
+  if (busy || settledIdle === false) return spent ? 'cap' : 'hold';
   return 'go';
 }
 

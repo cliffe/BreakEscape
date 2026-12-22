@@ -362,7 +362,9 @@ test('11: a holdWhileGlobal text released by the cap under a lock keeps its toas
   w.run(130);
   lock();
   window.gameState.globalVariables.jam = false;
-  w.run(5);
+  w.run(120);   // the cap counts from when the lock first held it, not from its due time
+  assert.deepEqual(w.rows(), []);
+  w.run(3);
   assert.deepEqual(w.rows(), ['jammed']);
   assert.equal(w.payloads[0].heldPastCap, true);
 });
@@ -524,4 +526,42 @@ test('R1 M1: two texts for the thread on screen keep the text gap', () => {
   assert.deepEqual(w.rows(), ['one']);
   w.run(1);
   assert.deepEqual(w.rows(), ['one', 'two']);
+});
+
+test('R1 m1: after a long chat the text still waits out the settle', () => {
+  const w = world();
+  chat();
+  w.send('A', 1);
+  w.run(200);
+  close();
+  w.run(2);   // first idle tick, then 1 s of idle
+  assert.deepEqual(w.rows(), []);
+  w.run(1);
+  assert.deepEqual(w.rows(), ['A']);
+});
+
+test('R1 m1: time held by a global does not use up the busy cap', () => {
+  const w = world();
+  w.send('A', 1, {}, 'x', { holdWhileGlobal: 'jam' });
+  window.gameState.globalVariables.jam = true;
+  lock();
+  w.run(200);
+  window.gameState.globalVariables.jam = false;
+  w.run(120);
+  assert.deepEqual(w.rows(), [], 'held under the lock');
+  w.run(3);
+  assert.deepEqual(w.rows(), ['A']);
+});
+
+test('R1 m1: a scripted queue that never drains still releases after a chat', () => {
+  const w = world();
+  chat();
+  w.send('A', 1);
+  w.run(200);
+  close();
+  w.mgr._scriptedCallQueue.push({ npcId: 'y' });
+  w.run(120);
+  assert.deepEqual(w.rows(), []);
+  w.run(2);
+  assert.deepEqual(w.rows(), ['A']);
 });
