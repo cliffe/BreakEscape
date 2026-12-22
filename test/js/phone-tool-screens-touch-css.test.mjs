@@ -111,3 +111,9 @@ test('cryptex: wheel arrows get a 40px hit area at their drawn size; Reset and S
     // padding box of the smallest arrow: 36x28 less the 2px border = 32x24
     hitArea(css, '.cryptex-wheel-arrow', 24, 32);
 });
+
+test('network view: row buttons and the finding alias are 40px (6)', () => {
+    const css = atLeast40('network-view-minigame.css', ['.network-view .network-row-action', 'button.network-finding-alias']);
+    assert.ok(px(rule(css, 'button.network-finding-alias'), 'min-width') >= 40);
+    assert.match(rule(css, '.network-finding-head'), /align-items:\s*center/);
+});
