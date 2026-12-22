@@ -3466,11 +3466,12 @@ for (const [what, other, repeat] of [
 ]) {
     test(`on its way: the same place with a thing ${what} is ${repeat ? 'still' : 'not'} a repeat`, () => {
         const b = book();
-        const w = carryWorld(NEAR(), { objects: [b, other()] });
+        const w = carryWorld(NEAR(), { objects: [b] });
         w.tap(104, 18);
+        w.win.rooms.r1.objects.other = other();   // added after the first tap, so that tap is surely the book's
         STAGES['in the doorway, the door open'](w);
         assert.equal(w.glue.carrying()?.to.target, b, 'the first tap took the book');
-        w.tap(110, repeat ? 18 : 25);   // the tall thing starts at y 22, clear of the first tap's slop
+        w.tap(110, repeat ? 18 : 24);
         assert.equal(!!w.glue.carrying(), repeat, w.log.join());
     });
 }

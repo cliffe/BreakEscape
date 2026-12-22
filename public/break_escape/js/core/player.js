@@ -391,8 +391,8 @@ function setupKeyboardInput() {
         if (key === 'e') {
             // E acts on what is near now, so a far tap's use on arrival is dropped (tap-pick.js)
             window.endWaitingWalk?.();
-            window.__clearPendingTapUse?.();
             window.doorWalkDropOnward?.();   // ...and the far thing waiting behind an opening door
+            window.__clearPendingTapUse?.();
             if (window.tryInteractWithNearest) {
                 window.tryInteractWithNearest();
             }
