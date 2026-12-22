@@ -116,7 +116,9 @@ module ValidateNpcNeeds
       prof = room.is_a?(Hash) ? room_tone_profile(json, room['type'], table) : nil
       (h[prof] ||= []) << room_id if prof
     end
-    issues << '⚠️ WARNING: roomTone is true but no room resolves to a room tone profile (by exact type or roomToneTypes); only authored ambientSound loops play.' if used.empty?
+    # Rooms with their own loaded loop need no profile: the lodge plays authored loops only
+    authored = rooms.values.any? { |r| r.is_a?(Hash) && r['ambientSound'].is_a?(String) && loaded_sounds.include?(r['ambientSound']) }
+    issues << '⚠️ WARNING: roomTone is true but no room resolves to a room tone profile (by exact type or roomToneTypes); only authored ambientSound loops play.' if used.empty? && !authored
     used.each do |prof, ids|
       p = table.dig('profiles', prof) || {}
       keys = ([p['bed']] + Array(p['spots']) + (p['typing'] ? ['typing_loop'] : [])).compact
@@ -1269,7 +1271,16 @@ module ValidateNpcNeeds
   end
 
   def self.loaded_sounds
-    @loaded_sounds ||= File.file?(SOUND_MANAGER) ? File.read(SOUND_MANAGER).scan(/load\.audio\(\s*'([^']+)'/).flatten : []
+    @loaded_sounds ||= read_loaded_sounds
+  end
+
+  # load.audio keys, plus LAZY_LOOPS (the lodge loops: fetched on demand, but sounds the game loads)
+  def self.read_loaded_sounds
+    return [] unless File.file?(SOUND_MANAGER)
+
+    src = File.read(SOUND_MANAGER)
+    lazy = src[/LAZY_LOOPS = \{([\s\S]*?)\};/, 1].to_s.scan(/^\s*(\w+):/).flatten
+    src.scan(/load\.audio\(\s*'([^']+)'/).flatten + lazy
   end
 
   # A carried item shows in the NPC's hand at native size: over 24 px looks like furniture.

@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: Lodge Sound",
+  "description": "Technical test for the Eldritch Hacker lodge sound: three rooms on different ambience loops loaded on demand, the lodge playlist, and a threat cue when the last room is entered. Nothing to solve.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
