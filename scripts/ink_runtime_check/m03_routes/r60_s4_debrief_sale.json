@@ -47,10 +47,10 @@
 {"note": "12 sold, not named, recruited: Sterling knows"},
 {"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "next_site_sold": true, "bag_seen": false, "victoria_fate": "recruited", "victoria_choice_made": true, "danny_named_sites": false, "usb_seen": true, "danny_ko": false, "danny_fate": ""}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["sterling knows which one sold"], "notSaid": ["slow way", "we don't know which", "sold last night"]},
+{"said": ["sterling knows which one"], "notSaid": ["slow way", "we don't know which", "survey was sold"]},
 {"note": "13 sold, not named, recruited, Danny KO: Sterling knows"},
 {"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "next_site_sold": true, "bag_seen": false, "victoria_fate": "recruited", "victoria_choice_made": true, "danny_named_sites": false, "usb_seen": true, "danny_ko": true, "danny_fate": "ko"}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["sterling knows which one sold"], "notSaid": ["slow way", "we don't know which", "sold last night"]},
+{"said": ["sterling knows which one"], "notSaid": ["slow way", "we don't know which", "survey was sold"]},
 {"maxRun": 9}
 ]}

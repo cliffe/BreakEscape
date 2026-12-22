@@ -344,7 +344,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
 // Owner call, 22 Dec: a recruited Sterling knows who bought, so HQ isn't guessing.
 - next_site_sold and victoria_fate == "recruited":
-    Agent HaX: Sterling knows which one sold. We'll let her tell us when it won't burn her.
+    Agent HaX: The next hospital was sold last night. Sterling knows which one. We'll let her tell us when it won't burn her.
 - next_site_sold and (danny_ko or danny_fate == "ko"):
     { danny_scene_opened:
         Agent HaX: One hospital on Danny's survey was sold last night. With Danny out cold, we're finding it the slow way.
