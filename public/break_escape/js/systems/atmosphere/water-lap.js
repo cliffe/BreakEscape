@@ -16,10 +16,12 @@
  * rebuilds the pieces (cutting the new lanes too) whenever it changes.
  *
  * Each loop sheet is 16 frames of one row (shore and font 6 fps, sea and channel 8 fps; the font loop is drawn for
- * one 100 x 32 ellipse rect, the lodge font). A shore or channel strip is one
+ * one 100 x 32 ellipse rect, the lodge font). A shore strip is one
  * TileSprite showing a reversed copy of the sheet: the 64 px tile k at time f shows sheet frame (f - k), so
  * neighbouring tiles are a frame apart and the lap travels along the strip (as make_water_composites.py draws it).
- * A sea strip is a TileSprite of one frame at a time, so every tile shows the same frame. An ellipse over
+ * The sea's frame is 256 px wide so its swells repeat less often; its sheet is then MAX_TEXTURE_PX wide, the limit.
+ * A sea or channel strip is a TileSprite of one frame at a time, so every tile shows the same frame (the channel
+ * sheet itself scrolls east, so its tiles join without a step). An ellipse over
  * MAX_ELLIPSE_W px wide is not drawn (its canvas would pass MAX_TEXTURE_PX). Sheets load on first use, so only missions that set the key fetch them. The overlay sits just
  * above the room's 'room' tile layer, under people and under the light map. update() allocates nothing.
  */
@@ -41,9 +43,10 @@ export const MAX_ELLIPSE_W = MAX_TEXTURE_PX / FRAMES;   // an ellipse's canvas h
 // stagger: tile k of a strip shows frame (t - k) (tools/eh_art/make_water_composites.py run()); the sea is not
 // staggered, every tile shows frame t
 export const LOOPS = {
-    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64, fps: 8, stagger: false },
+    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface_256x128.png', fw: 256, fh: 128, fps: 8, stagger: false },
     shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6, stagger: true },
-    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8, stagger: true },
+    // the flow scrolls about 4 px east a frame (64 px over 16), so every tile shows frame t and the joins are seamless
+    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8, stagger: false },
     // drawn for one 100 x 32 ellipse rect (the lodge font): drip ripples and a rim slosh
     font:    { key: 'atmo_water_font',    url: 'atmosphere/water/font_lap.png',     fw: 100, fh: 32, fps: 6, stagger: false },
 };

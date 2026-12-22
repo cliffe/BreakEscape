@@ -1,0 +1,10 @@
+{
+  "scenario": "test_slot_keep",
+  "start_room": "it_office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

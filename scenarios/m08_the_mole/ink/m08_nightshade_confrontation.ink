@@ -137,8 +137,11 @@ Agent 0x47 'Nightshade': The handle they stripped off the Portland intercept was
 // PX lift: what happened at the locker comes before any earlier cause.
 - clearout_outcome == "stopped":
     Agent 0x47 'Nightshade': You made me put the bag back. So I told my people I was burned before I reached the lab.
+// PX regrade N3: an accusation out loud, before or after the locker, is a warning too.
+- clearout_outcome == "let" and accused_nightshade:
+    Agent 0x47 'Nightshade': You let me empty that bag, and you named me to my face. So I told my people I was burned.
 - clearout_outcome == "let":
-    Agent 0x47 'Nightshade': You stood there and let me empty that bag. I took it for nerves, so I warned nobody.
+    Agent 0x47 'Nightshade': I took your silence at the locker for nerves, so I warned nobody.
 - nightshade_tidied and tipoff_source == "archive":
     Agent 0x47 'Nightshade': ATHENA logs the archives door too. You read the audit, and I read your entry. So I emptied my go-bag and wiped the file off the stick.
 - nightshade_tidied and tipoff_source == "accused_nightshade":

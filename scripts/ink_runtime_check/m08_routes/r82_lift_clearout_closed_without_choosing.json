@@ -25,7 +25,7 @@
 {"set": {"named_on_evidence": true, "mole_identified": true, "deduction_closed": true}},
 {"set": {"all_flags_submitted": true}},
 {"talk": "confront", "picks": ["Face him"]},
-{"said": ["You stood there and let me empty that bag"], "notSaid": ["You made me put the bag back"]},
+{"said": ["I took your silence at the locker for nerves"], "notSaid": ["You made me put the bag back"]},
 {"set": {"fate_decided": true, "nightshade_arrested": true}},
 {"talk": "debrief", "picks": ["He's the crime", "Nothing more"]},
 {"said": ["You let him empty that bag in front of you"], "notSaid": ["so we have his passport"]},

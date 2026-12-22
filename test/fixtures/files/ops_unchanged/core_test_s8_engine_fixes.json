@@ -1324,7 +1324,14 @@
               "east": "store",
               "west": "closet",
               "north": "bay"
-            }
+            },
+            "slotGaps": [
+              {
+                "type": "pc",
+                "sprite": "drop_box1",
+                "at": 4
+              }
+            ]
           }
         }
       },

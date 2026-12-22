@@ -1,0 +1,13 @@
+{
+  "key": "441a88d65f9eaf1274edd7cbf7b8c269",
+  "npc": "receptionist_ai",
+  "text": "Agent Nightshade, your access is suspended. Return to your desk. The Director will send for you.",
+  "voice": "Kore",
+  "style": "SAFETYNET's building AI at reception. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, corporate-calm, unnervingly helpful.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T13:06:35Z"
+}
