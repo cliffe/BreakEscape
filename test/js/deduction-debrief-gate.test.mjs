@@ -296,16 +296,18 @@ test('a state sync that hangs ends Finish within the limit; its late answer fini
 
 test('a finish request that hangs is aborted at the limit', async () => {
     let stub;
+    let aborted = 0;
     const loadApiClient = async () => ({ ApiClient: { post(endpoint, body, { signal } = {}) {
         const route = endpoint.split('/').pop();
         if (route !== 'finish') return Promise.resolve(stub.handle(route, body).body);
-        return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+        return new Promise((_, reject) => signal?.addEventListener('abort', () => { aborted += 1; reject(signal.reason); }));
     } } });
     const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { api: null, loadApiClient, finishLimitMs: 40 } });
     stub = t.stub;
     const said = [];
     window.gameAlert = (m) => said.push(m);
     assertStopped(t, await settles(t.rt.finishDebrief()), said);
+    assert.equal(aborted, 1, 'the request itself was aborted');
     t.rt.uninstall();
 });
 
