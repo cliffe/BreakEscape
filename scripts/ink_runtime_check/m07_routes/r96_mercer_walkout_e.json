@@ -1,0 +1,6 @@
+{ "steps": [
+ {"note": "R96 (row 11): Mercer walking out after Seattle does not say it didn't happen tonight."},
+ {"set": {"grid_saved": true, "countdown_expired": true}},
+ {"talk": "mercer", "knot": "ending_walks", "picks": []},
+ {"said": ["When the next submission is declined"], "notSaid": ["It didn't happen tonight"]}
+]}

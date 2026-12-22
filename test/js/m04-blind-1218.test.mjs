@@ -28,7 +28,8 @@ const allMaps = () => findAll(SC.rooms, n => Array.isArray(n.eventMappings)).fla
 test('1 relay_hunter is leashed, so she does not follow the player into the plant room', () => {
     const relay = findAll(SC.rooms, n => n.id === 'relay_hunter' && n.behavior)[0];
     assert.strictEqual(relay.behavior.hostile.leash, true);
-    assert.ok(relay.behavior.hostile.calmAfterLeashMs > 0);
+    // PX X1: no calm timer. The player is not in her room when the hunt starts, so the timer calmed her about 8 s in.
+    assert.strictEqual(relay.behavior.hostile.calmAfterLeashMs, undefined);
     assert.ok(!relay.behavior.hostile.chaseAcrossRooms);
     const anchor = { x: 100, y: 100, roomId: 'battery_hall_2' };
     assert.equal(hostileMayChase({ playerPos: { x: 110, y: 100 }, playerRoomId: 'battery_hall_2', anchor, chaseRange: 0 }), true);
@@ -40,8 +41,10 @@ test('1b every Relay record that can chase carries the leash (bay "hard way" tur
     assert.equal(relays.length, 2);
     for (const r of relays) {
         assert.strictEqual(r.behavior.hostile.leash, true, r.id);
-        assert.ok(r.behavior.hostile.calmAfterLeashMs > 0, r.id);
         assert.ok(!r.behavior.hostile.chaseAcrossRooms, r.id);
+        // PX X1: the bay record keeps the calm timer; the hunter has none.
+        if (r.id === 'operative_relay') assert.ok(r.behavior.hostile.calmAfterLeashMs > 0, r.id);
+        else assert.strictEqual(r.behavior.hostile.calmAfterLeashMs, undefined, r.id);
     }
 });
 

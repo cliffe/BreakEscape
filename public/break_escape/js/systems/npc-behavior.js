@@ -1498,11 +1498,13 @@ export class NPCBehavior {
     /**
      * Where the chase leash is measured from (7.1a): a stationary NPC's home
      * spot in its own room; for a patroller, where it was when the chase began.
+     * A walker that turned hostile mid walk (npc-walk.js) has its home where the
+     * fight started, which may be another room: homePosition.roomId names it.
      */
     _chasePost() {
         const stationary = !this.config.patrol.enabled || this.returningHome;
         if (stationary && this.homePosition) {
-            return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homeRoomId };
+            return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homePosition.roomId || this.homeRoomId };
         }
         const { x, y } = this.npcBodyPos();
         // A single-room patroller is leashed to its route (nearest waypoint), not to wherever it
