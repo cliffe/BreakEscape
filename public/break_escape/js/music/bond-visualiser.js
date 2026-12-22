@@ -2187,6 +2187,8 @@ function _open_overlay(opts = {}) {
     _disableClose = !!opts.disableClose;
     const closeBtn = document.getElementById('bv-close-btn');
     if (closeBtn) closeBtn.style.display = _disableClose ? 'none' : '';
+    // _startCredits measured before the control took its label: EXIT MISSION can wrap the header
+    if (opts.credits?.length || opts.missionOver) _fitCreditsBand(document.getElementById('bv-credits-overlay'));
 
     // autoStop — stop music after current track, keep visualiser open, hide Skip (single-track mode)
     const skipBtn = document.getElementById('bv-skip-btn');

@@ -9,7 +9,8 @@
 // whose core/player.js and systems/path-doorways.js are `git show 1ae6f524a2:` copies).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
@@ -18,6 +19,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const realJs = join(here, '../../public/break_escape/js');
 const js = process.env.BL1_OLD_JS ? resolve(process.env.BL1_OLD_JS) : realJs;
 const modUrl = (rel) => pathToFileURL(join(js, rel)).href;
+
+// The walk's clock is performance.now(): the frames drive it
+let clock = 0;
+globalThis.performance.now = () => clock;
 
 const mk = (own = {}) => new Proxy(function () {}, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : mk(), apply: () => mk(), construct: () => mk() });
 globalThis.window = globalThis;
@@ -83,8 +88,9 @@ function world({ people = [], door = 'open', hostile = [] } = {}) {
         anims: { exists: () => false, create() {} },
         tweens: { add() {} },
         time: { delayedCall() {} },
-        loop: { time: 0 },
-        game: { loop: { delta: 1000 / 60, rawDelta: 1000 / 60 } },
+        // the Scene's shape: the loop is on scene.game, there is no scene.loop
+        loop: undefined,   // (the catch-all proxy would otherwise answer it)
+        game: { loop: { time: 0, delta: 1000 / 60, rawDelta: 1000 / 60 } },
         input: { activePointer: { isDown: false, x: 0, y: 0 } },
         cameras: { main: { zoom: 1, scrollX: 0, scrollY: 0, width: 320, height: 320 } }
     });
@@ -160,7 +166,7 @@ function session(w, start = PLAYER_START) {
     const settle = async () => { for (let i = 0; i < 200 && w.pending.n > 0; i++) await new Promise(r => setTimeout(r, 1)); };
     const step = async () => {
         await settle();
-        w.game.loop.time += 1000 / 60;
+        clock += 1000 / 60;
         res.frame++;
         playerMod.updatePlayerMovement();          // reads the contacts the last physics step left
         player.body.blocked.none = true;
@@ -390,7 +396,7 @@ test('m2: a pause in the walk (a dialog, KO, seating) is not a stall: the histor
     playerMod.movePlayerToPoint(TARGET.x, TARGET.y, { onPersonBlocks: s.toast });
     await s.run(600, () => s.player.y < 215);
     assert.ok(playerMod.isMoving && s.player.y < 215, 'on the route through people, not yet at the gap');
-    w.game.loop.time += 3000;   // updatePlayerMovement did not run for three seconds
+    clock += 3000;   // updatePlayerMovement did not run for three seconds
     await s.run(600, () => !playerMod.isMoving);
     await s.run(30);
     assert.ok(past(s), `the walk went on after the pause (stopped at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
@@ -460,4 +466,431 @@ test('game.js passes the one message on the floor tap and the doorway tap; playe
     assert.equal((game.match(/onPersonBlocks: sayPersonInWay/g) || []).length, 2, 'the floor tap and the tap inside a doorway');
     assert.doesNotMatch(player, /gameAlert|Someone's in the way/);
     log('ok');
+});
+
+// ---- waiting for the person to move (walk-stops-short) ---------------------------------------------
+/** Tap north past a person who will not give way, and run until the walk has stopped pushing them. */
+async function stalled(people = [person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true })]) {
+    const w = world({ people });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    await s.run(400, () => window.isWalkWaiting());
+    assert.ok(window.isWalkWaiting(), 'the stall started a wait');
+    return { w, s, npc: people[0] };
+}
+const still = (s) => s.player.body.velocity.x === 0 && s.player.body.velocity.y === 0;
+/** Keeps the next search's answer back, to deliver it by hand. */
+function holdSearches(pm) {
+    const held = [];
+    pm.findWorldPath = (sx, sy, ex, ey, cb) => held.push(cb);
+    return held;
+}
+
+test('wait: a person who moves out after about 1.5 s lets the walk go on and arrive', async () => {
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+    const w = world({ people: [npc] });
+    const s = session(w, { x: 160, y: 215 });
+    playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+    await s.run(150);   // 2.5 s: they are pushed into for 1 s, then stand there for another 1.5 s
+    assert.ok(!past(s));
+    npc.x = 40; npc.y = 290;
+    await s.run(600, () => !playerMod.isMoving);
+    await s.run(30);
+    assert.ok(s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a person who never moves: standing still, still a walk, then the message once', async () => {
+    const { s } = await stalled();
+    let frames = 0;
+    for (; frames < 400 && window.isWalkWaiting(); frames++) {
+        assert.ok(still(s), 'no velocity during the wait');
+        assert.equal(s.res.toasts, 0, 'nothing said yet');
+        assert.ok(playerMod.isMoving && window.isPlayerWalking(), 'still a walk');
+        await s.step();
+    }
+    assert.ok(Math.abs(frames - pdw.THROUGH_PEOPLE_WAIT_MS * 60 / 1000) <= 3, `waited ${frames} frames`);
+    await s.run(300);
+    assert.equal(s.res.toasts, 1);
+    assert.ok(!playerMod.isMoving && !window.isPlayerWalking() && still(s));
+});
+
+test('wait: time with no updates (a pause) does not use it up', async () => {
+    const { w, s } = await stalled();
+    clock += 60000;
+    await s.run(30);
+    assert.ok(window.isWalkWaiting());
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a new tap goes to the new spot, with no message', async () => {
+    const { s } = await stalled();
+    await s.tap(250, 290);
+    assert.ok(s.dist({ x: 250, y: 290 }) <= 10);
+    assert.ok(!window.isWalkWaiting());
+    await s.run(300);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a key press cancels it', async () => {
+    const keys = {};
+    const real = document.addEventListener;
+    document.addEventListener = (type, fn) => { keys[type] = fn; };
+    let ctx;
+    try { ctx = await stalled(); } finally { document.addEventListener = real; }
+    const { s } = ctx;
+    const press = (type) => keys[type]({ key: 'ArrowDown', preventDefault() {}, target: null });
+    press('keydown');
+    await s.run(10);
+    press('keyup');
+    assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+    await s.run(300);
+    assert.ok(still(s));
+    assert.equal(s.res.toasts, 0);
+});
+
+for (const [name, cancel] of [
+    ['stopClickToMove (the pick menu)', () => playerMod.stopClickToMove()],
+    ['cancelClickToMove (a chat, a block, a seat, a door)', () => window.cancelClickToMove()],
+    ['a KO', () => { window.playerHealth = { isKO: () => true }; }],
+    ['a cutscene (disableMovement)', (s) => { s.player.disableMovement = true; }]
+]) {
+    test(`wait: ${name} ends it with no wait left behind`, async () => {
+        const { s } = await stalled();
+        cancel(s);
+        await s.run(2);
+        window.playerHealth = undefined; s.player.disableMovement = false;
+        assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+        await s.run(300);
+        assert.equal(s.res.toasts, 0);
+    });
+}
+
+for (const [name, end] of [['cancelled', (ctx) => playerMod.stopClickToMove()], ['timed out', (ctx) => ctx.s.run(200)]]) {
+    test(`wait: a search answered after the wait was ${name} is ignored`, async () => {
+        const ctx = await stalled();
+        const held = holdSearches(ctx.w.pm);
+        await ctx.s.run(30);
+        assert.equal(held.length, 1, 'one search in flight at a time');
+        await end(ctx);
+        held[0]([{ x: 160, y: 100 }]);
+        await ctx.s.run(60);
+        assert.equal(held.length, 1, 'no replan');
+        assert.ok(!playerMod.isMoving && still(ctx.s));
+    });
+}
+
+test('wait: a pending tap use is not called blocked while the walk waits', async () => {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const { s } = await stalled();
+    let blocked = 0, now = 0;
+    const pend = createPendingTapUse({ inReach: () => false, isMoving: () => playerMod.isMoving, use() {},
+        alive: () => true, busy: () => false, feet: () => ({ x: s.player.x, y: s.player.y }), onBlocked: () => blocked++ });
+    pend.arm({}, now);
+    for (let i = 0; i < 20; i++) pend.update(now += 100);
+    assert.equal(blocked, 0);
+    assert.ok(pend.get(), 'the use is still armed for the arrival');
+});
+
+// ---- review R1 ------------------------------------------------------------------------------------
+for (const key of ['e', 'f']) {
+test(`wait: ${key.toUpperCase()} ends it, and the player does not walk off when the person later leaves`, async () => {
+    const keys = {};
+    const real = document.addEventListener;
+    document.addEventListener = (type, fn) => { keys[type] = fn; };
+    let ctx;
+    try { ctx = await stalled(); } finally { document.addEventListener = real; }
+    const { s, npc } = ctx;
+    window.playerCombat = { attack() {} };
+    keys.keydown({ key, preventDefault() {}, target: null });
+    assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+    npc.x = 40; npc.y = 290;
+    const at = { x: s.player.x, y: s.player.y };
+    await s.run(300);
+    assert.equal(s.dist(at), 0, 'stayed put');
+});
+}
+
+test('wait: a person stepping back as the way opens: no straight walk at the goal; waits again, then says so', async () => {
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+    const { w, s } = await stalled([npc]);
+    const real = w.pm.findWorldPath;
+    let opened = false, openedAt = 0, nextAskAt = 0;
+    w.pm.findWorldPath = (sx, sy, ex, ey, cb, avoid) => {
+        if (opened && !nextAskAt) nextAskAt = performance.now();
+        return real(sx, sy, ex, ey, (p) => {
+        cb(p);
+        if (p?.length && !opened) { opened = true; openedAt = performance.now(); npc.x = GAP_CENTRE.x; npc.y = GAP_CENTRE.y; }
+    }, avoid);
+    };
+    npc.x = 40; npc.y = 290;
+    await s.run(900, () => !playerMod.isMoving);
+    await s.run(30);
+    assert.ok(opened, 'the way did open for a moment');
+    assert.ok(!past(s) && !playerMod.isMoving);
+    assert.equal(s.res.toasts, 1);
+    assert.ok(!nextAskAt || nextAskAt - openedAt >= 250, 'the found path is walked, not searched for again');
+});
+
+test('wait: frames over the gap cap still add up (under 4 fps the wait still ends)', async () => {
+    const { s } = await stalled();
+    let frames = 0;
+    for (; frames < 40 && window.isWalkWaiting(); frames++) { clock += 500; await s.step(); }
+    assert.ok(!window.isWalkWaiting(), 'ended');
+    assert.equal(s.res.toasts, 1);
+});
+
+/** The bridge's real waitForMovementEnd, its frames being ours. */
+async function bridgeWait() {
+    const dir = mkdtempSync(join(tmpdir(), 'walk-wait-'));
+    writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+    writeFileSync(join(dir, 'input.js'), 'export async function sleepFrames(n = 1) { for (let i = 0; i < n; i++) await globalThis.__frame(); }');
+    writeFileSync(join(dir, 'wait.js'), readFileSync(join(js, 'systems/test-bridge/wait.js'), 'utf8'));
+    return (await import(pathToFileURL(join(dir, 'wait.js')).href)).waitForMovementEnd;
+}
+
+for (const leaves of [true, false]) {
+    test(`bridge: waitForMovementEnd sits out the push and the wait (the person ${leaves ? 'leaves' : 'stays'})`, async () => {
+        const waitForMovementEnd = await bridgeWait();
+        const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+        const s = session(world({ people: [npc] }), { x: 160, y: 215 });
+        let frames = 0;
+        globalThis.__frame = async () => { if (leaves && ++frames === 150) { npc.x = 40; npc.y = 290; } await s.step(); };
+        playerMod.movePlayerToPoint(160, 100, { onPersonBlocks: s.toast });
+        const r = await waitForMovementEnd();
+        assert.equal(r.ok, true, JSON.stringify(r));
+        assert.ok(!playerMod.isMoving, 'the walk is really over');
+        assert.equal(past(s), leaves);
+    });
+}
+
+test('bridge: a player pushing at a wall is still reported stuck', async () => {
+    const waitForMovementEnd = await bridgeWait();
+    window.isWalkWaiting = () => false;
+    window.player = { x: 10, y: 10, isMoving: true, body: { velocity: { x: -150, y: 0 }, blocked: { left: true } } };
+    globalThis.__frame = async () => { clock += 1000 / 60; };
+    const r = await waitForMovementEnd();
+    assert.equal(r.reason, 'stuck');
+    assert.ok(r.elapsedMs < 2000);
+});
+
+test('wait: an object tap behind a person is used on arrival after the resume', async () => {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const npc = person('kim', GAP_CENTRE.x, GAP_CENTRE.y, { resist: true });
+    const s = session(world({ people: [npc] }), { x: 160, y: 215 });
+    const stand = { x: 160, y: 100 };
+    let used = 0, blocked = 0;
+    const pend = createPendingTapUse({ inReach: () => s.dist(stand) <= 10, isMoving: () => playerMod.isMoving, use: () => used++,
+        alive: () => true, busy: () => false, feet: () => ({ x: s.player.x, y: s.player.y }), onBlocked: () => blocked++ });
+    playerMod.movePlayerToPoint(stand.x, stand.y, { avoidNpcs: true });
+    pend.arm({}, clock);
+    for (let i = 0; i < 900 && !used; i++) {
+        if (i === 150) { npc.x = 40; npc.y = 290; }
+        await s.step();
+        pend.update(clock);
+    }
+    assert.equal(blocked, 0);
+    assert.equal(used, 1);
+});
+
+// ---- delta review: an action drops the tap's pending use, so it can start no walk -------------------
+const ACTIONS = {
+    'Space': (act) => act.key(' '),
+    'F': (act) => act.key('f'),
+    'the punch button': (act) => {
+        const src = readFileSync(join(js, 'ui/hud.js'), 'utf8');
+        const body = src.match(/const punch = \(e\) => \{([\s\S]*?)\n {4}\};/)[1];
+        new Function('window', 'e', body)(window, { preventDefault() {} });
+    },
+    'block (Q or its button)': (act) => act.block()
+};
+/** A walk in the given state with a real pending use armed, and the keys and combat that act on it. */
+async function armed(state) {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const { PlayerCombat } = await import(modUrl('systems/player-combat.js'));
+    const keys = {};
+    const real = document.addEventListener;
+    document.addEventListener = (type, fn) => { keys[type] = fn; };
+    let ctx;
+    try { ctx = await stalled(); } finally { document.addEventListener = real; }
+    const { s, npc } = ctx;
+    const did = { uses: 0, retries: 0, attacks: 0, jumps: 0 };
+    let there = false;
+    const pend = createPendingTapUse({ inReach: () => there, isMoving: () => playerMod.isMoving, use: () => did.uses++,
+        onStoppedShort: () => did.retries++ });
+    if (state !== 'waiting') playerMod.stopClickToMove();
+    if (state === 'walking') { npc.x = 40; npc.y = 290; playerMod.movePlayerToPoint(160, 100); await s.run(5); }
+    pend.arm({ name: 'obj', interactable: true }, 0);
+    window.__clearPendingTapUse = () => pend.clear();
+    const combat = Object.assign(Object.create(PlayerCombat.prototype), { scene: {}, fightingPaused: () => false,
+        isStunned: () => false, settleStrain() {}, dropQueuedPress() {}, faceNearestHostile() {},
+        showGuardPose() {}, registerPress() {} });
+    window.playerCombat = { attack: () => did.attacks++, startBlock: () => combat.startBlock() };
+    window.createPlayerJump = () => did.jumps++;
+    const act = { key: (key) => keys.keydown({ key, preventDefault() {}, target: null }), block: () => combat.startBlock() };
+    /** Run the pending use on for 2 s, the target coming into reach if asked. */
+    const settle = (arrives) => { there = arrives; let now = 0; for (let i = 0; i < 20; i++) pend.update(now += 100); };
+    const done = () => { delete window.__clearPendingTapUse; delete window.createPlayerJump; };
+    return { s, npc, pend, did, act, settle, done };
+}
+const thrown = (name) => name === 'F' || name === 'the punch button' ? 1 : 0;
+
+for (const [name, press] of Object.entries(ACTIONS)) {
+    const block = name.startsWith('block');
+    test(`action: ${name} during a wait ends it and drops the armed use`, async () => {
+        const { s, npc, pend, did, act, settle, done } = await armed('waiting');
+        press(act);
+        assert.equal(pend.get(), null);
+        assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+        assert.equal(did.attacks, thrown(name), 'the punch is still thrown');
+        npc.x = 40; npc.y = 290;
+        const at = { x: s.player.x, y: s.player.y };
+        settle(false);
+        await s.run(300);
+        assert.equal(did.retries, 0);
+        assert.equal(s.dist(at), 0, 'stayed put');
+        done();
+    });
+    if (block) {
+        for (const state of ['walking', 'stopped']) {
+            test(`action: ${name} ${state} drops the armed use`, async () => {
+                const { pend, did, act, settle, done } = await armed(state);
+                press(act);
+                settle(false);
+                assert.equal(pend.get(), null);
+                assert.ok(!playerMod.isMoving);
+                assert.equal(did.retries, 0);
+                done();
+            });
+        }
+        continue;
+    }
+    test(`action: ${name} in an ordinary walk leaves it going, and the target is used on arrival`, async () => {
+        const { s, pend, did, act, settle, done } = await armed('walking');
+        press(act);
+        assert.ok(pend.get() && playerMod.isMoving);
+        assert.equal(did.attacks, thrown(name));
+        await s.run(600, () => !playerMod.isMoving);
+        assert.ok(!playerMod.isMoving && past(s), 'the walk went on and arrived');
+        settle(true);
+        assert.equal(did.uses, 1);
+        done();
+    });
+    // As on main: the retry after a walk that stopped short still runs
+    test(`action: ${name} after a stopped walk leaves the retry pending`, async () => {
+        const { pend, did, act, settle, done } = await armed('stopped');
+        press(act);
+        assert.ok(pend.get());
+        settle(false);
+        assert.equal(did.retries, 1);
+        done();
+    });
+}
+
+test('action: E in an ordinary walk drops the armed use, as before', async () => {
+    const { pend, act, done } = await armed('walking');
+    act.key('e');
+    assert.equal(pend.get(), null);
+    assert.ok(playerMod.isMoving);
+    done();
+});
+
+for (const [key, did1] of [['f', 'attacks'], [' ', 'jumps']]) {
+    test(`action: ${key === ' ' ? 'Space' : 'F'} with nothing armed acts once and leaves the walk alone`, async () => {
+        const { pend, did, act, done } = await armed('walking');
+        pend.clear();
+        act.key(key);
+        assert.equal(did[did1], 1);
+        assert.ok(playerMod.isMoving && !pend.get());
+        done();
+    });
+}
+
+// ---- R3 m1: a HUD press that opens no minigame ------------------------------------------------------
+/** The HUD's real listeners, and a press on a tray item (or off the HUD). */
+async function hudPress() {
+    const { startHudPointerFocus } = await import(modUrl('ui/hud-pointer-focus.js'));
+    const on = {};
+    startHudPointerFocus({ addEventListener: (type, fn, capture) => { on[type] = { fn, capture }; } });
+    assert.equal(on.pointerdown.capture, true);
+    return (inHud = true) => {
+        let touched = 0;
+        const touch = () => touched++;
+        on.pointerdown.fn({ button: 0, preventDefault: touch, stopPropagation: touch, stopImmediatePropagation: touch,
+            target: { closest: (sel) => inHud && sel.includes('#inventory-container') ? {} : null } });
+        assert.equal(touched, 0, 'the tap is left alone');
+    };
+}
+
+test('hud: an inventory tap during a wait ends it and drops the armed use', async () => {
+    const press = await hudPress();
+    const { s, npc, pend, did, settle, done } = await armed('waiting');
+    press(false);
+    assert.ok(window.isWalkWaiting() && pend.get(), 'a press off the HUD is not this listener\'s business');
+    press();
+    assert.equal(pend.get(), null);
+    assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+    npc.x = 40; npc.y = 290;
+    const at = { x: s.player.x, y: s.player.y };
+    settle(false);
+    await s.run(300);
+    assert.equal(did.retries, 0);
+    assert.equal(s.dist(at), 0, 'stayed put');
+    done();
+});
+
+test('hud: an inventory tap in an ordinary walk leaves the walk and its use as on main', async () => {
+    const press = await hudPress();
+    const { s, pend, did, settle, done } = await armed('walking');
+    press();
+    assert.ok(pend.get() && playerMod.isMoving);
+    await s.run(600, () => !playerMod.isMoving);
+    assert.ok(past(s));
+    settle(true);
+    assert.equal(did.uses, 1);
+    done();
+});
+
+// ---- the same block again: the retry's path leads straight back into them ---------------------------
+/** As live: they become immovable after the route was planned, so the retry's search skips them. */
+test('wait: a person who turns immovable after planning is not pushed at for ever: one message, in time', async () => {
+    const { s, npc } = await stalled();
+    npc.body.immovable = true;
+    const from = performance.now();
+    await s.run(900, () => !playerMod.isMoving);
+    const took = performance.now() - from;
+    assert.ok(!playerMod.isMoving && still(s), 'the walk ended');
+    assert.equal(s.res.toasts, 1);
+    assert.ok(took <= pdw.THROUGH_PEOPLE_WAIT_MS + pdw.THROUGH_PEOPLE_STALL_MS, `took ${Math.round(took)} ms`);
+    await s.run(300);
+    assert.equal(s.res.toasts, 1);
+});
+
+test('wait: that person moving aside after a second push: the walk arrives, no message', async () => {
+    const { s, npc } = await stalled();
+    npc.body.immovable = true;
+    await s.run(100, () => !window.isWalkWaiting());   // the retry sets off into them
+    await s.run(100, () => window.isWalkWaiting());    // and stalls again
+    assert.ok(window.isWalkWaiting());
+    npc.x = 40; npc.y = 290;
+    await s.run(600, () => !playerMod.isMoving);
+    assert.ok(s.dist({ x: 160, y: 100 }) <= 10, `arrived (ended at ${Math.round(s.player.x)},${Math.round(s.player.y)})`);
+    assert.equal(s.res.toasts, 0);
+});
+
+test('wait: a second block further on gets its own full wait', async () => {
+    const { w, s, npc } = await stalled();
+    const first = { x: s.player.x, y: s.player.y };
+    await s.run(100);                                  // most of the first wait used
+    npc.x = 40; npc.y = 290;
+    await s.run(600, () => s.player.y < first.y - pdw.PEOPLE_SAME_BLOCK_PX - 4);
+    assert.ok(s.dist(first) > pdw.PEOPLE_SAME_BLOCK_PX && playerMod.isMoving, 'real progress, still walking');
+    npc.x = s.player.x; npc.y = s.player.y - 14;
+    w.pm.findWorldPath = (sx, sy, ex, ey, cb) => cb(null);
+    await s.run(200, () => window.isWalkWaiting());
+    assert.ok(window.isWalkWaiting(), 'the second stall');
+    let frames = 0;
+    for (; frames < 400 && window.isWalkWaiting(); frames++) await s.step();
+    assert.ok(Math.abs(frames - pdw.THROUGH_PEOPLE_WAIT_MS * 60 / 1000) <= 3, `waited ${frames} frames`);
+    assert.equal(s.res.toasts, 1);
 });

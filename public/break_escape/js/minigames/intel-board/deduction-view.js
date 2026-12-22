@@ -805,7 +805,7 @@ export class DeductionBoard {
             this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv, { finishEnds: this.runtime?.getState?.()?.finishEnds });
             this.title.textContent = txt(this.dmodel.heading);
             renderDebrief(this.body, this.dmodel, {
-                S, finish: () => this.finish(),
+                S, finish: () => this.finish({ pressed: true }),
                 deducedSeen: (s) => this.deducedSeen(s),
                 deducedFirst: (list) => this.deducedFirst(list)
             });
@@ -945,9 +945,13 @@ export class DeductionBoard {
     }
 
     // ── leaving ──
-    finish() {
+    /** `pressed`: the Finish button itself, not the × or Esc. On a debrief already finished, only the button asks
+     *  about an ending the player held back with "Keep going"; leaving a debrief being read again asks nothing. */
+    finish({ pressed = false } = {}) {
+        const again = pressed && this.caseView().finished === true;
         this.scene.close();
         this.runFinish();
+        if (again) { try { this.runtime?.askHeldEnding?.()?.catch?.(() => {}); } catch (e) { /* the objectives button still ends it */ } }
     }
 
     /** The runtime's Finish, once per board (F-093): its client effects (reveal_hostiles, lose_ally) live here. */
