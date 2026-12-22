@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 
 const dom = new JSDOM('<!doctype html><body></body>');
 globalThis.document = dom.window.document;
@@ -338,4 +339,14 @@ test('a feet gauge puts the cause and drift lines in feet; a change that rounds 
   const plain = at(undefined);
   assert.deepEqual(plain.causes.map((c) => c.line), ['-16 (2 times) You helped', '+25 Wrong one', '+0.5 A nudge']);
   assert.equal(plain.driftLine, `+4 ${RITE_STRINGS.drift}`);
+});
+
+test('GO BELOW and its note stay pinned at the foot of the card', () => {
+  const handle = open('tide');
+  const pinned = doc.querySelector('.rite-card > .rite-buttons');
+  assert.ok(pinned.querySelector('.rite-go') && pinned.querySelector('.rite-note'));
+  assert.equal(pinned.querySelector('.rite-restart'), null, 'Restart is not pinned beside it');
+  handle.close();
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rite-buttons \{[^}]*position: sticky; bottom: -14px;[^}]*background: #14141f;/);
 });

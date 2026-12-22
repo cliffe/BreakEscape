@@ -1160,8 +1160,10 @@ html .game-display-dialog {
 .rite-below-line { color: #ffd166; }
 .rite-member { color: #e8f0e8; }
 .rite-sentence { color: #9fb4a0; }
-.rite-note { min-height: 22px; color: #ff8a80; }
-.rite-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.rite-note { flex: 1 1 100%; min-height: 22px; color: #ff8a80; }
+/* GO BELOW stays at the foot of the card while the rest scrolls (a phone held sideways showed it below the fold). The
+   negative offsets cover the card's 14px bottom padding, so no line shows under it. */
+.rite-buttons { display: flex; gap: 6px 10px; flex-wrap: wrap; position: sticky; bottom: -14px; margin-bottom: -14px; padding-bottom: 14px; background: #14141f; }
 /* GO BELOW fills the row; RESTART sits apart under a 2px rule, smaller and grey (playtest: a mis-tap cost the evening) */
 .rite-go { flex: 1 1 100%; font-size: 12px; }
 .rite-restart-row {

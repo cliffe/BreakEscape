@@ -219,14 +219,13 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
 
     const note = el('div', 'rite-note');
     note.setAttribute('aria-live', 'polite');
-    card.appendChild(note);
 
     // GO BELOW is the full-width main button. RESTART sits apart in its own row under a rule, smaller and grey, so a
     // mis-tap aimed at GO BELOW cannot land on it (testers found the two side by side too easy to confuse); it still asks first.
     const buttons = el('div', 'rite-buttons');
     const go = el('button', 'rite-btn rite-go', R.go);
     go.type = 'button';
-    buttons.appendChild(go);
+    buttons.append(note, go);   // the note is pinned with the button, so "Going below..." is seen too
     card.appendChild(buttons);
     const restartRow = el('div', 'rite-restart-row');
     const restart = el('button', 'rite-btn rite-restart', R.restart);
