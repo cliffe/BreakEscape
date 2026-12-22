@@ -257,6 +257,7 @@
           (their eventMappings keep their indices). The foyer's lodge phone still dials ded_l_secretary_line by npcIds. The net-mender is a walking start-room NPC; after
           a reload into the foyer he does not exist (the quay is never built again), which is fine. %>
       "type": "room_eh_lodge_quay",
+      "doorStyle": { "style": "eh_lodge_plank_sd2", "tint": "#7c8082" },
       "outdoor": { "openSides": ["north", "south", "east", "west"] },
       "lighting": {
         "mode": "on",
@@ -687,6 +688,7 @@
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_foyer",
       "doorStyle": "eh_lodge_sd2",
+      "chatBackground": [{ "x": [0, 0.6], "image": "assets/backgrounds/rooms/eh_lodge_foyer_left_blended.png" }, { "x": [0.6, 1], "image": "assets/backgrounds/rooms/eh_lodge_foyer_blended.png" }],
       "lighting": {
         "mode": "on",
         "panels": false,
@@ -1357,6 +1359,7 @@
       "ambientVolume": 0.25,
       "type": "room_eh_lodge_hall",
       "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
+      "chatBackground": "assets/backgrounds/rooms/eh_lodge_hall_blended.png",
       "lighting": {
         "atmosphere": { "dust": { "count": 10 } },
         "ambient": "#b6b2b8",
@@ -1891,6 +1894,7 @@
       "ambientSound": "eh_bar_murmur",
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_taproom",
+      "chatBackground": [{ "x": [0, 0.45], "image": "assets/backgrounds/rooms/eh_lodge_bar_left_blended.png" }, { "x": [0.45, 0.75], "image": "assets/backgrounds/rooms/eh_lodge_bar_mid_blended.png" }, { "x": [0.75, 1], "image": "assets/backgrounds/rooms/eh_lodge_bar_blended.png" }],
       "lighting": {
         "ambient": "#d6d0c4",
         "lights": [
@@ -2818,6 +2822,7 @@
       "ambientSound": "eh_house_tone",
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_library",
+      "chatBackground": [{ "x": [0, 0.47], "image": "assets/backgrounds/rooms/eh_lodge_library_left_blended.png" }, { "x": [0.47, 1], "image": "assets/backgrounds/rooms/eh_lodge_library_blended.png" }],
       "lighting": {
         "atmosphere": { "dust": { "count": 10 } },
         "mode": "on",
@@ -3977,7 +3982,7 @@
             "radius": 1,
             "accepts": ["lodge_av_kit", "lodge_chair_papers", "lodge_collection", "lodge_sign_in", "lodge_signing", "lodge_tide_papers"]
           },
-          "sprite": "lodge_lost_property1"
+          "sprite": "lodge_lost_box1"
         }      ]
     },
     "lodge_vestry": {
@@ -4124,7 +4129,7 @@
       <%# T0: room_lodge_sea_steps (10x10): a narrow wet stair down to a landing at the sea's edge, no objects. The sea route is terrace (E door) - sea steps (W door in, N door out)
           - culvert - undercroft (E door); the old loop through the undercroft's west edge is gone, and S0c proved this layout with every door pair aligned (check_door_alignment.py). %>
       "type": "room_eh_lodge_sea_steps",
-      "doorStyle": { "style": "eh_lodge_light_sd2", "tint": "#8a8f98" },
+      "doorStyle": { "style": "eh_lodge_stone_sd2", "tint": "#bfd1d1" },
       <%# Lighting (lodge-light): outdoors at night in a flat calm with fog on the water, so no ceiling panels and no motion sensor. The two wall
           torches throw small warm pools on the wet landing; the sea to the east gives off a pale, cold fog-and-moon glow, brightest in a band
           across the open water. %>
@@ -4163,7 +4168,7 @@
           terrace - sea steps - culvert - undercroft. The room is unlocked, so the server serves it at any time; it holds lore only, which is harmless. %>
       "type": "room_eh_lodge_culvert",
       "outdoor": { "openSides": ["east"] },
-      "doorStyle": { "style": "eh_lodge_sd2", "tint": "#8a8f98" },
+      "doorStyle": { "style": "eh_lodge_iron_sd2", "tint": "#94cbcc" },
       "lighting": {
         "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 } },
         "mode": "motion",
@@ -4201,7 +4206,7 @@
       <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
           (under Dagon), the robe hooks, the tide gate, and three pools along the floor. %>
       "type": "room_eh_lodge_undercroft",
-      "doorStyle": { "style": "eh_lodge_sd2", "tint": "#8a8f98" },
+      "doorStyle": { "style": "eh_lodge_stone_sd2", "tint": "#bdebee" },
       "lighting": {
         "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 } },
         "mode": "on",
@@ -4219,7 +4224,19 @@
           "spooky-candles": [ { "color": "#ffb066", "radius": 36, "intensity": 0.7, "effect": "fire", "flames": 5, "offsetY": -3 } ],
           "torch-": [ { "color": "#ffb066", "radius": 56, "intensity": 0.6, "effect": "fire", "flames": 4 } ],
           "lodge_font": [ { "color": "#4fbf9a", "radius": 54, "intensity": 0.55, "effect": "breathe" } ],
-          "lodge_tide_gate": [ { "color": "#ff6a4a", "radius": 28, "intensity": 0.5, "effect": "pulse" } ]
+          "lodge_tide_gate": [ { "color": "#ff6a4a", "radius": 28, "intensity": 0.5, "effect": "pulse" } ],
+          "lodge_candle_a": [
+            { "condition": "globalVars.lodge_candle_a_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ],
+          "lodge_candle_b": [
+            { "condition": "globalVars.lodge_candle_b_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ],
+          "lodge_candle_c": [
+            { "condition": "globalVars.lodge_candle_c_snuffed", "intensity": 0 },
+            { "color": "#ffb066", "radius": 40, "effect": "fire", "flames": 4, "floorTint": 0.15, "offsetY": -4, "intensity": 0.75 }
+          ]
         },
         "fog": {"color": "#8fb0a8", "alpha": 0.1, "speed": 3, "direction": 0, "rects": [[1.4, 3.9, 14.2, 4.6]]},
         "shimmer": {"color": "#a8e8d0", "alpha": 0.25, "rects": [[8.2, 5.8, 3.6, 1.1], [12.1, 6.45, 4.9, 0.4], [16.75, 3.1, 0.5, 3.6], [17.0, 2.8, 4.0, 0.45]]},
@@ -4540,6 +4557,18 @@
         }<% end %>
       ],
       "objects": [
+        { "type": "spooky-candles-eh_lodge_stand", "id": "lodge_candle_a", "name": "Candle", "takeable": false,
+          "position": { "x": 4.75, "y": 3.0 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [ { "condition": "globalVars.lodge_candle_a_snuffed", "value": "spooky-candles-eh_lodge_stand_out" } ] },
+        { "type": "spooky-candles-eh_lodge_stand", "id": "lodge_candle_b", "name": "Candle", "takeable": false,
+          "position": { "x": 7.0, "y": 7.5 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [ { "condition": "globalVars.lodge_candle_b_snuffed", "value": "spooky-candles-eh_lodge_stand_out" } ] },
+        { "type": "spooky-candles-eh_lodge_candelabra", "id": "lodge_candle_c", "name": "Candle", "takeable": false,
+          "position": { "x": 12.5, "y": 7.0 },
+          "snuffable": { "by": "hostile", "relight": "tap" },
+          "spriteVariants": [ { "condition": "globalVars.lodge_candle_c_snuffed", "value": "spooky-candles-eh_lodge_candelabra_out" } ] },
         {
           "type": "notes",
           "id": "lodge_altar_quayle",
