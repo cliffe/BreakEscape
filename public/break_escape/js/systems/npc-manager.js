@@ -430,6 +430,15 @@ export default class NPCManager {
     // the room data's isVisible and behavior.initiallyHidden (N2)
     if (this._npcVisibility.has(realId)) {
       entry.isVisible = this._npcVisibility.get(realId);
+    } else if (typeof entry.hiddenIf === 'string' && entry.hiddenIf.trim()) {
+      // hiddenIf: a condition on the globals (the eventMapping grammar). When it holds as the
+      // NPC registers, the sprite is created hidden, so a second record of an NPC that has
+      // moved on never shows even for a frame. Globals are restored before any NPC registers,
+      // so a reload evaluates it against the saved state. Only ever hides; a recorded setVisible
+      // (above) wins either way.
+      let hide = false;
+      try { hide = !!safeEvaluateCondition(entry.hiddenIf, {}); } catch (e) { hide = false; }
+      if (hide) entry.isVisible = false;
     }
 
     this.npcs.set(realId, entry);
@@ -738,7 +747,7 @@ export default class NPCManager {
     const LITERALS = new Set(['true', 'false', 'null', 'undefined']);
     const globalOnly = (t) => {
       if (!/globalVars\.[A-Za-z_$]/.test(t)) return false;
-      const rest = t.replace(/globalVars\.[A-Za-z_$][\w$]*/g, ' ').replace(/(['"])(?:\\.|(?!\1).)*\1/g, ' ');
+      const rest = t.replace(/globalVars\.[A-Za-z_$][\w$]*/g, ' ').replace(/(['"])(?:\\.|(?!\1)[^\\])*\1/g, ' ');   // not `.`, so a backslash can only start `\\.`: keeps the alternatives disjoint: linear on a run of backslashes
       return (rest.match(/[A-Za-z_$][\w$]*/g) || []).every((id) => LITERALS.has(id));
     };
     const kept = condition.split('&&').map((t) => t.trim()).filter(Boolean).filter(globalOnly);

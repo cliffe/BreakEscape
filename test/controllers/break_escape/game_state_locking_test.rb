@@ -103,6 +103,16 @@ module BreakEscape
       body.match?(/Game\.transaction do\s.*Game\.lock\b/m)
     end
 
+    # An action may take the lock inline, after its own input checks, so a
+    # malformed request takes no lock (log_row, as doom_add does with a block
+    # brace). Writes inside a `with_game_lock do ... end` block (matched by the
+    # indentation of its closing `end`) or a one-line `with_game_lock { ... }`
+    # hold the lock; only writes outside such blocks count.
+    def outside_inline_locks(body)
+      body = body.gsub(/^( *)[^\n]*\bwith_game_lock do\b.*?^\1end\b/m, '')
+      body.gsub(/\bwith_game_lock \{[^\n]*\}/, '')
+    end
+
     test 'every action that writes player_state holds the game lock' do
       # Everything after the first private helper is a helper, not an action.
       private_at = source.index(/^    private$/) || source.length
@@ -115,7 +125,7 @@ module BreakEscape
         next if locked.include?(name)
         next if takes_own_lock?(body)
 
-        body = body_with_helpers(body, helpers)
+        body = body_with_helpers(outside_inline_locks(body), helpers)
 
         written = STATE_WRITERS.select { |w| body.include?("@game.#{w}") }
         written << 'player_state[...] =' if body =~ /@game\.player_state\[[^\]]+\]\s*=/

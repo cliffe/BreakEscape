@@ -6181,6 +6181,14 @@
     "proof_voice"
    ]
   },
+  "test_hidden_if": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ana",
+    "sam"
+   ]
+  },
   "test_horizontal_layout": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6854,6 +6862,13 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_ops_event_rows": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_osei"
    ]
   },
   "test_ops_findings": {
