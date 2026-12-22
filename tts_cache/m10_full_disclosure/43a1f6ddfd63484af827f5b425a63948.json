@@ -1,0 +1,13 @@
+{
+  "key": "43a1f6ddfd63484af827f5b425a63948",
+  "npc": "tunnel_guard",
+  "text": "That's twice. Next time you don't get up.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:18Z"
+}

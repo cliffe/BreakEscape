@@ -1,13 +1,13 @@
 {
-  "key": "dd2be1c7824e760ed87896bd98e72b8a",
+  "key": "012b0cb72831e234442f1dd7922bc102",
   "npc": "duty_guard_b",
-  "text": "Stay off the row. Come back and I won't ask.",
+  "text": "Last warning. See you in here again and you're on the floor.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-12-15",
-  "recorded_at": "2026-12-15T14:28:01Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:34Z"
 }

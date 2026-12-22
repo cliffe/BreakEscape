@@ -1,0 +1,13 @@
+{
+  "key": "73794a409e9fee05e5dfa4c2f6a3dbd7",
+  "npc": "duty_guard_b",
+  "text": "Out of my hall. I see you again, I'll deal with you.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:49Z"
+}

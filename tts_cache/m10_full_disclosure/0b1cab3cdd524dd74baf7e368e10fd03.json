@@ -1,0 +1,13 @@
+{
+  "key": "0b1cab3cdd524dd74baf7e368e10fd03",
+  "npc": "tunnel_guard",
+  "text": "Keep out of my sight. See you in here again, you'll regret it.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:04:55Z"
+}

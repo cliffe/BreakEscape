@@ -1,13 +1,13 @@
 {
-  "key": "ad738ca0b5c436d2d69edb99cad1b8e8",
+  "key": "865a3201092d55178eda27a826f295e1",
   "npc": "duty_guard_b",
-  "text": "Get out of my hall. Come back in and it's the floor.",
+  "text": "That's twice. Next time you don't get up.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m10_full_disclosure",
   "source": "generate",
-  "generated": "2026-12-21",
-  "recorded_at": "2026-12-21T10:29:53Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:06:01Z"
 }
