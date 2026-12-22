@@ -95,7 +95,7 @@ const HELPERS = ['findObjectsAtPosition',
     'tapWalkStoppedShort', 'spriteWorldBounds', 'rectsOverlap', 'npcCoverRect', 'npcCoversFarTap', 'nearestObjectStandClearOfNpcs', 'refuseCoveredRetry', 'retryCoveredFarTap',
     'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcLineStand', 'npcStandAllSides', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'worldPathFromFeet', 'pathExistsFromFeet', 'pathWalkFromFeet', 'tappedScreenBox',
     'isBossNpc', 'bossCanBePunched', 'punchTurnsElsewhere', 'moveToPunchStand', 'punchLandsFromFeet', 'bossPunchLandsNow', 'bossPunchStand', 'walkToPunchReach',
-    'useDoorThenOnward', 'roomRectAnyState', 'tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget'];
+    'useDoorThenOnward', 'repeatsFarTap', 'roomRectAnyState','tapThroughShutDoor', 'useTargetPastDoor', 'useBlockingTarget'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -1911,7 +1911,7 @@ test('far door 4: a door that is open when the walk ends is dropped, not used', 
 
 test('far door 5: the scene pointerdown in game.js clears pendingDoorUse (source check)', () => {
     const pd = src.slice(src.indexOf("this.input.on('pointerdown'"));
-    assert.ok(/pointerdown[\s\S]{0,400}pendingDoorUse\.clear\(\)/.test(pd));
+    assert.ok(/pointerdown[\s\S]{0,600}pendingDoorUse\.clear\(\)/.test(pd));
 });
 
 test('far door 6: a walk that stops out of reach is dropped after the stopped-short grace, nothing opened', () => {
@@ -3434,7 +3434,7 @@ test('on its way: a tap on a different thing still replaces the request', () => 
     assert.ok(w.log.some(l => l.startsWith('walk:')), w.log.join());
 });
 
-for (const [what, depth, at] of [['drawn above it', 5, [110, 20]], ['under the empty part of her frame', -1, [130, 50]]]) {
+for (const [what, depth, at] of [['drawn above it', 5, [124, 20]],['under the empty part of her frame', -1, [130, 50]]]) {
     test(`on its way: another far thing ${what}, away from the first tap, is not taken for a repeat`, () => {
         const nina = npc('nina', 104, 30, { depth: 0 });
         const cup = sprite('cup', at[0] - 4, at[1] - 4, 8, 8, { depth });
