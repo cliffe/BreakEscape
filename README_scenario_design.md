@@ -3126,7 +3126,7 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 
 - **`&&` is the only operator in an eventMapping `condition`.** `||` and parentheses always evaluate false, so the handler is silently dead. Write one mapping per alternative and guard duplicates with a global.
 - **The same goes for lighting, torch, `chatBackground`, timer and text/sprite/observation variant conditions.** Their evaluator splits on `&&` only and reads the first `globalVars` name of each term, so `globalVars.a || globalVars.b` is just `globalVars.a`. Use one variant per alternative. Only music events and credits (run as JavaScript) and command-board `timeline`/`statusRows` (which take `||` but no parentheses) accept `||`. The validator flags `||` and parentheses in all of these.
-- **Use `npc_ko:<id>` to react to a KO.** `globalVarOnKO` sets its global without emitting `global_variable_changed`, so a mapping on that global never fires. Use a dedicated `<npc>_ko` global, not a story global another outcome must exclude.
+- **Use `npc_ko:<id>` to react to a KO.** `globalVarOnKO` also emits `global_variable_changed:<name>`, just after `npc_ko:<id>`, so a mapping on that global fires too (`systems/npc-hostile.js`). Map one or the other, not both. Use a dedicated `<npc>_ko` global, not a story global another outcome must exclude.
 - **Scenes opened by `npc_ko:<id>` need `disableClose: true`.** A KO'd NPC cannot be talked to again and the event does not re-fire.
 - **An NPC's mappings register only after its room loads.** A `setVisible` on an event that fires earlier is lost. Reveal on `room_entered:<the NPC's own room>`, or put the mapping on an always-loaded NPC such as HaX.
 - **Hide an NPC with a `setVisible: false` mapping, not `#remove_npc`.** `#remove_npc` fails for NPCs in rooms loaded after the start.
@@ -3135,7 +3135,7 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 
 ### Timers
 
-- **Timers need conditions.** The HUD clock ignores `cancelOnGlobal`, and on reload a timer whose start global is true resumes from its saved running time rather than restarting (`ui/scenario-timer-dispatcher.js:86-96`). Put `!globalVars.done && ...` as a `condition` on every timer and on its expiry action, and guard the arming mapping so it cannot re-arm after the win.
+- **Timers need conditions.** `cancelOnGlobal` stops the timer and hides its HUD clock. On reload a timer whose start global is true resumes from its saved running time; one armed since the last save starts again at full (`ui/scenario-timer-dispatcher.js`). The count is real time, so it also runs while the tab is hidden. Put `!globalVars.done && ...` as a `condition` on every timer and on its expiry action, and guard the arming mapping so it cannot re-arm after the win.
 - **Start finale clocks once the VM work is done.** Timers run on wall-clock time, VM time included.
 - **To show a toast from an event, use a timer with a `hint` action.** An event mapping has no toast action. Have the mapping set a global (`setGlobal`), start a timer on it (`startOnGlobal`, a short `delayMs`, no `showCountdown`) and give the timer a `hint` action. `lab_physical_pentest` does this for its pointers after each beat.
 
