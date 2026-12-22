@@ -21,6 +21,12 @@
       "optional": false
     },
     {
+      "id": "lock_mci_ben_cabinet",
+      "label": "Ben's locked case<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "mci_hall",
       "label": "Hall",
       "kind": "room",
@@ -53,6 +59,11 @@
     {
       "from": "mci_hall",
       "to": "lock_mci_signin_pc",
+      "soft": false
+    },
+    {
+      "from": "mci_hall",
+      "to": "lock_mci_ben_cabinet",
       "soft": false
     },
     {
