@@ -8,6 +8,7 @@ reapAfterTests();
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
@@ -268,6 +269,67 @@ test('k: on a phone layout (one place) the run still comes one at a time', async
         await wait(2 * T.TOAST_STAGGER_MS);
         assert.deepEqual(await readRun(), [[text(1)], [text(2)], [text(3)]]);
     } finally { document.body.classList.remove('hud-compact'); }
+});
+
+// A phone text as npc-barks.js makes it, stepped aside once by the lanes (its _onLaneYield sets _laneWaited)
+function phoneText({ waited = true } = {}) {
+    let host = document.getElementById('npc-bark-container');
+    if (!host) { host = document.createElement('div'); host.id = 'npc-bark-container'; document.body.appendChild(host); }
+    const el = document.createElement('div');
+    el.className = 'npc-bark npc-bark--phone';
+    if (waited) el._laneWaited = true;
+    host.appendChild(el);
+    return el;
+}
+
+test('n: a phone text that stepped aside is read before the next post; other toasts do not wait for it', async () => {
+    await reset();
+    const [a, b] = [1, 2];
+    post(a); post(b);
+    await wait(PAINT);
+    const el = phoneText();
+    try {
+        await close(els()[0]);
+        await wait(T.TOAST_STAGGER_MS + 700);
+        assert.deepEqual(messages(), [], 'the text has the lane to itself');
+        T.showNotification('Card copied', 'success', 'Keys', 3000);
+        await wait(PAINT);
+        assert.deepEqual(messages(), ['Card copied']);
+        el._removing = true;
+        await wait(700);
+        assert.ok(messages().includes(text(b)), 'the next post follows once the text has gone');
+    } finally { el.remove(); }
+});
+
+test('n: a text that never stepped aside does not hold the posts', async () => {
+    await reset();
+    const el = phoneText({ waited: false });
+    try {
+        post(1);
+        await wait(PAINT);
+        assert.deepEqual(messages(), [text(1)]);
+    } finally { el.remove(); }
+});
+
+test('n: a text that stays up holds the posts for one turn only, counted from when the last post went', async () => {
+    await reset();
+    post(1); post(2);
+    await wait(PAINT);
+    const el = phoneText();
+    try {
+        await wait(700);
+        assert.equal(el._seriesTurnFrom, undefined, 'no turn yet: a post still covers it');
+        await close(els()[0]);
+        assert.deepEqual(messages(), []);
+        el._seriesTurnFrom -= T.SERIES_TEXT_TURN_MS;
+        await wait(700);
+        assert.deepEqual(messages(), [text(2)]);
+    } finally { el.remove(); }
+});
+
+test('n: npc-barks marks a text the lanes hid', () => {
+    const src = readFileSync(join(js, 'systems/npc-barks.js'), 'utf8');
+    assert.match(src, /_onLaneYield = \(hidden\) => \{[^}]*if \(hidden\) el\._laneWaited = true/);
 });
 
 test('l: a warning raised during a run shows at once', async () => {

@@ -1137,6 +1137,7 @@ export default class NPCBarkSystem {
     // while it is hidden and goes on when it shows again (review R1 m1)
     el._onLaneYield = (hidden) => {
       el._laneYielded = !!hidden;
+      if (hidden) el._laneWaited = true;   // the next toast of a series lets it be read first (notifications.js textHasTurn)
       if (hidden) this._pauseAutoClose(el);
       else this._resumeAutoClose(el);
     };

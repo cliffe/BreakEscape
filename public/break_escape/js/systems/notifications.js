@@ -1513,8 +1513,38 @@ export function seriesShown(container, series) {
     return all.some((el) => el._toast && el._toast.series === series && !el._toast.closing && !el._toast.pulled);
 }
 
+// On a short screen a phone text steps aside while a toast is up (ui/hud-lanes.js laneYields), so a run
+// of posts kept a handler's text hidden until the last one had gone. A text that has stepped aside gets
+// its turn before the next toast of a series: until it goes, or SERIES_TEXT_TURN_MS after the series
+// first waited for it (a text held up by a resting pointer never stops the posts for good).
+export const SERIES_TEXT_TURN_MS = 20000;
+const SERIES_TEXT_POLL_MS = 300;
+let seriesTextTimer = null;
+
+function textHasTurn(now = Date.now()) {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return false;
+    let waits = false;
+    for (const el of document.querySelectorAll('#npc-bark-container .npc-bark')) {
+        if (el._removing || !el._laneWaited) continue;
+        if (typeof el._seriesTurnFrom !== 'number') el._seriesTurnFrom = now;
+        if (now - el._seriesTurnFrom < SERIES_TEXT_TURN_MS) waits = true;
+    }
+    return waits;
+}
+
+// Nothing tells this file that a text has gone, so look again while a toast of a series waits for one.
+// Not while a toast of that series is still up: its going looks again, and the text's turn starts then.
+function watchSeriesText() {
+    if (seriesTextTimer || typeof document === 'undefined') return;
+    const container = document.getElementById('notification-container');
+    const waits = waitingToasts.some((args) => seriesOf(args[5]) && !seriesShown(container, seriesOf(args[5])));
+    if (!waits || !textHasTurn()) return;
+    seriesTextTimer = setTimeout(() => { seriesTextTimer = null; showNextWaiting(); }, SERIES_TEXT_POLL_MS);
+}
+
 function seriesBusy(args, container = typeof document === 'undefined' ? null : document.getElementById('notification-container')) {
-    return seriesShown(container, seriesOf(args?.[5]));
+    const series = seriesOf(args?.[5]);
+    return !!series && (seriesShown(container, series) || textHasTurn());
 }
 
 // The line's head for showing: its first toast whose series is not on screen, or -1
@@ -1528,6 +1558,7 @@ function readyIndex() {
 // spaced release (notBefore, see releaseSpaced) is due at its stamp instead. A toast waiting for its
 // series to clear is passed over; its turn comes from showNextWaiting when that toast goes.
 function armHead(now = Date.now()) {
+    watchSeriesText();
     const i = readyIndex();
     const head = i >= 0 ? waitingToasts[i] : null;
     if (!head || head.waitTimer) return;
@@ -1674,8 +1705,9 @@ function renderNotification(message, type, title, duration, seen = false, option
     // A finished task or aim (options.brief) does not wait: the pill blinks now, and the lanes
     // step the other toasts aside for it (review R2 M4). options.immediate does the same for
     // feedback on something the player just did ("Card copied"), without the brief styling.
-    // A toast of a series (options.series) waits while another of it is on screen, limit or not
-    const seriesWait = HOLDABLE_TYPES.has(type) && seriesShown(notificationContainer, seriesOf(options));
+    // A toast of a series (options.series) waits while another of it is on screen, or a phone text has its
+    // turn (textHasTurn), limit or not
+    const seriesWait = HOLDABLE_TYPES.has(type) && seriesBusy([message, type, title, duration, seen, options], notificationContainer);
     if (seriesWait || (!overLimit && HOLDABLE_TYPES.has(type) && duration > 0 && options?.brief !== true
         && options?.immediate !== true
         && shownToasts(notificationContainer).length >= maxShownToasts())) {
