@@ -7,11 +7,13 @@
  * with only the choice buttons. This module remembers the last line the NPC
  * said in each conversation, so the reopen can show it again as context.
  *
- * The memory is per page load. After a reload the server's settled snapshot
- * puts the conversation back where the player left it (MI2 npcstate), and the
- * line that snapshot rested on stands in for the remembered one
- * (seededContextLine). The line is only re-displayed: no tags run, no TTS
- * plays, and nothing is added to any history.
+ * The memory is per page load. A copy of the line, with the choices it sat
+ * above, is also kept in localStorage (storeRestLine / readRestLine), because a
+ * reload empties the memory and the server's settled snapshot (MI2 npcstate)
+ * often rests on a tag-only step with no text. With nothing stored, the line
+ * that snapshot rested on stands in (seededContextLine). Either way the line is
+ * only re-displayed: no tags run, no TTS plays, and nothing is added to any
+ * history.
  */
 
 const lastNpcLines = new Map();
@@ -42,6 +44,51 @@ export function getRememberedNpcLine(npcId) {
 export function forgetNpcLine(npcId) {
     if (npcId === undefined) lastNpcLines.clear();
     else lastNpcLines.delete(npcId);
+}
+
+const restLineKey = (gameId, npcId) => `be:restline:${gameId}:${npcId}`;
+const choiceTexts = choices => (Array.isArray(choices) ? choices : [])
+    .map(c => normSpace(typeof c === 'string' ? c : c?.text)).filter(Boolean);
+const trimmedString = v => (typeof v === 'string' ? v.trim() : '');
+
+/**
+ * Keep the line above a choice rest across a reload. One entry per game and NPC.
+ * A private window or a full store must never break a chat, so failures are ignored.
+ * @param {Object} opts - { gameId, npcId, line: { text, speaker }, choices, storage }
+ */
+export function storeRestLine({ gameId, npcId, line, choices, storage }) {
+    const text = trimmedString(line?.text);
+    const speaker = trimmedString(line?.speaker);
+    const texts = choiceTexts(choices);
+    if (!gameId || !npcId || !text || !speaker || !texts.length) return;
+    try {
+        (storage || window.localStorage).setItem(restLineKey(gameId, npcId),
+            JSON.stringify({ text, speaker, choices: texts }));
+    } catch (e) { /* storage unavailable or full */ }
+}
+
+/**
+ * The stored line, if it still belongs above these choices: at least half of them
+ * were among the ones it sat above. The player can edit localStorage, so anything
+ * malformed is null.
+ * @param {Object} opts - { gameId, npcId, choices, storage }
+ * @returns {{text: string, speaker: string}|null}
+ */
+export function readRestLine({ gameId, npcId, choices, storage }) {
+    const shown = choiceTexts(choices);
+    if (!gameId || !npcId || !shown.length) return null;
+    try {
+        const value = JSON.parse((storage || window.localStorage).getItem(restLineKey(gameId, npcId)));
+        const text = trimmedString(value?.text);
+        const speaker = trimmedString(value?.speaker);
+        if (!text || !speaker || speaker === 'player' || speaker === 'system') return null;
+        if (!Array.isArray(value.choices) || !value.choices.every(c => typeof c === 'string')) return null;
+        const stored = new Set(value.choices.map(normSpace));
+        if (shown.filter(c => stored.has(c)).length * 2 < shown.length) return null;
+        return { text, speaker };
+    } catch (e) {
+        return null;
+    }
 }
 
 /**
@@ -235,73 +282,49 @@ const normSpace = v => String(v || '').replace(/\s+/g, ' ').trim();
 /**
  * A test for "is this line the player's own words?". A choice written without square
  * brackets prints its text when taken, untagged, so it looks like an NPC line. In the
- * compiled story that text is the choice's start content, a container named "s"; any
- * words after a bracket ("Yes[.] please") follow the return from "s" in the choice's
- * body. The story is read only when the first line is tested. Parts of "s" that are
- * not plain text (variables) match anything, and a story that cannot be read counts
+ * compiled story that text is the choice's start content, a container named "s". A line
+ * is an echo if it equals a choice's literal start, or begins with it and a space. The
+ * story is read only when the first line is tested, and one that cannot be read counts
  * every line as an echo: when unsure, show nothing.
  * @param {Function} getSource - returns the compiled story JSON (string or object)
  * @returns {function(string): boolean}
  */
 export function choiceEchoMatcher(getSource) {
-    let patterns; // undefined: not built yet; null: the story could not be read
+    let starts; // undefined: not read yet; null: the story could not be read
     return line => {
-        if (patterns === undefined) patterns = choiceEchoPatterns(getSource);
+        if (starts === undefined) starts = choiceStarts(getSource);
         const text = normSpace(line);
-        return patterns === null || patterns.some(p => p.test(text));
+        return starts === null || starts.some(s => text === s || text.startsWith(`${s} `));
     };
 }
 
-function choiceEchoPatterns(getSource) {
+/** The plain text each choice's start content ("s") opens with, up to its first non-text item. */
+function choiceStarts(getSource) {
     let story;
     try {
         const source = typeof getSource === 'function' ? getSource() : null;
         story = typeof source === 'string' ? JSON.parse(source.replace(/^\uFEFF/, '')) : source;
     } catch (e) { return null; }
     if (!story?.root) return null;
-
-    const isText = v => typeof v === 'string' && v.startsWith('^');
-    const starts = [];
-    const tails = new Map([['', false]]); // tail text -> the line may carry on after it
+    const starts = new Set();
     const walk = node => {
-        if (Array.isArray(node)) {
-            node.forEach((item, i) => {
-                // "-> ….s" then its return point: what follows finishes the echoed line
-                const to = item?.['->'];
-                const back = node[i + 1];
-                if (typeof to === 'string' && to.endsWith('.s') && Array.isArray(back)
-                        && String(back[0]?.['#n']).startsWith('$r') && node[i + 2] !== '/str') {
-                    let j = i + 2;
-                    let tail = '';
-                    while (isText(node[j])) tail += node[j++].slice(1);
-                    tails.set(tail, node[j] !== '\n');
-                }
-                walk(item);
-            });
-        } else if (node && typeof node === 'object') {
+        if (Array.isArray(node)) node.forEach(walk);
+        else if (node && typeof node === 'object') {
             for (const [key, value] of Object.entries(node)) {
                 if (key === 's' && Array.isArray(value)) {
-                    // The container ends with the return divert ("$r") and a null
-                    const body = value.filter(v => v !== null && v?.['->'] !== '$r' && v !== '\n');
-                    starts.push(body.map(v => (isText(v) ? v.slice(1) : null)));
+                    let text = '';
+                    for (const v of value) {
+                        if (typeof v !== 'string' || !v.startsWith('^')) break;
+                        text += v.slice(1);
+                    }
+                    if (normSpace(text)) starts.add(normSpace(text));
                 }
                 walk(value);
             }
         }
     };
     walk(story.root);
-
-    const literal = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*');
-    const patterns = [];
-    for (const parts of starts) {
-        const start = parts.map(v => (v === null ? '.*' : literal(v))).join('');
-        for (const [tail, open] of tails) {
-            const body = (start + literal(tail)).replace(/^(\\s\*)+|(\\s\*)+$/g, '');
-            // A bare "carries on" with no words would match every line
-            if (body) patterns.push(new RegExp(`^${body}${open ? '' : '$'}`));
-        }
-    }
-    return patterns;
+    return [...starts];
 }
 
 /**

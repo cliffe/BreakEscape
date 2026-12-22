@@ -22,7 +22,7 @@ import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pend
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags, speakerHasVoice } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, refreshReopenedChoices, closedByExit, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen, seededContextLine, choiceEchoMatcher, spentBarkFor, storeRestLine, readRestLine } from './person-chat-reopen.js';
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
@@ -968,6 +968,9 @@ export class PersonChatMinigame extends MinigameScene {
         // (an auto-advance, a knot jump) is the end of a real conversation.
         const firstDisplay = !this._firstDisplayDone;
         this._firstDisplayDone = true;
+        // The server-seeded position, for this first display only: taken now, so no early return keeps it
+        const seededContext = this._seededContext;
+        this._seededContext = null;
 
         try {
             // Get current content without advancing
@@ -998,9 +1001,6 @@ export class PersonChatMinigame extends MinigameScene {
             // Only the first display after a reopen may need the context line
             const isReopen = this.isResumedConversation;
             this.isResumedConversation = false;
-            // A server-seeded position's resting line: the context for this first display only
-            const seededContext = this._seededContext;
-            this._seededContext = null;
             const resumedMidKnot = isReopen && this._resumedMidKnot === true;
             this._resumedMidKnot = false;
 
@@ -1160,13 +1160,15 @@ export class PersonChatMinigame extends MinigameScene {
                     this.ui.showChoices(result.choices);
                     // Reopened at a hub: continuing printed nothing, so show the NPC's last
                     // line again rather than a blank box. Display only: no tags, no TTS.
-                    // After a reload nothing is remembered: the line the seeded position
-                    // rested on stands in (an untagged line is the NPC's), unless it echoes a choice
-                    // (seededContextLine).
+                    // After a reload nothing is remembered: use the line stored above these
+                    // choices (readRestLine), else the line the seeded position rested on
+                    // (seededContextLine). _showParsedLine remembers it for the next talk.
                     const context = reopenContextLine({
                         isReopen,
                         result,
                         remembered: getRememberedNpcLine(this.npcId) ||
+                            (seededContext ? readRestLine({ gameId: window.breakEscapeConfig?.gameId,
+                                npcId: this.npcId, choices: result.choices }) : null) ||
                             seededContextLine({ seeded: seededContext, choices: result.choices })
                     });
                     if (context) {
@@ -1707,6 +1709,9 @@ export class PersonChatMinigame extends MinigameScene {
         this._restId = typeof next === 'function' ? next.call(npcConversationStateManager) : null;
         this._atChoiceRest = true;
         this._restUnsettled = !settle;
+        // The line above these choices, for after a reload
+        storeRestLine({ gameId: window.breakEscapeConfig?.gameId, npcId: this.npcId,
+            line: getRememberedNpcLine(this.npcId), choices: this.inkEngine?.story?.currentChoices });
         if (settle) this._settle({ sync: true });
     }
 

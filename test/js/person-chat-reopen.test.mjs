@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'person-chat-reopen-'));
 writeFileSync(join(dir, 'reopen.mjs'), readFileSync(src, 'utf8'));
 const { rememberNpcLine, getRememberedNpcLine, forgetNpcLine, reopenContextLine,
     rememberShownText, rememberPlayerChoice, isExitTag, markClosedByExit, forgetShownText, matchesShownTail, drainReopenEcho,
-    seededContextLine, choiceEchoMatcher } =
+    seededContextLine, choiceEchoMatcher, storeRestLine, readRestLine } =
     await import(pathToFileURL(join(dir, 'reopen.mjs')).href);
 
 const hub = { text: '', choices: [{ text: 'Ask' }, { text: 'Leave' }] };
@@ -427,3 +427,69 @@ test('seeded: real lab ink reloaded at a silent menu shows the NPC\'s last line'
     assert.deepEqual(line, { text: last, speaker: 'instructor' });
 });
 
+
+// ── The line kept in localStorage across a reload ──
+const memoryStore = () => {
+    const m = new Map();
+    return { m, setItem: (k, v) => m.set(k, String(v)), getItem: k => (m.has(k) ? m.get(k) : null) };
+};
+const menu = ['A', 'B', 'C', 'D'].map(text => ({ text }));
+const put = (storage, over = {}) => storeRestLine({ gameId: 7, npcId: 'inst', line: { text: ' Well? ', speaker: 'inst' },
+    choices: menu, storage, ...over });
+const get = (storage, over = {}) => readRestLine({ gameId: 7, npcId: 'inst', choices: menu, storage, ...over });
+const WELL = { text: 'Well?', speaker: 'inst' };
+
+test('restline: stored per game and NPC, read back trimmed', () => {
+    const s = memoryStore();
+    put(s);
+    assert.deepEqual([...s.m.keys()], ['be:restline:7:inst']);
+    assert.deepEqual(get(s), WELL);
+    assert.equal(get(s, { gameId: 8 }), null);
+    assert.equal(get(s, { npcId: 'other' }), null);
+    s.setItem('be:restline:7:inst', JSON.stringify({ text: '  Well? ', speaker: ' inst ', choices: ['  A ', 'B'], extra: 1 }));
+    assert.deepEqual(get(s), WELL);
+});
+
+test('restline: needs at least half of the choices on offer to have been stored', () => {
+    const s = memoryStore();
+    put(s);
+    const c = (...t) => ({ choices: t.map(text => ({ text })) });
+    assert.deepEqual(get(s, c('A', 'B', 'X', 'Y')), WELL, 'half shared');
+    assert.equal(get(s, c('A', 'X', 'Y', 'Z')), null, 'fewer than half');
+    assert.equal(get(s, c('A', 'X', 'Y')), null);
+    assert.equal(get(s, c()), null);
+});
+
+test('restline: nothing is written without a game, NPC, line or choices', () => {
+    const s = memoryStore();
+    for (const over of [{ gameId: undefined }, { npcId: '' }, { line: null }, { line: { text: ' ', speaker: 'inst' } },
+        { line: { text: 'Hi' } }, { choices: [] }, { choices: undefined }]) put(s, over);
+    assert.equal(s.m.size, 0);
+});
+
+test('restline: malformed values are null', () => {
+    const bad = ['not json', 'null', '7', '"x"', '[]', '{}',
+        { text: 7, speaker: 'inst', choices: ['A', 'B'] },
+        { text: 'Well?', speaker: {}, choices: ['A', 'B'] },
+        { text: 'Well?', speaker: 'player', choices: ['A', 'B'] },
+        { text: 'Well?', speaker: 'inst', choices: 'AB' },
+        { text: 'Well?', speaker: 'inst', choices: [1, 'A', 'B'] }];
+    for (const value of bad) {
+        const raw = typeof value === 'string' ? value : JSON.stringify(value);
+        assert.equal(get({ getItem: () => raw }), null, raw);
+    }
+});
+
+test('restline: storage that throws on access, get or set never throws out', () => {
+    const boom = () => { throw new Error('SecurityError'); };
+    const before = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { get localStorage() { return boom(); } } });
+    try {
+        put(undefined);
+        assert.equal(get(undefined), null);
+    } finally {
+        if (before) Object.defineProperty(globalThis, 'window', before); else delete globalThis.window;
+    }
+    put({ setItem: boom });
+    assert.equal(get({ getItem: boom }), null);
+});
