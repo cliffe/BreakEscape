@@ -1,0 +1,13 @@
+{
+  "key": "14038edbd828097cd289cf574832204e",
+  "npc": "kevin_park",
+  "text": "But they fired Patricia, our old manager, and that still bothers me.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:15Z"
+}

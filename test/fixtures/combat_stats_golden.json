@@ -5468,6 +5468,13 @@
     "usher"
    ]
   },
+  "test_chat_skip_all": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
+   ]
+  },
   "test_chatter_pool_gate": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6484,6 +6491,11 @@
    "defaultNpcs": []
   },
   "test_locked_safe_task": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_lodge_sound": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []

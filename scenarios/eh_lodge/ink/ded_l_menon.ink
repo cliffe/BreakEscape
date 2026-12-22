@@ -122,7 +122,8 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 ~ pq_ded_l_menon_taken = true
-Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. The bag's locked, and so is the laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
+Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. I've lost the bag key, and the laptop's locked me out.
+Ravi Menon: Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
 { lodge_menon_warned_kwame and not menon_kwame_noted and not ded_l_menon_burned: -> hub }
@@ -164,7 +165,7 @@ Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag
     ~ menon_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Ravi Menon: Delphine told me about you. I'll keep this quick. #delivery: guarded
 - lodge_menon_warned_kwame and not menon_kwame_noted:
@@ -330,9 +331,9 @@ Ravi Menon: No. You don't get the tour any more. #delivery: cold
 -> menon_gossip_grant
 
 === menon_gossip_grant ===
-Ravi Menon: Tomasz had his bag open in the AV cupboard. I glanced in. I'm only passing on what I saw. #grant_fact:lodge_hs_menon_wrona_flask
+Ravi Menon: Tomasz. He had his bag open in the AV cupboard, and there's a hip flask in it. I'm only passing on what I saw. #grant_fact:lodge_hs_menon_wrona_flask
 ~ se_intel_lodge_hs_menon_wrona_flask = true
-Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat near that corridor. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
+Ravi Menon: And at the bell I saw Tomasz near the vestry corridor. Dark coat, his height. I can't swear to more. #grant_fact:lodge_hs_menon_wrona_vestry
 ~ se_intel_lodge_hs_menon_wrona_vestry = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -623,7 +624,7 @@ Narrator: Ravi has decided he's said enough. Mei Lin will hear that you were ask
 
 === menon_ask_after ===
 { menon_ask_count == 1:
-    Ravi Menon: That's one. Ask about anyone else and I might clam up for the night. Favours too.
+    Ravi Menon: That's one.
 }
 -> hub.topics
 

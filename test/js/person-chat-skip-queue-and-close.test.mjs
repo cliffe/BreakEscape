@@ -22,6 +22,7 @@ const schedule = method('scheduleDialogueAdvance', {
     DIALOGUE_AUTO_ADVANCE_DELAY: 3000, isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {}
 });
 const skip = method('handleContinueButtonClick', { LINE_PRESS_GUARD_MS: 280 });
+const advanceNow = method('_advanceNow');
 
 // A fake chat. showLine() is what displayDialogueBlocksSequentially does right after it shows a line.
 function chat(extra = {}) {
@@ -36,6 +37,7 @@ function chat(extra = {}) {
         showLine() { self._lineSeq++; self._awaitingAdvanceSeq = self._lineSeq; self._conversationOverAt = 0; },
         schedule(cb, d) { return schedule.call(self, cb, d); },
         skip() { return skip.call(self); },
+        _advanceNow() { return advanceNow.call(self); },
         ...extra
     };
     return self;
@@ -284,7 +286,7 @@ test('a later line shown clears the conversation-over state, so Skip no longer c
 
 test('the conversation-over line is stamped when shown, and the button reads Close', () => {
     const shown = [];
-    const self = { _pretext: null, params: {}, ui: { showDialogue: (t, s) => shown.push([t, s]), setContinueLabel: (t) => shown.push(['label', t]) }, _conversationOverAt: 0 };
+    const self = { _pretext: null, params: {}, ui: { showDialogue: (t, s) => shown.push([t, s]), setContinueLabel: (t) => shown.push(['label', t]), setSkipAllVisible: () => {} }, _conversationOverAt: 0 };
     withClock(NOW, () => method('showConversationOverMessage', { whenSessionOverlayClosed: () => new Promise(() => {}) })
         .call(self, 'Tap Close or press Space.'));
     assert.equal(self._conversationOverAt, NOW);
