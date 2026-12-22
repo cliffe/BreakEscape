@@ -1591,7 +1591,7 @@ def check_unknown_fields(json_data)
             end
             if mapping['applyOnShow'] == true
               allowed = %w[applyOnShow eventPattern condition onceOnly once maxTriggers cooldown delayMs barkDelay whenPerceivable whenInView
-                           overMinigame barkOffRoom bark knot setGlobal]
+                           overMinigame fireDuringMinigame barkOffRoom bark knot setGlobal]
               extra = mapping.keys.reject { |k| allowed.include?(k) || k.to_s.start_with?('_') }
               unless extra.empty?
                 warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' allows only a bark or knot and a setGlobal (plus trigger limits and timing); remove #{extra.join(', ')}. An effect that must run when the event fires goes in a second mapping on the same event."
@@ -4166,6 +4166,8 @@ def preloaded_sound_keys
   @preloaded_sound_keys = block ? block.scan(/'([^']+)'/).flatten.uniq : []
 end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
+# screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
+SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
 
 def check_action_keys(json_data)
   issues = []
@@ -4240,6 +4242,26 @@ def check_action_keys(json_data)
           issues << "#{sev}: '#{ap}' (remove_world_item) names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
         end
       end
+      if type == 'screen_shake'
+        SCREEN_SHAKE_RANGES.each do |k, (lo, hi)|
+          next unless a.key?(k)
+          v = a[k]
+          if !v.is_a?(Numeric)
+            issues << "#{sev}: '#{ap}' (screen_shake) '#{k}' must be a number."
+          elsif v < lo || v > hi
+            issues << "⚠️ WARNING: '#{ap}' (screen_shake) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+          end
+        end
+        if a.key?('inRooms')
+          if !a['inRooms'].is_a?(Array)
+            issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' must be an array of room ids."
+          else
+            a['inRooms'].each do |rid|
+              issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
+            end
+          end
+        end
+      end
       if type == 'play_sound'
         if a.key?('sound')
           keys = preloaded_sound_keys
@@ -4291,6 +4313,12 @@ def check_action_keys(json_data)
   walk = lambda do |node, path|
     case node
     when Hash
+      if path =~ /eventMappings\[\d+\]\z/ && node['eventPattern'] == 'game_loaded' && node['actions'].is_a?(Array)
+        node['actions'].each_with_index do |a, i|
+          next unless a.is_a?(Hash) && a['type'] == 'screen_shake'
+          issues << "⚠️ WARNING: '#{path}/actions[#{i}]' (screen_shake) is on a game_loaded mapping; the engine drops a shake in the first 3 s after load, so it never plays."
+        end
+      end
       node.each do |k, v|
         next if k == 'minigameData' || k == 'flagRewards'
         child = path.empty? ? k.to_s : "#{path}/#{k}"
@@ -4410,11 +4438,11 @@ end
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
 #   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
-#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs }
+#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs, endInView }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
 WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4527,6 +4555,17 @@ def check_npc_walk(json_data, repo_root = nil)
           end
           if cfg.key?('timeoutMs') && (!cfg['timeoutMs'].is_a?(Numeric) || cfg['timeoutMs'] <= 0)
             issues << "❌ ERROR: '#{fp}/timeoutMs' must be a positive number (milliseconds)."
+          end
+
+          if field == 'walkOut' && cfg.key?('endInView')
+            ends = cfg['endInView']
+            unless ends == true || (ends.is_a?(String) && !ends.strip.empty?)
+              issues << "❌ ERROR: '#{fp}/endInView' must be true or a condition string."
+            end
+            issues << "❌ ERROR: '#{fp}/endInView' needs 'to' as {room, x, y}: the walk ends on that tile." unless cfg['to'].is_a?(Hash)
+            if (bad = unsupported_condition_syntax(ends, allow_includes: true))
+              issues << "❌ ERROR: '#{fp}/endInView' condition uses #{bad}; join plain terms with &&."
+            end
           end
 
           # The walk's own-room destination tile (walkIn only)

@@ -1,0 +1,6 @@
+{ "steps": [
+ {"note": "R94 (row 11): after Seattle with the breakers lost, Where do I stand? never says the grid held or counts 135."},
+ {"set": {"grid_saved": true, "countdown_expired": true, "breakers_lost": true, "server_hall_reached": true, "inside_reached": true, "cascade_armed": true}},
+ {"talk": "phone", "knot": "hub", "picks": ["Where do I stand?"]},
+ {"said": ["The abort's in"], "notSaid": ["hundred and thirty-five", "grid's holding", "Grid's held"]}
+]}

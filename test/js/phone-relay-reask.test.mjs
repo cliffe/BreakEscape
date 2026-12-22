@@ -94,3 +94,13 @@ test('m04: a refused give leaves the re-ask for the reopen (saved story restored
     const texts = later.engine.story.currentChoices.map(c => c.text);
     assert.ok(texts.some(t => /never reached my kit/.test(t)), JSON.stringify(texts));
 });
+
+test('m04 (PX m3): no resend after the hunter KO, and the hub is never empty', async () => {
+    const g = { briefing_played: true, guard_admitted: true, vance_met: true, vance_spoken: true, greeted: true,
+        operative_relay_defeated: true, has_keycard: true, relay_card_received: false, relay_card_sent: false };
+    const before = run(await fresh(m04, g), 'support_hub');
+    assert.ok(before.some(t => /never reached my kit/.test(t)), `offered when the bay Relay fell: ${JSON.stringify(before)}`);
+    const after = run(await fresh(m04, { ...g, relay_hunter_ko: true }), 'support_hub');
+    assert.ok(!after.some(t => /never reached my kit/.test(t)), JSON.stringify(after));
+    assert.ok(after.length >= 1, 'hub still has options');
+});
