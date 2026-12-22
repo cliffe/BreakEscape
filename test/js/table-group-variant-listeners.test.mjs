@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { foundNotePictureKey } from '../../public/break_escape/js/systems/found-note-sprite.js';
 
 const file = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/core/rooms.js');
 const src = readFileSync(file, 'utf8');
@@ -37,8 +38,9 @@ function build() {
     };
     const code = slice('function registerSpriteVariantListeners', '// ===== END: ITEM POOL MANAGEMENT')
         + slice('function addScenarioItemToTableGroup', '\n}\n') + '\n}\n';
-    const fns = new Function('rooms', 'gameRef', 'resolveObjectField',
-        `${code}; return { registerSpriteVariantListeners, addScenarioItemToTableGroup };`)(rooms, gameRef, resolveObjectField);
+    const fns = new Function('rooms', 'gameRef', 'resolveObjectField', 'notePicture',
+        `${code}; return { registerSpriteVariantListeners, addScenarioItemToTableGroup };`)(rooms, gameRef, resolveObjectField,
+        (key, data) => foundNotePictureKey(key, data, window.gameScenario));
     const fire = (name, value) => {
         window.gameState.globalVariables[name] = value;
         for (const fn of handlers.get(`global_variable_changed:${name}`) || []) fn({ name, value });

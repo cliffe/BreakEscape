@@ -78,7 +78,7 @@ const plain = { type: 'lockpick', id: 'plain_notes', name: 'Plain notes', takeab
 
 test('inventory.js takes no new static import', () => {
     const imports = inventorySource.split('\n').filter(l => l.startsWith('import '));
-    assert.equal(imports.length, 7); // 6 + utils/note-read-on-open.js (E4)
+    assert.equal(imports.length, 8); // 6 + utils/note-read-on-open.js (E4) + found-note-sprite.js
     assert.ok(!imports.some(l => /apply-actions|social-intel/.test(l)));
 });
 
