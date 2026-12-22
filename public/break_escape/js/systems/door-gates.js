@@ -587,6 +587,12 @@ export class DoorGates {
         const tint = parts.tint ? parseInt(parts.tint.slice(1), 16) : null;
         if (tint !== null) sprite._restTint = tint;   // the proximity highlight restores this (interactions.js)
         try {
+            // A sloped doorway's square is the threshold while the gate is open, the shut square otherwise
+            if (props?.sloped) {
+                const wx = props.worldX ?? sprite.x, wy = props.worldY ?? sprite.y;
+                if (open) W().markSlopedDoorwayOpen?.(wx, wy);
+                else W().markSlopedDoorwayClosed?.(wx, wy);
+            }
             if (open) {
                 // A gate's sprite stays in place and its open frames are partly transparent over the cut floor cell
                 if (side && !sprite.doorProperties?.sloped) {

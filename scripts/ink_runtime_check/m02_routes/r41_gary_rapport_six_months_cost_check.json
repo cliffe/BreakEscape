@@ -1,5 +1,5 @@
 {
- "globals": {},
+ "globals": { "gary_cabinet_opened": true },
  "steps": [
   { "note": "r41: rapport sums. Seven times (+15) then Six months ignored (+10) = 25 is exactly the threshold, so Gary asks the cost question." },
   { "talk": "gary", "knot": "start", "picks": ["Seven times", "Six months ignored", "I need into the server room"] },

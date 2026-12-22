@@ -26,7 +26,7 @@ function layoutAt(w, mm) {
     if (mm) window.matchMedia = q => ({ matches: mm(w), media: q }); else delete window.matchMedia;
     const g = {
         step: 'examine', root: { classList: { contains: () => false, toggle() {} } }, canvas: { style: {}, hidden: false },
-        _placeFoot() {}, _zoomInStage: () => false
+        _placeFoot() {}, _placeForensic() {}, _zoomInStage: () => false
     };
     try { proto._layout.call(g); } finally { delete window.matchMedia; }
     return g.wide;
@@ -88,7 +88,7 @@ function stroker(step = 'dust') {
             hasPointerCapture: id => captured.has(id), focus() {}
         },
         _canvasPos: e => ({ x: e.x, y: e.y }), _countStroke() {}, _updateNear() {}, _saveProgress() { saved.push(1); },
-        _act() {}, _attemptFind() { g.found = (g.found || 0) + 1; }
+        _act() {}, _notePointer() {}, _attemptFind() { g.found = (g.found || 0) + 1; }
     };
     return { g, saved, captured };
 }
