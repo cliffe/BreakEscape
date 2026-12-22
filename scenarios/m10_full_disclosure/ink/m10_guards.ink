@@ -17,6 +17,8 @@ VAR hall_a_quiet = false
 VAR hall_a_counted = false  // the opener already counted this challenge, so its Back off does not count twice
 VAR hall_b_quiet = false
 VAR hall_b_counted = false  // the opener already counted this challenge, so its Back off does not count twice
+VAR hall_a_wave_refused = false  // a recalled guard has turned the team wave down; offered once per guard (global, so a reload keeps it)
+VAR hall_b_wave_refused = false
 
 // A copy with no currentKnot lands in the deepest room reached so far.
 === start ===
@@ -206,8 +208,8 @@ Guard: Whoa. Hands where I can see them.
 - hall_a_quiet:
     ~ hall_a_quiet = false
 - hall_a_warnings == 0:
-    // Counted before the line, so closing the chat with X still counts. Not with the team here: talking him down is still open.
-    {not hall_team_present:
+    // Counted before the line, so closing the chat with X still counts. Not with the team here unless recalled: talking him down is still open.
+    {not hall_team_present or zd_guards_recalled:
         ~ hall_a_warnings = 1
         ~ hall_a_counted = true
     }
@@ -217,8 +219,12 @@ Guard: Whoa. Hands where I can see them.
 - else:
     Guard: Turn around. I won't say it again.
 }
-+ {hall_team_present} [(Wave the team up behind you.)]
-    -> hall_stand_down
++ {hall_team_present and not hall_a_engaged and not (zd_guards_recalled and hall_a_wave_refused)} [(Wave the team up behind you.)]
+    {not zd_guards_recalled:
+        -> hall_stand_down
+    }
+    -> hall_a_refusal ->
+    -> hall_a_warn
 + [I'm going to the core. Let me through.]
     Guard: Core's past us. Nobody's going past us.
     -> hall_a_warn
@@ -265,24 +271,30 @@ Guard: One more step and we put you on the floor.
     -> passed
 }
 {
-- hall_team_present:
-    Guard: I told you. Floor, now.
 - hall_a_warnings < 2 and zd_guards_recalled:
     // Row 11: recalled by the desk after the counter-trace, not just a second catch.
     ~ zd_recall_heard = true
     ~ hall_a_warnings = hall_a_warnings + 1
     Guard: Console's been touched, and here you are again.
+- hall_team_present and not zd_guards_recalled:
+    Guard: I told you. Floor, now.
 - hall_a_warnings < 2:
     // Counted before the line, so closing the chat with X still counts.
     ~ hall_a_warnings = hall_a_warnings + 1
-    Guard: I said keep out of my sight.
+    Guard: I told you to turn around.
 - else:
     ~ hall_a_engaged = true
     Guard: I told you. Floor, now. #hostile:hall_guard_a
 }
-+ {hall_team_present} [(Wave the team up behind you.)]
-    -> hall_stand_down
-+ {not hall_a_engaged and not hall_team_present} [(Hands up. Back off.)]
+-> menu
+= menu
++ {hall_team_present and not hall_a_engaged and not (zd_guards_recalled and hall_a_wave_refused)} [(Wave the team up behind you.)]
+    {not zd_guards_recalled:
+        -> hall_stand_down
+    }
+    -> hall_a_refusal ->
+    -> menu
++ {not hall_a_engaged and (not hall_team_present or zd_guards_recalled)} [(Hands up. Back off.)]
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
     Guard: Last warning. See you in here again and you're on the floor.
@@ -304,17 +316,21 @@ Guard: One more step and we put you on the floor.
 - hall_b_quiet:
     ~ hall_b_quiet = false
 - hall_b_warnings == 0:
-    // Counted before the line, so closing the chat with X still counts. Not with the team here: talking her down is still open.
-    {not hall_team_present:
+    // Counted before the line, so closing the chat with X still counts. Not with the team here unless recalled: talking her down is still open.
+    {not hall_team_present or zd_guards_recalled:
         ~ hall_b_warnings = 1
         ~ hall_b_counted = true
     }
-    Guard: Hey! Off the console row!
+    Guard: Hey! Away from those consoles.
 - else:
-    Guard: I said off the row.
+    Guard: I said get away from those consoles.
 }
-+ {hall_team_present} [(Wave the team up behind you.)]
-    -> hall_stand_down
++ {hall_team_present and not hall_b_engaged and not (zd_guards_recalled and hall_b_wave_refused)} [(Wave the team up behind you.)]
+    {not zd_guards_recalled:
+        -> hall_stand_down
+    }
+    -> hall_b_refusal ->
+    -> hall_b_warn
 + [Do you know what that schedule does?]
     Guard: I watch the floor. I don't read it.
     -> hall_b_warn
@@ -325,15 +341,19 @@ Guard: One more step and we put you on the floor.
 // Fair warning for the east patrol too (blind fix R1 M2). One Back off; the
 // sight mapping then reopens her at hall_b_final (blind fix R2 m2).
 === hall_b_warn ===
-Guard: Last chance. Step away from the row.
-+ {hall_b_warnings == 0 or hall_b_counted} [(Back off.)]
+Guard: Last chance. Back off.
++ {hall_b_warnings < 2} [(Back off.)]
     {not hall_b_counted:
         ~ hall_b_warnings = hall_b_warnings + 1
     }
     ~ hall_b_quiet = true
     ~ hall_b_backed_off = true
     // Same engine rule as hall_a_warn: sight, not a row or a door.
-    Guard: Out of my hall. I see you again, I'll deal with you.
+    {hall_b_warnings >= 2:
+        Guard: That's twice. Next time you don't get up.
+    - else:
+        Guard: Don't let me see you again, or I'll deal with you.
+    }
     #exit_conversation
     -> hall_b
 + [(Go through her anyway.) (Fight her.)]
@@ -349,24 +369,30 @@ Guard: Last chance. Step away from the row.
     -> passed
 }
 {
-- hall_team_present:
-    Guard: That was your chance. Down, now.
 - hall_b_warnings < 2 and zd_guards_recalled:
     // Row 11: as hall_a_final.
     ~ zd_recall_heard = true
     ~ hall_b_warnings = hall_b_warnings + 1
     Guard: Desk flagged the console. And you're back.
+- hall_team_present and not zd_guards_recalled:
+    Guard: That was your chance. Down, now.
 - hall_b_warnings < 2:
     // Counted before the line, so closing the chat with X still counts.
     ~ hall_b_warnings = hall_b_warnings + 1
-    Guard: I told you. Keep out of my sight.
+    Guard: You again. What did I tell you?
 - else:
     ~ hall_b_engaged = true
     Guard: That was your chance. Down, now. #hostile:hall_guard_b
 }
-+ {hall_team_present} [(Wave the team up behind you.)]
-    -> hall_stand_down
-+ {not hall_b_engaged and not hall_team_present} [(Hands up. Back off.)]
+-> menu
+= menu
++ {hall_team_present and not hall_b_engaged and not (zd_guards_recalled and hall_b_wave_refused)} [(Wave the team up behind you.)]
+    {not zd_guards_recalled:
+        -> hall_stand_down
+    }
+    -> hall_b_refusal ->
+    -> menu
++ {not hall_b_engaged and (not hall_team_present or zd_guards_recalled)} [(Hands up. Back off.)]
     ~ hall_b_quiet = true
     ~ hall_b_backed_off = true
     Guard: That's twice. Next time you don't get up.
@@ -391,9 +417,12 @@ Guard: Last chance. Step away from the row.
 // Counted before the line, so closing the chat with X still counts as the warning.
 ~ hall_a_warnings = hall_a_warnings + 1
 ~ zd_recall_heard = true
-Guard: Desk says you were on that console.
-+ {hall_team_present} [(Wave the team up behind you.)]
-    -> hall_stand_down
+Guard: You. You were on that console.
+-> menu
+= menu
++ {hall_team_present and not hall_a_engaged and not hall_a_wave_refused} [(Wave the team up behind you.)]
+    -> hall_a_refusal ->
+    -> menu
 + [(Hands up. Back off.)]
     ~ hall_a_quiet = true
     ~ hall_a_backed_off = true
@@ -413,13 +442,16 @@ Guard: Desk says you were on that console.
 }
 ~ hall_b_warnings = hall_b_warnings + 1
 ~ zd_recall_heard = true
-Guard: Desk wants you out of here.
-+ {hall_team_present} [(Wave the team up behind you.)]
-    -> hall_stand_down
+Guard: You're the one they're after.
+-> menu
+= menu
++ {hall_team_present and not hall_b_engaged and not hall_b_wave_refused} [(Wave the team up behind you.)]
+    -> hall_b_refusal ->
+    -> menu
 + [(Hands up. Back off.)]
     ~ hall_b_quiet = true
     ~ hall_b_backed_off = true
-    Guard: Out of my hall. I see you again, I'll deal with you.
+    Guard: Don't let me see you again, or I'll deal with you.
     #exit_conversation
     -> hall_b
 + [(Stand your ground.) (Fight her.)]
@@ -433,14 +465,26 @@ Guard: Desk wants you out of here.
 // The gallery: a talk or a fight, and nobody talks you past.
 // ---------------------------------------------------------------
 === monitor ===
-Guard: Shift's not over. Who let you up here?
+// Both hall guards down after the console kill was traced: he is waiting for you (a mapping opens this once).
+~ temp waiting = zd_guards_recalled and hall_a_ko and hall_b_ko and not gallery_camera_blinded and not closing_done
+{waiting:
+    Guard: Desk says you were on that console. Now the hall's not answering.
+- else:
+    Guard: Shift's not over. Who let you up here?
+}
 + [Netherton's orders. (Fight him.)]
     #hostile:monitor_guard
     Guard: Never heard of him.
     ~ grd_quiet = true
     #exit_conversation
     -> fight
-+ [Nobody. I let myself up. (Fight him.)]
++ {waiting} [It won't. (Fight him.)]
+    #hostile:monitor_guard
+    Guard: Then it's you and me.
+    ~ grd_quiet = true
+    #exit_conversation
+    -> fight
++ {not waiting} [Nobody. I let myself up. (Fight him.)]
     #hostile:monitor_guard
     Guard: Then you can let yourself down.
     ~ grd_quiet = true
@@ -477,14 +521,21 @@ Victoria's man: Down on the grating, now!
 === hall_stand_down ===
 ~ hall_guards_stood_down = true
 Narrator: The raid team comes up the row behind you, weapons low.
-{zd_guards_recalled:
-    Guard: Fine. Desk can come down and do it themselves.
-- else:
-    Guard: That's more of you than they pay me for. I'm on my break.
-}
+Guard: That's more of you than they pay me for. I'm on my break.
 ~ grd_quiet = true
 #exit_conversation
 -> passed
+
+// A recalled guard will not be waved off again.
+=== hall_a_refusal ===
+~ hall_a_wave_refused = true
+Guard: Not this time. The desk's watching us.
+->->
+
+=== hall_b_refusal ===
+~ hall_b_wave_refused = true
+Guard: Save it. The desk knows who you are now.
+->->
 
 // Any guard who has turned.
 === fight ===
