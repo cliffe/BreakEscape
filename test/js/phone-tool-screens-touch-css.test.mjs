@@ -172,3 +172,15 @@ test('blockchain explorer: row links and the mixer help and working buttons are 
     assert.match(rule(css, '.bce-io-row'), /padding:\s*0;/);
     assert.ok(!css.includes('::after'));
 });
+
+test('blockchain explorer: on a narrow touch screen the time drops under the row and a label sits inside its link', () => {
+    const src = readFileSync(new URL('../../public/break_escape/css/blockchain-explorer-minigame.css', import.meta.url), 'utf8');
+    const block = src.slice(src.indexOf('@media (max-width: 720px) and (pointer: coarse)'));
+    const body = (sel) => block.slice(block.indexOf(`${sel} {`)).split('}')[0];
+    assert.match(body('.bce-io-row.bce-io-row-3col'), /grid-template-columns:\s*1fr auto;/);
+    assert.match(body('.bce-io-row-3col .bce-tx-time'), /grid-column:\s*1 \/ -1;/);
+    // 24px of text and 16px of label make up the 40px link; taps on the label reach the link
+    assert.match(body('.bce-io-row:not(.bce-io-row-3col) .bce-link'), /padding-bottom:\s*16px;\s*line-height:\s*24px;/);
+    assert.match(body('.bce-io-row:not(.bce-io-row-3col) .bce-link-sublabel'), /margin-top:\s*-16px;\s*pointer-events:\s*none;/);
+    assert.ok(block.length < src.length && src.indexOf('@media (pointer: coarse)') < src.length - block.length, 'comes after the general touch block, so it wins');
+});

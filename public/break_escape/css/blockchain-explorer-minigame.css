@@ -783,3 +783,35 @@
         min-height: 40px;
     }
 }
+
+/* Narrow touch screens (390 upright, 667x375 sideways): one line can't hold the link, its badge or
+   label, the amount and the time. The time goes under the row, and a wallet's label goes in the lower
+   part of its 40px link, so addresses can be told apart and IN / OUT stay whole. */
+@media (max-width: 720px) and (pointer: coarse) {
+    .bce-io-row.bce-io-row-3col {
+        grid-template-columns: 1fr auto;
+        row-gap: 0;
+    }
+
+    .bce-io-row-3col .bce-tx-time {
+        grid-column: 1 / -1;
+        padding-bottom: 6px;
+    }
+
+    .bce-io-row:not(.bce-io-row-3col) .bce-io-cell {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .bce-io-row:not(.bce-io-row-3col) .bce-link {
+        box-sizing: border-box;
+        padding-bottom: 16px;
+        line-height: 24px;
+    }
+
+    .bce-io-row:not(.bce-io-row-3col) .bce-link-sublabel {
+        flex: 0 0 100%;
+        margin-top: -16px;
+        pointer-events: none;
+    }
+}
