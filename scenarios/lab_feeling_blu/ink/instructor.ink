@@ -565,7 +565,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     #influence_increased
 
-* (hint_recon_2) {hint_recon_1} [I'm still stuck finding a way in]
++ (hint_recon_2) {hint_recon_1} [I'm still stuck finding a way in]
     Run Dirb against the website and open every file it finds. One of them leaks a username, and maybe more.
 
     The admin login page shows which CMS runs the site.
@@ -575,7 +575,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     #influence_increased
 
-* (hint_exploit_2) {hint_exploit_1} [I'm still stuck getting a shell]
++ (hint_exploit_2) {hint_exploit_1} [I'm still stuck getting a shell]
     The CMS is Bludit. Its image upload exploit runs your code, but it needs an admin username and password.
 
     Look for both in the files Dirb found. Only a username? Brute force the password with ZAP, as in the lab sheet's optional part.
@@ -592,7 +592,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
 
     Then ask sudo what that account may run as root.
 
-* (hint_root_3) {hint_root_2} [I'm still stuck becoming root]
++ (hint_root_3) {hint_root_2} [I'm still stuck becoming root]
     You may run less, a pager, on one file as root. less can run a shell command from inside it.
 
     Check less's help screen to see how. Whatever it runs, runs as root.
@@ -602,7 +602,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     #influence_increased
 
-* (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
++ (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
     Look where you land, and in each user's home directory. Root's home directory holds the last ones.
 
     One is inside an encrypted zip file in root's home. The file name hints at its password.

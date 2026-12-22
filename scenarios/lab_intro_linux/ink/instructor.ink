@@ -95,22 +95,12 @@ What would you like to cover?
 
 === linux_training_hub_menu ===
 
-+ [Learn about Linux basics and why it matters]
-    -> linux_basics_intro
-+ [Essential command-line skills]
-    -> command_line_skills
-+ [Learn the vi editor]
-    -> vi_editor_intro
-+ [Piping between programs]
-    -> piping_intro
-+ [Redirecting input and output]
-    -> redirection_intro
-+ [Basic Linux networking]
-    -> networking_basics
-+ [Introduction to Kali Linux]
-    -> kali_intro
-+ [Remote shell access with SSH]
-    -> ssh_intro
++ [Linux and Kali: what they are and why we use them]
+    -> background_topics
++ [Working at the command line]
+    -> command_line_topics
++ [Networks and SSH]
+    -> network_topics
 + [Attacking SSH with Hydra]
     -> hydra_intro
 + [Give me a command reference card]
@@ -121,6 +111,50 @@ What would you like to cover?
     -> collect_lockpicking_key
 + [I'm ready to start the practical exercises]
     -> ready_for_practice
++ [That's all for now]
+    -> end_session
+
+// ===========================================
+// TOPIC GROUPS
+// ===========================================
+
+=== background_topics ===
+Which part?
+
++ [Learn about Linux basics and why it matters]
+    -> linux_basics_intro
++ [Introduction to Kali Linux]
+    -> kali_intro
++ [Back to main menu]
+    -> linux_training_hub
++ [That's all for now]
+    -> end_session
+
+=== command_line_topics ===
+Which part?
+
++ [Essential command-line skills]
+    -> command_line_skills
++ [Learn the vi editor]
+    -> vi_editor_intro
++ [Piping between programs]
+    -> piping_intro
++ [Redirecting input and output]
+    -> redirection_intro
++ [Back to main menu]
+    -> linux_training_hub
++ [That's all for now]
+    -> end_session
+
+=== network_topics ===
+Which part?
+
++ [Basic Linux networking]
+    -> networking_basics
++ [Remote shell access with SSH]
+    -> ssh_intro
++ [Back to main menu]
+    -> linux_training_hub
 + [That's all for now]
     -> end_session
 
@@ -1115,7 +1149,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     # influence_increased
 
-* (hint_cmd_2) {hint_cmd_1} [I'm still stuck on a command]
++ (hint_cmd_2) {hint_cmd_1} [I'm still stuck on a command]
     Check the spelling and the capitals: Linux cares about both. Tab finishes names for you, and the up arrow brings back your last command so you can fix it.
 
 * (hint_ssh_1) [Connecting with SSH]
@@ -1123,7 +1157,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     # influence_increased
 
-* (hint_ssh_2) {hint_ssh_1} [I'm still stuck connecting with SSH]
++ (hint_ssh_2) {hint_ssh_1} [I'm still stuck connecting with SSH]
     On the Desktop VM, ip a s shows its address and whoami shows your username there. Then on Kali type ssh, the username, an @, and that address.
 
     Type exit to leave again.
@@ -1138,7 +1172,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
 
     For passwords, start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
 
-* (hint_hydra_3) {hint_hydra_2} [I'm still stuck with Hydra]
++ (hint_hydra_3) {hint_hydra_2} [I'm still stuck with Hydra]
     Read Hydra's output for a line with "login:" and "password:". Hydra only finds the password. You still have to SSH in with it.
 
 * (hint_flags_1) [Finding the flags]
@@ -1146,7 +1180,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     # influence_increased
 
-* (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
++ (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
     Look in the home directories under /home. ls -la shows hidden files too, and cat prints a file.
 
     Permission denied? sudo runs a command as root, if your account is allowed to use it.

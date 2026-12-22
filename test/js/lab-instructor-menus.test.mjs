@@ -170,17 +170,41 @@ test('linux lab: finishing the flags aim sets vm_lab_flags_done', () => {
     assert.match(erb, /"vm_lab_flags_done": false/);
 });
 
-const TOPICS = ['Learn about Linux basics and why it matters', 'Essential command-line skills', 'Learn the vi editor',
-    'Piping between programs', 'Redirecting input and output', 'Basic Linux networking', 'Introduction to Kali Linux',
-    'Remote shell access with SSH', 'Attacking SSH with Hydra'];
+// Main-menu choice: the topics in its group (null: the choice is itself a topic)
+const TOPICS = {
+    'Linux and Kali: what they are and why we use them': ['Learn about Linux basics and why it matters', 'Introduction to Kali Linux'],
+    'Working at the command line': ['Essential command-line skills', 'Learn the vi editor', 'Piping between programs', 'Redirecting input and output'],
+    'Networks and SSH': ['Basic Linux networking', 'Remote shell access with SSH'],
+    'Attacking SSH with Hydra': null,
+};
 
-test('linux lab: every main-menu topic stays after a visit', () => {
-    for (const topic of TOPICS) {
-        const story = linux(false);
-        pick(story, topic);
-        jump(story, 'linux_training_hub');
-        for (const t of TOPICS) assert.ok(texts(story).includes(t), `"${t}" gone after "${topic}"`);
+test('linux lab: every topic stays, in the main menu and its group, after a visit', () => {
+    for (const [choice, topics] of Object.entries(TOPICS)) {
+        for (const topic of topics || [null]) {
+            const story = linux(false);
+            pick(story, choice);
+            if (topic) pick(story, topic);
+            jump(story, 'linux_training_hub');
+            for (const c of Object.keys(TOPICS)) assert.ok(texts(story).includes(c), `"${c}" gone after "${topic || choice}"`);
+            if (!topic) continue;
+            pick(story, choice);
+            for (const t of topics) assert.ok(texts(story).includes(t), `"${t}" gone after "${topic}"`);
+        }
     }
+});
+
+const LAST_HINTS = ["I'm still stuck on a command", "I'm still stuck connecting with SSH", "I'm still stuck with Hydra", "I'm still stuck finding the flags"];
+
+test('linux lab: the last hint of each ladder can be read again', () => {
+    const story = linux(false);
+    pick(story, "I'd like a hint");
+    for (let step = 0; step < 30; step++) {
+        const next = texts(story).find(t => !LAST_HINTS.includes(t) && !/^(Back to|That's all)/.test(t))
+            || LAST_HINTS[step % LAST_HINTS.length];
+        if (texts(story).includes(next)) pick(story, next);
+        else pick(story, texts(story).find(t => LAST_HINTS.includes(t)));
+    }
+    assert.deepEqual(texts(story).filter(t => LAST_HINTS.includes(t)).sort(), [...LAST_HINTS].sort());
 });
 
 // Always take the least-used choice offered; after plenty of laps no reward may still be firing.
@@ -269,7 +293,7 @@ const instructor = (lab, hubs, entry = 'start', before, groups = []) => ({
 const BLU_GROUPS = ['recon_topics', 'exploit_topics', 'after_topics'];
 const SWEPT = [
     instructor('lab_malware_metasploit', ['malware_hub', 'malware_hub_menu']),
-    instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
+    instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu'], 'start', undefined, ['background_topics', 'command_line_topics', 'network_topics']),
     instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu'], 'start', undefined, ['scanning_topics', 'exploit_topics', 'armitage_topics']),
     instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu'], 'start', undefined, ['foothold_topics', 'escalation_topics', 'meterpreter_topics']),
     instructor('lab_scanning', ['scanning_hub', 'scanning_menu'], 'start', undefined, ['live_host_topics', 'port_topics', 'service_topics', 'nmap_topics']),
