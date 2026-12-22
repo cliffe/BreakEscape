@@ -73,41 +73,54 @@ def _cond(r, name, x, y, layer="conditional_items"):
 
 def room_m01_reception():
     """
-    2x2 GU (10x10) Viral Dynamics Media's reception, the start room. Chunk 1 of the
-    art pass (Dec 2026): the new sheet (oak floor, warm white walls, coral band) under
-    room_reception's own layout, every object at its original position, minus the
-    unused optional slots the owner approved dropping (safe2, safe3, bag18, bag24,
-    suitcase8, briefcase11, the fingerprint brush). Chunk 2 replaces the decor
-    (chairs, plants, pictures) with the reception set: sign, seating, sign-in stand.
+    2x2 GU (10x10) Viral Dynamics Media's reception, the start room.
+    Chunk 1 (Dec 2026): the sheet (pale oak floor, warm white walls, coral band) under
+    room_reception's own layout, minus the unused optional slots the owner approved
+    dropping (safe2, safe3, bag18, bag24, suitcase8, briefcase11, the fingerprint brush).
+    Chunk 2: the reception set. A hand-drawn counter (oak worktop, fluted coral front)
+    on the old counter's exact footprint, the company sign on the back wall east of
+    Sarah, a CCTV camera in the NE corner, a sign-in kiosk right of the counter, the
+    fire point and extinguisher on the east wall, a coffee machine below them, a
+    brochure rack on the west wall, and a waiting area along the south edge on a
+    slate rug painted into the sheet: a sofa facing a glass coffee table, a club
+    chair either side facing in, fig trees in the south corners. Dropped: the orange
+    chairs, the four big leaf plants, the pictures, the right-hand counter plant and lamp (they
+    hid the sign), and the phone4 and key slots (inherited off-counter and on the back
+    wall; m01 claims neither).
+    Kept clear: the NW door lane (x 32-96) down to y 180, the spawn box (x 128-192,
+    y 120-200).
     """
     r = G._Uni()
-    # the counter: Sarah behind it, m01's three slots on it
-    r.table("reception_table1", 75.7, 89.7)
+    # the counter: Sarah behind it, m01's three slots on it (174x47, as reception_table1)
+    r.table("m01_reception_counter1", 75.7, 89.7, kind="objects")
     r.item("office-misc-lamp4", 86.0, 64.5, layer="table_items")
-    r.item("office-misc-lamp4", 224.5, 65.0, layer="table_items")
     r.item("plant-large6", 75.7, 54.7, layer="table_items")
-    r.item("plant-large4", 232.7, 54.7, layer="table_items")
     r.item("phone1", 189.5, 66.5, layer="table_items")             # reception_desk_phone
     ct = "conditional_table_items"
     _cond(r, "office-misc-box1", 209.8, 65.2, ct)
     _cond(r, "notes3", 159.8, 65.8, ct)                            # Building Directory
-    _cond(r, "phone4", 13.5, 51.0, ct)
     _cond(r, "notes1", 135.2, 69.5, ct)                            # Visitor Sign-In Log
     _cond(r, "laptop6", 148.2, 62.2, ct)
     _cond(r, "laptop1", 170.0, 66.0, ct)
     _cond(r, "pc10", 98.7, 64.0, ct)
-    # decor (chunk 2 replaces it)
-    for name, x, y in (("chair-waiting-right-1", 82.0, 219.0), ("chair-waiting-right-1", 82.0, 248.0),
-                       ("chair-waiting-left-1", 159.0, 218.0), ("chair-waiting-left-1", 159.0, 250.0),
-                       ("picture14", 13.0, 156.3), ("picture14", 15.0, 185.0),
-                       ("picture14", 291.0, 152.3), ("picture14", 295.0, 182.3),
-                       ("picture11", 197.7, 45.7), ("picture9", 168.7, 34.7),
-                       ("picture10", 139.0, 44.7), ("picture1", 89.7, 42.3),
-                       ("plant-large11-top-ani3", 29.5, 240.0), ("plant-large12-top-ani1", 27.5, 302.5),
-                       ("plant-large12-top-ani3", 225.0, 239.5), ("plant-large11-top-ani1", 227.0, 304.0)):
-        r.item(name, x, y)
+    # back wall: the company sign right of Sarah (her frame x 88-168; her figure ends well short of 160), the camera in the corner
+    r.item("m01_vdm_sign1", 160.0, 46.0)              # x 160-256, y 14-46: inside the wall face
+    r.item("cctv_camera1", 280.0, 32.0)
+    # east side: sign-in kiosk by the counter's end, fire point, extinguisher, coffee
+    r.item("m01_signin_stand1", 258.0, 118.0)
+    r.item("fire_alarm_point1", 292.0, 150.0)
+    r.item("fire_extinguisher1", 270.0, 184.0)
+    r.item("coffee_station1", 258.0, 236.0)
+    # west wall, below the door lane
+    r.item("brochure_rack1", 36.0, 228.0)
+    # waiting area on the rug (sheet, x 80-239, y 240-305)
+    r.item("uni_sofa2", 129.0, 262.0)                              # faces the table
+    r.table("glass_coffee_table1", 134.0, 298.0, kind="objects")
+    r.item("club_chair_e1", 88.0, 298.0)                           # west of the table, facing in
+    r.item("club_chair_w1", 196.0, 298.0)                          # east of the table, facing in
+    r.item("planter_fig1", 36.0, 300.0)                            # SW corner
+    r.item("planter_fig1", 252.0, 300.0)                           # SE corner
     _cond(r, "bin2", 246.0, 77.0)
-    _cond(r, "key", 125.5, 50.5)
     return _build(r, "room_m01_reception")
 
 
