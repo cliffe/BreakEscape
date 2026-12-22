@@ -224,6 +224,21 @@ test('index: a 404 on save keeps the drawer while text is typed, and removes it 
     assert.equal(gone.doc.getElementById('be-companion-panel'), null);
 });
 
+test('index: a 404 from the first status check keeps the drawer while text is typed', async () => {
+    const win = page();
+    const doc = win.document;
+    const c = startCompanion({ doc, win, fetchImpl: fakeFetch({}) });
+    c.panel.open();
+    c.panel.field.value = 'keep me'; // typed before the status reply lands
+    await new Promise(r => setTimeout(r, 0));
+    await new Promise(r => setTimeout(r, 0));
+    assert.ok(doc.getElementById('be-companion-panel'));
+    assert.equal(c.panel.isOpen(), true);
+    assert.equal(c.panel.field.value, 'keep me');
+    assert.equal(c.panel.status.textContent, errorMessage({ error: 'off' }));
+    c.shutDown();
+});
+
 test('index: no script tag, nothing happens', () => {
     const dom = new JSDOM('<!doctype html><body></body>');
     assert.equal(startCompanion({ doc: dom.window.document, win: dom.window }), null);

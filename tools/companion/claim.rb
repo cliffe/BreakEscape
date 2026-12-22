@@ -5,8 +5,8 @@
 #
 #   ruby tools/companion/claim.rb <game id> [--port N] [--new]
 #
-# Makes tmp/handover/companion/owner.token (mode 0600) if it is missing or over 7 days old, or reuses
-# a valid one so an existing owner cookie keeps working; --new replaces it. Prints only the link on stdout:
+# Makes tmp/handover/companion/owner.token (mode 0600) if it is missing or over 1 day old, or reuses
+# a newer valid one so an existing owner cookie keeps working; --new replaces it. Prints only the link on stdout:
 #
 #   http://127.0.0.1:<port>/break_escape/games/<game id>/companion/claim?token=<token>
 #
@@ -22,8 +22,9 @@ module CompanionClaim
   GAME_ID = /\A[1-9]\d{0,17}\z/.freeze
   PARTS = %w[tmp handover companion].freeze
   DEFAULT_PORT = 3010
-  # The server's limit (BreakEscape::Companion::TOKEN_MAX_AGE); an older token is replaced.
-  TOKEN_MAX_AGE = 7 * 24 * 60 * 60
+  # The server takes a token for 7 days (BreakEscape::Companion::TOKEN_MAX_AGE). Reuse it for one
+  # day only, so every printed link has at least 6 days left.
+  REUSE_MAX_AGE = 24 * 60 * 60
 
   class Refused < StandardError; end
 
@@ -57,7 +58,7 @@ module CompanionClaim
     raise Refused, 'owner.token is a symlink or not a regular file' if st.symlink? || !st.file?
     raise Refused, 'owner.token is readable by others (want mode 0600)' unless (st.mode & 0o077).zero?
 
-    return nil if Time.now - st.mtime > TOKEN_MAX_AGE
+    return nil if Time.now - st.mtime > REUSE_MAX_AGE
 
     token = File.open(path, File::RDONLY | File::NOFOLLOW) { |f| f.read(512) }.to_s.strip
     token.match?(TOKEN_FORMAT) ? token : nil
