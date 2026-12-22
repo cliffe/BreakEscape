@@ -492,7 +492,7 @@
      "y": 178.0
     },
     {
-     "gid": 1672,
+     "gid": 1675,
      "height": 60,
      "id": 33,
      "name": "",
@@ -514,6 +514,42 @@
      "width": 26,
      "x": 292.0,
      "y": 246.0
+    },
+    {
+     "gid": 1673,
+     "height": 35,
+     "id": 37,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 29,
+     "x": 28.0,
+     "y": 55.0
+    },
+    {
+     "gid": 1674,
+     "height": 36,
+     "id": 38,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 38.0,
+     "y": 186.0
+    },
+    {
+     "gid": 1672,
+     "height": 23,
+     "id": 40,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 29,
+     "x": 290.0,
+     "y": 183.0
     }
    ],
    "opacity": 1,
@@ -743,6 +779,17 @@
      "width": 16.0,
      "x": 297.0,
      "y": 238.0
+    },
+    {
+     "height": 10.0,
+     "id": 39,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22.0,
+     "x": 41.0,
+     "y": 176.0
     }
    ],
    "opacity": 1,
@@ -753,7 +800,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 37,
+ "nextobjectid": 41,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7655,7 +7702,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 10,
+   "tilecount": 13,
    "tileheight": 62,
    "tilewidth": 62,
    "tiles": [
@@ -7715,6 +7762,24 @@
     },
     {
      "id": 9,
+     "image": "../objects/lodge_book_stack1.png",
+     "imageheight": 23,
+     "imagewidth": 29
+    },
+    {
+     "id": 10,
+     "image": "../objects/lodge_squid_print1.png",
+     "imageheight": 35,
+     "imagewidth": 29
+    },
+    {
+     "id": 11,
+     "image": "../objects/lodge_wing_chair1.png",
+     "imageheight": 36,
+     "imagewidth": 28
+    },
+    {
+     "id": 12,
      "image": "../objects/spooky-candles-eh_lodge_candelabra.png",
      "imageheight": 60,
      "imagewidth": 25

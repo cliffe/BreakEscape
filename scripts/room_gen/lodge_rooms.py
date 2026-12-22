@@ -715,6 +715,12 @@ LIBRARY_PROPS = [
     {"key": "eh_lodge_catalogue_desk", "x": 164, "y_top": 64, "layer": "tables", "base": 0},
     {"key": "spooky-candles-eh_lodge_candelabra", "x": 262, "y_top": 190, "layer": "items", "base": 6, "inset": 8},
     {"key": "eh_lodge_tall_lantern", "x": 292, "y_top": 195, "layer": "items", "base": 8, "inset": 5},
+    # B2: the squid engraving fills the bare W back-wall corner (above the lectern cupboard at (38, 67)); a wing chair in
+    # the W strip between the globe (bottom y 143) and the copier (top y 192), west of Quayle's frame (x 75+) and her
+    # handbag (x 90); a stack of books on the floor by the E wall, below the periodicals rack and clear of the E lane.
+    {"key": "lodge_squid_print1", "x": 28, "y_top": 20, "layer": "items", "base": 0},
+    {"key": "lodge_wing_chair1", "x": 38, "y_top": 150, "layer": "items", "base": 10, "inset": 3},
+    {"key": "lodge_book_stack1", "x": 290, "y_top": 160, "layer": "items", "base": 0},
 ]
 
 # Undercroft props (A7). Three scripted stone pillars (20x52: a pair west, one east centred in the free gap x 564-608) stand on the back wall in rows 0-1 (y 12-64, wall layer, base 0,
