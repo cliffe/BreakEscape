@@ -154,7 +154,7 @@
                  "y":132
                 }, 
                 {
-                 "gid":1424,
+                 "gid":1566,
                  "height":31,
                  "id":9,
                  "name":"",
@@ -2910,7 +2910,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":747,
+         "tilecount":749,
          "tileheight":124,
          "tiles":[
                 {
@@ -7440,6 +7440,12 @@
                  "imagewidth":61
                 }, 
                 {
+                 "id":752,
+                 "image":"..\/objects\/pnw_reclose_pedestal1.png",
+                 "imageheight":33,
+                 "imagewidth":20
+                }, 
+                {
                  "id":760,
                  "image":"..\/objects\/m10_core_cabinet1.png",
                  "imageheight":48,
@@ -7468,6 +7474,12 @@
                  "image":"..\/objects\/m10_beacon_red1.png",
                  "imageheight":16,
                  "imagewidth":12
+                }, 
+                {
+                 "id":765,
+                 "image":"..\/objects\/m10_steel_chair_n1.png",
+                 "imageheight":31,
+                 "imagewidth":16
                 }],
          "tilewidth":252
         }],

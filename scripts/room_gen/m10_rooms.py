@@ -427,7 +427,7 @@ def room_m10_core():
     r.item("exec_chair_black1", 178.0, 132.0)
     _cond(r, "m10_key_console1", 176.0, 176.0)
     r.collision(178.0, 160.0, 48.0, 16.0)
-    r.item("m10_steel_chair1", 196.0, 219.0)            # R4 R3: steel, not a hospital chair
+    r.item("m10_steel_chair_n1", 196.0, 219.0)            # R4 R3: steel, not a hospital chair
     r.table("zds_desk3", 36.0, 170.0, kind="objects")    # x 36-87, steel (R3 R1)
     _top(r, "safetynet_flag_terminal1", 40.0, 156.0, cond=True)
     r.table("aes_trestle1", 36.0, 240.0, kind="objects")

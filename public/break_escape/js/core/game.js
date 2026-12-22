@@ -581,6 +581,7 @@ export function preload() {
     this.load.image('m10_core_cabinet3', 'objects/m10_core_cabinet3.png');
     this.load.image('m10_core_cabinet4', 'objects/m10_core_cabinet4.png');
     this.load.image('m10_beacon_red1', 'objects/m10_beacon_red1.png');
+    this.load.image('m10_steel_chair_n1', 'objects/m10_steel_chair_n1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');
     this.load.image('lodge_uc_bucket1', 'objects/lodge_uc_bucket1.png');

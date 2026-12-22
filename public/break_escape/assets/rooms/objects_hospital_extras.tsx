@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="748" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="749" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2244,5 +2244,8 @@
  </tile>
  <tile id="764">
   <image source="../objects/m10_beacon_red1.png" width="12" height="16"/>
+ </tile>
+ <tile id="765">
+  <image source="../objects/m10_steel_chair_n1.png" width="16" height="31"/>
  </tile>
 </tileset>
