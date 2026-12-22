@@ -20,9 +20,10 @@ const dir = mkdtempSync(join(scratch, 'tutorial-hold-chat-'));
 const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(readFileSync(src, 'utf8')));
 copy(join(js, 'systems/npc-los.js'), 'npc-los.mjs');
 copy(join(js, 'systems/talk-busy.js'), 'talk-busy.mjs');
+copy(join(js, 'systems/timed-text-hold.js'), 'timed-text-hold.mjs');
 copy(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'phone-chat-speaker.mjs');
 copy(process.env.NPC_MANAGER_FILE ? resolve(process.env.NPC_MANAGER_FILE) : join(js, 'systems/npc-manager.js'), 'npc-manager.mjs',
-    s => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    s => s.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
 // The prompt modal's DOM, as tutorial-prompt-holds-for-opening.test.mjs fakes it
