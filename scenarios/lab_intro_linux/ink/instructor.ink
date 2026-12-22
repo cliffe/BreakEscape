@@ -1149,7 +1149,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     # influence_increased
 
-+ (hint_cmd_2) {hint_cmd_1} [I'm still stuck on a command]
++ (hint_cmd_2) {hint_cmd_1} [{hint_cmd_2:Repeat the final hint on commands|I'm still stuck on a command}]
     Check the spelling and the capitals: Linux cares about both. Tab finishes names for you, and the up arrow brings back your last command so you can fix it.
 
 * (hint_ssh_1) [Connecting with SSH]
@@ -1157,7 +1157,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     # influence_increased
 
-+ (hint_ssh_2) {hint_ssh_1} [I'm still stuck connecting with SSH]
++ (hint_ssh_2) {hint_ssh_1} [{hint_ssh_2:Repeat the final hint on connecting with SSH|I'm still stuck connecting with SSH}]
     On the Desktop VM, ip a s shows its address and whoami shows your username there. Then on Kali type ssh, the username, an @, and that address.
 
     Type exit to leave again.
@@ -1172,7 +1172,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
 
     For passwords, start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
 
-+ (hint_hydra_3) {hint_hydra_2} [I'm still stuck with Hydra]
++ (hint_hydra_3) {hint_hydra_2} [{hint_hydra_3:Repeat the final hint on Hydra|I'm still stuck with Hydra}]
     Read Hydra's output for a line with "login:" and "password:". Hydra only finds the password. You still have to SSH in with it.
 
 * (hint_flags_1) [Finding the flags]
@@ -1180,7 +1180,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     ~ instructor_rapport += 5
     # influence_increased
 
-+ (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
++ (hint_flags_2) {hint_flags_1} [{hint_flags_2:Repeat the final hint on finding the flags|I'm still stuck finding the flags}]
     Look in the home directories under /home. ls -la shows hidden files too, and cat prints a file.
 
     Permission denied? sudo runs a command as root, if your account is allowed to use it.
