@@ -2042,7 +2042,7 @@ export function installDeductionRuntime({
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display, atRite, ...questActCounts(deduction, g) });
             return openRiteScreen({
                 doc: doc || document,
                 view,

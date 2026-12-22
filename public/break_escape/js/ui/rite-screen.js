@@ -11,14 +11,23 @@
 
 import { registerModal } from './modal-stack.js';
 import { tierFor, belowNowView } from '../systems/deduction-strings.js';
+import { readout } from '../systems/doom-model.js';
 
 export const RITE_STRINGS = Object.freeze({
     title: 'THE RITE',
     tide: 'Tide <level> of <max>',
+    tideFeet: 'Tide <reading>',
     why: 'Why the tide is here',
     drift: 'The tide came in while you worked.',
     noCauses: 'Nothing you did pushed it.',
     below: 'Below: Dagon <tier>.',
+    // A plain sentence per tier name the case gives (lower-cased); a name not listed here uses `below`
+    belowByTier: Object.freeze({
+        'low water': 'Below: Dagon, at low water.',
+        waking: 'Below: Dagon, waking.',
+        risen: 'Below: Dagon, risen.',
+        stands: 'Below: Dagon stands.'
+    }),
     atRite: '<name> is at the rite.',
     unmasked: 'Anyone you have not unmasked may be there too.',
     allUnmasked: 'That is everyone. The way below is open.',
@@ -42,9 +51,10 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
 
 /**
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, causes: [{ amount, reason, count }] });
+ * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  */
-export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helped = 0, unavailable = false } = {}) {
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, unavailable = false } = {}) {
     const R = RITE_STRINGS;
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
@@ -65,9 +75,11 @@ export function riteView({ trigger, data, tiers, atRite = [], wronged = 0, helpe
         level,
         max,
         fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
-        tideLine: level === null ? '' : fill(R.tide, { level, max }),
+        tideLine: level === null ? ''
+            : display?.format === 'unit' && display.unit === 'ft' ? fill(R.tideFeet, { reading: readout(display, level, max) })
+                : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
-        belowLine: below ? fill(R.below, { tier: below.tier }) : '',
+        belowLine: below ? (R.belowByTier[below.tier.toLowerCase()] || fill(R.below, { tier: below.tier })) : '',
         because: below ? below.because : '',
         causes,
         unavailable: unavailable === true,

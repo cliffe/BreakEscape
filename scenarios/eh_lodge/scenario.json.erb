@@ -5072,7 +5072,8 @@ CREDITS
         "closingCard": {
           "lines": [
             { "text": "The tide went out the way it came in." },
-            { "text": "In the morning the harbour office logged a high water that nobody had forecast." }
+            { "text": "In the morning the harbour office logged a high water that nobody had forecast.", "condition": "globalVars.pq_finale_tier >= 1" },
+            { "text": "In the morning the harbour office logged an ebb that nobody had forecast.", "condition": "!(globalVars.pq_finale_tier >= 1)" }
           ]
         },
         "credits": [

@@ -10,6 +10,7 @@ globalThis.document = dom.window.document;
 globalThis.window = dom.window;
 const { riteView, openRiteScreen, triggerHasX, RITE_STRINGS } = await import('../../public/break_escape/js/ui/rite-screen.js');
 
+const { readout } = await import('../../public/break_escape/js/systems/doom-model.js');
 const doc = dom.window.document;
 const tiers = [{ at: 0, label: 'Quiet' }, { at: 50, label: 'Roused' }, { at: 80, label: 'Furious' }];
 const data = { ok: true, level: 62, max: 100, drift: 4, causes: [{ amount: 8, reason: 'A friend was wronged', count: 1 }, { amount: 10, reason: 'You rang the bell', count: 2 }] };
@@ -309,4 +310,20 @@ test('a press in the first moment after the rite opens does nothing, and GO BELO
   doc.querySelector('.rite-go').click();
   assert.notEqual(doc.activeElement, doc.querySelector('.rite-go'), 'an early press hands the focus back to the card');
   handle.close();
+});
+
+test('a feet gauge shows the tide in feet, as the gauge reads it; any other display is unchanged', () => {
+  const feet = { format: 'unit', unit: 'ft', scale: 0.05, decimals: 1 };
+  const at = (display, level = 23) => riteView({ trigger: 'seal', data: { level, max: 100 }, tiers, display }).tideLine;
+  assert.equal(at(feet), `Tide ${readout(feet, 23, 100)}`);
+  assert.match(at(feet), /^Tide 1\.\d ft$/);
+  assert.equal(at(feet, 99), 'Tide 4.9 ft', 'one short of the top never reads as the top');
+  for (const d of [undefined, { format: 'value' }, { format: 'percent' }, { format: 'unit', unit: 'm', scale: 1 }]) assert.equal(at(d), 'Tide 23 of 100');
+});
+
+test('the Below line is a plain sentence for each of the four tier names', () => {
+  const four = [{ at: 0, label: 'Low water' }, { at: 50, label: 'Waking' }, { at: 70, label: 'Risen' }, { at: 100, label: 'Stands' }];
+  const line = (level) => riteView({ trigger: 'seal', data: { level, max: 100 }, tiers: four }).belowLine;
+  assert.deepEqual([10, 50, 70, 100].map(line), [
+    'Below: Dagon, at low water.', 'Below: Dagon, waking.', 'Below: Dagon, risen.', 'Below: Dagon stands.']);
 });
