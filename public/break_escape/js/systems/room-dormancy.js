@@ -118,6 +118,9 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
     function classify(obj, kept) {
         if (!obj || filtered.has(obj) || !obj.active && obj.active !== undefined) return false;
         if (obj === win.player || obj.isPlayer === true) return false;
+        // A container's child (bubble text, icon parts) has x, y relative to the container, not a
+        // world point; the container is classified on its own and hides its children with it
+        if (obj.parentContainer) return false;
         if (obj.scrollFactorX === 0 && obj.scrollFactorY === 0) return false;   // HUD and overlays
         const p = obj.doorProperties;
         if (p) {
