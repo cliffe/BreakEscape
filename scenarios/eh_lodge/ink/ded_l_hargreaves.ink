@@ -69,7 +69,6 @@ VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
-VAR se_intel_lodge_hs_hargreaves_menon_deepone = false // Synced scenario global (hearsay H12)
 VAR se_intel_lodge_hs_hargreaves_menon_codex = false // Synced scenario global (hearsay H13)
 VAR hargreaves_cool_noted = false
 VAR hargreaves_burned_noted = false
@@ -234,7 +233,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Society?] -> hargreaves_talk_joining
 + {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
-+ {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
++ {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_codex and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Seen anyone with the Codex?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
 + {not hargreaves_bag_asked and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
@@ -347,14 +346,12 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_trick_grant
 
 === hargreaves_gossip ===
-// Hearsay H12 (true) and H13 (an honest mistake). Priced at +10 influence, shown from the first line.
+// Hearsay H13 (an honest mistake). Priced at +10 influence, shown from the first line.
 { ded_l_hargreaves_influence < 10: -> hargreaves_gossip_price }
 -> hargreaves_gossip_grant
 
 === hargreaves_gossip_grant ===
-Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. He told me, and I'm only repeating it.
-~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with what looked like a page of the Codex. #grant_fact:lodge_hs_hargreaves_menon_codex
+Mei Lin Hargreaves: I saw Ravi at the library copier with what looked like a page of the Codex. #grant_fact:lodge_hs_hargreaves_menon_codex
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true

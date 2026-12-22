@@ -24,7 +24,6 @@ VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
 VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
-VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
 VAR lodge_nar_hs_heard = false // Synced scenario global (narrator once-flags: each shown once per evening, whoever triggers it)
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
@@ -197,17 +196,14 @@ Kwame Mensah: Forgotten already.
 }
 {
 - ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
-    ~ se_intel_lodge_hs_kwame_oduya_deepone = true
-- ded_l_barman_questions == 2:
     Kwame Mensah: Fine. The professor went down the vestry corridor when the bell rang. Second time tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
+    { not lodge_nar_hs_heard:
+        ~ lodge_nar_hs_heard = true
+        Narrator: Hearsay. Noted, unconfirmed.
+    }
 - else:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
-}
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hub.topics
 
