@@ -147,3 +147,15 @@ test('quietMs: a reload starts with no quiet moment, and a fired timer does not 
     hush(() => d2.update(d2.startTime + 6000));
     assert.equal(fresh.scenarioQuietLeftMs(), 0);
 });
+
+test('quietMs: toasts already on screen are pulled back once, after the hold is in place', () => {
+    reset();
+    const calls = [];
+    window.holdRecentNotifications = () => { calls.push(window.panelExpected()); };
+    const d = make([T('a', { quietMs: 5700 }), T('b', { delayMs: 1200 })]);
+    hush(() => d.update(d.startTime + 1000));
+    hush(() => d.update(d.startTime + 1200));
+    assert.deepEqual(d.fired, ['a', 'b']);
+    assert.deepEqual(calls, [true], 'once, for the quiet timer only, with toasts already held');
+    delete window.holdRecentNotifications;
+});

@@ -383,6 +383,9 @@ class ScenarioTimerDispatcher {
     const now = Date.now();
     quietEndsAt = Math.max(quietEndsAt, now + ms);
     try { window.expectPanelWithin?.(quietEndsAt - now, now); } catch (error) { /* toasts just show */ }
+    // Toasts held by the window that just closed are let go moments before this: clear them as an opening screen
+    // does (one barely seen is shown again afterwards).
+    try { window.holdRecentNotifications?.(now); } catch (error) { /* they time out by themselves */ }
   }
 
   /**
