@@ -125,6 +125,8 @@ export function applySpriteStyle(scene, sprite, rawStyle, { random = Math.random
   if (style.glow !== null && sprite.postFX?.addGlow) {
     try {
       state.glowFx = sprite.postFX.addGlow(style.glow, style.glowStrength, 0, false, 0.1, 8);
+      // Its render target would keep today's size and draw the NPC offset after a zoom change or rotation.
+      globalThis.window?.keepPostFxSized?.(sprite, state.glowFx);
     } catch (e) {
       state.glowFx = null;
     }

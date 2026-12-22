@@ -43,6 +43,7 @@ VAR found_upload_schedule = false
 VAR found_manifest = false
 VAR flag3_submitted = false
 VAR flag4_submitted = false
+VAR escalation_fired = false // Synced scenario global: Torres started the upload early (first server-room entry)
 
 // Act 3 (confrontation)
 VAR final_choice = "" // turn_double_agent, arrest, combat_nonlethal, combat_lethal, public_exposure
@@ -229,6 +230,11 @@ Narrator: SAFETYNET headquarters. HaX has your report up on the screen.
     Agent HaX: You built enough to move, and you closed it. There are gaps in the file, but it'll stand.
 - else:
     Agent HaX: You stopped the upload. The file behind it is thin. The police will get what we send them, and it won't be much.
+}
+
+// m05 lift C12: Torres's early push, said once before the bar. The Halloran route has its own cost line below.
+{escalation_fired and not halloran_accused:
+    Agent HaX: Torres started pushing before his window, so most of it was gone before you reached him.
 }
 
 // PASS 5 (D1, D2): the bar in Torres' scene, and what a wrong accusation cost.
