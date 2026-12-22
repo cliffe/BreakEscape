@@ -218,6 +218,7 @@ test('a close whose onComplete throws still takes the bark classes off the body'
   realFramework.currentMinigame = {
     _sceneType: 'person-chat', params: { onComplete() { throw new Error('test'); } }, cleanup() {}, container: null
   };
+  realFramework._restoreAfterClose = () => {};   // loads the player module, which this folder doesn't have
   realFramework._updateBarkLayer();
   assert.ok(document.body.classList.contains('minigame-covers-texts'));
   assert.throws(() => realFramework.endMinigame(true), /test/);
