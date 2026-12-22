@@ -1160,8 +1160,6 @@ WALL_MOUNTED_EXTRAS = {
     "lodge_hook_board",
     "lodge_robe_row",
     "lodge_sigil_banner",
-    "lodge_uc_chains",
-    "lodge_uc_niche",
 }
 
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="750" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="742" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2226,29 +2226,5 @@
  </tile>
  <tile id="751">
   <image source="../objects/lodge_pew1.png" width="61" height="32"/>
- </tile>
- <tile id="752">
-  <image source="../objects/lodge_uc_chains1.png" width="24" height="29"/>
- </tile>
- <tile id="753">
-  <image source="../objects/lodge_uc_niche1.png" width="32" height="31"/>
- </tile>
- <tile id="754">
-  <image source="../objects/lodge_uc_bucket1.png" width="23" height="23"/>
- </tile>
- <tile id="755">
-  <image source="../objects/lodge_uc_bones1.png" width="30" height="24"/>
- </tile>
- <tile id="756">
-  <image source="../objects/lodge_uc_urn1.png" width="22" height="27"/>
- </tile>
- <tile id="757">
-  <image source="../objects/lodge_uc_basin1.png" width="26" height="27"/>
- </tile>
- <tile id="758">
-  <image source="../objects/lodge_uc_net1.png" width="30" height="22"/>
- </tile>
- <tile id="759">
-  <image source="../objects/lodge_uc_rubble1.png" width="30" height="26"/>
  </tile>
 </tileset>
