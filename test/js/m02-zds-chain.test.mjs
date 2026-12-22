@@ -121,7 +121,7 @@ test('the proposal pointer stays quiet once the invoice is already in hand (flag
     assert.equal(t.queued.filter(q => /should hold the matching invoice/.test(q.text)).length, 0);
 });
 
-test('the "relay is the last thing" texts wait for flag 2, so they never point at a locked terminal', async () => {
+test('the "relay is the last thing" texts wait for flags 2 and 4, so they never point at a locked terminal', async () => {
     for (const [ev, re] of [['bed4_manually_stabilised', /That was you\. The boardroom comms relay/], ['patient_bed4_deceased', /Bed 4\. I'm sorry/]]) {
         const early = rig();
         await early.dispatcher.emit(`global_variable_changed:${ev}`, { value: true });
@@ -129,6 +129,7 @@ test('the "relay is the last thing" texts wait for flag 2, so they never point a
         assert.equal(early.queued.filter(q => re.test(q.text)).length, 0, `${ev} before flag 2`);
         const later = rig();
         window.gameState.globalVariables.flag_proftpd_submitted = true;
+        window.gameState.globalVariables.flag_ghost_log_submitted = true; // the lockbox-shut twins are in m02-px-lift
         await later.dispatcher.emit(`global_variable_changed:${ev}`, { value: true });
         await settle();
         assert.equal(later.queued.filter(q => re.test(q.text)).length, 1, `${ev} after flag 2`);

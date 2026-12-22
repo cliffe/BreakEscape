@@ -234,11 +234,38 @@ for (const routeName of ['paid', 'offStab', 'offDead']) {
 test('Ghost texts are Ghost\'s own, and the relay opened early silences the pointer', () => {
     const s = play('keys', 'unread');
     assert.ok(s.got.some((q) => q.from === 'ghost'), show(s));
-    const moot = play('paid', 'unknown', { hook: (x) => { if (x.now() === 30_000) x.set('relay_pointer_moot', true); } });
+    const moot = play('paid', 'namedBefore', { hook: (x) => { if (x.now() === 30_000) x.set('relay_pointer_moot', true); } });
     assert.equal(boardroom(moot).length, 0, show(moot));
     for (const f of ['m02_phone_agent0x99.ink', 'm02_object_press_terminal.ink']) {
         assert.match(readFileSync(join(DIR, 'ink', f), 'utf8'), /#set_global:relay_pointer_moot:true/, f);
     }
+});
+
+// Live proof run 2: the relay refuses until flag 4 opens Ghost's lockbox, so no text may send the player
+// there first or call it the last job while the box is shut.
+const LOCKBOX = /Ghost's log.*lockbox.*Then the boardroom|Ghost's log.*lockbox.*then the boardroom/;
+for (const routeName of ['paid', 'paidDeal', 'keys', 'offStab', 'offDead']) {
+    test(`${routeName}: lockbox still shut, the one boardroom text gives the lockbox first`, () => {
+        const s = play(routeName, 'unknown');
+        assert.equal(boardroom(s).length, 1, show(s));
+        assert.match(boardroom(s)[0].message, LOCKBOX, show(s));
+    });
+    test(`${routeName}: lockbox open, no text mentions it`, () => {
+        for (const badge of ['unread', 'read', 'namedBefore']) {
+            const s = play(routeName, badge);
+            assert.ok(boardroom(s).every((q) => !/lockbox/.test(q.message)), show(s));
+        }
+    });
+}
+test('the lockbox opened before the pointer lands: the pointer is dropped, not stale', () => {
+    const s = play('paid', 'unknown', {
+        hook: (x) => { if (x.now() === 40_000) { x.set('flag_ghost_log_submitted', true); x.task('submit_ghost_log_flag'); } }
+    });
+    assert.equal(s.got.filter((q) => /lockbox/.test(q.message)).length, 0, show(s));
+});
+test("the badge number and flag 4 arrive together, so 'no badge' always means the lockbox is shut", () => {
+    const setters = HAX.filter((m) => m.setGlobal?.insider_badge_id_found);
+    assert.deepEqual(setters.map((m) => m.eventPattern), ['objective_task_completed:submit_ghost_log_flag']);
 });
 
 test('Change 1: the insider thread texts carry only new facts', () => {

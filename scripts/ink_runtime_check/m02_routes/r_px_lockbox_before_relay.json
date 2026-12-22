@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {
+   "note": "PX lift, live proof run 2: with the restore decided and Ghost's lockbox shut, HaX gives the lockbox before the relay. With flags 2 and 4 in, 'what's left?' describes the relay."
+  },
+  { "set": { "ransom_decision_made": true, "flag_ssh_submitted": true, "flag_proftpd_submitted": true, "restore_manifest_obtained": true } },
+  { "talk": "phone", "knot": "support_hub", "picks": ["what's left?"] },
+  { "said": ["Its code opens the lockbox in the rack"], "notSaid": ["The board liability email"] },
+  { "set": { "flag_ghost_log_submitted": true } },
+  { "talk": "phone", "knot": "support_hub", "picks": ["what's left?"] },
+  { "said": ["The board liability email"], "notSaid": ["lockbox"] }
+ ]
+}

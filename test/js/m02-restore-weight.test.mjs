@@ -259,14 +259,16 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     }
     const kim = hax.filter(x => x.eventPattern === 'objective_task_completed:make_ransom_decision' && /advised_board/.test(x.condition || ''));
     assert.ok(kim.length >= 4 && kim.every(x => x.sendTimedMessage.delay < 20000), "Kim's advice texts land first");
-    const pointer = hax.filter(x => /boardroom's comms relay is the last thing you do here/.test(x.sendTimedMessage?.message || ''));
-    assert.equal(pointer.length, 2, 'the pointer and its named twin');
+    const pointer = hax.filter(x => /boardroom's comms relay(,| is) the last thing you do here/.test(x.sendTimedMessage?.message || ''));
+    assert.equal(pointer.length, 2, 'the lockbox-first pointer and its named twin');
     const hold = SC.timers.find(t => t.id === 'restore_aftermath')?.delayMs;
     assert.ok(hold > 0, 'the relay hold timer exists');
     for (const p of pointer) {
         assert.ok(p.sendTimedMessage.delay > hold, "pointer lands after the relay's 60 s hold");
-        assert.equal(p.sendTimedMessage.skipIfGlobal, 'relay_pointer_moot'); // S5-52: silent once the relay is opened or the pointer was answered in the phone/press ink
     }
+    // S5-52: silent once the relay is opened or the pointer was answered in the phone/press ink. The lockbox-first
+    // text is silent once the box is open (the relay refuses before that, so it can't have been opened).
+    assert.deepEqual(pointer.map(p => p.sendTimedMessage.skipIfGlobal).sort(), ['flag_ghost_log_submitted', 'relay_pointer_moot']);
     const phoneInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_phone_agent0x99.ink'), 'utf8');
     const pressInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink'), 'utf8');
     assert.match(phoneInk, /#set_global:relay_pointer_moot:true/);

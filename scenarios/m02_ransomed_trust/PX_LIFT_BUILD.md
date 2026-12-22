@@ -47,3 +47,13 @@ Review R1 m4: the privilege escalation field guide stays on offer, but its descr
 
 - **m1 accepted.** A player who names Reeves between the decision and the 30 s nudge gets no boardroom text; the `decide_hospital_exposure` HUD task and HaX's reply give the next step. Live proofs 3 and 4 show the HUD task.
 - m2 to m6, m8 fixed as noted above and in STORY_FACTS. m7 no change; live proof 2 carries the order.
+
+## Live proof run 2: HaX no longer calls the relay the last job while the lockbox is shut
+
+Seen live (game 29639): with flags 1 to 3 in and Ghost's lockbox shut, the console accepts the restore, and 71 s later HaX said the relay was the last thing to do. The relay refuses until flag 4 is in. The HUD was right, so the text changed; the puzzle order and the console did not. No badge number always means flag 4 is not in (one mapping sets both).
+
+- **Pointer, no badge number.** Old: "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." New: "Restore's running. Next, Ghost's log: its code opens the lockbox in the rack. Then the boardroom's comms relay, the last thing you do here." Dropped if flag 4 lands first. The twin for a badge found and named keeps the old text.
+- **Bed 4 texts.** The two that end on the relay now need flag 4 in. Two twins, appended last, give the lockbox first: "... That was you. Next, Ghost's log, for the lockbox code. Then the boardroom relay." and "... I'm sorry. When you can: Ghost's log, for the lockbox code, then the boardroom relay."
+- **HaX's phone hub, "what next" after the decision.** New branch while the lockbox is shut: "Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step." "What's left?" had the same gap and gets the same line, plus one for an unfiled Deployment Log.
+- Accepted: a player who opens the lockbox in the 70 s before the pointer gets the badge text and the HUD task, no relay text.
+- All unvoiced. Tests: `m02-px-lift.test.mjs`; the position-counting tests move by two.

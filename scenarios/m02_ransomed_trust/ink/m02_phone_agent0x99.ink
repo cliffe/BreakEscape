@@ -917,6 +917,15 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
     The relay's still open. Go back to the boardroom and close it. That ends the night.
     -> support_hub
 }
+// The relay refuses until flags 2 and 4 are in, so what is left starts there.
+{not flag_ghost_log_submitted:
+    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    -> support_hub
+}
+{not flag_proftpd_submitted:
+    Ghost's Deployment Log is still unfiled. Submit it at the drop-site. Then the boardroom's comms relay, and that's the last step.
+    -> support_hub
+}
 Boardroom. The emergency comms relay.
 
 The board liability email. Gary's six months of warnings. The full budget record.
@@ -1072,6 +1081,10 @@ That's the last decision tonight.
 }
 {ransom_decision_made and relay_decision_sent and not relay_closed:
     The relay's still open. Go back to the boardroom and close it. That ends the night.
+    -> support_hub
+}
+{ransom_decision_made and not flag_ghost_log_submitted:
+    Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
     -> support_hub
 }
 {ransom_decision_made:

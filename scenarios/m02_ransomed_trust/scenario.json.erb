@@ -1424,12 +1424,14 @@ ops_escrow_bed4 = [
             },
 <%# Pass 4: the press-terminal pointer waits while Bed 4 is in danger. On the slow
     path HaX sends the player to the ward first (slow_path_window_open below) and only
-    points at the boardroom once Mr Pryce is stabilised or lost. %>
+    points at the boardroom once Mr Pryce is stabilised or lost.
+    No badge number means flag 4 is not in (one mapping sets both), so Ghost's lockbox is
+    still shut and the relay will refuse: this text gives the lockbox first. %>
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted && !globalVars.insider_badge_id_found",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_pointer_moot", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
+              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "flag_ghost_log_submitted", "message": "Restore's running. Next, Ghost's log: its code opens the lockbox in the rack. Then the boardroom's comms relay, the last thing you do here." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1473,13 +1475,13 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
-              "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.naming_nudge_due",
+              "condition": "value === true && globalVars.flag_proftpd_submitted && globalVars.flag_ghost_log_submitted === true && !globalVars.naming_nudge_due",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. The boardroom comms relay is the last thing you do here." }
             },
             {
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
-              "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.naming_nudge_due",
+              "condition": "value === true && globalVars.flag_proftpd_submitted && globalVars.flag_ghost_log_submitted === true && !globalVars.naming_nudge_due",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. The boardroom comms relay is the last thing you do here, when you can face it." }
             },
@@ -2053,6 +2055,20 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.flag_proftpd_submitted && globalVars.naming_nudge_due === true && !globalVars.insider_identified",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry." }
+            },
+            {
+              "_comment": "PX lift, live proof run 2: stabilised text while Ghost's lockbox is still shut (the relay refuses until flag 4 is in). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed4_manually_stabilised",
+              "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.flag_ghost_log_submitted && !globalVars.naming_nudge_due",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. Next, Ghost's log, for the lockbox code. Then the boardroom relay." }
+            },
+            {
+              "_comment": "PX lift, live proof run 2: death text while Ghost's lockbox is still shut. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:patient_bed4_deceased",
+              "condition": "value === true && globalVars.flag_proftpd_submitted && !globalVars.flag_ghost_log_submitted && !globalVars.naming_nudge_due",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. When you can: Ghost's log, for the lockbox code, then the boardroom relay." }
             }
           ]
         },
