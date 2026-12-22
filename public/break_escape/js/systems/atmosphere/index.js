@@ -23,6 +23,7 @@ import './dust.js';
 import './water-lap.js';
 import './rain.js';
 import './lightning.js';
+import './window-rain.js';
 import './room-grade.js';
 import './probe.js';
 

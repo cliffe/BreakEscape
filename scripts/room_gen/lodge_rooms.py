@@ -1055,7 +1055,7 @@ PROP_LOOKS = {
     "eh_lodge_side_table": "small dark oak table",
     "eh_lodge_filing_cabinet_oak": "tall narrow oak unit with small handles",
     "eh_lodge_bookcase_low": "low oak bookcase of ledgers, no labels",
-    "eh_lodge_sash_window": "black night window with rain streaks",
+    "eh_lodge_sash_window": "black night window with clean dark glass",
     "eh_lodge_painting_sea": "dim framed oil painting of a moonlit sea",
     "eh_lodge_peg_board": "dark oak plank with iron pegs",
     "eh_lodge_hanging_cloak_a": "long dark garment hanging from a peg",
