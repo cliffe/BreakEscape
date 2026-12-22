@@ -274,6 +274,7 @@ async function backToList(s) { await s.page.click('#back-button'); await s.page.
 async function choose(s, label) {
   const sel = await until(async () => s.page.evaluate((l) => Array.from(document.querySelectorAll('#choices-container .choice-button')).some((b) => b.textContent.includes(l)), label), 10000);
   if (!sel) throw new Error(`no choice "${label}"`);
+  await s.page.waitForTimeout(300);   // a click within 250 ms of the replies appearing is taken as a stray tap
   await s.page.locator('#choices-container .choice-button', { hasText: label }).first().click();
   await s.page.waitForTimeout(700);
 }

@@ -177,7 +177,8 @@ test('session-start reports a session that ends during startup', opts, () => {
 });
 
 // tools/playtest/lib/session-wait.sh, as session-start.sh uses it: a queued harness gets the slot wait on top
-// of the usual limit, and a harness that never opens is stopped with its holder.
+// of the usual limit, and a harness that never opens is stopped with its holder. The limit counts whole seconds,
+// so a limit of 1 can end after a few milliseconds: a test that must see the queue line first uses 3 or more.
 function waitOpen(t, limit, slotWait, harness) {
     const dir = join(t, 'pipes');
     mkdirSync(dir);
@@ -194,7 +195,7 @@ function waitOpen(t, limit, slotWait, harness) {
 const QUEUED = 'echo "heavy-slot: playtest-session 5 waits for one of 6 browser slots, held by [x]" >&2';
 
 test('session-start keeps waiting for a session that is queued for a slot, and says so', opts, () => {
-    const r = waitOpen(tree(), 1, 30, `${QUEUED}; sleep 3; echo '{"event":"session-open"}'; sleep 1`);
+    const r = waitOpen(tree(), 3, 30, `${QUEUED}; sleep 5; echo '{"event":"session-open"}'; sleep 1`);
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, '{"event":"session-open"}\nSESSION=77\n');
     assert.match(r.stderr, /waits for one of 6 browser slots/);
@@ -203,10 +204,10 @@ test('session-start keeps waiting for a session that is queued for a slot, and s
 test('session-start keeps waiting for a session that waits for memory', opts, () => {
     const t = tree();
     const mem = memoryFixture(t, { gb: 1 });
-    const vars = Object.entries({ ...mem.env, HEAVY_SLOT_BROWSER_MEM_NEED: '64', HEAVY_SLOT_BROWSER_MAX_WAIT: '3' })
+    const vars = Object.entries({ ...mem.env, HEAVY_SLOT_BROWSER_MEM_NEED: '64', HEAVY_SLOT_BROWSER_MAX_WAIT: '6' })
         .map(([k, v]) => `${k}='${v}'`).join(' ');
     // The real heavy-slot.sh: it says it waits for memory, then takes a slot at its max wait, past the usual limit.
-    const r = waitOpen(t, 1, 30, `${vars} exec bash tools/heavy-slot.sh --pool browser --label s echo '{"event":"session-open"}'`);
+    const r = waitOpen(t, 3, 30, `${vars} exec bash tools/heavy-slot.sh --pool browser --label s echo '{"event":"session-open"}'`);
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, '{"event":"session-open"}\nSESSION=77\n');
     assert.match(r.stderr, /heavy-slot: s waits for memory before taking a browser slot: 1\.0 GB free, 64 GB needed/);

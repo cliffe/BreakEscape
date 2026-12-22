@@ -89,7 +89,9 @@ test('4 the Duty Round Panel says where the kit is', () => {
     const seen = (panel.observationVariants || []).find(v => /plant_reader_tried/.test(v.condition || ''));
     assert.ok(seen, 'kit and plant-room sentences wait for plant_reader_tried');
     assert.ok(/tool case in the workshop/.test(seen.value));
-    assert.ok(/optional/.test(seen.value));
+    // Vance's print is the only way into the plant room, so the panel must not call it optional.
+    assert.ok(/plant-room reader opens to Vance's print/.test(seen.value));
+    assert.ok(!/optional|one way/.test(seen.value));
 });
 
 test('5 the two unclear tasks name where to go', () => {

@@ -1,0 +1,10 @@
+{
+"steps": [
+{"note": "R98: HaX offers the fingerprint field guide only once the player has the kit, sends it once, and the choice then goes."},
+{"set": {"briefing_played": true, "guard_admitted": true, "vance_met": true, "vance_spoken": true, "vance_provided_keycard": true, "vance_card_cloned": true, "vance_is_ally": true, "anomaly_detected": true, "fingerprint_kit_found": true}},
+{"ko": "operative_relay"},
+{"talk": "phone", "knot": "on_relay_ko_card", "picks": ["Send me a field guide", "The fingerprint guide"]},
+{"said": ["Which one?", "On its way. Dust lightly, and press out every bubble before you peel the tape."]},
+{"expect": {"fingerprint_guide_hint_given": true}}
+]
+}
