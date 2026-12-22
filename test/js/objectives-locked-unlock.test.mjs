@@ -20,7 +20,9 @@ const chain = (status = 'locked') => [
 const safe = { id: 'office_safe', name: 'Safe', type: 'safe', lockType: 'pin', locked: false };
 
 // The harness shows toasts through gameAlert: a task unlock is "Objective Updated", a done task "Task Complete".
-const doneToasts = (h) => h.alertTitles().filter((x) => x === 'Task Complete').length;
+// P (R3 M2): a done task and the unlock it chains in the same run are one batch toast ("2 updates"), so a
+// done toast is counted by its "✓ " line, whichever toast carries it.
+const doneToasts = (h) => h.alerts.filter((a) => String(a[0]).split('\n').some((l) => l.startsWith('✓ '))).length;
 const globalChanges = (h) => h.eventCount('global_variable_changed:safe_done');
 
 test('live: safe opened while the task is locked completes it when it unlocks, once, with a toast', async (t) => {
@@ -35,7 +37,8 @@ test('live: safe opened while the task is locked completes it when it unlocks, o
   assert.equal(h.count('unlock_safe'), 1, 'one POST');
   assert.equal(doneToasts(h), 1, 'the done toast shows once');
   assert.equal(h.m.taskIndex.after_safe.status, 'active', 'unlockTask chain fired');
-  assert.deepEqual(h.alertTitles(), ['Objective Updated', 'Task Complete', 'Objective Updated'], 'unlock, done, chained unlock');
+  assert.deepEqual(h.alertTitles(), ['Objective Updated', '2 updates'], 'unlock, then done and chained unlock as one batch');
+  assert.equal(h.alerts[1][0], '✓ unlock_safe\nNew Task: after_safe', 'done line first, then the chained unlock');
   assert.equal(globalChanges(h), 1, 'setGlobal chain fired once');
   assert.equal(h.eventCount('objective_task_completed:unlock_safe'), 1, 'completion event once');
 });

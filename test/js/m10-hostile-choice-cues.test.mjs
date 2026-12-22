@@ -39,10 +39,10 @@ test('guards: every choice that starts a fight ends with a Fight cue; no calm ch
 
 test('guards: the cue matches the guard (duty_b, hall_b and farah are women)', () => {
     const cs = choices(ink('guards'));
-    for (const knot of ['duty_b', 'hall_b_warn', 'hall_b_final', 'farah']) {
+    for (const knot of ['duty_b', 'hall_b_warn', 'hall_b_final', 'hall_b_recalled', 'farah']) {
         for (const c of cs.filter((x) => x.knot === knot && startsFight(x))) assert.match(c.label, /\(Fight her\.\)$/, `${knot}: ${c.label}`);
     }
-    for (const knot of ['tunnel', 'kettle', 'duty_warn', 'duty_final', 'workshop', 'hall_a_warn', 'hall_a_final', 'monitor']) {
+    for (const knot of ['tunnel', 'kettle', 'duty_warn', 'duty_final', 'workshop', 'hall_a_warn', 'hall_a_final', 'hall_a_recalled', 'monitor']) {
         for (const c of cs.filter((x) => x.knot === knot && startsFight(x))) assert.match(c.label, /\(Fight him\.\)$/, `${knot}: ${c.label}`);
     }
 });
