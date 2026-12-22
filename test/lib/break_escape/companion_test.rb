@@ -443,6 +443,36 @@ module BreakEscape
       end
     end
 
+    test 'lines that fail the check do not use up the batch' do
+      with_root do
+        game, path = outbox_game
+        outbox_write(path, (1..60).map { |i| { seq: i, kind: 'say', text: '' } } + [{ seq: 61, kind: 'say', text: 'served' }])
+        lines, last = C.outbox_lines(game, after: 0)
+        assert_equal [61], lines.map { |l| l['seq'] }
+        assert_equal 61, last
+      end
+    end
+
+    test 'lines at or below after are not parsed, and the top seq is that of a line that parses' do
+      with_root do
+        game, path = outbox_game
+        outbox_write(path, [{ seq: 1, kind: 'say', text: 'one' }, { seq: 2, kind: 'say', text: 'two' },
+                            '{"seq":99,"kind":"say"', '{"kind":"say","text":"seq last","seq":3}'])
+        # A line that is not UTF-8 neither counts nor stops the read
+        File.binwrite(path, File.binread(path) + "{\"seq\":98,\"text\":\"\xff\"}\n".b)
+        assert_equal 3, C.outbox_seq(game)
+        [0, 3, 50, 99].each { |after| assert_equal 3, C.outbox_lines(game, after: after)[1], "after #{after}" }
+
+        outbox_write(path, (1..30).map { |i| { seq: i, kind: 'say', text: "line #{i}" } })
+        parsed = 0
+        real = C.method(:parse_outbox_line)
+        C.stub(:parse_outbox_line, ->(raw) { parsed += 1; real.call(raw) }) do
+          assert_equal [[], 30], C.outbox_lines(game, after: 30)
+        end
+        assert_equal 1, parsed
+      end
+    end
+
     def stub_const_read_max(value)
       old = C::OUTBOX_READ_MAX
       C.send(:remove_const, :OUTBOX_READ_MAX)

@@ -45,6 +45,8 @@ module BreakEscape
     OUTBOX_LINE_MAX = 4096
     OUTBOX_BATCH = 50
     OUTBOX_READ_MAX = 1024 * 1024
+    # send.rb writes "seq" first, so a line already shown is known without parsing it.
+    OUTBOX_SEQ_PREFIX = /\A\{"seq":(\d+)/.freeze
     SECTION_ID = /\A(aim|task|room|section):[A-Za-z0-9_-]{1,80}\z/
 
     PNG_HEAD = "\x89PNG\r\n\x1A\n".b.freeze
@@ -245,25 +247,45 @@ module BreakEscape
 
       # [lines, last_seq]: the outbox lines with a seq above `after`, oldest first, at most
       # OUTBOX_BATCH, each checked and cut down to the fields its kind allows (masked by the
-      # caller). last_seq is the highest seq seen in what was read. Creates nothing and follows
-      # no symlink. An unfinished last line (no newline yet) waits for the next request.
+      # caller); lines that fail the check do not count towards the batch. last_seq is the
+      # highest seq of a line that parses in what was read. Creates nothing and follows no
+      # symlink. An unfinished last line (no newline yet) waits for the next request.
       def outbox_lines(game, after:)
         text = read_outbox(game)
         return [[], 0] unless text
 
         lines = {}
+        seen = []
         last = 0
-        text.split("\n").each do |raw|
-          next if raw.bytesize > OUTBOX_LINE_MAX
+        # Split as bytes: String#split raises on the whole text if one line is not UTF-8
+        text.b.split("\n").each do |raw|
+          next if raw.bytesize > OUTBOX_LINE_MAX || !raw.force_encoding(Encoding::UTF_8).valid_encoding?
+
+          seq = raw[OUTBOX_SEQ_PREFIX, 1]&.to_i
+          next seen << [seq, raw] if seq && seq <= after
 
           line = parse_outbox_line(raw)
           next unless line
 
           last = [last, line['seq']].max
-          lines[line['seq']] ||= line if line['seq'] > after && OUTBOX_KINDS.include?(line['kind'])
+          next unless line['seq'] > after && OUTBOX_KINDS.include?(line['kind'])
+
+          clean = clean_outbox_line(line)
+          lines[line['seq']] ||= clean if clean
         end
-        picked = lines.keys.sort.first(OUTBOX_BATCH).filter_map { |seq| clean_outbox_line(lines[seq]) }
-        [picked, last]
+        [lines.keys.sort.first(OUTBOX_BATCH).map { |seq| lines[seq] }, highest_seq(seen, last)]
+      end
+
+      # The higher of `last` and the seq of the highest line in `seen` ([prefix seq, raw]) that
+      # parses: tried from the top, so usually one parse.
+      def highest_seq(seen, last)
+        seen.sort_by { |seq, _| -seq }.each do |seq, raw|
+          break if seq <= last
+
+          line = parse_outbox_line(raw)
+          return [last, line['seq']].max if line
+        end
+        last
       end
 
       # The highest seq in the outbox (0 when there is none): where a freshly loaded page starts.

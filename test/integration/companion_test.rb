@@ -118,6 +118,14 @@ module BreakEscape
       Rails.application.env_config['action_dispatch.logger'] = old_env if owners
     end
 
+    # The JSON body, after checking the status: an error page is HTML, and its text can satisfy a
+    # look-up on parsed_body.
+    def json_ok!(status = :ok)
+      assert_response status
+      assert_equal 'application/json', response.media_type
+      response.parsed_body
+    end
+
     def session_files
       dir = @root.join("tmp/handover/companion/sessions/#{@game.id}")
       File.directory?(dir.to_s) ? Dir.glob("#{dir}/**/*", File::FNM_DOTMATCH).select { |f| File.file?(f) } : []
@@ -176,9 +184,8 @@ module BreakEscape
         assert_not_includes response.headers['Set-Cookie'].to_s, TOKEN, 'the cookie never holds the token'
 
         get "#{base}/status"
-        assert_response :ok
         assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0 },
-                     response.parsed_body)
+                     json_ok!)
 
         post_feedback({ kind: 'bug', text: 'door did nothing', context: { room: 'lobby' },
                         picture: "data:image/png;base64,#{Base64.strict_encode64(PNG)}" })
@@ -192,10 +199,10 @@ module BreakEscape
         assert File.exist?(dir.join('meta.json').to_s)
 
         get "#{base}/status"
-        assert_equal 1, response.parsed_body['last_seq']
+        assert_equal 1, json_ok!['last_seq']
         File.write(dir.join('guide.alive').to_s, '')
         get "#{base}/status"
-        assert_equal true, response.parsed_body['listening']
+        assert_equal true, json_ok!['listening']
       end
     end
 
@@ -464,6 +471,19 @@ module BreakEscape
       end
     end
 
+    test 'an error in the gate is the same empty 404, with only its class logged' do
+      companion_on do
+        claim!
+        log = captured_log do
+          Game.stub(:find_by, ->(*) { raise ArgumentError, 'marker-in-message' }) { get "#{base}/status" }
+        end
+        assert_response :not_found
+        assert_empty response.body
+        assert_includes log, '[companion] gate error: ArgumentError'
+        assert_not_includes log, 'marker-in-message'
+      end
+    end
+
     # --- slice 2b: the guide's outbox and the owner's questions ---
 
     def session_dir
@@ -525,20 +545,23 @@ module BreakEscape
           { seq: 5, kind: 'ask', text: 'Did that read clearly?', onclick: 'x' }
         ])
         get "#{base}/outbox", params: { after: 0 }
-        assert_response :ok
+        body = json_ok!
         assert_equal 'no-store', response.headers['Cache-Control']
-        body = response.parsed_body
+        assert_equal '5', response.headers['X-Be-Outbox-Seq']
         assert_equal [1, 5], body['lines'].map { |l| l['seq'] }
         assert_equal 5, body['last_seq']
         assert_not_includes response.body, 'cmd'
         assert_not_includes response.body, 'onclick'
         get "#{base}/outbox", params: { after: 1 }
-        assert_equal [5], response.parsed_body['lines'].map { |l| l['seq'] }
-        get "#{base}/outbox", params: { after: 5 }
-        assert_response :no_content
-        assert_empty response.body
+        assert_equal [5], json_ok!['lines'].map { |l| l['seq'] }
+        [5, 57].each do |after|
+          get "#{base}/outbox", params: { after: after }
+          assert_response :no_content
+          assert_empty response.body
+          assert_equal '5', response.headers['X-Be-Outbox-Seq'], "after #{after}"
+        end
         get "#{base}/status"
-        assert_equal 5, response.parsed_body['outbox_seq']
+        assert_equal 5, json_ok!['outbox_seq']
       end
     end
 
@@ -547,6 +570,7 @@ module BreakEscape
         claim!
         get "#{base}/outbox", params: { after: 0 }
         assert_response :no_content
+        assert_equal '0', response.headers['X-Be-Outbox-Seq']
         ['-1', 'abc', '1e3', '01', '1.5', '../1', '9' * 19, ''].each do |after|
           get "#{base}/outbox", params: { after: after }
           assert_response :bad_request, after.inspect
@@ -567,8 +591,9 @@ module BreakEscape
         File.symlink(planted, session_dir.join('outbox.jsonl').to_s)
         get "#{base}/outbox", params: { after: 0 }
         assert_response :no_content
+        assert_equal '0', response.headers['X-Be-Outbox-Seq']
         get "#{base}/status"
-        assert_equal 0, response.parsed_body['outbox_seq']
+        assert_equal 0, json_ok!['outbox_seq']
       end
     end
 
@@ -579,7 +604,7 @@ module BreakEscape
         get "#{base}/outbox", params: { after: 0 }
         assert_not_includes response.body, PIN
         assert_not_includes response.body, 'flag{abc}'
-        assert_equal 2, response.parsed_body['lines'].size
+        assert_equal 2, json_ok!['lines'].size
       end
     end
 
@@ -592,13 +617,14 @@ module BreakEscape
         File.write(alive, '')
         File.utime(Time.now - 50, Time.now - 50, alive)
         get "#{base}/status"
-        assert_equal false, response.parsed_body['listening']
-        assert_includes 50..52, response.parsed_body['guide_age']
+        body = json_ok!
+        assert_equal false, body['listening']
+        assert_includes 50..52, body['guide_age']
         get "#{base}/outbox", params: { after: 0 }
         assert_includes %w[50 51 52], response.headers['X-Be-Guide-Age']
         File.utime(Time.now, Time.now, alive)
         get "#{base}/status"
-        assert_equal true, response.parsed_body['listening']
+        assert_equal true, json_ok!['listening']
       end
     end
 
@@ -606,8 +632,12 @@ module BreakEscape
       companion_on do
         claim!
         post_say({ text: "is #{PIN} the code? <script>x</script>\u2028" + ('long ' * 300), context: { room: 'lobby', minigame: { id: 'notes', text: "PIN #{PIN}" } } })
-        assert_response :created
-        assert_equal({ 'ok' => true, 'n' => 1, 'seq' => 1, 'listening' => false }, response.parsed_body)
+        body = json_ok!(:created)
+        said = body.delete('text')
+        assert_equal({ 'ok' => true, 'n' => 1, 'seq' => 1, 'listening' => false }, body)
+        assert_includes said, '[masked]'
+        assert_not_includes said, PIN
+        assert_equal JSON.parse(File.read(session_dir_path.join('items/1.json').to_s))['text'], said, 'the text as saved'
         session_files.each { |f| assert_not_includes File.binread(f), PIN, File.basename(f) }
         inbox = File.read(session_dir_path.join('inbox.jsonl').to_s)
         assert_operator inbox.bytesize, :<=, 1024
@@ -622,7 +652,7 @@ module BreakEscape
 
         File.write(session_dir_path.join('guide.alive').to_s, '')
         post_say({ text: 'and now?' })
-        assert_equal true, response.parsed_body['listening']
+        assert_equal true, json_ok!(:created)['listening']
       end
     end
 

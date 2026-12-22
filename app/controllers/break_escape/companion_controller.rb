@@ -52,7 +52,8 @@ module BreakEscape
 
     # POST companion/say: { text, context }. A question for the guide: masked and capped as
     # feedback is, saved as an item (via "say") and sent to the inbox as a "say" line. Saved
-    # whether or not a guide is listening; the reply says which, so the page can tell the owner.
+    # whether or not a guide is listening; the reply says which, so the page can tell the owner,
+    # and carries the masked text as saved, which is all the page keeps of the question.
     def say
       body = checked_body
       return unless body
@@ -69,8 +70,10 @@ module BreakEscape
       return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id, bucket: :say, limit: Companion::SAY_PER_MINUTE)
 
       masker = Companion::Masker.for_game(@game)
-      saved = Companion.save_item(@game, kind: nil, text: masker.mask(text), ctx: masker.mask(ctx), picture: nil, via: 'say')
-      render json: { ok: true, n: saved[:n], seq: saved[:seq], listening: Companion.listening?(@game) }, status: :created
+      masked = masker.mask(text)
+      saved = Companion.save_item(@game, kind: nil, text: masked, ctx: masker.mask(ctx), picture: nil, via: 'say')
+      render json: { ok: true, n: saved[:n], seq: saved[:seq], listening: Companion.listening?(@game), text: masked },
+             status: :created
     rescue Companion::Full
       render_error('folder_full', :insufficient_storage)
     rescue Companion::Refused
@@ -92,7 +95,8 @@ module BreakEscape
     # GET companion/outbox?after=N: the guide's lines with a seq above N (kinds say, ask,
     # sections, handback; never cmd), oldest first, at most 50, masked like feedback.
     # 204 when there is nothing new. Both answers carry X-Be-Guide-Age (seconds since the
-    # heartbeat, or "none"), so the page's poll also keeps the status wording fresh.
+    # heartbeat, or "none"), so the page's poll also keeps the status wording fresh, and
+    # X-Be-Outbox-Seq (the outbox's highest seq, 0 with no file), so the page sees it start again.
     def outbox
       raw = request.query_parameters.fetch('after', '0')
       return render_error('bad_after', :bad_request) unless raw.is_a?(String) && raw.match?(/\A(0|[1-9]\d{0,17})\z/)
@@ -101,6 +105,7 @@ module BreakEscape
       age = Companion.guide_age(@game)
       response.headers['X-Be-Guide-Age'] = age.nil? ? 'none' : age.to_s
       lines, last = Companion.outbox_lines(@game, after: raw.to_i)
+      response.headers['X-Be-Outbox-Seq'] = last.to_s
       return head(:no_content) if lines.empty?
 
       masker = Companion::Masker.for_game(@game)
@@ -135,7 +140,9 @@ module BreakEscape
       return head(:length_required) unless length.to_s.match?(/\A\d+\z/)
 
       render_error('too_large', :payload_too_large) if length.to_i > Companion::BODY_MAX
-    rescue StandardError
+    rescue StandardError => e
+      # The class only: a message can quote a parameter, the cookie or the token
+      Rails.logger.warn("[companion] gate error: #{e.class.name}") if Companion.dev_env?
       head :not_found
     end
 
