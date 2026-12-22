@@ -7,7 +7,7 @@
 { "enter": "open_stacks" },
 { "said": ["[opens archive_guard @start"] },
 { "talk": "guard" },
-{ "said": ["Statewide Security. The stacks are closed for the night", "Turn round and walk out, or I put you on the floor. I won't ask twice", "[choice] All right. I'm going.", "[choice] I'm not going anywhere."] },
+{ "said": ["Statewide Security. The stacks are closed for the night", "Turn around and walk out, or I put you on the floor. I won't ask twice", "[choice] All right. I'm going.", "[choice] I'm not going anywhere."] },
 { "notSaid": ["[choice] The man who called you in"] },
 { "expect": { "archive_guard_warned": false } },
 { "hostileCount": { "archive_guard": 0 } },
