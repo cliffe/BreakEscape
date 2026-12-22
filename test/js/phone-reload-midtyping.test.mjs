@@ -26,8 +26,15 @@ const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manage
 globalThis.__midtyping = await import(pathToFileURL(join(dir, 'phone-chat-speaker.mjs')).href);
 
 const dataUrl = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
+globalThis.__partition = (await import(pathToFileURL(join(js, 'minigames/person-chat/person-chat-pending-reply.js')).href)).partitionSlowTags;
+globalThis.__ran = [];
 const header = `
-const { classifyPhoneLine } = globalThis.__midtyping;
+const { classifyPhoneLine, phoneStepLines } = globalThis.__midtyping;
+const processGameActionTags = async (tags) => { globalThis.__ran.push(...tags); return []; };
+const stepDeliveries = (n) => Array(n).fill(null), deliveryFromTags = () => null;
+const pushSetGlobalsToStory = () => {}, isVerdictTag = () => false;
+const placeCallFromTags = (tags) => ({ found: tags.some(t => /^place_call/.test(t)) });
+const partitionSlowTags = globalThis.__partition;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } }
 const whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false;
 `;
@@ -152,5 +159,109 @@ test('calls are not written ahead', async () => {
         assert.equal(m._aheadRows, null);
         assert.equal(mgr.getConversationHistory('hax').length, 1);
         assert.equal(mgr.getNPC('hax').storyState, '{"at":"before"}');
+    }
+});
+
+// ---- the real handleChoice loop: a choice whose reply is three lines, tags on lines 2 and 3 ----
+const STEPS = [
+    { text: 'First part.', tags: ['set_global:asked:true'] },
+    { text: 'Second part.', tags: ['complete_task:ask_hax'] },
+    { text: 'Third part.', tags: ['give_item:keycard'] }
+];
+/** Runs handleChoice(0) up to the pause after `stopAfter` lines; resolves with the game as it was saved then. */
+async function choose(steps, stopAfter, { finish = false, closeInstead = false } = {}) {
+    globalThis.window = { gameState: { globalVariables: {} } };
+    globalThis.__ran = [];
+    const mgr = manager();
+    const m = minigame(mgr);
+    m._pendingNpcMessages = [];
+    let at = 0;
+    const step = () => {
+        const s = steps[at++];
+        const last = at >= steps.length;
+        return { ...s, choices: last ? [{ text: 'Next', index: 0 }] : [], canContinue: !last, hasEnded: false };
+    };
+    m.conversation = { saveState: () => JSON.stringify({ at }), makeChoice: step, continue: step };
+    m.ui.elements = { choicesContainer: { querySelectorAll: () => [{ dataset: { text: 'Ask' }, textContent: 'Ask' }] } };
+    Object.assign(m.ui, { clearChoices() {}, addChoices() {} });
+    for (const k of ['_syncHomeStubHint', '_setBatchBudget', '_setRepliesCue', '_resetSkip', '_stopOpening']) m[k] = () => {};
+    m._beginBatch = () => 1;
+    m._askEndingBeforeChoice = null;
+    m._endingKeptGoing = async () => false;
+    m._exitHoldsAfter = () => false;
+    m._scaledPause = (ms) => ms;
+    m._openReturnLaunch = m._placeCallFromTags = m._startLookup = () => false;
+    m.syncs = [];
+    m._requestPhoneSync = () => m.syncs.push(mgr.getConversationHistory('hax').length);
+    const typed = [];
+    const show = m._showStoryLine;
+    let stopped;
+    const reached = new Promise(res => { stopped = res; });
+    let saved = null;
+    m._showStoryLine = async function (text, ...rest) {
+        if (typed.length === stopAfter && !saved) {
+            saved = reload(mgr);
+            saved.ranBefore = [...globalThis.__ran];
+            if (closeInstead) { stopped(); return false; }
+            stopped();
+            if (!finish) return new Promise(() => {});   // the tab dies here
+        }
+        typed.push(text);
+        return show.call(this, text, ...rest);
+    };
+    const run = m.handleChoice(0);
+    await (finish || closeInstead ? run : reached);
+    return { mgr, m, saved };
+}
+const open = async (mgr, method, ...args) => {
+    const m = minigame(mgr);
+    globalThis.__ran = [];
+    m[method](mgr.getNPC('hax'), 'hax', ...args);
+    await new Promise(r => setTimeout(r));   // a give runs after the others
+    return globalThis.__ran;
+};
+
+test('handleChoice killed after line 1: the reload has every line and the tags still owed', async () => {
+    const { saved, m } = await choose(STEPS, 1);
+    assert.deepEqual(rows(saved).slice(2), [['npc', 'First part.', true], ['npc', 'Second part.', false], ['npc', 'Third part.', false]]);
+    assert.equal(saved.getNPC('hax').storyState, '{"at":3}');
+    assert.deepEqual(saved.ranBefore, ['set_global:asked:true']);
+    assert.deepEqual(saved.getNPC('hax').deferredTags, ['complete_task:ask_hax', 'give_item:keycard']);
+    assert.equal(m.syncs[0], 5, 'the first early sync waits until the whole reply is in the thread');
+    // The next open runs them, once
+    assert.deepEqual(await open(saved, '_runOpeningTags', false), ['complete_task:ask_hax', 'give_item:keycard']);
+    assert.deepEqual(await open(saved, '_runOpeningTags', false), []);
+});
+
+test('handleChoice killed after line 2: the tag that ran is not owed', async () => {
+    const { saved } = await choose(STEPS, 2);
+    assert.deepEqual(saved.ranBefore, ['set_global:asked:true', 'complete_task:ask_hax']);
+    assert.deepEqual(saved.getNPC('hax').deferredTags, ['give_item:keycard']);
+});
+
+test('handleChoice typed in full, or closed after line 1: each tag runs once and nothing is owed', async () => {
+    for (const opts of [{ finish: true }, { closeInstead: true }]) {
+        const { mgr } = await choose(STEPS, 1, opts);
+        await new Promise(r => setTimeout(r));
+        assert.deepEqual([...globalThis.__ran].sort(), ['complete_task:ask_hax', 'give_item:keycard', 'set_global:asked:true']);
+        assert.equal(mgr.getNPC('hax').deferredTags ?? null, null);
+    }
+});
+
+test('the reloaded thread opens at another knot: owed tags run, a preload\'s own do not', async () => {
+    const { saved } = await choose(STEPS, 1);
+    const real = [{ type: 'npc', text: 'First part.' }];
+    assert.deepEqual(await open(saved, '_runOwedTags', real), ['complete_task:ask_hax', 'give_item:keycard']);
+    saved.getNPC('hax').deferredTags = ['complete_task:intro'];
+    assert.deepEqual(await open(saved, '_runOwedTags', [{ type: 'npc', text: 'Hi', preloaded: true }]), []);
+});
+
+test('a reply that places a call, or whose tags the save would cut, is not written ahead', async () => {
+    const withTag = (tag) => [STEPS[0], STEPS[1], { text: 'Third part.', tags: [tag] }];
+    for (const tag of ['place_call:ring', 'add_note:' + 'x'.repeat(400)]) {
+        const { saved, m } = await choose(withTag(tag), 1);
+        assert.equal(rows(saved).length, 3, 'only the lines that typed');
+        assert.equal(m._aheadRows, null);
+        assert.equal(saved.getNPC('hax').deferredTags ?? null, null);
     }
 });

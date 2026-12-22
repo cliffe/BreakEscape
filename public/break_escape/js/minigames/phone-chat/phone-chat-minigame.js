@@ -1000,6 +1000,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // preload deferred for it would be a second copy
             npc.deferredGlobals = null;
             npc.deferredGlobalsBase = null;
+            this._runOwedTags?.(npc, npcId, conversationHistory);
             npc.deferredTags = null;
             
             // Continue story to get fresh content and choices
@@ -1240,7 +1241,8 @@ export class PhoneChatMinigame extends MinigameScene {
         }
 
         this._pendingNpcMessages = accumulatedMessages.filter(m => m.trim()).map(m => m.trim());
-        this._writeAhead?.(npcId, conversation);   // before the tags: one can close the phone
+        // before the tags: one can close the phone
+        const owed = this._writeAhead?.(npcId, conversation, { later: laterTags(), tags: accumulatedTags });
 
         if (tagsApplied) {
             // already run, line by line
@@ -1259,7 +1261,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const exitLineAt = this._exitHoldsAfter?.(accumulatedTags) ? lastSpokenIndex(accumulatedMessages) : -1;
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
-            if (!message.trim()) { this._runLineTags(filed[i], npcId, conversation); continue; }
+            if (!message.trim()) { owed?.keep(laterTags(i + 1)); this._runLineTags(filed[i], npcId, conversation); continue; }
             // A ringer call's first spoken line starts at once, so the caller is on
             // screen within about a second of the chat opening.
             const typingWait = (this.params?.ringerCall && !this._ringerFirstLineShown)
@@ -1268,14 +1270,17 @@ export class PhoneChatMinigame extends MinigameScene {
             if (this.params?.ringerCall) this._ringerFirstLineShown = true;
             this._exitLineNext = i === exitLineAt;
             if (!(await this._showStoryLine(message, typingWait, deliveries?.[i] || null))) {
-                this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
+                // closed: the unshown lines' tags still run (unless a reopen already ran them)
+                if (!owed || owed.keep([])) this._applyLineTags(laterTags(i), npcId, conversation);
                 this._resetSkip(batch);
                 return;
             }
             this._pendingNpcMessages.shift();
+            owed?.keep(laterTags(i + 1));
             this._runLineTags(filed[i], npcId, conversation);   // E5: with its line
             if (i < accumulatedMessages.length - 1) await delay(this._scaledPause(INTER_MESSAGE_MS));
         }
+        owed?.keep([]);
         this._runLineTags(laterTags(accumulatedMessages.length), npcId, conversation);   // a withheld line's tags
         this._resetSkip(batch);
         this._endWriteAhead?.();
@@ -1683,13 +1688,25 @@ export class PhoneChatMinigame extends MinigameScene {
      * unread and the story position (already read to the batch end) is saved, so a reload
      * mid-reply loses no words and does not offer the taken choice again. Each line's row
      * is marked read as it types. Calls are left alone (claimed and replayed rows).
+     *
+     * The tags filed with those lines (`later`) have not run yet, so they are saved beside the
+     * position as npc.deferredTags, which the next open runs. The returned keep(rest) trims them
+     * as lines type; it is false when a reopen has already taken them. A reply that places a call
+     * or opens a form does that after its last line, and nothing saved would do it again, so it
+     * is not written ahead; nor is one whose tags the save would cut (the server's caps).
+     * @returns {{keep: function(string[]): boolean}|null}
      */
-    _writeAhead(npcId, conversation) {
+    _writeAhead(npcId, conversation, { later = [], tags = [] } = {}) {
         this._aheadRows = null;
-        if (!npcId || !conversation || !this.npcManager?.addMessage) return;
-        if (this.ui?.isCallMode || this.params?.ringerCall || this._callKnotForRecord?.() || this._pretext) return;
+        if (!npcId || !conversation || !this.npcManager?.addMessage) return null;
+        if (this.ui?.isCallMode || this.params?.ringerCall || this._callKnotForRecord?.() || this._pretext) return null;
         const pending = this._pendingNpcMessages || [];
-        if (pending.length === 0) return;
+        if (pending.length === 0) return null;
+        if (placeCallFromTags(tags).found || this._returnLaunchWaiting(tags)) return null;
+        const npc = this.npcManager.getNPC?.(npcId);
+        const caps = this.npcManager.constructor;
+        if (later.length > 0 && (!npc || npc.deferredTags?.length || later.length > caps.MAX_PHONE_DEFERRED_TAGS
+            || later.some(t => !caps.cpWithin(String(t), caps.MAX_PHONE_DEFERRED_TAG_CHARS)))) return null;
         const rows = [];
         for (const text of pending) {
             this.npcManager.addMessage(npcId, 'npc', text);
@@ -1698,7 +1715,20 @@ export class PhoneChatMinigame extends MinigameScene {
             if (row) rows.push(row);
         }
         this._aheadRows = rows;
+        let saved = later.length > 0 ? [...later] : null;
+        if (saved) npc.deferredTags = saved;
         this._saveStoryStateFor(npcId, conversation);
+        return {
+            keep: (rest) => {
+                if (!saved) return true;
+                if (npc.deferredTags !== saved) return false;
+                if (rest.length === saved.length) return true;
+                npc.deferredTags = rest.length > 0 ? [...rest] : null;
+                saved = npc.deferredTags;
+                this._requestPhoneSync?.();   // so a reload does not run them a second time
+                return true;
+            }
+        };
     }
 
     /** The first written-ahead row for this line, taken off the list; null when none. */
@@ -1715,6 +1745,7 @@ export class PhoneChatMinigame extends MinigameScene {
         this._aheadRows = null;
         if (!rows) return;
         for (const r of rows) if (r) r.read = true;
+        this._requestPhoneSync?.();   // the read marks: a reload soon after shows no unread badge
         if (this.phoneId) window.updatePhoneBadge?.(this.phoneId);
     }
 
@@ -2070,6 +2101,19 @@ export class PhoneChatMinigame extends MinigameScene {
         }
     }
 
+    /**
+     * The thread opens at another knot while it still owes tags from a reply a reload cut short
+     * (_writeAhead): their lines are in the thread and are not read again, so the tags run now.
+     * A preload's own tags still go: only a thread with real rows owes any, and only the kinds
+     * _deferLineTags files.
+     */
+    _runOwedTags(npc, npcId, conversationHistory) {
+        if (!npc?.deferredTags?.length || !conversationHistory.some(m => !m.preloaded)) return;
+        const { later } = this._deferLineTags(npc.deferredTags, npcId);
+        npc.deferredTags = null;
+        this._applyLineTags(later, npcId, this.conversation);
+    }
+
     /** A choice was taken: the preloaded opening speaks no more, and its clip in flight stops. */
     _stopOpening() {
         if (this._openingRun === undefined) return;
@@ -2319,8 +2363,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // Make choice in Ink story (this also continues and returns the first line)
         const firstResult = conversation.makeChoice(choiceIndex);
 
-        // Save state immediately so closing mid-animation doesn't allow replaying the choice
-        this._saveStoryStateFor(npcId, conversation);
+        // Save state immediately so closing mid-animation doesn't allow replaying the choice. No early
+        // sync: the reply's lines are not in the thread until _writeAhead, which asks for one.
+        this._saveStoryStateFor(npcId, conversation, { sync: false });
 
         // Accumulate messages and tags until we hit choices or end
         const accumulatedMessages = [];
@@ -2428,7 +2473,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this.conversation !== conversation) { this._applyLineTags(laterTags(), npcId, conversation); return; }
 
         this._pendingNpcMessages = accumulatedMessages.filter(m => m.trim()).map(m => m.trim());
-        this._writeAhead?.(npcId, conversation);
+        const owed = this._writeAhead?.(npcId, conversation, { later: laterTags(), tags: accumulatedTags });
 
         // (the batch's tags already ran line by line above)
 
@@ -2438,17 +2483,20 @@ export class PhoneChatMinigame extends MinigameScene {
         const exitLineAt = this._exitHoldsAfter?.(accumulatedTags, { afterChoice: true }) ? lastSpokenIndex(accumulatedMessages) : -1;
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
-            if (!message.trim()) { this._runLineTags(lineTags[i], npcId, conversation); continue; }
+            if (!message.trim()) { owed?.keep(laterTags(i + 1)); this._runLineTags(lineTags[i], npcId, conversation); continue; }
             this._exitLineNext = i === exitLineAt;
             if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) {
-                this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
+                // closed: the unshown lines' tags still run (unless a reopen already ran them)
+                if (!owed || owed.keep([])) this._applyLineTags(laterTags(i), npcId, conversation);
                 this._resetSkip(batch);
                 return;
             }
             this._pendingNpcMessages.shift();
+            owed?.keep(laterTags(i + 1));
             this._runLineTags(lineTags[i], npcId, conversation);   // E5: with its line
             if (i < accumulatedMessages.length - 1) await delay(this._scaledPause(INTER_MESSAGE_MS));
         }
+        owed?.keep([]);
         this._runLineTags(laterTags(accumulatedMessages.length), npcId, conversation);   // a withheld line's tags
         this._resetSkip(batch);
         this._endWriteAhead?.();
@@ -3461,7 +3509,7 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** saveStoryState for a given contact and story, usable after the phone has closed. */
-    _saveStoryStateFor(npcId, conversation) {
+    _saveStoryStateFor(npcId, conversation, { sync = true } = {}) {
         if (!conversation || !npcId) {
             return;
         }
@@ -3474,7 +3522,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // intro's deferred tags have run before its flags reach the server
             window.npcConversationStateManager?.recordInkVariables?.(npcId, conversation.engine?.story);
             console.log('💾 Saved story state for', npcId);
-            this._requestPhoneSync?.();
+            if (sync) this._requestPhoneSync?.();
         }
     }
 
