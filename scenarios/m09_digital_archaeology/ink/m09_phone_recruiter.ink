@@ -147,9 +147,9 @@ I can't see which tape you pull, only that you pulled one. Take the name and pul
 // The first half is the hang-up block's string, so one clip serves both.
 Agent HaX: The Recruiter's own file is her network, all of it. The Alpha tapes are him teaching, recorded.
 Agent HaX: He teaches what he'll do. If he built the bunker the way he taught it, it's on there.
+Agent HaX: Buy from her and we go in an ENTROPY ledger, next to his orders. He'll read the sale, and he'll quote it at you.
 Agent HaX: I can beat that wipe.
 Nobody has.
-Agent HaX: Buy from her and we go in an ENTROPY ledger, next to his orders. He'll read the sale, and he'll quote it at you.
 -> answer
 
 // 4. The answer.
