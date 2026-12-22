@@ -1027,6 +1027,10 @@
                   ]
                 }
               ],
+              "position": {
+                "x": 5.469,
+                "y": 2.587
+              },
               "takeable": false,
               "desktopUser": {
                 "name": "Kevin Park",
