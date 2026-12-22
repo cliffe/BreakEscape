@@ -88,8 +88,11 @@ VAR came_via_hospital = false
 // A4 fix pass (S8): synced. She saw the cloner's light during the read (clone_check_2).
 VAR cloner_glimpsed = false
 // Synced: how the player covered it ("flattery" / "diagram" / "certs"), read back at night.
-// Synced, not local, because ink locals are not restored after a page reload.
+// Synced so other conversations and the scenario can read it. (Ink-local VARs also survive a reload: the state manager restores them.)
 VAR cloner_deflection = ""
+VAR next_site_sold = false // Synced scenario global, read only
+VAR sterling_sale_call_heard = false // ink-local: the sale line has played once (night_on_call or idle)
+VAR sterling_refusal_heard = false // ink-local: "I said I'd deal with it myself" has played (night_on_call), so the reckoning may call it back
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -695,6 +698,9 @@ Narrator: Her phone buzzes. She glances at it, then at the door, and the meeting
 - else:
     Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
 }
+{ next_site_sold:
+    Narrator: Her phone lies on the table, lit with a payment notice.
+}
 Victoria Sterling: You came back after hours. Recruits don't do that.
 // One read-back of the afternoon (cycle 3, D4-2). Since D3-21 every player reaches
 // the night with a test answer, so branches below the test could never play. Order:
@@ -826,7 +832,9 @@ Victoria Sterling: To the Architect I'm a line item. Sable, Zero Day, this offic
 // D2-17, moved here in cycle 2 (D3-1): her last card, and a live threat.
 { sterling_on_call_seen:
     Victoria Sterling: One more thing. You stood in my doorway earlier. At night that window's a mirror.
-    Victoria Sterling: My associates offered to deal with you. I said I'd do it myself. I still might.
+    { sterling_refusal_heard:
+        Victoria Sterling: My associates offered to deal with you. I said I'd do it myself. I still might.
+    }
 }
 Victoria Sterling: So decide what you actually want from the next thirty seconds. I have a car downstairs, and you have exactly one move.
 -> confrontation_decision
@@ -925,6 +933,11 @@ Narrator: She's past you and gone before the lift doors settle.
 - else:
     Narrator: Sterling is on the phone by the window, her back to the door, voice low.
     Victoria Sterling: No. Not tonight. I said I'd deal with it myself.
+    ~ sterling_refusal_heard = true
+    { next_site_sold and not sterling_sale_call_heard:
+        ~ sterling_sale_call_heard = true
+        Victoria Sterling: The buyer gets the notes. If Danny won't send them, I will.
+    }
     Narrator: She doesn't seem to have heard you come in. You ease back out before she turns round.
 }
 ~ idle_quiet = true
@@ -990,6 +1003,10 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
                             Narrator: Sterling's still on the phone. Her laptop's gone from the table.
                         - else:
                             Narrator: Sterling's still on the phone, her back to the door.
+                            { next_site_sold and not sterling_sale_call_heard:
+                                ~ sterling_sale_call_heard = true
+                                Victoria Sterling: The buyer gets the notes. If Danny won't send them, I will.
+                            }
                         }
                     - else:
                         Victoria Sterling: Was there something else?

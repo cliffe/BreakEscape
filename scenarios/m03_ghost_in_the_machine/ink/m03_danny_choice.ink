@@ -13,6 +13,8 @@ VAR flag_ftp_submitted = false
 VAR danny_named_sites = false // Synced scenario global
 // Final round: a return visit gets its own line, skipped once after an exit.
 VAR rest_quiet = false
+VAR next_site_sold = false // Synced scenario global, read only
+VAR danny_inbox_told = false // ink-local: the unanswered message has been mentioned once (opener or re-talk)
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -34,6 +36,10 @@ VAR rest_quiet = false
 }
 Narrator: The nameplate on the door says Danny Foster.
 Narrator: The office is small and lived-in. A framed photo faces the chair, and a box file sits on the desk. On the screen, a folder is still open: "St. Catherine's Regional -- Infrastructure Assessment".
+{ next_site_sold:
+    ~ danny_inbox_told = true
+    Narrator: Over the folder, a new message from Sterling sits unanswered.
+}
 Narrator: A man is sitting in the dark with his coat on, as if he has been about to leave for hours and hasn't managed it. He doesn't startle.
 Danny Foster: You're not one of ours. I'd know you.
 // Pass 4 (fix 9): only assume the player has read his files if they have.
@@ -126,12 +132,17 @@ Danny Foster: That's almost worse. At least a decision made for me isn't mine.
 === next_job ===
 #speaker:danny_foster
 Danny Foster: Every healthcare job.
+// "Of course there's a next one" means the job after this one, not a further sale of this site.
 Danny Foster: Of course there's a next one. Nobody pays for two hundred and fourteen hospitals to use one.
 Danny Foster: That FTP build wasn't only at St. Catherine's. I flagged it at nine more sites. Newer boxes, same build.
 Narrator: He turns the screen towards you and opens a list he clearly knows by heart.
 ~ danny_named_sites = true
 #set_global:danny_named_sites:true
-Danny Foster: Take them. Get them patched before she sells the next one.
+{ next_site_sold:
+    Danny Foster: Take them. And get them patched.
+- else:
+    Danny Foster: Take them. Get them patched before she sells the next one.
+}
 { danny_fate != "":
     ~ rest_quiet = true
     -> after_choice
@@ -181,7 +192,12 @@ Narrator: After a moment he stands and leaves.
         Danny Foster: I've made the call.
     }
     { danny_fate == "exposed":
-        Danny Foster: Still here. Was there something else?
+        { next_site_sold and not danny_named_sites and not danny_inbox_told:
+            ~ danny_inbox_told = true
+            Danny Foster: Sterling's messaged me. I haven't answered.
+        - else:
+            Danny Foster: Still here. Was there something else?
+        }
     }
     { danny_fate == "left":
         Narrator: The office is empty. His coat is gone.
