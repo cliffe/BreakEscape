@@ -35,10 +35,10 @@ function play(file, knot, globals = {}) {
 
 test('M2: Kim only offers "my route is Gary" while the player has no keycard', () => {
     const without = play('m02_npc_sarah_kim', 'access_because', { keycard_held: false });
-    assert.match(without.text, /Gary has one\. I don't\./);
+    assert.match(without.text, /That's Gary's card, not mine\./);
     assert.ok(without.choices.some(c => /So my route is Gary/.test(c)));
     const held = play('m02_npc_sarah_kim', 'access_because', { keycard_held: true });
-    assert.doesNotMatch(held.text, /Gary has one/);
+    assert.doesNotMatch(held.text, /That's Gary's card/);
     assert.match(held.text, /You've got Gary's card already\?/);
     assert.ok(!held.choices.some(c => /route is Gary/.test(c)));
     assert.ok(held.choices.some(c => /what have you actually got/.test(c)), 'the other choice remains');
@@ -96,7 +96,7 @@ test('HaX burn lines are plain, Ernesto answers the question, the debrief agrees
     const deb = ink('m02_closing_debrief.ink');
     assert.doesNotMatch(deb, /No trace, no leads\./);
     assert.doesNotMatch(deb, /no leads to Ghost/);
-    assert.match(deb, /Ghost is gone\. Nothing we hold leads back to them\./);
+    assert.match(deb, /two or three operations\. Ghost is gone\./);
     assert.match(deb, /\[That's all I wanted to ask\.\]/);
     assert.doesNotMatch(ink('m02_npc_sarah_kim.ink'), /difference stops mattering/);
 });

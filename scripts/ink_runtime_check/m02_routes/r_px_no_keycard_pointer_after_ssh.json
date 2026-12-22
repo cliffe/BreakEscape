@@ -1,0 +1,13 @@
+{
+ "steps": [
+  {
+   "note": "PX lift, live proof run 3: a player who picked the server room lock without meeting Kim is not sent back for Gary's keycard once flag 1 is in."
+  },
+  { "set": { "dr_kim_met": false, "keycard_held": false, "flag_ssh_submitted": false } },
+  { "talk": "phone", "knot": "support_hub", "picks": ["Remind me where we are"] },
+  { "said": ["Gary in IT holds the only server-room keycard"] },
+  { "set": { "flag_ssh_submitted": true } },
+  { "talk": "phone", "knot": "support_hub", "picks": ["Remind me where we are"] },
+  { "said": ["Two tracks"], "notSaid": ["server-room keycard"] }
+ ]
+}

@@ -173,7 +173,7 @@ function heldWalk(setup = () => {}) {
     b.repathAroundPlayer = () => { repaths++; return true; };
     w.player = { x: 120, y: 160 };
     setup(b, w);
-    const walk = { id: 'visitor', dir: 'in', phase: 'walking', behavior: b, startedAt: w.clock, timeoutMs: 1e9, how: 'walked', lastPos: null, lastMoveAt: w.clock };
+    const walk = { id: 'visitor', dir: 'in', phase: 'walking', behavior: b, startedAt: w.clock, timeoutMs: 1e9, how: 'walked', lastPos: null, lastMoveAt: w.clock, resolve() {} };
     w.manager.walks.set('visitor', walk);
     // the stall rule is not under test here: keep it from ending the hand-built walk
     const run = (n = 8) => { for (let i = 0; i < n; i++) { walk.lastMoveAt = w.clock; w.manager._walkTick(0, {}); w.advance(WALK_PLAYER_BLOCK_MS + 50); } return repaths; };
