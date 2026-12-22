@@ -18,9 +18,11 @@ const inRect = (p, r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.
 
 /**
  * Where a walk aimed at `tap` should go instead: the same x, just below the wall strip it is in.
- * `bands` are the back wall strips of the room the player's feet are in. null when the tap is in
- * none of them (a door gap, the floor, another room), or when the feet are in one themselves
- * (behind the wall: that player's taps stay as they are).
+ * `bands` are the back wall strips of the room the player stands in. null when the tap is in
+ * none of them (a door gap, the floor, another room), or when the feet are in one themselves.
+ * backWallFoot does not reach that last case with real rooms (the wall's lower collision box
+ * stops a player south of it at the strip's bottom edge, and behind the wall standingRoom gives
+ * the north room, so these are not its bands); it is a guard for other callers.
  */
 export function wallFootPoint(tap, feet, bands) {
     if (!tap || !feet || !bands?.length) return null;
@@ -30,14 +32,29 @@ export function wallFootPoint(tap, feet, bands) {
     return { x: tap.x, y: band.y + band.h + half + CLEAR_PX };
 }
 
+// Whether the feet's bottom is in a door gap of the room's back wall: inside its top two rows,
+// with the feet's centre between the wall strips.
+function inBackDoorGap(feet, room) {
+    const bands = backWallBands(room);
+    if (!bands.length) return false; // no back wall (outdoors), so no door in it
+    const bottom = feet.y + (Number.isFinite(feet.half) ? feet.half : FEET_HALF);
+    const { y, h } = bands[0];
+    const left = room.position.x, right = left + room.map.widthInPixels;
+    return bottom >= y && bottom < y + h && feet.x >= left && feet.x < right
+        && !bands.some(b => feet.x >= b.x && feet.x < b.x + b.w);
+}
+
 /**
- * The room the player stands in, by roomIdAtFeet's floor test. In a doorway the feet can be on
- * two rooms' floors at once (a room's floor runs to the bottom of its map, over the wall rows of
- * the room to the south): the northern room wins, so a player still in it who taps his own floor
- * inside that strip is left alone.
+ * The room the player stands in. A door gap of a room's back wall comes first: from the threshold,
+ * a tap on the wall beside the door walks to its foot, not round behind it. Otherwise roomIdAtFeet's
+ * floor test. A room's floor runs to the bottom of its map, over the wall rows of the room to the
+ * south, so where two floors hold the feet the northern room wins: a player in it (behind that
+ * wall, say) who taps his own floor inside the strip is left alone.
  */
 export function standingRoom(feet, rooms) {
     if (!feet || !rooms) return null;
+    const doorway = Object.values(rooms).find(room => inBackDoorGap(feet, room));
+    if (doorway) return doorway;
     let best = null;
     for (const [id, room] of Object.entries(rooms)) {
         if (roomIdAtFeet(feet.x, feet.y, { [id]: room }, feet.half) !== id) continue;
