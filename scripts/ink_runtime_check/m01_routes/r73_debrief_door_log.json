@@ -4,16 +4,16 @@
 "steps": [
   {"note": "R73 PX lift S5: the door log was wiped and there is no paper copy, so the debrief says the night entries are gone."},
   {"talk": "debrief", "picks": ["That's what matters"]},
-  {"said": ["He wiped the door log before we copied it. Those night entries are gone from the system."],
-   "notSaid": ["but Kevin's paper log kept it"]},
+  {"said": ["Derek wiped the door log before we copied it. Those night entries are gone from the system."],
+   "notSaid": ["still in Kevin's paper log"]},
   {"note": "Same wipe, but the player holds Kevin's paper IT Incident Log."},
   {"set": {"doc_it_incident_log": true}},
   {"talk": "debrief", "picks": ["That's what matters"], "reload": "wipe"},
-  {"said": ["He wiped the door log, but Kevin's paper log kept it."],
+  {"said": ["Derek wiped the door log, but the entries are still in Kevin's paper log."],
    "notSaid": ["Those night entries are gone from the system."]},
   {"note": "No wipe: silent."},
   {"set": {"m01_door_log_wiped": false}},
   {"talk": "debrief", "picks": ["That's what matters"], "reload": "wipe"},
-  {"notSaid": ["He wiped the door log"]}
+  {"notSaid": ["Derek wiped the door log"]}
 ]
 }
