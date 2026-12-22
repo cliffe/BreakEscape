@@ -1893,7 +1893,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "operative_relay": {
+    "relay_hunter": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1901,7 +1901,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": false,
+     "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,
@@ -1920,7 +1920,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "relay_hunter": {
+    "operative_relay": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1928,7 +1928,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": true,
+     "startHostile": false,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,

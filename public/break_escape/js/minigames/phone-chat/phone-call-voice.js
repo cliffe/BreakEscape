@@ -21,6 +21,7 @@
 
 import { otherSpeaker, callStartKnots } from './phone-chat-speaker.js';
 import { spokenEstimateMs } from '../person-chat/dialogue-pacing.js';
+import { speakerHasVoice } from '../../systems/tts-delivery.js';
 
 // A clip whose length is unknown (NaN or Infinity) while it plays: pace to a text estimate and release
 // on its ended or error event; the estimate plus this margin only guards a lost event
@@ -222,8 +223,8 @@ export function phoneLineVoice(line, contact, characters, { terminal = false } =
         const wanted = other.name.trim().toLowerCase();
         // Matched by id: that record speaks, even if another shares its display name
         const who = other.id
-            ? list.find(c => c?.id === other.id && c.voice)
-            : list.find(c => c?.id && c.voice && c.displayName &&
+            ? list.find(c => c?.id === other.id && speakerHasVoice(c.id, c, null))
+            : list.find(c => c?.id && speakerHasVoice(c.id, c, null) && c.displayName &&
                 c.displayName.trim().toLowerCase() === wanted);
         // A speaker with no voice is read in the contact's voice, as person-chat does
         if (who) speakerId = who.id;
