@@ -112,13 +112,31 @@ def check_atmosphere(json_data, scenario_id = nil)
 
   check_block.call(json_data['atmosphere'], 'the scenario')
   rooms = json_data['rooms']
-  return issues unless rooms.is_a?(Hash)
+  if rooms.is_a?(Hash)
+    rooms.each do |id, room|
+      next unless room.is_a?(Hash)
 
-  rooms.each do |id, room|
-    next unless room.is_a?(Hash)
-
-    issues << "⚠️ WARNING: Room '#{id}' has an atmosphere block of its own; it belongs inside the room's lighting block (lighting.atmosphere), so the engine ignores it" if room.key?('atmosphere')
-    check_block.call(room.dig('lighting', 'atmosphere'), "room #{id}") if room['lighting'].is_a?(Hash)
+      issues << "⚠️ WARNING: Room '#{id}' has an atmosphere block of its own; it belongs inside the room's lighting block (lighting.atmosphere), so the engine ignores it" if room.key?('atmosphere')
+      check_block.call(room.dig('lighting', 'atmosphere'), "room #{id}") if room['lighting'].is_a?(Hash)
+    end
+  end
+  if vignette_without_lighting?(json_data)
+    issues << '⚠️ WARNING: atmosphere vignette is set but the scenario has no lighting block (or lighting.enabled is false); the engine draws no vignette without the lighting system'
   end
   issues + window_rain_issues(json_data)
+end
+
+# True when a vignette is switched on (top level, or in a room's lighting.atmosphere) and the scenario has no
+# usable top-level lighting block.
+def vignette_without_lighting?(json_data)
+  lighting = json_data['lighting']
+  return false if lighting && !(lighting.is_a?(Hash) && lighting['enabled'] == false)
+
+  on = ->(v) { v == true || v.is_a?(Hash) }
+  return true if json_data['atmosphere'].is_a?(Hash) && on.call(json_data['atmosphere']['vignette'])
+
+  rooms = json_data['rooms']
+  return false unless rooms.is_a?(Hash)
+
+  rooms.values.any? { |r| r.is_a?(Hash) && r['lighting'].is_a?(Hash) && r['lighting']['atmosphere'].is_a?(Hash) && on.call(r['lighting']['atmosphere']['vignette']) }
 end
