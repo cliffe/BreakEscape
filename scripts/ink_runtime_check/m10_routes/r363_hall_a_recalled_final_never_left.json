@@ -2,6 +2,6 @@
   { "note": "Recall R1 F2: a recalled guard A who sees a player that has not left the hall since the last hall-guard chat does not say 'again'." },
   { "set": { "zd_guards_recalled": true, "hall_team_present": false, "hall_a_warnings": 1, "hall_left": false } },
   { "talk": "guard", "knot": "hall_a_final", "picks": ["Hands up"] },
-  { "said": ["Desk's flagged that console. Still in here? Out.", "Last warning. See you in here again and you're on the floor."], "notSaid": ["Console's been touched", "Floor, now"] },
+  { "said": ["Desk's flagged that console. Still in here? Out.", "Last warning. I see you again, you're on the floor."], "notSaid": ["Console's been touched", "Floor, now"] },
   { "expect": { "hall_a_engaged": false, "hall_a_warnings": 2 } }
 ] }

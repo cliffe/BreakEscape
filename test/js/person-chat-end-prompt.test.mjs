@@ -18,7 +18,7 @@ const minigameSrc = readFileSync(join(js, 'minigames/person-chat/person-chat-min
 // ---- the UI, copied into a temp tree with the heavy renderer stubbed (as social-video-call-label does)
 const dir = mkdtempSync(join(tmpdir(), 'pc-end-prompt-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['minigames/person-chat/person-chat-ui.js', 'minigames/person-chat/person-chat-camera.js', 'utils/display-dashes.js']) {
+for (const rel of ['minigames/person-chat/person-chat-ui.js', 'minigames/person-chat/person-chat-camera.js', 'minigames/person-chat/more-below.js', 'systems/sprite-breath.js', 'utils/display-dashes.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }

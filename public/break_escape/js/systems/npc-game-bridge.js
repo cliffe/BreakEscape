@@ -686,9 +686,12 @@ export class NPCGameBridge {
       window.gameState.notes = [];
     }
 
+    // The viewer reads `text`, and the save and the server merge go by `id`
     const note = {
+      id: window.nextNoteId?.() ?? Date.now() * 1000,
       title,
       content,
+      text: String(content),
       timestamp: Date.now(),
       source: 'npc'
     };

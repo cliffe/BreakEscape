@@ -188,6 +188,17 @@
         top: 30%;
     }
 
+    /* A note or the Mission Brief keeps its X near the top right: the tab drops below the page,
+       or rides on the sheet's top edge while the panel is open */
+    body:has(.notes-minigame-notepad) .be-companion-button {
+        top: auto;
+        bottom: 8px;
+    }
+
+    body:has(.notes-minigame-notepad) .be-companion-button[aria-expanded="true"] {
+        bottom: 50vh;
+    }
+
     .be-companion-panel {
         top: auto;
         left: 0;

@@ -19,6 +19,12 @@ const CLOCK_ONLY_INTERVAL_MS = 5 * 60 * 1000;
 const RUNNING_TIMER_CLOCK_INTERVAL_MS = 8 * 1000;
 // How often the running-timer tick looks for a started timer to save (see start()).
 const RUNNING_TIMER_TICK_MS = 8 * 1000;
+// A plain scenario countdown (counted from the game's start, never "started") has no tick of its own, so
+// its clock goes with the normal 30 s sync: a killed browser gives back about half a minute, not five.
+// Short, so a save a little before a tick doesn't make that tick skip.
+const COUNTDOWN_CLOCK_INTERVAL_MS = 5 * 1000;
+// A pagehide this long after the hidden flush sends the clock again while a timer counts.
+const HIDDEN_CLOCK_STALE_MS = 5 * 1000;
 
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
@@ -364,6 +370,7 @@ export class StateSync {
     // The change key (flushKeyOf) of the flush sent when the page was last hidden, or
     // null while visible. A pagehide that follows skips the same delta (no double send).
     this._hiddenFlushKey = null;
+    this._hiddenFlushAt = 0;
     // Bytes of this page's flush keepalives still in flight, so two flushes stay under
     // the browser's shared keepalive quota together.
     this._keepaliveInflight = 0;
@@ -845,9 +852,11 @@ export class StateSync {
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
     const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined || ack.timedHeldKey !== undefined;
     const timerRunning = Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
+    const clockInterval = timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS
+      : window.scenarioTimerDispatcher?.isCounting?.() ? COUNTDOWN_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS;
     const clockDue = full.scenarioClock &&
       full.scenarioClock.elapsedMs !== base.clockElapsedMs &&
-      now - clockConfirmedAt >= (timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS);
+      now - clockConfirmedAt >= clockInterval;
 
     if (!somethingElse && !clockStateChanged && !clockDue && !forceClock && !hasParts) return null;
 
@@ -1097,13 +1106,16 @@ export class StateSync {
       // GameClock is wall-clock based, so a hidden page's clock does not drift), and a
       // pagehide after a hidden flush that went up does not send the clock again.
       const afterHidden = reason === 'pagehide' && this._hiddenFlushKey !== null;
-      // A hide while a started timer runs also sends the clock: a phone may kill the tab with no pagehide, and the
+      // A hide while any scenario timer counts also sends the clock: a phone may kill the tab with no pagehide, and the
       // run time saved at the last sync would otherwise be what a reopen resumes from
-      const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0;
-      let changes = this.buildChanges({ forceClock: (reason === 'pagehide' && !afterHidden) || (reason === 'hidden' && timerRunning) });
+      const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0 ||
+        !!window.scenarioTimerDispatcher?.isCounting?.();
+      // A tab closed some while after it was hidden: the time since would come back on a reopen
+      const clockStale = afterHidden && timerRunning && Date.now() - this._hiddenFlushAt >= HIDDEN_CLOCK_STALE_MS;
+      let changes = this.buildChanges({ forceClock: clockStale || (reason === 'pagehide' && !afterHidden) || (reason === 'hidden' && timerRunning) });
       if (!changes) return;
       key = flushKeyOf(changes, this._parts.keys());
-      if (afterHidden && key === this._hiddenFlushKey) {
+      if (afterHidden && !clockStale && key === this._hiddenFlushKey) {
         console.log('State flush: the hidden-page flush already sent this delta');
         return;
       }
@@ -1142,7 +1154,10 @@ export class StateSync {
       const { sent, body, reduced } = sized;
       // The guard is set only for a flush that is sent, and cleared again below when
       // it did not land, so a pagehide that follows still sends the delta.
-      if (reason === 'hidden') this._hiddenFlushKey = key;
+      if (reason === 'hidden') {
+        this._hiddenFlushKey = key;
+        this._hiddenFlushAt = Date.now();
+      }
       const size = bodyBytes(body);
       const flight = { clientTs, sentAck: sentAckOf(changes.ack, sent), sentAt: Date.now() };
       this._keepaliveInflight += size;
@@ -1193,7 +1208,8 @@ export class StateSync {
    * delivered reply and its job travel together), fired one-shot handlers, the timed
    * texts they scheduled, and the phone threads changed since the last sync. mailState
    * is dropped whole, never cut, in the second list (00 §10a "The pagehide flush has a
-   * size budget"). Null when even that does not fit.
+   * size budget"); the third drops phone threads, timed texts and fired handlers
+   * together. Null when even that does not fit.
    * @returns {{ sent: Object, body: string, reduced: boolean }|null}
    */
   _sizeFlushBody(changes, clientTs, budget) {
@@ -1212,7 +1228,13 @@ export class StateSync {
     sent = { globalVariables, mailState, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates, ...keep, ...parts, clientTs };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
-    sent = { globalVariables, triggeredEvents, timedMessages, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
+    sent = { globalVariables, triggeredEvents, timedMessages, phoneState, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
+    body = JSON.stringify(sent);
+    if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
+    // Phone threads, the timed texts and the one-shot handlers that scheduled them go
+    // together: a delivered text never outlives its thread, and a re-fired handler
+    // beats a lost text.
+    sent = { globalVariables, scenarioClock, npcVisibility, npcHostility, commandBoardLog, playerHealth, npcStoryStates: latestStory, ...keep, ...parts, clientTs };
     body = JSON.stringify(sent);
     if (bodyBytes(body) <= budget) return { sent, body, reduced: true };
     return null;

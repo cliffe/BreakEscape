@@ -1,0 +1,71 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true,
+  "server_hall_reached": true,
+  "scada_door_reached": true,
+  "vm_terminal_used": true,
+  "flag1_submitted": true,
+  "flag2_submitted": true,
+  "flag3_submitted": true
+ },
+ "steps": [
+  {
+   "note": "R102 (row 11 minor): the backup is cut and Mercer is opening breakers, so 'Where do I stand?' names the feeder panel ahead of root; after the reclose it goes back to root."
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "expect": {
+    "backup_cut": true,
+    "mercer_sabotage_started": true,
+    "relay_powered": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Where do I stand?",
+    "I'll check back in"
+   ]
+  },
+  {
+   "said": [
+    "Close the feeders first, or the server hall goes dark."
+   ],
+   "notSaid": [
+    "Get root on their host and put"
+   ]
+  },
+  {
+   "set": {
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Where do I stand?",
+    "I'll check back in"
+   ]
+  },
+  {
+   "said": [
+    "Get root on their host and put"
+   ]
+  }
+ ]
+}
