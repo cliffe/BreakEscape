@@ -624,6 +624,19 @@ module BreakEscape
       assert_not response.parsed_body.key?('itemIn'), 'taken: nothing to say'
     end
 
+    # T4 1a scenario case: the slide case lists pq_vale_w in routeFacts and still holds the slides
+    test 'the opened slide case is not flagged held while the slides are still inside' do
+      earned = { 'deduction' => { 'v' => 1, 'earned' => %w[pq_vale_w] } }
+      case_of = lambda do |game|
+        get room_game_url(game, room_id: 'pq_hall')
+        assert_response :success
+        (response.parsed_body.dig('room', 'objects') || response.parsed_body['objects']).find { |o| o['id'] == 'pq_case' }
+      end
+      assert_not case_of.call(game_for(ready: [READY[VALE]], extra: earned)).key?('routeHeld'), 'the slides are still in the case'
+      taken = earned.merge('inventory' => [ITEM.call('pq_slides')])
+      assert_equal true, case_of.call(game_for(ready: [READY[VALE]], extra: taken))['routeHeld'], 'slides taken: nothing left there'
+    end
+
     test 'quest_steps answers the same bytes whoever is dealt the circle' do
       # Vale is the cultist in fixture A and innocent in B; Ross is the other way round. Same progress, same body.
       bodies = %w[A B].map do |fx|
