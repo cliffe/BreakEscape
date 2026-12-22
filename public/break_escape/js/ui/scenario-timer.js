@@ -336,14 +336,16 @@ class ScenarioTimerUI {
 
   /**
    * The running visible clocks as text ("STERLING LEAVING 03:21"), soonest first, for a screen that
-   * covers the HUD (the knocked-out screen: the clocks keep running while it is up).
+   * covers the HUD (the knocked-out screen: the clocks keep running while it is up). A clock that has
+   * reached 00:00 and is only waiting to fire (held for a knockout or a chat) is not running, so it is left out.
    * @returns {string[]}
    */
   runningClockLines() {
     try {
-      return this._getPendingTimers(2).map((timer) => {
+      return this._getPendingTimers(2).flatMap((timer) => {
         const left = timer.delayMs - (this._nowMs() - (this._getTimerStartTime(timer) ?? this.startTime));
-        return `${displayDashes(timer.label || 'Incoming Event')} ${formatTimerCountdown(timer, left)}`;
+        if (left <= 0) return [];
+        return [`${displayDashes(timer.label || 'Incoming Event')} ${formatTimerCountdown(timer, left)}`];
       });
     } catch (e) {
       return [];
