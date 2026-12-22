@@ -1049,6 +1049,11 @@ export default class NPCBarkSystem {
       this._dropHeld(payload, 'stale card');
       return null;
     }
+    if (card && this._speakerGoneCard(payload)) {
+      console.debug('[barks] dropped at render, held card from a speaker gone, down or hostile:', text);
+      this._dropHeld(payload, 'speaker gone');
+      return null;
+    }
     this._lifeEnd(payload, 'shown');   // past every drop check: the line is being shown
     const playSound = payload.playSound !== false; // Default true
     const followUp = typeof payload.followUp === 'string' && payload.followUp.trim() ? payload.followUp.trim() : null;
@@ -1275,6 +1280,29 @@ export default class NPCBarkSystem {
     // voice, which the toast stays up for (it may still be loading)
     this.showBark({ ...payload, message: rest, text: undefined, followUp: null, playSound: false, useTTS: false, forceToast: true,
       continuation: true, continuationVoice: voice, dueReaction: undefined, _reactionRender: undefined, hintOnly: hintOnly === true });
+  }
+
+  /**
+   * EH1: a held spoken card whose speaker has since gone (hidden, as Eddie Tarrant once he has turned), been
+   * knocked out or turned hostile: not drawn on release, as a line from someone no longer there. Phone texts,
+   * hints and applyOnShow lines are kept (as for stale cards).
+   */
+  _speakerGoneCard(payload) {
+    if (!payload?.heldAt || !payload.npcId || !this._isSpeech(payload)) return false;
+    if (payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim())) return false;
+    if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return false;
+    const id = payload.npcId;
+    try {
+      const manager = this.npcManager || window.npcManager;
+      if (manager?._npcVisibility?.get?.(id) === false) return true;
+      const sprite = window.npcBehaviorManager?.getBehavior?.(id)?.sprite;
+      if (sprite && sprite.visible === false) return true;
+    } catch (e) { /* can't tell: keep it */ }
+    try {
+      const hostile = window.npcHostileSystem;
+      if (hostile?.isNPCKO?.(id) === true || hostile?.isNPCHostile?.(id) === true) return true;
+    } catch (e) { /* keep it */ }
+    return false;
   }
 
   /**

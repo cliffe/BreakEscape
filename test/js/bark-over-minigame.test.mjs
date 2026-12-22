@@ -510,3 +510,34 @@ test('EH1 card hold: with no hold the poll changes nothing; cards come out when 
     await sleep(500);
     assert.ok(cardTexts().some(t => /Back in a minute/.test(t)));
 });
+
+test('EH1 card hold: a held spoken card whose speaker has gone, been knocked out or turned hostile is not drawn; phone texts are', async () => {
+    for (const how of ['hidden', 'sprite', 'ko', 'hostile']) {
+        const { sys, hold } = holdSystem(0);
+        const visibility = new Map();
+        sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: id === 'handler' ? 'phone' : 'person' }),
+            getConversationHistory: () => [], _npcVisibility: visibility };
+        sys.showBark(payload({ npcId: 'eddie', message: 'Lamp is going.' }));
+        sys.showBark(payload({ npcId: 'wrona', message: 'Still here.' }));
+        sys.showBark(payload({ npcId: 'handler', message: 'Text kept.', channel: 'phone' }));
+        await sleep(60);
+        assert.equal(sys.deferredBarkQueue.length, 3, how);
+        if (how === 'hidden') visibility.set('eddie', false);
+        if (how === 'sprite') window.npcBehaviorManager = { getBehavior: (id) => (id === 'eddie' ? { sprite: { visible: false } } : null) };
+        if (how === 'ko') window.npcHostileSystem = { isNPCKO: (id) => id === 'eddie', isNPCHostile: () => false };
+        if (how === 'hostile') window.npcHostileSystem = { isNPCKO: () => false, isNPCHostile: (id) => id === 'eddie' };
+        hold.on = false;
+        const seen = [];
+        const t0 = Date.now();
+        while (Date.now() - t0 < 6000 && (sys.deferredBarkQueue.length > 0 || sys.isDrainingDeferred)) {
+            for (const t of cardTexts()) if (!seen.includes(t)) seen.push(t);
+            await sleep(50);
+        }
+        await sleep(300);
+        for (const t of cardTexts()) if (!seen.includes(t)) seen.push(t);
+        assert.ok(!seen.some(t => /Lamp is going/.test(t)), `${how}: dropped`);
+        assert.ok(seen.some(t => /Still here/.test(t)), `${how}: a speaker still there is drawn`);
+        assert.ok(seen.some(t => /Text kept/.test(t)), `${how}: phone text kept`);
+        delete window.npcHostileSystem; delete window.npcBehaviorManager; delete window.scenarioCardsHeldMs;
+    }
+});
