@@ -9,6 +9,8 @@
 // the fight is the player's way through. His handler, if named, is D. Varga, "the Bozeman number"
 // (S6 §6.3); Netherton's "His handler is being watched, and knows it." must
 // stay true, so Tran's walk-out phone call goes to that number.
+// Tran pushback: if his closet warning was shown and the player then pulls the
+// uplink, his own mapping opens `pulled` and he attacks (no ink choice involved).
 // ===========================================
 
 // Scenario globals (CONTRACT §5.3).
@@ -18,6 +20,7 @@ VAR tran_alerted = false
 VAR tran_hostile = false
 VAR tran_asked_reels = false  // MI1: HaX reads it to skip her reels explanation
 VAR tran_reels_told = false   // MI1: set by HaX; Tran skips what the reels are
+VAR beta_uplink_cut = false   // Tran pushback: the Tomb Beta wipe is over, so "the wipe" here is the tape one
 
 // Ink-local.
 VAR tran_met = false
@@ -42,7 +45,12 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
 
 === hub ===
 {not hub_quiet:
-    Jesse Tran: {&Still here? Bold.|What. I'm working.}
+    // Tran pushback: he has come at the player once (a Respawn calms him), so no banter.
+    {tran_hostile:
+        Jesse Tran: {&Back for round two?|What now?}
+    - else:
+        Jesse Tran: {&Still here? Bold.|What. I'm working.}
+    }
 }
 ~ hub_quiet = false
 + {not tran_asked_reels} [What are you wiping?]
@@ -70,7 +78,8 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     Jesse Tran: Fine. I kill the wipe, I walk out that door, and nobody hears from me but one number.
     -> deal
 // Blind leg 2 f1: no letters in hand means no talk route, so say what is left.
-+ {not tran_asked_stop and not (cage_bin == "letters" and tran_outcome == "left")} [Grab his arm. Stop the wipe.]
+// Tran pushback: once the uplink is pulled the Tomb Beta wipe is over, so name the tape one.
++ {not tran_asked_stop and not (cage_bin == "letters" and tran_outcome == "left")} [Grab his arm. Stop the {beta_uplink_cut:tape }wipe.]
     ~ tran_asked_stop = true
     ~ tran_hostile = true
     #set_global:tran_hostile:true
@@ -79,10 +88,26 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     #hostile:jesse_tran
     #exit_conversation
     -> DONE
-+ [Enjoy your night.]
++ {not tran_hostile} [Enjoy your night.]
     Jesse Tran: Living the dream.
     #exit_conversation
     -> back
++ {tran_hostile} [Leave him to it.]
+    Jesse Tran: Yeah. Walk away.
+    #exit_conversation
+    -> back
+
+// Tran pushback (PX R5 row 5 lift 1): opened by his own mapping when the player pulls
+// the uplink after his warning, with him calm and still in the closet. The tag sits above
+// the line (Dillard's order), so an Esc or a reload on the line still leaves him hostile.
+// No #set_global:tran_hostile: the npc_hostile_state_changed row latches it once.
+=== pulled ===
+#hostile:jesse_tran
+~ tran_met = true
+Jesse Tran: Big mistake, tourist.
+Narrator: He kicks the chair away and comes at you.
+#exit_conversation
+-> DONE
 
 // His price is said before the player agrees.
 === deal ===

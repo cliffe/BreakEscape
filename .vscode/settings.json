@@ -1,6 +1,14 @@
 {
   "cursor.general.disableHttp2": true,
   "chat.agent.maxRequests": 100,
+  "python.analysis.exclude": [
+    "**/node_modules",
+    "**/__pycache__",
+    "**/.*",
+    "tmp",
+    "vendor",
+    "home"
+  ],
   "chat.tools.terminal.autoApprove": {
     "bin/inklecate": true,
     "/^ruby scripts/validate_scenario\\.rb scenarios/m01_first_contact/scenario\\.json\\.erb 2>&1 \\| grep -A 100 \"Found\\.\\*issue\"$/": {
