@@ -24,9 +24,9 @@ const TARGETS = {
 const GONE_WHEN_SHUT = {
     quayle: ['Who here posts on the forum?', 'What do you make of the other members?'],
     menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?'],
-    oduya: ['Who here handles rare books, or posts on the forum?', 'What do you make of the other members?'],
+    oduya: ['Anyone here dealing in rare books?', 'What do you make of the other members?'],
     wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?'],
-    hargreaves: ['Who runs the forum?', 'What do you make of the other members?'],
+    hargreaves: ['Seen anyone with the Codex?', 'What do you make of the other members?'],
 };
 const others = (s) => NAMES.filter((x) => x !== s);
 const inkSrc = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');

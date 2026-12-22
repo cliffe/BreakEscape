@@ -2,14 +2,14 @@
 // Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
 // refuses -40, reports -60), no Cool/Cold stages. One witness topic, free and gated only on its own se_intel
 // global: hearsay H2 (Tomasz was on the terrace, true; the old cuff topic is gone, the show-me is Quayle's own). The press now
-// pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
-// and the vestry at the bell, dealt per game: stance mark or clean, true or false; the second push waits while hearsay_dealt is false), and the third
-// reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
+// pays in hearsay: the first push with a stance known grants H15 (the professor and the vestry at the bell,
+// dealt per game: stance mark or clean, true or false; the press is hidden until hearsay_dealt), later pushes get
+// "Enough", and the third reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
 // names three glasses alike and grants nothing (§6.2, condition 7). Lost property: one lever item per
 // member and Siobhan, given once each (L5's itemsHeld, lodge_lv_<owner>_3).
 // The press beat (L2_R1 M2; d16, truth only): the hub choice only asks; Kwame says what pressing costs,
-// then "Not yet" first. Each push costs 20 influence (se_influence) and, for the first two, gives hearsay
-// (H14, H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
+// then "Not yet" first. Each push costs 20 influence (se_influence); the first gives hearsay
+// (H15), never a confirmed clue. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
 // -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
 // push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
 // gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
@@ -24,7 +24,6 @@ VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
 VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
-VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
 VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
 VAR lodge_hs_mark_kwame_quayle_vestry = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
@@ -72,7 +71,7 @@ VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, 
 ~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set.
-Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who went out at the bell. #set_global:pq_ded_l_barman_taken:true
+Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who was on the terrace at the bell. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 
 === hub ===
@@ -102,21 +101,22 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 
 = topics
 + {not kwame_talk_bar_done or (lodge_bar_tabs_read and pq_ded_l_menon_taken and not barman_trick_done and not barman_trick_won and not ded_l_barman_reported and ded_l_barman_influence > -40 and not se_intel_lodge_menon_b)} [Busy night?] -> kwame_talk_bar
-+ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who was on the terrace when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
-// Hidden before the second push while no stance is known (slow or failed fetch): that push pays in the dealt claim, so it waits
-// for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
-+ {not ded_l_barman_reported and not (ded_l_barman_questions == 1 and not hearsay_dealt)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
+// Hidden while no stance is known (slow or failed fetch) and the claim is not yet given: the push pays in the dealt
+// claim, so it waits for a talk where the claim can be given. No influence is spent and no false "that's all" is said.
++ {not ded_l_barman_reported and (hearsay_dealt or se_intel_lodge_hs_kwame_quayle_vestry)} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
 
 === kwame_till ===
 ~ kwame_till_asked = true
-Kwame Mensah: It takes a four-digit PIN. The float tally is in there. I only open it at close.
+Kwame Mensah: The till takes a four-digit PIN. The admin screen is the one with the password I never set.
+Kwame Mensah: The float tally is in the till, and I only open it at close.
 -> hub.topics
 
 === kwame_printout ===
@@ -187,8 +187,8 @@ Kwame Mensah: Forgotten already.
 -> hub.topics
 
 === kwame_press ===
-// Same rule as the hub gate, for a reopen that lands here: the second push waits until a stance is known.
-{ not kwame_press_counted and ded_l_barman_questions == 1 and not hearsay_dealt: -> hub.topics }
+// Same rule as the hub gate, for a reopen that lands here: no push before the claim can be given.
+{ not kwame_press_counted and not hearsay_dealt and not se_intel_lodge_hs_kwame_quayle_vestry: -> hub.topics }
 // Once-guarded: a reopen re-runs this knot top, and must not push twice.
 { not kwame_press_counted:
     ~ kwame_press_counted = true
@@ -200,24 +200,22 @@ Kwame Mensah: Forgotten already.
     Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
     -> hub.topics
 }
+// The push gives the dealt vestry claim the first time a stance is known; until then the press is hidden (hub gate
+// and the guard above), so an unknown stance costs nothing. "Enough" only ever follows the claim.
 {
-- ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
-    ~ se_intel_lodge_hs_kwame_oduya_deepone = true
-// The second push gives the dealt vestry claim. It is only offered once a stance is known (hub gate and the guard above).
-- ded_l_barman_questions == 2 and hearsay_dealt:
+- hearsay_dealt and not se_intel_lodge_hs_kwame_quayle_vestry:
     {lodge_hs_mark_kwame_quayle_vestry:
-        Kwame Mensah: The professor left the bar at the bell and headed for the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+        Kwame Mensah: Fine. The professor went down the vestry corridor when the bell rang. Second time tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     - else:
-        Kwame Mensah: The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+        Kwame Mensah: Fine. The professor sat at the bar right through the bell. She never went near the vestry. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     }
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
-- else:
+    { not lodge_nar_hs_heard:
+        ~ lodge_nar_hs_heard = true
+        Narrator: Hearsay. Noted, unconfirmed.
+    }
+- se_intel_lodge_hs_kwame_quayle_vestry:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
-}
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hub.topics
 
@@ -229,7 +227,7 @@ Kwame Mensah: Forgotten already.
 === kwame_trick_price ===
 Kwame Mensah: Funny thing to tell a barman. Why do you care what's in Ravi's bag?
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> kwame_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> kwame_trick_push
 
 === kwame_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -256,9 +254,9 @@ Kwame Mensah: All right. But you've got Ravi wrong. #delivery: reluctant
 // The card is dealt (roleSets.texts): the scene shows the fact. The give is gated on the tab slip being held.
 ~ barman_trick_won = true
 { kwame_trick_from_push:
-    Kwame Mensah: Not Ravi. I keep a card on every regular. Here's his.
+    Kwame Mensah: I keep a card on every regular. Here's his.
 - else:
-    Kwame Mensah: Cables? Not Ravi. I keep a card on every regular. Here's his.
+    Kwame Mensah: Cables? I keep a card on every regular. Here's his.
 }
 Narrator: Kwame slides Ravi's card across the bar and takes his tab slip back. You copy the card into your notebook and return it. #give_item:notes:lodge_kwame_menon_card #grant_fact:lodge_menon_b #set_global:barman_trick_won:true
 -> hub.topics
@@ -285,42 +283,42 @@ Kwame Mensah: Lost property lives under the bar. Whose?
 ~ kwame_lp_quayle = true
 #give_item:clipboard:lodge_lv_quayle_3
 Kwame Mensah: The vote of thanks card, hers.
-Kwame Mensah: Take it through to her in the library, would you? She'll want it.
+Kwame Mensah: She's in the library, last I saw.
 -> kwame_lp_menu
 
 === kwame_lp_menon_give ===
 ~ kwame_lp_menon = true
 #give_item:pnw_batteries:lodge_lv_menon_3
 Kwame Mensah: Microphone batteries, Ravi's.
-Kwame Mensah: Run it back to him in the hall, would you? He'll want it.
+Kwame Mensah: Ravi's in the hall. He'll be glad of those.
 -> kwame_lp_menu
 
 === kwame_lp_oduya_give ===
 ~ kwame_lp_oduya = true
 #give_item:gloves_box:lodge_lv_oduya_3
 Kwame Mensah: The display case gloves, Delphine's.
-Kwame Mensah: Take it over to her, would you? She'll want it.
+Kwame Mensah: She's in the bar, just there.
 -> kwame_lp_menu
 
 === kwame_lp_wrona_give ===
 ~ kwame_lp_wrona = true
 #give_item:checklist:lodge_lv_wrona_3
 Kwame Mensah: The pilots' night rota, Tomasz's.
-Kwame Mensah: Take it over to him, would you? He'll want it.
+Kwame Mensah: He's in the bar, or out on the terrace.
 -> kwame_lp_menu
 
 === kwame_lp_hargreaves_give ===
 ~ kwame_lp_hargreaves = true
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
 Kwame Mensah: The signing pen, Mei Lin had it last.
-Kwame Mensah: Take it through to her in the library, would you? She'll want it.
+Kwame Mensah: She's in the library.
 -> kwame_lp_menu
 
 === kwame_lp_siobhan_give ===
 ~ kwame_lp_siobhan = true
 #give_item:book:lodge_lv_siobhan_3
 Kwame Mensah: The raffle book, Siobhan's.
-Kwame Mensah: Leave it out by her office, would you? She'll want it.
+Kwame Mensah: Leave it by her office.
 -> kwame_lp_menu
 
 === kwame_hand_over ===
@@ -334,7 +332,7 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-Kwame Mensah: Lost property's yours to go through. And ask me who went out at the bell.
+Kwame Mensah: Lost property's yours to go through. And ask me who was on the terrace at the bell.
 -> hub.topics
 
 === kwame_quest_refused ===

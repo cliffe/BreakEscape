@@ -69,7 +69,6 @@ VAR lodge_nar_push_ok = false // Synced scenario global
 VAR lodge_nar_hs_heard = false // Synced scenario global
 VAR lodge_nar_hs_struck = false // Synced scenario global (narrator once-flag)
 VAR ded_hs_struck = false // Synced scenario global (the casebook has marked a hearsay entry wrong; the engine sets it)
-VAR se_intel_lodge_hs_hargreaves_menon_deepone = false // Synced scenario global (hearsay H12)
 VAR se_intel_lodge_hs_hargreaves_menon_codex = false // Synced scenario global (hearsay H13)
 VAR hearsay_dealt = false // Ink-only, set by the engine before the first line: true once this NPC's hearsay stances are known. False: every dealt claim, its grant and its se_intel flag are skipped.
 VAR lodge_hs_mark_hargreaves_menon_codex = false // Ink-only, set by the engine before the first line (dealt hearsay stance: true when the card says mark). Not a scenario global.
@@ -173,7 +172,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
     ~ hargreaves_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Mei Lin Hargreaves: Professor Quayle told me about you. I'll keep this quick. #delivery: guarded
 - ded_l_hargreaves_cold:
@@ -236,9 +235,8 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 + {not hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Why did you join the Society?] -> hargreaves_talk_joining
 + {not hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused and not hargreaves_trick_done and not hargreaves_trick_won} [What have you got in that folder?] -> hargreaves_show
-+ {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
-// Follow-up, offered once: the forum answer was paid for but played with no stance known yet (slow or failed fetch). No new price.
-+ {hearsay_dealt and se_intel_lodge_hs_hargreaves_menon_deepone and not se_intel_lodge_hs_hargreaves_menon_codex and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold} [Anything else about Ravi?] -> hargreaves_codex_followup
+// The topic holds only the dealt codex claim: hidden until a stance is known (hearsay_dealt).
++ {hearsay_dealt and not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_codex and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Seen anyone with the Codex?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {lodge_hargreaves_pretext_ok and hargreaves_thesis_heard and not se_intel_lodge_hargreaves_w and not hargreaves_trick_done and not hargreaves_trick_won and not hargreaves_show_won and not ded_l_hargreaves_show_refused and not ded_l_hargreaves_cold and not hargreaves_went_cold and not hargreaves_done()} [I'm after the same restricted volume. Did you photograph the plates?] -> hargreaves_trick
 + {not hargreaves_bag_asked and not ded_l_hargreaves_cold and not hargreaves_went_cold} [What's in the tote?] -> hargreaves_bag
@@ -329,7 +327,7 @@ Narrator: She pages back through her notebook. Each entry has a time and a place
 === hargreaves_trick_price ===
 Mei Lin Hargreaves: Everyone who borrows that book says it matters to them. I've only just met you. #delivery: wary
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> hargreaves_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> hargreaves_trick_push
 
 === hargreaves_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -351,38 +349,25 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_trick_grant
 
 === hargreaves_gossip ===
-// Hearsay H12 (fixed) and H13 (dealt per game: stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
+// Hearsay H13 (dealt per game: stance mark or clean, true or false). Priced at +10 influence, shown from the first line.
 { ded_l_hargreaves_influence < 10: -> hargreaves_gossip_price }
 -> hargreaves_gossip_grant
 
 === hargreaves_gossip_grant ===
-Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. He told me, and I'm only repeating it.
-~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-// The dealt codex claim is an aside: with no stance known it is left out, the topic still answers its question,
-// and the follow-up topic offers the aside on a later talk once the stance is known.
--> hargreaves_codex_aside ->
+// Topic is hidden until hearsay_dealt; the gate here keeps any other route from granting with no stance.
+{ hearsay_dealt:
+    {lodge_hs_mark_hargreaves_menon_codex:
+        Mei Lin Hargreaves: I saw Ravi at the library copier with what looked like a page of the Codex. #grant_fact:lodge_hs_hargreaves_menon_codex
+    - else:
+        Mei Lin Hargreaves: I saw Ravi at the library copier. Just his own lecture notes, nothing from the Codex. #grant_fact:lodge_hs_hargreaves_menon_codex
+    }
+    ~ se_intel_lodge_hs_hargreaves_menon_codex = true
+}
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hargreaves_push_close
-
-=== hargreaves_codex_aside ===
-// Hearsay H13, dealt per game. Skipped (nothing spoken, granted or set) while hearsay_dealt is false.
-{ hearsay_dealt:
-    {lodge_hs_mark_hargreaves_menon_codex:
-        Mei Lin Hargreaves: Oh, and I saw Ravi slip a Codex page into his bag in the library. #grant_fact:lodge_hs_hargreaves_menon_codex
-    - else:
-        Mei Lin Hargreaves: Oh, and I saw Ravi's bag open in the library. Just cables and chargers in it. #grant_fact:lodge_hs_hargreaves_menon_codex
-    }
-    ~ se_intel_lodge_hs_hargreaves_menon_codex = true
-}
-->->
-
-=== hargreaves_codex_followup ===
-// Already paid for with the forum answer: no influence change here.
--> hargreaves_codex_aside ->
--> hub.topics
 
 === hargreaves_gossip_price ===
 Mei Lin Hargreaves: I don't really like talking about people behind their backs. #delivery: uneasy
@@ -526,7 +511,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 { not hargreaves_ask_priced:
     ~ hargreaves_ask_priced = true
     Mei Lin Hargreaves: Oh, I can tell you what I've noticed! But I hate talking behind people's backs.
-    Mei Lin Hargreaves: I might stop at the very first name, and I'll get pickier with every one! And if I stop, whoever you asked about will hear about it!
+    Mei Lin Hargreaves: I might stop at the very first name, and I'll get pickier with every one. And if I stop, whoever you asked about will hear about it.
 }
 Mei Lin Hargreaves: Who do you want to know about?
 + [Never mind.] -> hub.topics
@@ -677,7 +662,7 @@ Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were 
 
 === hargreaves_ask_after ===
 { hargreaves_ask_count == 1:
-    Mei Lin Hargreaves: That's one! Ask about anyone else and I might stop gossiping.
+    Mei Lin Hargreaves: That's one.
 }
 -> hub.topics
 

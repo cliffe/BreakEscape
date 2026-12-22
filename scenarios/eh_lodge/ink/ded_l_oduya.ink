@@ -129,6 +129,8 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 Delphine Oduya: While you're here, a favour? Someone's posting sale notices in my name on the forum. Could you trace who? #set_global:pq_ded_l_oduya_taken:true
 + [Yes, I'll trace them for you.]
     Delphine Oduya: Thank you. I'd be glad to know who it is.
++ [I can't promise anything.]
+    Delphine Oduya: Of course. If you come across it, then.
 - { ded_l_oduya_cascade_heard and not oduya_cascade_noted and not ded_l_oduya_burned: -> hub }
 { ded_l_oduya_heard and not oduya_heard_noted: -> hub }
 -> hub.topics
@@ -167,7 +169,7 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
     ~ oduya_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Delphine Oduya: Ravi told me about you. I'll keep this short. #delivery: cool, polite
 - ded_l_oduya_cold:
@@ -226,9 +228,10 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture?] -> oduya_talk_lecture
 + {not oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
-+ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
-// Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch). No new price.
-+ {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold} [Anything else about Mei Lin?] -> oduya_forum_followup
++ {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Anyone here dealing in rare books?] -> oduya_gossip
+// Follow-up, offered once: the codex answer was paid for but played with no stance known yet (slow or failed fetch).
+// No new price, and not withdrawn by ask_shut or a cold turn: the loss was a fetch, not the player's doing.
++ {hearsay_dealt and se_intel_lodge_hs_oduya_hargreaves_codex and not se_intel_lodge_hs_oduya_hargreaves_deepone} [Anything else about Mei Lin?] -> oduya_forum_followup
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {(se_intel_lodge_oduya_trade or se_intel_lodge_oduya_online) and oduya_trade_heard and not se_intel_lodge_oduya_o and not oduya_trick_done and not oduya_trick_won and not ded_l_oduya_cold and not oduya_went_cold and not pq_ded_l_oduya_revealed and not pq_ded_l_oduya_beaten and not pq_ded_l_oduya_wronged} [I collect sea charts. Is there a name I can message you under?] -> oduya_trick
 + {not oduya_bag_asked and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase?] -> oduya_bag
@@ -327,7 +330,7 @@ Narrator: She opens the forum on her phone and shows you her profile. #grant_fac
     Delphine Oduya: I don't give my private details to people I've only just met. #delivery: wary
 }
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> oduya_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> oduya_trick_push
 
 === oduya_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the price (10, or 15 after the lure) sets the odds.
@@ -373,9 +376,9 @@ Delphine Oduya: Mei Lin Hargreaves has been showing everyone a photocopied leaf 
 // Hearsay H10, dealt per game. Skipped (nothing spoken, granted or set) while hearsay_dealt is false.
 { hearsay_dealt:
     {lodge_hs_mark_oduya_hargreaves_deepone:
-        Delphine Oduya: And Mei Lin and the forum? She posts on the hidden board. She told me so herself. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+        Delphine Oduya: There's the forum, too. She posts as DeepOne, I'm told. Ravi lets half the building use that login. #grant_fact:lodge_hs_oduya_hargreaves_deepone
     - else:
-        Delphine Oduya: And Mei Lin and the forum? She's never been on the hidden board, as far as I know. #grant_fact:lodge_hs_oduya_hargreaves_deepone
+        Delphine Oduya: There's the forum, too. She only posts under her own name, I'm told. #grant_fact:lodge_hs_oduya_hargreaves_deepone
     }
     ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 }
@@ -489,7 +492,7 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === oduya_reveal ===
-Delphine Oduya: Thank you. You've just handed me the last loose thread.
+Delphine Oduya: Thank you. I needed to know how easily that could be traced. Now only you know.
 Delphine Oduya: I posted the notices myself. They were never sales. They were the summons, and Father Dagon has accepted.
 Delphine Oduya: Mind the stairs. They're wet.
 Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:true
@@ -677,7 +680,7 @@ Narrator: Delphine has decided she's said enough. Mei Lin will hear that you wer
 
 === oduya_ask_after ===
 { oduya_ask_count == 1:
-    Delphine Oduya: That's one. Ask about anyone else and I may go quiet.
+    Delphine Oduya: That's one.
 }
 -> hub.topics
 

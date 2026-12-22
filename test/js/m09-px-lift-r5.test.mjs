@@ -1,0 +1,182 @@
+// m09 PX lift, Slice B (R5 revised): Dillard's three relays, the stripped walk-in, Tran's latch and closet bark,
+// the closet reader and the two new globals. Plain node, no engine imports.
+// Run with: node test/js/m09-px-lift-r5.test.mjs
+
+import { readFileSync } from 'node:fs';
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const mission = join(root, 'scenarios/m09_digital_archaeology');
+const RUBY = 'print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))';
+const rendered = execFileSync('/usr/bin/ruby', ['-r', join(root, 'lib/break_escape/scenario_binding.rb'), '-e', RUBY,
+  join(mission, 'scenario.json.erb')], { encoding: 'utf8', env: plainRubyEnv() });
+const scenario = JSON.parse(rendered); // a stray comma after the walk-in edit would throw here
+const G = scenario.globalVariables;
+const npcOf = (room, id) => scenario.rooms[room].npcs.find(n => n.id === id);
+const guard = npcOf('open_stacks', 'archive_guard');
+const tran = npcOf('server_closet', 'jesse_tran');
+const reader = scenario.rooms.open_stacks.objects.find(o => o.id === 'closet_reader');
+
+// The engine's mapping evaluator is &&-only (npc-manager.js safeEvaluateCondition).
+function holds(cond, globalVars) {
+  assert.ok(!/[()]|\|\|/.test(cond), `condition must be &&-only: ${cond}`);
+  return new Function('globalVars', `return (${cond});`)(globalVars);
+}
+
+test('Dillard: walk-in keeps its index, has no chat, and has no trailing comma', () => {
+  const m = guard.eventMappings;
+  assert.equal(m[0].eventPattern, 'global_variable_changed:tran_alerted');
+  assert.deepEqual(m[0].walkIn, { from: 'loading_dock' });
+  assert.equal(m[0].conversationMode, undefined);
+  assert.equal(m[0].targetKnot, undefined);
+  assert.equal(m[1].setVisible, true);
+});
+
+test('Dillard: the three relays are the last three entries, in order, same opener', () => {
+  const m = guard.eventMappings;
+  assert.equal(m.length, 5);
+  const relays = m.slice(2);
+  for (const r of relays) {
+    assert.equal(r.eventPattern, 'room_entered:open_stacks');
+    assert.equal(r.onceOnly, true);
+    assert.equal(r.conversationMode, 'person-chat');
+    assert.equal(r.targetKnot, 'start');
+    assert.ok(r.condition.includes('globalVars.tran_alerted'));
+    assert.ok(r.condition.includes('!globalVars.archive_guard_warned'));
+    assert.ok(r.condition.includes('!globalVars.archive_guard_ko'));
+  }
+  assert.ok(relays[0].condition.includes('!globalVars.beta_wipe_started'));
+  assert.ok(relays[1].condition.includes('globalVars.beta_uplink_cut'));
+  assert.ok(relays[2].condition.includes('globalVars.beta_wiped'));
+});
+
+test('Dillard: no relay is true while the race is running, one is true before and after', () => {
+  const relays = guard.eventMappings.slice(2);
+  const base = { tran_alerted: true, archive_guard_ko: false, archive_guard_warned: false };
+  const race = { ...base, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false };
+  assert.deepEqual(relays.map(r => holds(r.condition, race)), [false, false, false]);
+  const pre = { ...base, beta_wipe_started: false, beta_uplink_cut: false, beta_wiped: false };
+  assert.deepEqual(relays.map(r => holds(r.condition, pre)), [true, false, false]);
+  const cut = { ...base, beta_wipe_started: true, beta_uplink_cut: true, beta_wiped: false };
+  assert.deepEqual(relays.map(r => holds(r.condition, cut)), [false, true, false]);
+  const wiped = { ...base, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: true };
+  assert.deepEqual(relays.map(r => holds(r.condition, wiped)), [false, false, true]);
+  // exhaustive: with the race running and neither end flag set, no combination of the other globals passes
+  for (const a of [true, false]) for (const k of [true, false]) for (const w of [true, false]) {
+    const g = { tran_alerted: a, archive_guard_ko: k, archive_guard_warned: w, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false };
+    for (const r of relays) assert.equal(holds(r.condition, g), false);
+  }
+});
+
+test('Dillard: the ink sets archive_guard_warned and has two lines', () => {
+  const ink = readFileSync(join(mission, 'ink/m09_archive_guard.ink'), 'utf8');
+  assert.ok(ink.includes('VAR archive_guard_warned = false'));
+  assert.ok(ink.includes('#set_global:archive_guard_warned:true'));
+  assert.equal(ink.split('\n').filter(l => l.startsWith('Lyle Dillard:')).length, 2);
+  assert.ok(ink.indexOf('#hostile:archive_guard') < ink.indexOf('Lyle Dillard:'));
+});
+
+test('Tran: the latch then the closet bark come just before the reaction bark', () => {
+  const m = tran.eventMappings;
+  const [latch, bark] = m.slice(-3, -1);
+  assert.equal(latch.eventPattern, 'room_entered:server_closet');
+  assert.equal(latch.onceOnly, true);
+  assert.deepEqual(latch.setGlobal, { server_closet_entered: true });
+  assert.equal(bark.eventPattern, 'room_entered:server_closet');
+  assert.equal(bark.onceOnly, true);
+  assert.equal(typeof bark.bark, 'string');
+  assert.equal(bark.patrolOverride, undefined);
+  assert.equal(bark.conversationMode, undefined);
+  // fires during the race only, while he is still in and not hostile
+  const race = { beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false, tran_outcome: 'left', tran_hostile: false };
+  assert.equal(holds(bark.condition, race), true);
+  assert.equal(holds(bark.condition, { ...race, beta_wipe_started: false }), false);
+  assert.equal(holds(bark.condition, { ...race, beta_uplink_cut: true }), false);
+  assert.equal(holds(bark.condition, { ...race, beta_wiped: true }), false);
+  assert.equal(holds(bark.condition, { ...race, tran_outcome: 'talked' }), false);
+  assert.equal(holds(bark.condition, { ...race, tran_hostile: true }), false);
+});
+
+test('Tran: the uplink-pulled reaction bark is last, once, and only for a calm Tran who is still in', () => {
+  const react = tran.eventMappings[tran.eventMappings.length - 1];
+  assert.equal(react.eventPattern, 'global_variable_changed:beta_uplink_cut');
+  assert.equal(react.onceOnly, true);
+  assert.equal(typeof react.bark, 'string');
+  assert.equal(react.setGlobal, undefined);
+  const fire = (value, g) => new Function('value', 'globalVars', `return (${react.condition});`)(value, g);
+  assert.ok(!/[()]|\|\|/.test(react.condition));
+  assert.equal(fire(true, { tran_outcome: 'left', tran_hostile: false }), true);
+  assert.equal(fire(true, { tran_outcome: 'left', tran_hostile: true }), false);
+  assert.equal(fire(true, { tran_outcome: 'talked', tran_hostile: false }), false);
+  assert.equal(fire(true, { tran_outcome: 'ko', tran_hostile: false }), false);
+  assert.equal(fire(false, { tran_outcome: 'left', tran_hostile: false }), false);
+});
+
+test('Tran: the old open-stacks bark is gone', () => {
+  assert.ok(!tran.eventMappings.some(m => /open_stacks/.test(m.eventPattern || '')));
+});
+
+test('closet reader: last object in open_stacks, variants keyed on the latch, no lock', () => {
+  const objs = scenario.rooms.open_stacks.objects;
+  assert.equal(objs[objs.length - 1].id, 'closet_reader');
+  assert.equal(reader.type, 'notes');
+  assert.equal(reader.sprite, 'hq_badge_reader1');
+  assert.equal(reader.takeable, false);
+  assert.ok(reader.textVariants[0].condition.includes('!globalVars.server_closet_entered'));
+  // fix R1 m1/m2: the fact is shown once (text only) and nothing gates it on the Recruiter's call
+  assert.equal(reader.observationVariants, undefined);
+  assert.ok(!reader.textVariants[0].condition.includes('deck_choice_made'));
+  assert.ok(reader.textVariants[0].condition.includes("globalVars.tran_outcome === 'left'"));
+  assert.ok(!/Authorised contractors only/.test(reader.textVariants[0].value));
+  assert.ok(/Still in/.test(reader.textVariants[0].value));
+});
+
+test('globals: the two defaults exist and stay out of exportGlobals', () => {
+  assert.equal(G.server_closet_entered, false);
+  assert.equal(G.archive_guard_warned, false);
+  assert.ok(!scenario.exportGlobals.includes('server_closet_entered'));
+  assert.ok(!scenario.exportGlobals.includes('archive_guard_warned'));
+});
+
+test('no closet lock was added', () => {
+  assert.ok(!rendered.includes('tran_closet_locked'));
+  const c = scenario.rooms.server_closet;
+  assert.equal(c.locked, undefined);
+  assert.equal(c.lockType, undefined);
+  assert.equal(c.requires, undefined);
+});
+
+test('the rack and lighting variants for the race are disjoint from the end states', () => {
+  const rack = scenario.rooms.salvage_cage.objects.find(o => o.id === 'tomb_beta_rack');
+  const states = [
+    { beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false },
+    { beta_wipe_started: true, beta_uplink_cut: true, beta_wiped: false },
+    { beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: true },
+  ];
+  for (const g of states) {
+    const hits = rack.observationVariants.filter(v => holds(v.condition, g));
+    assert.ok(hits.length >= 1);
+    // first match wins in the engine: the race text must show only in the running state
+    const first = hits[0].value;
+    assert.equal(/racing/.test(first), g.beta_wipe_started && !g.beta_uplink_cut && !g.beta_wiped);
+  }
+  // fix R1 m5: salvage rack lighting variants never overlap. The first two are conditional and must be
+  // mutually exclusive; the third is the unconditional fallback, used only when neither holds.
+  const rackLight = scenario.rooms.salvage_cage.lighting.emitters.server_rack;
+  assert.equal(rackLight.length, 3);
+  assert.equal(rackLight[2].condition, undefined);
+  for (const s of [true, false]) for (const c of [true, false]) for (const w of [true, false]) {
+    const g = { beta_wipe_started: s, beta_uplink_cut: c, beta_wiped: w };
+    const holding = rackLight.slice(0, 2).filter(v => holds(v.condition, g));
+    assert.ok(holding.length <= 1, `rack light variants overlap at ${JSON.stringify(g)}`);
+  }
+  const lead = scenario.rooms.server_closet.lighting.emitters.beta_uplink_lead[0].condition;
+  assert.equal(holds(lead, states[0]), true);
+  assert.equal(holds(lead, states[1]), false);
+  assert.equal(holds(lead, states[2]), false);
+});
