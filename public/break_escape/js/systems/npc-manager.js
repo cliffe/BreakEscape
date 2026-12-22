@@ -5931,11 +5931,13 @@ export default class NPCManager {
         || losVisualSuppressed(npc, window.npcHostileSystem?.isNPCKO?.(npc.id) === true)
         // and NPCs in another room, unless hostile (m06 R5)
         || losVisualOutOfRoom(npc, this._losPlayerRoom, window.npcHostileSystem?.isNPCHostile?.(npc.id) === true);
-      // and NPCs whose only lockpick catch can't fire any more (m08 E9); not in debug show-all
+      // and NPCs whose only lockpick catch can't fire any more (m08 E9) or whose sight challenge
+      // is stood down (m10 hall guards); not in debug show-all
       const catchSpent = () => !this.losVisualizeAll && losCatchSpent(npc, (mapping, index) =>
         this._mappingWouldFire(npc.id, 'lockpick_used_in_view', this._buildMappingConfig(mapping, index),
           { npcId: npc.id, roomId: npc.roomId, timestamp: Date.now() }),
-        window.npcHostileSystem?.isNPCHostile?.(npc.id) === true);
+        window.npcHostileSystem?.isNPCHostile?.(npc.id) === true,
+        window.sightChallengeWatcher?.isStoodDown?.(npc) === true);
       if (suppressed || !npc.los || !npc.los.enabled || (!this.losVisualizeAll && npc.los.visualize !== true) || catchSpent()) {
         // console.log(`   Skip "${npc.id}" - hidden or KO, no LOS config, disabled, or not flagged for visualization`);
         if (this.losVisualizations.has(npc.id)) {

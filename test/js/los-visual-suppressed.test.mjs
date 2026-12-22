@@ -85,3 +85,45 @@ test('a spent lockpick catch hides the sight circle', async () => {
     assert.match(body, /losCatchSpent\(npc,[\s\S]*?_mappingWouldFire\(npc\.id, 'lockpick_used_in_view'/);
     assert.match(body, /\|\| catchSpent\(\)\) \{/);
 });
+
+// m10 row: the hall guards, once talked past, still drew sight cones though they no longer challenge.
+// The real skipIfGlobal check decides, so the cone also comes back when the guards are recalled.
+test('a stood-down sight challenge hides the cone, and a recall brings it back', async () => {
+    const { losCatchSpent } = await import(pathToFileURL(join(dir, 'npc-los.mjs')).href);
+    writeFileSync(join(dir, 'npc-sight-challenge.mjs'),
+        readFileSync(join(sys, 'npc-sight-challenge.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'"));
+    const hadWindow = 'window' in globalThis;
+    globalThis.window = globalThis.window || {};
+    const { SightChallengeWatcher } = await import(pathToFileURL(join(dir, 'npc-sight-challenge.mjs')).href);
+    const watcher = new SightChallengeWatcher();
+    const globals = {};
+    window.gameState = { globalVariables: globals };
+    const never = () => ({ fire: false, reason: 'condition not met: x' });
+    const hidden = (npc, { hostile = false, wouldFire = never } = {}) =>
+        losCatchSpent(npc, wouldFire, hostile, watcher.isStoodDown(npc));
+    const guard = (challengeOnSight, eventMappings = []) => ({ id: 'g', los: { enabled: true, visualize: true, challengeOnSight }, eventMappings });
+
+    const hall = guard({ rooms: ['server_hall'], skipIfGlobal: 'hall_guards_stood_down' });
+    assert.equal(hidden(hall), false, 'on duty: keep');
+    globals.hall_guards_stood_down = true;
+    assert.equal(hidden(hall), true, 'stood down: hide');
+    assert.equal(hidden(hall, { hostile: true }), false, 'hostile: keep');
+    globals.hall_guards_stood_down = false;
+    assert.equal(hidden(hall), false, 'recalled: back');
+
+    // A lockpick catch that can still fire keeps the cone of a guard who has waved the player on (m03)
+    const night = guard({ skipIfGlobal: ['bribed', 'waved_on'] }, [{ eventPattern: 'lockpick_used_in_view', conversationMode: 'person-chat' }]);
+    globals.waved_on = true;
+    assert.equal(hidden(night, { wouldFire: () => ({ fire: true }) }), false, 'live lockpick catch: keep');
+    assert.equal(hidden(night), true, 'catch spent as well: hide');
+
+    // Not live yet is not a stand-down: the player still needs to see where he looks (m10 lock guard)
+    const lock = guard({ requireGlobal: 'at_keypad', skipIfGlobal: 'outer_lock_open' });
+    assert.equal(hidden(lock), false, 'requireGlobal not true yet: keep');
+    assert.equal(hidden(guard(true)), false, 'no gate: keep');
+
+    const mgr = readFileSync(join(sys, 'npc-manager.js'), 'utf8');
+    const fn = mgr.slice(mgr.indexOf('_updateLOSVisualizations(scene) {'));
+    assert.match(fn.slice(0, fn.indexOf('drawLOSCone(')), /window\.sightChallengeWatcher\?\.isStoodDown\?\.\(npc\) === true\)/);
+    if (!hadWindow) delete globalThis.window;
+});

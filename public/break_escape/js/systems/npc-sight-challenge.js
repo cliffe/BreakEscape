@@ -22,6 +22,9 @@
  *                                        //   (default 0). A sighting that still holds when it ends fires then.
  *   }
  *
+ * While a skipIfGlobal is on, a visualised cone is hidden too (unless he is hostile or
+ * can still catch a lockpick); it returns when the global clears.
+ *
  * `"challengeOnSight": true` is the same as `{}` (all defaults); `"enabled": false`
  * turns a configured one off.
  *
@@ -209,6 +212,16 @@ export class SightChallengeWatcher {
         if (!state) return;
         state.firedThisSighting = false;
         state.lastFired = 0;
+    }
+
+    /**
+     * True when this NPC's challenge has been stood down: a skipIfGlobal is on. His cone is then
+     * hidden (npc-los.js losCatchSpent) and comes back if the global clears. A requireGlobal that
+     * is not true yet is not a stand-down: the cone still tells the player where he will look.
+     */
+    isStoodDown(npc) {
+        const cfg = getSightChallengeConfig(npc);
+        return !!cfg && skippedByGlobal(cfg.skipIfGlobal, window.gameState?.globalVariables || {});
     }
 
     /**
