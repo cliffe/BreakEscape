@@ -1,0 +1,13 @@
+{
+  "key": "7a16ab14459a31511537d8a4c9693a38",
+  "npc": "narrator",
+  "text": "He puts the papers back in the holdall, zips it and shuts the locker. On the way out he types one line on his phone with his thumb.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T13:05:42Z"
+}

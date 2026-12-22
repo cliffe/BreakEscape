@@ -313,7 +313,7 @@ export function commitEnding(reason = 'ending') {
  * the ending is (now) committed by this call.
  */
 export function commitIfNoQuestion(reason = 'ending', deps) {
-    if (endingNeedsAnswer(deps)) return false;
+    if (endingNeedsAnswer({ ...deps, noGate: true })) return false;   // a gate is not a question
     return commitEnding(reason);
 }
 
@@ -418,8 +418,31 @@ export function registerHoldRebuilder(reason, fn) {
     if (typeof reason === 'string' && typeof fn === 'function') holdRebuilders[reason] = fn;
 }
 
-/** Test seam: forget decisions, any open modal, any held ending and the saved record. */
+// ── The ending gate ───────────────────────────────────────────────────────────────────────
+// Something the player must see before a mapping opens the ending (the deduction runtime's case
+// board, when a scenario has holdDebriefUntil). `due()` says it is still to be shown; `run()` shows
+// it and settles once the player has seen it, or once it gives up. Only 'mapping' endings wait.
+// It is not a question: it never stops a commit, a chat choice, the credits or an aim.
+let gate = null;
+let gateRun = null;
+
+export function setEndingGate(g) {
+    if (typeof g?.due === 'function' && typeof g?.run === 'function') gate = g;
+}
+
+export function clearEndingGate(g) {
+    if (gate === g) gate = null;
+}
+
+function gateDue() {
+    if (gateRun !== null) return true;
+    try { return !!gate && gate.due() === true; } catch (e) { return false; }
+}
+
+/** Test seam: forget decisions, any open modal, any held ending, the gate and the saved record. */
 export function _resetEndingCheck() {
+    gate = null;
+    gateRun = null;
     confirmed.clear();
     const g = win()?.gameState?.globalVariables;
     if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; delete g[COMMITTED_GLOBAL]; }
@@ -451,6 +474,7 @@ export function _resetEndingCheck() {
  */
 export function endingNeedsAnswer(deps = {}) {
     if (endingIsAsking()) return true;
+    if (!deps.noGate && gateDue()) return true;
     if (!endingCheckEnabled(deps.config)) return false;
     if (blockingRequired(deps).blocked) return true;
     const open = openOptionalObjectives(deps.manager);
@@ -529,6 +553,22 @@ export function nudgeEndingCheck() {
  */
 export function confirmEnding(opts = {}, deps = {}) {
     const commits = opts.commit !== false;
+    if (opts.reason === 'mapping' && !deps.noGate) {
+        // A sibling mapping while the gate runs stands down: the first one owns the ending. Its promise
+        // is left unsettled on purpose (no lock or flag hangs on it, and it is not saved as fired).
+        if (gateRun) return new Promise(() => {});
+        if (gateDue()) {
+            gateRun = Promise.resolve().then(() => gate.run())
+                .catch((e) => console.warn('[ending-check] the ending gate failed, going ahead:', e));
+            return gateRun.then((answer) => {
+                gateRun = null;
+                // 'kept': the player already said "Keep going" to what the gate showed; the caller holds the ending
+                if (answer === 'kept') return false;
+                return confirmEnding(opts, { ...deps, noGate: true });
+            });
+        }
+    }
+    deps = { ...deps, noGate: true };
     if (!endingNeedsAnswer(deps)) { if (commits) commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
     // Required work still open: the mission cannot end, so the warning says so and offers only
     // "Keep going". It never commits and never resolves true.
@@ -1238,6 +1278,8 @@ if (typeof window !== 'undefined') {
         hasHeld: hasHeldEnding,
         endHeld: endHeldEnding,
         needsAnswer: endingNeedsAnswer,
+        setGate: setEndingGate,
+        clearGate: clearEndingGate,
         isAsking: endingIsAsking,
         questionIds: endingQuestionIds,
         dismissQuestion: dismissEndingQuestion,

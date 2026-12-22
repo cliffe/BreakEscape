@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: keepsTap NPC in front of a locker",
+  "description": "Engine test for the keepsTap NPC key: two people stand in front of two locked lockers. A tap on the flagged one's head talks to her; the same tap on the unflagged twin opens the locker behind him. Nothing to solve. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

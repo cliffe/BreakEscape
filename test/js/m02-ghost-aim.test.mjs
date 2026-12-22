@@ -74,7 +74,7 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
         assert.ok(wc(t) <= 25, t);
         assert.doesNotMatch(t, /physical keys|Clever|Nobody will follow|Interesting choice|reach the bedside too|whatever your manual restore/);
     }
-    assert.ok(texts.includes('You found the offline keys. Eight hours to the wards with those. Thirty minutes if they pay me.'));
+    assert.ok(texts.includes('You found the offline keys. Hours to the wards with those. Thirty minutes if they pay me.'));
     assert.ok(texts.some(t => t.endsWith('and the one after.')));
     assert.ok(texts.some(t => /said yes to my keys, then paid me anyway/.test(t)));
     assert.ok(texts.some(t => /You said yes to my keys\. Saying yes isn't using them\. One pump on Ward 3/.test(t)));

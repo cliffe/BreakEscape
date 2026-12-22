@@ -433,17 +433,20 @@ const through = [200, 236];
 function onwardWorld(opts = {}, spot = SPOT) {
     const s = world(opts);
     s.moving = false;
+    if (opts.clock) s.clock = { t: 1000, fn: null };
     const glue = walkIn.createDoorWalkIn({
         player: () => window.player,
         throughPoint: () => ({ x: through[0], y: through[1] }),
-        moveTo: (x, y) => { s.moves.push([x, y]); s.serial++; },
+        moveTo: (x, y, onBlocked) => { s.moves.push([x, y]); s.serial++; s.onBlocked = onBlocked; },
         feet: (p) => ({ x: p.x, y: p.y }),
         range: 64,
         busy: () => s.busy,
         minigameOpen: () => s.minigame,
         serial: () => s.serial,
         walkingTo: () => false,
-        isMoving: () => s.moving
+        isMoving: () => s.moving,
+        isWaiting: () => !!s.waiting,
+        ...(s.clock ? { now: () => s.clock.t, every: (fn) => { s.clock.fn = fn; return 1; }, stop: () => {} } : {})
     });
     window.doorWalkBegin = (d) => glue.begin(d, spot);
     window.doorWalkOpened = (d) => glue.opened(d);
@@ -465,6 +468,46 @@ test('onward: the walk through first, and the tapped spot only once that walk ha
     assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
     assert.equal(s.glue.carrying(), null);
     assert.equal(s.glue.last(), 'onward');
+});
+
+test('onward: someone in the doorway who does not move ends it: no second walk into them', async () => {
+    const s = onwardWorld();
+    await handleDoorInteraction(s.door);
+    await tick();
+    s.moving = true;
+    await AFTER_START();
+    s.moving = false;
+    s.onBlocked();
+    assert.equal(s.glue.carrying(), null);
+    assert.equal(s.glue.last(), 'onward-blocked');
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through]);
+});
+
+test('onward: time spent waiting for someone to move does not use up ONWARD_MS; walking time does', () => {
+    for (const waiting of [true, false]) {
+        const s = onwardWorld({ clock: true });
+        s.glue.begin(s.door, SPOT);
+        s.glue.opened(s.door);
+        const run = (ms) => { for (let i = 0; i < ms; i += 100) { s.clock.t += 100; s.clock.fn(); } };
+        s.moving = true;
+        run(4000);
+        s.waiting = waiting;
+        run(2500);
+        s.waiting = false;
+        run(1000);
+        s.moving = false;
+        run(100);
+        assert.deepEqual(s.moves, waiting ? [through, [SPOT.x, SPOT.y]] : [through]);
+        assert.equal(s.glue.last(), waiting ? 'onward' : 'onward-timeout');
+    }
+});
+
+test('game.js tells the walk-in when a person stops or holds up the walk through', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const glue = game.slice(game.indexOf('createDoorWalkIn({'), game.indexOf('window.doorWalkBegin'));
+    assert.match(glue, /moveTo: \(x, y, onBlocked\) => movePlayerToPoint\(x, y, \{ onPersonBlocks: [\s\S]{0,160}onBlocked\?\.\(\)/);
+    assert.match(glue, /isWaiting: \(\) => !!window\.isWalkWaiting/);
 });
 
 test('onward: a walk through never seen moving still carries on, after ONWARD_START_MS', async () => {

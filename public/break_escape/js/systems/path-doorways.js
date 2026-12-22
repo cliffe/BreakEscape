@@ -470,6 +470,11 @@ export function personAgainst(playerBody, sprites, down = () => false, margin = 
 
 /** No progress for this long (wall time) on a route through people ends the walk: someone holds the gap. */
 export const THROUGH_PEOPLE_STALL_MS = 1000;
+/** After that stall the walk stands and waits this long (performance.now(), each gap capped) for a way round, asking every PEOPLE_WAIT_RETRY_MS. */
+export const THROUGH_PEOPLE_WAIT_MS = 2500;
+export const PEOPLE_WAIT_RETRY_MS = 250;
+/** A stall within this of where the last wait began (one tile) is the same block, not a new one. */
+export const PEOPLE_SAME_BLOCK_PX = 32;
 /** A nudge that moves the body at a sixth of walking speed or more is still working (a long push dips below a quarter, R1 m5). */
 export const THROUGH_PEOPLE_STALL_SHARE = 1 / 6;
 /** More than this between two samples of the stall watch means the walk was not updated (a dialog, KO, seating): the history starts again. */

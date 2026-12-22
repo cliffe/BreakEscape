@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: objects keep their places",
+  "description": "Three notes and a PC in map slots. Take a note, reload, take another, reload: every object left stays where it was. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "object_placement",
+  "test_objective": "Prove a taken object's map slot stays empty after a reload and no other object moves into it (roomData.slotGaps)"
+}
