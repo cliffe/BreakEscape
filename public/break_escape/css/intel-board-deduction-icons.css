@@ -493,6 +493,9 @@
 .ded-root .ded-icons.ded-narrow .ded-tilegroup .ded-slot-mini { display: inline-block; }
 .ded-root .ded-icons.ded-narrow .ded-tilepop { left: 0; right: 0; }
 .ded-root .ded-icons.ded-narrow .ded-markcell { flex: 1 1 100%; }
+/* the caption hangs below its tile and takes no height of its own: on a phone a long one wraps to two 16 px lines, so keep
+   room for both, or it runs under the stamps below */
+.ded-root .ded-icons.ded-narrow.ded-words-on .ded-cell { margin-bottom: 36px; }
 .ded-root .ded-icons.ded-narrow .ded-icon-row .ded-radios { flex-wrap: wrap; }
 
 /* hearsay pencils (mistakes-cost plan 6.3): a tile you were told about, not one you hold. Dark text on the cream row, 2px
