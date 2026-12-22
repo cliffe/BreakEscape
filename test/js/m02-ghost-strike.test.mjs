@@ -674,9 +674,9 @@ test('restore chosen before flag 4: the clock runs out, the bed2_back twins spea
 test('HaX texts fit what the player holds: key drive, offline keys, both or neither', () => {
     const texts = (globals, key) => NORM[HAX].filter(m => m.eventPattern === gv(key))
         .filter(m => m.sendTimedMessage && new Function('value', 'globalVars', `return ${m.condition || 'true'}`)(true, globals)).map(m => m.sendTimedMessage.message);
-    const next = (drive, keys) => texts({ ghost_key_material_obtained: drive, offline_keys_recovered: keys }, 'bed2_crisis_over').filter(t => /key drive next|Recovery Console next/.test(t));
+    const next = (drive, keys) => texts({ ghost_key_material_obtained: drive, offline_keys_recovered: keys }, 'bed2_crisis_over').filter(t => /key drive next|Recovery Console next|then the Recovery Console/.test(t));
     for (const [drive, keys, re] of [[false, false, /key drive next.*Then the offline keys/], [false, true, /key drive next.*Then the Recovery Console/],
-        [true, false, /Get the offline keys first/], [true, true, /^The Recovery Console next, in the server room\.$/]]) {
+        [true, false, /^Get the offline keys from the emergency store safe, then the Recovery Console\./], [true, true, /^The Recovery Console next, in the server room\.$/]]) {
         const t = next(drive, keys);
         assert.equal(t.length, 1, `drive ${drive}, keys ${keys}: ${t}`);
         assert.match(t[0], re);

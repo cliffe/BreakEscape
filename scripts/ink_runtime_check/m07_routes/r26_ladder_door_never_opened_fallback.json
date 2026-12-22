@@ -23,7 +23,7 @@
  { "advance": 12 },
  { "expect": { "debrief_requested": true } },
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand", "I'll check back in"] },
- { "said": ["The abort's in. Twelve substations went dark, the other hundred and thirty-five held.", "Put the rest of what you took through the relay and he's on straight after."], "notSaid": ["Submit the rest, then call me.", "[choice] Bring me in.", "The plant's south of the server hall"] },
+ { "said": ["The abort's in, but the relay's dead until the feeders are closed.", "Close them, then put the rest of what you took through the relay."], "notSaid": ["Submit the rest, then call me.", "[choice] Bring me in.", "The plant's south of the server hall"] },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
  { "maxRun": 9 }
 ]}

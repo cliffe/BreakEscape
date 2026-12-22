@@ -38,6 +38,7 @@ function lit(s) {
 
 function term(t, ctx) {
     t = t.trim();
+    if (t === 'true' || t === 'false') return t === 'true';   // a row retired in place has the condition "false"
     const read = (path) => {
         const parts = path.split('.');
         let v = parts[0] === 'value' ? ctx.data.value : parts[0] === 'globalVars' ? ctx.globals : ctx[parts[0]];

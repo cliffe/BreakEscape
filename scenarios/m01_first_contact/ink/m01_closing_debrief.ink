@@ -34,6 +34,9 @@ VAR entropy_reveal_read = false   // Did player read the ENTROPY Network Archite
 // Launch choice tracking
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_derek_sending = false // Synced scenario global: Derek had started typing in the launch code
+VAR m01_derek_code_in = false // Synced scenario global: his code was in and the countdown had started
+VAR launch_timed_out = false // Synced scenario global: the countdown reached zero, nobody pressed launch
 VAR m01_door_log_wiped = false
 VAR m01_reported_after_device = false
 
@@ -65,6 +68,7 @@ VAR m01_audit_offered = false             // Synced scenario global: Kevin's hub
 { contingency_file_read && kevin_choice == "" && not kevin_ko:
     ~ kevin_choice = "ignore"
 }
+{launch_timed_out: -> launch_timeout}
 { player_launched_attack:
     -> launch_weight
 - else:
@@ -91,6 +95,18 @@ Agent HaX: Tell me why.
 === launch_assumed_derek ===
 Agent HaX: Nothing. Then the report says what the logs say.
 
+-> launch_toll
+
+// The clock ran out with Derek's code in: the player did not press launch.
+=== launch_timeout ===
+
+#speaker:agent_0x99
+
+Agent HaX: Derek got his code in, and the clock ran out before anyone stopped it.
+
+-> launch_toll
+
+=== launch_toll ===
 Agent HaX: Forty-seven hospitals received simultaneous closure alerts. Switchboards drowned in spoof traffic. Eleven thousand bogus emergency calls in the first hour.
 
 Agent HaX: We weren't fast enough.
@@ -119,7 +135,11 @@ Agent HaX: I see.
 === launch_aftermath ===
 Agent HaX: The casualties are being assessed. Our teams are on the ground.
 
-Agent HaX: You made that call, and you'll carry it.
+{launch_timed_out:
+    Agent HaX: It went out on your watch, and you'll carry it.
+- else:
+    Agent HaX: You made that call, and you'll carry it.
+}
 
 Agent HaX: Are you still fit for the next operation?
 
@@ -157,7 +177,11 @@ Agent HaX: Are you still fit for the next operation?
 // ================================================
 
 === close_call ===
-Agent HaX: 72 hours. That's how close we cut it.
+{m01_derek_code_in:
+    Agent HaX: Minutes. Derek's code was already in, and you stopped it with the clock running.
+- else:
+    Agent HaX: 72 hours. That's how close we cut it.
+}
 
 -> evidence_review
 
@@ -595,7 +619,8 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
 // ================================================
 
 === security_audit_review ===
-{kevin_gear_all and not kevin_ko and kevin_choice != "warn" and kevin_choice != "evidence":
+// Not when he was left to be blamed and the paper log has just cleared him (kevin_arrest_details).
+{kevin_gear_all and not kevin_ko and kevin_choice != "warn" and kevin_choice != "evidence" and not (kevin_choice == "ignore" and doc_it_incident_log):
     Agent HaX: You took the lockpicks and the keycard in one go.
     Agent HaX: Every door you badged through is logged under Kevin's name. If this ends up in court, he's the one explaining it.
 }
@@ -725,7 +750,11 @@ Agent HaX: Walk me through your tactical reasoning.
     Agent HaX: Understandable reaction.
     -> fight_outcome
 + [He reached for something. Threat assessment.]
-    Agent HaX: The footage shows him standing still, Agent. Don't write that in your report. #delivery: flat and cold, a warning
+    {m01_derek_sending:
+        Agent HaX: He reached for the device after you went for him, Agent, not before. Don't write it the other way round. #delivery: flat and cold, a warning
+    - else:
+        Agent HaX: The footage shows him standing still, Agent. Don't write that in your report. #delivery: flat and cold, a warning
+    }
     -> fight_outcome
 
 === fight_outcome ===
@@ -785,7 +814,7 @@ Agent HaX: His lawyers will open with the assault. Your evidence has to carry th
 === consequence_arrest ===
 Agent HaX: You chose arrest. Legal prosecution through proper channels.
 
-Agent HaX: He's not cooperating. Fanatics rarely do.
+Agent HaX: Don't expect him to cooperate. Fanatics rarely do.
 
 {player_launched_attack:
     Agent HaX: He'll spend decades in prison explaining why the people who died were acceptable losses for his ideology.
@@ -987,7 +1016,7 @@ Agent HaX: Cell by cell. Operation by operation.
 
     Agent HaX: That stays with you. It should.
 - else:
-    Agent HaX: First mission complete. Lives saved. Derek in custody.
+    Agent HaX: That's your first mission complete. Good work, Agent.
 }
 
 {lore_tracked && lore_collected >= 3:

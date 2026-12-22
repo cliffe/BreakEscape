@@ -166,28 +166,29 @@ test('E24: reload after he reached the screen: the line stays heard and HaX repo
     assert.deepEqual(r.texts, ["Derek's just wiped the server room door log."]);
 });
 
-test('E24: reload before he arrived: no wipe, no text', () => {
+test('E24: reload before he arrived: the log is still wiped and reported, and he was not heard', () => {
     const r = reload({ ...midWalk, m01_derek_walk_heard: false, m01_door_log_wiped: false });
     assert.equal(gv().m01_derek_walk_done, true);
-    assert.deepEqual(r.texts, []);
+    assert.equal(gv().m01_door_log_wiped, true);
+    assert.equal(gv().m01_derek_walk_heard, false);
+    assert.deepEqual(r.texts, ["Derek's just wiped the server room door log."]);
 });
 
 test('reload after his line: neither game_loaded row touches "heard", so Derek does not greet a stranger', () => {
-    for (const marker of ['Lift 2 E24: a reload during', 'A5 (a) reload: a reload mid-walk']) {
-        assert.deepEqual(Object.keys(row(marker).setGlobal), ['m01_player_in_it_room'], marker);
-    }
+    assert.deepEqual(Object.keys(row('A5 (a) reload: a reload mid-walk').setGlobal), ['m01_player_in_it_room']);
+    assert.ok(!('m01_derek_walk_heard' in row('Lift 2 E24: a reload during').setGlobal));
 });
 
 test('E24: a finished walk is left alone on reload, and a walk-out in play does not clear "heard"', () => {
     reload({ ...midWalk, m01_derek_walk_done: true, m01_derek_walk_heard: true, m01_door_log_wiped: true });
     assert.equal(gv().m01_derek_walk_heard, true);
-    for (const marker of ['R6 Proof 2 (Cvar) / S2', 'S2 reload: same as the game_loaded row']) {
-        assert.deepEqual(Object.keys(row(marker).setGlobal), ['m01_derek_walk_done']);
+    assert.deepEqual(row('R6 Proof 2 (Cvar) / S2').setGlobal, { m01_door_log_wiped: true });
+    for (const marker of ["Second half of the 'player is out", 'S2 reload: same as the game_loaded row']) {
+        assert.deepEqual(row(marker).setGlobal, { m01_derek_walk_done: true }, marker);
     }
 });
 
 for (const [route, marker, event, globals] of [
-    ['arrest', 'A9 (c) arrest: he walks himself out', 'global_variable_changed:derek_confronted', { final_choice: 'arrest' }],
     ['surrender', 'R2-U7 surrender: he walks himself out', 'global_variable_changed:derek_surrendered', {}],
 ]) {
     test(`${route}: Derek walks out after the chat closes, saying nothing`, async () => {
@@ -216,3 +217,7 @@ for (const [route, marker, event, globals] of [
         assert.ok(!document.body.textContent.includes('see myself out'));
     });
 }
+
+test('arrest: the walk-out row is retired, so Derek never walks himself out in cuffs', () => {
+    assert.equal(row('A9 (c) arrest, retired').condition, 'false');
+});
