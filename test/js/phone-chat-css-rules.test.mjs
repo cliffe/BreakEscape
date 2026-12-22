@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(here, '../../public/break_escape/css/phone-chat-minigame.css');
@@ -245,6 +246,23 @@ check('landscape: an empty reply list takes no room (terminal keeps 36px for the
     // The empty rule comes after every min-height rule of equal specificity
     const order = land.map(r => r.selector.replace(/\s+/g, ' '));
     assert.ok(order.indexOf('.conversation-view .choices-container:empty') > order.indexOf('.conversation-view:has(.se-chat-header) .choices-container'));
+});
+check('landscape voiced call: the thread stops short of the skip hint, only while a hint shows (F15)', () => {
+    const r = land.find(x => /phone-voice-skip-hint:not\(\[hidden\]\)/.test(x.selector) && x.selector.endsWith('.messages-container'));
+    assert.ok(r, 'a rule keeps the thread clear of the hint');
+    const hintH = 4 + 4 + 16 * 1.2;   // border + padding + one 16px line at 1.2 = 27.2
+    const top = px(L('.phone-voice-skip-hint').body, 'bottom') + hintH;
+    assert.ok(top <= px(r.body, 'margin-bottom'), 'hint top at ' + top + ' is inside the strip');
+    const thread = ({ theme = 'phone-call-mode', hint = '', choices = '' }) => new JSDOM('<div class="phone-messages-container ' + theme + '"><div class="phone-screen">'
+        + '<div class="conversation-view" id="conversation-view"><div class="messages-container"></div><div class="choices-container">' + choices + '</div></div>'
+        + hint + '</div></div>').window.document.querySelector('.messages-container').matches(r.selector);
+    const skip = '<div class="phone-voice-skip-hint"></div>';
+    assert.equal(thread({ hint: skip }), true, 'skip hint up');
+    assert.equal(thread({ hint: '<div class="phone-voice-skip-hint phone-hangup-hint"></div>' }), true, 'hang-up hint up');
+    assert.equal(thread({}), false, 'no hint: the thread keeps the whole height');
+    assert.equal(thread({ hint: '<div class="phone-voice-skip-hint" hidden></div>' }), false, 'hint hidden');
+    assert.equal(thread({ hint: skip, choices: '<button></button>' }), false, 'replies up');
+    assert.equal(thread({ hint: skip, theme: 'phone-terminal-theme' }), false, 'the terminal look has its own strip');
 });
 check('landscape: headshot shrinks to 32px outside call mode; call mode keeps its portrait', () => {
     const r = land.find(x => /:not\(\.phone-call-mode\) \.conversation-header \.conversation-avatar,/.test(x.selector));

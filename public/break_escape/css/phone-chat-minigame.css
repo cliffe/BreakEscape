@@ -1459,9 +1459,13 @@
     .phone-terminal-theme .phone-skip-hint { bottom: 8px; }
     .phone-terminal-theme .phone-skip-hint-cue { display: none; }
     /* Voiced call: the call header row sits at about 96px here and the hint covered the speaker's
-       name and "(on the line)" (call-header proof r1b). The caption is at the top and the replies
-       area under it is empty while a line plays, so the hint goes to the bottom. */
-    .phone-voice-skip-hint { top: auto; bottom: 12px; }
+       name and "(on the line)" (call-header proof r1b), so the hint goes to the bottom. A long call
+       fills the thread down to the bottom edge, so while a hint shows the thread stops 36px short of
+       it and the hint sits in that strip, never on the line being spoken (same sums as the terminal
+       strip above: 27.2px tall at bottom 8px). The thread's bottom pin keeps the newest line in view
+       when the strip comes and goes. The terminal look has its own strip already. */
+    .phone-voice-skip-hint { top: auto; bottom: 8px; }
+    .phone-messages-container:not(.phone-terminal-theme) .phone-screen:has(> .phone-voice-skip-hint:not([hidden])) .conversation-view:has(.choices-container:empty) .messages-container { margin-bottom: 36px; }
     /* Social (DM) chat header on one row: the stacked name, handle and "View profile" button came to
        about 64px and grew the header to about 74px, which clipped the replies and hid the "more
        choices" cue. Name and button share the row (button 32px tall, inside the 36px headshot row);
