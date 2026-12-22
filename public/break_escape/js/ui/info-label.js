@@ -254,6 +254,7 @@ function isTextField(t) {
 function onLabelClick(e) {
     e.preventDefault();
     e.stopPropagation();
+    if (openingShown) return; // the line on screen is "Opening...", not the hovered item's
     const h = hover;
     if (!(h && h.target && hoverShown() && !h.touch && !touchMode())) return;
     const t = h.target;
@@ -468,6 +469,7 @@ export function infoLineParts(name, text) {
 // "<name>: Opening..." while an object waits on the server (unlock-system.js). It takes the
 // line ahead of hover and proximity text, and is dropped for good on a room change.
 let openings = []; // newest last: { room, name }
+let openingShown = false;
 
 /** Returns a token for clearOpeningCaption. Only the object's own display name is shown. */
 export function showOpeningCaption(sprite, room = typeof window !== 'undefined' ? window.currentPlayerRoom : undefined) {
@@ -492,10 +494,12 @@ if (typeof window !== 'undefined') {
 // carries its object name when it has one. Only a mouse hover caption that names an item takes
 // clicks (hud-info-actionable); the touch caption's class is set by showTouchLabel.
 function _applyCurrent() {
+    openingShown = false;
     if (openings.length) {
         openings = openings.filter(o => o.room === window.currentPlayerRoom);
         const o = openings[openings.length - 1];
         if (o && !worldCaptionCovered()) {
+            openingShown = true;
             _applyText('Opening...', o.name);
             labelEl?.classList.remove('hud-info-actionable');
             return;

@@ -28,10 +28,12 @@ const node = (text = '') => {
     return el;
 };
 let label = null;
+let onClick = null;
 globalThis.window = {};
 globalThis.document = {
     getElementById: (id) => (id === 'hud-info-label' ? label : null),
-    createElement: () => node(), createTextNode: (t) => node(t),
+    createElement: () => Object.assign(node(), { addEventListener: (type, fn) => { if (type === 'click') onClick = fn; } }),
+    createTextNode: (t) => node(t),
     querySelector: () => null, querySelectorAll: () => [],
     body: { appendChild: (el) => { label = el; }, classList: { toggle() {} } }
 };
@@ -163,7 +165,8 @@ test('an object with no name shows "Opening..." alone', async () => {
 
 for (const [what, answer, message] of [
     ['a refusal', (p) => p.reject(Object.assign(new Error('no'), { status: 403 })), 'Access denied'],
-    ['a failed request', (p) => p.reject(new TypeError('Failed to fetch')), 'Access denied'],
+    ['a failed request', (p) => p.reject(new TypeError('Failed to fetch')), 'Failed to verify access'],
+    ['a server error', (p) => p.reject(Object.assign(new Error('boom'), { status: 500 })), 'Failed to verify access'],
     ['a second step cancelled', (p) => p.reject(Object.assign(new Error('x'), { status: 403, body: { reason: 'second_step_cancelled' } })), null]
 ]) {
     test(`${what} clears the caption and a new tap asks again`, async () => {
@@ -282,4 +285,83 @@ test('control: doors keep their old behaviour, no guard and no caption', async (
     await pass(400);
     assert.equal(posts.length, 2);
     assert.equal(line(), null);
+});
+
+test('doors: a failed request says so too', async () => {
+    reset();
+    handleUnlock({ doorProperties: { roomId: 'front', connectedRoom: 'hall', locked: false } }, 'door');
+    posts[0].reject(new TypeError('Failed to fetch'));
+    await flush();
+    assert.deepEqual(alerts, ['Failed to verify access']);
+});
+
+// R1 M1: a pane somewhere else inside the limit must not hold a dead request for good
+test('a pane started elsewhere delays the release by one limit, and an open pane keeps waiting', async () => {
+    reset();
+    let runs = 0, pane = null;
+    window.lockStep = { runCount: () => runs, paneState: () => pane };
+    const a = pc();
+    handleUnlock(a, 'item');
+    runs = 1;
+    pane = { open: true };
+    await pass(15000);
+    await pass(15000);
+    assert.deepEqual(alerts, [], 'pane still up');
+    pane = null;
+    await pass(15000);
+    assert.deepEqual(alerts, ['Failed to verify access']);
+    handleUnlock(a, 'item');
+    assert.equal(posts.length, 2);
+    await yes(1);
+    await pass(500);
+});
+
+// R1 M2: the first reply comes after the release and asks for a second step the player passes
+const passedPane = async (i) => { posts[i].resolve({ success: true, afterSecondStep: true }); await flush(); await pass(500); };
+test('a late reply that the player passed a pane for opens the object', async () => {
+    reset();
+    const a = pc();
+    handleUnlock(a, 'item');
+    await pass(15000);
+    await passedPane(0);
+    assert.equal(opened.length, 1);
+    handleUnlock(a, 'item');
+    assert.equal(posts.length, 2, 'not left held');
+    await yes(1);
+    await pass(500);
+});
+
+test('...but not while a newer attempt or another screen holds the way', async () => {
+    reset();
+    const a = pc();
+    handleUnlock(a, 'item');
+    await pass(15000);
+    handleUnlock(a, 'item');
+    await passedPane(0);
+    assert.equal(opened.length, 0);
+    await yes(1);
+    await pass(500);
+    assert.equal(opened.length, 1);
+    handleUnlock(a, 'item');
+    await pass(15000);
+    window.MinigameFramework.currentMinigame = {};
+    await passedPane(2);
+    assert.equal(opened.length, 1);
+});
+
+// R1 M4
+test('a click on the line does nothing while it says "Opening..."', async () => {
+    reset();
+    let clicks = 0;
+    globalThis.MouseEvent = class {};
+    info.setHudLabel('Lockpick', { target: { isConnected: true, dispatchEvent: () => clicks++ } });
+    handleUnlock(pc(), 'item');
+    await pass(400);
+    onClick({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(clicks, 0);
+    await yes(0);
+    await pass(500);
+    onClick({ preventDefault() {}, stopPropagation() {} });
+    assert.equal(clicks, 1, 'the hovered item is clickable again');
+    info.setHudLabel(null);
 });

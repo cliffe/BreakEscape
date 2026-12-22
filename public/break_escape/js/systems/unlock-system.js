@@ -1259,7 +1259,7 @@ function verifyAndOpen(lockable, type) {
     const tracked = type === 'item';
     const attempt = {};
     const room = window.currentPlayerRoom;
-    const stepsBefore = window.lockStep?.runCount?.();
+    let stepsSeen = window.lockStep?.runCount?.();
     let abandoned = false;
     let caption = null;
     let grace = null;
@@ -1281,17 +1281,31 @@ function verifyAndOpen(lockable, type) {
     if (tracked) {
         openingNow.set(lockable, attempt);
         grace = setTimeout(() => { caption = window.showOpeningCaption?.(lockable, room); }, OPEN_PENDING_GRACE_MS);
-        limit = setTimeout(() => {
-            // a second step answered and its pane is up, with its own way out: keep waiting
-            if (window.lockStep?.runCount?.() !== stepsBefore) { dropCaption(); return; }
-            abandoned = true; // whatever this request answers later is ignored
+        const expire = () => {
+            // a second step has started since the last look, or its pane is still up: give it
+            // another spell. runCount is global, so someone else's pane only delays the release.
+            const steps = window.lockStep?.runCount?.();
+            if (steps !== stepsSeen || window.lockStep?.paneState?.()) {
+                stepsSeen = steps;
+                dropCaption();
+                limit = setTimeout(expire, OPEN_PENDING_LIMIT_MS);
+                return;
+            }
+            abandoned = true;
             done();
             failedToVerify();
-        }, OPEN_PENDING_LIMIT_MS);
+        };
+        limit = setTimeout(expire, OPEN_PENDING_LIMIT_MS);
     }
 
     notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
-        if (abandoned) return;
+        if (abandoned) {
+            // A late answer is ignored, unless the player has just passed a second-step pane for
+            // it and no newer attempt or other screen holds the way
+            if (!(serverResponse?.success && serverResponse.afterSecondStep) || openingNow.has(lockable)
+                || window.MinigameFramework?.currentMinigame) return;
+            openingNow.set(lockable, attempt);
+        }
         if (serverResponse && serverResponse.success) {
             // answered: a caption not yet up stays down (the wait left is the usual open delay),
             // and from here the limit only frees the object if the open never finishes
@@ -1302,7 +1316,9 @@ function verifyAndOpen(lockable, type) {
             if (!willOpen) done();
         } else {
             done();
-            if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
+            if (serverResponse?.networkError) {   // no answer or a 5xx: not a refusal, so no hint
+                window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+            } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
             }
             lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
@@ -1323,6 +1339,8 @@ export function handleUnlock(lockable, type, opts = {}) {
         const resp = opts.handshake.response;
         if (resp && resp.success) {
             unlockTarget(lockable, type, lockable.layer, resp, { method: 'unlocked' });
+        } else if (resp?.networkError) {
+            window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
         } else if (!resp?.secondStepCancelled) {
             window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
         }
