@@ -88,6 +88,11 @@ cabinet_pin = 5857 # @random_pin
     "warranty_evidence_reviewed": false,
 
     "warranty_checklist_complete": false,
+    "w07_verdict": "",
+    "w03_verdict": "",
+    "w09_verdict": "",
+    "w12_verdict": "",
+    "warranty_scenes_complete": false,
     "underwriting_file_reviewed": false,
     "loss_quantum_reviewed": false,
     "attribution_brief_reviewed": false,
@@ -1033,38 +1038,68 @@ cabinet_pin = 5857 # @random_pin
           "minigameData": {
             "title": "Warranty Compliance Checklist",
             "caseRef": "MC-2023-ALBE-007",
+            "feedbackGateVar": "warranty_scenes_complete",
+            "feedbackPendingText": "Submitted. Go through your marks with Eleanor. Her notes appear here afterwards.",
             "warranties": [
               {
                 "id": "w03",
                 "code": "W-03",
                 "title": "Patch Management",
                 "claimRefs": ["CLAIM-INS-003"],
-                "context": "Patches applied within 90 days, or deferred with compensating controls within 30 days. IEC 61511 safety-constraint exception applies to the deferral decision only — compensating controls must still be documented and implemented.",
-                "hint": "The deferral was legitimate under IEC 61511. The compensating control Albion named, monitoring by the managed SOC, never covered OT, and nothing isolated the SIS engineering port: that was not legitimate. The 03:22 threshold change went in over the unauthenticated engineering protocol the patch closes. Could the patch reasonably have gone onto a certified SIL 2 controller in time, and would W-07 segmentation have blocked the route anyway? Consider what Arguable means here."
+                "context": "Patches applied within policy timescales or, where patching is delayed, compensating controls within 30 days of the patch becoming available. IEC 61511 safety-constraint exception applies to the deferral decision only — compensating controls must still be documented and implemented.",
+                "hint": "Find what was put in place instead of the patch, and whether it reached the SIS.",
+                "hintOnRequest": true,
+                "verdictVar": "w03_verdict",
+                "feedback": {
+                  "compliant": "Your checklist said compliant. The deferral had a safety reason, but the named control never reached the SIS: CastleTech's contract excluded OT. The March 2025 review was not held.",
+                  "arguable": "Your checklist said arguable. The recertification cost was real. Against that, no working control was in place within 30 days of the patch, and the March 2025 review was not held.",
+                  "breached": "Your checklist said breached. No working control was in place within 30 days of the patch. Albion will answer that the IEC 61511 deferral was legitimate and the route ran through the W-07 gaps."
+                }
               },
               {
                 "id": "w07",
                 "code": "W-07",
                 "title": "IT/OT Network Segmentation",
                 "claimRefs": ["CLAIM-INS-001", "CLAIM-INS-002"],
-                "context": "Segmentation maintained to prevent direct protocol-level IT-to-OT access. Remediation deadline of 31 December 2025 passed under three months before the incident. Extension request (WW-006) received 14 January 2026, after the deadline, and under review at time of incident.",
-                "hint": "All three IT/OT boundary deficiencies unremediated per quarterly reports (Q1-Q4) and confirmed in Exhibit A. Deadline expired, extension unapproved."
+                "context": "Segmentation maintained to prevent direct protocol-level IT-to-OT access. Remediation deadline: 31 December 2025. Extension request (WW-006) received 14 January 2026, after the deadline, and under review at time of incident.",
+                "hint": "Exhibit A: what connected IT to OT on the morning of 21 March?",
+                "hintOnRequest": true,
+                "verdictVar": "w07_verdict",
+                "feedback": {
+                  "compliant": "Your checklist said compliant. On 21 March the historian was still dual-homed and the jump server still ran both ways (Exhibit A). The deadline was 31 December 2025, and the late extension request was still under review.",
+                  "arguable": "Your checklist said arguable. Both paths were open after 31 December 2025, so the breach is plain. What can be argued is waiver by renewal, and how much it added to the loss.",
+                  "breached": "Your checklist said breached. Exhibit A supports it. Albion will still argue waiver from the November 2025 renewal."
+                }
               },
               {
                 "id": "w09",
                 "code": "W-09",
                 "title": "Access Control",
-                "claimRefs": ["CLAIM-INS-005"],
-                "context": "User accounts deprovisioned within 5 business days of departure.",
-                "hint": "Contractor c.ellison (Fosse Controls) left 14 months before the incident. The leaver process locked the domain account but missed the jump server's local account, which still had its default password. Direct contributor to the attack pathway (see Exhibit A)."
+                "claimRefs": [],
+                "context": "Remote access accounts disabled within 30 days of last authorised use; a contractor's credentials revoked within 7 days of the engagement ending.",
+                "hint": "The jump server log: whose account opened the 01:47 session?",
+                "hintOnRequest": true,
+                "verdictVar": "w09_verdict",
+                "feedback": {
+                  "compliant": "Your checklist said compliant. c.ellison left about 14 months before the attack, and the jump server account kept its default password. Both clocks, 30 days unused and 7 days after the engagement, had long run out.",
+                  "arguable": "Your checklist said arguable. Both clocks had run out long before 21 March. What can be argued is cause: the attacker was already inside the network, on ALB-SRV-02.",
+                  "breached": "Your checklist said breached. c.ellison left about 14 months before the attack. Either clock, 30 days unused or 7 days after the engagement, ran out long before 21 March."
+                }
               },
               {
                 "id": "w12",
                 "code": "W-12",
                 "title": "Third-Party Risk",
-                "claimRefs": ["CLAIM-INS-007"],
-                "context": "MSP and third-party providers must maintain security standards equivalent to policy requirements.",
-                "hint": "CastleTech SOC contract explicitly excluded OT and jump server logs. Cross-site service account privileges between Albion and Trent Water not revoked — see Exhibit A and C."
+                "claimRefs": ["CLAIM-INS-004"],
+                "context": "Managed service providers held to security standards equivalent to Albion's own warranties.",
+                "hint": "Compare what CastleTech's service account could reach with what its SOC watched.",
+                "hintOnRequest": true,
+                "verdictVar": "w12_verdict",
+                "feedback": {
+                  "compliant": "Your checklist said compliant. CastleTech's service account had admin rights across Albion and Trent Water, dormant accounts stayed live, and its SOC contract excluded OT.",
+                  "arguable": "Your checklist said arguable. The policy asks for MSP standards equivalent to Albion's own. Meridian's assurance notes call this one likely breached.",
+                  "breached": "Your checklist said breached. The cross-site service account and the unrevoked accounts support it. CastleTech's own liability is the next question."
+                }
               }
             ]
           }
