@@ -1893,7 +1893,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "operative_relay": {
+    "relay_hunter": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1901,7 +1901,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": false,
+     "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,
@@ -1920,7 +1920,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "relay_hunter": {
+    "operative_relay": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1928,7 +1928,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": true,
+     "startHostile": false,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,
@@ -6452,6 +6452,14 @@
     "agent_0x99"
    ]
   },
+  "test_keeps_tap": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kt_keeper",
+    "kt_twin"
+   ]
+  },
   "test_key_first_lock": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6493,6 +6501,13 @@
     "ko_phone",
     "ko_timer",
     "ko_video"
+   ]
+  },
+  "test_ko_clock": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_guard"
    ]
   },
   "test_ko_countdown": {
@@ -8170,6 +8185,11 @@
     "south_guard",
     "west_guard"
    ]
+  },
+  "test_slot_keep": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_social_board_indicators": {
    "fightDifficulty": "story",

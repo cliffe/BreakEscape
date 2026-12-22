@@ -328,3 +328,20 @@
     .combination-status { padding: 6px 12px; }
     .combination-footer { padding: 8px 12px; }
 }
+
+/* Phone sideways (667x375): at their usual width the three dials are 756px across and the outer
+   arrows fall off both sides. The number boxes lose their side padding (the 48px digits stay)
+   and the gaps close up: 3 x 180 + 2 x 12 = 564px. */
+@media (max-height: 560px) and (min-width: 601px) and (max-width: 820px) {
+    .combination-dials { gap: 12px; padding-left: 8px; padding-right: 8px; }
+    .combination-dial-row { gap: 4px; }
+    .combination-dial-display { width: 96px; padding: 6px 0; }
+}
+
+/* Touch: the arrows stay 36px to look at and take a 44px tap. The inset is from the padding box
+   (32px inside the 2px border), so it reaches 4px past the drawn edge: inside the gap to the
+   number box, and no two arrows' areas meet. */
+@media (pointer: coarse) {
+    .combination-dial-arrow { position: relative; }
+    .combination-dial-arrow::after { content: ''; position: absolute; inset: -6px; }
+}

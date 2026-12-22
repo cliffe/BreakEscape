@@ -73,11 +73,18 @@ export class NPCGameBridge {
 
     const readAction = item.onRead || item.onPickup;
     if (!deferred && readAction?.setVariable && window.gameState?.globalVariables) {
+      // Every key is written before any is announced: jsonb sorts the keys, so a row
+      // on one key must already see the others.
+      const announce = [];
       Object.entries(readAction.setVariable).forEach(([varName, value]) => {
         const oldValue = window.gameState.globalVariables[varName];
         window.gameState.globalVariables[varName] = value;
         window.npcConversationStateManager?.broadcastGlobalVariableChange(varName, value, null);
-        window.eventDispatcher?.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
+        announce.push({ name: varName, value, oldValue });
+      });
+      // A key a listener has since changed is skipped: that write announced itself.
+      announce.forEach(data => {
+          if (Object.is(window.gameState.globalVariables[data.name], data.value)) window.eventDispatcher?.emit(`global_variable_changed:${data.name}`, data);
       });
     }
 

@@ -546,3 +546,168 @@ test('pass: a ringing banner over a device keeps off the timer at its CSS home',
   assert.ok(!meets(box, TIMER_AT_HOME), `${hl.ringSpot.name} banner ${JSON.stringify(box)} covers the timer`);
   r.win.close();
 });
+
+test('pass: a phone\'s open objectives sheet has the timer below it, and closing puts it back (phone sweep F10)', () => {
+  const r = rig(390, 844);
+  const panel = r.doc.createElement('div');
+  panel.className = 'objectives-panel objectives-sheet';
+  panel._r = [16, 14, 374, 228];
+  r.doc.body.appendChild(panel);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'sheet');
+  assert.equal(parseFloat(r.timer.style.top), 232);
+  assert.equal(r.timer.style.left, '', 'stays where the CSS centres it');
+  assert.ok(r.win.__hudLanes.measured.topBarBottom >= 292, 'the lanes start under the timer');
+  panel.classList.remove('objectives-sheet');
+  panel._r = [16, 14, 236, 62];
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.top, '');
+  assert.equal(r.timer.hasAttribute('data-hud-away'), false);
+  r.win.close();
+});
+
+// A sheet, a 170 px clock (84 tall, 150 with two) and the dock. The sheet's right edge follows
+// --sheet-clock-room as the CSS width rule does; its bottom is 201 (50vh) sideways.
+function sheetScene(vw, vh, { clockWidth = 170, clockHeight = 84, bottom = 201, dockTop = 280 } = {}) {
+  const r = rig(vw, vh);
+  const was = r.win.Element.prototype.getBoundingClientRect;
+  const rect = (left, top, right, b) => ({ left, top, right, bottom: b, width: right - left, height: b - top });
+  r.win.Element.prototype.getBoundingClientRect = function () {
+    if (this === r.timer) {
+      // A max-width narrower than the label wraps it onto one more 12px line
+      const w = Math.min(clockWidth, parseFloat(this.style.maxWidth) || Infinity);
+      const left = this.style.left ? parseFloat(this.style.left) : (vw - w) / 2;
+      const top = this.style.top ? parseFloat(this.style.top) : 92;
+      return rect(left, top, left + w, top + clockHeight + (w < clockWidth ? 12 : 0));
+    }
+    if (this.classList?.contains('objectives-sheet')) {
+      return rect(16, 14, vw - 16 - (parseFloat(this.style.getPropertyValue('--sheet-clock-room')) || 0), bottom);
+    }
+    return was.call(this);
+  };
+  const panel = r.doc.createElement('div');
+  panel.className = 'objectives-panel objectives-sheet';
+  r.doc.body.appendChild(panel);
+  const dock = r.doc.createElement('div');
+  dock.id = 'inventory-container';
+  dock._r = [200, dockTop, 450, vh];
+  r.doc.body.appendChild(dock);
+  const room = () => panel.style.getPropertyValue('--sheet-clock-room');
+  return { ...r, panel, room };
+}
+
+test('pass: sideways (667x375) the timer stands beside the narrowed sheet and the lanes keep their height', () => {
+  const r = sheetScene(667, 375);
+  applyLanes(r.doc, r.win);
+  assert.equal(r.room(), '178px');
+  const s = r.panel.getBoundingClientRect();
+  const c = r.timer.getBoundingClientRect();
+  assert.ok(!meets(s, c), JSON.stringify({ s, c }));
+  assert.equal(c.top, s.top);
+  assert.equal(c.right, 651);
+  assert.equal(c.left - s.right, 8);
+  assert.equal(r.timer.getAttribute('data-hud-away'), 'sheet');
+  const { measured, lanes } = r.win.__hudLanes;
+  assert.equal(measured.topBarBottom, 201);
+  assert.ok(lanes.notify.maxHeight + lanes.message.maxHeight > 50, JSON.stringify(lanes));
+  applyLanes(r.doc, r.win);
+  assert.equal(r.room(), '178px', 'steady on the next pass');
+  assert.equal(r.timer.getBoundingClientRect().left, c.left);
+  r.win.close();
+});
+
+test('pass: sideways, a long label (sis02, about 380 px) wraps beside the sheet, and goes home whole', () => {
+  const r = sheetScene(667, 375, { clockWidth: 380 });
+  applyLanes(r.doc, r.win);
+  const s = r.panel.getBoundingClientRect();
+  const c = r.timer.getBoundingClientRect();
+  assert.equal(c.width, 240);
+  assert.equal(c.left - s.right, 8);
+  assert.ok(s.width >= 320, `sheet ${s.width}`);
+  assert.equal(r.timer.style.pointerEvents, 'auto', 'no tap through to the buttons it covers');
+  const { measured, lanes } = r.win.__hudLanes;
+  assert.equal(measured.topBarBottom, 201);
+  assert.ok(lanes.notify.maxHeight + lanes.message.maxHeight > 50, JSON.stringify(lanes));
+  r.panel.classList.remove('objectives-sheet');
+  applyLanes(r.doc, r.win);
+  assert.equal(r.timer.style.maxWidth, '');
+  assert.equal(r.timer.style.pointerEvents, '');
+  assert.equal(r.timer.getBoundingClientRect().width, 380);
+  r.win.close();
+});
+
+test('pass: an unchanged sheet room is not written again (the sheet is watched for size)', async () => {
+  const r = sheetScene(667, 375);
+  applyLanes(r.doc, r.win);
+  let writes = 0;
+  const mo = new r.win.MutationObserver((l) => { writes += l.length; });
+  mo.observe(r.panel, { attributes: true, attributeFilter: ['style'] });
+  applyLanes(r.doc, r.win);
+  applyLanes(r.doc, r.win);
+  await new Promise(res => setTimeout(res, 20));
+  assert.equal(writes, 0);
+  mo.disconnect();
+  r.win.close();
+});
+
+test('pass: two clocks sideways stay above the dock', () => {
+  const r = sheetScene(667, 375, { clockHeight: 150 });
+  applyLanes(r.doc, r.win);
+  const c = r.timer.getBoundingClientRect();
+  assert.ok(!meets(r.panel.getBoundingClientRect(), c));
+  assert.ok(c.bottom < 280, `bottom ${c.bottom}`);
+  r.win.close();
+});
+
+test('pass: sheet closed, clock hidden or gone, or a panel opened: the sheet room is removed', () => {
+  const cases = {
+    closed: (r) => r.panel.classList.remove('objectives-sheet'),
+    hidden: (r) => r.timer.classList.add('hidden'),
+    'display none': (r) => { r.timer.style.display = 'none'; },
+    gone: (r) => r.timer.remove(),
+    panel: (r) => r.phone(),
+    upright: (r) => Object.defineProperty(r.win, 'innerHeight', { value: 900, configurable: true }),
+  };
+  for (const [name, change] of Object.entries(cases)) {
+    const r = sheetScene(667, 375);
+    applyLanes(r.doc, r.win);
+    assert.ok(r.room(), name);
+    change(r);
+    applyLanes(r.doc, r.win);
+    assert.equal(r.room(), '', name);
+    r.win.close();
+  }
+});
+
+test('pass: a sheet that would be narrower than 320 px keeps its width and the timer goes under it', () => {
+  const r = sheetScene(520, 375);   // 520 - 32 - 178 = 310
+  applyLanes(r.doc, r.win);
+  assert.equal(r.room(), '');
+  assert.equal(parseFloat(r.timer.style.top), 205);
+  assert.equal(r.timer.style.left, '');
+  r.win.close();
+});
+
+test('pass: upright (390x844) and desktop (1280x720) set no sheet room', () => {
+  const up = sheetScene(390, 844, { bottom: 228, dockTop: 750 });
+  applyLanes(up.doc, up.win);
+  assert.equal(up.room(), '');
+  assert.equal(parseFloat(up.timer.style.top), 232);
+  assert.equal(up.timer.style.left, '');
+  up.win.close();
+  const wide = sheetScene(1280, 720);
+  wide.panel.className = 'objectives-panel';
+  applyLanes(wide.doc, wide.win);
+  assert.equal(wide.room(), '');
+  assert.equal(wide.timer.style.top, '');
+  assert.equal(wide.timer.style.left, '');
+  wide.win.close();
+});
+
+test('pass: a sheet too tall leaves an upright screen\'s timer at the bottom edge, still counted by the lanes', () => {
+  const r = sheetScene(390, 667, { bottom: 640, dockTop: 600 });
+  applyLanes(r.doc, r.win);
+  assert.equal(parseFloat(r.timer.style.top), 583);
+  assert.ok(r.win.__hudLanes.measured.topBarBottom >= 667);
+  r.win.close();
+});

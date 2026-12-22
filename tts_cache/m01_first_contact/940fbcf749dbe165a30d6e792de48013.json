@@ -1,0 +1,13 @@
+{
+  "key": "940fbcf749dbe165a30d6e792de48013",
+  "npc": "sarah_obrien",
+  "text": "Works late a lot. Like, really late.",
+  "voice": "Kore",
+  "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:16:43Z"
+}

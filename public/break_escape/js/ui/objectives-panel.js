@@ -306,6 +306,8 @@ export class ObjectivesPanel {
    * { title, done, total }, or null with no active aim. Pure; tested.
    */
   static pillSummary(aims, ctx = null) {
+    // A focus rule with its own words has no tasks to count
+    if (ctx?.focus?.title) return { title: ctx.focus.title, done: 0, total: 0 };
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
     const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
@@ -327,10 +329,15 @@ export class ObjectivesPanel {
    * world beat is live (ctx.ca && ctx.beatLive): then the last active aim that is not the
    * missionConclusion aim and has an open task (an optional one counts), so the pill names the place the
    * player was sent to and not the kiosk task. Falls back to the first-active rule. Pure; tested.
+   * A live `objectivesFocus` rule naming an active aim (ctx.focus.aimId) wins over both.
    */
   static pillAim(aims, ctx = null) {
     const list = aims || [];
     const active = (a) => a && a.status !== 'completed' && a.status !== 'locked';
+    if (ctx?.focus?.aimId) {
+      const named = list.find(a => active(a) && a.aimId === ctx.focus.aimId);
+      if (named) return named;
+    }
     if (ctx && ctx.ca && ctx.beatLive) {
       const openTask = (a) => (a.tasks || []).some(t => t.status !== 'locked' && t.status !== 'completed' && t.status !== 'skipped');
       for (let i = list.length - 1; i >= 0; i--) {
@@ -343,11 +350,34 @@ export class ObjectivesPanel {
 
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
   static nextTaskTitle(aims, ctx = null) {
+    if (ctx?.focus?.title) return ctx.focus.title;
     const aim = ObjectivesPanel.pillAim(aims, ctx);
     const open = (aim?.tasks || []).filter(x => x.status !== 'locked' && x.status !== 'completed' && x.status !== 'skipped');
     // A required task first; an optional one only when nothing required is open (review R2 m3)
     const t = open.find(x => x.optional !== true) || open[0];
     return t?.title || '';
+  }
+
+  /**
+   * The live rule of the scenario's `objectivesFocus` list (opt-in): the first whose `condition`
+   * (globals only, the action-condition grammar) holds. A rule carries `title`, the words the pill
+   * shows, or `aimId`, the aim it names ahead of an earlier one. An aimId rule whose aim is not
+   * active is passed over. It changes the pill alone: the list, the tasks, the toasts and the score
+   * are as they were. m02 uses it for the Ward 3 strike, so the pill and the handler agree. Pure; tested.
+   */
+  static focusRule(rules, aims, globals = {}, holds = window.evaluateActionCondition) {
+    if (!Array.isArray(rules) || typeof holds !== 'function') return null;
+    const active = (id) => (aims || []).some(a => a && a.aimId === id && a.status !== 'completed' && a.status !== 'locked');
+    return rules.find(r => r && holds(r.condition, globals) && (r.title || (r.aimId && active(r.aimId)))) || null;
+  }
+
+  /** The live focus rule for this game, watching every global the rules read. */
+  _focus(aims) {
+    const rules = window.gameScenario?.objectivesFocus;
+    if (!Array.isArray(rules) || !rules.length) return null;
+    const names = rules.flatMap(r => Array.from(String(r?.condition ?? '').matchAll(/globalVars\.(\w+)/g), m => m[1]));
+    this._watchTitleGlobals(names);
+    return ObjectivesPanel.focusRule(rules, aims, window.gameState?.globalVariables || {});
   }
 
   /**
@@ -358,7 +388,7 @@ export class ObjectivesPanel {
     const el = this.container?.querySelector('.objectives-pill-summary');
     if (!el) return;
     this._ensureBeatSub();
-    const ctx = { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.() };
+    const ctx = { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.(), focus: this._focus(aims) };
     const sum = ObjectivesPanel.pillSummary(aims, ctx);
     const count = sum && sum.total ? `${sum.done}/${sum.total}` : '';
     const countEl = el.querySelector('.objectives-pill-count');

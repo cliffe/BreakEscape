@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "E15: the first chat stops at the hub with no quiz; the second chat offers it."
+  },
+  {
+   "talk": "kevin",
+   "picks": [
+    "Happy to help",
+    "That's what I'm here to investigate",
+    "I'll take all of it"
+   ]
+  },
+  {
+   "said": [
+    "Just... be careful, okay?"
+   ],
+   "notSaid": [
+    "preliminary security audit update"
+   ]
+  },
+  {
+   "expect": {
+    "m01_kevin_chat_closed": true,
+    "security_audit_completed": false
+   }
+  },
+  {
+   "talk": "kevin",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] I'd like to give you a preliminary security audit update"
+   ]
+  }
+ ]
+}

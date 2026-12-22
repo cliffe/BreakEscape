@@ -43,6 +43,7 @@ require_relative 'validate_area_attack'
 require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
+require_relative 'validate_unplaced_objects'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
@@ -4166,6 +4167,8 @@ def preloaded_sound_keys
   @preloaded_sound_keys = block ? block.scan(/'([^']+)'/).flatten.uniq : []
 end
 PLAY_SOUND_RANGES = { 'volume' => [0, 1], 'times' => [1, 5], 'gapMs' => [0, 5000] }.freeze
+# screen_shake (apply-actions.js SCREEN_SHAKE): the engine clamps to these.
+SCREEN_SHAKE_RANGES = { 'strength' => [1, 8], 'durationMs' => [100, 1500] }.freeze
 
 def check_action_keys(json_data)
   issues = []
@@ -4240,6 +4243,26 @@ def check_action_keys(json_data)
           issues << "#{sev}: '#{ap}' (remove_world_item) names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
         end
       end
+      if type == 'screen_shake'
+        SCREEN_SHAKE_RANGES.each do |k, (lo, hi)|
+          next unless a.key?(k)
+          v = a[k]
+          if !v.is_a?(Numeric)
+            issues << "#{sev}: '#{ap}' (screen_shake) '#{k}' must be a number."
+          elsif v < lo || v > hi
+            issues << "⚠️ WARNING: '#{ap}' (screen_shake) '#{k}' is #{v}, outside #{lo} to #{hi}; the engine clamps it."
+          end
+        end
+        if a.key?('inRooms')
+          if !a['inRooms'].is_a?(Array)
+            issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' must be an array of room ids."
+          else
+            a['inRooms'].each do |rid|
+              issues << "#{sev}: '#{ap}' (screen_shake) 'inRooms' names room '#{rid}', which the scenario does not declare." unless rooms.key?(rid)
+            end
+          end
+        end
+      end
       if type == 'play_sound'
         if a.key?('sound')
           keys = preloaded_sound_keys
@@ -4291,6 +4314,12 @@ def check_action_keys(json_data)
   walk = lambda do |node, path|
     case node
     when Hash
+      if path =~ /eventMappings\[\d+\]\z/ && node['eventPattern'] == 'game_loaded' && node['actions'].is_a?(Array)
+        node['actions'].each_with_index do |a, i|
+          next unless a.is_a?(Hash) && a['type'] == 'screen_shake'
+          issues << "⚠️ WARNING: '#{path}/actions[#{i}]' (screen_shake) is on a game_loaded mapping; the engine drops a shake in the first 3 s after load, so it never plays."
+        end
+      end
       node.each do |k, v|
         next if k == 'minigameData' || k == 'flagRewards'
         child = path.empty? ? k.to_s : "#{path}/#{k}"
@@ -5715,6 +5744,12 @@ def check_common_issues(json_data, valid_item_types = nil)
                 issues << "⚠️ WARNING: '#{path}' has koImmune: true and behavior.hostile: it would attack the player and can't be hit back. Drop one of them."
               end
             end
+          end
+
+          # keepsTap: a tap on this NPC's figure where she stands in front of an object is hers (tap-pick.js keepsTapNpc)
+          if npc.key?('keepsTap') && npc['keepsTap'] != true && npc['keepsTap'] != false
+            issues << "⚠️ WARNING: '#{path}' keepsTap must be true or false (got #{npc['keepsTap'].inspect}); " \
+                      'the engine only reads true, so this NPC keeps the default (an object behind her takes the tap).'
           end
 
           # nonCombatant: not a punch target at all (npc-hostile.js isNPCNonCombatant)
@@ -8920,6 +8955,26 @@ def check_engine_limits(json_data)
       next unless obj.is_a?(Hash)
       check_mappings.call("rooms/#{room_id}/objects(#{obj['id'] || obj['name']})", obj['eventMappings']) if obj['eventMappings']
     end
+  end
+
+  # objectivesFocus (objectives-panel.js focusRule): an unparsable condition never holds, and a
+  # misspelt global reads as false, so either would leave the pill naming the wrong thing unseen.
+  focus_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  Array(json_data['objectivesFocus']).each_with_index do |rule, i|
+    next unless rule.is_a?(Hash)
+
+    if (problem = action_condition_problem(rule['condition']))
+      issues << "❌ ERROR: 'objectivesFocus[#{i}]/condition' #{problem}. The rule would never apply."
+    else
+      rule['condition'].scan(/globalVars\.(\w+)/).flatten.uniq.each do |name|
+        next if focus_globals.key?(name)
+
+        issues << "❌ ERROR: 'objectivesFocus[#{i}]/condition' reads globalVars.#{name}, which is not a declared global."
+      end
+    end
+    next if [rule['title'], rule['aimId']].one? { |v| v.is_a?(String) && !v.strip.empty? }
+
+    issues << "❌ ERROR: 'objectivesFocus[#{i}]' needs exactly one of 'title' (the words the pill shows) or 'aimId' (the aim it names)."
   end
 
   # Timer conditions and text/sprite/observation variants use the &&-only
@@ -12452,6 +12507,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
+  run.call('check_unplaced_objects') { check_unplaced_objects(json_data, repo_root) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
   run.call('check_room_preload') { check_room_preload(json_data) }
   habits_copy = nil
