@@ -87,7 +87,8 @@ test('geometry: back wall cap 0..12 and face 12..64; west cap 0..12 and face 12.
     assert.equal(inside(s.floor, 100, 64).length, 1);
     assert.equal(inside(s.cap, 6, 150).length, 1); assert.equal(inside(s.face, 20, 150).length, 1); assert.equal(inside(s.floor, 32, 150).length, 1);
     assert.equal(inside(s.face, 290, 150).length, 1); assert.equal(inside(s.cap, 312, 150).length, 1); assert.equal(inside(s.floor, 287, 150).length, 1);
-    assert.equal(inside(s.floor, 100, 250).length, 1, 'a south wall with no south neighbour stays floor');
+    assert.equal(inside(s.floor, 100, 243).length, 1, 'floor down to the bottom wall');
+    assert.equal(inside(s.cap, 100, 244)[0]?.side, 'south', 'the bottom wall top (rows h-12..h) is capped with no room below');
 });
 
 test('stacked/shared column: W\'s face (west 22 px) plus one cap (east 10 px); E has no wall there', () => {
@@ -180,7 +181,7 @@ test('an outdoor open side has no wall', () => {
         assert.equal(inside([...s.cap, ...s.face], 100, 6).length, 0);
         assert.equal(inside(s.floor, 100, 30).length, 1);
     } finally { window.gameScenario = undefined; }
-    assert.deepEqual(wallRegions({ x: 0, y: 0, w: 320, h: 256 }, new Set(['north', 'west', 'east'])), []);
+    assert.deepEqual(wallRegions({ x: 0, y: 0, w: 320, h: 256 }, new Set(['north', 'west', 'east', 'south'])), []);
 });
 
 test('cached: a second call with the same rooms and door cells returns the same object (no per-redraw allocation)', () => {
@@ -690,4 +691,128 @@ test('the sloped gap rows in lighting.js equal door-styles.js\'s SD2_SQUARE_BLOC
     const frameTop = num(ds, /export const SD2_CUT_ART_TOP\s*=\s*SD2_CUT_ROWS_ABOVE\s*-\s*(\d+)\s*;/, 'SD2_CUT_ART_TOP');
     assert.equal(above, frameTop - y0, 'gap top: doorY - (frame top - block y0)');
     assert.equal(rows, y1 - y0 + 1, 'gap height: the block\'s rows, inclusive');
+});
+
+// ---- the bottom wall top (part 13) ------------------------------------------------------------------------
+// look8/bottom.png: the strip along a room's bottom edge kept main's light where no room lies below, so each
+// bottom corner showed a step against the capped side columns. Art (m01, m02, lodge): rows h-12..h are outline,
+// 8 px top, outline; the side columns' tops run into it.
+test('south geometry: cap rows h-12..h, its corners over the side columns, columns and their faces stop above it', () => {
+    const r = wallRegions({ x: 0, y: 0, w: 320, h: 256 });
+    const south = r.filter(q => q.side === 'south');
+    assert.deepEqual(south.map(q => [q.corner ?? 'mid', q.x, q.y, q.w, q.h]), [['west', 0, 244, 12, 12], ['mid', 12, 244, 298, 12], ['east', 310, 244, 10, 12]]);
+    for (const side of ['west', 'east']) {
+        for (const kind of ['cap', 'face']) {
+            const q = r.find(p => p.kind === kind && p.side === side);
+            assert.equal(q.y + q.h, 244, `${side} ${kind} ends where the south cap starts`);
+        }
+    }
+    assert.ok(south.every(q => q.kind === 'cap'), 'the bottom wall is seen from above only: no face');
+});
+
+test('south: an outer room (nothing below) caps the whole bottom strip at its own colour; corners have no room below', () => {
+    const s = surfaces(spec(LAYOUTS.single), 'a');
+    for (let x = 0; x < 320; x += 3) for (const y of [244, 250, 255]) assert.equal(inside(s.cap, x, y).length, 1, `(${x},${y}) capped once`);
+    for (const c of s.cap.filter(q => q.side === 'south')) {
+        assert.equal(c.nb, null, `${c.corner ?? 'mid'}: no room below`);
+        if (c.corner) assert.equal(c.nb2, null, `${c.corner}: no room beside`);
+    }
+});
+
+test('south: a full-width south room owns the strip (its back-wall face is drawn there): no cap from the north room, no double cap', () => {
+    const rs = spec(LAYOUTS['north/south pair']);
+    const n = surfaces(rs, 'n'), s = surfaces(rs, 's');
+    assert.equal(n.cap.filter(q => q.side === 'south').length, 0, 'n caps none of its bottom strip');
+    for (let x = 1; x < 320; x += 3) {
+        for (const y of [308, 314, 319]) {
+            assert.equal(inside(n.cap, x, y).length + inside(s.cap, x, y).length, x < 12 || x >= 310 ? 1 : 0, `(${x},${y}): only s's column caps`);
+            assert.equal(inside([...n.fill, ...s.fill], x, y).length, 1, `(${x},${y}) drawn once`);
+        }
+    }
+    // with s not loaded, n's own art shows its bottom wall: n caps it
+    const alone = surfaces({ n: rs.n }, 'n');
+    assert.equal(inside(alone.cap, 100, 314)[0]?.side, 'south');
+});
+
+test('south: a narrower south room covers part of the strip; the rest is capped by the north room, no gap or overlap where they meet', () => {
+    const rs = spec({ n: [0, 0, 10, 10], s: [0, 256, 5, 10] });
+    const n = surfaces(rs, 'n'), s = surfaces(rs, 's');
+    for (const y of [308, 313, 319]) {
+        for (let x = 0; x < 320; x++) {
+            const ns = inside([...n.floor, ...n.face, ...n.cap], x, y).length, ss = inside([...s.floor, ...s.face, ...s.cap], x, y).length;
+            assert.equal(ns + ss, 1, `(${x},${y}) in exactly one surface of one room`);
+            if (x >= 160) assert.equal(inside(n.cap, x, y)[0]?.side, 'south', `(${x},${y}) n's bottom cap`);
+        }
+    }
+    const mid = n.cap.find(q => q.side === 'south' && !q.corner);
+    assert.equal(mid.x, 160, 'n\'s cap starts where s ends');
+    assert.equal(mid.nb, null, 'nothing below that part');
+    assert.ok(n.cap.some(q => q.side === 'south' && q.corner === 'east'), 'n keeps its south-east corner');
+    assert.ok(!n.cap.some(q => q.side === 'south' && q.corner === 'west'), 's owns n\'s south-west corner');
+});
+
+test('south: an outdoor room open on the south has no bottom wall; its columns run to the bottom', () => {
+    window.gameScenario = { rooms: { a: { outdoor: { openSides: ['south'] } } } };
+    try {
+        const s = surfaces(spec(LAYOUTS.single), 'a');
+        assert.equal(s.cap.filter(q => q.side === 'south').length, 0);
+        assert.equal(inside(s.floor, 100, 250).length, 1);
+        assert.equal(inside(s.cap, 6, 250)[0]?.side, 'west');
+        assert.equal(inside(s.cap, 315, 250)[0]?.side, 'east');
+        assert.equal(inside(s.face, 20, 250).length, 1, 'west face to the bottom');
+    } finally { window.gameScenario = undefined; }
+    // open elsewhere, the bottom wall stays
+    window.gameScenario = { rooms: { a: { outdoor: { openSides: ['north', 'east'] } } } };
+    try {
+        const s = surfaces(spec(LAYOUTS.single), 'a');
+        assert.equal(inside(s.cap, 315, 250)[0]?.side, 'south', 'east open: the bottom cap runs to the edge');
+        assert.equal(s.cap.find(q => q.side === 'south' && q.corner === 'west')?.nb2, null);
+    } finally { window.gameScenario = undefined; }
+});
+
+test('south corners: neighbours past the side do not depend on room load order (two rooms hold the point: the lower wins)', () => {
+    const order = (o, ids) => Object.fromEntries(ids.map(id => [id, o[id]]));
+    // a with two 10-wide rooms stacked to each side; the side points (row h-6) lie in both of each pair
+    const L = { w1: room(-320, -192, 10, 8), w2: room(-320, 0, 10, 8), a: room(0, 0, 10, 8), e1: room(320, -192, 10, 8), e2: room(320, 0, 10, 8) };
+    for (const ord of [['w1', 'w2', 'a', 'e1', 'e2'], ['e2', 'e1', 'a', 'w2', 'w1'], ['a', 'w2', 'e1', 'w1', 'e2'], ['e1', 'w1', 'e2', 'a', 'w2']]) {
+        const s = surfaces(order(L, ord), 'a', ord);
+        const sw = s.cap.find(c => c.side === 'south' && c.corner === 'west'), se = s.cap.find(c => c.side === 'south' && c.corner === 'east');
+        assert.equal(sw.nb, null, `${ord}: nothing below`); assert.equal(sw.nb2, 'w2', `${ord}: SW past the side`);
+        assert.equal(se.nb, null); assert.equal(se.nb2, 'e2', `${ord}: SE past the side`);
+    }
+    // a room starting right below a's bottom edge is the corner's nb, in any order
+    const B = { a: room(0, 0, 10, 8), b: room(0, 256, 10, 8), w: room(-320, 0, 10, 8) };
+    for (const ord of [['a', 'b', 'w'], ['w', 'b', 'a'], ['b', 'w', 'a']]) {
+        const sw = surfaces(order(B, ord), 'a', ord).cap.find(c => c.side === 'south' && c.corner === 'west');
+        assert.equal(sw.nb, 'b'); assert.equal(sw.nb2, 'w');
+    }
+});
+
+test('south corners drawn: no step where the colours match; where they differ the corner takes the darker', () => {
+    const caps = (log, x, y) => log.filter(e => isCap(e) && at(e, x, y));
+    // both lit: column, corner and bottom strip one colour
+    let { log } = redraw({ aLevel: 1, bLevel: 1 });
+    const t = [caps(log, 347, 280).pop(), caps(log, 347, 314).pop(), caps(log, 200, 314).pop(), caps(log, 6, 314).pop(), caps(log, 6, 280).pop()];
+    assert.ok(t.every(Boolean), 'column, corner, strip, west corner, west column all capped');
+    assert.equal(new Set(t.map(e => e.tint)).size, 1, 'one colour round the bottom of a');
+    // a dark, b lit: a's east column lifts toward b, the strip does not; the corner is the darker (the strip's)
+    let sys;
+    ({ log, sys } = redraw({ aLevel: 0, bLevel: 1 }));
+    const amb = (id) => sys.rooms.get(id).drawAmbient;
+    const column = caps(log, 347, 280).pop(), corner = caps(log, 347, 314).pop(), strip = caps(log, 200, 314).pop();
+    assert.equal(column.tint, capColor(amb('a'), amb('b')));
+    assert.equal(strip.tint, capColor(amb('a')));
+    assert.equal(corner.tint, minColor(column.tint, strip.tint));
+    assert.equal(corner.tint, strip.tint, 'the darker one');
+    assert.ok(lumaOf(column.tint) > lumaOf(corner.tint) + 0.02, 'the colours really differ (else the test proves nothing)');
+});
+
+test('south: a doorway in the bottom wall keeps its light (no cap over the arch below its lintel); the strip either side is capped', () => {
+    const rs = spec({ n: [0, 0, 10, 10] });
+    rs.n.doorSprites.push({ doorProperties: { roomId: 'n', connectedRoom: 's', direction: 'south', worldX: 160, worldY: 288 } });
+    const s = surfaces(rs, 'n');
+    for (const y of [308, 314, 319]) {
+        for (const x of [145, 160, 175]) assert.equal(inside(s.cap, x, y).length, 0, `(${x},${y}) in the doorway: no cap`);
+        for (const x of [140, 180]) assert.equal(inside(s.cap, x, y)[0]?.side, 'south', `(${x},${y}) beside: capped`);
+    }
 });

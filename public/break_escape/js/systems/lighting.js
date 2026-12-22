@@ -509,6 +509,7 @@ const BACK_WALL_PX = 2 * TILE_SIZE;   // a room's top two tile rows are its back
 // Wall surfaces (wallRegions): a 32 px wall tile is 2 px outline, 8 px top, 2 px outline, then the face.
 const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column cap x..x+12
 const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
+const WALL_CAP_SOUTH_PX = 12;      // bottom wall cap rows y+h-12..y+h (outline, 8 px top, outline: m01, m02, lodge maps)
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
 const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
@@ -935,29 +936,36 @@ function doorwayKey(props) {
 /**
  * The wall bands of a room rect g as its art draws them, disjoint: caps (wall tops seen from above) and faces
  * (the vertical wall). Back wall: cap rows y..y+12, face y+12..y+64. West column: cap x..x+12, face x+12..x+32.
- * East column: face x+w-32..x+w-10, cap x+w-10..x+w. An open side (outdoor room) has no wall. A face carries
- * its base (the floor edge it stands on: y for north, x for west and east) and depth (px from base to cap).
+ * East column: face x+w-32..x+w-10, cap x+w-10..x+w. Bottom wall: cap rows y+h-12..y+h (seen only from above,
+ * no face); the side columns stop above it. An open side (outdoor room) has no wall. A face carries its base
+ * (the floor edge it stands on: y for north, x for west and east) and depth (px from base to cap).
  */
 export function wallRegions(g, open = null) {
-  const n = !open?.has?.('north'), w = !open?.has?.('west'), e = !open?.has?.('east');
-  const top = n ? WALL_CAP_PX : 0, faceTop = n ? BACK_WALL_PX : 0;
+  const n = !open?.has?.('north'), w = !open?.has?.('west'), e = !open?.has?.('east'), s = !open?.has?.('south');
+  const top = n ? WALL_CAP_PX : 0, faceTop = n ? BACK_WALL_PX : 0, bot = s ? WALL_CAP_SOUTH_PX : 0;
+  const cw = w ? WALL_CAP_PX : 0, ce = e ? WALL_CAP_EAST_PX : 0;
   const out = [];
-  // The back cap's corners over a side column are their own pieces: a corner joins two wall tops and takes the
-  // darker of their colours, so one wall's lift doesn't poke round the corner (drawn caps).
+  // The back and bottom caps' corners over a side column are their own pieces: a corner joins two wall tops and
+  // takes the darker of their colours, so one wall's lift doesn't poke round the corner (drawn caps).
   if (n) {
-    const cw = w ? WALL_CAP_PX : 0, ce = e ? WALL_CAP_EAST_PX : 0;
     if (cw) out.push({ kind: 'cap', side: 'north', corner: 'west', x: g.x, y: g.y, w: cw, h: WALL_CAP_PX });
     out.push({ kind: 'cap', side: 'north', x: g.x + cw, y: g.y, w: g.w - cw - ce, h: WALL_CAP_PX });
     if (ce) out.push({ kind: 'cap', side: 'north', corner: 'east', x: g.x + g.w - ce, y: g.y, w: ce, h: WALL_CAP_PX });
   }
-  if (w) out.push({ kind: 'cap', side: 'west', x: g.x, y: g.y + top, w: WALL_CAP_PX, h: g.h - top });
-  if (e) out.push({ kind: 'cap', side: 'east', x: g.x + g.w - WALL_CAP_EAST_PX, y: g.y + top, w: WALL_CAP_EAST_PX, h: g.h - top });
+  if (s) {
+    const y = g.y + g.h - bot;
+    if (cw) out.push({ kind: 'cap', side: 'south', corner: 'west', x: g.x, y, w: cw, h: bot });
+    out.push({ kind: 'cap', side: 'south', x: g.x + cw, y, w: g.w - cw - ce, h: bot });
+    if (ce) out.push({ kind: 'cap', side: 'south', corner: 'east', x: g.x + g.w - ce, y, w: ce, h: bot });
+  }
+  if (w) out.push({ kind: 'cap', side: 'west', x: g.x, y: g.y + top, w: WALL_CAP_PX, h: g.h - top - bot });
+  if (e) out.push({ kind: 'cap', side: 'east', x: g.x + g.w - WALL_CAP_EAST_PX, y: g.y + top, w: WALL_CAP_EAST_PX, h: g.h - top - bot });
   if (n) {
-    const x0 = g.x + (w ? WALL_CAP_PX : 0), x1 = g.x + g.w - (e ? WALL_CAP_EAST_PX : 0);
+    const x0 = g.x + cw, x1 = g.x + g.w - ce;
     out.push({ kind: 'face', side: 'north', base: g.y + BACK_WALL_PX, depth: BACK_WALL_PX - WALL_CAP_PX, x: x0, y: g.y + WALL_CAP_PX, w: x1 - x0, h: BACK_WALL_PX - WALL_CAP_PX });
   }
-  if (w) out.push({ kind: 'face', side: 'west', base: g.x + TILE_SIZE, depth: TILE_SIZE - WALL_CAP_PX, x: g.x + WALL_CAP_PX, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_PX, h: g.h - faceTop });
-  if (e) out.push({ kind: 'face', side: 'east', base: g.x + g.w - TILE_SIZE, depth: TILE_SIZE - WALL_CAP_EAST_PX, x: g.x + g.w - TILE_SIZE, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_EAST_PX, h: g.h - faceTop });
+  if (w) out.push({ kind: 'face', side: 'west', base: g.x + TILE_SIZE, depth: TILE_SIZE - WALL_CAP_PX, x: g.x + WALL_CAP_PX, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_PX, h: g.h - faceTop - bot });
+  if (e) out.push({ kind: 'face', side: 'east', base: g.x + g.w - TILE_SIZE, depth: TILE_SIZE - WALL_CAP_EAST_PX, x: g.x + g.w - TILE_SIZE, y: g.y + faceTop, w: TILE_SIZE - WALL_CAP_EAST_PX, h: g.h - faceTop - bot });
   return out.filter(r => r.w > 0 && r.h > 0);
 }
 
@@ -3108,13 +3116,15 @@ export class LightingSystem {
         // neighbour is asked at its own point, whatever order the rooms loaded in: nb just above the room,
         // nb2 just past the side, skipping nb (a wide north room can reach past the side too); of two rooms
         // there (a room beside and its own north room), the one that owns those rows. Both use owner().
-        c.nb = owner(cx, g.y - 1, c.room);
+        // A bottom corner asks just below the room instead of just above.
+        c.nb = owner(cx, c.side === 'south' ? g.y + g.h : g.y - 1, c.room);
         c.nb2 = owner(c.corner === 'west' ? g.x - 1 : g.x + g.w + 1, cy, c.room, c.nb);
         continue;
       }
       c.nb = holder(cx, cy, c.room);
       if (!c.nb) {
         if (c.side === 'north') c.nb = holder(cx, g.y - 1, c.room);
+        else if (c.side === 'south') c.nb = owner(cx, g.y + g.h, c.room);
         else if (c.side === 'west') c.nb = holder(g.x - 1, cy, c.room);
         else c.nb = holder(g.x + g.w + 1, cy, c.room);
       }
