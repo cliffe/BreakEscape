@@ -22,9 +22,10 @@ copy('api-client.js', 'api-client.mjs', toMjs);
 copy('state-sync.js', 'state-sync.mjs', toMjs);
 copy('systems/npc-los.js', 'npc-los.mjs');
 copy('systems/talk-busy.js', 'talk-busy.mjs');
+copy('systems/timed-text-hold.js', 'timed-text-hold.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
 copy('systems/npc-manager.js', 'npc-manager.mjs', s => s
-  .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+  .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
   .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
 globalThis.window = { breakEscapeConfig: { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' } };

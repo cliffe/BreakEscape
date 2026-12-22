@@ -6403,6 +6403,44 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_ko_calls": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "ko_brute": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 1000,
+     "currentHP": 1000,
+     "startHP": null,
+     "attackDamage": 20,
+     "attackRange": 32,
+     "attackCooldown": 1200,
+     "attackDamageResolved": 20,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "ko_person",
+    "ko_phone",
+    "ko_timer",
+    "ko_video"
+   ]
+  },
   "test_ko_countdown": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8209,6 +8247,15 @@
     "tp_kwame",
     "tp_oduya",
     "tp_wrona"
+   ]
+  },
+  "test_timed_text_default_hold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk",
+    "manager",
+    "ops"
    ]
   },
   "test_timed_text_hold": {

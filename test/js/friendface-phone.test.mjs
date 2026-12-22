@@ -3,7 +3,7 @@
 // restore never blips, and an NPC whose phone is held becomes phone-less on the client.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FriendfacePhones, openFriendfacePhone, phoneKey, startKey, PHONE_TYPE, postTarget, defaultSocialSite, phoneSite, postOpenBlocked, installFriendfacePhones, POST_BUSY_TEXT } from '../../public/break_escape/js/systems/friendface-phone.js';
+import { FriendfacePhones, openFriendfacePhone, phoneKey, startKey, PHONE_TYPE, postTarget, defaultSocialSite, phoneSite, postOpenBlocked, postRunQuiet, installFriendfacePhones, POST_BUSY_TEXT } from '../../public/break_escape/js/systems/friendface-phone.js';
 import { SocialFeed, liveDeps } from '../../public/break_escape/js/systems/social-feed.js';
 
 const OWN = { type: PHONE_TYPE, id: 'mine', name: 'Your phone' };
@@ -319,7 +319,7 @@ test('openFriendfacePost: busy gives one warning and no request; a confirm overl
     const busy = { MinigameFramework: { currentMinigame: { _ending: false }, startMinigame() { throw new Error('no'); } } };
     await withInstall({ items: [OWN], win: busy }, async ({ win, alerts, requests }) => {
         await win.openFriendfacePost(POST);
-        assert.deepEqual(alerts, [[POST_BUSY_TEXT, 'warning', 'Phone', 3000]]);
+        assert.deepEqual(alerts, [[POST_BUSY_TEXT, 'warning', 'Phone', 3000, { immediate: true, answersTap: true }]], 'answered at once, not the over-panel wait');
         assert.equal(requests.length, 0);
     });
     await withInstall({ items: [OWN], win: { document: { querySelector: () => ({}), getElementById: () => null } } }, async ({ win, alerts, requests }) => {
@@ -331,7 +331,7 @@ test('openFriendfacePost: busy gives one warning and no request; a confirm overl
 test('openFriendfacePost: no target shows the 403 text and asks nothing', async () => {
     await withInstall({ items: [] }, async ({ win, alerts, requests }) => {
         await win.openFriendfacePost(POST);
-        assert.deepEqual(alerts, [['You do not have that phone.', 'warning', 'Phone', 3000]]);
+        assert.deepEqual(alerts, [['You do not have that phone.', 'warning', 'Phone', 3000, { immediate: true, answersTap: true }]]);
         assert.equal(requests.length, 0);
     });
 });
@@ -398,4 +398,18 @@ test('openFriendfacePost: busy turns true during the request, or the browser doe
         assert.equal(phones.badgeFor(OWN), 1);
         assert.deepEqual(alerts, []);
     });
+});
+
+test('postRunQuiet: true in a fight, a knockout, the ending check, a concluded mission or an ended CA game', () => {
+    const page = (extra = {}, ids = []) => ({ document: { getElementById: (id) => (ids.includes(id) ? {} : null) }, ...extra });
+    assert.equal(postRunQuiet(page()), false);
+    assert.equal(postRunQuiet({}), false, 'a bare window');
+    assert.equal(postRunQuiet(page({ playerInFight: () => false, playerIsKnockedOut: () => false })), false);
+    assert.equal(postRunQuiet(page({ playerInFight: () => true })), true, 'fight');
+    assert.equal(postRunQuiet(page({ playerIsKnockedOut: () => true })), true, 'knockout');
+    assert.equal(postRunQuiet(page({}, ['ending-check-overlay'])), true, 'ending check');
+    assert.equal(postRunQuiet(page({ objectivesManager: { _conclusionHandled: true } })), true, 'concluded');
+    assert.equal(postRunQuiet(page({ endingCheck: { isCa: () => true, caEnded: () => true } })), true, 'CA ended');
+    assert.equal(postRunQuiet(page({ endingCheck: { isCa: () => true, caEnded: () => false } })), false, 'CA running');
+    assert.equal(postRunQuiet(page({ playerInFight: () => { throw new Error('x'); } })), false, 'a broken check never hides a post');
 });

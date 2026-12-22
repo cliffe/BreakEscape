@@ -11,6 +11,7 @@
  *   node playtest-session.js --url <game-url> [--speed fast|human] [--headless]
  *                            [--vw 1400] [--vh 1000]     (or env VW / VH)
  *                            [--storage-state FILE]      (signed-in browser state from tools/video/capture/login.mjs)
+ *                            [--skip-tutorial]           (preset localStorage tutorial_declined: no tutorial prompt)
  *                            [--throttle-fps N]          (headless physics-timed proofs: run the loop at N steps/s
  *                                                         via window.__test.throttleFps; reply carries before/after)
  *                            [--hacktivity-dir PATH] [--game-id ID]   (VM steps; or env HACKTIVITY_DIR)
@@ -227,6 +228,13 @@ const vmSteps = createVmSteps({
   // nodes (the container, #notification-container, may not exist yet) and
   // records their text; the `toasts` command returns and clears the list.
   await page.addInitScript(installToastCapture);
+
+  // --skip-tutorial (opt-in): preset localStorage tutorial_declined before the first page load, so
+  // a new game never asks (tutorial-manager.js hasDeclinedTutorial reads storage OR the global).
+  // Off by default, so runs that test the tutorial prompt itself are unchanged.
+  if (argv['skip-tutorial'] === true || argv['skip-tutorial'] === 'true') {
+    await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) { /* storage blocked */ } });
+  }
 
   // Disable HTTP cache. A game JS file edited between runs (e.g. a bridge fix
   // applied while iterating) can otherwise be served from a prior Playwright

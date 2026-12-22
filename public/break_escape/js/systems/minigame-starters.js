@@ -53,6 +53,12 @@ const TEXTURE_KEY_TO_FILE = {
     'spoofing_kit': 'office-misc-headphones',
 };
 
+// What the lock screen says about a door whose far side has no sign or name. A room with no name
+// is "this room": its id is for the scenario file, not the player.
+function doorLeadingOutText(room) {
+    return `A door leading out of ${room?.name || 'this room'}`;
+}
+
 function resolveObjectImageUrl(textureKey) {
     if (!textureKey) return null;
     const file = TEXTURE_KEY_TO_FILE[textureKey] || textureKey;
@@ -137,8 +143,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
         } else {
             // No door_sign and undiscovered room - use generic names
             itemName = 'Locked door';
-            const currentRoomName = currentRoom?.name || currentRoomId;
-            itemObservations = `A door leading out of ${currentRoomName}`;
+            itemObservations = doorLeadingOutText(currentRoom);
         }
         
         itemImage = '/break_escape/assets/tiles/door.png'; // Use default door image
@@ -420,8 +425,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
         } else {
             // No door_sign and undiscovered room - use generic names
             itemName = 'Locked door';
-            const currentRoomName = currentRoom?.name || currentRoomId;
-            itemObservations = `A door leading out of ${currentRoomName}`;
+            itemObservations = doorLeadingOutText(currentRoom);
         }
         
         itemImage = '/break_escape/assets/tiles/door.png'; // Use default door image

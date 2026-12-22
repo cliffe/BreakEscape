@@ -28,6 +28,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'm10-recall-'));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
 writeFileSync(join(tmp, 'npc-los.mjs'), readFileSync(join(js, 'systems/npc-los.js'), 'utf8'));
 writeFileSync(join(tmp, 'talk-busy.mjs'), readFileSync(join(js, 'systems/talk-busy.js'), 'utf8'));
+writeFileSync(join(tmp, 'timed-text-hold.js'), readFileSync(join(js, 'systems/timed-text-hold.js'), 'utf8'));
 writeFileSync(join(tmp, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(tmp, 'npc-manager.mjs'),
     readFileSync(join(js, 'systems/npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")

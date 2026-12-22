@@ -41,6 +41,9 @@
 #          Also skip (exit stays 0) a branch that an open PR is based on,
 #          since GitHub closes those PRs when their base goes, and any branch
 #          when gh cannot answer that question.
+#          A name origin no longer has (deleted on GitHub, or a pull request
+#          head someone fetched into refs/remotes/origin/) is listed as GONE
+#          on one line, not tried and failed. Its local tracking ref is kept.
 #   7. Summary of removed and skipped items, with reasons.
 #
 # --only limits step 6 to that branch. Steps 1-5 still run.
@@ -63,7 +66,7 @@ TOOLS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 APPLY=0
 ONLY=
 usage() {
-  sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -u$/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -173,6 +176,31 @@ pr_merged() {
 
 remote_tip() {
   git -C "$MAIN" rev-parse -q --verify "refs/remotes/origin/$1" 2>/dev/null
+}
+
+# Branch names origin really has. A tracking ref can outlive its branch, and a
+# hand-made one never had a branch. If origin can't be asked, nothing is GONE.
+ORIGIN_HEADS=
+ORIGIN_HEADS_OK=0
+GONE=()
+load_origin_heads() {
+  ORIGIN_HEADS_OK=0
+  ORIGIN_HEADS=$(git -C "$MAIN" ls-remote --heads origin 2>/dev/null) || {
+    say "WARN  git ls-remote origin failed; cannot tell which remote branches are already gone"
+    return 0
+  }
+  ORIGIN_HEADS=$(printf '%s\n' "$ORIGIN_HEADS" | sed 's|^[^[:space:]]*[[:space:]]*refs/heads/||')
+  # A list without main is not a real answer.
+  grep -Fxq main <<<"$ORIGIN_HEADS" || {
+    say "WARN  git ls-remote origin did not list main; cannot tell which remote branches are already gone"
+    return 0
+  }
+  ORIGIN_HEADS_OK=1
+}
+
+gone_on_origin() {
+  [ "$ORIGIN_HEADS_OK" = 1 ] || return 1
+  ! grep -Fxq -- "$1" <<<"$ORIGIN_HEADS"
 }
 
 local_tip() {
@@ -356,6 +384,10 @@ delete_remote_branch() {
     note "SKIP  remote $b (protected)"
     return 0
   fi
+  if gone_on_origin "$b"; then
+    GONE+=("$b")
+    return 0
+  fi
   # GitHub closes every open PR based on a deleted branch, so a stacked PR
   # would be lost. Check first; if gh cannot answer, keep the branch.
   local based
@@ -372,6 +404,12 @@ delete_remote_branch() {
   if [ "$APPLY" = 1 ]; then
     if git -C "$MAIN" push origin --delete -- "$b"; then
       note "REMOVED remote branch $b"
+      return 0
+    fi
+    # Someone else may have deleted it since the list was read.
+    load_origin_heads
+    if gone_on_origin "$b"; then
+      GONE+=("$b")
       return 0
     fi
     fail "git push origin --delete $b"
@@ -481,6 +519,7 @@ if ! CLEAN_MAIN_BRANCH=origin/main CLEAN_PARENT=1 "$TOOLS_DIR/wt-clean.sh" "${wt
 fi
 
 load_merged_heads
+load_origin_heads
 
 say "--- landed branches ---"
 
@@ -553,6 +592,10 @@ for b in "${UNIQ[@]}"; do
     fi
   fi
 done
+
+if [ ${#GONE[@]} -gt 0 ]; then
+  note "GONE  not on origin any more, only a local tracking ref is left: ${GONE[*]}"
+fi
 
 say "--- summary ---"
 if [ ${#SUMMARY[@]} -eq 0 ]; then
