@@ -370,11 +370,9 @@ Agent, report.
 Agent HaX: Before you write it up: nearly everything that let them in let you in too.
 // R8: real play always lifts the print (the plant door takes only Vance's);
 // gated so a seeded or debug ending does not claim it.
+// PX X8: "And" continues the print line, so both lines share one guard.
 {vance_print_lifted:
     Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
-}
-// PX X8: "And" continues the print line above, so it plays only with it.
-{vance_print_lifted:
     Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 }
 
@@ -395,7 +393,7 @@ Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
 // documents (no escalation stage); since the 20 Nov SecGen change the foothold alone is root.
-Agent HaX: You used their own mistakes against them. One weak file service gave you root, and the charge-ceiling override came with it. Their unpatched remote-access daemon was another way in.
+Agent HaX: You used their own mistakes against them. You took root, and the charge-ceiling override came with it.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation

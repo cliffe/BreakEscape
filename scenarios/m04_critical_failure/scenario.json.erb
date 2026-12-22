@@ -1097,25 +1097,25 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman rang the ops desk. The crew can smell it. Vance can still sound the evacuation. Relay's card opens the workshop. Vance's print kit is in there.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman rang the ops desk. The crew can smell it. Vance can still sound the evacuation. Relay's card opens the workshop. The print kit is in there.", "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally !== true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. Relay's card opens the workshop. Vance's print kit is in there.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. Relay's card opens the workshop. The print kit is in there.", "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned !== true && globalVars.vance_is_ally === true && globalVars.robert_vance_ko === true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. Relay's card opens the workshop. Vance's print kit is in there.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Hall 2's foreman just rang the ops desk. The crew can smell it. Relay's card opens the workshop. The print kit is in there.", "skipIfGlobal": "attack_prevented" }
             },
             {
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.attack_mechanism_known === true && globalVars.crew_warned === true && globalVars.has_l2_card !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Relay's card opens the workshop. Vance's print kit is in there.", "skipIfGlobal": "attack_prevented" }
+              "sendTimedMessage": { "delay": 5000, "message": "Bank B's leaking hydrogen. Hall 2 is empty, thanks to Vance's alarm. Relay's card opens the workshop. The print kit is in there.", "skipIfGlobal": "attack_prevented" }
             },
             <%# Pass 5 decision 1: the night crew can be warned. Vance sounds the
                 evacuation (his hub or his phone, #set_global:crew_warned).

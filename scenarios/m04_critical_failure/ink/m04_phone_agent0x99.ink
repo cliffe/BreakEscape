@@ -105,6 +105,7 @@ VAR static_left = false
 VAR voltage_captured = false
 VAR voltage_escaped = false
 VAR relay_hunting = false           // S1 global: the hunter record is walking the halls
+VAR relay_hunter_ko = false          // PX X10 global: the hunter record was knocked out (her card is on the floor, not with HaX)
 VAR crew_hurt = false               // S1 global: Dee taken
 VAR progress_read_stage = -1        // S5-17: the last stage the progress read covered
 VAR progress_read_down = -1
@@ -168,9 +169,9 @@ EXTERNAL hostile_in_player_room(who)
     -> DONE
 
 // Server trust S9: the relayed card is gated on Relay's KO record. If that refused or the page reloaded, the card is still
-// with HaX, so ask again from here. VM playtest (17 Dec): not once the player has cloned her card. A clone
+// with HaX, so ask again from here. PX m3: not after the hunter record's KO (the server refuses the copy; her card is on the floor). VM playtest (17 Dec): not once the player has cloned her card. A clone
 // then a KO of the relay_hunter record sets operative_relay_defeated with no relay call, so this showed.
-+ {operative_relay_defeated and not relay_card_cloned and not relay_card_received and not relay_card_sent and has_keycard} [Relay's card never reached my kit. Can you send it again?]
++ {operative_relay_defeated and not relay_card_cloned and not relay_card_received and not relay_card_sent and has_keycard and not relay_hunter_ko} [Relay's card never reached my kit. Can you send it again?]
     -> resend_relay_card
 
 + {anomaly_detected and not anomaly_call_heard and not attack_prevented} [About the dial reading.]
