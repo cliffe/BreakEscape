@@ -4905,7 +4905,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "a53908bca6b33cdfa01c0d6b1efdbbc73ad0ed80734e506b1291fe189b11455b",
+      "sourceHash": "5e91670fcca29f7d2adfb0ff35e7761669d7b31d166e814a104851651edb4039",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -7751,6 +7751,13 @@
         "m01_first_contact"
       ],
       "reason": "m01 debrief: one line reworded so the voice is clear",
+      "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "IT Monitoring Station placed on the table; two debrief lines for a surrender after a launch",
       "date": "2026-12-22"
     }
   ]
