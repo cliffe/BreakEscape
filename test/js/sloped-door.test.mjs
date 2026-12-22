@@ -1597,3 +1597,75 @@ test('scene shutdown: the hook removes every canvas, destroys the images and emp
     assert.ok(imgs.every(i => i.destroyed), 'all images destroyed');
     assert.equal(doors.doorwayStyleParts.size, 0);
 });
+
+// ---- check 2: a sloped door's walkable gap, collision and routing equal a flat side door's ----
+function crossingFacts(style) {
+    const w = reloadedWorld(null, style);
+    const { leafA, pm, leg, later } = w;
+    const calls = [], stacks = [];
+    for (const m of ['markSideDoorCorridor', 'markDoorWalkable']) {
+        const orig = pm[m].bind(pm);
+        pm[m] = (...a) => { stacks.push([...new Error().stack.matchAll(/at (?:async )?([\w.<>]+) /g)].map(x => x[1]).slice(1, 6).join(' <- ')); calls.push([m, ...a.map(v => (typeof v === 'number' ? v - (m === 'markDoorWalkable' || m === 'markSideDoorCorridor' ? 0 : 0) : v))]); return orig(...a); };
+    }
+    const shut = { bodyOffset: leafA.bodyOffset, bodyOn: leafA.body.enable, size: [leafA.body.right - leafA.body.left, leafA.body.bottom - leafA.body.top], leg: leg() };
+    assert.equal(guardOpens(), true);
+    const afterOpen = { bodyOn: leafA.body.enable, rel: JSON.stringify(calls.map(([m, ...a]) => [m, ...a.filter(v => typeof v === 'number').map(v => v - (m === 'markDoorWalkable' ? 0 : 0))])) };
+    later.splice(0).forEach(f => f()); pm.worldPathfinder.enableSync();
+    const fwd = leg();
+    let back = 'unset'; pm.findWorldPath(leafA.x + 96, leafA.y, leafA.x - 96, leafA.y, (p) => { back = p; });
+    const grid = JSON.stringify(pm.worldGrid);
+    // a snapshot: the next world's build still calls this world's (wrapped) manager
+    return { stacks: stacks.slice(), leafA, shut, afterOpen, calls: calls.slice(), fwd, back, grid, dx: leafA.x, dy: leafA.y };
+}
+
+test('check 2: the shut and open sloped doorway has the same body, gap marks, grid and routes as a flat side door (relative to its leaf)', () => {
+    const sl = crossingFacts('sd2'), fl = crossingFacts(null);
+    assert.equal(sl.leafA.doorProperties.sloped, true); assert.notEqual(fl.leafA.doorProperties.sloped, true);
+    assert.deepEqual(sl.shut.bodyOffset, fl.shut.bodyOffset ?? sl.shut.bodyOffset, 'same body offset (flat sets none when it matches the frame)');
+    assert.deepEqual(sl.shut.size, fl.shut.size, 'same body size');
+    assert.equal(sl.shut.bodyOn, true); assert.equal(fl.shut.bodyOn, true);
+    assert.equal(sl.shut.leg, null); assert.equal(fl.shut.leg, null, 'shut: no route, both');
+    assert.equal(sl.afterOpen.bodyOn, false); assert.equal(fl.afterOpen.bodyOn, false, 'open: no body, both');
+    // marks, relative to each leaf (the flat door's x may differ by the wall-column placement)
+    const rel = (f) => f.calls.map(([m, ...a]) => [m, ...a.map(v => (typeof v === 'number' ? v : v))]).map(c => JSON.stringify(c));
+    assert.equal(sl.calls.length, fl.calls.length, `same number of marks: ${rel(sl)} vs ${rel(fl)}\n${sl.stacks.slice(3).join('\n')}`);
+    sl.calls.forEach((c, i) => {
+        assert.equal(c[0], fl.calls[i][0]);
+        const ns = c.slice(1), nf = fl.calls[i].slice(1);
+        for (let j = 0; j < ns.length; j++) {
+            if (typeof ns[j] !== 'number') { assert.deepEqual(ns[j], nf[j]); continue; }
+            const off = (ns[j] - (j % 2 === 0 ? sl.dx : sl.dy)) - (nf[j] - (j % 2 === 0 ? fl.dx : fl.dy));
+            assert.equal(off, 0, `mark ${c[0]} arg ${j}`);
+        }
+    });
+    assert.ok(sl.fwd && sl.fwd.length > 0 && fl.fwd && fl.fwd.length > 0, 'open: a route across, both');
+    assert.ok(sl.back && sl.back.length > 0 && fl.back && fl.back.length > 0, 'open: a route back, both');
+    const crosses = (f, p) => p.some(q => q.x > f.dx) && p[0].x < f.dx;
+    assert.ok(crosses(sl, sl.fwd) && crosses(fl, fl.fwd));
+    assert.ok(sl.back[0].x > sl.dx && sl.back.at(-1).x < sl.dx && fl.back[0].x > fl.dx && fl.back.at(-1).x < fl.dx);
+    assert.equal(sl.dx, fl.dx); assert.equal(sl.dy, fl.dy, 'both doorways stand at the same point here');
+    assert.equal(sl.grid, fl.grid, 'the world grid is identical cell for cell once open');
+});
+
+test('strip rows come from the same tiles the sheet draws: per world row the strip and cutDrawListFor agree, each row once', () => {
+    const { scene } = loaded();
+    const p = stripOf();
+    const d = [...doors.slopedDecisions.values()].find(x => x.sloped);
+    const span = ds.slopedWallTopSpan(d.x, [{ x: 0, y: 0, w: 352, h: 320 }, { x: 352, y: 0, w: 320, h: 320 }]);
+    const h = span.bottom - span.top;
+    const want = doors.cutDrawListFor(ds, d, span.top, h).map(t => [t.sx, t.sy, t.dy]);
+    const per = want.length;
+    const got = scene.drawn.filter(x => x[0] === p.topKey).slice(-per).map(x => [x[1], x[2], x[6]]);
+    assert.deepEqual(got, want);
+    assert.deepEqual(want.map(w => w[2]), [...new Set(want.map(w => w[2]))], 'each row once');
+    assert.equal(want.length, Math.ceil(h / 32));
+});
+
+test('two sloped doorways on one column clear two gap rects from one strip and keep the cap columns whole between them', () => {
+    const keep = ds.sd2CutKeepCols();
+    const r = ds.wallTopStripClearRects(0, 320, keep, [80, 240], []);
+    const gaps = r.filter(x => x[0] === SQ.x0 && x[3] === 32);
+    assert.equal(gaps.length, 2);
+    assert.ok(gaps[1][1] - gaps[0][1] >= 32, 'the gaps do not touch: the lintel between them stays');
+    assert.equal(r.filter(x => x[0] >= 20 && x[3] === 320).length, 0, 'no cap column is cleared whole');
+});
