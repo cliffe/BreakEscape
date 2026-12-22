@@ -16,7 +16,7 @@ import { setHudLabel, clearHudLabel } from './info-label.js';
 import { attacksDisabled } from '../systems/player-combat.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
-    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, DEFAULTS, getDisplaySettings, updateDisplaySettings, missionTheme,
+    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, DEFAULTS, textAdvanceMode, getDisplaySettings, updateDisplaySettings, missionTheme,
 } from './display-settings.js';
 
 const PAGES = [
@@ -187,6 +187,10 @@ export class GameMenu {
                 <input type="checkbox" data-setting="storyMode" ${s.storyMode ? 'checked' : ''}>
             </label>
             <label class="game-menu-field">
+                <span>Dialogue</span>
+                <select data-setting="textAdvance">${optionList(TEXT_ADVANCE_MODES, textAdvanceMode(s.textAdvance))}</select>
+            </label>
+            <label class="game-menu-field">
                 <span>HUD size</span>
                 <select data-setting="hudStep">${optionList(SIZE_STEPS, s.hudStep)}</select>
             </label>
@@ -217,7 +221,7 @@ export class GameMenu {
             sel.addEventListener('change', () => {
                 const key = sel.dataset.setting;
                 const value = key === 'theme' ? (sel.value || null)
-                    : (key === 'healthStyle' || key === 'atmosphereLevel') ? sel.value
+                    : (key === 'healthStyle' || key === 'atmosphereLevel' || key === 'textAdvance') ? sel.value
                     : parseInt(sel.value, 10);
                 updateDisplaySettings({ [key]: value });
                 if (key === 'atmosphereLevel') this._syncAtmosphereRows();

@@ -500,7 +500,8 @@ export default class PersonChatUI {
         
         // Reset continue button state
         this.hasContinued = false;
-        this.setContinueLabel('Skip');
+        // "Continue" in tap-to-continue mode (set by PersonChatMinigame.setTextAdvanceMode)
+        this.setContinueLabel(this.advanceLabel || 'Skip');
         this.setSkipAllVisible(true);
     }
 
