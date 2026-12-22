@@ -242,3 +242,9 @@ test('closing the chat removes the strip listeners', () => {
     pointer(more, 'pointermove', 200, 300);
     assert.deepEqual(scrolls, []);
 });
+
+test('CSS: beside a tall column of choices the question stays in view, clear of the strip', () => {
+    const block = css.match(/@media \(min-width: 600\.02px\) and \(min-height: 520\.02px\) \{([\s\S]*?)\n\}/)[1];
+    assert.match(block, /\.person-chat-talk-right \{\s*position: sticky;\s*bottom: 20px;/);
+    assert.match(block, /:has\(~ \.person-chat-more:not\(\[hidden\]\)\) \.person-chat-talk-right \{\s*bottom: 48px;/);
+});

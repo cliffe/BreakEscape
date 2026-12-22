@@ -441,6 +441,21 @@
     }
 }
 
+/* Side-by-side layout: the line sits at the foot of the row, so beside ten choices in a short
+   window it started below the fold with its half of the box empty. It now stays in view while the
+   choices scroll. 20px is the caption's own padding (no move when everything fits); the "More
+   below" strip needs more, or it would cover the last line. */
+@media (min-width: 600.02px) and (min-height: 520.02px) {
+    .person-chat-talk-right {
+        position: sticky;
+        bottom: 20px;
+    }
+
+    .person-chat-caption-area:has(~ .person-chat-more:not([hidden])) .person-chat-talk-right {
+        bottom: 48px;
+    }
+}
+
 /* Phone landscape (844x390, 667x375, 915x412): wider than the phone layout's 600px but too short
    for a tall band. The caption becomes a left column (60% of the box) so the NPC, drawn about 70%
    across, and the X close at the top right stay clear of it; it is pinned to the foot, capped to
