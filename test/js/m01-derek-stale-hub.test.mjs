@@ -46,6 +46,14 @@ test('Derek: with the archive still unread the stale hub is unchanged', () => {
     assert.equal(s.currentChoices.length, 3);
 });
 
+test('Derek: a player he has already warned off is greeted as one', () => {
+    const s = new Story(src);
+    s.variablesState.entropy_reveal_read = false;
+    s.variablesState.m01_derek_walk_heard = true;
+    s.ChoosePathString('insufficient_evidence');
+    assert.equal(s.Continue().trim(), 'You again. Found anything in my server room, or just wandering?');
+});
+
 test('Derek: opening the confrontation does not complete confront_derek; each outcome sets derek_confronted', () => {
     const s = new Story(src);
     s.variablesState.entropy_reveal_read = true;
