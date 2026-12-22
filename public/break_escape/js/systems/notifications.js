@@ -242,6 +242,13 @@ function setModalHold(on) {
     if (!container) return;
     container.querySelectorAll('.notification').forEach((el) => {
         if (!el._toast || el._toast.closing || !HOLDABLE_TYPES.has(el._toast.type)) return;
+        // time paused under the dialog is not reading time (glimpsedBatch); safe to call twice
+        const t = el._toast;
+        if (on) t.modalPausedAt ??= Date.now();
+        else if (typeof t.modalPausedAt === 'number') {
+            t.modalPausedMs = (t.modalPausedMs || 0) + Math.max(0, Date.now() - t.modalPausedAt);
+            t.modalPausedAt = null;
+        }
         setHold(el, '_modalHeld', on);
     });
 }
@@ -430,7 +437,7 @@ export function collapseHeldNotifications(entries) {
     if (toFold <= 0) return entries.slice();
     const chosen = foldable.slice().sort((x, y) => (foldRank(x.e) - foldRank(y.e)) || (x.i - y.i)).slice(0, toFold);
     const gone = new Set(chosen.map((c) => c.i));
-    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount > 0 ? c.e[5].foldCount : 1), 0);
+    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount || c.e[5]?.batchCount || 1), 0);
     const kept = entries.filter((e, i) => !gone.has(i));
     const text = folded === 1 ? '+1 earlier update (see Objectives)' : `+${folded} earlier updates (see Objectives)`;
     // raised now, as old as the newest toast it folds: one old toast must not age a fold of fresh news
@@ -568,15 +575,17 @@ function pushHeld(entry, heldAt = Date.now()) {
 export const RECENT_TOAST_MS = 300;
 
 // A batch of more than one update (options.batchCount, objectives-manager.js) is held to a longer
-// window, counted from its actual paint: several lines take longer to read than a title, and losing
-// the batch loses every update in it. In m09 "Same hand" closed a chat, the batch painted after its
-// deferral and the identity call opened 313 to 414 ms after the raise, so the batch had been up
-// under 0.12 s yet counted as read (raisedAt) and was dismissed: two updates gone at once. The
-// window is TOAST_MIN_READ_MS, the time a toast is on screen before it may be closed to make room.
-// A single toast keeps the 300 ms rule from the raise, and a replay (seen) is never pulled again.
-// batchWindowMs 0 turns this off (a modal dialog, which pauses toasts in place instead).
+// window, TOAST_MIN_READ_MS of time in view since its paint: several lines take longer to read than
+// a title. In m09 "Same hand" the batch had been on screen 313 and 414 ms when the identity call
+// opened, and counted from the raise it was dismissed as read: two updates gone at once. Time paused
+// under a modal dialog is not time in view, and a toast already closing is left alone
+// (holdRecentNotifications). A single toast keeps the 300 ms rule from the raise, and a replay (seen)
+// is never pulled again. batchWindowMs 0 turns this off (a modal, which pauses toasts in place).
 function glimpsedBatch(e, now, batchWindowMs) {
-    return e.batchCount > 1 && typeof e.shownAt === 'number' && now - e.shownAt < batchWindowMs;
+    if (!(e.batchCount > 1) || typeof e.shownAt !== 'number') return false;
+    const paused = (e.modalPausedMs || 0)
+        + (typeof e.modalPausedAt === 'number' ? Math.max(0, now - e.modalPausedAt) : 0);
+    return now - e.shownAt - paused < batchWindowMs;
 }
 
 /** Shown info/success toasts not to hold again: dismissed when a panel opens. */
@@ -630,7 +639,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     const container = document.getElementById('notification-container');
     if (!container) return holdDeferred();
     const shown = [...container.querySelectorAll('.notification')]
-        .filter((el) => el._toast && !el._toast.pulled)
+        .filter((el) => el._toast && !el._toast.pulled && !el._toast.closing)
         .map((el) => ({ el, ...el._toast }));
     // A toast raised over a chat (options.overChat) or over a call (options.toastDuringCall) is meant
     // to be read there: a screen opening a moment later neither pulls it back nor dismisses it
@@ -1561,6 +1570,9 @@ function renderNotification(message, type, title, duration, seen = false, option
     const same = findShownDuplicate(notificationContainer, message, type, title, options);
     if (same && (duration > 0) === (same._toast.duration > 0)) {
         same._toast.shownAt = Date.now();
+        // the reading time starts again with it
+        same._toast.modalPausedMs = 0;
+        if (typeof same._toast.modalPausedAt === 'number') same._toast.modalPausedAt = Date.now();
         // An error seen again keeps its 5 s floor from now; the lanes answer again with it
         armErrorFloor(same);
         relayoutLanes();
