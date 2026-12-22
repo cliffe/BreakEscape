@@ -144,19 +144,77 @@ class CompanionSendTest < Minitest::Test
     assert_equal ['after', 7], last.values_at('text', 'seq')
   end
 
-  def test_concurrent_writers_keep_whole_lines_and_unique_seq
+  def test_concurrent_writers_queue_on_the_lock_for_seq_and_time
     script = File.join(@root, 'tools/companion/send.rb')
     FileUtils.mkdir_p(File.dirname(script))
     FileUtils.cp(File.expand_path('../../tools/companion/send.rb', __dir__), script)
-    pids = Array.new(8) do |i|
-      reader, writer = IO.pipe
-      writer.write(JSON.generate(kind: 'say', text: "line #{i} #{'z' * 1500}"))
-      writer.close
-      pid = spawn(RbConfig.ruby, script, '41', in: reader, out: File::NULL)
-      reader.close
-      pid
+    pids = []
+    released = nil
+    File.open(@outbox, 'a') do |held|
+      held.flock(File::LOCK_EX)
+      pids = Array.new(8) do |i|
+        reader, writer = IO.pipe
+        writer.write(JSON.generate(kind: 'say', text: "line #{i} #{'z' * 1500}"))
+        writer.close
+        pid = spawn(RbConfig.ruby, script, '41', in: reader, out: File::NULL)
+        reader.close
+        pid
+      end
+      wait_for_lock_waiters(pids)
+      assert_equal 0, held.size, 'wrote without the lock'
+      # A writer that read the file before locking would miss this line.
+      held.write(%({"seq":100,"kind":"say","text":"held"}\n))
+      held.flush
+      sleep 1.1 # so a time taken before the lock is a second behind
+      released = Time.now.utc.iso8601
     end
     pids.each { |pid| assert Process.wait2(pid).last.success? }
-    assert_equal (1..8).to_a, lines.map { |l| l['seq'] }
+    assert_equal (100..108).to_a, lines.map { |l| l['seq'] }
+    assert(lines.drop(1).all? { |l| l['t'] >= released }, 'time taken before the lock')
+  end
+
+  # Until each pid is blocked on a flock, as listed in /proc/locks.
+  def wait_for_lock_waiters(pids)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+    loop do
+      waiting = File.readlines('/proc/locks').filter_map { |l| l[/-> FLOCK\s+\S+\s+\S+\s+(\d+)/, 1]&.to_i }
+      return if (pids - waiting).empty?
+
+      flunk 'writers never queued on the lock' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.05
+    end
+  end
+
+  def test_refuses_look_alike_flag_shapes
+    assert_refused({ kind: 'say', text: "\uFF46\uFF4C\uFF41\uFF47{abc}" }, /flag shape/)
+    assert_refused({ kind: 'say', text: "fl\u00ADag{abc}" }, /flag shape/)
+  end
+
+  def test_tabs_are_allowed
+    assert_equal 0, send_line(kind: 'say', text: "a\tb").first
+  end
+
+  def test_the_newline_counts_towards_the_line_cap
+    send_line(kind: 'say', text: 'a')
+    frame = File.binread(@outbox).bytesize - 2 # less the text and newline
+    emoji, plain = (4095 - frame).divmod(4)
+    text = ("\u{1F600}" * emoji) + ('a' * plain)
+    assert_equal 0, send_line(kind: 'say', text: text).first
+    assert_equal 4096, File.readlines(@outbox).last.bytesize
+    assert_equal 1, send_line(kind: 'say', text: "#{text}a").first
+  end
+
+  def test_seq_carries_on_past_a_long_outbox
+    File.write(@outbox, (1..200).map { |n| %({"seq":#{n},"text":"#{'x' * 300}"}\n) }.join)
+    assert_equal "sent seq 201\n", send_line(kind: 'say', text: 'hi')[1]
+  end
+
+  def test_write_errors_are_refusals_without_a_backtrace
+    File.write(@outbox, '')
+    File.chmod(0o000, @outbox)
+    skip 'running as a user who ignores file modes' if File.writable?(@outbox)
+
+    code, _out, err = send_line(kind: 'say', text: 'hi')
+    assert_equal [1, "refused: cannot write (EACCES)\n"], [code, err]
   end
 end

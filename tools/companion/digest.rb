@@ -10,6 +10,9 @@
 # HacktivityLabSheets (named by mission.json), and the scenario file through
 # tools/scenario_grep.rb --ids. The VM technical steps sheet is linked, never
 # opened. Set BREAK_ESCAPE_LABSHEETS if the sheets repo is somewhere unusual.
+#
+# Sheet text is printed with the scenario's own secret values (and flag shapes)
+# masked. Those values are held in memory only: never printed or logged.
 require 'json'
 require 'stringio'
 require_relative '../scenario_grep'
@@ -23,6 +26,9 @@ module CompanionDigest
   SHEET_BASE = 'https://cliffe.github.io/HacktivityLabSheets/labs'
   FACTS = /"(rooms|id|npcType|aimId|taskId|lockType)"\s*:|^\s*"\w+"\s*:\s*\{/
   ID = /\A[a-z][a-z0-9_]*\z/
+  MIN_SECRET = 3
+  ERB_TAG = /<%.*?%>/
+  UNQUOTED_ERB = /"(\w+)"\s*:\s*(<%=.*?%>)/
 
   module_function
 
@@ -90,9 +96,59 @@ module CompanionDigest
     File.file?(File.join(labsheets, '_labs', category, "#{name}.md")) ? "#{SHEET_BASE}/#{category}/#{name}/" : nil
   end
 
+  # A pattern matching any of the scenario's secret values as a whole token, or
+  # nil when there are none. The lab sheets should never hold one; this is the
+  # guard for a sheet that does.
+  def secret_pattern(root, name)
+    file = scenario_file(root, name)
+    return nil unless file
+
+    values = secret_values(read(file).lines)
+    return nil if values.empty?
+
+    any = values.sort_by { |v| -v.length }.map { |v| Regexp.escape(v) }.join('|')
+    Regexp.new("(?<![[:alnum:]])(?:#{any})(?![[:alnum:]])", Regexp::IGNORECASE)
+  end
+
+  # scenario_grep's rule, plus the header values behind any ERB tag.
+  def secret_values(lines)
+    found = ScenarioGrep.secret_values(lines).to_a
+    lines.each do |line|
+      line.scan(UNQUOTED_ERB) do |key, tag|
+        found << tag if key == 'requires' || key.match?(ScenarioGrep::SECRET_KEY)
+      end
+    end
+    found.flat_map { |v| v.match?(ERB_TAG) ? erb_values(v, lines) : [v.gsub(/\\(["\\\/])/, '\1')] }
+         .select { |v| v.length >= MIN_SECRET }.uniq
+  end
+
+  # Literals in the tag, and literals assigned to any name it uses, following
+  # names through further assignments.
+  def erb_values(text, lines, seen = {})
+    values = text.scan(ScenarioGrep::STRING).map { |s| s[1..-2] }
+    text.gsub(ScenarioGrep::STRING, ' ').scan(/[a-z_]\w*/i) do |name|
+      next if seen[name]
+
+      seen[name] = true
+      lines.each do |line|
+        rhs = line[/^\s*(?:<%-?\s*)?#{name}\s*=(?![=~])(.*)/i, 1]
+        next unless rhs
+
+        rhs = rhs.sub(/-?%>.*/, '')
+        values.concat(erb_values(rhs, lines, seen))
+        values.concat(rhs.gsub(ScenarioGrep::STRING, ' ').scan(/\b\d+\b/))
+      end
+    end
+    values
+  end
+
+  def hide(text, secrets)
+    secrets ? text.gsub(secrets, '[hidden]') : text
+  end
+
   # The stages of the "Stuck? Hints" section: heading, anchor, visible hint and
   # the collapsed tiers. Spoiler blocks are left out.
-  def stages(text)
+  def stages(text, secrets = nil)
     list = []
     inside = false
     depth = 0
@@ -105,7 +161,8 @@ module CompanionDigest
       next unless inside
 
       if depth.zero? && (m = line.match(/\A### (.*?)(?:\s*\{#([\w-]+)\})?\s*\z/))
-        list << { title: m[1], anchor: m[2] || m[1].downcase.gsub(/[^a-z0-9]+/, '-'), hints: [], tiers: [] }
+        title = hide(m[1], secrets)
+        list << { title: title, anchor: m[2] || title.downcase.gsub(/[^a-z0-9]+/, '-'), hints: [], tiers: [] }
       elsif (stage = list.last)
         if line.include?('<details')
           depth += 1
@@ -113,12 +170,12 @@ module CompanionDigest
           depth -= 1 if depth.positive?
           tier = nil if depth.zero?
         elsif depth == 1 && (summary = line[%r{<summary>(.*?)</summary>}, 1])
-          tier = summary.match?(/\Aspoiler/i) ? nil : { summary: summary, body: [] }
+          tier = summary.match?(/\Aspoiler/i) ? nil : { summary: hide(summary, secrets), body: [] }
           stage[:tiers] << tier if tier
         elsif depth.positive?
-          tier[:body] << line if tier
+          tier[:body] << hide(line, secrets) if tier
         elsif line.start_with?('> Hint:', '> Warning:')
-          stage[:hints] << line.delete_prefix('> ')
+          stage[:hints] << hide(line.delete_prefix('> '), secrets)
         end
       end
     end
@@ -189,11 +246,11 @@ module CompanionDigest
     ref = sheet_ref(info['lab_sheet_url'])
     out = ["Scenario: #{name} (#{info['display_name'] || 'no display name'})",
            "VM mission: #{info['secgen_scenario'] ? 'yes' : 'no'}"]
-    out.concat(sheet_overview(labsheets, ref, info['lab_sheet_url']))
+    out.concat(sheet_overview(labsheets, ref, info['lab_sheet_url'], secret_pattern(root, name)))
     out.concat(scenario_overview(root, name))
   end
 
-  def sheet_overview(labsheets, ref, url)
+  def sheet_overview(labsheets, ref, url, secrets)
     path = ref && sheet_path(labsheets, ref)
     return ['', 'No walkthrough sheet found: hint from the scenario ids only.'] unless path
 
@@ -201,7 +258,7 @@ module CompanionDigest
     vm = vm_steps_url(labsheets, ref)
     out << "VM steps (give the link, never the steps): #{vm}" if vm
     out << '' << '## Hint stages (--stage ANCHOR for the deeper layers)'
-    stages(read(path)).each do |s|
+    stages(read(path), secrets).each do |s|
       out << "- [#{s[:anchor]}] #{s[:title]}"
       s[:hints].grep(/\AHint:/).each { |h| out << "  #{h}" }
     end
@@ -231,7 +288,7 @@ module CompanionDigest
     path = ref && sheet_path(labsheets, ref)
     raise Refused, 'no walkthrough sheet for that scenario' unless path
 
-    stage = stages(read(path)).find { |s| s[:anchor] == anchor }
+    stage = stages(read(path), secret_pattern(root, name)).find { |s| s[:anchor] == anchor }
     raise Refused, 'no such stage anchor' unless stage
 
     out = [stage[:title], *stage[:hints]]

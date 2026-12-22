@@ -21,11 +21,13 @@ module CompanionSend
   SESSIONS = %w[tmp handover companion sessions].freeze
   GAME_ID = /\A[1-9]\d{0,17}\z/
   FLAG_SHAPE = /flag\s*\{/i
-  CONTROL_CHARS = /[\u0000-\u0009\u000B-\u001F\u007F]/
+  CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F]/
   MAX_TEXT = 2000
   # The server skips longer outbox lines, so writing one would lose it.
   MAX_LINE = 4096
   MAX_SECTIONS = 30
+  # Enough of the outbox's end to hold the last whole line.
+  TAIL = MAX_LINE * 4
   FIELDS = {
     'say' => { required: %w[text], optional: [] },
     'ask' => { required: %w[text], optional: %w[beat] },
@@ -64,7 +66,12 @@ module CompanionSend
     raise Refused, "#{name} is empty" if value.strip.empty?
     raise Refused, "#{name} is over #{max} characters" if value.length > max
     raise Refused, "#{name} holds control characters" if value.match?(CONTROL_CHARS)
-    raise Refused, "#{name} holds a flag shape; say where to find it instead" if value.match?(FLAG_SHAPE)
+    raise Refused, "#{name} holds a flag shape; say where to find it instead" if flag_shape?(value)
+  end
+
+  # Also catches look-alikes: fullwidth letters and invisible characters.
+  def flag_shape?(value)
+    value.unicode_normalize(:nfkc).gsub(/\p{Cf}/, '').match?(FLAG_SHAPE)
   end
 
   # Returns the line's fields, or raises Refused. Unknown keys are refused so
@@ -116,7 +123,7 @@ module CompanionSend
   end
 
   # Appends under flock; seq comes from the file under the same lock.
-  def append(dir, fields, now: Time.now.utc)
+  def append(dir, fields)
     path = File.join(dir, 'outbox.jsonl')
     stat = lstat(path)
     raise Refused, 'refusing outbox.jsonl: not a plain file' if stat && !stat.file?
@@ -126,11 +133,13 @@ module CompanionSend
       raise Refused, 'refusing outbox.jsonl: not a plain file' unless file.stat.file?
 
       file.flock(File::LOCK_EX)
-      file.rewind
-      existing = file.read.force_encoding('UTF-8').scrub('?')
+      file.seek([file.size - TAIL, 0].max)
+      existing = file.read.to_s.force_encoding('UTF-8').scrub('?')
       seq = last_seq(existing) + 1
-      line = JSON.generate({ 'seq' => seq, 't' => now.iso8601 }.merge(fields))
-      raise Refused, "line is over #{MAX_LINE} bytes; send less" if line.bytesize > MAX_LINE
+      # Stamped under the lock, so t never runs backwards against seq.
+      line = JSON.generate({ 'seq' => seq, 't' => Time.now.utc.iso8601 }.merge(fields))
+      # The newline counts, so the line fits however the reader measures it.
+      raise Refused, "line is over #{MAX_LINE} bytes; send less" if line.bytesize >= MAX_LINE
 
       # A half-written earlier line must not swallow this one.
       lead = existing.empty? || existing.end_with?("\n") ? '' : "\n"
@@ -164,6 +173,9 @@ module CompanionSend
     1
   rescue Refused => e
     err.puts "refused: #{e.message}"
+    1
+  rescue SystemCallError => e
+    err.puts "refused: cannot write (#{e.class.name.split('::').last})"
     1
   end
 end

@@ -31,8 +31,8 @@ class CompanionWatchTest < Minitest::Test
     FileUtils.remove_entry(@root)
   end
 
-  def start(id = '41')
-    io = IO.popen(ENVIRONMENT, ['bash', @script, id], err: %i[child out])
+  def start(id = '41', *args, env: {})
+    io = IO.popen(ENVIRONMENT.merge(env), ['bash', @script, id, *args], err: %i[child out])
     @pipes << io
     io
   end
@@ -136,6 +136,81 @@ class CompanionWatchTest < Minitest::Test
     File.rename(@inbox, "#{@inbox}.old")
     File.symlink('/etc/hostname', @inbox)
     assert_match(/refusing symlink: inbox/, read_line(start))
+  end
+
+  def test_exits_when_its_parent_dies
+    # A wrapper shell is the parent; the watcher is its background job.
+    io = IO.popen(ENVIRONMENT, ['bash', '-c', 'bash "$1" 41 & echo "$!"; read -r _', '_', @script], 'r+')
+    watcher = nil
+    first = Array.new(2) { read_line(io) }
+    watcher = Integer(first.grep(/\A\d+\z/).fetch(0))
+    io.close_write
+    Process.wait(io.pid) # reaped, so the watcher's probe of it fails
+    assert io.wait_readable(5), 'watch.sh outlived its parent'
+    assert_nil io.gets
+    watcher = nil
+  ensure
+    if watcher
+      begin
+        Process.kill('TERM', watcher) # our own grandchild, by its recorded PID
+      rescue Errno::ESRCH
+        # already gone
+      end
+    end
+    io&.close
+  end
+
+  def test_reads_a_replaced_inbox_from_its_first_line
+    io = start
+    read_line(io)
+    File.write("#{@inbox}.new", %({"seq":9,"kind":"say"}\n))
+    File.rename("#{@inbox}.new", @inbox)
+    assert_equal %({"seq":9,"kind":"say"}), read_line(io)
+    append(%({"seq":10}\n))
+    assert_equal %({"seq":10}), read_line(io)
+  end
+
+  def test_reads_a_truncated_inbox_from_its_start
+    io = start
+    read_line(io)
+    append(%({"seq":3,"text":"#{'a' * 100}"}\n))
+    read_line(io)
+    File.write(@inbox, %({"seq":5}\n)) # same file, now shorter
+    assert_equal %({"seq":5}), read_line(io)
+    append(%({"seq":6}\n))
+    assert_equal %({"seq":6}), read_line(io)
+  end
+
+  def test_since_reads_back_lines_written_while_down
+    append(%({"seq":3,"kind":"say"}\n{"seq":4,"ki))
+    io = start('41', '--since', '1')
+    assert_equal 2, JSON.parse(read_line(io))['seq']
+    assert_equal %({"seq":3,"kind":"say"}), read_line(io)
+    assert_equal 'ready', JSON.parse(read_line(io))['watch']
+    append(%(nd":"say"}\n))
+    assert_equal %({"seq":4,"kind":"say"}), read_line(io)
+  end
+
+  def test_since_needs_a_whole_number
+    [['--since'], ['--since', '-1'], ['--since', 'x'], ['--all', '1']].each do |args|
+      assert_match(/Usage/, read_line(start('41', *args)), args.inspect)
+    end
+  end
+
+  def test_a_poll_of_zero_is_raised_to_a_tenth_of_a_second
+    bin = File.join(@root, 'bin')
+    log = File.join(@root, 'slept')
+    FileUtils.mkdir_p(bin)
+    File.write(File.join(bin, 'sleep'), %(#!/bin/sh\necho "$1" >>'#{log}'\nexec /bin/sleep 0.1\n))
+    File.chmod(0o755, File.join(bin, 'sleep'))
+    ['0', '0.0', 'x'].each do |poll|
+      File.write(log, '')
+      io = start('41', env: { 'COMPANION_POLL' => poll, 'PATH' => "#{bin}:#{ENV.fetch('PATH')}" })
+      read_line(io)
+      wait_until { File.read(log).include?("\n") }
+      stop(io)
+      assert_equal ['0.1'], File.readlines(log, chomp: true).uniq, poll
+    end
   end
 
   def wait_until(wait: 6)

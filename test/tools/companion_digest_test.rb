@@ -190,6 +190,77 @@ class CompanionDigestTest < Minitest::Test
     refute_includes out, CANARY
   end
 
+  def test_symlinked_scenario_or_mission_file_is_refused
+    outside = File.join(@base, 'outside')
+    write(outside, %({"display_name":"#{CANARY}","rooms":{"#{CANARY.downcase}": {}}}\n))
+    %w[scenario.json.erb mission.json].each do |name|
+      path = File.join(@mission, name)
+      File.rename(path, "#{path}.bak")
+      File.symlink(outside, path)
+      [['m99_demo'], ['m99_demo', '--stage', 'hints-safe']].each do |argv|
+        code, out, err = digest(*argv)
+        assert_equal 1, code, "followed #{name}"
+        assert_match(/symlink/, err)
+        refute_match(/#{CANARY}/i, out + err)
+      end
+      File.delete(path)
+      File.rename("#{path}.bak", path)
+    end
+  end
+
+  # Every value here is invented.
+  def write_secret_mission
+    write(File.join(@mission, 'scenario.json.erb'), <<~J)
+      <%
+      vault_word = 'Plumtree9'
+      door_digits = '8264'
+      alias_word = vault_word_two
+      vault_word_two = "Quince Jam"
+      %>
+      {
+        "rooms": {
+          "office": {
+            "objects": [
+              { "id": "safe", "lockType": "pin", "requires": "#{PIN}" },
+              { "id": "laptop", "lockType": "password", "requires": "<%= vault_word %>" },
+              { "id": "locker", "lockType": "pin", "requires": "<%= door_digits %>" },
+              { "id": "drawer", "lockType": "password", "requires": "<%= alias_word %>" },
+              { "id": "panel", "keyPins": [455, 12] },
+              { "id": "hatch", "lockType": "password", "requires": "opensesame" },
+              { "id": "opensesame" }
+            ]
+          }
+        }
+      }
+    J
+    write(File.join(@labs, '_labs/safetynet/m99_demo.md'), <<~M)
+      ## Stuck? Hints {#hints}
+      ### The #{PIN} Safe
+      > Hint: try plumtree9, or (8264).
+
+      <details markdown="1">
+      <summary>Recipe 455</summary>
+
+      Type `Quince Jam` then **#{PIN}** then opensesame. Room 17351 and line 12 stay.
+
+      </details>
+    M
+  end
+
+  def test_scenario_secrets_are_masked_in_sheet_text
+    write_secret_mission
+    overview = digest('m99_demo')
+    detail = digest('m99_demo', '--stage', 'the-hidden-safe')
+    assert_equal [0, 0], [overview[0], detail[0]]
+    both = overview[1..].join + detail[1..].join
+    [PIN, 'plumtree9', '8264', 'quince jam', '455', 'opensesame'].each do |value|
+      refute_match(/(?<!\d)#{value}/i, both)
+    end
+    assert_includes overview[1], 'Hint: try [hidden], or ([hidden]).'
+    assert_includes detail[1], "[Recipe [hidden]]\nType `[hidden]` then **[hidden]** then [hidden]."
+    assert_includes detail[1], 'Room 17351 and line 12 stay.'
+  end
+
   def test_names_cannot_leave_the_scenarios_folder
     ['..', '../game', 'a/b', '.', '', 'm99_demo/..'].each do |name|
       assert_equal 2, digest(name).first, name.inspect
