@@ -369,6 +369,13 @@ test('validator: roomTone, roomToneTypes, unloaded keys', () => {
     assert.ok(!out.some(l => l.includes('no room resolves')));
     out = validate({ rooms: { x: { type: 'room_lw_x' } }, roomTone: true });
     assert.ok(out.some(l => l.includes('no room resolves to a room tone profile')));
+    // authored loops: no warning only when every room has its own loaded loop
+    out = validate({ rooms: { x: { type: 'room_lw_x', ambientSound: 'eh_drips' }, y: { type: 'room_lw_y', ambientSound: 'eh_sea_shore' } }, roomTone: true });
+    assert.ok(!out.some(l => l.includes('no room resolves')));
+    out = validate({ rooms: { x: { type: 'room_lw_x', ambientSound: 'eh_drips' }, y: { type: 'room_ofice' } }, roomTone: true });
+    assert.ok(out.some(l => l.includes('no room resolves to a room tone profile')), 'one authored loop does not hide a mistyped room');
+    out = validate({ rooms: { x: { type: 'room_lw_x', ambientSound: 'not_loaded' } }, roomTone: true });
+    assert.ok(out.some(l => l.includes('no room resolves to a room tone profile')));
     out = validate({ rooms: { x: { type: 'room_office', objects: [{ id: 'k', type: 'kettle1', affordance: { satisfies: 'caffeine', startSound: 'nope_sound', outputSound: 'nor_this' } }] } }, roomTone: true });
     assert.ok(out.some(l => l.includes("affordance.startSound 'nope_sound'")));
     assert.ok(out.some(l => l.includes("affordance.outputSound 'nor_this'")));

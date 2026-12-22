@@ -1,0 +1,66 @@
+{
+  "scenario_id": "test_lodge_sound",
+  "scenario_name": "Lodge Sound Test",
+  "scenario_brief": "A sea room, a bar and a drip room on the lodge's own loops, the lodge playlist, and a threat cue on entering the last room.",
+  "endGoal": "Walk the three rooms and listen.",
+  "version": "1.0",
+  "show_scenario_brief": "on_resume",
+  "disableAttacks": true,
+  "startRoom": "test_sea_room",
+  "roomTone": true,
+  "music": {
+    "events": [
+      { "trigger": "game_loaded", "playlist": "eh" },
+      { "trigger": "room_entered:test_drip_room", "playlist": "eh_threat", "condition": "window.MusicController.getState().playlist !== 'eh_threat'" },
+      { "trigger": "room_entered:test_bar_room", "playlist": "eh", "condition": "window.MusicController.getState().playlist !== 'eh'" }
+    ]
+  },
+
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "listen",
+      "title": "Listen",
+      "description": "Walk through the three rooms.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_drips", "title": "Reach the drip room", "type": "enter_room", "targetRoom": "test_drip_room", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "test_sea_room": {
+      "type": "room_eh_lodge_quay",
+      "door_sign": "Sea",
+      "ambientSound": "eh_sea_shore",
+      "ambientVolume": 0.5,
+      "connections": { "north": "test_bar_room" },
+      "objects": []
+    },
+    "test_bar_room": {
+      "type": "room_eh_lodge_bar",
+      "door_sign": "Bar",
+      "ambientSound": "eh_bar_murmur",
+      "ambientVolume": 0.5,
+      "connections": { "south": "test_sea_room", "north": "test_drip_room" },
+      "objects": []
+    },
+    "test_drip_room": {
+      "type": "room_eh_lodge_culvert",
+      "door_sign": "Drips",
+      "ambientSound": "eh_drips",
+      "ambientVolume": 0.6,
+      "connections": { "south": "test_bar_room" },
+      "objects": []
+    }
+  }
+}
