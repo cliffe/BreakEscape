@@ -1172,6 +1172,8 @@ WALL_MOUNTED_EXTRAS = {
     "hq_evidence_pinboard",
     "hq_ops_clocks",
     "m10_beacon_red",
+    "lodge_notice_board",
+    "lodge_tide_board",
 }
 
 

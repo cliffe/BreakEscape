@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="797" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="799" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2391,5 +2391,11 @@
  </tile>
  <tile id="838">
   <image source="../objects/lodge_loose_sheet1.png" width="25" height="21"/>
+ </tile>
+ <tile id="839">
+  <image source="../objects/lodge_notice_board1.png" width="40" height="30"/>
+ </tile>
+ <tile id="840">
+  <image source="../objects/lodge_tide_board1.png" width="26" height="20"/>
  </tile>
 </tileset>
