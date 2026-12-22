@@ -1028,13 +1028,13 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
     ~ wren_at_core = true
     {
     - quintero_ko or officer_out == "quintero":
-        Narrator: When you come round, two of the van team have Kowalczyk pinned by the service door. The readout has stopped.
+        Narrator: When you come round, the van team has taken Kowalczyk out through the service door. The readout has stopped.
         // F5: what the knock-out cost, said plainly.
         agent_0x99: You went down, 0x00. The van team had to finish it for you.
     - else:
         ~ quintero_enters_core = true
         ~ quintero_wounded = true
-        Narrator: When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.
+        Narrator: When you come round, Kowalczyk has been taken out in cuffs, and Quintero is holding her own shoulder. The readout has stopped.
         Marisol Quintero 'Anchor': Shoulder. Leave it.
         // F5: what the knock-out cost, said plainly.
         agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
@@ -1176,7 +1176,7 @@ Halina Kowalczyk 'Lantern': Adrian.
 - m09_deck_pulled == "alpha_tapes":
     ~ quintero_enters_core = true
     ~ wren_at_core = true
-    Narrator: Quintero is already through the lock. She has Kowalczyk's wrist before it reaches the key. The readout has stopped.
+    Narrator: Quintero is already through the lock. She has Kowalczyk's wrist before it reaches the key, and hands her out to the van team. The readout has stopped.
     -> wren_react ->
     -> core_router
 - else:
@@ -1199,7 +1199,7 @@ Halina Kowalczyk 'Lantern': Adrian.
     ~ quintero_enters_core = true
     ~ quintero_wounded = true
     ~ wren_at_core = true
-    Narrator: Quintero comes in from the lock at the shout. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.
+    Narrator: Quintero comes in from the lock at the shout. They go down hard against the console. Quintero gets up holding her shoulder, and the van team takes Kowalczyk out.
     Marisol Quintero 'Anchor': Shoulder. Leave it.
     -> wren_react ->
     -> stop_lands
