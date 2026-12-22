@@ -119,3 +119,18 @@ test('no key with a room id: no handshake, doorway fade (unchanged)', async () =
     b.arrive();
     assert.equal(await p, 'faded');
 });
+
+for (const to of [TILE, 'dock']) {
+    test(`openDoor: a handshake refused after the room loaded (a gate) fades in the doorway, not at the shut door (${typeof to === 'string' ? 'room id' : 'tile'})`, async () => {
+        const w = refusingWorld({ closed: true });
+        w.openRoomForNpc = async (s, id, o) => { w.calls.push(o); w.roomOpened = true; return { ok: false, why: 'gate' }; };
+        const b = w.addNpc('eddie', { visible: true });
+        const p = w.manager.walkNPCOut('eddie', { to, openDoor: true });
+        await settle();
+        assert.equal(w.calls.length, 1);
+        assert.equal(b.moves.at(-1).x, 320, 'heads for the doorway mouth');
+        b.arrive({ x: 320, y: 160 });
+        assert.deepEqual(w.opened, [], 'the shut door is not opened');
+        assert.equal(await p, 'faded');
+    });
+}

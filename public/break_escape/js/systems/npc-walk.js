@@ -19,6 +19,9 @@
  * walkOut.endInView with `to` a tile: on reaching that tile the walk ends there even on camera, how 'handover', for
  * a mapping that shows another record of the same character on the same tile (setVisible) in its place. true, or a
  * condition string read on arrival: when it does not hold, the walk goes on to an exit out of view.
+ * walkOut.openDoor (true, opt-in) with `to` a room next door ({room, x, y} or a room id): when the player has not
+ * opened that lockless room, the walker's own load-only handshake (doors.js openRoomForNpc) gets it served, then it
+ * walks to the door, opens it and goes on. A locked or gated door, or a refused handshake: doorway or in-place fade.
  * A walker knocked out mid walk stays on the floor where it fell: the promise settles 'ko', with no event.
  * One attacked mid walk, so that it turns hostile, stays in the fight where it stands: 'hostile', with no event
  * (a walk-in never reaches its target). Its home becomes that spot, so the leash and the walk back after the
@@ -959,14 +962,17 @@ export function installNpcWalk(manager, env = {}) {
     /**
      * walkOut openDoor: the lockless-door handshake for an unloaded far room (the walk-in's step in chooseSpawn).
      * Refuses a door locked for the player, a gate or one the hook alone lets through: nothing opens that the
-     * player could not open by a click. Failures are logged; the caller falls back as without the key.
+     * player could not open by a click. Failures are logged. True when refused (a gate the far room adopted included):
+     * the door stays shut, so the caller fades in the doorway at once. The player mid-open is not a refusal.
      */
     async function handshakeDoor(w, d) {
         if (d?.props?.locked !== false || E.rooms()[d.far] || typeof E.openRoomForNpc !== 'function') return;
         try {
             const r = await E.openRoomForNpc(d.sprite, w.id, { loadOnly: true });
-            if (!r?.ok) log(`${w.id}: walk-out could not open ${d.far} (${r?.why || 'no answer'})`);
-        } catch (e) { log(`${w.id}: walk-out opening ${d.far} failed: ${e?.message || e}`); }
+            if (r?.ok) return false;
+            log(`${w.id}: walk-out could not open ${d.far} (${r?.why || 'no answer'})`);
+            return r?.why !== 'player_pending';
+        } catch (e) { log(`${w.id}: walk-out opening ${d.far} failed: ${e?.message || e}`); return true; }
     }
 
     /** The usable, unlocked door from near to room after the handshake, or null (today's behaviour then). */
@@ -976,8 +982,8 @@ export function installNpcWalk(manager, env = {}) {
         const pass = await doorPassable(w, d);
         if (stopped(w)) return null;
         if (pass !== true || d.props?.locked !== false) { log(`${w.id}: walk-out openDoor: door to ${room} not usable (locked or gated)`); return null; }
-        await handshakeDoor(w, d);
-        return d;
+        const refused = await handshakeDoor(w, d);
+        return { ...d, refused };
     }
 
     async function chooseExit(w, ov = {}) {
@@ -997,7 +1003,7 @@ export function installNpcWalk(manager, env = {}) {
                 viaDoor = await openDoorTo(w, near, room, here);
                 if (stopped(w)) return null;
             }
-            if (room !== near && !(await ensureLoaded(room, w))) {
+            if (room !== near && (viaDoor?.refused || !(await ensureLoaded(room, w)))) {
                 if (stopped(w)) return null;
                 // A keyed walk whose door is usable but whose room did not load: walk to the door and fade
                 // in the doorway (the string-`to` fallback), never in place on camera.
@@ -1020,8 +1026,9 @@ export function installNpcWalk(manager, env = {}) {
             if (!pass) continue;
             // openDoor: true and a named room the player has not opened: the walker's handshake first
             if (opts.openDoor === true && pass === true && typeof to === 'string' && d.far === to) {
-                await handshakeDoor(w, d);
+                const refused = await handshakeDoor(w, d);
                 if (stopped(w)) return null;
+                if (refused) return { ...doorStart(d, near).fadeAt, how: 'faded', door: null };
             }
             const ok = await ensureLoaded(d.far, w);
             if (stopped(w)) return null;

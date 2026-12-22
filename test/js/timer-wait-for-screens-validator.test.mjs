@@ -35,3 +35,27 @@ test('wrong types and missing companions are errors', { skip }, () => {
     err({ waitUntilIdle: true, waitForScreens: true, settleMs: -1 }, 'settleMs must be a whole number');
     err({ waitUntilIdle: true, settleMs: 600 }, 'settleMs without waitForScreens');
 });
+
+function openDoorWarnings(to, far = {}, hall = {}) {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_npc_walk(JSON.parse(STDIN.read)))`;
+    const npc = { id: 'sam', npcType: 'person', position: { x: 4, y: 4 }, eventMappings: [{ eventPattern: 'go', walkOut: { to, openDoor: true } }] };
+    const sc = { startRoom: 'hall', rooms: {
+        hall: { type: 'room_office', connections: { north: 'next' }, npcs: [npc], ...hall },
+        next: { type: 'room_office', connections: { south: 'hall' }, ...far },
+        apart: { type: 'room_office', connections: {} } } };
+    const r = rubySync(['-e', script], { input: JSON.stringify(sc), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop()).filter((s) => s.includes('can never open a door'));
+}
+
+test('openDoor warns when no door can ever be opened, and only then', { skip }, () => {
+    const tile = (room) => ({ room, x: 3, y: 3 });
+    assert.deepEqual(openDoorWarnings(tile('next')), []);
+    assert.deepEqual(openDoorWarnings('next'), []);
+    const warns = (frag, ...args) => assert.ok(openDoorWarnings(...args).some((s) => s.startsWith('⚠️') && s.includes(frag)), frag);
+    warns('own room', tile('hall'));
+    warns('not connected', tile('apart'));
+    warns('is locked', tile('next'), { locked: true });
+    warns('is gated', tile('next'), {}, { doors: [{ connectedRoom: 'next', direction: 'north', gate: { openFor: ['sam'] } }] });
+});

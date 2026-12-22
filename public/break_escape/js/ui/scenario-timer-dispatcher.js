@@ -212,6 +212,7 @@ class ScenarioTimerDispatcher {
     if (Number.isFinite(this.startTime)) this.startTime += ms;
     if (Number.isFinite(this._idleSince)) this._idleSince += ms;
     if (Number.isFinite(this._chatIdleSince)) this._chatIdleSince += ms;
+    if (Number.isFinite(this._screensClosedAt)) this._screensClosedAt += ms;
     // A save made during the pause read the clock ahead; take the pause off this tab's high-water mark too. The server
     // keeps the larger value, so a save that already went out still restores slightly ahead after a reload
     if (Number.isFinite(this._exportedMs)) this._exportedMs = Math.max(0, this._exportedMs - ms);

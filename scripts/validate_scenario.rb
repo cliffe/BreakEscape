@@ -4498,6 +4498,19 @@ def check_fire_during_minigame(json_data)
   issues
 end
 
+# Why walkOut openDoor cannot use a door from the NPC's room to the `to` room, or nil.
+def walk_open_door_unusable(rooms, room_id, to)
+  there = (to.is_a?(Hash) ? to['room'] : to).to_s
+  return "'to' is the NPC's own room" if there == room_id || there.empty?
+  return nil unless rooms[there].is_a?(Hash) # a missing room is already an error
+  unless walk_room_connections(rooms[room_id]).include?(there) || walk_room_connections(rooms[there]).include?(room_id)
+    return "room '#{there}' is not connected to '#{room_id}'"
+  end
+  return "the door to '#{there}' is locked" if rooms[there]['locked'] || rooms[there]['secondStep']
+
+  "the door to '#{there}' is gated" if walk_door_gate(rooms, room_id, there)
+end
+
 def check_npc_walk(json_data, repo_root = nil)
   issues = []
   rooms = json_data['rooms']
@@ -4562,6 +4575,9 @@ def check_npc_walk(json_data, repo_root = nil)
             to_room = (cfg['to'].is_a?(String) && cfg['to'] != 'offscreen') || cfg['to'].is_a?(Hash)
             if cfg['openDoor'] == true && !to_room
               issues << "❌ ERROR: '#{fp}/openDoor' needs 'to' as a room id or {room, x, y}: it opens the door to that room."
+            end
+            if cfg['openDoor'] == true && to_room && (why = walk_open_door_unusable(rooms, room_id, cfg['to']))
+              issues << "⚠️ WARNING: '#{fp}/openDoor' can never open a door: #{why}. The walk falls back to a fade."
             end
           end
 

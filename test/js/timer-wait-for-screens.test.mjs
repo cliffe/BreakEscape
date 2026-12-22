@@ -106,3 +106,17 @@ test('waitForScreens: knocked out holds as every timer does, then the open windo
     quiet(() => d.update(d.startTime + 3000));
     assert.deepEqual(d.fired, ['a']);
 });
+
+test('waitForScreens: a pause during the settle beat does not count towards it', () => {
+    idle(); lock();
+    const d = make([T({ waitForScreens: true, settleMs: 600 })]);
+    quiet(() => d.update(d.startTime + 1000));
+    window.MinigameFramework.currentMinigame = null;
+    quiet(() => d.update(d.startTime + 2000));
+    d.shiftTimers(5000);   // pause menu: startTime moves with it
+    const paused = d.startTime;   // now 5000 later than the game's first start
+    quiet(() => d.update(paused + 2599));
+    assert.deepEqual(d.fired, []);
+    quiet(() => d.update(paused + 2600));
+    assert.deepEqual(d.fired, ['a']);
+});
