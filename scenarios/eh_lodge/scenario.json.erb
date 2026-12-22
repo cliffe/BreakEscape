@@ -489,6 +489,47 @@
               "eventPattern": "magnet_serving:*",
               "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_secretary'",
               "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
+            },
+            {
+              "_why": "Finale friction: lodge_ready_below is authored locked so it shows only once going below is possible (three blind testers called early). These eight unlock it on each route that opens the way down (four live, four on game_loaded), and the game_loaded ones catch a save made before this change or an event missed while loading. unlockTask is a no-op on an unlocked or completed task. onGoBelow still completes it either way. Appended last.",
+              "eventPattern": "global_variable_changed:pq_seal",
+              "condition": "value === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "global_variable_changed:pq_last_bell",
+              "condition": "value === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "global_variable_changed:pq_all_revealed",
+              "condition": "value === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "global_variable_changed:pq_wrong_ko_finale",
+              "condition": "value === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.pq_seal === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.pq_last_bell === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.pq_all_revealed === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.pq_wrong_ko_finale === true && globalVars.pq_finale !== true",
+              "unlockTask": "lodge_ready_below"
             }
           ]
         },
@@ -8509,7 +8550,7 @@ CREDITS
           "taskId": "lodge_ready_below",
           "title": "Tell your handler you're ready to go below",
           "type": "manual",
-          "status": "active"
+          "status": "locked"
         },
         {
           "taskId": "lodge_case_solved",

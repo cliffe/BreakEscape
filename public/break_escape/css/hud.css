@@ -1070,8 +1070,8 @@ html .game-display-dialog {
     position: absolute;
     top: 2px;
     right: 4px;
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     background: #0a0a14;
     border: 2px solid #5fcf69;
@@ -1109,7 +1109,18 @@ html .game-display-dialog {
 .rite-sentence { color: #9fb4a0; }
 .rite-note { min-height: 22px; color: #ff8a80; }
 .rite-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+/* GO BELOW fills the row; RESTART sits apart under a 2px rule, smaller and grey (playtest: a mis-tap cost the evening) */
+.rite-go { flex: 1 1 100%; font-size: 12px; }
+.rite-restart-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 22px;
+    padding-top: 12px;
+    border-top: 2px solid #3a3a4a;
+}
 .rite-btn {
+    box-sizing: border-box;
+    min-height: 44px;
     padding: 8px 12px;
     background: #0a0a14;
     border: 2px solid #5fcf69;
@@ -1120,4 +1131,4 @@ html .game-display-dialog {
 }
 .rite-btn:hover:not(:disabled), .rite-btn:focus-visible { background: #1d3a22; outline: none; }
 .rite-btn:disabled { opacity: 0.5; cursor: default; }
-.rite-restart { border-color: #8a8a99; }
+.rite-restart { border-color: #5a5a6a; color: #9a9aaa; font-size: 8px; }

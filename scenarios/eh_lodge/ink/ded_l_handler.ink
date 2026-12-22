@@ -141,8 +141,9 @@ That's every cultist unmasked. Say when and the rite starts.
     -> hub
 
 === ready_below ===
-// Round 3: the "Tell your handler you're ready to go below" task is active from the start, so the thread offers the choice
-// while it is. It checks the board the way Report in does; nothing is opened until all five members are unmasked.
+// The "Tell your handler you're ready to go below" task is hidden until a route opens the way down (scenario eventMappings),
+// but the choice stays for a player who asks early. It checks the board the way Report in does; nothing is opened until all
+// five members are unmasked. The refusal says what opens the way, never who: it is reached only with no seal and no last bell.
 Checking the board. #report_in:
 { pq_report_failed:
     The line's down. Try again.
@@ -151,7 +152,7 @@ Checking the board. #report_in:
 { pq_all_revealed:
     -> rite_ready
 }
-Not yet. The board still has members you haven't settled. Keep at it, then tell me again.
+Not yet. The way down opens once every cultist is unmasked, or once you've done an errand for an honest member.
 -> hub.choices
 
 === go_below ===

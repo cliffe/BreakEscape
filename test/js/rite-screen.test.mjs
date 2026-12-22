@@ -127,7 +127,7 @@ test('Restart asks first with an X-only confirm, and runs only on a yes', async 
   doc.querySelector('.rite-restart').click();
   await tick();
   assert.equal(asked.length, 1);
-  assert.equal(asked[0][0], 'Start again with new suspects?');
+  assert.equal(asked[0][0], 'Start the evening again? Everything you found tonight is lost, and the suspects change.');
   assert.equal(asked[0][3].closeX, true);
   assert.equal(restarts, 0);
   yes = true;
@@ -135,6 +135,43 @@ test('Restart asks first with an X-only confirm, and runs only on a yes', async 
   await tick();
   assert.equal(restarts, 1);
   handle.close();
+});
+
+test('Restart with no confirm wired never restarts (the confirm is the guard, not optional)', async () => {
+  let restarts = 0;
+  const handle = open('tide', { confirm: undefined, onRestart: async () => { restarts++; } });
+  doc.querySelector('.rite-restart').click();
+  await tick();
+  assert.equal(restarts, 0);
+  handle.close();
+});
+
+test('GO BELOW and RESTART are not side by side: Restart sits alone in its own row after the Go below row', () => {
+  const handle = open('seal');
+  const go = doc.querySelector('.rite-go');
+  const restart = doc.querySelector('.rite-restart');
+  assert.ok(go.parentElement.classList.contains('rite-buttons'));
+  assert.ok(!go.parentElement.contains(restart), 'Restart must not share the Go below row');
+  const row = restart.parentElement;
+  assert.ok(row.classList.contains('rite-restart-row'));
+  assert.equal(row.children.length, 1);
+  assert.equal(row.previousElementSibling, go.parentElement, 'the restart row comes straight after the Go below row');
+  handle.close();
+});
+
+test('the rite CSS keeps the pixel rules: 44px targets, a 2px rule between the rows, no radius', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  const rule = (sel) => {
+    const m = css.match(new RegExp(`(^|\\n)${sel.replace('.', '\\.')}\\s*\\{([^}]*)\\}`));
+    return m ? m[2] : '';
+  };
+  assert.match(rule('.rite-btn'), /min-height:\s*44px/);
+  assert.match(rule('.rite-close'), /width:\s*44px/);
+  assert.match(rule('.rite-close'), /height:\s*44px/);
+  assert.match(rule('.rite-restart-row'), /border-top:\s*2px solid/);
+  const riteBlock = css.slice(css.indexOf('.rite-overlay'), css.indexOf('.rite-restart {'));
+  assert.ok(!/border-radius/.test(riteBlock), 'no rounded corners on the rite screen');
 });
 
 test('a missing level draws no tide bar and no tier, and the screen still opens', () => {
