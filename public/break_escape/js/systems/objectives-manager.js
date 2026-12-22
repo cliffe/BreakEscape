@@ -3223,6 +3223,7 @@ export class ObjectivesManager {
     if (live.length === 1) return { lone: live[0], text: live[0].meta?.text || live[0].line, title: live[0].meta?.title || live[0].title };
     if (clock) {
       return {
+        count: live.length,
         text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
         title: `${live.length} updates`,
         type: clock.hasTask ? 'success' : 'info',
@@ -3233,11 +3234,12 @@ export class ObjectivesManager {
     }
     if (live.every((m) => m.kind === 'unlock' && m.subject)) {
       const tasks = live.map((m) => m.subject);
-      return { unlocks: tasks, text: ObjectivesManager.prototype._tasksUnlockedText.call(this, tasks), title: 'Objective Updated' };
+      return { unlocks: tasks, count: live.length, text: ObjectivesManager.prototype._tasksUnlockedText.call(this, tasks), title: 'Objective Updated' };
     }
     const titles = new Set(live.map((m) => m.title));
     const completes = live.some((m) => m.completes);
     return {
+      count: live.length,
       text: ObjectivesManager.prototype._toastBatchLines.call(this, live),
       title: titles.size === 1 ? live[0].title : `${live.length} updates`,
       type: completes ? 'success' : 'info',
@@ -3261,16 +3263,19 @@ export class ObjectivesManager {
     if (c.lone) return c.lone.show();
     const refresh = () => {
       const now = P._composeToastBatch.call(this, members, clock);
-      return now ? { title: now.title, message: now.text } : null;
+      return now ? { title: now.title, message: now.text, count: now.lone ? 1 : now.count } : null;
     };
     const staleIf = () => members.every(toastMemberStale);
-    if (c.unlocks) return window.gameAlert?.(c.text, 'info', 'Objective Updated', 5000, { staleIf, refresh });
+    // batchCount: a panel covering it before it could be read pulls it back once (notifications.js glimpsedBatch)
+    const batchCount = c.count;
+    if (c.unlocks) return window.gameAlert?.(c.text, 'info', 'Objective Updated', 5000, { staleIf, refresh, batchCount });
     if (c.chime && window.playUISound) window.playUISound('objective_complete');
     return window.gameAlert?.(c.text, c.type, c.title, 5000, {
       ...(c.overEpisode ? { overEpisode: true } : {}),
       ...(c.completes ? { completes: true } : {}),
       staleIf,
       refresh,
+      batchCount,
     });
   }
 

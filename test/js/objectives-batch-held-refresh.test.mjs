@@ -24,17 +24,24 @@ const tick = (ms) => { for (let l = ms; l > 0; l -= 10) mock.timers.tick(Math.mi
 const settle = () => new Promise((r) => setImmediate(r));
 
 const appended = [];
-const el = () => ({
-    classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, dataset: {},
-    set innerHTML(v) { this.html = v; },
-    querySelector: () => ({ style: {}, addEventListener() {}, appendChild() {} }),
-    hasAttribute: () => false, remove() {},
-});
+// The close X keeps its click listener, so a test can press it; modalUp puts a dialog on the page
+let modalUp = false;
+const el = () => {
+    const x = { style: {}, addEventListener(type, fn) { if (type === 'click') x.click = fn; }, appendChild() {} };
+    return {
+        classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, style: {}, dataset: {}, x,
+        set innerHTML(v) { this.html = v; },
+        querySelector: (sel) => (sel === '.notification-close' ? x : { style: {}, addEventListener() {}, appendChild() {} }),
+        hasAttribute: () => false, remove() {},
+    };
+};
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = {
     getElementById: (id) => (id === 'notification-container'
         ? { appendChild: (n) => { appended.push(n); }, querySelectorAll: () => appended, children: appended } : null),
-    createElement: el, createTextNode: (text) => ({ text }), querySelector: () => null, querySelectorAll: () => [],
+    createElement: el, createTextNode: (text) => ({ text }),
+    querySelector: (sel) => (modalUp && sel === '.game-confirm-overlay' ? {} : null),
+    querySelectorAll: (sel) => (modalUp && sel === '.game-confirm-overlay' ? [{}] : []),
 };
 const N = await import(dataUrl(read('systems/notifications.js')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
@@ -67,6 +74,7 @@ const unlockTask = (id, title) => ({ taskId: id, title, status: 'active', aimId:
 
 test.beforeEach(() => { appended.length = 0; alerts.length = 0; closeAll(); });
 test.afterEach(() => {
+    if (modalUp) closeModal();
     closeAll();
     tick(20000);
     N.clearWaitingToasts();
@@ -281,4 +289,227 @@ test('a toast stamped at a call close whose staleIf turns true while it waits it
     stale = true;
     tick(12000);
     assert.deepEqual(painted(), [['First', 'One'], ['Second', 'Two']]);
+});
+
+// PI1 batch glimpse (m09 "Same hand"): a batch painted after its 300 ms deferral and covered by a
+// panel 313 to 414 ms after it was raised had been on screen 313 and 414 ms in the live runs, but its age
+// counted from the raise, so the panel dismissed it and two updates were lost. A batch of more than one
+// update covered within TOAST_MIN_READ_MS of its paint goes back into the hold and shows once more.
+const twoUpdates = (m, x) => {
+    if (x) m.queueTaskUnlockToast(x);
+    m.showTaskCompleteNotification({ taskId: 'a', title: 'Alpha' });
+    if (!x) m.showTaskCompleteNotification({ taskId: 'b', title: 'Bravo' });
+};
+// The minigame framework holds recent toasts as a panel starts (minigame-manager.js)
+const coverWithCall = () => { openCall(); return N.holdRecentNotifications(); };
+const tickUntil = (pred, max = 5000) => { for (let t = 0; t < max && !pred(); t += 10) tick(10); };
+
+for (const coverAt of [313, 414]) {
+    test(`batch glimpse: covered by a call ${coverAt} ms after the raise, it returns once after the close`, async () => {
+        twoUpdates(manager());
+        await settle();
+        tick(coverAt);
+        assert.deepEqual(painted(), [['Task Complete', '✓ Alpha\n✓ Bravo']], 'painted after the deferral');
+        assert.equal(coverWithCall(), 1, `covered at ${coverAt} ms: pulled back`);
+        assert.deepEqual(painted(), []);
+        tick(5000);
+        closeAll();
+        tick(20000);
+        const shown = appended.filter((n) => n._toast?.title === 'Task Complete');
+        assert.equal(shown.length, 2, 'the glimpse and one replay, no more');
+        assert.equal(shown[1]._toast.seen, true, 'the replay counts as seen');
+    });
+}
+
+test('batch glimpse: a batch on screen for TOAST_MIN_READ_MS or more is dismissed, not replayed', async () => {
+    twoUpdates(manager());
+    await settle();
+    tick(N.RECENT_TOAST_MS + N.TOAST_MIN_READ_MS + 20);
+    assert.equal(painted().length, 1);
+    assert.equal(coverWithCall(), 0, 'read by now: not pulled back');
+    assert.deepEqual(painted(), [], 'dismissed');
+    tick(3000);
+    closeAll();
+    tick(20000);
+    assert.equal(appended.length, 1, 'never painted again');
+});
+
+test('batch glimpse: a replayed batch covered again is not replayed a second time', async () => {
+    twoUpdates(manager());
+    await settle();
+    tick(313);
+    assert.equal(coverWithCall(), 1);
+    tick(2000);
+    closeAll();
+    tickUntil(() => painted().length === 1);
+    assert.deepEqual(painted(), [['Task Complete', '✓ Alpha\n✓ Bravo']], 'the replay paints');
+    tick(50);
+    assert.equal(coverWithCall(), 0, 'a replay is never pulled back');
+    assert.deepEqual(painted(), [], 'dismissed under the second call');
+    tick(2000);
+    closeAll();
+    tick(20000);
+    assert.equal(appended.length, 2, 'the glimpse and one replay only');
+});
+
+test('batch glimpse: a single toast covered 313 ms after the raise is still dismissed (300 ms rule)', async () => {
+    const m = manager();
+    m.showTaskCompleteNotification({ taskId: 'a', title: 'Alpha' });
+    await settle();
+    tick(313);
+    assert.deepEqual(painted(), [['Task Complete', '✓ Alpha']]);
+    assert.equal(coverWithCall(), 0, 'a single toast is not pulled back');
+    assert.deepEqual(painted(), []);
+    tick(2000);
+    closeAll();
+    tick(20000);
+    assert.equal(appended.length, 1, 'shown once only');
+});
+
+test('batch glimpse: a member gone stale while the call is open is left out of the replay', async () => {
+    const x = unlockTask('x', 'Read the memo');
+    twoUpdates(manager(), x);
+    await settle();
+    tick(313);
+    assert.deepEqual(painted(), [['2 updates', '✓ Alpha\nNew Task: Read the memo']]);
+    assert.equal(coverWithCall(), 1);
+    tick(2000);
+    x.status = 'completed';
+    closeAll();
+    tick(20000);
+    assert.deepEqual(appended.slice(1).map((n) => [n._toast.title, n._toast.message]), [['Task Complete', '✓ Alpha']],
+        'the replay is rebuilt from its live member, read as its own toast');
+});
+
+test('batch glimpse: a modal dialog (dismissStale: false) does not pull a glimpsed batch back; it stays and pauses', async () => {
+    twoUpdates(manager());
+    await settle();
+    tick(313);
+    assert.equal(N.holdRecentNotifications(Date.now(), { dismissStale: false }), 0);
+    assert.equal(painted().length, 1, 'left on screen');
+});
+
+test('batch glimpse: pickRecentHoldable and pickStaleHoldable stay exact complements', () => {
+    const now = 1_000_000;
+    const entries = [];
+    for (const type of ['info', 'success']) for (const seen of [false, true]) for (const batchCount of [null, 1, 2, 3])
+        for (const raisedOff of [null, 0, 200, 400, 2000]) for (const shownOff of [0, 100, 299, 300, 1499, 1500, 3000]) {
+            entries.push({ type, seen, batchCount, shownAt: now - shownOff, ...(raisedOff === null ? {} : { raisedAt: now - shownOff - raisedOff }) });
+        }
+    const recent = new Set(N.pickRecentHoldable(entries, now));
+    const stale = new Set(N.pickStaleHoldable(entries, now));
+    for (const e of entries) assert.equal(recent.has(e) !== stale.has(e), true, JSON.stringify(e));
+    // single toasts keep the 300 ms rule, counted from the raise
+    assert.ok(stale.has(entries.find((e) => !e.seen && e.batchCount === null && e.raisedAt === now - 100 - 200)));
+    assert.ok(recent.has(entries.find((e) => !e.seen && e.batchCount === 2 && e.raisedAt === now - 100 - 200)));
+});
+
+const openModal = () => { modalUp = true; N.modalDialogOpened(); };
+const closeModal = () => { modalUp = false; N.modalDialogClosed(); };
+// raise a two-update batch and run to its paint
+const paintBatch = async () => {
+    twoUpdates(manager());
+    await settle();
+    tickUntil(() => painted().length === 1);
+    assert.equal(painted().length, 1);
+};
+
+test('batch glimpse: a batch closed with X at 900 ms is not brought back by a panel at 1000 ms', async () => {
+    await paintBatch();
+    tick(900);
+    appended[0].x.click();
+    tick(100);   // still in the DOM, closing
+    assert.equal(coverWithCall(), 0);
+    tick(2000);
+    closeAll();
+    tick(20000);
+    assert.equal(appended.length, 1, 'never painted again');
+});
+
+for (const panelOverModal of [false, true]) {
+    test(`batch glimpse: 3 s under a modal is not reading time; a panel ${panelOverModal ? 'over it' : 'right after it'} brings the batch back once`, async () => {
+        await paintBatch();
+        tick(200);
+        openModal();
+        tick(1000);
+        openModal();   // a repeated call must not restart the pause
+        tick(2000);
+        if (!panelOverModal) { closeModal(); closeModal(); }
+        assert.equal(coverWithCall(), 1, 'pulled back');
+        if (panelOverModal) closeModal();
+        tick(5000);
+        closeAll();
+        tick(20000);
+        assert.equal(appended.length, 2, 'the glimpse and one replay');
+    });
+}
+
+test('batch glimpse: 1.6 s in clear view either side of a modal counts as read', async () => {
+    await paintBatch();
+    tick(200);
+    openModal();
+    tick(3000);
+    closeModal();
+    closeModal();
+    tick(1400);
+    assert.equal(coverWithCall(), 0);
+    tick(2000);
+    closeAll();
+    tick(20000);
+    assert.equal(appended.length, 1, 'never painted again');
+});
+
+test('batch glimpse: a repeated modal call keeps the first pause start', async () => {
+    await paintBatch();
+    tick(200);
+    openModal();
+    tick(2000);
+    openModal();
+    tick(2000);
+    closeModal();
+    tick(1000);   // 1.2 s in clear view; a restarted pause would make it 3.2 s
+    assert.equal(coverWithCall(), 1, 'pulled back');
+});
+
+test('batch glimpse: the same batch raised again after a modal starts its reading time afresh', async () => {
+    await paintBatch();
+    tick(200);
+    openModal();
+    tick(3000);
+    closeModal();
+    twoUpdates(manager());
+    await settle();
+    tick(N.RECENT_TOAST_MS + 1600);   // 1.6 s from the repaint; a kept pause would hide it
+    assert.equal(appended.length, 1, 'the toast on screen is reused');
+    assert.equal(coverWithCall(), 0, 'read by now');
+});
+
+test('a held batch of three folds as three earlier updates', async (t) => {
+    // the fold is low priority, so a long line may drop it unshown: the drop is logged with its text
+    const debug = t.mock.method(console, 'debug', () => {});
+    const m = manager();
+    openCall();
+    ['a', 'b', 'c'].forEach((id) => m.showTaskCompleteNotification({ taskId: id, title: id }));
+    await settle();   // the batch is the oldest held completion, so it is the one that folds
+    window.gameAlert('Kept', 'info', 'Kept', 5000, { keep: true });
+    ['Four', 'Five', 'Six'].forEach((n) => window.gameAlert(n, 'success', 'Task Complete', 5000));
+    tick(1000);
+    closeAll();
+    tick(60000);
+    const texts = [...appended.map((n) => n._toast.message), ...debug.mock.calls.map((c) => c.arguments[1])];
+    assert.deepEqual(texts.filter((x) => String(x).includes('earlier update')), ['+3 earlier updates (see Objectives)']);
+});
+
+test('batch glimpse: an unlock-only batch covered at 313 ms returns once', async () => {
+    const m = manager();
+    m.queueTaskUnlockToast(unlockTask('u1', 'One'));
+    m.queueTaskUnlockToast(unlockTask('u2', 'Two'));
+    await settle();
+    tick(313);
+    assert.deepEqual(painted(), [['Objective Updated', '2 new tasks: One, Two']]);
+    assert.equal(coverWithCall(), 1);
+    tick(2000);
+    closeAll();
+    tick(20000);
+    assert.equal(appended.length, 2, 'the glimpse and one replay');
 });
