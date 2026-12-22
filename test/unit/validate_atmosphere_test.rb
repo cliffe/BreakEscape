@@ -107,6 +107,15 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_match(/channel 0 in room q is partly outside/, check_atmosphere(wet_room('channels' => [{ 'x' => 2, 'y' => 9.5, 'len' => 4, 'dir' => 'e', 'rows' => 24 }])).join)
   end
 
+  test 'waterLap: the font loop is known and is quiet on a 100 x 32 px ellipse; any other size warns in one line' do
+    font = ->(w, h) { check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 2, 'w' => w, 'h' => h, 'shape' => 'ellipse', 'loop' => 'font' }])) }
+    assert_empty font.call(3.125, 1)
+    out = font.call(4, 1)
+    assert_equal 1, out.length
+    assert_match(/rects 0 in room q uses loop "font", drawn for one 100x32 px ellipse rect/, out.first)
+    assert_no_match(/names loop/, out.first)
+  end
+
   test 'waterLap: an ellipse over 256 px wide warns, a narrower one and a wide plain rect do not' do
     ellipse = ->(w, shape) { check_atmosphere(wet_room('rects' => [{ 'x' => 1, 'y' => 1, 'w' => w, 'h' => 4, 'shape' => shape }.compact])) }
     assert_match(/rect 0 in room q is an ellipse 288 px wide/, ellipse.call(9, 'ellipse').join)

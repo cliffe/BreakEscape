@@ -15,7 +15,8 @@
  * neighbour's doors can load after this room builds, so update() watches the count of loaded door sprites and
  * rebuilds the pieces (cutting the new lanes too) whenever it changes.
  *
- * Each loop sheet is 16 frames of one row (shore 6 fps, sea and channel 8 fps). A shore or channel strip is one
+ * Each loop sheet is 16 frames of one row (shore and font 6 fps, sea and channel 8 fps; the font loop is drawn for
+ * one 100 x 32 ellipse rect, the lodge font). A shore or channel strip is one
  * TileSprite showing a reversed copy of the sheet: the 64 px tile k at time f shows sheet frame (f - k), so
  * neighbouring tiles are a frame apart and the lap travels along the strip (as make_water_composites.py draws it).
  * A sea strip is a TileSprite of one frame at a time, so every tile shows the same frame. An ellipse over
@@ -43,6 +44,8 @@ export const LOOPS = {
     sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64, fps: 8, stagger: false },
     shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6, stagger: true },
     channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8, stagger: true },
+    // drawn for one 100 x 32 ellipse rect (the lodge font): drip ripples and a rim slosh
+    font:    { key: 'atmo_water_font',    url: 'atmosphere/water/font_lap.png',     fw: 100, fh: 32, fps: 6, stagger: false },
 };
 for (const l of Object.values(LOOPS)) {
     l.reversedKey = `${l.key}_rev`;

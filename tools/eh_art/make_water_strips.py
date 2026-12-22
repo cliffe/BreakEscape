@@ -55,6 +55,11 @@ STREAK_STEPS = {1: (CUR[1], CUR[2], LIT[0], None), 2: (CUR[2], LIT[0], LIT[1], N
                 3: (CUR[2], LIT[0], LIT[1], LIT[2]), 4: (LIT[0], LIT[1], LIT[1], LIT[2])}
 # sheen patches: (centre row, x0, birth, life); an 18 x 3 checker of CUR[2] carried 2 px a frame
 SHEENS = [(12, 6, 0, 12), (5, 40, 6, 12), (18, 24, 11, 12)]
+# dark trough ripples between the streaks, same fields as STREAKS: they show on pale water (the crypt) and all but
+# vanish on the culvert's dark water
+TROUGHS = [(8, 10, 4, 13, 10, 3), (12, 46, 12, 13, 9, 3), (16, 30, 1, 13, 10, 3), (5, 16, 13, 12, 8, 2),
+           (18, 56, 6, 12, 8, 2), (7, 52, 9, 13, 9, 3), (14, 4, 7, 13, 10, 3), (10, 34, 15, 12, 8, 3),
+           (17, 44, 11, 12, 8, 2)]
 
 
 # channel streaks: (row, x0, birth frame, life, full length, px per frame). Rows 9-14 hold three (the undercroft
@@ -112,8 +117,18 @@ def channel_frame(f):
         if tip:
             put(px, head + 1, y, tip, h)
         if st >= 2:
-            for i in range(length // 3, 2 * length // 3):
-                put(px, head - length + 1 + i, y + 1, CTROUGH, h)   # shadow under the middle
+            for i in range(1, length - 1):
+                put(px, head - length + 1 + i, y + 1, CTROUGH, h)   # shadow under the body, tail + 1 to head - 1
+                if length // 3 <= i < length - 3:
+                    put(px, head - length + 1 + i, y + 2, CUR[0], h)  # a second, paler row under its middle
+    for y, x0, birth, life, full, v in TROUGHS:
+        age = (f - birth) % 16
+        if ramp(age, life) < 0:
+            continue
+        head = x0 + v * age
+        length = min(full, 2 + 2 * age, 2 + 2 * (life - 1 - age))
+        for i in range(length):
+            put(px, head - i, y, CTROUGH if 0 < i < length - 1 else CUR[0], h)
     return im
 
 
@@ -126,15 +141,22 @@ def ellipse_span(w, h, row):
     return round(w / 2 - half), round(w / 2 + half)
 
 
-# font drips: (centre x, centre y, birth frame); each ring grows for 12 of the 16 frames
-DRIPS = [(36, 15, 0), (65, 18, 8)]
+# font drips, all from one point: (birth frame, turn of the arc pattern in radians); each ring lives 12 of the 16 frames
+DRIP_X, DRIP_Y = 46, 15
+DRIPS = [(0, 0.0), (8, 0.45)]
+FONT_ASPECT = 0.34          # ring height / width, about the font's own 32 / 100
+# ripple arcs: (angle of the arc centre, length in px); y grows downward, so angles 0..pi are the near half
+FONT_ARCS = [(1.75, 8), (-1.45, 6), (2.6, 5), (0.95, 5), (-2.4, 4), (-0.6, 3)]
+# the two ripple tones before the room tint; under the undercroft tint #5c9484 they land on #2e665c (about the
+# painted font's light dash #346e64) and #4a8a7e (one step above it, the most the brief allows)
+FONT_ARC = [(0x80, 0xb0, 0xb2), (0xce, 0xee, 0xf4)]
 
 
 def font_frame(f):
     """Frame f (0-15) of the font loop, drawn for a 100 x 32 ellipse rect (the engine clips to the same span).
-    Two drips a loop, each a ring that widens (aspect of the font, about 3:1) and fades, its near half a step
-    brighter than its far half, and a slosh along the rim: the left and right ends take turns catching the
-    light and riding one pixel up the stone."""
+    Two drips a loop from one point, each a splash and then a ring of short broken arcs (two tones) that widens
+    slowly and fades out well inside the rim, and a slosh along the rim: the left and right ends take turns
+    catching the light and riding one pixel up the stone."""
     w, h = LOOPS["font"]["w"], LOOPS["font"]["h"]
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = im.load()
@@ -155,26 +177,67 @@ def font_frame(f):
             if s > 0.45:
                 px[x, y] = (DASH[2] if s > 0.8 else DASH[1]) + (255,)
                 dot(x - side, y, DASH[0], 0)        # the lap riding one pixel up the inner face
-    for dx, dy, birth in DRIPS:
+    for birth, turn in DRIPS:
         age = (f - birth) % 16
         if age >= 12:
             continue
-        st = min(age + 1, 12 - age, 3)
-        r = 1.5 + 2.5 * age
-        n = max(8, int(2 * math.pi * r))
-        seen = set()
-        for k in range(n):
-            t = 2 * math.pi * k / n
-            x, y = int(round(dx + r * math.cos(t))), int(round(dy + 0.34 * r * math.sin(t)))
-            if (x, y) in seen:
-                continue
-            seen.add((x, y))
-            if age >= 8 and (x + y) % 2:
-                continue                              # thins to a 2-step dither as it dies
-            near = math.sin(t) > 0
-            pal = [DASH[0], DASH[1], DASH[2], LIT[1]]
-            dot(x, y, pal[max(0, st - (0 if near else 1))], 2)
+        if age == 0:                                  # the drop lands: a 3 px splash
+            for x in range(DRIP_X - 1, DRIP_X + 2):
+                put_in(px, inside, x, DRIP_Y, FONT_ARC[1])
+            continue
+        r = 2.5 + 2.3 * age
+        for x, y, near in ring_arcs(r, turn, age):
+            col = FONT_ARC[1] if near and age <= 6 else FONT_ARC[0]
+            put_in(px, inside, x, y, col)
     return im
+
+
+def put_in(px, inside, x, y, col):
+    """A ripple pixel; the rings are sized to stay 3 px inside the rim, so one outside is a drawing error."""
+    if not inside(x, y, 3):
+        raise ValueError(f"font ripple pixel {x},{y} reaches the rim")
+    px[x, y] = col + (255,)
+
+
+def ring_arcs(r, turn, age):
+    """Pixels (x, y, near) of the broken arcs of a ring of x radius r about the drip point. Each arc keeps a fixed
+    length in px (FONT_ARCS) about a fixed angle, so the arcs ride outward as the ring widens and the gaps grow;
+    arcs are taken in order only while they cover under 0.55 of the ring, so no frame shows a whole ellipse. In its
+    last two frames a ring keeps only every other arc, a px shorter."""
+    b = FONT_ASPECT * r
+    steps = 720
+    pts = [(r * math.cos(2 * math.pi * k / steps), b * math.sin(2 * math.pi * k / steps)) for k in range(steps)]
+    s = [0.0]
+    for k in range(1, steps + 1):
+        (x0, y0), (x1, y1) = pts[k - 1], pts[k % steps]
+        s.append(s[-1] + math.hypot(x1 - x0, y1 - y0))
+    per = s[-1]
+    out, used, drawn = [], 0.0, 0
+    for i, (theta, length) in enumerate(FONT_ARCS):
+        if age >= 10:
+            if i % 2:
+                continue
+            length -= 1
+        if b < 3 and math.sin(theta + turn) <= 0:
+            continue                      # a small ring shows its near half only (two close rows read as "=")
+        if used + length > 0.4 * per or drawn == 5:
+            break
+        used += length
+        drawn += 1
+        k0 = int(((theta + turn) % (2 * math.pi)) / (2 * math.pi) * steps)
+        run, seen = [], set()
+        for k in range(steps):            # walk both ways from the arc centre until half its length is covered
+            kk = (k0 + (k // 2 + 1) * (1 if k % 2 else -1)) % steps if k else k0
+            ds = abs(s[kk] - s[k0])
+            ds = min(ds, per - ds)
+            if ds > length / 2:
+                continue
+            p = (int(round(DRIP_X + pts[kk][0])), int(round(DRIP_Y + pts[kk][1])))
+            if p not in seen:
+                seen.add(p)
+                run.append(p + (pts[kk][1] > 0,))
+        out += run
+    return out
 
 
 def cmd_draw(a):

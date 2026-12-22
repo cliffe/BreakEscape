@@ -13,7 +13,7 @@ require 'json'
 #   - lightning gapS whose first number is above its second;
 #   - the test marker (probe) set by a scenario whose id does not start with test_;
 #   - waterLap, per room, on the room's effective config (top level merged with the room's own): a loop name
-#     that is not sea, shore or channel; masks that are not [x, y, w, h] with a positive size; a shape partly or
+#     that is not sea, shore, channel or font; the font loop on anything but a 100 x 32 px rect; masks that are not [x, y, w, h] with a positive size; a shape partly or
 #     wholly outside the room (size from the room's tilemap json); a shape over a door lane that no mask clears
 #     (lanes as scripts/check_door_lanes.py; open outdoor joins have no door and are skipped).
 #
@@ -21,8 +21,9 @@ require 'json'
 ATMOSPHERE_KEYS_JS = File.expand_path('../public/break_escape/js/systems/atmosphere/keys.js', __dir__)
 ATMOSPHERE_GAME_JS = File.expand_path('../public/break_escape/js/core/game.js', __dir__)
 ATMOSPHERE_ROOMS_DIR = File.expand_path('../public/break_escape/assets/rooms', __dir__)
-WATER_LOOPS = %w[sea shore channel].freeze
-WATER_LOOP_ROWS = { 'sea' => 64, 'shore' => 16, 'channel' => 24 }.freeze # frame heights, as LOOPS fh in water-lap.js
+WATER_LOOPS = %w[sea shore channel font].freeze
+WATER_LOOP_ROWS = { 'sea' => 64, 'shore' => 16, 'channel' => 24, 'font' => 32 }.freeze # frame heights, as LOOPS fh in water-lap.js
+WATER_FONT_PX = [100, 32].freeze # the font loop is drawn for this one ellipse rect (the lodge font)
 WATER_EDGE_PX = 16
 WATER_DOOR_LANE_PX = 64 # kept clear round every door sprite (DOOR_LANE_PX in water-lap.js)
 WATER_ELLIPSE_MAX_W = 4096 / 16 # an ellipse draws its 16 frames side by side: the canvas stays within 4096 px
@@ -217,6 +218,10 @@ def check_water_lap(json_data)
     %w[edges rects channels].each do |list|
       Array(cfg[list]).each_with_index do |entry, i|
         loop_name = entry['loop'] if entry.is_a?(Hash)
+        if loop_name == 'font' && !(list == 'rects' && [entry['w'], entry['h']].all?(Numeric) &&
+                                     [(entry['w'] * WATER_TILE).round, (entry['h'] * WATER_TILE).round] == WATER_FONT_PX)
+          issues << "⚠️ WARNING: waterLap #{list} #{i} in room #{id} uses loop \"font\", drawn for one #{WATER_FONT_PX.join('x')} px ellipse rect; at another size its ripples tile or crop"
+        end
         next if loop_name.nil? || WATER_LOOPS.include?(loop_name)
 
         issues << "⚠️ WARNING: waterLap #{list} #{i} in room #{id} names loop #{loop_name.inspect} (the engine has #{WATER_LOOPS.join(', ')}); it is skipped"

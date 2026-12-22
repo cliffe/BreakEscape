@@ -687,6 +687,31 @@ test('ellipse: 16 frames drawn into one canvas, nothing drawn outside the ellips
     assert.equal(scene.sprites[0].frameSets, sets);
 });
 
+test('ellipse: the font loop (the lodge font, 100 x 32) draws whole 100 px frames at 6 fps from font_lap.png', () => {
+    assert.deepEqual({ fw: LOOPS.font.fw, fh: LOOPS.font.fh, fps: LOOPS.font.fps, stagger: LOOPS.font.stagger }, { fw: 100, fh: 32, fps: 6, stagger: false });
+    assert.equal(LOOPS.font.url, 'atmosphere/water/font_lap.png');
+    const cfg = { rects: [{ x: 8.375, y: 5.625, w: 3.125, h: 1, shape: 'ellipse', loop: 'font' }] };
+    const { scene, state } = buildRoom(cfg);
+    const run = W.runsFor(cfg, ROOM.w, ROOM.h)[0];
+    assert.deepEqual([run.rect.w, run.rect.h, run.loop], [100, 32, 'font']);
+    const c = scene.canvases[0];
+    assert.equal(c.w, 100 * FRAMES);
+    assert.ok(c.draws.length > 0);
+    for (const [, sx, sy, sw, , dx, dy] of c.draws) {
+        const f = Math.floor(dx / 100);
+        assert.equal(sx, f * 100 + (dx - f * 100), 'source column is the same column of the same 100 px frame');
+        assert.equal(sy, dy);
+        assert.ok(dx - f * 100 + sw <= 100);
+    }
+    const rooms = new Map([['quay', { state }]]);
+    waterLapEffect.update(1, 33, rooms);
+    assert.equal(scene.sprites[0].frame, 0);
+    waterLapEffect.update(160, 33, rooms);
+    assert.equal(scene.sprites[0].frame, 0, '6 fps: still frame 0 at 160 ms');
+    waterLapEffect.update(170, 33, rooms);
+    assert.equal(scene.sprites[0].frame, 1);
+});
+
 test('ellipse: an existing texture of the same key is reused, not redrawn', () => {
     const scene = fakeScene();
     const cfg = { rects: [{ x: 8, y: 5.5, w: 3.5, h: 1.25, shape: 'ellipse' }] };
