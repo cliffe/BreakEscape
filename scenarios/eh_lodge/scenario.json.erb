@@ -4217,7 +4217,35 @@
       "connections": {
         "west": "lodge_foyer"
       },
-      "npcs": [],
+      "npcs": [
+          {
+            "id": "ded_l_early_deep_b",
+            "displayName": "A deep one",
+            "unlockableAvatar": false,
+            "npcType": "person",
+            "position": {
+              "x": 9.0,
+              "y": 3.0
+            },
+            "spriteSheet": "deep_one",
+            "globalVarOnKO": "lodge_ko_deep_b",
+            "behavior": {
+              "initiallyHidden": true,
+              "hostile": {
+                "startHostile": true,
+                "chaseRange": 700,
+                "attackDamage": 6,
+                "attackCooldown": 4200,
+                "fightStyle": "slugger",
+                "maxHP": 30,
+                "chaseSpeed": 90,
+                "leash": true,
+                "aggroDistance": 192,
+                "revealGraceMs": 1200
+              }
+            }
+          }
+      ],
       "objects": [
         {
           "type": "suitcase",
@@ -8907,7 +8935,9 @@ CREDITS
     "lodge_ko_deep_a": false,
     "lodge_eddie_badge": false,
     "lodge_eddie_badge_read": false,
-    "lodge_eddie_family_told": false
+    "lodge_eddie_family_told": false,
+    "lodge_deep_b_seen": false,
+    "lodge_ko_deep_b": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
@@ -10953,7 +10983,9 @@ CREDITS
     {"id": "t_lodge_deep_a_entry", "_why": "Onto the terrace with Eddie out, and Wrona's errand not taken or the case already opened: start a few seconds later.", "on": "room_entered:lodge_terrace", "once": true, "condition": "globalVars.lodge_eddie_out && !globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below && !globalVars.deduction_closed || globalVars.lodge_eddie_out && globalVars.lodge_wrona_case_opened && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_deep_a_entry", "value": true}]},
     {"id": "t_lodge_deep_a_entry_out", "_why": "The same when the player is already on the terrace as he comes out.", "on": "global_variable_changed:lodge_eddie_out", "once": true, "condition": "globalVars.lodge_eddie_out && globalVars.lodge_pc_on_terrace && !globalVars.pq_ded_l_wrona_taken && !globalVars.lodge_gone_below && !globalVars.deduction_closed || globalVars.lodge_eddie_out && globalVars.lodge_pc_on_terrace && globalVars.lodge_wrona_case_opened && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "actions": [{"type": "set_global", "key": "lodge_deep_a_entry", "value": true}]},
     {"id": "t_lodge_eddie_badge_ko", "on": "global_variable_changed:lodge_ko_deep_a", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
-    {"id": "t_lodge_eddie_badge_below", "_why": "Gone below after meeting him but before the change: his badge lies on the terrace.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]}<% end %>
+    {"id": "t_lodge_eddie_badge_below", "_why": "Gone below after meeting him but before the change: his badge lies on the terrace.", "on": "global_variable_changed:lodge_gone_below", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_eddie_met && !globalVars.lodge_deep_a_turned", "actions": [{"type": "set_global", "key": "lodge_eddie_badge", "value": true}]},
+    {"id": "t_lodge_early_deep_b", "_why": "EH early fights B: on the first entry it is already standing at the far wall; grace and distance give the beat. Globals keep a reload from revealing it twice.", "on": "room_entered:lodge_cloakroom", "once": true, "condition": "!globalVars.lodge_gone_below && !globalVars.deduction_closed && !globalVars.lodge_deep_b_seen && !globalVars.lodge_ko_deep_b", "actions": [{"type": "set_global", "key": "lodge_deep_b_seen", "value": true}, {"type": "reveal_hostiles", "npcs": ["ded_l_early_deep_b"]}]},
+    {"id": "t_lodge_deep_b_lore", "on": "global_variable_changed:lodge_ko_deep_b", "where": {"value": true}, "once": true, "actions": [{"type": "hint", "message": "There's sea water on the cloakroom floor, from the porch side."}]}<% end %>
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
