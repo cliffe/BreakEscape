@@ -53,10 +53,14 @@ export function waterRects(cfg, rect) {
     const edges = Array.isArray(cfg?.edges) ? cfg.edges : [];
     for (const e of edges) {
         if (!e || !(e.w > 0)) continue;
-        const x0 = Math.max(rect.x, rect.x + e.x * TILE);
+        const vertical = e.side === 'w' || e.side === 'e';
+        // w and e edges are a one-tile-wide column, h tiles long (default 1); n and s are one tile deep
+        const left = vertical && e.side === 'e' ? e.x + e.w - 1 : e.x;
+        const right = vertical ? left + 1 : e.x + e.w;
+        const x0 = Math.max(rect.x, rect.x + left * TILE);
         const y0 = Math.max(rect.y, rect.y + e.y * TILE);
-        const x1 = Math.min(rect.x + rect.w, rect.x + (e.x + e.w) * TILE);
-        const y1 = Math.min(rect.y + rect.h, y0 + TILE);
+        const x1 = Math.min(rect.x + rect.w, rect.x + right * TILE);
+        const y1 = Math.min(rect.y + rect.h, vertical ? rect.y + (e.y + (e.h > 0 ? e.h : 1)) * TILE : y0 + TILE);
         if (x1 > x0 && y1 > y0) out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     }
     return out;

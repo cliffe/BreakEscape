@@ -129,15 +129,17 @@ export function subtractRects(rect, holes) {
 }
 
 /**
- * Where a piece of a run sits as a sprite: its centre (room px), its size along and across the strip, its angle
- * and flips, and (u0, v0), the strip coordinates of the sprite's own top-left texel, so cut pieces line up.
+ * Where a piece of a run sits as a sprite (origin 0, 0): its pivot (x, y, room px), its size along and across the
+ * strip, its angle and flips, and (u0, v0), the strip coordinates of the sprite's own top-left texel, so cut pieces
+ * line up. The pivot is the piece's top-left, or the corner a quarter turn swings the sprite round, so every
+ * position is a whole pixel and no centre falls on a half pixel (odd widths included).
  */
 export function pieceGeometry(run, p) {
     const r = run.rect;
-    const g = { cx: p.x + p.w / 2, cy: p.y + p.h / 2, along: p.w, across: p.h, angle: 0, flipX: false, flipY: run.flipY, u0: p.x - r.x, v0: p.y - r.y };
+    const g = { x: p.x, y: p.y, along: p.w, across: p.h, angle: 0, flipX: false, flipY: run.flipY, u0: p.x - r.x, v0: p.y - r.y };
     if (run.orient === 'w') { g.flipX = true; g.u0 = r.x + r.w - (p.x + p.w); }
-    else if (run.orient === 's') { g.angle = 90; g.along = p.h; g.across = p.w; g.u0 = p.y - r.y; g.v0 = r.x + r.w - (p.x + p.w); }
-    else if (run.orient === 'n') { g.angle = -90; g.along = p.h; g.across = p.w; g.u0 = r.y + r.h - (p.y + p.h); g.v0 = p.x - r.x; }
+    else if (run.orient === 's') { g.angle = 90; g.x = p.x + p.w; g.along = p.h; g.across = p.w; g.u0 = p.y - r.y; g.v0 = r.x + r.w - (p.x + p.w); }
+    else if (run.orient === 'n') { g.angle = -90; g.y = p.y + p.h; g.along = p.h; g.across = p.w; g.u0 = r.y + r.h - (p.y + p.h); g.v0 = p.x - r.x; }
     if (run.flipY) g.v0 = r.y + r.h - (p.y + p.h);
     g.v0 += run.vBase;
     return g;
@@ -240,8 +242,8 @@ function makeSprites(s, scene, ctx) {
         for (const p of subtractRects(run.rect, holes)) {
             if (s.pieces.length >= MAX_PIECES) break;
             const g = pieceGeometry(run, p);
-            const spr = scene.add.tileSprite(s.origin.x + g.cx, s.origin.y + g.cy, g.along, g.across, loop.key)
-                .setOrigin(0.5, 0.5).setDepth(s.depth);
+            const spr = scene.add.tileSprite(s.origin.x + g.x, s.origin.y + g.y, g.along, g.across, loop.key)
+                .setOrigin(0, 0).setDepth(s.depth);
             if (g.angle) spr.setAngle(g.angle);
             if (g.flipX) spr.setFlipX(true);
             if (g.flipY) spr.setFlipY(true);
