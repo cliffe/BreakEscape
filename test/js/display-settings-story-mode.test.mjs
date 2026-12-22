@@ -39,5 +39,5 @@ test('the KO card link is set with textContent, never innerHTML; the menu has th
   assert.doesNotMatch(over.slice(over.indexOf('const storyLink'), over.indexOf('this.overlay.appendChild(storyLink)')), /innerHTML/);
   const menu = read('ui/game-menu.js');
   assert.match(menu, /data-setting="storyMode"/);
-  assert.match(menu, /storyMode: false \}\);/);
+  assert.match(menu, /updateDisplaySettings\(\{ \.\.\.DEFAULTS, atmosphereOff: \[\] \}\)/);   // Reset takes every value, storyMode included, from DEFAULTS
 });
