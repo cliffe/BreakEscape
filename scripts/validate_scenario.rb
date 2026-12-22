@@ -33,6 +33,9 @@ require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
+require_relative 'validate_atmosphere'
+require_relative 'validate_wall_tops'
+require_relative 'validate_candle_snuff'
 require_relative 'validate_helpdesk'
 require_relative 'validate_realism_skin'
 require_relative 'validate_secret_leaks'
@@ -12134,6 +12137,9 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_atmosphere') { check_atmosphere(json_data, File.basename(scenario_dir)) }
+  run.call('check_wall_tops') { check_wall_tops(json_data) }
+  run.call('check_candle_snuff') { check_candle_snuff(json_data, repo_root) }
   run.call('check_color_grade') { check_color_grade(json_data) }
   run.call('check_prop_animations') { check_prop_animations(json_data) }
   run.call('check_room_widths') { check_room_widths(json_data, repo_root) }

@@ -505,6 +505,7 @@ export function preload() {
     this.load.spritesheet('door_eh_lodge_ns', 'tiles/door_eh_lodge_ns.png', { frameWidth: 32, frameHeight: 64 });
     // Light-base variant (door style eh_lodge_light), the same layout, made by tools/eh_art/make_lodge_door_light.py
     this.load.spritesheet('door_eh_lodge_light_ns', 'tiles/door_eh_lodge_light_ns.png', { frameWidth: 32, frameHeight: 64 });
+    window.queueDoorStyleLoads?.(this);
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
@@ -3215,6 +3216,9 @@ export function update(time, delta) {
     if (window.lightingSystem) {
         window.lightingSystem.update(this.time.now);
     }
+
+    // Atmosphere effects (EH2): one hook, outside the lighting gate. A no-op unless the scenario opts in.
+    window.atmosphere?.update(this.time.now, delta);
 
     // Update NPC LOS visualizations if enabled
     if (window.npcManager && window.npcManager.losVisualizationEnabled) {
