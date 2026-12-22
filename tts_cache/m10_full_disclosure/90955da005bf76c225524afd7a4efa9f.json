@@ -1,0 +1,13 @@
+{
+  "key": "90955da005bf76c225524afd7a4efa9f",
+  "npc": "duty_guard_b",
+  "text": "You're the one they're after.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T06:08:08Z"
+}

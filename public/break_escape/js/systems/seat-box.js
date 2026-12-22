@@ -33,13 +33,16 @@ export const WALK_BOX = { w: 18, h: 10 };
 export const SEAT_BLOCKS = {
     office40: { w: 18, h: 8, cx: 20, cy: 35 },
     white32: { w: 22, h: 32 / 3, cx: 16, cy: 32 - 16 / 3 },
-    exec: { w: 18, h: 8, cx: 19, cy: 61 }
+    exec: { w: 18, h: 8, cx: 19, cy: 61 },
+    // oak (32 x 44): the oak banker's chair's base, 18 x 6 at the feet
+    oak32: { w: 18, h: 6, cx: 16, cy: 39 }
 };
 
 const FAMILY_OF = [
     [/^chair-(darkgray-1|grey-1|grey-4|darkgreen-1|grey-2)-rotate\d*$/, 'office40'],
     [/^chair-white-[12]-rotate\d*$/, 'white32'],
-    [/^chair-exec-rotate\d*$/, 'exec']
+    [/^chair-exec-rotate\d*$/, 'exec'],
+    [/^chair-oak-rotate\d*$/, 'oak32']
 ];
 
 /** Seat family of a swivel chair sprite, from its rotation texture, or null. */
