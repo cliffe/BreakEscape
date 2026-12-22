@@ -2,7 +2,7 @@
 // 2026-10-03). sis01's ICO deadline is 45 minutes of play standing for the 63 hours
 // left of a 72-hour window, so the HUD shows "<n> h left". Every other timer, in
 // every other mission, keeps the plain mm:ss it always had.
-// Run with: node --test test/js/scenario-timer-countdown.test.mjs
+// Run with: node test/js/scenario-timer-countdown.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -92,4 +92,27 @@ test('hasToastHoldingClock is true only while a visible holdToasts timer is pend
     assert.equal(ui.hasToastHoldingClock(), true, 'a flagged timer later in the list still counts');
     ui.firedTimers.add('b');
     assert.equal(ui.hasToastHoldingClock(), false, 'fired');
+});
+
+test('a timer held in the VM view reads PAUSED at once, and for 2 s after', () => {
+    globalThis.document = {
+        getElementById: () => null,
+        createElement: () => ({ style: {}, textContent: '', classList: { add() {}, remove() {} }, appendChild() {} }),
+        body: { appendChild() {} }
+    };
+    const timer = { id: 'launch', label: 'SHATTER LAUNCH', delayMs: 300000, showCountdown: true, holdInVmContext: true };
+    let held = false;
+    window.scenarioTimerDispatcher = { isHeldInVm: (t) => t === timer && held };
+    const ui = new ScenarioTimerUI(null, { timers: [timer] });
+    clearInterval(ui.tickInterval);
+    ui._tick();
+    assert.equal(ui.clockElement.textContent, '05:00');
+    held = true;                       // isHeldInVm covers the stint and its 2 s tail (timer-hold-in-vm.test.mjs)
+    ui._tick();
+    assert.equal(ui.clockElement.textContent, 'PAUSED');
+    held = false;
+    ui._tick();
+    assert.equal(ui.clockElement.textContent, '05:00');
+    delete window.scenarioTimerDispatcher;
+    delete globalThis.document;
 });

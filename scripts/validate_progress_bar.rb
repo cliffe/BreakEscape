@@ -8,7 +8,8 @@
 
 # Timer keys the engine never reads on a bar timer (it has no clock and its own hold rules).
 PROGRESS_BAR_IGNORED_KEYS = %w[showCountdown countdownHours holdToasts waitUntilIdle idleForMs idleMaxWaitMs
-                               fireWhileKnockedOut holdWhileForced].freeze
+                               fireWhileKnockedOut holdWhileForced
+                               holdInVmContext].freeze
 
 def check_progress_bar(json_data)
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'].values : []
