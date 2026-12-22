@@ -3221,7 +3221,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "d377d6b17e370cae2eaf4d2134ab389134b2fffe2e35a5344e8a09a377819d40",
+      "sourceHash": "ca44dbfdbe0c4e0befbf1b570d072745ba8e40f1391d0fb1353a8c4bdfcf2935",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",

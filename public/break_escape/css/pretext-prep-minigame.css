@@ -221,6 +221,7 @@
 @media (max-height: 480px) {
     .pretext-prep {
         width: min(760px, 96vw);
+        margin: 0 auto;
     }
     .pretext-head {
         flex-wrap: nowrap;
