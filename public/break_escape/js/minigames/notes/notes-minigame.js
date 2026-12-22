@@ -1018,6 +1018,11 @@ export class NotesMinigame extends MinigameScene {
         // Focus the textarea
         textarea.focus();
         textarea.select();
+
+        // On a phone the open box is taller than the page left below the note: bring Save and Cancel up
+        const area = this._contentArea;
+        const below = area ? buttonContainer.getBoundingClientRect().bottom + 8 - area.getBoundingClientRect().bottom : 0;
+        if (below > 0) area.scrollTop += below;
     }
     
     saveObservationToNote(newObservationText) {
