@@ -1219,10 +1219,11 @@ module BreakEscape
     test 'a garbled control.json is 409 except to take_back, which replaces it; a symlink or folder is always refused' do
       companion_on do
         claim!
+        session_dir
         File.write(control_file, '{"holder":"guide","epoch":41,"handover":"nothex"')
         get "#{base}/status"
         assert_equal 'folder_refused', json_ok!(:conflict)['error']
-        hand_over
+        post_control({ action: 'hand_over', epoch: 41, tab: TAB, goal: GOAL, pace: 'watch' })
         assert_response :conflict
         get "#{base}/outbox"
         assert_response :conflict
