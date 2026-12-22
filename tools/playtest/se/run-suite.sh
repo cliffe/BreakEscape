@@ -76,7 +76,8 @@ new_game() { # scenario -> game id
 
 run_bridge() { # name scenario game_id [vw]
   local name=$1 scen=$2 gid=$3 vw=${4:-}
-  VW=$vw timeout "${BRIDGE_TIMEOUT:-900}" "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$gid" --headless true \
+  # 15 min of this limit is the longest wait for a browser slot
+  VW=$vw timeout "${BRIDGE_TIMEOUT:-1800}" "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$gid" --headless true \
     --log "$OUT/$name.log" < "$(bridge_file "$name")" > "$OUT/$name.out" 2> "$OUT/$name.err"
   "$NODE" "$SE/check-bridge.mjs" --expect "$(bridge_file "$name")" "$OUT/$name.log" > "$OUT/$name.check" 2>&1
   local rc=$? ; local line; line=$(grep -oP 'passed: \K\d+(?=, failed)' "$OUT/$name.check" | head -1)

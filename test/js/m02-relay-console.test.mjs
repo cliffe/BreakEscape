@@ -137,7 +137,7 @@ test('5. the confirm choice names the word to Ghost only when Ghost\'s keys ran 
 test('5b. each confirm prints its full warning once; a re-run on the same confirm shows only the header', () => {
     for (const [choice, head, body] of [
         ['Send nothing. It stays inside the hospital.', 'CONFIRM: SEND NOTHING?', /stay inside the hospital/],
-        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /43 other trusts/],
+        ['Send it. The trusts and the press get everything.', 'CONFIRM SEND?', /Gary Whitlock's warnings become public/], // R4 m9: the confirm is two lines; the send warning is printed by the menu
     ]) {
         const p = relay(ROUTE.combined, 'decision_menu');
         p.s.ChooseChoiceIndex(p.choices.indexOf(choice));
@@ -189,7 +189,9 @@ test('7. every route states its expected deaths in the at-risk bullet and the co
             assert.ok(hits[0].endsWith(`Expected deaths: ${n}.`), hits[0]);
             assert.ok(hits[0].startsWith('At risk'), 'the figure sits in the at-risk bullet');
         }
-        assert.ok(s.confirmNote.endsWith(`Expected deaths: ${n}.`), `${id} confirm note`);
+        // R4 B2 t3: the pay and Ghost-keys panels state the figure once, in the bullet; their confirm notes no longer repeat it
+        if (id === 'ransom_payment' || id === 'ghost_keys') assert.doesNotMatch(s.confirmNote, /Expected deaths/, `${id} confirm note`);
+        else assert.ok(s.confirmNote.endsWith(`Expected deaths: ${n}.`), `${id} confirm note`);
     }
     assert.match(src('combined_recovery').bullets[0], /checked against the offline keys/);
     assert.doesNotMatch(src('combined_recovery').bullets[0], /cannot be checked/);

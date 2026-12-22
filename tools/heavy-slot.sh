@@ -1,71 +1,112 @@
 #!/usr/bin/env bash
-# Run one heavy test command in a machine-wide slot, so that several streams do not run the JS suite,
-# Rails tests and ink routes all at once beside the browsers of the live proofs.
+# Run one heavy command in a machine-wide slot, so that several streams do not run the JS suite, Rails tests
+# and ink routes all at once, and so that only a few headless browsers run at a time.
 #
 #   tools/heavy-slot.sh bin/test-js                      wait for a slot, run, free it
 #   tools/heavy-slot.sh --label rails bin/rails test ... the label shown to whoever is waiting
 #   tools/heavy-slot.sh --out FILE cmd ...               send the command's stdout and stderr to FILE
 #                                                        (this script's own lines stay on stderr)
 #   tools/heavy-slot.sh --while-pid PID cmd ...          stop waiting (exit 75) once PID has gone
-#   tools/heavy-slot.sh --status                         list the slots and who holds them
+#   tools/heavy-slot.sh --pool browser node drv.mjs      use the browser pool (own-browser drivers; start them
+#                                                        in the background when --status shows it full)
+#   tools/heavy-slot.sh --pool browser --hold            take a slot, print one line on stdout, keep the slot
+#                                                        until stdin closes (playtest-session.js uses this);
+#                                                        stdin closing while it waits gives up (exit 75)
+#   tools/heavy-slot.sh --status                         list both pools, who holds each slot and for how long
 #
-# Exits with the command's own status. Usage errors exit 2.
+# Pools have their own lock files and never block each other: "tests" (the default, 2 slots) and "browser"
+# (6 slots; a waiter goes ahead anyway after 15 minutes). Exits with the command's own status. Usage errors exit 2.
 #
-# How it works: a slot is a kernel lock (flock) on one of HEAVY_SLOT_COUNT files in the repository's shared
-# git directory, which every worktree and every sandboxed session on this machine sees, and which no tmp
-# sweep empties. This process holds the lock and the command does not inherit it, so when this process ends
-# for any reason, kill -9 included, the slot is free at once. Nothing has to be cleaned up afterwards.
+# How it works: a slot is a kernel lock (flock) on one file per slot in the repository's shared git directory,
+# which every worktree and every sandboxed session on this machine sees, and which no tmp sweep empties. This
+# process holds the lock and the command does not inherit it, so when this process ends for any reason, kill
+# -9 included, the slot is free at once. Nothing has to be cleaned up afterwards.
 #
 # Not used by: the merge bot (train-check.sh has its own lock and calls bin/test-js and run-ink-routes.sh
-# directly), CI, and the ops capture (bin/ops-golden-compare locks itself; do not wrap it in this).
+# directly; its smoke step launches its own browser), CI, video captures and the ops capture
+# (bin/ops-golden-compare locks itself; do not wrap it in this).
 #
 # Env:
 #   HEAVY_SLOT_SKIP=1     do not queue: run straight away, taking no slot (urgent runs)
-#   HEAVY_SLOT_COUNT      slots on this machine (default 2; use the same number everywhere)
-#   HEAVY_SLOT_MAX_WAIT   seconds to wait before running anyway (default 2700), so hung runs cannot stop
-#                         every stream
+#   HEAVY_SLOT_COUNT      tests slots on this machine (default 2; use the same number everywhere)
+#   HEAVY_SLOT_MAX_WAIT   seconds a tests waiter waits before running anyway (default 2700), so hung runs
+#                         cannot stop every stream
+#   HEAVY_SLOT_BROWSER_COUNT, HEAVY_SLOT_BROWSER_MAX_WAIT   the same for the browser pool (6, 900)
 #   HEAVY_SLOT_POLL       seconds between tries (default 3)
+#   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
 #   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
 #   HEAVY_SLOT_HELD       set for the command, so a nested call runs inside the slot it already has
+#                         (HEAVY_SLOT_HELD_BROWSER for the browser pool: each pool has its own mark)
 set -uo pipefail
 
 usage() {
-  echo "usage: tools/heavy-slot.sh [--label NAME] [--out FILE] [--while-pid PID] command [args...] | --status" >&2
+  echo "usage: tools/heavy-slot.sh [--pool NAME] [--label NAME] [--out FILE] [--while-pid PID] command [args...]" >&2
+  echo "       tools/heavy-slot.sh [--pool NAME] [--label NAME] [--while-pid PID] --hold | [--pool NAME] --status" >&2
   exit 2
 }
 
-LABEL="" OUT="" WHILE_PID="" STATUS=0
+LABEL="" OUT="" WHILE_PID="" STATUS=0 HOLD=0 POOL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --label) [ $# -ge 2 ] || usage; LABEL="$2"; shift 2 ;;
     --out) [ $# -ge 2 ] || usage; OUT="$2"; shift 2 ;;
     --while-pid) [ $# -ge 2 ] || usage; WHILE_PID="$2"; shift 2 ;;
+    --pool) [ $# -ge 2 ] || usage; POOL="$2"; shift 2 ;;
+    --hold) HOLD=1; shift ;;
     --status) STATUS=1; shift ;;
     --) shift; break ;;
     -*) usage ;;
     *) break ;;
   esac
 done
-[ "$STATUS" = 1 ] || [ $# -gt 0 ] || usage
+if [ "$STATUS" = 1 ] || [ "$HOLD" = 1 ]; then [ $# -eq 0 ] || usage; else [ $# -gt 0 ] || usage; fi
+[ "$STATUS" = 0 ] || [ "$HOLD" = 0 ] || usage
 [[ "$WHILE_PID" =~ ^[0-9]*$ ]] || usage
-LABEL="${LABEL:-$(basename -- "${1:-status}")}"
+POOLS=(tests browser)
+if [ -n "$POOL" ]; then
+  case "$POOL" in tests|browser) ;; *) echo "heavy-slot: no pool called $POOL (tests or browser)" >&2; usage ;; esac
+  POOLS=("$POOL")
+fi
+POOL="${POOL:-tests}"
+CMD=("$@")
+LABEL="${LABEL:-$(basename -- "${1:-$POOL}")}"
 
 number() { if [[ "$1" =~ ^[1-9][0-9]{0,6}$ ]]; then echo "$1"; else echo "$2"; fi; }
-COUNT="$(number "${HEAVY_SLOT_COUNT:-}" 2)"
-MAX_WAIT="$(number "${HEAVY_SLOT_MAX_WAIT:-}" 2700)"
 POLL="$(number "${HEAVY_SLOT_POLL:-}" 3)"
+REPEAT="$(number "${HEAVY_SLOT_REPEAT:-}" 180)"
+
+# Sets PREFIX (lock file names), COUNT, MAX_WAIT and HELD_VAR for pool $1. The tests pool keeps the names it
+# had before there were pools.
+use_pool() {
+  if [ "$1" = tests ]; then
+    PREFIX=slot HELD_VAR=HEAVY_SLOT_HELD
+    COUNT="$(number "${HEAVY_SLOT_COUNT:-}" 2)"
+    MAX_WAIT="$(number "${HEAVY_SLOT_MAX_WAIT:-}" 2700)"
+  else
+    PREFIX=browser.slot HELD_VAR=HEAVY_SLOT_HELD_BROWSER
+    COUNT="$(number "${HEAVY_SLOT_BROWSER_COUNT:-}" 6)"
+    MAX_WAIT="$(number "${HEAVY_SLOT_BROWSER_MAX_WAIT:-}" 900)"
+  fi
+}
+use_pool "$POOL"
 
 say() { echo "heavy-slot: $*" >&2; }
 
-# Fd 9 is the lock: closed for the command, so only this process holds the slot.
-run() {
-  if [ -n "$OUT" ]; then "$@" > "$OUT" 2>&1 9>&-; else "$@" 9>&-; fi
+# Go ahead: run the command, or for --hold print $1 on stdout. With a slot ($2 = slot, fd 9 locked) --hold keeps
+# it until stdin closes. Fd 9 is closed for the command, so only this process holds the slot.
+proceed() {
+  if [ "$HOLD" = 1 ]; then
+    echo "$1"
+    if [ "${2:-}" = slot ]; then while IFS= read -r _; do :; done; fi
+    exit 0
+  fi
+  if [ -n "$OUT" ]; then "${CMD[@]}" > "$OUT" 2>&1 9>&-; else "${CMD[@]}" 9>&-; fi
   exit $?
 }
 
 if [ "$STATUS" = 0 ]; then
-  [ -z "${HEAVY_SLOT_HELD:-}" ] || run "$@"
-  if [ "${HEAVY_SLOT_SKIP:-}" = 1 ]; then say "queue skipped for $LABEL"; run "$@"; fi
+  [ -z "${!HELD_VAR:-}" ] || proceed "inside $POOL slot ${!HELD_VAR}"
+  if [ "${HEAVY_SLOT_SKIP:-}" = 1 ]; then say "queue skipped for $LABEL"; proceed "no $POOL slot: queue skipped"; fi
 fi
 
 DIR="${HEAVY_SLOT_DIR:-}"
@@ -76,18 +117,30 @@ if ! command -v flock >/dev/null || [ -z "$DIR" ] || ! mkdir -p "$DIR" 2>/dev/nu
   none="no queue here (needs flock and a writable git directory)"
   if [ "$STATUS" = 1 ]; then say "$none"; exit 0; fi
   say "$none; running $LABEL straight away"
-  run "$@"
+  proceed "no $POOL slot: no queue here"
 fi
 
-holder() { local line=""; IFS= read -r line < "$DIR/slot.$1" 2>/dev/null; echo "${line:-unknown}"; }
+ago() { if [ "$1" -lt 120 ]; then echo "$1 s"; else echo "$(($1 / 60)) min"; fi; }
 
-# Take slot $1 on fd 9 without waiting. >> creates the file and keeps the holder's line.
-try_slot() { exec 9>>"$DIR/slot.$1" && flock -n 9; }
+# The holder's line, and how long it has held the slot (the file's second line is when it took it).
+holder() {
+  local line="" t=""
+  { IFS= read -r line; IFS= read -r t; } < "$DIR/$PREFIX.$1" 2>/dev/null
+  line="${line:-unknown}"
+  [[ "$t" =~ ^[0-9]+$ ]] && line="$line, held $(ago $(($(date +%s) - t)))"
+  echo "$line"
+}
+
+# Take slot $1 on fd 9 without waiting. >> creates the file and keeps the holder's lines.
+try_slot() { exec 9>>"$DIR/$PREFIX.$1" && flock -n 9; }
 
 if [ "$STATUS" = 1 ]; then
-  for ((i = 1; i <= COUNT; i++)); do
-    if try_slot "$i"; then echo "slot $i free"; else echo "slot $i held by $(holder "$i")"; fi
-    exec 9>&-
+  for p in "${POOLS[@]}"; do
+    use_pool "$p"
+    for ((i = 1; i <= COUNT; i++)); do
+      if try_slot "$i"; then echo "$p slot $i free"; else echo "$p slot $i held by $(holder "$i")"; fi
+      exec 9>&-
+    done
   done
   exit 0
 fi
@@ -101,22 +154,34 @@ while :; do
   fi
   for ((i = 1; i <= COUNT; i++)); do
     if try_slot "$i"; then
-      echo "$LABEL, pid $$, $PWD, since $(date +%H:%M)" > "$DIR/slot.$i"
-      [ "$told" = 1 ] && say "$LABEL starts after $((SECONDS - started)) s"
-      export HEAVY_SLOT_HELD="$i"
-      run "$@"
+      printf '%s\n%s\n' "$LABEL, pid $$, $PWD, since $(date +%H:%M)" "$(date +%s)" > "$DIR/$PREFIX.$i"
+      [ "$told" = 0 ] || say "$LABEL starts after $((SECONDS - started)) s"
+      export "$HELD_VAR=$i"
+      proceed "held $POOL slot $i" slot
     fi
     exec 9>&-
   done
   if [ $((SECONDS - started)) -ge "$MAX_WAIT" ]; then
-    say "no slot after $MAX_WAIT s; running $LABEL anyway"
-    run "$@"
+    say "no $POOL slot after $MAX_WAIT s; running $LABEL anyway"
+    proceed "no $POOL slot: waited $MAX_WAIT s"
   fi
   if [ "$told" = 0 ]; then
-    told=1
+    told=1 last=$SECONDS
     holders=""
     for ((i = 1; i <= COUNT; i++)); do holders="$holders [$(holder "$i")]"; done
-    say "$LABEL waits for one of $COUNT slots, held by$holders (urgent: HEAVY_SLOT_SKIP=1)"
+    tail="(urgent: HEAVY_SLOT_SKIP=1)"
+    [ "$POOL" = browser ] && tail="$tail; start browser sessions in the background, as foreground commands stop at 10 minutes"
+    say "$LABEL waits for one of $COUNT $POOL slots, held by$holders $tail"
+  elif [ $((SECONDS - last)) -ge "$REPEAT" ]; then
+    last=$SECONDS
+    say "$LABEL still waits for a $POOL slot ($(ago $((SECONDS - started))) so far; tools/heavy-slot.sh --status)"
   fi
-  sleep "$POLL"
+  if [ "$HOLD" = 1 ]; then
+    # Wait on stdin instead of sleeping: read times out (status above 128) or, at end of input, fails at once.
+    IFS= read -r -t "$POLL" _
+    rc=$?
+    if [ "$rc" -ne 0 ] && [ "$rc" -le 128 ]; then say "$LABEL gave up: its caller closed stdin"; exit 75; fi
+  else
+    sleep "$POLL"
+  fi
 done

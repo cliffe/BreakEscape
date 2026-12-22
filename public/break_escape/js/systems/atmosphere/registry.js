@@ -167,6 +167,7 @@ export function activeSceneOf(w = typeof window !== 'undefined' ? window : {}) {
 }
 
 const openSidesSeen = new WeakMap();
+const UNSEEN = Symbol('unseen');          // a ticker's enabled() has not been asked yet
 
 function defaultDeps() {
     const w = typeof window !== 'undefined' ? window : {};
@@ -296,7 +297,8 @@ export function createRegistry(options = {}) {
     function registerTicker(id, def) {
         tickers.set(id, {
             everyMs: def.everyMs ?? 100, update: def.update, acc: 0,
-            enabled: typeof def.enabled === 'function' ? def.enabled : null, enabledFor: undefined, enabledValue: true,
+            // enabledFor starts unseen (not undefined), so enabled() is asked even before the scenario loads
+            enabled: typeof def.enabled === 'function' ? def.enabled : null, enabledFor: UNSEEN, enabledValue: false,
         });
     }
 
@@ -517,6 +519,7 @@ export function createRegistry(options = {}) {
             return;
         }
         startListening();
+        watchMotion();
 
         // The governor needs the real frame time. Phaser's `delta` is a mean of the last ten frames, so a few 33 ms
         // frames among 16.7 ms ones push it over slowMs although the median frame is fine.
@@ -602,6 +605,20 @@ export function createRegistry(options = {}) {
             for (const roomId of [...byRoom.keys()]) if (!levelAllows(effectId)) destroyInstance(effectId, roomId);
         }
         deps.onChange?.();
+    }
+
+    let lastMotion = null;                // prefers-reduced-motion at the previous active frame; null before the first
+
+    /**
+     * Apply a change of prefers-reduced-motion during a game on the next frame, not at the next room change.
+     * Compared each frame, not listened for: Chromium sends no `change` event to a media query list whose
+     * .matches is read every frame, and effectiveLevel() reads it that often.
+     */
+    function watchMotion() {
+        const reduced = deps.reducedMotion();
+        const changed = lastMotion !== null && reduced !== lastMotion;
+        lastMotion = reduced;
+        if (changed) applyChange();
     }
 
     /**
