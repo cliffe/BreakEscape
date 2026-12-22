@@ -390,7 +390,7 @@ test('pr-sweep Notify: a stream is known by a Stream: line alone or a state file
     [[45, 'Stream: MERGEDONE\nNotify: openone, mergedone, FILEONE']],
     { states: ['FileOne'], open: [pr(46, { body: 'Stream: OpenOne' })] },
   );
-  assert.deepEqual(f.items(f.sweep()), [unseen(45, 'OPENONE'), unseen(45, 'MERGEDONE'), unseen(45, 'FILEONE')]);
+  assert.deepEqual(f.items(f.sweep()), [unseen(45, 'openone'), unseen(45, 'mergedone'), unseen(45, 'FILEONE')]);
 });
 
 test('pr-sweep Notify: none, with or without a bracketed reason, and "-" mean nobody', () => {
