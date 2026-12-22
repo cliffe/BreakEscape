@@ -57,6 +57,9 @@ class ScenarioTimerDispatcher {
     this._idleSince = null;
     // Same, but only for a chat or phone chat (where a choice is recorded); memory only, never stored or synced.
     this._chatIdleSince = null;
+    // `waitForScreens` timers: when the last screen (any minigame, or a busy screen) closed; memory only.
+    this._screensWereOpen = false;
+    this._screensClosedAt = null;
     // Item 12 (CA kit follow-ups): when a page-load overlay (the session-resume dialog, the title screen) came up
     // over the running game; null while none is. Timers wait under it, and its length is taken off at its close.
     this._overlayFrom = this._loadOverlayUp() ? now : null;
@@ -282,6 +285,7 @@ class ScenarioTimerDispatcher {
       this.shiftTimers(away, { clock: false });
     }
     this._trackIdle(currentTimeMs);
+    this._trackScreens(currentTimeMs);
     this._holdForcedCallTimers(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
@@ -312,6 +316,13 @@ class ScenarioTimerDispatcher {
         if (this._heldForKo.has(timer.id) && (window.missionBriefPending === true || this._playerBusy())) continue;
         const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
+        // `waitForScreens: true` (with waitUntilIdle): also hold while ANY minigame is open (a lock, container,
+        // reader), then `settleMs` (0-10 s, default 0) after the last one closes, so the beat plays in sight.
+        if (timer.waitUntilIdle && timer.waitForScreens === true) {
+          if (this._screenOpen()) continue;
+          const settle = Math.min(Math.max(Number(timer.settleMs) || 0, 0), ScenarioTimerDispatcher.SETTLE_MAX_MS);
+          if (settle && this._screensClosedAt !== null && currentTimeMs - this._screensClosedAt < settle) continue;
+        }
         // `idleForMs`: once due it also waits until the player has been idle that long since the last
         // time they were busy (a chat closed). The delay runs on regardless; the wait is only ever added to it.
         // `idleMaxWaitMs` (optional): the wait is capped. Once the timer has been due that long it fires after a shorter
@@ -431,6 +442,31 @@ class ScenarioTimerDispatcher {
     else if (this._chatIdleSince === null) this._chatIdleSince = currentTimeMs;
     if (this._playerBusy()) this._idleSince = null;
     else if (this._idleSince === null) this._idleSince = currentTimeMs;
+  }
+
+  /**
+   * Note when the last screen closed, for `waitForScreens` timers' `settleMs`. Costs nothing without one.
+   * @private
+   */
+  _trackScreens(currentTimeMs) {
+    if (!this.timers.some(t => t.waitForScreens === true && !this.firedTimers.has(t.id) && !this._cancelledTimers.has(t.id))) return;
+    const open = this._screenOpen();
+    if (open) this._screensClosedAt = null;
+    else if (this._screensWereOpen) this._screensClosedAt = currentTimeMs;
+    this._screensWereOpen = open;
+  }
+
+  /**
+   * True while any minigame window is open and not mid-close (locks, containers, readers, chats), or the player
+   * is busy (`_playerBusy`). Used by `waitForScreens` timers.
+   * @returns {boolean}
+   */
+  _screenOpen() {
+    try {
+      const cur = window.MinigameFramework?.currentMinigame;
+      if (cur && !cur._ending) return true;
+    } catch (error) { /* read as not open */ }
+    return this._playerBusy();
   }
 
   /**
@@ -703,6 +739,8 @@ class ScenarioTimerDispatcher {
 
 // Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
+// `waitForScreens` timers: the most `settleMs` can add after the last screen closes
+ScenarioTimerDispatcher.SETTLE_MAX_MS = 10000;
 
 // ES6 named export
 export { ScenarioTimerDispatcher };
