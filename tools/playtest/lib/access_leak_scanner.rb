@@ -3839,7 +3839,7 @@ class AccessLeakScanner
 
   LOG_ANSWER_KEYS = %w[rev title rows unchanged success reason].freeze
   LOG_ROW_KEYS = [%w[as detail elapsedMs event id result where], %w[as at detail event id result where]].freeze
-  LOG_STORED_ONLY_KEYS = %w[seq serverMs flagged p last by opsLog opsLogSeq opsLogClockAt opsLogOnce opsLogSaves opsLogFired ev logSources].freeze
+  LOG_STORED_ONLY_KEYS = %w[seq serverMs flagged p last by opsLog opsLogSeq opsLogClockAt opsLogOnce opsLogSaves opsLogFired ev eventRows logSources].freeze
 
   # The answer with the IDENTITY cell of each typed SIGN_IN row blanked: it may hold what the player typed,
   # which may be a password, and the player is shown their own text (plan section 11). A successful

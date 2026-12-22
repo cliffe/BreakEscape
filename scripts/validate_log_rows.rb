@@ -29,6 +29,9 @@ LOG_SEED_ID = /\As[0-9]{1,3}\z/.freeze
 LOG_SEED_AT = /\A(?:(Sun|Mon|Tue|Wed|Thu|Fri|Sat) )?([01][0-9]|2[0-3]):([0-5][0-9])\z/.freeze
 LOG_SEED_USERNAME = /\A[A-Za-z0-9_.@-]{1,32}\z/.freeze
 LOG_SEED_KEYS = %w[id at event as where result detail].freeze
+LOG_EVENT_KEYS = %w[id event as where result detail].freeze
+LOG_EVENT_ID = /\Ae[0-9]{1,3}\z/.freeze
+LOG_MAX_EVENT_ROWS = 20
 LOG_WEEKDAYS = %w[Sun Mon Tue Wed Thu Fri Sat].freeze
 
 # events: the registry to check against (the shipped one unless a test passes its own).
@@ -40,6 +43,7 @@ def check_log_rows(json_data, events: BreakEscape::OpsLogEvents::EVENTS, kinds: 
   err = ->(msg) { issues << "❌ ERROR: log sources: #{msg}" }
   warn = ->(msg) { issues << "⚠️ WARNING: log sources: #{msg}" }
   log_check_readers(json_data, err, warn)
+  log_check_row_actions(json_data, err, warn)
   return issues unless json_data.key?('logSources')
 
   sources = json_data['logSources']
@@ -55,6 +59,7 @@ def check_log_rows(json_data, events: BreakEscape::OpsLogEvents::EVENTS, kinds: 
 
   names = log_scenario_names(json_data)
   index = log_place_index(json_data)
+  readers = log_reader_sources(json_data)
   total = 0
   taken = {}
 
@@ -85,6 +90,14 @@ def check_log_rows(json_data, events: BreakEscape::OpsLogEvents::EVENTS, kinds: 
     taken[id] = names_taken
     check_log_where(source['where'], label, index, kinds, err)
     log_check_seed_rows(source, label, json_data, events, kinds, index, names_taken, err, warn) if source.key?('seedRows')
+    log_check_event_rows(source, label, json_data, events, kinds, index, err, warn, rows) if source.key?('eventRows')
+    unless readers.include?(id)
+      if source.key?('eventRows')
+        err.call("#{label}: has eventRows but no ops_log_terminal reads it (its rows would never be seen)")
+      else
+        warn.call("#{label}: no ops_log_terminal reads this source, so its rows are never seen")
+      end
+    end
 
     show = source['showCardHolder']
     err.call("#{label}: showCardHolder must be true or false") unless show.nil? || [true, false].include?(show)
@@ -246,9 +259,182 @@ def log_check_seed_rows(source, label, data, events, kinds, index, taken, err, w
     log_check_seed_where(row['where'], definition, row['event'], what, kinds, index, err)
     log_check_seed_as(row['as'], row['event'], what, index, err)
     log_check_seed_detail(row['detail'], definition, index, what, err)
-    next unless log_seed_texts(row).any? { |text| secrets.include?(text.strip.downcase) }
+    log_check_row_secrets(row, secrets, what, err)
+  end
+end
 
-    err.call("#{what} holds text equal to a declared password or credential value")
+# A seed row or an event row whose text equals a declared password, PIN or credential is an error. This is
+# the only check for authored text: the runtime guard runs in test and development only, and it excuses
+# scenario ids.
+def log_check_row_secrets(row, secrets, what, err)
+  return unless log_seed_texts(row).any? { |text| secrets.include?(text.strip.downcase) }
+
+  err.call("#{what} holds text equal to a declared password or credential value")
+end
+
+# PLAN_V 4.1: a source's authored `eventRows`, written at runtime by a `log_row` action. Same fields as a
+# seed row without `at`. The server writes one only into its own source (`only:`), so an event the source
+# does not take, or a place its `where` filter does not admit, would write nothing: an error here.
+def log_check_event_rows(source, label, data, events, kinds, index, err, warn, max_rows)
+  rows = source['eventRows']
+  unless rows.is_a?(Array)
+    err.call("#{label}: eventRows must be an array")
+    return
+  end
+  err.call("#{label}: more than #{LOG_MAX_EVENT_ROWS} event rows (#{rows.size})") if rows.size > LOG_MAX_EVENT_ROWS
+  cap = max_rows.is_a?(Integer) ? max_rows : LOG_DEFAULT_SOURCE_ROWS
+  if rows.size * 2 > cap
+    warn.call("#{label}: #{rows.size} event rows is more than half of maxRows #{cap}; event rows are kept when the log " \
+              'is full, so they crowd out play rows')
+  end
+
+  secrets = log_seed_secrets(data)
+  listed = Array(source['events']).select { |e| e.is_a?(String) }
+  seen = {}
+  rows.first(LOG_MAX_EVENT_ROWS + 1).each_with_index do |row, i|
+    what = "#{label}: event row #{i + 1}"
+    unless row.is_a?(Hash)
+      err.call("#{what} must be an object")
+      next
+    end
+    id = row['id']
+    what = "#{label}: event row \"#{id.to_s[0, 10]}\"" if id.is_a?(String)
+    extra = row.keys.reject { |k| LOG_EVENT_KEYS.include?(k) || k.to_s.start_with?('_') }
+    err.call("#{what} has unknown keys #{extra.map { |k| "\"#{k.to_s[0, 20]}\"" }.join(', ')}") unless extra.empty?
+    if !id.is_a?(String) || !id.match?(LOG_EVENT_ID)
+      err.call("#{what}: id must match #{LOG_EVENT_ID.source}")
+    elsif seen[id]
+      err.call("#{what}: id is used twice in the source")
+    end
+    seen[id] = true if id.is_a?(String)
+
+    event = row['event']
+    definition = event.is_a?(String) ? events[event] : nil
+    if definition.nil?
+      err.call("#{what}: event \"#{event.to_s[0, 40]}\" is not registered")
+      next
+    end
+    exact = listed.include?(event)
+    wildcard = listed.any? { |e| e.end_with?('_*') && event.start_with?(e.delete_suffix('*')) }
+    if !exact && !wildcard
+      err.call("#{what}: event \"#{event}\" is not one the source takes, so the row would never be written")
+    elsif !exact && row['where'].nil?
+      err.call("#{what}: event \"#{event}\" matches the source only through a wildcard, which takes a row only " \
+               'when it has a place: add "where"')
+    end
+    unless row['result'].is_a?(String) && Array(definition[:results]).include?(row['result'])
+      err.call("#{what}: result \"#{row['result'].to_s[0, 20]}\" is not one of #{Array(definition[:results]).join(', ')} for #{event}")
+    end
+    log_check_seed_where(row['where'], definition, event, what, kinds, index, err)
+    log_check_event_as(row['as'], what, index, err)
+    log_check_seed_detail(row['detail'], definition, index, what, err)
+    log_check_event_admitted(source, row['where'], what, index, err)
+    log_check_row_secrets(row, secrets, what, err)
+  end
+end
+
+# An event row's `as` is an NPC id only: no typed username, nothing that looks like player input.
+def log_check_event_as(as, what, index, err)
+  return if as.nil?
+
+  err.call("#{what}: as must be an NPC id") unless as.is_a?(String) && index[:npcs].include?(as)
+end
+
+# The source's `where` filter must admit the row's place (rooms, objects, places), as the server does
+# (ops_log_place_admitted?); a filtered source takes no row without a place.
+def log_check_event_admitted(source, where, what, index, err)
+  filter = source['where'].is_a?(Hash) ? source['where'] : {}
+  return unless %w[rooms objects places].any? { |k| filter[k].is_a?(Array) }
+
+  if where.nil?
+    err.call("#{what}: the source has a \"where\" filter, so a row with no place would never be written")
+    return
+  end
+  return unless where.is_a?(Hash) && where['kind'].is_a?(String) && where['id'].is_a?(String)
+
+  kind = where['kind']
+  id = where['id']
+  room = case kind
+  when 'door' then id
+  when 'object', 'pc' then index[:objects][id]
+  end
+  return if room && Array(filter['rooms']).include?(room)
+  return if room && Array(filter['objects']).include?(id)
+  return if Array(filter['places']).include?("#{kind}:#{id}")
+
+  err.call("#{what}: the source's \"where\" filter does not admit #{kind} \"#{id[0, 40]}\", so the row would never be written")
+end
+
+# The source ids that some ops_log_terminal anywhere in the scenario reads.
+def log_reader_sources(data)
+  found = Set.new
+  walk = lambda do |node|
+    case node
+    when Hash
+      source = node.dig('minigameData', 'logSource') if node['type'] == 'ops_log_terminal' && node['minigameData'].is_a?(Hash)
+      found << source if source.is_a?(String)
+      node.each_value { |value| walk.call(value) }
+    when Array then node.each { |value| walk.call(value) }
+    end
+  end
+  walk.call(data)
+  found
+end
+
+# PLAN_V 4.1: every `log_row` action names a declared source and one of its event rows (a seed id is
+# refused by the route with a 400). Warns about an event row no action fires and about one action list
+# that holds the same log_row twice.
+def log_check_row_actions(data, err, warn)
+  declared = data['logSources'].is_a?(Hash) ? data['logSources'].reject { |k, _| k.to_s.start_with?('_') } : {}
+  fired = Set.new
+  walk = lambda do |node|
+    case node
+    when Hash
+      if node['type'] == 'log_row'
+        log_check_row_action(node, declared, fired, err)
+      end
+      node.each_value { |value| walk.call(value) }
+    when Array
+      pairs = node.filter_map { |a| [a['logSource'], a['row']] if a.is_a?(Hash) && a['type'] == 'log_row' }
+      pairs.group_by(&:itself).each do |(source, row), list|
+        next if list.size < 2
+
+        warn.call("an action list holds log_row #{source.to_s[0, 40]}/#{row.to_s[0, 10]} #{list.size} times (the second does nothing)")
+      end
+      node.each { |value| walk.call(value) }
+    end
+  end
+  walk.call(data.reject { |k, _| k == 'logSources' })
+  declared.each do |id, source|
+    next unless source.is_a?(Hash) && source['eventRows'].is_a?(Array)
+
+    source['eventRows'].each do |row|
+      next unless row.is_a?(Hash) && row['id'].is_a?(String) && row['id'].match?(LOG_EVENT_ID)
+
+      warn.call("source \"#{id.to_s[0, 40]}\": event row \"#{row['id']}\" is fired by no log_row action") unless fired.include?([id, row['id']])
+    end
+  end
+end
+
+def log_check_row_action(action, declared, fired, err)
+  source = action['logSource']
+  row = action['row']
+  unless source.is_a?(String) && row.is_a?(String)
+    err.call('log_row action needs a logSource and a row, both strings')
+    return
+  end
+  block = declared[source]
+  unless block.is_a?(Hash)
+    err.call("log_row action: logSource \"#{source[0, 40]}\" is not a declared source in logSources")
+    return
+  end
+  events = block['eventRows'].is_a?(Array) ? block['eventRows'].select { |r| r.is_a?(Hash) } : []
+  if events.any? { |r| r['id'] == row }
+    fired << [source, row]
+  elsif row.match?(LOG_SEED_ID)
+    err.call("log_row action: row \"#{row[0, 10]}\" is a seed row of source \"#{source[0, 40]}\"; a log_row names an event row (the server refuses a seed id)")
+  else
+    err.call("log_row action: row \"#{row[0, 10]}\" is not one of source \"#{source[0, 40]}\"'s eventRows")
   end
 end
 

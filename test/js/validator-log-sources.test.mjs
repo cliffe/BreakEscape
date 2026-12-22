@@ -35,6 +35,9 @@ const errors = list => list.filter(s => s.startsWith('❌'));
 const warnings = list => list.filter(s => s.startsWith('⚠️'));
 const assertHas = (list, frag) => assert.ok(list.some(s => s.includes(frag)), `expected "${frag}" in:\n${list.join('\n')}`);
 
+// A reader terminal for a source: a source nothing reads draws a warning.
+const reader = source => ({ id: `read_${source}`, type: 'ops_log_terminal', name: 'Log', minigameData: { logSource: source } });
+
 function clean() {
     return {
         startRoom: 'lobby',
@@ -47,14 +50,26 @@ function clean() {
         rooms: {
             lobby: {
                 type: 'room_office', connections: { north: 'vault' },
-                objects: [{ id: 'recep_pc', type: 'pc', name: 'Reception PC', locked: true, lockType: 'login' }],
+                objects: [
+                    { id: 'recep_pc', type: 'pc', name: 'Reception PC', locked: true, lockType: 'login' },
+                    reader('door_log'), reader('signins'), reader('notes')
+                ],
                 npcs: [{ id: 'guard', displayName: 'Guard', npcType: 'person', creds: { username: 'guard1', password: 'Gate-Pass-77' } }]
             },
             vault: { type: 'room_office', connections: { south: 'lobby' }, objects: [] }
         }
     };
 }
-const withSource = (patch, id = 'extra') => { const s = clean(); s.logSources[id] = { title: 'Extra', events: ['tst_note'], ...patch }; return s; };
+// Drops the readers of every source not kept, for a fixture that replaces logSources.
+const keepReaders = (s, ...ids) => {
+    s.rooms.lobby.objects = s.rooms.lobby.objects.filter(o => o.type !== 'ops_log_terminal' || ids.includes(o.minigameData.logSource));
+    return s;
+};
+const withSource = (patch, id = 'extra') => {
+    const s = clean(); s.logSources[id] = { title: 'Extra', events: ['tst_note'], ...patch };
+    s.rooms.lobby.objects.push(reader(id));
+    return s;
+};
 
 test('the clean fixture raises no error or warning', { skip }, () => {
     const out = issues(clean());
@@ -62,7 +77,7 @@ test('the clean fixture raises no error or warning', { skip }, () => {
 });
 
 test('a scenario without logSources is not checked', { skip }, () => {
-    const s = clean(); delete s.logSources; delete s.gameClock;
+    const s = keepReaders(clean()); delete s.logSources; delete s.gameClock;
     assert.deepEqual(issues(s), []);
 });
 
@@ -337,7 +352,7 @@ function withSeeds(rows, { start = 'Tue 09:00', events = ['badge_swipe', 'signin
     const s = clean();
     s.gameClock = { start };
     s.logSources = { door_log: { title: 'Door controller', events, seedRows: rows } };
-    return s;
+    return keepReaders(s, 'door_log');
 }
 const seedIssues = (rows, opts) => issues(withSeeds(rows, opts), SEED_EVENTS);
 const two = [seedRow(), seedRow({ id: 's2', at: '07:12', event: 'signin_fail', as: 'j.price', where: { kind: 'pc', id: 'recep_pc' }, result: 'fail' })];
@@ -487,4 +502,135 @@ test('warning (L3 F2): shares plus share folders over 200 could pass the log\'s 
     assert.deepEqual(errors(out), []);
     assertHas(warnings(out), 'once-only limit of the log could be passed');
     assertHas(warnings(out), '202');
+});
+
+// Event rows and the log_row action (PLAN_V 4.1): one fixture per error and warning, and a clean fixture.
+const eventRow = (patch = {}) => ({ id: 'e1', event: 'tst_door', as: 'guard', where: { kind: 'door', id: 'lobby' }, result: 'ok', ...patch });
+const logRowAction = (patch = {}) => ({ type: 'log_row', logSource: 'door_log', row: 'e1', ...patch });
+// door_log with the given event rows, and an NPC whose eventMapping fires `actions` (default: e1).
+function withEvents(rows = [eventRow()], actions = [logRowAction()], source = {}) {
+    const s = clean();
+    Object.assign(s.logSources.door_log, { eventRows: rows }, source);
+    s.rooms.lobby.npcs[0].eventMappings = [{ eventPattern: 'global_variable_changed:alarm', onceOnly: true, actions }];
+    return s;
+}
+const only = (list, frag) => list.filter(m => m.includes(frag));
+
+test('event rows: a clean source with one fired row raises no error or warning', { skip }, () => {
+    const out = issues(withEvents());
+    assert.deepEqual(errors(out).concat(warnings(out)), []);
+});
+
+test('event rows: a scenario without eventRows or log_row is unchanged', { skip }, () => {
+    const out = issues(clean());
+    assert.deepEqual(errors(out).concat(warnings(out)), []);
+});
+
+test('error: eventRows that is not an array, over 20, or holds a non-object', { skip }, () => {
+    assertHas(errors(issues(withEvents('nope', []))), 'eventRows must be an array');
+    const many = Array.from({ length: 21 }, (_, i) => eventRow({ id: `e${i + 1}` }));
+    assertHas(errors(issues(withEvents(many, []))), 'more than 20 event rows');
+    assertHas(errors(issues(withEvents([7], []))), 'event row 1 must be an object');
+});
+
+test('error: an event row with unknown keys, a bad id or a repeated id', { skip }, () => {
+    assertHas(errors(issues(withEvents([eventRow({ at: '09:00' })]))), 'unknown keys "at"');
+    assertHas(errors(issues(withEvents([eventRow({ id: 's1' })], []))), 'id must match');
+    assertHas(errors(issues(withEvents([eventRow({ id: 'e01x' })], []))), 'id must match');
+    assertHas(errors(issues(withEvents([eventRow(), eventRow()]))), 'id is used twice');
+});
+
+test('error: an event row whose event is unregistered, or not one the source takes', { skip }, () => {
+    assertHas(errors(issues(withEvents([eventRow({ event: 'tst_missing' })], []))), '"tst_missing" is not registered');
+    assertHas(errors(issues(withEvents([eventRow({ event: 'tst_note', where: undefined })], []))), 'is not one the source takes');
+});
+
+test('error: a wildcard-only event row needs where', { skip }, () => {
+    const wild = (row) => withEvents([row], [logRowAction()], { events: ['tst_*'], where: undefined });
+    assertHas(errors(issues(wild(eventRow({ event: 'tst_note', where: undefined })))), 'only through a wildcard');
+    assert.deepEqual(only(errors(issues(wild(eventRow()))), 'wildcard'), []);
+});
+
+test('error: an event row with a result, where, as or detail the event does not allow', { skip }, () => {
+    assertHas(errors(issues(withEvents([eventRow({ result: 'blocked' })], []))), 'is not one of ok, denied');
+    assertHas(errors(issues(withEvents([eventRow({ where: undefined })], []))), 'where is missing');
+    assertHas(errors(issues(withEvents([eventRow({ where: { kind: 'door', id: 'nowhere' } })], []))), 'does not exist');
+    assertHas(errors(issues(withEvents([eventRow({ as: 'ghost' })], []))), 'as must be an NPC id');
+    assertHas(errors(issues(withEvents([eventRow({ as: 'j.price' })], []))), 'as must be an NPC id');
+    assertHas(errors(issues(withEvents([eventRow({ detail: { k: 'x' } })], []))), 'is not registered for the event');
+});
+
+test('error: an event row whose place the source\'s where filter does not admit', { skip }, () => {
+    const s = withEvents([eventRow({ where: { kind: 'door', id: 'vault' } })], [logRowAction()]);
+    assertHas(errors(issues(s)), 'does not admit door "vault"');
+    const objectAdmitted = withEvents([eventRow({ where: { kind: 'object', id: 'recep_pc' } })], [logRowAction()], { where: { objects: ['recep_pc'] } });
+    assert.deepEqual(only(errors(issues(objectAdmitted)), 'admit'), []);
+    const noplace = withEvents([eventRow({ event: 'tst_note', where: undefined })], [logRowAction()], { events: ['tst_door', 'tst_note'] });
+    assertHas(errors(issues(noplace)), 'would never be written');
+});
+
+test('error: event row text equal to a declared password (as), and the same for a seed row', { skip }, () => {
+    const s = withEvents([eventRow({ as: 'Gate-Pass-77' })]);
+    s.rooms.lobby.npcs.push({ id: 'Gate-Pass-77', displayName: 'Odd', npcType: 'person' });
+    assertHas(errors(issues(s)), 'event row "e1" holds text equal to a declared password');
+    const seed = clean();
+    seed.gameClock = { start: 'Tue 09:00' };
+    seed.rooms.lobby.npcs.push({ id: 'Gate-Pass-77', displayName: 'Odd', npcType: 'person' });
+    Object.assign(seed.logSources.door_log, { seedRows: [{ id: 's1', at: '08:00', event: 'tst_door', as: 'Gate-Pass-77', where: { kind: 'door', id: 'lobby' }, result: 'ok' }] });
+    assertHas(errors(issues(seed)), 'seed row "s1" holds text equal to a declared password');
+});
+
+test('warning: event rows over half the maxRows', { skip }, () => {
+    const rows = n => Array.from({ length: n }, (_, i) => eventRow({ id: `e${i + 1}` }));
+    const actions = n => Array.from({ length: n }, (_, i) => logRowAction({ row: `e${i + 1}` }));
+    assert.deepEqual(only(warnings(issues(withEvents(rows(5), actions(5), { maxRows: 10 }))), 'half of maxRows'), []);
+    assertHas(warnings(issues(withEvents(rows(6), actions(6), { maxRows: 10 }))), 'more than half of maxRows 10');
+    assertHas(warnings(issues(withEvents(rows(26), actions(20)))), 'more than half of maxRows 50'); // default cap
+});
+
+test('error: a log_row action naming an undeclared source, a missing row or a seed id', { skip }, () => {
+    assertHas(errors(issues(withEvents([eventRow()], [logRowAction({ logSource: 'nope' })]))), 'is not a declared source');
+    assertHas(errors(issues(withEvents([eventRow()], [logRowAction({ row: 'e9' })]))), 'is not one of source "door_log"');
+    assertHas(errors(issues(withEvents([eventRow()], [logRowAction({ row: 's1' })]))), 'is a seed row');
+    assertHas(errors(issues(withEvents([eventRow()], [logRowAction({ row: 7 })]))), 'needs a logSource and a row');
+    const noSources = keepReaders(clean()); delete noSources.logSources; delete noSources.gameClock;
+    noSources.rooms.lobby.npcs[0].eventMappings = [{ eventPattern: 'x', actions: [logRowAction()] }];
+    assertHas(errors(issues(noSources)), 'is not a declared source');
+});
+
+test('warning: an event row no action fires, and the same log_row twice in one list', { skip }, () => {
+    assertHas(warnings(issues(withEvents([eventRow()], []))), 'event row "e1" is fired by no log_row action');
+    const twice = issues(withEvents([eventRow()], [logRowAction(), logRowAction()]));
+    assertHas(warnings(twice), 'holds log_row door_log/e1 2 times');
+    assert.deepEqual(only(warnings(twice), 'fired by no'), []);
+});
+
+test('a log_row action in an object action menu counts as firing the row', { skip }, () => {
+    const s = withEvents([eventRow()], []);
+    s.rooms.lobby.objects.push({ id: 'alarm', type: 'switch', name: 'Alarm', actionMenu: [{ label: 'Pull', actions: [logRowAction()] }] });
+    assert.deepEqual(only(warnings(issues(s)), 'fired by no'), []);
+});
+
+test('warning: a source no ops_log_terminal reads; error when it has eventRows', { skip }, () => {
+    const s = clean(); s.logSources.orphan = { title: 'Orphan', events: ['tst_note'] };
+    assertHas(warnings(issues(s)), 'source "orphan": no ops_log_terminal reads this source');
+    assert.deepEqual(only(errors(issues(s)), 'orphan'), []);
+    s.logSources.orphan.eventRows = [eventRow({ event: 'tst_note', where: undefined })];
+    assertHas(errors(issues(s)), 'source "orphan": has eventRows but no ops_log_terminal reads it');
+});
+
+test('schema: a misspelt eventrows key and a seed-style id are refused; eventRows and log_row pass', { skip }, () => {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      data = JSON.parse(STDIN.read)
+      puts JSON.generate(validate_json(data, ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))`;
+    const run = s => {
+        const r = rubySync(['-e', script], { input: JSON.stringify(s), encoding: 'utf8', env });
+        assert.equal(r.status, 0, r.stderr);
+        return JSON.parse(r.stdout.trim().split('\n').pop());
+    };
+    assert.deepEqual(run(withEvents()).filter(m => /eventRows|logSource|log_row|"row"/.test(m)), []);
+    const typo = withEvents(); typo.logSources.door_log.eventrows = typo.logSources.door_log.eventRows; delete typo.logSources.door_log.eventRows;
+    assertHas(run(typo), 'eventrows');
+    assertHas(run(withEvents([eventRow({ id: 's1' })])), 'eventRows');
+    assertHas(run(withEvents(Array.from({ length: 21 }, (_, i) => eventRow({ id: `e${i + 1}` })))), 'eventRows');
 });
