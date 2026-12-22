@@ -601,6 +601,7 @@ test(`wait: ${key.toUpperCase()} ends it, and the player does not walk off when 
     let ctx;
     try { ctx = await stalled(); } finally { document.addEventListener = real; }
     const { s, npc } = ctx;
+    window.playerCombat = { attack() {} };
     keys.keydown({ key, preventDefault() {}, target: null });
     assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
     npc.x = 40; npc.y = 290;
@@ -703,39 +704,104 @@ const ACTIONS = {
     },
     'block (Q or its button)': (act) => act.block()
 };
+/** A walk in the given state with a real pending use armed, and the keys and combat that act on it. */
+async function armed(state) {
+    const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
+    const { PlayerCombat } = await import(modUrl('systems/player-combat.js'));
+    const keys = {};
+    const real = document.addEventListener;
+    document.addEventListener = (type, fn) => { keys[type] = fn; };
+    let ctx;
+    try { ctx = await stalled(); } finally { document.addEventListener = real; }
+    const { s, npc } = ctx;
+    const did = { uses: 0, retries: 0, attacks: 0, jumps: 0 };
+    let there = false;
+    const pend = createPendingTapUse({ inReach: () => there, isMoving: () => playerMod.isMoving, use: () => did.uses++,
+        onStoppedShort: () => did.retries++ });
+    if (state !== 'waiting') playerMod.stopClickToMove();
+    if (state === 'walking') { npc.x = 40; npc.y = 290; playerMod.movePlayerToPoint(160, 100); await s.run(5); }
+    pend.arm({ name: 'obj', interactable: true }, 0);
+    window.__clearPendingTapUse = () => pend.clear();
+    const combat = Object.assign(Object.create(PlayerCombat.prototype), { scene: {}, fightingPaused: () => false,
+        isStunned: () => false, settleStrain() {}, dropQueuedPress() {}, faceNearestHostile() {},
+        showGuardPose() {}, registerPress() {} });
+    window.playerCombat = { attack: () => did.attacks++, startBlock: () => combat.startBlock() };
+    window.createPlayerJump = () => did.jumps++;
+    const act = { key: (key) => keys.keydown({ key, preventDefault() {}, target: null }), block: () => combat.startBlock() };
+    /** Run the pending use on for 2 s, the target coming into reach if asked. */
+    const settle = (arrives) => { there = arrives; let now = 0; for (let i = 0; i < 20; i++) pend.update(now += 100); };
+    const done = () => { delete window.__clearPendingTapUse; delete window.createPlayerJump; };
+    return { s, npc, pend, did, act, settle, done };
+}
+const thrown = (name) => name === 'F' || name === 'the punch button' ? 1 : 0;
+
 for (const [name, press] of Object.entries(ACTIONS)) {
-    for (const waiting of [true, false]) {
-        test(`action: ${name} ${waiting ? 'during a wait' : 'after a stopped walk'} drops the armed use`, async () => {
-            const { createPendingTapUse } = await import(modUrl('systems/tap-pick.js'));
-            const { PlayerCombat } = await import(modUrl('systems/player-combat.js'));
-            const keys = {};
-            const real = document.addEventListener;
-            document.addEventListener = (type, fn) => { keys[type] = fn; };
-            let ctx;
-            try { ctx = await stalled(); } finally { document.addEventListener = real; }
-            const { s, npc } = ctx;
-            if (!waiting) playerMod.stopClickToMove(); // the gap before a retry: armed, nothing walking
-            let retries = 0, attacks = 0;
-            const pend = createPendingTapUse({ inReach: () => false, isMoving: () => playerMod.isMoving, use() {},
-                onStoppedShort: () => { retries++; playerMod.movePlayerToPoint(160, 100); } });
-            pend.arm({ name: 'obj' }, 0);
-            window.__clearPendingTapUse = () => pend.clear();
-            window.playerCombat = { attack: () => attacks++, startBlock: () => combat.startBlock() };
-            const combat = Object.assign(Object.create(PlayerCombat.prototype), { scene: {}, fightingPaused: () => false,
-                isStunned: () => false, settleStrain() {}, dropQueuedPress() {}, faceNearestHostile() {},
-                showGuardPose() {}, registerPress() {} });
-            press({ key: (key) => keys.keydown({ key, preventDefault() {}, target: null }), block: () => combat.startBlock() });
-            assert.equal(pend.get(), null, 'the use is dropped');
-            assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
-            assert.equal(attacks, name === 'F' || name === 'the punch button' ? 1 : 0, 'the punch is still thrown');
-            npc.x = 40; npc.y = 290;
-            const at = { x: s.player.x, y: s.player.y };
-            let now = 0;
-            for (let i = 0; i < 20; i++) pend.update(now += 100);
-            await s.run(300);
-            assert.equal(retries, 0);
-            assert.equal(s.dist(at), 0, 'stayed put');
-            delete window.__clearPendingTapUse;
-        });
+    const block = name.startsWith('block');
+    test(`action: ${name} during a wait ends it and drops the armed use`, async () => {
+        const { s, npc, pend, did, act, settle, done } = await armed('waiting');
+        press(act);
+        assert.equal(pend.get(), null);
+        assert.ok(!window.isWalkWaiting() && !playerMod.isMoving);
+        assert.equal(did.attacks, thrown(name), 'the punch is still thrown');
+        npc.x = 40; npc.y = 290;
+        const at = { x: s.player.x, y: s.player.y };
+        settle(false);
+        await s.run(300);
+        assert.equal(did.retries, 0);
+        assert.equal(s.dist(at), 0, 'stayed put');
+        done();
+    });
+    if (block) {
+        for (const state of ['walking', 'stopped']) {
+            test(`action: ${name} ${state} drops the armed use`, async () => {
+                const { pend, did, act, settle, done } = await armed(state);
+                press(act);
+                settle(false);
+                assert.equal(pend.get(), null);
+                assert.ok(!playerMod.isMoving);
+                assert.equal(did.retries, 0);
+                done();
+            });
+        }
+        continue;
     }
+    test(`action: ${name} in an ordinary walk leaves it going, and the target is used on arrival`, async () => {
+        const { s, pend, did, act, settle, done } = await armed('walking');
+        press(act);
+        assert.ok(pend.get() && playerMod.isMoving);
+        assert.equal(did.attacks, thrown(name));
+        await s.run(600, () => !playerMod.isMoving);
+        assert.ok(!playerMod.isMoving && past(s), 'the walk went on and arrived');
+        settle(true);
+        assert.equal(did.uses, 1);
+        done();
+    });
+    // As on main: the retry after a walk that stopped short still runs
+    test(`action: ${name} after a stopped walk leaves the retry pending`, async () => {
+        const { pend, did, act, settle, done } = await armed('stopped');
+        press(act);
+        assert.ok(pend.get());
+        settle(false);
+        assert.equal(did.retries, 1);
+        done();
+    });
+}
+
+test('action: E in an ordinary walk drops the armed use, as before', async () => {
+    const { pend, act, done } = await armed('walking');
+    act.key('e');
+    assert.equal(pend.get(), null);
+    assert.ok(playerMod.isMoving);
+    done();
+});
+
+for (const [key, did1] of [['f', 'attacks'], [' ', 'jumps']]) {
+    test(`action: ${key === ' ' ? 'Space' : 'F'} with nothing armed acts once and leaves the walk alone`, async () => {
+        const { pend, did, act, done } = await armed('walking');
+        pend.clear();
+        act.key(key);
+        assert.equal(did[did1], 1);
+        assert.ok(playerMod.isMoving && !pend.get());
+        done();
+    });
 }
