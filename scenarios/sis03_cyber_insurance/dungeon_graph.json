@@ -88,7 +88,7 @@
     },
     {
       "id": "action_discuss_warranty_positions",
-      "label": "Discuss warranty positions with Eleanor Vance",
+      "label": "Go through the four warranty scenes with Eleanor Vance",
       "kind": "action",
       "optional": false
     },

@@ -9,7 +9,7 @@ Thursday 7 May 2026. You are the Meridian Cyber Insurance claims team. On Saturd
 | Metric | Value |
 |---|---|
 | Story aims | 7 |
-| Total tasks | 16 (1 optional) |
+| Total tasks | 16 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 8 |
 | AND-gate convergences | 3 |
@@ -83,7 +83,7 @@ flowchart TD
   npc_eleanor_vance{"Eleanor Vance"}
   coverage_recommendation_form{"Coverage Recommendation Form"}
   action_receive_claim_briefing>"Receive claims briefing from Eleanor Vance"]
-  action_discuss_warranty_positions>"Discuss warranty positions with Eleanor Vance"]
+  action_discuss_warranty_positions>"Go through the four warranty scenes with Eleanor Vance"]
   action_closing_debrief_with_eleanor>"Closing debrief with Eleanor Vance"]
   exhibit_a_it_forensics_summary{"Exhibit A — IT Forensics Summary"}
   exhibit_b_ot_ics_forensics_summary{"Exhibit B — OT/ICS Forensics Summary"}
@@ -217,7 +217,7 @@ flowchart TD
   npc_eleanor_vance{"Eleanor Vance"}
   coverage_recommendation_form{"Coverage Recommendation Form"}
   action_receive_claim_briefing>"Receive claims briefing from Eleanor Vance"]
-  action_discuss_warranty_positions>"Discuss warranty positions with Eleanor Vance"]
+  action_discuss_warranty_positions>"Go through the four warranty scenes with Eleanor Vance"]
   action_closing_debrief_with_eleanor>"Closing debrief with Eleanor Vance"]
   exhibit_a_it_forensics_summary{"Exhibit A — IT Forensics Summary"}
   exhibit_b_ot_ics_forensics_summary{"Exhibit B — OT/ICS Forensics Summary"}

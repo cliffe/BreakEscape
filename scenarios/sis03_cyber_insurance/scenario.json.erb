@@ -93,6 +93,13 @@ cabinet_pin = 5857 # @random_pin
     "w09_verdict": "",
     "w12_verdict": "",
     "warranty_scenes_complete": false,
+    "w07_final": "",
+    "w03_final": "",
+    "w09_final": "",
+    "w12_final": "",
+    "w03_reason": "",
+    "w07_waiver_argued": false,
+    "warranty_marks_changed": false,
     "underwriting_file_reviewed": false,
     "loss_quantum_reviewed": false,
     "attribution_brief_reviewed": false,
@@ -225,17 +232,24 @@ cabinet_pin = 5857 # @random_pin
     {
       "aimId": "assess_warranties",
       "title": "Assess Warranty Compliance",
-      "description": "Talk to Eleanor Vance and discuss all four warranty positions — W-03, W-07, W-09, and W-12 — to complete the compliance assessment. The W-03 SIS patch deferral requires careful reasoning about the IEC 61511 constraint and the compensating controls Albion failed to implement.",
+      "description": "Assess whether Albion kept the policy's warranty conditions. Mark W-03, W-07, W-09 and W-12 on the warranty checklist, then go through your marks with Eleanor Vance.",
       "status": "locked",
       "order": 3,
       "unlockCondition": { "aimCompleted": "access_evidence_archive" },
       "tasks": [
         {
+          "taskId": "complete_warranty_checklist",
+          "type": "manual",
+          "status": "active",
+          "title": "Complete the warranty compliance checklist for W-03, W-07, W-09 and W-12",
+          "onComplete": { "unlockTask": "talk_to_eleanor_warranties" }
+        },
+        {
           "taskId": "talk_to_eleanor_warranties",
           "type": "npc_conversation",
           "targetNPC": "eleanor_vance",
           "status": "locked",
-          "title": "Discuss warranty compliance with Eleanor Vance"
+          "title": "Go through your warranty marks with Eleanor Vance"
         }
       ]
     },
@@ -276,13 +290,6 @@ cabinet_pin = 5857 # @random_pin
           "type": "manual",
           "status": "locked",
           "title": "Get the Coverage Decision Form from Eleanor Vance and submit your recommendation"
-        },
-        {
-          "taskId": "complete_warranty_checklist",
-          "type": "manual",
-          "status": "active",
-          "optional": true,
-          "title": "Complete the warranty compliance assessment — record breach positions for W-03, W-07, W-09, and W-12"
         }
       ]
     },
@@ -427,7 +434,7 @@ cabinet_pin = 5857 # @random_pin
           },
           "puzzle_graph_actions": [
             { "id": "receive_claim_briefing", "label": "Receive claims briefing from Eleanor Vance", "unlocks_aim": "investigate_claim" },
-            { "id": "discuss_warranty_positions", "label": "Discuss warranty positions with Eleanor Vance", "unlocks_aim": "make_recommendation" },
+            { "id": "discuss_warranty_positions", "label": "Go through the four warranty scenes with Eleanor Vance", "unlocks_aim": "make_recommendation" },
             { "id": "closing_debrief_with_eleanor", "label": "Closing debrief with Eleanor Vance", "unlocks_aim": "closing_debrief" }
           ],
           "behavior": {},
@@ -702,13 +709,13 @@ cabinet_pin = 5857 # @random_pin
               // The decision task opens once the NCSC brief and the underwriting file are both
               // read: the same condition under which Eleanor hands over the form
               "eventPattern": "global_variable_changed:underwriting_file_reviewed",
-              "condition": "value === true && globalVars.attribution_brief_reviewed === true",
+              "condition": "value === true && globalVars.attribution_brief_reviewed === true && globalVars.warranty_scenes_complete === true",
               "onceOnly": true,
               "unlockTask": "talk_to_eleanor_decision"
             },
             {
               "eventPattern": "global_variable_changed:attribution_brief_reviewed",
-              "condition": "value === true && globalVars.underwriting_file_reviewed === true",
+              "condition": "value === true && globalVars.underwriting_file_reviewed === true && globalVars.warranty_scenes_complete === true",
               "onceOnly": true,
               "unlockTask": "talk_to_eleanor_decision"
             },
@@ -739,6 +746,13 @@ cabinet_pin = 5857 # @random_pin
               "eventPattern": "room_entered:meridian_evidence_archive",
               "onceOnly": true,
               "setGlobal": { "evidence_archive_entered": true }
+            },
+            {
+              // S3b: the warranty scenes finished last, after both documents were read
+              "eventPattern": "global_variable_changed:warranty_scenes_complete",
+              "condition": "value === true && globalVars.attribution_brief_reviewed === true && globalVars.underwriting_file_reviewed === true",
+              "onceOnly": true,
+              "unlockTask": "talk_to_eleanor_decision"
             }
           ]
         },
