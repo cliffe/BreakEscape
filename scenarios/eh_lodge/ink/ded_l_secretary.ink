@@ -108,7 +108,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
     ~ siobhan_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Siobhan Doyle: Gwen told me about you. I'll keep this quick. #delivery: guarded
 - ded_l_secretary_cold:
@@ -177,7 +177,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 { not ded_l_secretary_cold and not siobhan_went_cold:
     ~ se_influence(5, "talk")
 }
-Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
+Siobhan Doyle: One door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door log in the office.
 -> hub.topics
@@ -193,7 +193,7 @@ Siobhan Doyle: Most of them use the same password for everything here. Portal, f
 -> siobhan_menon_grant
 
 === siobhan_menon_grant ===
-Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it came in. #grant_fact:lodge_hs_siobhan_menon_deepone
+Siobhan Doyle: Ravi posts as DeepOne. I set the forum logins up for him myself, when it came in. #grant_fact:lodge_hs_siobhan_menon_deepone
 ~ se_intel_lodge_hs_siobhan_menon_deepone = true
 Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 { not lodge_nar_hs_heard:
@@ -205,7 +205,7 @@ Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 === siobhan_menon_price ===
 Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> siobhan_menon_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> siobhan_menon_push
 
 === siobhan_menon_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -231,7 +231,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
 
 === siobhan_oduya_grant ===
-Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+Siobhan Doyle: Delphine signs in as DeepOne too. Ravi lends that login about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
 ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
 Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
 { not lodge_nar_hs_heard:
@@ -243,7 +243,7 @@ Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly 
 === siobhan_oduya_price ===
 Siobhan Doyle: I don't talk about members' accounts with people I've only just met.
 + [Not yet.] -> hub.topics
-+ [Ask anyway.] -> siobhan_oduya_push
++ [Ask anyway (risk: refused for the night, and trust drops).] -> siobhan_oduya_push
 
 === siobhan_oduya_push ===
 // The roll was rendered once at game creation; the gap between influence and the +5 price sets the odds.
@@ -272,7 +272,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 === siobhan_trick_price ===
 Siobhan Doyle: I don't lend my badge to people I've only just met. #delivery: wary
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> siobhan_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> siobhan_trick_push
 
 === siobhan_trick_push ===
 { lodge_push_secretary_trick <= push_odds(5 - ded_l_secretary_influence): -> siobhan_trick_push_ok }

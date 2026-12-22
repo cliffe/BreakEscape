@@ -177,7 +177,7 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
     ~ quayle_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Prof. Harriet Quayle: Mei Lin told me about you. I'll keep this short. #delivery: clipped
 - ded_l_quayle_cold:
@@ -226,7 +226,7 @@ Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the pho
     }
 - lodge_vestry_print == "lodge_print_a" and not quayle_print_noted:
     ~ quayle_print_noted = true
-    Prof. Harriet Quayle: Ravi tells me the vestry reader has me going in just now. Well, it wasn't me just now. #delivery: dry, a faint stress on "just now"
+    Prof. Harriet Quayle: Ravi tells me the vestry reader has me going in just now. Well, it wasn't me just now. #delivery: dry
 - doom_threshold_stirs and not quayle_tide_noted:
     ~ quayle_tide_noted = true
     Prof. Harriet Quayle: The windows are weeping. This building does that at spring tides, and tonight isn't one.
@@ -332,7 +332,7 @@ Narrator: She tells you where she has been tonight, and when, one place after an
 === quayle_trick_price ===
 Prof. Harriet Quayle: Most people who say that have read the cover. #delivery: dry
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> quayle_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> quayle_trick_push
 
 === quayle_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -358,7 +358,7 @@ Prof. Harriet Quayle: Oh, very well. Perhaps you did. #delivery: grudging
 -> quayle_gossip_grant
 
 === quayle_gossip_grant ===
-Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society's post and her own correspondence. Ask her about the rest. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
+Prof. Harriet Quayle: I post as myself, now and then. So does Delphine, under her own name. Society notices, mostly. #grant_fact:lodge_hs_quayle_oduya_own_name #delivery: dry
 ~ se_intel_lodge_hs_quayle_oduya_own_name = true
 Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
 { not lodge_nar_hs_heard:
@@ -427,7 +427,7 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 === quayle_login ===
 // Keyed on any granted desk reset: the lodge desk only resets Quayle's account, so that is hers. Revisit if another account gains recovery.
 ~ quayle_login_noted = true
-Prof. Harriet Quayle: Somebody reset my login. Siobhan says it was me. I don't recall asking.
+Prof. Harriet Quayle: Siobhan says I rang her for a new password. I take it that was you. Resourceful. #delivery: dry
 -> hub.topics
 
 === quayle_bag ===
@@ -668,7 +668,7 @@ Narrator: Harriet has decided she's said enough. Mei Lin will hear that you were
 
 === quayle_ask_after ===
 { quayle_ask_count == 1:
-    Prof. Harriet Quayle: That's one. Ask me about anyone else and I may stop gossiping.
+    Prof. Harriet Quayle: That's one.
 }
 -> hub.topics
 

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Chat Skip all",
+  "description": "Engine trial: the Skip all button (or Shift+Space) shows the rest of a reply in one press and stops at the next choice, at a line that hands an item over, or at the end.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "chat_skip_all",
+  "test_objective": "One Skip all press reaches the clerk's choices; the key reply stops on the hand-over line; the long story runs to its last line and ends; plain Skip stays one line"
+}
