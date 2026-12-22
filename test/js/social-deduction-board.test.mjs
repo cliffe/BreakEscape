@@ -386,6 +386,7 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     const ok = card(scene, 'ded_b_okoro');
     assert.equal(ok.querySelector('.ded-marks'), null, 'a locked mark is not a control');
     assert.equal(ok.querySelector('.ded-locked').textContent, 'Verdict given: ENTROPY agent (reported)');
+    assert.equal(ok.querySelector('.ded-verdict'), null, 'said once: no verdict line under the locked line');
     assert.equal(ok.querySelector('.ded-outcome-word').textContent, 'Right call');
     assert.match(ok.querySelector('.ded-outcome img').getAttribute('src'), /mark-tick\.png$/);
     assert.equal(card(scene, 'ded_b_lindqvist').querySelector('.ded-outcome'), null);
