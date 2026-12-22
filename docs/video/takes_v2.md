@@ -105,3 +105,16 @@ Scripts in `tools/video/takes/m01/` (shared: `dlg.mjs` dialogue driver, `walklib
 | take | flags | length | drop % | A/V offsets | marks | frame notes | window |
 |---|---|---|---|---|---|---|---|
 | t11b_kevin_line | `--start-room it_room --set briefing_played=true`; rec "" (avatar lucia_moreno, as t11) | 16.07 s | 0.18 | -42 / -70 (constant, corrected) | kevin_v2_2 "Honestly? I'm worried." 6.727-8.898; kevin_v2_1 "I flagged it to management three times. Nothing happened." line-start 10.370, line-end 13.838; previous skipped line ends 10.266; targets-done 15.143 | Re-take for Kevin's new teeth visemes (`kevin_park`). Full-res frame 11.6 viewed: Kevin portrait, mouth open with teeth, subtitle correct. Frames 10.3-14.3 (30 fps): hair/eyes diff 0.0-0.14 except one blink at about 12.97 (eyes 5.5), body 0.01, bg 0, mouth region 17-27 on speech frames. Run takes 5 s longer than t11 because an extra opener line ("You're the security auditor, right?") now plays. No "playtest" portrait in the window. Nothing sensitive | npc_1: in 10.31 out 14.31 (line at 0.06 into the shot) |
+
+## Dec 22 takes
+
+No take passed. t16b used its three tries on dropped frames with load 40 to 65 (other sessions' headless browsers; no render or ffmpeg was running), so recording stopped and the other five were not attempted. `dropPct` is dropped plus duplicated; the limit is 1%.
+
+| take | try | flags | avatar | length | drop % | A/V start/end (ms) | notes |
+|---|---|---|---|---|---|---|---|
+| t16b_walk_reception | 1 | `--set briefing_played=true`; rec `--hide-hud --zoom-step 1` | vivian_ashby | 5.84 | 1.23 | -75 / -85 | picture as intended on the contact sheet: walk 1.51 to 3.37, no dialogue |
+| t16b_walk_reception | 2 | as 1 | vivian_ashby | 6.37 | 47.54 | -85 / -83 | unusable |
+| t16b_walk_reception | 3 | as 1 | vivian_ashby | 5.80 | 1.22 | -65 / -72 | walk 1.46 to 3.33 by the marks; frames not viewed. Kept in the main tree, `tmp/handover/mi2/trailers/takesB/t16b_try3_drop1.22/` |
+| t10b, t12b, t13b, t21b, t25 | none | | | | | | not attempted; their SCOUT constants (t21b, t25) are still unchecked in the live room |
+
+t16b route, settled in the live room: walk speed is 150 px/s, straight up from the start gives under 1.5 s of walking, so the script goes up and then left along the counter. At zoom step 1 the VDM sign is out of frame during the opening hold and scrolls in during the walk.
