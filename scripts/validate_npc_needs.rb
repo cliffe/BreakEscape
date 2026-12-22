@@ -116,8 +116,8 @@ module ValidateNpcNeeds
       prof = room.is_a?(Hash) ? room_tone_profile(json, room['type'], table) : nil
       (h[prof] ||= []) << room_id if prof
     end
-    # Rooms with their own loaded loop need no profile: the lodge plays authored loops only
-    authored = rooms.values.any? { |r| r.is_a?(Hash) && r['ambientSound'].is_a?(String) && loaded_sounds.include?(r['ambientSound']) }
+    # No profile is fine only where every room has its own loaded loop (the lodge plays authored loops only)
+    authored = rooms.values.all? { |r| r.is_a?(Hash) && r['ambientSound'].is_a?(String) && loaded_sounds.include?(r['ambientSound']) }
     issues << '⚠️ WARNING: roomTone is true but no room resolves to a room tone profile (by exact type or roomToneTypes); only authored ambientSound loops play.' if used.empty? && !authored
     used.each do |prof, ids|
       p = table.dig('profiles', prof) || {}

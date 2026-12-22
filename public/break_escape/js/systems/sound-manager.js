@@ -161,10 +161,15 @@ class SoundManager {
      * Queue the lodge loops a scenario's rooms name (Eldritch Hacker), after create. Other missions
      * download nothing. The loader runs alongside play: a loop that arrives late starts quietly
      * through refreshAmbient; a missing or failed file logs one warning and stays silent.
+     * The start room's loop goes first, then one key per loader pass, each started only when the
+     * loader is idle, so another caller's 'complete' never waits for more than one loop.
      * @param {Object} rooms - scenario rooms (id -> room data)
+     * @param {string} [startRoom] - id of the room the player starts in
      */
-    loadLoopsForRooms(rooms) {
+    loadLoopsForRooms(rooms, startRoom) {
         const keys = new Set();
+        const first = rooms?.[startRoom]?.ambientSound;
+        if (first && LAZY_LOOPS[first]) keys.add(first);
         for (const room of Object.values(rooms || {})) {
             if (room?.ambientSound && LAZY_LOOPS[room.ambientSound]) keys.add(room.ambientSound);
         }
@@ -172,41 +177,64 @@ class SoundManager {
     }
 
     loadLoops(keys) {
-        const load = this.scene?.load;
-        if (!load) return;
+        if (!this.scene?.load) return;
         this._loopState = this._loopState || {};
-        const queued = [];
+        this._loopQueue = this._loopQueue || [];
         for (const key of keys) {
             if (!LAZY_LOOPS[key] || this.sounds[key] || this._loopState[key]) continue;
-            this._loopState[key] = 'loading';
-            queued.push(key);
-            load.audio(key, [LAZY_LOOPS[key]]);
+            this._loopState[key] = 'queued';
+            this._loopQueue.push(key);
         }
-        if (!queued.length) return;
+        this._pumpLoops();
+    }
+
+    /** A room the player enters whose loop is still queued jumps to the front of the queue. */
+    prioritiseLoop(key) {
+        if (this._loopState?.[key] !== 'queued') return;
+        this._loopQueue = [key, ...this._loopQueue.filter(k => k !== key)];
+        this._pumpLoops();
+    }
+
+    // Starts the next queued loop if none is in flight and the loader is idle; otherwise waits for
+    // the loader's next 'complete' (no timers).
+    _pumpLoops() {
+        const load = this.scene?.load;
+        if (!load || this._loopActive || !this._loopQueue?.length) return;
+        if (load.isLoading?.()) {
+            if (this._loopWaiting) return;
+            this._loopWaiting = true;
+            load.once('complete', () => { this._loopWaiting = false; this._pumpLoops(); });
+            return;
+        }
+        const key = this._loopQueue.shift();
+        this._loopActive = key;
+        this._loopState[key] = 'loading';
+        load.audio(key, [LAZY_LOOPS[key]]);
         // 'filecomplete' passes (key, type, data); 'loaderror' passes the file
-        const onDone = (key) => {
-            if (!queued.includes(key) || this._loopState[key] !== 'loading') return;
+        const onDone = (doneKey) => {
+            if (doneKey !== key || this._loopState[key] !== 'loading') return;
             this._loopState[key] = 'ready';
-            try {
-                this.sounds[key] = this.scene.sound.add(key, { volume: this.getVolumeForSound(key) });
-            } catch (error) {
-                this._loopState[key] = 'failed';
-                console.warn(`Failed to initialize sound: ${key}`, error);
-                return;
-            }
+            this.sounds[key] = this.scene.sound.add(key, { volume: this.getVolumeForSound(key) });
             window.refreshAmbient?.();
         };
         const onError = (file) => {
-            const key = file?.key;
-            if (!queued.includes(key) || this._loopState[key] !== 'loading') return;
+            if (file?.key !== key || this._loopState[key] !== 'loading') return;
             this._loopState[key] = 'failed';
             console.warn(`Ambient loop failed to load: ${key}`);
         };
+        // A decode failure (or no Ogg support) emits neither event, so a key still 'loading' at
+        // 'complete' has failed.
         load.on('filecomplete', onDone);
         load.on('loaderror', onError);
         load.once('complete', () => {
             load.off('filecomplete', onDone);
             load.off('loaderror', onError);
+            if (this._loopState[key] === 'loading') {
+                this._loopState[key] = 'failed';
+                console.warn(`Ambient loop failed to load: ${key}`);
+            }
+            this._loopActive = null;
+            this._pumpLoops();
         });
         load.start();
     }

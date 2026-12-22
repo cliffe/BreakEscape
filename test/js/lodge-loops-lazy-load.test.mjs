@@ -12,13 +12,21 @@ function rig() {
     const added = [];
     const load = {
         starts: 0,
+        loading: false,
         audio(key, files) { queued.push({ key, files }); },
-        on(ev, fn) { (handlers[ev] ||= []).push(fn); },
-        once(ev, fn) { (handlers[ev] ||= []).push(fn); },
-        off(ev, fn) { handlers[ev] = (handlers[ev] || []).filter(f => f !== fn); },
-        start() { this.starts++; }
+        on(ev, fn) { (handlers[ev] ||= []).push({ fn, once: false }); },
+        once(ev, fn) { (handlers[ev] ||= []).push({ fn, once: true }); },
+        off(ev, fn) { handlers[ev] = (handlers[ev] || []).filter(h => h.fn !== fn); },
+        isLoading() { return this.loading; },
+        start() { this.starts++; this.loading = true; }
     };
-    const emit = (ev, ...a) => (handlers[ev] || []).slice().forEach(f => f(...a));
+    // the real loader is idle again by the time 'complete' reaches its listeners
+    const emit = (ev, ...a) => {
+        if (ev === 'complete') load.loading = false;
+        const list = (handlers[ev] || []).slice();
+        handlers[ev] = (handlers[ev] || []).filter(h => !h.once);
+        list.forEach(h => h.fn(...a));
+    };
     const scene = { load, sound: { add(key) { added.push(key); return { key }; } } };
     return { sm: new SoundManager(scene), queued, added, load, emit, handlers };
 }
@@ -36,17 +44,49 @@ test('a scenario with no lodge loops queues nothing', () => {
     assert.equal(load.starts, 0);
 });
 
-test('only the loops named by rooms are queued, once each', () => {
-    const { sm, queued, load } = rig();
+test('the start room loop goes first, then one key per pass', () => {
+    const { sm, queued, load, emit } = rig();
     sm.loadLoopsForRooms({
-        a: { ambientSound: 'eh_drips' }, b: { ambientSound: 'eh_drips' },
-        c: { ambientSound: 'eh_bar_murmur' }, d: { ambientSound: 'office_ambient' }
-    });
-    assert.deepEqual(queued.map(q => q.key).sort(), ['eh_bar_murmur', 'eh_drips']);
-    assert.deepEqual(queued.find(q => q.key === 'eh_drips').files, [LAZY_LOOPS.eh_drips]);
+        a: { ambientSound: 'eh_drips' }, b: { ambientSound: 'eh_bar_murmur' },
+        c: { ambientSound: 'eh_sea_shore' }, d: { ambientSound: 'eh_drips' }, e: { ambientSound: 'office_ambient' }
+    }, 'c');
+    assert.deepEqual(queued.map(q => q.key), ['eh_sea_shore'], 'only the start loop is queued');
     assert.equal(load.starts, 1);
-    sm.loadLoopsForRooms({ a: { ambientSound: 'eh_drips' } });
-    assert.equal(queued.length, 2, 'a second ask does not queue again');
+    assert.deepEqual(queued[0].files, [LAZY_LOOPS.eh_sea_shore]);
+    emit('filecomplete', 'eh_sea_shore', 'audio', {}); emit('complete');
+    assert.deepEqual(queued.map(q => q.key), ['eh_sea_shore', 'eh_drips']);
+    emit('filecomplete', 'eh_drips'); emit('complete');
+    emit('filecomplete', 'eh_bar_murmur'); emit('complete');
+    assert.deepEqual(queued.map(q => q.key), ['eh_sea_shore', 'eh_drips', 'eh_bar_murmur']);
+    assert.equal(load.starts, 3);
+    sm.loadLoopsForRooms({ a: { ambientSound: 'eh_drips' } }, 'a');
+    assert.equal(queued.length, 3, 'a second ask does not queue again');
+});
+
+test('a loop waits for a busy loader and starts on its complete', () => {
+    const { sm, queued, load, emit } = rig();
+    load.loading = true; // another caller's pass
+    sm.loadLoops(['eh_drips', 'eh_sea_waves']);
+    sm.loadLoops(['eh_house_tone']);
+    assert.equal(queued.length, 0);
+    assert.equal(load.starts, 0);
+    emit('complete'); // theirs ends
+    assert.deepEqual(queued.map(q => q.key), ['eh_drips'], 'one loop only');
+    assert.equal(load.starts, 1);
+    emit('filecomplete', 'eh_drips'); emit('complete');
+    assert.deepEqual(queued.map(q => q.key), ['eh_drips', 'eh_sea_waves']);
+});
+
+test('a room entered with its loop still queued jumps the queue', () => {
+    const { sm, queued, emit } = rig();
+    sm.loadLoops(['eh_sea_shore', 'eh_drips', 'eh_bar_murmur']);
+    sm.prioritiseLoop('eh_bar_murmur');
+    sm.prioritiseLoop('eh_sea_shore'); // already loading: no change
+    emit('filecomplete', 'eh_sea_shore'); emit('complete');
+    assert.equal(queued.at(-1).key, 'eh_bar_murmur');
+    sm.prioritiseLoop('not_a_loop');
+    emit('filecomplete', 'eh_bar_murmur'); emit('complete');
+    assert.equal(queued.at(-1).key, 'eh_drips');
 });
 
 test('a loop that arrives creates its sound and asks for an ambient refresh; listeners are removed on complete', () => {
@@ -59,8 +99,7 @@ test('a loop that arrives creates its sound and asks for an ambient refresh; lis
     assert.ok(sm.sounds.eh_sea_shore);
     assert.equal(refreshes, 1);
     emit('complete');
-    assert.equal(handlers.filecomplete.length, 0);
-    assert.equal(handlers.loaderror.length, 0);
+    for (const ev of ['filecomplete', 'loaderror', 'complete']) assert.equal((handlers[ev] || []).length, 0, ev);
 });
 
 test('a missing file warns once, throws nothing and leaves no sound', () => {
@@ -70,19 +109,41 @@ test('a missing file warns once, throws nothing and leaves no sound', () => {
     emit('loaderror', { key: 'eh_house_tone' });
     emit('loaderror', { key: 'eh_house_tone' });
     emit('loaderror', { key: 'some_other_file' });
+    emit('complete');
     assert.equal(warns.length, 1);
     assert.ok(!sm.sounds.eh_house_tone);
     sm.loadLoops(['eh_house_tone']);
     assert.equal(warns.length, 1, 'a failed key is not retried');
 });
 
-test('a decode failure in sound.add warns once and does not throw', () => {
-    const { sm, scene, emit } = (() => { const r = rig(); r.sm.scene.sound.add = () => { throw new Error('bad'); }; return { ...r, scene: r.sm.scene }; })();
+test('a decode failure emits only complete: the key fails with one warning', () => {
+    const { sm, emit, added } = rig();
     warns.length = 0;
-    sm.loadLoops(['eh_sea_waves']);
-    assert.doesNotThrow(() => emit('filecomplete', 'eh_sea_waves'));
+    sm.loadLoops(['eh_sea_waves', 'eh_drips']);
+    emit('complete');
     assert.equal(warns.length, 1);
-    assert.ok(scene);
+    assert.match(warns[0], /eh_sea_waves/);
+    assert.equal(sm._loopState.eh_sea_waves, 'failed');
+    assert.ok(!sm.sounds.eh_sea_waves);
+    assert.equal(added.length, 0);
+    emit('filecomplete', 'eh_drips'); emit('complete');
+    assert.equal(warns.length, 1, 'the next loop is unaffected');
+    assert.ok(sm.sounds.eh_drips);
+});
+
+test('the queue leaves no timers behind', () => {
+    const real = globalThis.setTimeout, realI = globalThis.setInterval;
+    let timers = 0;
+    globalThis.setTimeout = (...a) => { timers++; return real(...a); };
+    globalThis.setInterval = (...a) => { timers++; return realI(...a); };
+    try {
+        const { sm, load, emit } = rig();
+        load.loading = true;
+        sm.loadLoops(['eh_drips', 'eh_sea_waves']);
+        emit('complete'); emit('filecomplete', 'eh_drips'); emit('complete');
+        emit('filecomplete', 'eh_sea_waves'); emit('complete');
+    } finally { globalThis.setTimeout = real; globalThis.setInterval = realI; }
+    assert.equal(timers, 0);
 });
 
 test('office loops stay on the eager path', () => {
