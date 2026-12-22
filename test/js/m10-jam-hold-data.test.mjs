@@ -90,7 +90,7 @@ test('every other live HaX mapping that read hax_jammed still does', { skip }, (
 
 test('the mapping total is pinned and the held rows are in order', { skip }, () => {
     const all = hax().eventMappings;
-    assert.equal(all.length, 354, 'a new row goes last; if this moves, check check_mapping_index_drift.rb');
+    assert.equal(all.length, 355,'a new row goes last; if this moves, check check_mapping_index_drift.rb');
     const idx = all.map((m, i) => (m.holdWhileGlobal ? i : -1)).filter((i) => i >= 0);
     assert.deepEqual(idx, HELD.map((h) => Number(h.split('|')[0])));
 });
@@ -100,8 +100,8 @@ const ev = (cond, g) => new Function('globalVars', 'data', 'value', `return (${c
 test('MN-2: the clear no longer tells the trace text; only the stagger (held row) and a reload (appended twin) do', { skip }, () => {
     const all = hax().eventMappings;
     const rows = all.map((m, i) => [m, i]).filter(([m]) => /^Your trace is gone/.test(m.sendTimedMessage?.message || ''));
-    // PX R6 t4 appended the Voltage room_exited row after these, so the twin sits fourth from last.
-    assert.deepEqual(rows.map(([, i]) => i), [162, 163, all.length - 4]);
+    // PX R6 t4 appended the Voltage room_exited row after these, and row 11 the counter-trace setter, so the twin sits fifth from last.
+    assert.deepEqual(rows.map(([, i]) => i), [162, 163, all.length - 5]);
     const [held, dead, twin] = rows.map(([m]) => m);
     assert.equal(held.holdWhileGlobal, 'hax_jammed');
     assert.equal(dead.eventPattern, 'global_variable_changed:hax_jammed');
@@ -121,14 +121,14 @@ test('MN-3: a game_loaded backstop for the held gallery call goes last and is sp
     const backstops = callRows.filter((m) => m.eventPattern === 'game_loaded' && !('gallery_call_deferred' in m.setGlobal));
     assert.equal(backstops.length, 1, 'one reload backstop (the deferred reload row is the one that clears gallery_call_deferred)');
     const last = backstops[0];
-    assert.ok(all.indexOf(last) >= all.length - 4, 'appended after the pre-fix rows');
+    assert.ok(all.indexOf(last) >= all.length - 5,'appended after the pre-fix rows');
     const base = { gallery_open: true, gallery_call_sent: false, gallery_call_deferred: false, mercer_fighting: false, outer_lock_open: false, head_start_out: '' };
     assert.equal(ev(last.condition, base), true, 'a reload in the gallery with the call still owed rings it');
     assert.equal(ev(last.condition, { ...base, gallery_call_sent: true }), false, 'no double ring once it went');
     assert.equal(ev(last.condition, { ...base, gallery_call_deferred: true }), false, 'the deferred reload row owns that case');
     assert.equal(ev(last.condition, { ...base, outer_lock_open: true }), false);
-    // The Voltage room_exited row (PX R6 t4) went last after this one.
-    const reoffer = all[all.length - 2];
+    // The Voltage room_exited row (PX R6 t4) and the row 11 counter-trace setter were appended after this one.
+    const reoffer = all[all.length - 3];
     assert.equal(reoffer.targetKnot, 'gallery_open_call');
     assert.equal(reoffer.eventPattern, 'global_variable_changed:hax_jammed');
     assert.equal(reoffer.onceOnly, undefined, 'latched by gallery_call_sent, so a second quiet drop is re-offered');

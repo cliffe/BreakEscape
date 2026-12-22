@@ -158,11 +158,12 @@ test('console touch: a console-row object in server_hall clears the latch; one i
     assert.equal(touchHolds(payload('uplink_printer', 'server_hall')), false, 'not a console');
 });
 
-test('console touch: appended last in the eventMappings list', () => {
+test('console touch: appended after the grace row and before the row-11 recall rows', () => {
     const lines = scenario.split('\n');
     const at = lines.indexOf(touchLine());
     assert.ok(at > lines.indexOf(graceLine()));
-    assert.match(lines[at + 1], /^\s*\],/, 'last in the eventMappings list');
+    const recall = lines.findIndex((l) => l.includes('"conversation_closed:agent_0x99"') && l.includes('zd_guards_recalled'));
+    assert.ok(recall > at, 'the recall rows come after it');
 });
 
 test('the engine emits object_interacted with the objectId and roomId the console condition reads', () => {
@@ -181,6 +182,52 @@ for (const wv of ['hall_a', 'hall_b']) {
             assert.ok(clears(line));
             globalVars[`${wv}_backed_off`] = false; // what the mapping's setGlobal writes
             assert.equal(holds(cond, globalVars), true, 'reopens at _final');
+        }
+    });
+}
+
+// MI1 live proof 1: X (or Esc) on a challenge must count as the warning it gave. The first-sight row is
+// onceOnly and _final needs warnings above 0, so an uncounted X on the opener ended the challenges for good,
+// and an uncounted X on the last warning brought the same line back for ever.
+for (const wv of ['hall_a', 'hall_b']) {
+    const w = `${wv}_warnings`;
+    test(`${wv}: X on the first opener counts one warning; talking on and backing off is still one`, () => {
+        const s = open(wv);
+        const r = run(s);
+        assert.equal(s.variablesState[w], 1, 'counted when the line is shown');
+        s.ChooseChoiceIndex(r.choices.length - 1);
+        assert.ok(run(s).choices.includes('(Back off.)'), 'Back off still offered');
+        assert.ok(!hostile(pick(s, '(Back off.)')));
+        assert.equal(s.variablesState[w], 1, 'not counted twice');
+    });
+
+    test(`${wv}: X on the last warning counts, so the next sighting is the fight`, () => {
+        for (const recalled of [false, true]) {
+            const s = open(`${wv}_final`, { [w]: 1, zd_guards_recalled: recalled });
+            const r = run(s);
+            assert.ok(!hostile(r));
+            assert.ok(r.choices.includes('(Hands up. Back off.)'));
+            assert.equal(s.variablesState[w], 2, 'counted when the line is shown');
+            const next = open(`${wv}_final`, { [w]: 2, zd_guards_recalled: recalled });
+            const f = run(next);
+            assert.ok(hostile(f));
+            assert.deepEqual(f.choices, ['(Stand your ground.) (Fight him.)'.replace('him', wv === 'hall_a' ? 'him' : 'her')]);
+        }
+    });
+
+    test(`${wv}: backing off the last warning counts it once`, () => {
+        const s = open(`${wv}_final`, { [w]: 1 });
+        run(s);
+        assert.ok(!hostile(pick(s, '(Hands up. Back off.)')));
+        assert.equal(s.variablesState[w], 2);
+        assert.equal(s.variablesState[`${wv}_backed_off`], true);
+    });
+
+    test(`${wv}: with the raid team in the hall no opener counts`, () => {
+        for (const [knot, start] of [[wv, 0], [`${wv}_final`, 1]]) {
+            const s = open(knot, { [w]: start, hall_team_present: true });
+            run(s);
+            assert.equal(s.variablesState[w], start);
         }
     });
 }

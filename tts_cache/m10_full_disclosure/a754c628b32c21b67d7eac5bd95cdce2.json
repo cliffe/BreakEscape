@@ -1,0 +1,13 @@
+{
+  "key": "a754c628b32c21b67d7eac5bd95cdce2",
+  "npc": "hall_guard_a",
+  "text": "Desk says someone's been at the console. Eyes open.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:07:06Z"
+}

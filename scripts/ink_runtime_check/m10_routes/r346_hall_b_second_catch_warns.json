@@ -1,0 +1,13 @@
+{ "steps": [
+  { "note": "Row 7, guard B: first Back off, then the first reopen (warnings 1, no team) is a warning with a hands-up way out, then the reopen at 2 is the fight. B's lines do not echo A's." },
+  { "set": { "hall_team_present": false } },
+  { "talk": "guard", "knot": "hall_b", "picks": ["I'm not stopping.", "Back off"] },
+  { "said": ["Out of my hall. I see you again, I'll deal with you."], "notSaid": ["Last warning", "Keep out of my sight. See you"] },
+  { "expect": { "hall_b_warnings": 1, "hall_b_backed_off": true, "hall_b_engaged": false } },
+  { "talk": "guard", "knot": "hall_b_final", "picks": ["Hands up"] },
+  { "said": ["I told you. Keep out of my sight.", "That's twice. Next time you don't get up."], "notSaid": ["Down, now", "Last warning"] },
+  { "expect": { "hall_b_warnings": 2, "hall_b_engaged": false, "hall_b_backed_off": true } },
+  { "talk": "guard", "knot": "hall_b_final" },
+  { "said": ["That was your chance. Down, now."], "notSaid": ["Hands up"] },
+  { "expect": { "hall_b_engaged": true } }
+] }

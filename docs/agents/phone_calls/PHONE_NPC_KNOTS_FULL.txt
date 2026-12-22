@@ -1325,8 +1325,6 @@
    m10_ghost_phone.ink:139 knot hook_refused = 1
    m10_ghost_phone.ink:143 knot hook_lands = 2
    m10_ghost_phone.ink:152 knot ghost_after = 0
-   m10_ghost_phone.ink:161 knot ghost_close_got = 0
-   m10_ghost_phone.ink:166 knot ghost_close_und = 0
    sendTimedMessage on global_variable_changed:ghost_watch_on_route delay 500 "Left at the stairs. I can see you, and so can they."
 
 ### m10_full_disclosure | forward_post | npc victoria_line "Victoria Sterling" | scenario.json.erb:2391 | voice=yes | voiced=None callLabel=None | storyPath=m10_victoria_line.json | home=start | phoneId=player_phone

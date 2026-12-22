@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 11 (R2 MINOR 3): a recalled guard A at warnings 1, no team, goes to _final and gets the desk-aware opener in place of the plain second-catch one; the hands-up reply is as slice 1 left it." },
+  { "set": { "zd_guards_recalled": true, "hall_team_present": false, "hall_a_warnings": 1 } },
+  { "talk": "guard", "knot": "hall_a_final", "picks": ["Hands up"] },
+  { "said": ["Console's been touched, and here you are again.", "Last warning. See you in here again and you're on the floor."], "notSaid": ["I said keep out of my sight.", "Floor, now"] },
+  { "expect": { "hall_a_engaged": false, "hall_a_warnings": 2 } }
+] }

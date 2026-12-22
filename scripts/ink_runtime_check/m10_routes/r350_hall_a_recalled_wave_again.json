@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 11: recalled guard A at warnings 0 opens with the desk line; with the team present the wave stands them down again with the second-wave line, not the first-wave one." },
+  { "set": { "zd_guards_recalled": true, "hall_guards_stood_down": false, "hall_team_present": true, "hall_a_warnings": 0 } },
+  { "talk": "guard", "knot": "hall_a_recalled", "picks": ["Wave the team up"] },
+  { "said": ["Desk says you were on that console.", "Fine. Desk can come down and do it themselves."], "notSaid": ["I'm on my break"] },
+  { "expect": { "hall_guards_stood_down": true } }
+] }

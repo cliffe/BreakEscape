@@ -1843,7 +1843,7 @@ end
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.isHostile === true", "setGlobal": { "hall_b_engaged": true } },
             <%# Blind fix R3 m1: a Respawn calms the guard (reset === true) and reloads; clear the engaged flag and arm the repeat challenge (warnings 2 for a, 1 for b) so a reset guard challenges again, as in m03 F4 and m04 F2. %>
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_a' && data.reset === true", "cooldown": 0, "setGlobal": { "hall_a_engaged": false, "hall_a_warnings": 2 } },
-            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.reset === true", "cooldown": 0, "setGlobal": { "hall_b_engaged": false, "hall_b_warnings": 1 } },
+            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'hall_guard_b' && data.reset === true", "cooldown": 0, "setGlobal": { "hall_b_engaged": false, "hall_b_warnings": 2 } },
 <%# --- The inner door and the tripwire (OT 4.3) ------------------------------ %>
             { "eventPattern": "room_entered:blast_tunnel", "condition": "!globalVars.tripwire_armed && !globalVars.inner_door_open", "unlockDoor": "security_office", "delayMs": 800 },
             { "eventPattern": "game_loaded", "condition": "globalVars.blast_tunnel_entered === true && !globalVars.tripwire_armed && !globalVars.inner_door_open", "unlockDoor": "security_office", "delayMs": 1500 },
@@ -2200,7 +2200,9 @@ end
             <%# Jam hold proof 2: a player who steps into the gallery inside the call's 1.5 s delay starts the jam while the call is offered or ringing, so the ringer drops it quietly (ringWhile) and puts gallery_call_sent back, but the onceOnly row above is spent. Re-offer it when the jam clears. Latched by gallery_call_sent, not onceOnly, so a second quiet drop can be re-offered too. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:hax_jammed", "condition": "value === false && globalVars.gallery_open === true && !globalVars.gallery_call_sent && !globalVars.gallery_call_deferred && !globalVars.mercer_fighting && !globalVars.outer_lock_open && globalVars.head_start_out === ''", "cooldown": 0, "setGlobal": { "gallery_call_sent": true }, "conversationMode": "phone-chat", "targetKnot": "gallery_open_call", "voiced": true, "ring": { "onMissed": "callback", "callbackWhen": "!globalVars.hax_jammed && !globalVars.outer_lock_open", "ringWhile": "!globalVars.hax_jammed && !globalVars.outer_lock_open" }, "delayMs": 1500 },
             <%# PX R6 t4: Voltage holds the board and did nothing when the player walked out. One act: he plants himself in front of the board. Needs voltage_outcome 'avoided' (set by the room_exited row above, which runs first), so it only fires while he still holds the panel. Appended last so no saved once index moves. %>
-            { "eventPattern": "room_exited", "condition": "data.roomId === 'power_room' && globalVars.m04_voltage_escaped === true && globalVars.voltage_outcome === 'avoided' && !globalVars.gallery_shutter_cut && !globalVars.cut_by_hand && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Voltage has planted himself in front of the board. He's not going anywhere." } }
+            { "eventPattern": "room_exited", "condition": "data.roomId === 'power_room' && globalVars.m04_voltage_escaped === true && globalVars.voltage_outcome === 'avoided' && !globalVars.gallery_shutter_cut && !globalVars.cut_by_hand && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 3000, "message": "Voltage has planted himself in front of the board. He's not going anywhere." } },
+            <%# Row 11 R11.1: killing Zero Day's share at the console is the only writer of head_start_killed 'zero_day' (m10_phone_agent0x99.ink console_menu), so ENTROPY's counter-trace is true on every route that sets it. The resale kill ('ghost') and the trace pick give none. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:head_start_killed", "condition": "value === 'zero_day'", "onceOnly": true, "setGlobal": { "zd_counter_trace": true } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -4021,6 +4023,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "storyPath": "scenarios/m10_full_disclosure/ink/m10_guards.json",
           "currentKnot": "<%= gid.sub('hall_guard_', 'hall_') %>",
           "voice": <%= voice.(vkey) %>,
+          "globalVarOnKO": "<%= wv %>_ko",
           "behavior": {
             "hostile": { "chaseSpeed": 135, "attackDamage": 11, "pauseToAttack": true },
             "patrol": { "enabled": true, "speed": 60, "waypoints": [{ "x": <%= x1 %>, "y": <%= y1 %>, "dwellTime": 2500 }, { "x": <%= x2 %>, "y": <%= y2 %>, "dwellTime": 2500 }], "loop": true, "pauseForPlayer": false }
@@ -4029,7 +4032,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('server_hall') %>
             <%# Playtest B-03: the second guard's challenge waits 4 s after the first (re-checked then), so the two do not land back to back; neither plays once the raid team has stood them down. %>
-            { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>", "cooldown": 0<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.zd_guards_recalled", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>", "cooldown": 0<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
 <%# Blind fix R1 m1, R2 M1/m2: after Back off (the guard's warnings above 0) the next sighting, 30 s on at the earliest, reopens the guard at its _final knot, where the only way on is the fight. Repeatable, so a reload or a long wait does not lose it; the sight cooldown keeps it from looping, and <id>_engaged (set when the guard turns hostile) stops it for good, so it never opens over a fight. A KO'd NPC is skipped by the chat opener itself. %>
             { "eventPattern": "player_spotted:<%= gid %>", "condition": "!globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings !== 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off", "conversationMode": "person-chat", "targetKnot": "<%= gid.sub('hall_guard_', 'hall_') %>_final", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> },
             <%# Playtest B-03: the talk-past (ink: hall_guards_stood_down) stops both patrols where they turn. %>
@@ -4043,7 +4046,21 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'release_console_controls'", "setGlobal": { "<%= wv %>_backed_off": false } },
             { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'release_console'", "setGlobal": { "<%= wv %>_backed_off": false } },
             { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'schedule_terminal'", "setGlobal": { "<%= wv %>_backed_off": false } },
-            { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'hall_console'", "setGlobal": { "<%= wv %>_backed_off": false } }
+            { "eventPattern": "object_interacted", "cooldown": 0, "condition": "data.roomId === 'server_hall' && data.objectId === 'hall_console'", "setGlobal": { "<%= wv %>_backed_off": false } },
+<%# Row 11 R11.3 (appended last so no saved once index moves): after ENTROPY's counter-trace the desk recalls the hall guards. The state row and its twin are emitted once, on guard A: they clear the stand-down, set zd_guards_recalled and send both guards back on their authored patrols (resume_patrol is a no-op on a guard still patrolling). The twin covers a reload between the kill and the chat close. %>
+<% if gid == 'hall_guard_a' %>
+            { "eventPattern": "conversation_closed:agent_0x99", "condition": "globalVars.zd_counter_trace === true && !globalVars.zd_guards_recalled && !globalVars.closing_done", "onceOnly": true, "setGlobal": { "hall_guards_stood_down": false, "zd_guards_recalled": true }, "actions": [ { "type": "resume_patrol", "npc": "hall_guard_a" }, { "type": "resume_patrol", "npc": "hall_guard_b" } ] },
+            { "eventPattern": "room_entered:server_hall", "condition": "globalVars.zd_counter_trace === true && !globalVars.zd_guards_recalled && !globalVars.closing_done", "onceOnly": true, "setGlobal": { "hall_guards_stood_down": false, "zd_guards_recalled": true }, "actions": [ { "type": "resume_patrol", "npc": "hall_guard_a" }, { "type": "resume_patrol", "npc": "hall_guard_b" } ] },
+<% end %>
+<%# R11.3 bark rows: mutually exclusive (A speaks; B speaks when A is KO'd; B speaks when A is engaged and not KO'd), each delayed 2.5 s so it does not land with the stair toast, and lapsing if the speaker is KO'd (the KO globals are set by globalVarOnKO). Both down: silence. %>
+<% if gid == 'hall_guard_a' %>
+            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && !globalVars.hall_a_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
+<% else %>
+            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && globalVars.hall_a_ko === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
+            { "eventPattern": "global_variable_changed:zd_guards_recalled", "condition": "value === true && !globalVars.hall_a_ko && globalVars.hall_a_engaged === true && !globalVars.hall_b_ko && !globalVars.hall_b_engaged && !globalVars.closing_done && !globalVars.zd_recall_heard", "onceOnly": true, "cooldown": 0, "barkDelay": 2500, "bark": "Desk says someone's been at the console. Eyes open." },
+<% end %>
+<%# R11.4 recalled sight row (appended last): the first-sight row is spent or skipped once the guards are recalled, and _final needs warnings above 0, so a recalled guard at warnings 0 gets its own knot. onceOnly (R2 MINOR 1) so closing the chat with X cannot loop it; later sightings go to _final once warnings are above 0. %>
+            { "eventPattern": "player_spotted:<%= gid %>", "condition": "globalVars.zd_guards_recalled === true && !globalVars.hall_guards_stood_down && globalVars.<%= wv %>_warnings === 0 && !globalVars.<%= wv %>_engaged && !globalVars.<%= wv %>_backed_off && !globalVars.closing_done", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "<%= wv %>_recalled", "cooldown": 30000<%= gid == 'hall_guard_b' ? ', "delayMs": 4000' : '' %> }
           ],
           "observations": "<%= look %>"
         },
@@ -4137,6 +4154,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "observations": "The staging copy of the release schedule, on their monitoring host. It has its own sign-in.",
           <%# Impl R1 minor 9: the observation follows the text once flag 2 is in. %>
           "observationVariants": [
+            <%# Row 11 R11.2: ENTROPY's counter-trace seen on the schedule terminal (a click on the console itself opens HaX's chat, so the banner lives here). Neutral: it does not say both shares are dead. %>
+            { "condition": "globalVars.zd_counter_trace === true", "value": "A red banner runs across the staging copy: SHARE REVOKED. COUNTER-TRACE ON THE HALL CONSOLE SESSION. SOURCE LOGGED." },
             { "condition": "globalVars.flag2_submitted === true", "value": "The staging copy of the release schedule, open on the screen now." }
           ],
           "text": "",
@@ -5081,6 +5100,8 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "fonoti_ko": false,
     "gary_ko": false,
     "mercer_ko": false,
+    "hall_a_ko": false,
+    "hall_b_ko": false,
     "wren_at_core": false,
     "quintero_wounded": false,
     "kowalczyk_answer": "",
@@ -5115,6 +5136,9 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
 <%# --- The server hall's talk-past (playtest B-03; set by staging mappings and m10_guards) --- %>
     "hall_team_present": false,
     "hall_guards_stood_down": false,
+    "zd_counter_trace": false,
+    "zd_guards_recalled": false,
+    "zd_recall_heard": false,
     "hax_rest_promised": false,
     "cracker_text_sent": false,
 <%# --- The closing scenes' first lines (alignment R1 A7; set in six_oclock, hearing and citadel ink) --- %>

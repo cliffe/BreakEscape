@@ -1,0 +1,9 @@
+{
+ "imports": { "m09_recruiter_offer": "double_crossed" },
+ "steps": [
+  { "note": "Row 11: the counter-trace line still plays when Ghost's buyers got the other share (head_start_out ghost, Zero Day's killed at the console)." },
+  { "set": { "outer_lock_open": true, "head_start_out": "ghost", "head_start_killed": "zero_day", "zd_counter_trace": true, "whodunit_live": false } },
+  { "talk": "tesseract", "picks": ["Go to his terminal"] },
+  { "said": ["Ghost's buyers have it. Not Zero Day's.", "Zero Day traced you at that console. They know your face now."] }
+ ]
+}

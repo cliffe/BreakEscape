@@ -1,0 +1,13 @@
+{
+  "key": "ae0bf9726d22fdfef98f6070150f110b",
+  "npc": "farah_guard",
+  "text": "Desk wants you out of here.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:06:54Z"
+}
