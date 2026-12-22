@@ -46,7 +46,7 @@ put('systems/inventory.js',
 for (const rel of ['utils/escape-html.js', 'utils/lock-scope-refusal.js', 'utils/dispense-on-unlock.js', 'minigames/container/container-item-image.js', 'utils/more-below.js', 'utils/computer-keywords.js',
     'utils/pc-monitor.js', 'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'utils/author-html.js',
     'utils/locked-hint.js', 'utils/conditional-text.js', 'utils/parse-literal.js', 'systems/global-writer.js', 'systems/captures.js',
-    'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'systems/keyring.js', 'systems/notifications.js', 'ui/modal-stack.js', 'utils/overlay-open.js',
+    'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'systems/keyring.js', 'systems/friendface-phone.js', 'systems/notifications.js', 'ui/modal-stack.js', 'utils/overlay-open.js',
     'systems/unlock-system.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'api-client.js',
     'minigames/framework/base-minigame.js', 'minigames/container/container-item-image.js',
     'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/password/password-minigame.js']) copy(rel);
@@ -1470,24 +1470,48 @@ test('A5: a held toast (conversation open) keeps its action when released', asyn
     assert.deepEqual(started(), [['ops-cracker', null, { hashId: 'dana_hash' }]]);
 });
 
-test('A5: openCracker over another screen says so and starts nothing', async () => {
+test('A5: openCracker over another screen warns (not info) and starts nothing', async () => {
+    const popup = (id) => () => {
+        const el = document.createElement('div'); el.id = id; el.style.display = 'block'; document.body.appendChild(el);
+    };
     for (const block of [
         () => { window.MinigameFramework.currentMinigame = {}; },
         () => { window.isInteractionMenuOpen = () => true; },
-        () => { window.currentConversationNPCId = 'lena'; }
+        () => { window.currentConversationNPCId = 'lena'; },
+        popup('laptop-popup'),
+        popup('lab-popup')
     ]) {
         crackSetup();
         block();
         const r = await window.keyring.openCracker('dana_hash');
         assert.equal(r, false);
         assert.deepEqual(toasts(), [text.CRACKER_BUSY_TEXT]);
+        assert.equal(alerts[0][1], 'warning');
         assert.equal(text.CRACKER_BUSY_TEXT, 'Close this screen first. The cracker also opens from your capture log.');
         assert.equal(started().length, 0);
+        document.body.innerHTML = '';
     }
     crackSetup();
     assert.equal(await window.keyring.openCracker('dana_hash'), true);
     assert.equal(alerts.length, 0);
     window.MinigameFramework.currentMinigame = null; window.isInteractionMenuOpen = undefined;
+});
+
+test('A5: openCracker is silent under the confirm and ending overlays', async () => {
+    for (const cls of ['game-confirm-overlay']) {
+        crackSetup();
+        const el = document.createElement('div'); el.className = cls; document.body.appendChild(el);
+        assert.equal(await window.keyring.openCracker('dana_hash'), false);
+        assert.equal(alerts.length, 0);
+        assert.equal(started().length, 0);
+        document.body.innerHTML = '';
+    }
+    crackSetup();
+    const end = document.createElement('div'); end.id = 'ending-check-overlay'; document.body.appendChild(end);
+    assert.equal(await window.keyring.openCracker('dana_hash'), false);
+    assert.equal(alerts.length, 0);
+    assert.equal(started().length, 0);
+    document.body.innerHTML = '';
 });
 
 test('A5: hashEntryFor matches a hash row by heldItem only; the cracked password adds no toast', async () => {

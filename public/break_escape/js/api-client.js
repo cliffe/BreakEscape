@@ -394,6 +394,13 @@ export class ApiClient {
     return this.post('/log_read', body, signal ? { signal } : {});
   }
 
+  // Writes one authored event row of a declared log source (PLAN_V): POST /log_row. The body carries two
+  // ids and nothing else; every value in the row comes from the scenario on the server. Answers
+  // { success, stored }; a refusal throws (err.status).
+  static async logRow(logSource, row) {
+    return this.post('/log_row', { log_source: logSource, row });
+  }
+
   // Sign in with a keyring credential (keyring K2, plan 7): POST /login { pc_id, credential }
   // with the screen's route. Never sends relay: false. Answers as login() with kind and label;
   // a refusal throws with err.status and err.body (wrongPc, kindRefused, notPermitted,

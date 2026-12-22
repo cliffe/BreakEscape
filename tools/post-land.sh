@@ -31,6 +31,10 @@
 #          Also skip keep-list, in-use, pid files, a busy process, and the
 #          worktree this script is running from. The 1-hour age gate is
 #          wt-clean's; a just-landed branch is cleaned here if the tree is safe.
+#        - git worktree remove (never --force). If git itself refuses (a
+#          modified or untracked file, or a locked worktree), it is listed as
+#          REFUSED, its branches are kept, and the next branch is tried (exit
+#          1). A dry run cannot foresee this: it says WOULD for that worktree.
 #        - git branch -d (never -D)
 #        - git push origin --delete when the remote branch is landed the same
 #          way. Skip main, production-current, proxmox, bot/* and train/*.
@@ -59,7 +63,7 @@ TOOLS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 APPLY=0
 ONLY=
 usage() {
-  sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -257,6 +261,25 @@ worktree_busy_reason() {
   return 1
 }
 
+# Links remove_worktree() took away, as name/target pairs, put back if git refuses
+# the removal or the script is interrupted.
+UNLINKED=()
+UNLINKED_WT=
+put_back_links() {
+  local i p
+  if [ -d "${UNLINKED_WT:-}" ]; then
+    for ((i = 0; i < ${#UNLINKED[@]}; i += 2)); do
+      p=$UNLINKED_WT/${UNLINKED[i]}
+      [ -e "$p" ] || [ -L "$p" ] || ln -s -- "${UNLINKED[i+1]}" "$p" ||
+        fail "could not put back $p -> ${UNLINKED[i+1]}"
+    done
+  fi
+  UNLINKED=()
+}
+# clean-lib's own EXIT trap (the tally file) is replaced, so it is repeated here.
+trap 'put_back_links; [ "${CLEAN_TALLY_OWNER:-}" = $$ ] && rm -f -- "$CLEAN_TALLY_FILE"' EXIT
+for s in INT TERM HUP; do trap "put_back_links; trap - $s; kill -$s \$\$" "$s"; done
+
 remove_worktree() {
   local b=$1 wt=$2 keepers reason
   if [ ! -d "$wt" ]; then
@@ -275,11 +298,26 @@ remove_worktree() {
     return 1
   fi
   if [ "$APPLY" = 1 ]; then
-    if git -C "$MAIN" worktree remove --force "$wt"; then
+    # Plain remove, never --force: git refuses modified or untracked files, a
+    # second check after worktree_keepers. The untracked node_modules and .bundle
+    # links would trip it, so they go first (never their targets), as in wt-clean.sh.
+    local x target err
+    UNLINKED_WT=$wt
+    for x in node_modules .bundle; do
+      [ -L "$wt/$x" ] || continue
+      git -C "$wt" ls-files --error-unmatch -- "$x" >/dev/null 2>&1 && continue
+      # Recorded before it goes, so an interrupt between the two still puts it back.
+      target=$(readlink -- "$wt/$x") && UNLINKED+=("$x" "$target") && rm -f -- "$wt/$x"
+    done
+    if err=$(git -C "$MAIN" -c status.showUntrackedFiles=normal worktree remove "$wt" 2>&1); then
+      UNLINKED=()
       note "REMOVED worktree $wt ($b)"
       return 0
     fi
-    fail "worktree remove $wt ($b)"
+    put_back_links
+    REFUSED=1
+    note "REFUSED worktree $wt of $b (${err//$'\n'/ })"
+    note "        look at it, then move the files or unlock it; never use --force"
     return 1
   fi
   WT_WOULD_REMOVE[$b]=1

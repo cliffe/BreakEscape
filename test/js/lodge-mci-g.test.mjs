@@ -82,14 +82,11 @@ test('the real scenario has the 15 catch triggers and no mapping or trigger writ
     for (const id of ids) {
         const t = lodge.triggers.find(x => x.id === id);
         assert.equal(t.once, false, id);
-        assert.deepEqual(t.actions[0], { type: 'influence', npc: t.actions[0].npc, delta: -20, reason: 'caught', window: 60, cap: 2, oneStage: true }, id);
-        // EH1 FIX1 (M3): a catch at the post shows its cause on screen (a hint toast); every other catch is the influence action alone
-        const shown = /^t_lodge_catch_(menon|oduya|wrona|quayle|hargreaves)_post$/.test(id);
-        assert.equal(t.actions.length, shown ? 2 : 1, id);
-        if (shown) {
-            assert.equal(t.actions[1].type, 'hint', id);
-            assert.ok(/came back to .* and found you at it\./.test(t.actions[1].message), id);
-        }
+        assert.deepEqual(t.actions[0], { type: 'influence', npc: t.actions[0].npc, delta: -20, reason: 'caught', window: 60, cap: 2, oneStage: true, doing: t.actions[0].doing }, id);
+        // EH catch cues: every catch shows its cause through the engine's Seen cue (apply-actions.js, reason
+        // "caught", the action's `doing`); no trigger carries its own hint any more
+        assert.ok(typeof t.actions[0].doing === 'string' && t.actions[0].doing.length > 0, id);
+        assert.equal(t.actions.length, 1, id);
     }
     // JSON.stringify writes no space after the colon; walk every setGlobal block as well as the raw text
     for (const [label, part] of [['rooms', lodge.rooms], ['triggers', lodge.triggers]]) {

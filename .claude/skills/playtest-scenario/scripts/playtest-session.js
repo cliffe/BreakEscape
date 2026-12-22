@@ -84,6 +84,7 @@ const { briefTasks } = require('./brief-tasks');
 const { lockOutcome, padGone, attemptSnapshot, awaitAttempt } = require('./lock-outcome');
 const { redactTyped, isFlagTyped, stateSecrets, scrub } = require('./typed-redact');
 const { createVmSteps } = require('./vm-steps');
+const { takeBrowserSlot } = require('./browser-slot');
 const { completeConfiguration } = require('./config-gate');
 const { isGameConfirm, pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
 const { installToastCapture } = require('./toast-capture');
@@ -196,6 +197,7 @@ const vmSteps = createVmSteps({
   const pickDim = (a, e, d) => { const n = parseInt(a !== undefined && a !== true ? a : e, 10); return n > 0 ? n : d; };
   const VW = pickDim(argv.vw, process.env.VW, 1400);
   const VH = pickDim(argv.vh, process.env.VH, 1000);
+  await takeBrowserSlot();
   // PLAYWRIGHT_CHROMIUM_EXECUTABLE: use a preinstalled Chromium when the
   // project's Playwright expects a browser build that is not installed (cloud
   // containers: /opt/pw-browsers/chromium).

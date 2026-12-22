@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"note": "R75 PX lift R1 fix: What now? never sends the player to a knocked-out Kevin; it points at the server room instead."},
+  {"set": {"kevin_ko": true}},
+  {"talk": "phone", "knot": "support_hub", "picks": ["What now?"]},
+  {"said": ["Derek's our lead suspect. We need proof before you go near him. The proof's in the server room."], "notSaid": ["Start with Kevin"]}
+ ]
+}

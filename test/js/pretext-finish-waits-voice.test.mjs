@@ -283,7 +283,7 @@ test('showConversationOverMessage on a finished pretext never shows the end line
 
 test('non-pretext chats (m01-m10) still show the end line and auto-close with disableClose', async () => {
     const shown = [];
-    const stub = { ui: { showDialogue: (t, k) => shown.push(`${k}:${t}`), setContinueLabel() {} }, params: { disableClose: false }, gameState: { isActive: true }, complete(v) { shown.push(`complete:${v}`); } };
+    const stub = { ui: { showDialogue: (t, k) => shown.push(`${k}:${t}`), setContinueLabel() {}, setSkipAllVisible() {} }, params: { disableClose: false }, gameState: { isActive: true }, complete(v) { shown.push(`complete:${v}`); } };
     PersonChatMinigame.prototype.showConversationOverMessage.call(stub, 'over');
     assert.deepEqual(shown, ['system:over'], 'no auto-close without disableClose');
     const trapped = { ...stub, params: { disableClose: true } };
