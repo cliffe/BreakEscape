@@ -11,9 +11,11 @@
  *             tiles from x, y; rows (px, default 24) crops the 24-row channel loop about its middle
  *   masks:    [[x, y, w, h]]  never drawn: stepping stones, a landing, anything standing in the water
  *   tint:     '#rrggbb' for every piece in the room (a piece's own tint wins)
- * Door lanes are never drawn either: every loaded door sprite's bounds grown by DOOR_LANE_PX are cut out.
+ * Door lanes are never drawn either: every loaded door sprite's bounds grown by DOOR_LANE_PX are cut out. A
+ * neighbour's doors can load after this room builds, so update() watches the count of loaded door sprites and
+ * rebuilds the pieces (cutting the new lanes too) whenever it changes.
  *
- * Each loop sheet is 16 frames of one row, at 8 fps. A strip is one TileSprite showing the whole sheet: the
+ * Each loop sheet is 16 frames of one row (shore 6 fps, sea and channel 8 fps). A strip is one TileSprite showing the whole sheet: the
  * 64 px tile under room x shows frame (tile - f), so neighbouring tiles are a frame apart and the lap travels
  * along the strip. Sheets load on first use, so only missions that set the key fetch them. The overlay sits just
  * above the room's 'room' tile layer, under people and under the light map. update() allocates nothing.
@@ -31,9 +33,9 @@ export const MAX_PIECES = 48;              // sprites one room's water may use (
 export const DEPTH_ABOVE_ROOM = 0.05;      // over the 'room' tile layer (layerDepth.other), far under feet-y depths
 
 export const LOOPS = {
-    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64 },
-    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16 },
-    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24 },
+    sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64, fps: 8 },
+    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6 },
+    channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8 },
 };
 const DEFAULT_LOOP = { edge: 'shore', rect: 'sea', channel: 'channel' };
 
@@ -45,9 +47,9 @@ export function parseTint(t) {
     return typeof t === 'string' && /^#[0-9a-fA-F]{6}$/.test(t) ? parseInt(t.slice(1), 16) : null;
 }
 
-/** The loop frame shown at `time` ms. */
-export function frameAt(time) {
-    const f = Math.floor((time || 0) / FRAME_MS) % FRAMES;
+/** The loop frame shown at `time` ms at `fps` (default 8; the shore loop runs at 6). */
+export function frameAt(time, fps = FPS) {
+    const f = Math.floor((time || 0) / (1000 / fps)) % FRAMES;
     return f < 0 ? f + FRAMES : f;
 }
 
@@ -180,6 +182,16 @@ export function doorHoles(rooms, origin) {
     return out;
 }
 
+/** How many door sprites are loaded across every room: a change means some room's doors loaded or went. */
+export function doorCount(rooms) {
+    let n = 0;
+    for (const id in rooms || {}) {
+        const doors = rooms[id]?.doorSprites;
+        if (Array.isArray(doors)) n += doors.length;
+    }
+    return n;
+}
+
 /** Draw an ellipse run's 16 frames side by side into a canvas texture, leaving out the holes. */
 function makeEllipseTexture(scene, ctx, key, run, holes, src, loop) {
     const { w, h } = run.rect;
@@ -223,7 +235,9 @@ function makeEllipseTexture(scene, ctx, key, run, holes, src, loop) {
 }
 
 function makeSprites(s, scene, ctx) {
-    const holes = s.holes;
+    const rooms = typeof window !== 'undefined' ? window.rooms : null;
+    const holes = [...s.masks, ...doorHoles(rooms, s.origin)];
+    s.doorSig = doorCount(rooms);
     s.runs.forEach((run, i) => {
         const loop = LOOPS[run.loop];
         if (s.pieces.length >= MAX_PIECES) return;
@@ -236,7 +250,7 @@ function makeSprites(s, scene, ctx) {
             const spr = scene.add.image(s.origin.x + r.x, s.origin.y + r.y, key, 0).setOrigin(0, 0).setDepth(s.depth);
             if (run.tint !== null) spr.setTint(run.tint);
             if (!ctx.track(spr)) return;
-            s.pieces.push({ spr, ellipse: true, u0: 0, fw: loop.fw });
+            s.pieces.push({ spr, ellipse: true, u0: 0, fw: loop.fw, fps: loop.fps, key, frame: -1 });
             return;
         }
         for (const p of subtractRects(run.rect, holes)) {
@@ -250,11 +264,21 @@ function makeSprites(s, scene, ctx) {
             if (run.tint !== null) spr.setTint(run.tint);
             spr.setTilePosition(tileX(g.u0, 0, loop.fw), g.v0);
             if (!ctx.track(spr)) return;
-            s.pieces.push({ spr, ellipse: false, u0: g.u0, v0: g.v0, fw: loop.fw });
+            s.pieces.push({ spr, ellipse: false, u0: g.u0, v0: g.v0, fw: loop.fw, fps: loop.fps, frame: -1 });
         }
     });
     s.ready = true;
-    s.frame = -1;
+}
+
+/** Drop every piece (and ellipse texture) and build them again against the doors loaded now. */
+function recut(s, ctx) {
+    for (const p of s.pieces) {
+        ctx.untrack?.(p.spr);
+        try { p.spr.destroy?.(); } catch (e) { /* gone */ }
+        if (p.key && s.scene.textures?.exists?.(p.key)) s.scene.textures.remove(p.key);
+    }
+    s.pieces.length = 0;
+    makeSprites(s, s.scene, ctx);
 }
 
 function stopWaiting(s) {
@@ -274,8 +298,8 @@ export const waterLapEffect = {
         if (!runs.length) return null;
         const origin = { x: room.position.x, y: room.position.y };
         const s = {
-            scene, runs, origin, pieces: [], waits: [], ready: false, dead: false, frame: -1,
-            holes: [...maskRects(cfg), ...doorHoles(rooms, origin)],
+            scene, runs, origin, pieces: [], waits: [], ready: false, dead: false, doorSig: 0,
+            masks: maskRects(cfg),
             depth: roomLayerDepths(room.map.width, room.position).other + DEPTH_ABOVE_ROOM,
         };
         const missing = [...new Set(runs.map(r => r.loop))].filter(l => !scene.textures.exists(LOOPS[l].key));
@@ -297,12 +321,16 @@ export const waterLapEffect = {
         return s;
     },
     update(time, dt, rooms) {
-        const f = frameAt(time);
-        for (const { state: s } of rooms.values()) {
-            if (!s || !s.ready || s.frame === f) continue;
-            s.frame = f;
+        const doors = typeof window !== 'undefined' ? window.rooms : null;
+        const doorsNow = doorCount(doors);
+        for (const { state: s, ctx } of rooms.values()) {
+            if (!s || !s.ready) continue;
+            if (ctx && s.doorSig !== doorsNow) recut(s, ctx);
             for (let i = 0; i < s.pieces.length; i++) {
                 const p = s.pieces[i];
+                const f = frameAt(time, p.fps);
+                if (p.frame === f) continue;
+                p.frame = f;
                 if (p.ellipse) p.spr.setFrame(f);
                 else p.spr.tilePositionX = tileX(p.u0, f, p.fw);
             }

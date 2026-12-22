@@ -99,6 +99,7 @@ function ctxFor(scene, roomId = 'quay') {
     return {
         scene, roomId, scenario: {}, tracked: [], textures: [],
         track(o) { this.tracked.push(o); return true; },
+        untrack(o) { const i = this.tracked.indexOf(o); if (i < 0) return false; this.tracked.splice(i, 1); return true; },
         trackTexture(k) { this.textures.push(k); return k; },
     };
 }
@@ -182,9 +183,9 @@ function checkPicture(scene, run, f, holes) {
     assert.equal(covered, rr.w * rr.h - holeArea, 'pieces cover the run minus the holes exactly');
 }
 
-function stepTo(state, f) {
+function stepTo(state, f, loop = 'shore') {
     const rooms = new Map([['quay', { state }]]);
-    waterLapEffect.update(f * W.FRAME_MS + 1, 33, rooms);
+    waterLapEffect.update(f * (1000 / LOOPS[loop].fps) + 1, 33, rooms);
 }
 
 // ---------- pure helpers ----------
@@ -345,7 +346,7 @@ for (const [name, cfg] of Object.entries(CASES)) {
         assert.ok(state.ready);
         const holes = holeRects(masks, doors);
         checkPicture(scene, run, 0, holes);
-        stepTo(state, 5);
+        stepTo(state, 5, run.loop);
         checkPicture(scene, run, 5, holes);
     });
 }
@@ -425,13 +426,86 @@ test('update: tilePositionX changes only when the frame does, and every piece st
     const w0 = writes();
     assert.equal(w0, scene.sprites.length, 'the first frame writes once per piece (build uses setTilePosition)');
     waterLapEffect.update(60, 33, rooms);
-    waterLapEffect.update(120, 33, rooms);
-    assert.equal(writes(), w0, 'same frame: nothing written');
-    waterLapEffect.update(130, 33, rooms);
+    waterLapEffect.update(160, 33, rooms);
+    assert.equal(writes(), w0, 'same frame (shore runs at 6 fps): nothing written');
+    waterLapEffect.update(170, 33, rooms);
     assert.equal(writes(), w0 + scene.sprites.length);
     const before = scene.sprites.map(s => s._tpx);
-    waterLapEffect.update(255, 33, rooms);
+    waterLapEffect.update(340, 33, rooms);
     scene.sprites.forEach((s, i) => assert.equal(s._tpx, (before[i] - 64 + 1024) % 1024));
+});
+
+test('update: each loop runs at its own rate (shore 6 fps, sea and channel 8 fps)', () => {
+    const { scene, state } = buildRoom({
+        edges: [{ x: 1, y: 7.75, w: 4, side: 'n' }],
+        channels: [{ x: 1, y: 2, len: 4, dir: 'e' }],
+        rects: [{ x: 8, y: 2, w: 3, h: 2 }],
+    });
+    const rooms = new Map([['quay', { state }]]);
+    waterLapEffect.update(1000, 33, rooms);   // 1 s: shore frame 6, the others frame 8
+    const frames = Object.fromEntries(state.pieces.map(p => [p.fps, p.frame]));
+    assert.deepEqual(frames, { 6: 6, 8: 8 });
+    assert.equal(LOOPS.shore.fps, 6);
+    assert.equal(LOOPS.channel.fps, 8);
+    assert.equal(LOOPS.sea.fps, 8);
+    assert.equal(scene.sprites.length, 3);
+});
+
+test('doors that load after the build are cut on the next update, and nothing is left from the first cut', () => {
+    const cfg = { edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }], channels: [{ x: 1, y: 2, len: 8, dir: 'e', rows: 16 }] };
+    const { scene, ctx, state } = buildRoom(cfg);
+    const rooms = new Map([['quay', { state, ctx }]]);
+    const live = () => scene.sprites.filter(s => !s.destroyed);
+    const firstCount = live().length;
+    assert.equal(ctx.tracked.length, firstCount);
+    waterLapEffect.update(1, 33, rooms);
+    assert.equal(live().length, firstCount, 'no door change: no rebuild');
+    // the neighbour's door (another room's doorSprites) appears over the edge and the channel
+    window.rooms.hall.doorSprites.push(doorAt(200, 250), doorAt(120, 100));
+    waterLapEffect.update(2, 33, rooms);
+    const holes = [doorAt(200, 250), doorAt(120, 100)].map(d => ({
+        x: d.x - ORIGIN.x - 16 - DOOR_LANE_PX, y: d.y - ORIGIN.y - 32 - DOOR_LANE_PX, w: 32 + DOOR_LANE_PX * 2, h: 64 + DOOR_LANE_PX * 2,
+    }));
+    assert.ok(live().length > 0);
+    for (const s of live()) {
+        const r = footprint(s);
+        for (const h of holes) assert.ok(!(r.x < h.x + h.w && h.x < r.x + r.w && r.y < h.y + h.h && h.y < r.y + r.h), 'no live piece overlaps a late door lane');
+    }
+    assert.equal(ctx.tracked.length, live().length, 'only live sprites stay tracked');
+    assert.ok(scene.sprites.filter(s => s.destroyed).length >= firstCount, 'the first pieces were destroyed');
+    assert.ok(live().every(s => s.depth === live()[0].depth));
+    const sprites = scene.sprites.length;
+    waterLapEffect.update(3, 33, rooms);
+    assert.equal(scene.sprites.length, sprites, 'the door count is steady now: no further rebuild');
+});
+
+test('doors that load while the sheets are still loading are cut in the first build', () => {
+    const scene = fakeScene({ loaded: false });
+    const { ctx, state } = buildRoom({ edges: [{ x: 1, y: 7.75, w: 19, side: 'n' }] }, { scene });
+    window.rooms.hall.doorSprites.push(doorAt(200, 250));
+    scene.finish(LOOPS.shore.key);
+    assert.equal(state.ready, true);
+    const hole = { x: 200 - 16 - DOOR_LANE_PX, w: 32 + DOOR_LANE_PX * 2 };
+    for (const s of scene.sprites) {
+        const r = footprint(s);
+        assert.ok(!(r.x < hole.x + hole.w && hole.x < r.x + r.w && r.y < 250 + 32 + DOOR_LANE_PX && 250 - 32 - DOOR_LANE_PX < r.y + r.h));
+    }
+    // and update with the same door count does not rebuild
+    const n = scene.sprites.length;
+    waterLapEffect.update(5, 33, new Map([['quay', { state, ctx }]]));
+    assert.equal(scene.sprites.length, n);
+});
+
+test('a re-cut redraws an ellipse font: the old texture is removed and the new one drawn with the new hole', () => {
+    const cfg = { rects: [{ x: 8, y: 5.5, w: 3.5, h: 1.25, shape: 'ellipse' }] };
+    const { scene, ctx, state } = buildRoom(cfg);
+    assert.equal(scene.canvases.length, 1);
+    window.rooms.hall.doorSprites.push(doorAt(300, 190));
+    waterLapEffect.update(1, 33, new Map([['quay', { state, ctx }]]));
+    assert.equal(scene.canvases.length, 2);
+    assert.equal(scene.removed.length, 1);
+    assert.equal(scene.sprites.filter(s => !s.destroyed).length, 1);
+    assert.equal(ctx.tracked.length, 1);
 });
 
 test('update: an instance that is not ready or has no state is skipped', () => {
