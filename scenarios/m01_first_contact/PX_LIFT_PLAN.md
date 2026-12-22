@@ -105,10 +105,10 @@ After: `{m01_derek_walk_heard: You again. Found anything in my server room, or j
 After the chain lines (~167-171) and before the branch at ~173 insert:
 ```
 {not player_launched_attack and m01_door_log_wiped and not doc_it_incident_log:
-    Agent HaX: He wiped the door log before we copied it. Those night entries are gone from the system.
+    Agent HaX: Derek wiped the door log before we copied it. Those night entries are gone from the system.
 }
 {not player_launched_attack and m01_door_log_wiped and doc_it_incident_log:
-    Agent HaX: He wiped the door log, but Kevin's paper log kept it.
+    Agent HaX: Derek wiped the door log, but the entries are still in Kevin's paper log.
 }
 ```
 `VAR m01_door_log_wiped = false` beside the synced globals. Off the launch route (t2). The second line is O2. New route r73_debrief_door_log: both lines plus the silent case (no wipe). Routes r19, r19b, r61, r69 must still pass. Two HaX clips (one plays per player).
@@ -162,7 +162,7 @@ Kevin 1 (S3). Derek 1 (D1). HaX debrief 3 (S5 two lines, one plays per player; c
   What A gives: one beat on both routes, reuses the voiced line, Derek, the screen and Kevin in one room.
   What A loses: on the brisk route today the twin walks through the main office before the staff leave, so "the staff leave because Derek just walked through" has an on-screen cause. Under A the player is in the server or IT room while he crosses the main office, and sees only Fatima say it (the HaX floor-clear text is the backup). The Fatima beat runs 11 s after the player's first main-office entry after the server room, so it still follows Derek's visit in time.
   [diagram: IT room and main office, walk-on path A vs current] (MI1 to fill: main office has the IT room to the east and the break room to the west; show the twin's path today and under A)
-- O2: S5's second line ("He wiped the door log, but Kevin's paper log kept it.", when `m01_door_log_wiped and doc_it_incident_log`) rewards carrying Kevin's paper log. Yes (recommended) or the first line only. Without the read flag, the first line plays for any player who wiped-and-did-not-carry, even one who read the screen first; that is accepted (reading is not keeping).
+- O2: S5's second line ("Derek wiped the door log, but the entries are still in Kevin's paper log.", when `m01_door_log_wiped and doc_it_incident_log`) rewards carrying Kevin's paper log. Yes (recommended) or the first line only. Without the read flag, the first line plays for any player who wiped-and-did-not-carry, even one who read the screen first; that is accepted (reading is not keeping).
 
 P1, P3, P4 and D1 are taken as clearly better and are not on the form.
 

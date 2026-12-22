@@ -22,15 +22,22 @@ const timerSrc = readFileSync(join(jsDir, 'ui/scenario-timer.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../utils/parse-literal.js'").join(`'${dataUrl(readFileSync(join(jsDir, 'utils/parse-literal.js'), 'utf8'))}'`);
 const { ScenarioTimerUI } = await import(dataUrl(timerSrc));
+// Objective toasts raised in one synchronous run are one batch, flushed a microtask later (P plan
+// section 2). These tests raise in separate macrotasks to test the queue itself; `tick` lets the
+// batch flush (setImmediate is not mocked).
+const tick = () => new Promise((r) => setImmediate(r));
 
-test('three tasks done together: one toast now, the rest one gap apart, in order', () => {
+test('three tasks done in separate runs: one toast now, the rest one gap apart, in order', async () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     try {
         toasts.length = 0;
         const m = new ObjectivesManager({ on() {}, emit() {} });
         m.showTaskCompleteNotification({ title: 'One' });
+        await tick();
         m.showTaskCompleteNotification({ title: 'Two' });
+        await tick();
         m.showTaskCompleteNotification({ title: 'Three' });
+        await tick();
         assert.equal(toasts.length, 1);
         assert.match(toasts[0].message, /One/);
         mock.timers.tick(5399);
@@ -44,7 +51,22 @@ test('three tasks done together: one toast now, the rest one gap apart, in order
         mock.timers.tick(5400);
         // the line is free again: a later task shows at once
         m.showTaskCompleteNotification({ title: 'Four' });
+        await tick();
         assert.equal(toasts.length, 4);
+    } finally { mock.timers.reset(); }
+});
+
+test('the same three tasks done in one run are one batch toast', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        toasts.length = 0;
+        const m = new ObjectivesManager({ on() {}, emit() {} });
+        m.showTaskCompleteNotification({ title: 'One' });
+        m.showTaskCompleteNotification({ title: 'Two' });
+        m.showTaskCompleteNotification({ title: 'Three' });
+        await tick();
+        mock.timers.tick(60000);
+        assert.deepEqual(toasts.map((t) => [t.title, t.message]), [['Task Complete', '✓ One\n✓ Two\n✓ Three']]);
     } finally { mock.timers.reset(); }
 });
 
@@ -58,13 +80,14 @@ test('a bare `this` still works (callers invoke it that way)', () => {
 });
 
 // One objective toast per event (MS2, engine-sweep C): a kind:id toast shows once per manager.
-const settle = (fn) => {
+const settle = async (fn) => {
     mock.timers.enable({ apis: ['setTimeout'] });
     try {
         toasts.length = 0;
         const m = new ObjectivesManager({ on() {}, emit() {} });
         m._doneToastGapMs = 0;
-        fn(m);
+        await fn(m);
+        await tick();
         mock.timers.tick(60000);
         return toasts.map((t) => t.message);
     } finally { mock.timers.reset(); }
@@ -72,44 +95,47 @@ const settle = (fn) => {
 const newAim = () => ({ aimId: 'a1', title: 'Take the server', status: 'active', tasks: [] });
 const doneTask = () => ({ taskId: 't1', aimId: 'a1', title: 'Get into the tape room', status: 'completed' });
 
-test('the same newAim raised twice shows one toast', () => {
+test('the same newAim raised twice shows one toast', async () => {
     const aim = newAim();
-    const out = settle((m) => { m.showAimUnlockedNotification(aim); m.showAimUnlockedNotification(aim); });
+    const out = await settle((m) => { m.showAimUnlockedNotification(aim); m.showAimUnlockedNotification(aim); });
     assert.equal(out.length, 1, out.join(' | '));
 });
 
-test('the same task-complete raised twice shows one toast', () => {
+test('the same task-complete raised twice shows one toast', async () => {
     const task = doneTask();
-    const out = settle((m) => { m.showTaskCompleteNotification(task); m.showTaskCompleteNotification(task); });
+    const out = await settle((m) => { m.showTaskCompleteNotification(task); m.showTaskCompleteNotification(task); });
     assert.equal(out.length, 1, out.join(' | '));
 });
 
-test('a repeat raised after the first toast has been and gone is dropped', () => {
+test('a repeat raised after the first toast has been and gone is dropped', async () => {
     const task = doneTask();
-    const out = settle((m) => {
+    const out = await settle(async (m) => {
         m.showTaskCompleteNotification(task);
+        await tick();
         mock.timers.tick(30000);
         m.showTaskCompleteNotification(task);
     });
     assert.equal(out.length, 1, out.join(' | '));
 });
 
-test('a different id of the same kind still shows', () => {
-    const out = settle((m) => {
+test('a different id of the same kind still shows', async () => {
+    const out = await settle(async (m) => {
         m.showTaskCompleteNotification(doneTask());
+        await tick();
         m.showTaskCompleteNotification({ ...doneTask(), taskId: 't2', title: 'Other' });
     });
     assert.equal(out.length, 2, out.join(' | '));
 });
 
-test('a toast with no id is never deduplicated', () => {
-    const out = settle((m) => { m.showTaskCompleteNotification({ title: 'Same' }); m.showTaskCompleteNotification({ title: 'Same' }); });
+test('a toast with no id is never deduplicated', async () => {
+    const out = await settle(async (m) => { m.showTaskCompleteNotification({ title: 'Same' }); await tick(); m.showTaskCompleteNotification({ title: 'Same' }); });
     assert.equal(out.length, 2, out.join(' | '));
 });
 
-test('a cut toast still replays after the pickup wave', () => {
-    const out = settle((m) => {
+test('a cut toast still replays after the pickup wave', async () => {
+    const out = await settle(async (m) => {
         m.showTaskCompleteNotification(doneTask());
+        await tick();
         m._cutCurrentDoneToast();
         assert.equal(m._doneToasts.replays.length, 1);
         m._flushReplaysAfterWave(null);
@@ -133,19 +159,20 @@ const aimGraph = () => {
     return { m, aim, t1 };
 };
 
-test('revealAimForTask then unlockAim for one aim shows one New Objective', () => {
+test('revealAimForTask then unlockAim for one aim shows one New Objective', async () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     try {
         toasts.length = 0;
         const { m } = aimGraph();
         m.revealAimForTask(m.taskIndex.t1);
         m.unlockAim('a1');
+        await tick();
         mock.timers.tick(60000);
         assert.equal(toasts.filter((t) => /New Objective/.test(t.message)).length, 1, toasts.map((t) => t.message).join(' | '));
     } finally { mock.timers.reset(); }
 });
 
-test('handleFlagTasksUpdated while the task is completing, then the local completion: one toast, one completion', () => {
+test('handleFlagTasksUpdated while the task is completing, then the local completion: one toast, one completion', async () => {
     mock.timers.enable({ apis: ['setTimeout'] });
     try {
         toasts.length = 0;
@@ -158,6 +185,7 @@ test('handleFlagTasksUpdated while the task is completing, then the local comple
         m.eventDispatcher = { emit() {} };
         m.handleFlagTasksUpdated({ completedTasks: ['t1'] });
         m._completeTaskLocally(t1, 't1');
+        await tick();
         mock.timers.tick(60000);
         assert.equal(toasts.filter((t) => /Task Complete|First/.test(t.message + t.title)).length, 1, toasts.map((t) => t.message).join(' | '));
         assert.equal(processed, 1, 'onComplete ran once');
@@ -222,8 +250,9 @@ const unlock = (id, title, status = 'active') => ({ taskId: id, title, status })
 // the clock ends: the stub stops, and the timer UI would tell the manager on its next tick
 const endClock = (m, clock, info) => { clock.running = false; m.onToastClockEnd(info); };
 
-test('a holding clock holds task toasts; on release one shows as normal', () => withClock((m, clock) => {
+test('a holding clock holds task toasts; on release one shows as normal', () => withClock(async (m, clock) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     mock.timers.tick(30000);
     assert.equal(toasts.length, 0, 'held while the clock runs');
     clock.running = false;
@@ -233,10 +262,13 @@ test('a holding clock holds task toasts; on release one shows as normal', () => 
     assert.equal(toasts[0].title, 'Task Complete');
 }));
 
-test('several held task toasts show as one "N updates" toast with the last text and the chime', () => withClock((m, clock) => {
+test('several held task toasts show as one "N updates" toast with the last text and the chime', () => withClock(async (m, clock) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     m.showTaskCompleteNotification(task('t2', 'Two'));
+    await tick();
     m.showTaskCompleteNotification(task('t3', 'Three'));
+    await tick();
     mock.timers.tick(20000);
     assert.equal(toasts.length, 0);
     endClock(m, clock);
@@ -248,9 +280,11 @@ test('several held task toasts show as one "N updates" toast with the last text 
     assert.deepEqual(sounds, ['objective_complete']);
 }));
 
-test('a collapsed run of unlocks only is info with no chime', () => withClock((m, clock) => {
+test('a collapsed run of unlocks only is info with no chime', () => withClock(async (m, clock) => {
     m.showTaskUnlockedNotification(unlock('u1', 'U1'));
+    await tick();
     m.showTaskUnlockedNotification(unlock('u2', 'U2'));
+    await tick();
     mock.timers.tick(10000);
     assert.equal(toasts.length, 0);
     endClock(m, clock);
@@ -260,11 +294,13 @@ test('a collapsed run of unlocks only is info with no chime', () => withClock((m
     assert.deepEqual(sounds, [], 'no objective chime for unlocks');
 }));
 
-test('the collapse drops an unlock whose task moved on during the hold', () => withClock((m, clock) => {
+test('the collapse drops an unlock whose task moved on during the hold', () => withClock(async (m, clock) => {
     const u1 = unlock('u1', 'U1');
     const u2 = unlock('u2', 'U2');
     m.showTaskUnlockedNotification(u1);
+    await tick();
     m.showTaskUnlockedNotification(u2);
+    await tick();
     mock.timers.tick(10000);
     u2.status = 'completed';
     endClock(m, clock);
@@ -286,16 +322,19 @@ test('an unlock through the real microtask path is held and released', () => wit
     assert.match(toasts[0].message, /New Task: Unlock one/);
 }));
 
-test('an aim toast passes through while a clock runs and nothing is held', () => withClock((m) => {
+test('an aim toast passes through while a clock runs and nothing is held', () => withClock(async (m) => {
     m.showAimUnlockedNotification({ aimId: 'a1', title: 'Take the server', status: 'active', tasks: [] });
+    await tick();
     assert.equal(toasts.length, 1);
 }));
 
-test('an aim queued behind a held task ends the hold: task, then aim, clock still running', () => withClock((m, clock) => {
+test('an aim queued behind a held task ends the hold: task, then aim, clock still running', () => withClock(async (m, clock) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     mock.timers.tick(3000);
     assert.equal(toasts.length, 0, 'held');
     m.showAimUnlockedNotification({ aimId: 'a1', title: 'Take the server', status: 'active', tasks: [] });
+    await tick();
     assert.equal(toasts.length, 1, 'the task shows at once, collapsed from the hold');
     assert.equal(toasts[0].title, 'Task Complete');
     mock.timers.tick(5400);
@@ -304,9 +343,11 @@ test('an aim queued behind a held task ends the hold: task, then aim, clock stil
     assert.equal(clock.running, true);
 }));
 
-test('the hold ends after 60 s even if the clock never stops', () => withClock((m) => {
+test('the hold ends after 60 s even if the clock never stops', () => withClock(async (m) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     m.showTaskCompleteNotification(task('t2', 'Two'));
+    await tick();
     mock.timers.tick(59000);
     assert.equal(toasts.length, 0);
     mock.timers.tick(2000);
@@ -314,24 +355,28 @@ test('the hold ends after 60 s even if the clock never stops', () => withClock((
     assert.equal(toasts[0].title, '2 updates');
 }));
 
-test('a second clock holds again after the first ran into the cap', () => withClock((m, clock) => {
+test('a second clock holds again after the first ran into the cap', () => withClock(async (m, clock) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     mock.timers.tick(61000);
     mock.timers.tick(6000);
     assert.equal(toasts.length, 1, 'released at the cap');
     endClock(m, clock);
     clock.running = true;   // clock B starts
     m.showTaskCompleteNotification(task('t2', 'Two'));
+    await tick();
     mock.timers.tick(30000);
     assert.equal(toasts.length, 1, 'clock B holds its task toast');
 }));
 
-test('a pickup task during a hold does not cut the toast on screen', () => withClock((m, clock) => {
+test('a pickup task during a hold does not cut the toast on screen', () => withClock(async (m, clock) => {
     clock.running = false;
     m.showTaskCompleteNotification(task('t1', 'One'));   // on screen
+    await tick();
     clock.running = true;
     m._pickupToastWave = true;
     m.showTaskCompleteNotification(task('t2', 'Two'));   // a pickup: promoted, but it would only be held
+    await tick();
     m._pickupToastWave = false;
     mock.timers.tick(2000);
     assert.equal(removed.length, 0, 'not cut for a toast that is then held');
@@ -341,27 +386,31 @@ test('a pickup task during a hold does not cut the toast on screen', () => withC
     assert.equal(toasts.length, 2);
 }));
 
-test('a hold clock that ran out drops the held entries the panel keeps', () => withClock((m, clock) => {
+test('a hold clock that ran out drops the held entries the panel keeps', () => withClock(async (m, clock) => {
     m.taskIndex = { t1: { status: 'completed' } };
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     mock.timers.tick(5000);
     endClock(m, clock, { failed: true });
     mock.timers.tick(30000);
     assert.equal(toasts.length, 0);
 }));
 
-test('a hold clock that was cancelled still shows the held entries', () => withClock((m, clock) => {
+test('a hold clock that was cancelled still shows the held entries', () => withClock(async (m, clock) => {
     m.taskIndex = { t1: { status: 'completed' } };
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     mock.timers.tick(5000);
     endClock(m, clock, { failed: false });
     assert.equal(toasts.length, 1);
 }));
 
-test('mission_failed drops held entries the panel keeps; others still show', () => withClock((m, clock) => {
+test('mission_failed drops held entries the panel keeps; others still show', () => withClock(async (m, clock) => {
     m.taskIndex = { t1: { status: 'completed' } };
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     m.showTaskCompleteNotification(task('t2', 'Two'));
+    await tick();
     mock.timers.tick(5000);
     window.gameState.globalVariables.mission_failed = 'time_up';
     clock.running = false;
@@ -370,8 +419,9 @@ test('mission_failed drops held entries the panel keeps; others still show', () 
     assert.match(toasts[0].message, /Two/);
 }));
 
-test('the hold stops polling once the mission is over', () => withClock((m) => {
+test('the hold stops polling once the mission is over', () => withClock(async (m) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     mock.timers.tick(5000);
     window.gameState.globalVariables.mission_failed = 'time_up';
     mock.timers.tick(1000);
@@ -380,8 +430,9 @@ test('the hold stops polling once the mission is over', () => withClock((m) => {
     assert.equal(toasts.length, 1);
 }));
 
-test('with no clock running a task toast shows at once, as before', () => withClock((m) => {
+test('with no clock running a task toast shows at once, as before', () => withClock(async (m) => {
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     assert.equal(toasts.length, 1);
 }, { running: false }));
 
@@ -415,26 +466,30 @@ const wardClock = (extra = {}) => ({ id: 'w', label: 'WARD', delayMs: 180000, st
 
 test('real timer UI: a long visible clock without holdToasts holds nothing', () => withRealClock(
     [{ id: 'long', label: 'ICO', delayMs: 2700000, showCountdown: true }],
-    (m) => {
+    async (m) => {
         m.showTaskCompleteNotification(task('t1', 'One'));
+        await tick();
         assert.equal(toasts.length, 1);
     }));
 
-test('real timer UI: a dormant startOnGlobal holdToasts timer holds nothing until its trigger', () => withRealClock([wardClock()], (m, ui) => {
+test('real timer UI: a dormant startOnGlobal holdToasts timer holds nothing until its trigger', () => withRealClock([wardClock()], async (m, ui) => {
     window.gameState.globalVariables.live = true;
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     assert.equal(toasts.length, 1, 'dormant');
     ui._timerStartTimes.set('w', Date.now());
     m.showTaskCompleteNotification(task('t2', 'Two'));
+    await tick();
     mock.timers.tick(10000);
     assert.equal(toasts.length, 1, 'running: held');
 }));
 
-test('real timer UI: the condition going false releases at the next tick, not the next poll', () => withRealClock([wardClock()], (m, ui) => {
+test('real timer UI: the condition going false releases at the next tick, not the next poll', () => withRealClock([wardClock()], async (m, ui) => {
     window.gameState.globalVariables.go = true;
     window.gameState.globalVariables.live = true;
     ui._timerStartTimes.set('w', Date.now());
     m.showTaskCompleteNotification(task('t1', 'One'));
+    await tick();
     ui._tick();
     mock.timers.tick(3000);
     assert.equal(toasts.length, 0, 'held');
@@ -444,12 +499,13 @@ test('real timer UI: the condition going false releases at the next tick, not th
 }));
 
 test('real timer UI: a clock that fires counts as a fail; a cancelled one does not', () => {
-    const run = (cancelled) => withRealClock([wardClock()], (m, ui) => {
+    const run = (cancelled) => withRealClock([wardClock()], async (m, ui) => {
         window.gameState.globalVariables.live = true;
         ui._timerStartTimes.set('w', Date.now());
         window.scenarioTimerDispatcher = { isDone: (id) => ui.firedTimers.has(id), _cancelledTimers: new Set(cancelled ? ['w'] : []) };
         m.taskIndex = { t1: { status: 'completed' } };
         m.showTaskCompleteNotification(task('t1', 'One'));
+        await tick();
         ui._tick();
         mock.timers.tick(3000);
         ui.markFired('w');
