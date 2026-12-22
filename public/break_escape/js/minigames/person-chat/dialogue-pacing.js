@@ -50,7 +50,7 @@ export function advanceDelayMs(text, audioDurationMs) {
 export const SKIP_STOP_TAGS = Object.freeze([
     'give_item', 'give_npc_inventory_items', 'trigger_minigame', 'clone_keycard', 'helpdesk_request',
     'transition_to_person_chat', 'ending_check', 'verdict', 'verdict_close', 'hostile',
-    'remove_npc', 'exit_conversation'
+    'remove_npc', 'exit_conversation', 'quest', 'report_in', 'deduction_favour'
 ]);
 
 /** True when one of these ink tags ends a Skip all. */
