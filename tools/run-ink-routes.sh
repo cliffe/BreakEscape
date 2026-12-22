@@ -12,9 +12,13 @@
 # --folder (repeatable, before --only) also runs every route in that *_routes folder; with --folder and
 # no --only, only those folders run. --only must come last: every word after it is a key.
 # --list runs nothing: it prints each route that would run, then "ink-routes list: X of Y routes".
-# --deps runs nothing: it prints, one per line, this runner and every file outside scenarios/ and
+# --deps runs nothing: it prints "file<TAB>folders" for this runner and every file outside scenarios/ and
 # scripts/ink_runtime_check/ that the route.js files load: their path.join(REPO, '...') paths, and the
-# relative imports of those, followed all the way down. Read from the files each time, never a kept list.
+# imports of those, followed all the way down. folders is the *_routes folders that load the file, space
+# separated, or "*" for every folder (and for the runner). In route.js and the helpers, import() and require
+# count; under public/ only imports that run when a module loads (import ... from, export ... from,
+# import '...'), as a lazy import() there is the game's, not a route's (test/js/run-ink-routes.test.mjs
+# checks this by loading the modules). Read from the files each time, never a kept list.
 # Exit 1 when it cannot tell (a form it cannot read, or nothing found): the caller must assume the most.
 set -uo pipefail
 if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then ROOT_ARG="$1"; shift; else ROOT_ARG="$(dirname "$0")/.."; fi
@@ -41,27 +45,23 @@ if [ "$DEPS" = 1 ]; then
 const fs = require('fs'), path = require('path').posix;
 const HELPERS = 'scripts/ink_runtime_check';
 const die = (m) => { console.error(`run-ink-routes --deps: ${m}`); process.exit(1); };
-const seen = new Set(), queue = [];
-function add(p) {
-    p = path.normalize(p);
-    if (p.startsWith('..') || p.startsWith('/')) die(`path outside the repo: ${p}`);
-    if (p === 'scenarios' || p.startsWith('scenarios/')) return;
-    if (!seen.has(p)) { seen.add(p); queue.push(p); }
-}
-let routes = 0;
-for (const d of fs.readdirSync(HELPERS)) {
-    if (d.endsWith('_routes') && fs.existsSync(`${HELPERS}/${d}/route.js`)) { add(`${HELPERS}/${d}/route.js`); routes++; }
-}
-if (!routes) die('no route.js found');
-while (queue.length) {
-    const file = queue.shift();
-    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) continue; // still listed: a deletion counts
+const edges = new Map(); // file -> the files it loads
+function loadedBy(file) {
+    if (edges.has(file)) return edges.get(file);
+    const found = [];
+    edges.set(file, found);
+    const add = (p) => {
+        p = path.normalize(p);
+        if (p.startsWith('..') || p.startsWith('/')) die(`path outside the repo: ${p}`);
+        if (p !== 'scenarios' && !p.startsWith('scenarios/')) found.push(p);
+    };
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return found; // still listed: a deletion counts
     const text = fs.readFileSync(file, 'utf8');
     if (file.endsWith('.rb')) {
         for (const m of text.matchAll(/^\s*require_relative[\s(]+['"]([^'"]+)['"]/gm)) {
             add(path.join(path.dirname(file), m[1].endsWith('.rb') ? m[1] : `${m[1]}.rb`));
         }
-        continue;
+        return found;
     }
     if (file.startsWith(`${HELPERS}/`)) {
         // Every use of REPO must be a form read here.
@@ -81,17 +81,33 @@ while (queue.length) {
             die(`${file} uses __dirname in a way not read here`);
         }
     }
-    if (file.includes('/vendor/')) continue;
-    if (file.startsWith('public/') && /(?<![.\w])(import|require)\s*\(\s*(?![\s'")])/.test(text)) die(`${file} imports a computed path`);
-    for (const m of text.matchAll(/(?:\bfrom\s*|(?<![.\w])import\s*\(?\s*|(?<![.\w])require\s*\(\s*)(['"`])((?:\.{1,2}\/|\/)[^'"`\n]*)\1/g)) {
+    if (file.includes('/vendor/')) return found;
+    const loads = file.startsWith('public/')
+        ? /(?:\bfrom\s*|(?<![.\w])import\s*)(['"])((?:\.{1,2}\/|\/)[^'"\n]*)\1/g
+        : /(?:\bfrom\s*|(?<![.\w])import\s*\(?\s*|(?<![.\w])require\s*\(\s*)(['"`])((?:\.{1,2}\/|\/)[^'"`\n]*)\1/g;
+    for (const m of text.matchAll(loads)) {
         const spec = m[2].replace(/[?#].*$/, '');
         if (spec.includes('${')) die(`${file} imports a computed path`);
         add(spec.startsWith('/') ? `public${spec}` : path.join(path.dirname(file), spec));
     }
+    return found;
 }
-const out = [...seen].filter((p) => !p.startsWith(`${HELPERS}/`)).sort();
-if (!out.length) die('no file outside the route folders found');
-console.log(['tools/run-ink-routes.sh', ...out].join('\n'));
+const folders = fs.readdirSync(HELPERS).filter((d) => d.endsWith('_routes') && fs.existsSync(`${HELPERS}/${d}/route.js`)).sort();
+if (!folders.length) die('no route.js found');
+const users = new Map(); // file outside the helpers -> folders that load it
+for (const d of folders) {
+    const seen = new Set([`${HELPERS}/${d}/route.js`]);
+    for (const file of seen) for (const p of loadedBy(file)) seen.add(p); // a Set grows while iterated
+    for (const file of seen) {
+        if (file.startsWith(`${HELPERS}/`)) continue;
+        if (!users.has(file)) users.set(file, []);
+        users.get(file).push(d);
+    }
+}
+if (!users.size) die('no file outside the route folders found');
+users.delete('tools/run-ink-routes.sh');
+console.log(['tools/run-ink-routes.sh\t*', ...[...users.keys()].sort()
+    .map((f) => `${f}\t${users.get(f).length === folders.length ? '*' : users.get(f).join(' ')}`)].join('\n'));
 JS
 fi
 GREP_KEYS=()

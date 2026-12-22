@@ -21,8 +21,9 @@
 #
 #   every branch     fail if any commit in base..HEAD has a Co-authored-by or
 #                    "Generated with" trailer (lists the shas)
-#   route runner     every route when the runner or a file the routes load changes
-#   dependencies     (tools/run-ink-routes.sh --deps; if that fails, any engine JS, lib/ or vendor/)
+#   route runner     the runner, or a file every route folder loads, runs every route; a file some
+#   dependencies     folders load runs those folders (tools/run-ink-routes.sh --deps; if that fails,
+#                    any engine JS, lib/ or vendor/ change runs every route)
 #   route folders    fail when a changed *_routes folder would run nothing and its scenario exists
 #   ink or scenario  tools/run-ink-routes.sh, scoped file by file: a scenario file
 #                    runs the routes naming its id, its ink stem or a scenario that
@@ -298,8 +299,9 @@ if [ "${#VALIDATOR_IDS[@]}" -gt 0 ]; then mapfile -t VALIDATOR_IDS < <(printf '%
 # ink). A route file runs its own *_routes folder. Shared ink (scenarios/ink, kits, any scenarios/ folder
 # with no scenario.json.erb of its own), route helpers, the runner, the engine and any path not listed
 # here run every route. A branch whose only change is a route file now runs that folder's routes.
-# The runner and the files the routes load (--deps) run every route on their own; other engine files
-# only widen the scope of a run something else asked for.
+# The runner and the files the routes load (--deps) ask for routes on their own: all of them, or the
+# folders that load the file. An engine file (or other unlisted path), dependency or not, widens to every
+# route a run that a scenario, ink or route file asked for; engine files alone never widen one.
 NEED_ROUTES="$NEED_INK"
 ROUTE_KEYS=(); ROUTE_FOLDERS=(); ROUTE_ALL=""
 declare -A ROUTE_SEEN
@@ -307,15 +309,20 @@ route_all() { [ -n "$ROUTE_ALL" ] || ROUTE_ALL="$1"; }
 DEP_WHY=""
 declare -A ROUTE_DEP
 DEPS_OK=0
+DEP_FOLDERS=(); DEP_PARTIAL=()
 if [ "${#CHANGED[@]}" -gt 0 ] && [ -f "$ROOT/tools/run-ink-routes.sh" ] \
    && bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" --deps > "$WORKDIR/deps.txt" 2>/dev/null; then
-  while IFS= read -r g; do [ -n "$g" ] && ROUTE_DEP["$g"]=1 && DEPS_OK=1; done < "$WORKDIR/deps.txt"
+  while IFS=$'\t' read -r g users; do [ -n "$g" ] && ROUTE_DEP["$g"]="${users:-*}" && DEPS_OK=1; done < "$WORKDIR/deps.txt"
 fi
-# 0 = the routes depend on this file; sets DEP_WHY once.
+# 0 = the routes depend on this file. Every folder: sets DEP_WHY once. Some: adds to DEP_FOLDERS.
 route_dep() {
-  local why=""
-  if [ "$1" = tools/run-ink-routes.sh ] || [ -n "${ROUTE_DEP["$1"]:-}" ]; then
+  local why="" users="${ROUTE_DEP["$1"]:-}" d
+  if [ "$1" = tools/run-ink-routes.sh ] || [ "$users" = '*' ]; then
     why="route runner dependency $1"
+  elif [ -n "$users" ]; then
+    for d in $users; do DEP_FOLDERS+=("$d"); done
+    DEP_PARTIAL+=("$1")
+    return 0
   elif [ "$DEPS_OK" = 0 ]; then
     case "$1" in
       public/break_escape/js/*|lib/*|vendor/*|*/vendor/*) why="cannot derive the route runner's dependencies: $1" ;;
@@ -368,14 +375,17 @@ no_route_reach() {
   esac
   return 1
 }
+# A dependency takes the other rules as well. ASKED: something besides a dependency wants routes.
+# WIDE: the first engine or unlisted file, which widens such a run to every route.
+ASKED="$NEED_INK"; WIDE=""
 for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
   [ -n "$f" ] || continue
   if [[ "$f" == *$'\n'* ]]; then route_all "a file name with a newline"; NEED_ROUTES=1; continue; fi
-  if route_dep "$f"; then NEED_ROUTES=1; continue; fi
+  if route_dep "$f"; then NEED_ROUTES=1; fi
   no_route_reach "$f" && continue
   if [[ "$f" =~ ^scripts/ink_runtime_check/([A-Za-z0-9][A-Za-z0-9_.-]*_routes)/[^/]+$ ]]; then
     dead_folder "${BASH_REMATCH[1]}" && continue
-    ROUTE_FOLDERS+=("${BASH_REMATCH[1]}"); NEED_ROUTES=1
+    ROUTE_FOLDERS+=("${BASH_REMATCH[1]}"); NEED_ROUTES=1; ASKED=1
   elif [[ "$f" == scripts/ink_runtime_check/* ]]; then
     route_all "route helper $f"; NEED_ROUTES=1
   elif [[ "$f" =~ ^scenarios/([^/]+)/ ]]; then
@@ -391,9 +401,11 @@ for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
       [[ "$g" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}")
     done < <(grep -lF -e "scenarios/$rid/" -- scenarios/*/scenario.json.erb 2>/dev/null)
   else
-    route_all "$f"
+    [ -n "$WIDE" ] || WIDE="$f"
   fi
 done
+[ "$ASKED" = 1 ] && [ -n "$WIDE" ] && route_all "$WIDE"
+[ "${#DEP_FOLDERS[@]}" -gt 0 ] && ROUTE_FOLDERS+=("${DEP_FOLDERS[@]}")
 if [ "${#ROUTE_KEYS[@]}" -gt 0 ]; then mapfile -t ROUTE_KEYS < <(printf '%s\n' "${ROUTE_KEYS[@]}" | sort -u); fi
 if [ "${#ROUTE_FOLDERS[@]}" -gt 0 ]; then mapfile -t ROUTE_FOLDERS < <(printf '%s\n' "${ROUTE_FOLDERS[@]}" | sort -u); fi
 [ -n "$DEP_WHY" ] && ROUTE_ALL="$DEP_WHY"
@@ -404,7 +416,7 @@ if [ -n "$ROUTE_ALL" ]; then
 else
   for d in "${ROUTE_FOLDERS[@]+"${ROUTE_FOLDERS[@]}"}"; do ROUTE_ARGS+=(--folder "$d"); done
   [ "${#ROUTE_KEYS[@]}" -gt 0 ] && ROUTE_ARGS+=(--only "${ROUTE_KEYS[@]}")
-  ROUTE_WHY="keys: ${ROUTE_KEYS[*]:-none}${ROUTE_FOLDERS[*]:+; folders: ${ROUTE_FOLDERS[*]}}"
+  ROUTE_WHY="keys: ${ROUTE_KEYS[*]:-none}${ROUTE_FOLDERS[*]:+; folders: ${ROUTE_FOLDERS[*]}}${DEP_PARTIAL[*]:+; route dependency ${DEP_PARTIAL[*]}}"
 fi
 ROUTE_SCOPE=""
 if [ "$NEED_ROUTES" = 1 ] && [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
