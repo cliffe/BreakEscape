@@ -29,19 +29,35 @@ const unlocks = maps.filter(m => [].concat(m.unlockTask || []).includes('hear_th
 test('every identity ring unlocks the task on the same event, before the ring', () => {
     assert.ok(rings.length >= 3, `rings ${rings.length}`);
     for (const ring of rings) {
-        assert.ok(Number(ring.delayMs) > 0, `${ring.eventPattern}: the ring waits, so the unlock is first`);
+        // a delayed ring lets the same-event unlock toast first; the immediate room_entered one is
+        // covered by the unlocks on the two globals it reads (next test)
+        if (ring.eventPattern !== 'room_entered') assert.ok(Number(ring.delayMs) > 0, `${ring.eventPattern}: the ring waits`);
         const covering = unlocks.filter(u => u.eventPattern === ring.eventPattern
             && clauses(u).every(c => clauses(ring).includes(c))
             // the only extra gates a ring may have are its own "not already taken" latches
             && clauses(ring).filter(c => !clauses(u).includes(c)).every(c => /^!globalVars\.identity_/.test(c)));
-        assert.equal(covering.length, 1, `${ring.eventPattern}: one unlock covers the ring (ring gates: ${clauses(ring).join(' && ')})`);
+        assert.equal(covering.length, 1, `${ring.eventPattern}: one unlock covers the ring`);
         assert.ok(!covering[0].delayMs, `${ring.eventPattern}: the unlock is immediate`);
     }
 });
 
-test('no unlock without a ring behind it', () => {
-    assert.equal(unlocks.length, rings.length);
-    for (const u of unlocks) assert.ok(rings.some(r => r.eventPattern === u.eventPattern), u.eventPattern);
+test('the immediate room_entered ring finds the task already unlocked, whichever global came last', () => {
+    for (const [last, other] of [['flag3_submitted', 'nightshade_file_held'], ['nightshade_file_held', 'flag3_submitted']]) {
+        const u = unlocks.filter(m => m.eventPattern === `global_variable_changed:${last}`);
+        assert.equal(u.length, 1, last);
+        assert.deepEqual(clauses(u[0]), ['value === true', `globalVars.${other}`]);
+        assert.ok(!u[0].delayMs, last);
+    }
+});
+
+test('no unlock is wider than the call: each needs the flag and the file', () => {
+    assert.equal(unlocks.length, rings.length + 1);
+    for (const u of unlocks) {
+        const event = u.eventPattern.split(':')[1];
+        for (const g of ['flag3_submitted', 'nightshade_file_held']) {
+            assert.ok(event === g || clauses(u).includes(`globalVars.${g}`), `${u.eventPattern} needs ${g}`);
+        }
+    }
 });
 
 test('the task starts locked and the scene still unlocks and completes it', () => {
