@@ -1,3 +1,4 @@
+# m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 22 Dec 2026, on story/m01-derek-text after merging fix/m01-doc-places (a515ca12cf): the IT Incident Log and Maya's research notes gain a desk position. Diff checked: those two positions only.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, deduction_room_data_test -n /m01_first_contact/), 22 Dec 2026, on story/m01-derek-text
 # (lift 2 C2): reception_area gains derek_lawson_phone (two summons rows). Also picks up slice E (E24), not re-recorded then: the walk-on
 # reload row no longer sets m01_derek_walk_done and HaX gains the row that does. Diff checked: those only.

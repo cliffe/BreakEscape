@@ -996,6 +996,11 @@
                   "doc_it_security_concerns": true
                 }
               },
+              "position": {
+                "x": 3.95,
+                "y": 3.1,
+                "elevation": 24
+              },
               "readable": true,
               "takeable": true,
               "observations": "Kevin's incident log: Derek's night-time server room visits"
@@ -1849,6 +1854,11 @@
                 "setVariable": {
                   "doc_maya_research": true
                 }
+              },
+              "position": {
+                "x": 2.56,
+                "y": 1.31,
+                "elevation": 23
               },
               "readable": true,
               "takeable": true,
