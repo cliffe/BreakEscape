@@ -50,7 +50,8 @@ function world({ talkHold = false } = {}) {
   const clock = { t: 1_000_000 };
   Date.now = () => clock.t;
   setMinigame(null);
-  window.gameScenario = talkHold ? { holdTimedTextsWhileTalking: true } : {};
+  // Opted out of the default hold: this file covers waitUntilIdle on its own (no settle, unflagged texts on time)
+  window.gameScenario = { holdTimedTexts: false, ...(talkHold ? { holdTimedTextsWhileTalking: true } : {}) };
   window.gameState.globalVariables = {};
   delete window.isVmContextActive; delete window.openModalCount; delete window.gameConfirmOpen;
   globalThis.document.querySelector = () => null;

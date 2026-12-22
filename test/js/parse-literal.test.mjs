@@ -109,6 +109,7 @@ test('scenario-timer-dispatcher: the dispatcher condition matches an apostrophe 
 test('npc-manager: an event-mapping condition matches an apostrophe value', async () => {
   const dir = join(js, 'systems');
   const swap = { "'./npc-los.js'": fileUrl('systems/npc-los.js'), "'./talk-busy.js'": fileUrl('systems/talk-busy.js'),
+    "'./timed-text-hold.js'": fileUrl('systems/timed-text-hold.js'),
     "'../minigames/phone-chat/phone-chat-speaker.js'": fileUrl('minigames/phone-chat/phone-chat-speaker.js'),
     "'../utils/parse-literal.js'": fileUrl('utils/parse-literal.js') };
   let src = readFileSync(join(dir, 'npc-manager.js'), 'utf8');
