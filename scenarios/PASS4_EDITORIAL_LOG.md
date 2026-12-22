@@ -103,3 +103,10 @@ User decision 2026-10-02: commit each mission as it completes.
 ## ca16 R5 C16 fix set (fix/ca-r5-c16)
 - Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
 - Engine backlog, not fixed: kiosk description toast stays pinned after close; sort Result tab never shown; reply-board modal taller than 1000px; black camera band; two ending cards with no credits (owner question pending).
+
+## Small-screen apps and fights (fix/small-screen-apps-fights), all missions
+
+- Mail: the window's X stays above the composer on small and touch screens and in the phone layout; the composer's title is a fixed band beside it.
+- Activity logs with no `flaggedNote`: after a right flag, a second line names the row ("Row flagged: ...").
+- Info line: a door's sign (the room name) is hidden while a fight is on.
+- Combat: a punch at air with a standing hostile in sight but out of reach shows "Too far away", at most once every 4 s. No timing or damage change.
