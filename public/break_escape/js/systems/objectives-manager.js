@@ -2830,7 +2830,10 @@ export class ObjectivesManager {
     if (q.timer) { clearTimeout(q.timer); q.timer = null; }
     q.polling = false;
     if (ObjectivesManager.prototype._holdForClock.call(this, q)) return;
-    const entry = q.waiting.shift();
+    let entry = q.waiting.shift();
+    // a replay whose condition no longer holds is dropped, not shown late
+    const staleReplay = (e) => { try { return e?.replayed === true && e.staleIf?.() === true; } catch { return false; } };
+    while (staleReplay(entry)) entry = q.waiting.shift();
     if (!entry) {
       q.busy = false; q.current = null; q.el = null;
       ObjectivesManager.prototype._flushReplaysAfterWave.call(this, null);
@@ -2840,7 +2843,12 @@ export class ObjectivesManager {
     q.busy = true;
     q.current = entry;
     q.shownAt = Date.now();
-    q.el = entry.show() || null;
+    // First show stamps the raise time. A replay raises the toast again as seen, with that time, so the
+    // notification hold can pull it back at most once and drop it once it is old.
+    if (typeof entry.originAt !== 'number') entry.originAt = Date.now();
+    q.el = (entry.replayed === true && typeof window.asToastReplay === 'function'
+      ? window.asToastReplay(entry.originAt, () => entry.show())
+      : entry.show()) || null;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), gap);   // the override is for tests
     q.timer?.unref?.();
@@ -3007,10 +3015,14 @@ export class ObjectivesManager {
       } catch { /* a toast cut must never undo the pickup */ }
     }
     // BE0: a cut toast the panel does not already hold is shown again after the pickup wave.
-    if (el && cur && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
+    // A replay is never queued again: one toast, one replay (pickups arrive in waves, and each wave
+    // used to cut the replay on screen and queue another).
+    if (el && cur && cur.replayed !== true && !ObjectivesManager.prototype._doneToastKept.call(this, cur)) {
       if (!q.replays) q.replays = [];
       q.replays.push({
         show: cur.show,
+        replayed: true,
+        originAt: cur.originAt,
         playerAction: false,
         wave: 0,
         kind: cur.kind || null,

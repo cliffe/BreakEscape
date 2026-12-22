@@ -5414,6 +5414,13 @@
     "usher"
    ]
   },
+  "test_chat_skip_all": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
+   ]
+  },
   "test_chatter_pool_gate": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6862,6 +6869,13 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_ops_event_rows": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "guard_osei"
    ]
   },
   "test_ops_findings": {
