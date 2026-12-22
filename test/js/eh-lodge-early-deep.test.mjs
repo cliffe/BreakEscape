@@ -1,0 +1,445 @@
+// EH early fights, fight A (eh_lodge): Eddie Tarrant leaves the bar for the terrace, a lamp dies and a Deep One stands
+// where he stood. Runs the rendered scenario's triggers, timers and event mappings through the real scenario-triggers,
+// timer dispatcher, npc-manager, apply-actions and global writer. Only walking and sprites are stubbed: a walk-out is
+// hidden and reports npc_left after WALK_MS. Every room's NPCs register at boot, as room preload does.
+// Assertion messages carry ids and counts only, never scenario text.
+// Run with: bin/test-js test/js/eh-lodge-early-deep.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdtempSync, cpSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const template = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+function render(seed) {
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', `srand(${seed}); puts ERB.new(STDIN.read).result(binding)`],
+        { input: template, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 });
+    assert.equal(r.status, 0, r.stderr.slice(0, 500));
+    return JSON.parse(r.stdout);
+}
+const sc = render(1);
+
+const EDDIE_BAR = 'ded_l_eddie';
+const EDDIE_OUT = 'ded_l_eddie_out';
+const DEEP = 'ded_l_early_deep_a';
+const CASE = 'wrona_tablet_case';
+const roomNpcs = (s) => Object.entries(s.rooms).flatMap(([room, r]) => (r.npcs || []).map((n) => ({ ...n, roomId: room })));
+const roomObjects = (s) => Object.entries(s.rooms).flatMap(([room, r]) => (r.objects || []).map((o) => ({ ...o, roomId: room })));
+const npcById = (id) => roomNpcs(sc).find((n) => n.id === id);
+const records = [EDDIE_BAR, EDDIE_OUT, DEEP].map(npcById);
+
+const OURS = /^(t_lodge_(eddie|deep_a|pc_terrace|wrona_case_opened)|lodge_(eddie|deep_a)_)/;
+const triggers = sc.triggers.filter((t) => OURS.test(t.id));
+const timers = sc.timers.filter((t) => OURS.test(t.id));
+const CHAIN = ['lodge_deep_a_entry', 'lodge_deep_a_armed', 'lodge_deep_a_line', 'lodge_deep_a_lamp_out', 'lodge_deep_a_turned'];
+// The one place the scenario sets lodge_gone_below: the rite screen's go-below list
+const goBelowAction = sc.social.deduction.accusation.onGoBelow.always.find((a) => a.key === 'lodge_gone_below');
+
+// ── the engine modules, copied as they are so their relative imports resolve ────────────────────────────────────────
+const dir = mkdtempSync(join(tmpdir(), 'eh-lodge-early-deep-'));
+cpSync(join(root, 'public/break_escape/js'), dir, { recursive: true });
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}');
+globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: { on() {}, off() {}, emit() {} } };
+const load = (p) => import(pathToFileURL(join(dir, p)).href);
+const out = { log: console.log, info: console.info, warn: console.warn, error: console.error, debug: console.debug };
+const errors = [];
+console.log = console.info = console.warn = console.debug = () => {};
+console.error = (...a) => { errors.push(String(a[0]).slice(0, 120)); };
+test.after(() => Object.assign(console, out));
+
+const { default: NPCManager } = await load('systems/npc-manager.js');
+const { installScenarioTriggers } = await load('systems/scenario-triggers.js');
+const { ScenarioTimerDispatcher } = await load('ui/scenario-timer-dispatcher.js');
+const { applyActions } = await load('systems/apply-actions.js');
+const { writeGlobal } = await load('systems/global-writer.js');
+
+const WALK_MS = 4000;
+const STEP = 100;
+let now = 1_000_000;
+Date.now = () => now;
+
+function makeDispatcher() {
+    const listeners = new Map();
+    return {
+        on(name, cb) { listeners.set(name, [...(listeners.get(name) || []), cb]); },
+        off(name, cb) { listeners.set(name, (listeners.get(name) || []).filter((f) => f !== cb)); },
+        emit(name, data) { (listeners.get(name) || []).slice().forEach((cb) => cb(data, name)); }
+    };
+}
+
+/** One page load. `save` (from world.save()) makes it a reload. */
+function makeWorld(save = null) {
+    const g = structuredClone(save ? save.globals : sc.globalVariables);
+    const bus = makeDispatcher();
+    const log = [];          // [ms, event] : globals turning true, barks, reveals
+    const walks = new Map(); // npcId -> due time
+    let manager = null;
+    window.gameState = { globalVariables: g };
+    window.eventDispatcher = bus;
+    window.gameScenario = sc;
+    delete window.scenarioTriggers;
+    manager = new NPCManager(bus, { showBark: (o) => log.push([now, `bark:${o.npcId || o.npc?.id || '?'}`]) });
+    window.npcManager = manager;
+    const hidden = (id) => {
+        const e = manager.getNPC(id);
+        return (e.isVisible ?? !e.behavior?.initiallyHidden) === false;
+    };
+    window.npcBehaviorManager = {
+        setNPCVisible(id, v) {
+            if (v && id === DEEP && hidden(id)) log.push([now, 'reveal']);
+            manager.recordNpcVisibility(id, v);
+        },
+        walkNPCOut(id) {
+            if (hidden(id)) return;
+            manager.recordNpcVisibility(id, false, { persistOnly: true });
+            walks.set(id, now + WALK_MS);
+        },
+        walkNPCIn(id) {
+            if (!hidden(id)) return;
+            manager.recordNpcVisibility(id, true);
+        },
+        cancelWalk(id) { walks.delete(id); return null; }
+    };
+    if (save) {
+        manager.restoreNpcVisibility(save.visibility);
+        manager.restoreTriggeredEvents(save.mappings);
+    }
+    installScenarioTriggers({ scenario: { ...sc, triggers }, dispatcher: bus, applyActions });
+    for (const n of records) manager.registerNPC(structuredClone(n));
+    const dispatcher = new ScenarioTimerDispatcher({ timers }, { saved: save?.timers });
+    bus.emit('game_loaded', {});
+    for (const k of Object.keys(g)) {
+        bus.on(`global_variable_changed:${k}`, (d) => { if (d?.value === true) log.push([now, k]); });
+    }
+
+    const w = {
+        g, log, manager, bus, dispatcher,
+        visible: (id) => !hidden(id),
+        room: save?.room || 'lodge_foyer',
+        set(k, v = true) { writeGlobal(k, v); },
+        enter(id) {
+            const from = w.room;
+            w.room = id;
+            bus.emit('room_entered', { roomId: id });
+            bus.emit(`room_entered:${id}`, { roomId: id });
+            bus.emit('room_exited', { roomId: from, nextRoom: id });
+        },
+        openCase() { bus.emit('item_unlocked', { itemId: CASE, itemType: 'suitcase' }); },
+        goBelow() { applyActions([goBelowAction], { source: 'test:go-below' }); },
+        run(ms, each) {
+            for (let t = 0; t < ms; t += STEP) {
+                now += STEP;
+                for (const [id, due] of [...walks]) {
+                    if (now < due) continue;
+                    walks.delete(id);
+                    window.npcBehaviorManager.setNPCVisible(id, false);
+                    bus.emit(`npc_left:${id}`, { npcId: id });
+                }
+                dispatcher.update(now);
+                each?.();
+            }
+        },
+        runUntil(key, limit = 60000) {
+            for (let t = 0; t < limit && g[key] !== true; t += STEP) w.run(STEP);
+            assert.equal(g[key], true, `${key} within ${limit} ms`);
+        },
+        save() {
+            return structuredClone({ globals: g, room: w.room, visibility: manager.exportNpcVisibility(),
+                mappings: manager.exportTriggeredEvents(), timers: dispatcher.exportState(now) });
+        }
+    };
+    return w;
+}
+
+// ── walk-through helpers ─────────────────────────────────────────────────────────────────────────────────────────────
+const meet = (w) => { w.enter('lodge_bar'); w.set('lodge_eddie_met'); };
+const sendOut = (w) => w.set('pq_ded_l_quayle_handed');
+/** Met, sent, walked out, player still in the bar. */
+function eddieOutside() {
+    const w = makeWorld();
+    meet(w);
+    sendOut(w);
+    w.runUntil('lodge_eddie_out');
+    return w;
+}
+/** The world at the first moment `key` is true on the usual path. */
+function worldAt(key) {
+    const w = makeWorld();
+    meet(w);
+    if (key === 'lodge_eddie_met') return w;
+    sendOut(w);
+    w.runUntil('lodge_eddie_left_bar');
+    if (key === 'lodge_eddie_left_bar') return w;
+    w.runUntil('lodge_eddie_out');
+    if (key === 'lodge_eddie_out') return w;
+    w.enter('lodge_terrace');
+    w.runUntil(key);
+    return w;
+}
+const times = (w, what) => w.log.filter(([, e]) => e === what).length;
+const chainSet = (w) => CHAIN.filter((k) => w.g[k] === true);
+function assertNoScene(w, label) {
+    assert.deepEqual(chainSet(w), [], `${label}: no scene global`);
+    assert.equal(w.visible(DEEP), false, `${label}: Deep One hidden`);
+}
+function assertSceneDone(w, label) {
+    assert.equal(w.g.lodge_deep_a_turned, true, `${label}: turned`);
+    assert.equal(w.visible(DEEP), true, `${label}: Deep One shown`);
+    assert.equal(w.visible(EDDIE_OUT), false, `${label}: Eddie gone from the terrace`);
+    assert.equal(w.visible(EDDIE_BAR), false, `${label}: Eddie gone from the bar`);
+}
+
+// ── cases ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+test('1. order: entry, armed, line, lamp out, turned; Eddie swapped for the Deep One on the same spot', () => {
+    const w = eddieOutside();
+    assert.equal(w.visible(EDDIE_OUT), true);
+    assert.equal(w.visible(DEEP), false);
+    w.enter('lodge_terrace');
+    w.run(10000, () => assert.ok(!(w.visible(EDDIE_OUT) && w.visible(DEEP)), 'never both'));
+    const at = CHAIN.map((k) => w.log.find(([, e]) => e === k)?.[0]);
+    assert.ok(at.every(Number.isFinite), 'every step happened');
+    assert.ok(at.every((t, i) => i === 0 || t > at[i - 1]), `strictly in order: ${at.map((t) => t - at[0]).join(',')}`);
+    assert.ok(at[1] - at[0] >= 3000 && at[2] - at[1] >= 400 && at[3] - at[2] >= 2200 && at[4] - at[3] >= 1000, 'delays');
+    const lineBark = w.log.findIndex(([t, e]) => t === at[2] && e === `bark:${EDDIE_OUT}`);
+    assert.ok(lineBark >= 0, 'his line is barked at the line step');
+    assertSceneDone(w, 'end');
+    assert.deepEqual(npcById(DEEP).position, npcById(EDDIE_OUT).position);
+    assert.equal(npcById(DEEP).roomId, npcById(EDDIE_OUT).roomId);
+    assert.deepEqual(errors, []);
+});
+
+test('2. the scene happens once only', () => {
+    const w = eddieOutside();
+    w.enter('lodge_terrace');
+    w.run(10000);
+    for (let i = 0; i < 3; i++) {
+        w.enter('lodge_bar');
+        w.enter('lodge_terrace');
+        w.openCase();
+        w.run(10000);
+    }
+    w.set('lodge_eddie_out');
+    const again = makeWorld(w.save());
+    again.enter('lodge_bar');
+    again.enter('lodge_terrace');
+    again.openCase();
+    again.run(30000);
+    for (const k of CHAIN.filter((c) => c !== 'lodge_deep_a_armed')) assert.equal(times(w, k), 1, `${k} once`);
+    assert.ok(times(w, 'lodge_deep_a_armed') <= 1, 'armed at most once');
+    assert.equal(times(w, 'reveal'), 1);
+    assert.equal(times(w, `bark:${EDDIE_OUT}`), 1);
+    assert.deepEqual(CHAIN.map((k) => times(again, k)), [0, 0, 0, 0, 0], 'nothing after a reload');
+    assert.equal(times(again, `bark:${EDDIE_OUT}`), 0);
+});
+
+test('3. no walk-out and no scene unless Eddie has been met, however the terrace is visited', () => {
+    const w = makeWorld();
+    w.enter('lodge_terrace');
+    w.enter('lodge_bar');
+    sendOut(w);
+    w.set('pq_ded_l_wrona_taken');
+    w.openCase();
+    w.enter('lodge_terrace');
+    w.run(60000);
+    assert.equal(w.g.lodge_eddie_go, false);
+    assert.equal(w.g.lodge_eddie_left_bar, false);
+    assert.equal(w.g.lodge_eddie_out, false);
+    assert.equal(w.visible(EDDIE_BAR), true);
+    assert.equal(w.visible(EDDIE_OUT), false);
+    assertNoScene(w, 'unmet');
+    // nor from meeting him and standing on the terrace with no reason to leave the bar
+    const fresh = makeWorld();
+    meet(fresh);
+    fresh.enter('lodge_terrace');
+    fresh.run(60000);
+    assert.equal(fresh.g.lodge_eddie_go, false);
+    assertNoScene(fresh, 'met only');
+    // the ink's opening knot is what sets "met"
+    const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_eddie.json'), 'utf8');
+    assert.ok(ink.includes('"VAR=":"lodge_eddie_met"'), 'the compiled ink assigns lodge_eddie_met');
+});
+
+test('4. case opened before meeting him: the scene plays on a later terrace visit, once he is out', () => {
+    const w = makeWorld();
+    w.set('pq_ded_l_wrona_taken');
+    w.enter('lodge_terrace');
+    w.openCase();
+    w.run(20000);
+    assertNoScene(w, 'before meeting');
+    meet(w); // wrona_taken is already set, so the next room entry sends him
+    w.enter('lodge_hall');
+    w.runUntil('lodge_eddie_out');
+    w.run(20000);
+    assertNoScene(w, 'player elsewhere');
+    w.enter('lodge_terrace');
+    w.run(10000);
+    assertSceneDone(w, 'later visit');
+});
+
+test('4b. Wrona quest taken, case still shut: no scene on entry, it starts when the case opens', () => {
+    const w = makeWorld();
+    meet(w);
+    w.set('pq_ded_l_wrona_taken');
+    w.runUntil('lodge_eddie_out');
+    w.enter('lodge_terrace');
+    w.run(20000);
+    assertNoScene(w, 'case shut');
+    assert.equal(w.visible(EDDIE_OUT), true);
+    w.openCase();
+    w.run(10000);
+    assertSceneDone(w, 'case opened');
+});
+
+test('5. player already on the terrace when he comes out: it still arms', () => {
+    const w = makeWorld();
+    meet(w);
+    w.enter('lodge_terrace');
+    sendOut(w);
+    assertNoScene(w, 'still walking');
+    w.runUntil('lodge_eddie_out');
+    w.run(10000);
+    assertSceneDone(w, 'no second entry needed');
+});
+
+test('6. player leaves during the dark second: the turn still completes', () => {
+    const w = worldAt('lodge_deep_a_lamp_out');
+    assert.equal(w.g.lodge_deep_a_turned, false);
+    w.enter('lodge_bar');
+    w.run(5000);
+    assertSceneDone(w, 'after leaving');
+});
+
+for (const key of ['lodge_eddie_left_bar', 'lodge_eddie_out', 'lodge_deep_a_armed', 'lodge_deep_a_line',
+    'lodge_deep_a_lamp_out', 'lodge_deep_a_turned']) {
+    test(`7. reload at ${key}: the chain resumes or stays finished, never two of him, never none for good`, () => {
+        const before = worldAt(key);
+        const w = makeWorld(before.save());
+        const inv = () => assert.ok([EDDIE_BAR, EDDIE_OUT, DEEP].filter((id) => w.visible(id)).length <= 1, 'at most one');
+        inv();
+        w.run(40000, inv);
+        if (w.room !== 'lodge_terrace') {
+            assert.equal(w.visible(EDDIE_OUT), true, 'he is on the terrace');
+            w.enter('lodge_terrace');
+        }
+        w.run(20000, inv);
+        assertSceneDone(w, key);
+        assert.ok(times(w, 'reveal') <= 1, 'revealed at most once more');
+    });
+}
+
+function goBelowAt(point) {
+    const w = point === 'before meeting' ? makeWorld() : worldAt(point);
+    const had = chainSet(w);
+    w.goBelow();
+    assert.equal(w.g.lodge_gone_below, true);
+    assert.equal(w.g.lodge_eddie_badge, point !== 'before meeting' && !had.includes('lodge_deep_a_turned'), `badge at ${point}`);
+    w.run(40000);
+    w.openCase();
+    w.enter('lodge_bar');
+    w.enter('lodge_terrace');
+    w.run(40000);
+    assert.deepEqual(chainSet(w), had, `scene steps after going below at ${point}`);
+    assert.equal(w.visible(EDDIE_BAR), false, 'gone from the bar');
+    assert.equal(w.visible(EDDIE_OUT), false, 'gone from the terrace');
+    assert.equal(w.visible(DEEP), had.includes('lodge_deep_a_turned'), `Deep One after going below at ${point}`);
+    return w;
+}
+for (const point of ['before meeting', 'lodge_eddie_met', 'lodge_eddie_left_bar', 'lodge_eddie_out', 'lodge_deep_a_entry',
+    'lodge_deep_a_armed', 'lodge_deep_a_line', 'lodge_deep_a_lamp_out', 'lodge_deep_a_turned']) {
+    test(`8. going below at ${point}: no scene after it, badge only if met and not turned`, () => { goBelowAt(point); });
+}
+
+test('8b. the badge also follows a knock-out of the Deep One, and only true', () => {
+    const w = worldAt('lodge_deep_a_turned');
+    assert.equal(npcById(DEEP).globalVarOnKO, 'lodge_ko_deep_a');
+    assert.equal(w.g.lodge_eddie_badge, false);
+    w.set('lodge_ko_deep_a');
+    assert.equal(w.g.lodge_eddie_badge, true);
+    const badge = roomObjects(sc).find((o) => o.id === 'lodge_eddie_badge');
+    assert.equal(badge.roomId, 'lodge_terrace');
+    assert.equal(badge.revealOnGlobal, 'lodge_eddie_badge');
+});
+
+test('9. nothing arms after deduction_closed', () => {
+    const terrace = eddieOutside();
+    terrace.set('deduction_closed');
+    terrace.enter('lodge_terrace');
+    terrace.openCase();
+    terrace.run(20000);
+    assertNoScene(terrace, 'entry and case');
+
+    const onTerrace = makeWorld();
+    meet(onTerrace);
+    onTerrace.enter('lodge_terrace');
+    sendOut(onTerrace);
+    onTerrace.set('deduction_closed');
+    onTerrace.runUntil('lodge_eddie_out');
+    onTerrace.run(20000);
+    assertNoScene(onTerrace, 'coming out to the player');
+
+    for (const [at, next] of [['lodge_deep_a_entry', 'lodge_deep_a_armed'], ['lodge_deep_a_armed', 'lodge_deep_a_line']]) {
+        const w = worldAt(at);
+        w.set('deduction_closed');
+        w.run(20000);
+        assert.equal(w.g[next], false, `${next} not set after closing at ${at}`);
+        assert.equal(w.visible(DEEP), false);
+    }
+});
+
+test('10. the Deep One: maxHP 30, damage 4, cooldown 5250, reveal grace 1500; weaker than the finale helpers', () => {
+    const h = npcById(DEEP).behavior.hostile;
+    assert.deepEqual([h.maxHP, h.attackDamage, h.attackCooldown, h.revealGraceMs], [30, 4, 5250, 1500]);
+    assert.equal(h.startHostile, true);
+    assert.equal(npcById(DEEP).behavior.initiallyHidden, true);
+    const helpers = ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3'].map(npcById);
+    assert.ok(helpers.every(Boolean), 'the three finale helpers exist');
+    for (const n of helpers) {
+        const f = n.behavior.hostile;
+        assert.ok(h.maxHP <= f.maxHP, `maxHP not above ${n.id}`);
+        assert.ok(h.attackDamage <= f.attackDamage, `damage not above ${n.id}`);
+        assert.ok(h.attackDamage / h.attackCooldown < f.attackDamage / f.attackCooldown, `less damage per second than ${n.id}`);
+    }
+});
+
+test('11. no clue: in every deal, nothing of Eddie\'s is read by a claim, route or mark', () => {
+    const NAMES = /lodge_eddie|ded_l_eddie|lodge_deep_a|lodge_ko_deep_a|ded_l_early_deep_a|lodge_tarrant|lodge_pc_on_terrace|lodge_wrona_case_opened/;
+    // The deal is drawn by the server from roleSets, so one render holds every deal's cells and templates. Across
+    // ERB seeds only globalVariables differ.
+    assert.ok(sc.social.deduction.roleSets?.templates, 'every deal is in social.deduction.roleSets');
+    const other = render(2);
+    assert.deepEqual(Object.keys(sc).filter((k) => JSON.stringify(sc[k]) !== JSON.stringify(other[k])), ['globalVariables']);
+    const s = sc;
+    // claims, routes, marks, intel facts and people all live under social, doom and objectives
+    for (const key of ['social', 'doom', 'objectives', 'logSources', 'accountProfiles', 'credentials']) {
+        assert.ok(!NAMES.test(JSON.stringify(s[key] ?? null)), `${key} names none of them`);
+    }
+    const theirs = [...roomNpcs(s).filter((n) => [EDDIE_BAR, EDDIE_OUT, DEEP].includes(n.id)),
+        ...roomObjects(s).filter((o) => /^lodge_(eddie_badge|tarrant_notice)$/.test(o.id))];
+    assert.equal(theirs.length, 5, 'five records');
+    for (const t of theirs) {
+        assert.ok(!/"(routeFacts|addCapture|grantFact|grant_fact|facts|onPickup|routeKeepsText)"|"type":"(grant_fact|add_capture|intel)/.test(JSON.stringify(t)),
+            `${t.id} grants nothing`);
+    }
+    const others = JSON.stringify({ rooms: Object.fromEntries(Object.entries(s.rooms).map(([k, r]) => [k, {
+        npcs: (r.npcs || []).filter((n) => ![EDDIE_BAR, EDDIE_OUT, DEEP].includes(n.id)),
+        objects: (r.objects || []).filter((o) => !theirs.some((t) => t.id === o.id)) }])) });
+    assert.ok(!/lodge_eddie_(notice|badge)_read|lodge_tarrant_notice/.test(others), 'no one else reads the notice or badge');
+    const caseRoutes = [];
+    (function walk(o) {
+        if (!o || typeof o !== 'object') return;
+        if (o.id === 't_lodge_pq_wrona_b' && o.room) caseRoutes.push(o.room);
+        Object.values(o).forEach(walk);
+    })(s.social);
+    assert.deepEqual(caseRoutes, ['lodge_terrace'], 'the case route points at the terrace');
+});
+
+test('12. the tablet case is on the terrace and no longer in the bar', () => {
+    assert.deepEqual(roomObjects(sc).filter((o) => o.id === CASE).map((o) => o.roomId), ['lodge_terrace']);
+    assert.ok(!(sc.rooms.lodge_bar.objects || []).some((o) => o.id === CASE));
+});
