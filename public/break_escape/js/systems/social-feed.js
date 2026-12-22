@@ -32,6 +32,8 @@ const POST_FIELDS = ['id', 'text', 'fact', 'date', 'note', 'replyTo'];
 const REPLY_IDS = ['replyToNpc', 'replyToPerson', 'namedNpc', 'namedPerson'];
 
 const isStr = (v) => typeof v === 'string' && v.length > 0;
+// A held or waiting post toast older than this drops unseen in a fight or the finale (postRunQuiet)
+export const POST_RUN_FRESH_MS = 1000;
 
 /**
  * Friendface reactions (docs/achitechture/FRIENDFACE_REACTIONS_PLAN.md section 6). The fixed key
@@ -109,7 +111,7 @@ export const MAX_WAIT_S = 2147483;
 export class SocialFeed {
     /**
      * deps: { send(npcId, source) -> Promise<body>, hasFeed(npcId), mergeFact(id, entry), emit(name, data),
-     *         toast(message, title), profileShown(siteId, personId), toastsOn(), npcName(npcId) (null for an NPC
+     *         toast(message, title, ctx, siteLabel), profileShown(siteId, personId), toastsOn(), npcName(npcId) (null for an NPC
      *         with no record), siteName(siteId), profileName(siteId, personId),
      *         later(fn, ms) (optional; setTimeout) }
      */
@@ -301,9 +303,9 @@ export class SocialFeed {
                 const who = this._name(npcId, item.site, item.person);
                 if (isStr(post.replyTo)) {
                     const named = this._name(entry.namedNpc, item.site, entry.namedPerson);
-                    this.deps.toast?.(`${who} replied to ${named} on ${site}`, 'New reply', ctx);
+                    this.deps.toast?.(`${who} replied to ${named} on ${site}`, 'New reply', ctx, site);
                 } else {
-                    this.deps.toast?.(`${who} posted on ${site}`, 'New post', ctx);
+                    this.deps.toast?.(`${who} posted on ${site}`, 'New post', ctx, site);
                 }
             }
         }
@@ -381,18 +383,31 @@ export function liveDeps(api, w) {
             sc.social.intelFacts[id] = entry;
         },
         emit: (name, data) => w.eventDispatcher?.emit?.(name, data),
-        toast(message, title, ctx) {
+        toast(message, title, ctx, siteLabel) {
             if (typeof w.gameAlert !== 'function') return null;
-            const opts = { verbatim: true, untilClose: true };
+            // One post on screen at a time (notifications.js options.series): after a long chat each held
+            // post is read in turn with its own Open. Over SERIES_RUN_CAP, the older ones fold into one line.
+            const siteName = isStr(siteLabel) ? siteLabel : 'Friendface';
+            const opts = { verbatim: true, untilClose: true, series: 'friendface-post',
+                seriesMore: (n) => ({ title: 'New posts',
+                    message: `+${n} earlier ${n === 1 ? 'post' : 'posts'} on ${siteName}. Open the phone to read ${n === 1 ? 'it' : 'them'}.` }) };
+            // A held or waiting post more than a second old drops unseen in a fight or the finale
+            const raisedAt = Date.now();
+            const quiet = () => Date.now() - raisedAt > POST_RUN_FRESH_MS && w.friendfacePhones?.runQuiet?.() === true;
+            opts.staleIf = quiet;
+            // The fold line for older posts drops the same way (not on one post's profile being opened)
+            opts.seriesStaleIf = quiet;
+            // Two posts by one NPC read the same: the post's id keeps them two toasts
+            if (isStr(ctx?.postId)) opts.itemId = `friendface-post:${ctx.postId}`;
             // The Open button, when a held phone can show the post. A toast already held without
-            // it stays without it (notifications.js dedupes on text, not on the button, and is not
-            // edited for this); the next post's toast gets it.
+            // it stays without it if the same post is raised again (notifications.js dedupes on text
+            // and itemId, not on the button); the next post's toast gets it.
             const phones = w.friendfacePhones;
             if (ctx && typeof w.openFriendfacePost === 'function' && phones?.targetFor?.(ctx)) {
                 const mark = phones.openMark?.() ?? 0;
                 opts.action = { label: 'Open', onPress: () => w.openFriendfacePost(ctx) };
                 // Dropped unseen if the player opened that profile meanwhile (held copies only)
-                opts.staleIf = () => !!phones.openedSince?.(mark, ctx);
+                opts.staleIf = () => !!phones.openedSince?.(mark, ctx) || quiet();
             }
             return w.gameAlert(message, 'info', title, 5000, opts);
         },
