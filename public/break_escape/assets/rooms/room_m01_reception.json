@@ -142,7 +142,7 @@
                  "y":118
                 }, 
                 {
-                 "gid":1628,
+                 "gid":1629,
                  "height":20,
                  "id":15,
                  "name":"",
@@ -7535,7 +7535,7 @@
                  "imagewidth":96
                 }, 
                 {
-                 "id":827,
+                 "id":828,
                  "image":"..\/objects\/fire_alarm_point2.png",
                  "imageheight":20,
                  "imagewidth":16

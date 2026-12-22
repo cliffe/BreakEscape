@@ -2317,7 +2317,7 @@
  <tile id="812">
   <image source="../objects/m01_conf_clock1.png" width="12" height="12"/>
  </tile>
- <tile id="827">
+ <tile id="828">
   <image source="../objects/fire_alarm_point2.png" width="16" height="20"/>
  </tile>
 </tileset>
