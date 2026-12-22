@@ -511,12 +511,7 @@ const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column ca
 const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
 const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
-const WASH_TOP = 0.5;              // dark room: a wall wash fades to this share at the face's top
-const WASH_FLAT_LEVEL = 0.5;       // at this room level or above the wash does not fade up the wall
-const WASH_TEX = 'be_light_wash';
-const WASH_FLAT_TEX = 'be_light_wash_flat';
-const WASH_SIZE = 64;
-const SHADE_TEX = 'be_light_shade';
+const SHADE_TEX = 'be_light_shade'; // a white block under its own key, for wall caps and door shades (fill counts read be_light_block)
 const CONE_HALF = Math.PI / 7;     // the torch cone's half angle (CONE_TEX)
 const GLOW_FADE_IN_MS = 400;       // a glow whose condition has just come true swells in over this
 const RECT_MAX = 8;                // rects per fog or shimmer key
@@ -985,16 +980,6 @@ export function shadeTint(from, to) {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
-/** The light texture's falloff at t = distance / radius (createLightTexture). */
-export function poolFalloff(t) {
-  return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
-}
-
-/** The torch cone's strength at u = distance / cone length, on its axis (createLightTexture). */
-export function coneFalloff(u) {
-  return u >= 1 || u <= 0 ? 0 : Math.pow(1 - u, 1.3) * Math.min(1, u * 6);
-}
-
 // Behind-the-wall fade (planning_notes/behind_wall_fade/DESIGN.md 8.1): while a south room's back
 // wall is faded, its strip takes a blend of the north room's light. The north room's stamps are
 // recorded as they are drawn and replayed into this texture, which is then blended back.
@@ -1101,6 +1086,13 @@ export class LightingSystem {
       bctx.fillStyle = '#ffffff';
       bctx.fillRect(0, 0, BLOCK_SIZE, BLOCK_SIZE);
       block.refresh();
+    }
+    if (!this.scene.textures.exists(SHADE_TEX)) {
+      const shade = this.scene.textures.createCanvas(SHADE_TEX, BLOCK_SIZE, BLOCK_SIZE);
+      const sctx = shade.getContext();
+      sctx.fillStyle = '#ffffff';
+      sctx.fillRect(0, 0, BLOCK_SIZE, BLOCK_SIZE);
+      shade.refresh();
     }
     if (!this.scene.textures.exists(LED_TEX)) {
       const led = this.scene.textures.createCanvas(LED_TEX, 3, 3);
@@ -2143,9 +2135,10 @@ export class LightingSystem {
           c.done = true;
           for (const r of c.pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, c.color);
         }
-        for (const r of this.drawnAreas(st.roomId, liveIds, doorCells)) {
-          fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
-        }
+        // The room's fill, as drawnAreas (cached with its wall surfaces). Pools still run up the wall face;
+        // the wall tops (caps) are painted over after the door spill, so no light stays on them.
+        const surf = st.wallSurf = this.wallSurfaces(st.roomId, liveIds, doorCells);
+        for (const r of surf.fill) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
         drawTarget = tgt;
       }
       for (const p of state.panels) stamp(p.x, p.y, p.radius, state.panelColor, state.panelAdd * p.level * dip);
@@ -2253,10 +2246,28 @@ export class LightingSystem {
       this.stampNpcTorches(drawTarget, stamp, ox, oy, state, ambient, time);
       this.stampNpcGlows(stamp, state);
     }
+    // A shut shared door in a darker west room's wall comes down to that wall's level. Before the spill, so
+    // the leak strip on the dark side still marks the door.
+    this.drawDoorShades(doorCells, rt, ox, oy);
     // Spill goes on after every fill, since it is meant to cross the doorway.
     drawTarget = segments.length ? this.teeFor('__spill') : rt;
     for (const state of visible) this.stampDoorSpill(state, stamp, drawTarget, ox, oy);
     drawTarget = rt;
+    // Wall tops last, on the light map only (a strip segment blends over them like any wall pixel): no lamp,
+    // pool, torch or spill lights a cap. Its colour lifts toward a brighter room it separates, never past it.
+    // Own key (not BLOCK_TEX): a cap is an overlay on the room's one ambient fill, not a second fill.
+    const capOpts = this.capOpts || (this.capOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    for (const state of visible) {
+      const surf = state.wallSurf;
+      if (!surf) continue;
+      for (const c of surf.cap) {
+        const nb = c.nb ? this.rooms.get(c.nb) : null;
+        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null);
+        capOpts.scaleX = (c.w * RES) / BLOCK_SIZE;
+        capOpts.scaleY = (c.h * RES) / BLOCK_SIZE;
+        rt.stamp(SHADE_TEX, null, Math.round(c.x - ox) * RES, Math.round(c.y - oy) * RES, capOpts);
+      }
+    }
     // Phaser 3.60: a batch whose last stamp is a MULTIPLY one (an emitter's floorTint)
     // is lost at endDraw and the whole map comes out white (every room unlit). Ending
     // on an ADD stamp avoids it; a black ADD adds nothing.
@@ -2579,7 +2590,7 @@ export class LightingSystem {
    * `visible` count. The brighter of the two (luma of the ambient now) lights the door so it is never a dark
    * slot in a lit room's wall; a tie goes to W, whose frame shows. A sloped door is 32x64, a plain one 32x32.
    * The cells come out of both rooms' fills (drawnAreas) and are filled once, before any light is drawn.
-   * Returns [{ pieces, rooms, by, color, done }]: `by` is the room whose ambient (`color`) it takes.
+   * Returns [{ pieces, rooms, by, color, done, westId, open }]: `by` is the room whose ambient (`color`) it takes.
    */
   sharedDoorCells(visible, ambientOf) {
     const out = [];
@@ -2610,7 +2621,7 @@ export class LightingSystem {
           const l = luma(ambientOf(live.get(id)));
           if (l > bestLuma) { best = id; bestLuma = l; }
         }
-        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false });
+        out.push({ pieces, rooms: ids, by: best, color: ambientOf(live.get(best)), done: false, westId, open: !!(p.open || d.open) });
       }
     }
     return out;
@@ -2638,6 +2649,117 @@ export class LightingSystem {
     }
     for (const c of doorCells) for (const q of c.pieces) pieces = pieces.flatMap(p => subtractRect(p, q));
     return pieces;
+  }
+
+  /**
+   * drawnAreas (`fill`) and the same cut into floor, face and cap pieces (together exactly `fill`). Each piece
+   * is cut by the wall bands of the room whose art shows there: a stacked west neighbour's for the shared-column
+   * cells it would have drawn, else this room's. Caps leave out north/south doorways (the arch keeps today's
+   * light) and carry `nb`, the room on the far side of that wall top, or null. Cached per room until the rooms,
+   * the door cells touching the room or the liveness of a stacked west neighbour change.
+   */
+  wallSurfaces(roomId, liveIds, doorCells) {
+    this.fillAreas(roomId);   // replaces fillCache when a room is added
+    if (this.surfCacheOf !== this.fillCache) {
+      this.surfCache = new Map();
+      this.westCache = new Map();
+      this.surfCacheOf = this.fillCache;
+    }
+    const all = window.rooms || {};
+    const me = all[roomId];
+    const rect = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
+    let west = this.westCache.get(roomId);
+    if (!west) {
+      west = [];
+      for (const [wid, w] of Object.entries(all)) {
+        if (wid === roomId || !w?.map || ((w.map.width ?? Math.round(w.map.widthInPixels / TILE_SIZE)) % 5) !== 1) continue;
+        if (w.position.x + w.map.widthInPixels - TILE_SIZE === me.position.x) west.push(wid);
+      }
+      this.westCache.set(roomId, west);
+    }
+    const mx = me.position.x, my = me.position.y, mw = me.map.widthInPixels, mh = me.map.heightInPixels;
+    let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
+    for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    for (const c of doorCells) {
+      for (const q of c.pieces) {
+        if (q.x >= mx + mw || q.x + q.w <= mx || q.y >= my + mh || q.y + q.h <= my) continue;
+        sig = (sig * 31 + q.x * 7 + q.y * 13 + q.w * 3 + q.h) % 2147483647;
+      }
+    }
+    const hit = this.surfCache.get(roomId);
+    if (hit && hit.sig === sig) return hit;
+
+    const openOf = (id) => {
+      const sides = window.gameScenario?.rooms?.[id]?.outdoor?.openSides;
+      return Array.isArray(sides) && sides.length ? new Set(sides) : null;
+    };
+    const fill = this.drawnAreas(roomId, liveIds, doorCells);
+    const out = { sig, fill, floor: [], face: [], cap: [] };
+    for (const p of fill) {
+      let gid = roomId;
+      for (const wid of west) {
+        const g = rect(all[wid]);
+        if (p.x >= g.x && p.y >= g.y && p.x + p.w <= g.x + g.w && p.y + p.h <= g.y + g.h) { gid = wid; break; }
+      }
+      const from = out.cap.length;
+      splitWallPieces([p], wallRegions(rect(all[gid]), openOf(gid)), out);
+      for (let i = from; i < out.cap.length; i++) out.cap[i].room = gid;
+    }
+    // North/south doorways (32x64 on worldX, worldY) keep their light: no cap over the arch.
+    const arches = [];
+    for (const r of Object.values(all)) {
+      for (const d of r?.doorSprites || []) {
+        const dp = d?.doorProperties;
+        if (!dp || (dp.direction !== 'north' && dp.direction !== 'south') || !Number.isFinite(dp.worldX)) continue;
+        arches.push({ x: dp.worldX - TILE_SIZE / 2, y: dp.worldY - TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE * 2 });
+      }
+    }
+    let caps = out.cap;
+    for (const a of arches) {
+      caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, room: c.room })));
+    }
+    // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
+    const holder = (x, y, not) => {
+      for (const [id, r] of Object.entries(all)) {
+        if (id === not || !r?.map) continue;
+        const g = rect(r);
+        if (x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h) return id;
+      }
+      return null;
+    };
+    for (const c of caps) {
+      const g = rect(all[c.room]);
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+      c.nb = holder(cx, cy, c.room);
+      if (!c.nb) {
+        if (c.side === 'north') c.nb = holder(cx, g.y - 1, c.room);
+        else if (c.side === 'west') c.nb = holder(g.x - 1, cy, c.room);
+        else c.nb = holder(g.x + g.w + 1, cy, c.room);
+      }
+    }
+    out.cap = caps;
+    this.surfCache.set(roomId, out);
+    return out;
+  }
+
+  /**
+   * A shut shared door whose west room W (the column's painter) is visible and darker than the door's fill: one
+   * MULTIPLY over each cell piece takes it to W's ambient, so it is not a bright slot in W's dark wall. The fill
+   * itself stays the brighter ambient, once, before any light (sharedDoorCells). Open doors are left alone.
+   */
+  drawDoorShades(doorCells, rt, ox, oy) {
+    const o = this.shadeOpts || (this.shadeOpts = { blendMode: Phaser.BlendModes.MULTIPLY, originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
+    for (const c of doorCells) {
+      if (c.open || c.by === c.westId || !c.rooms.includes(c.westId)) continue;
+      const w = this.rooms.get(c.westId);
+      if (w?.drawAmbient == null || luma(w.drawAmbient) >= luma(c.color)) continue;
+      o.tint = shadeTint(c.color, w.drawAmbient);
+      for (const r of c.pieces) {
+        o.scaleX = (r.w * RES) / BLOCK_SIZE;
+        o.scaleY = (r.h * RES) / BLOCK_SIZE;
+        rt.stamp(SHADE_TEX, null, Math.round(r.x - ox) * RES, Math.round(r.y - oy) * RES, o);
+      }
+    }
   }
 
   /**
