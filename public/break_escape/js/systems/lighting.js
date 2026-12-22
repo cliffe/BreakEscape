@@ -470,12 +470,68 @@ function prefersReducedMotion() {
   try { return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true; } catch (e) { return false; }
 }
 
+/**
+ * The player's atmosphere level (systems/atmosphere, read through window): 'full', 'reduced' or 'off'. It gates
+ * only fog, shimmer and the fire's flame tongues here (GATED_EXISTING); 'full' when there is no facade.
+ */
+function atmosphereLevel() {
+  try { return window.atmosphere?.effectiveLevel?.() || 'full'; } catch (e) { return 'full'; }
+}
+
+// Dithered falloff (scenario atmosphere.ditherFalloff): light-map pools use a Bayer 4x4 ordered dither of the
+// soft falloff, in `steps` alpha steps. One texture per pool radius (rounded to a whole px), made once and
+// stamped at scale exactly 1 on whole light-map pixels, so a dither cell is one light-map pixel (2 game px).
+// Pools under DITHER_MIN_RADIUS or over DITHER_MAX_RADIUS, and moving lights, keep the soft texture.
+const DITHER_TEX = 'be_light_dither_';
+const DITHER_MIN_RADIUS = 8;
+const DITHER_MAX_RADIUS = 256;     // in light-map px (a 512 px texture)
+const DITHER_MAX_TEXTURES = 64;    // past this a pool falls back to the soft texture
+const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** The soft texture's falloff at t (0 centre, 1 edge): (1 - t²)^2.7, 0 past the edge. */
+export function softFalloff(t) {
+  return t >= 1 ? 0 : Math.pow(1 - t * t, 2.7);
+}
+
+/** `ditherFalloff` config: true (5 steps) or { steps } clamped to 4..6. */
+export function ditherSteps(cfg) {
+  const n = Math.round(Number(cfg?.steps));
+  return Number.isFinite(n) ? clamp(n, 4, 6) : 5;
+}
+
+/** The dither texture's side, in light-map px, for a pool of `radius` world px; 0 when the pool stays soft. */
+export function ditherSizeFor(radius) {
+  // Whole light-map px per radius, so the side is even and the centred stamp lands on whole pixels
+  const half = Math.round(radius * RES);
+  return radius >= DITHER_MIN_RADIUS && half <= DITHER_MAX_RADIUS ? 2 * half : 0;
+}
+
+/**
+ * Alpha (0..255) of every pixel of a size x size dithered falloff: each pixel takes one of `steps` + 1 levels,
+ * picked by the Bayer threshold between the two levels round the soft value. The pixels round the centre are
+ * full, past the edge are 0, so centre and edge match the soft texture.
+ */
+export function ditherFalloffAlphas(size, steps) {
+  const out = new Uint8ClampedArray(size * size);
+  const c = size / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+      const v = d <= 1 ? 1 : softFalloff(d / c);
+      const q = Math.min(steps, Math.floor(v * steps + (BAYER4[(y & 3) * 4 + (x & 3)] + 0.5) / 16));
+      out[y * size + x] = Math.round((q / steps) * 255);
+    }
+  }
+  return out;
+}
+
 // Atmosphere (opt-in per room, all off by default): a carried lantern, drifting fog with
 // water shimmer, and emissive glows above the light map. Pure maths here, sprites in the
 // LightingSystem methods below. Flash-safe: nothing changes faster than the fire effect's
 // 0.83 Hz swell (lantern, glows), glints take 1.8 s or more per cycle, fog only drifts, and
 // under prefers-reduced-motion the lantern and glows hold steady, the fog freezes and the
-// glints stand still at half strength.
+// glints stand still at half strength. The atmosphere level Reduced gives fog and glints that
+// same still frame; Off removes them (glows and the lantern stay).
 export const ATMO_LANTERN = { color: 0xffb066, radius: 70, intensity: 0.5 };
 const LANTERN_MIN_RADIUS = 16;
 const LANTERN_MAX_RADIUS = 200;
@@ -1075,9 +1131,14 @@ export function objectHoles(o, b) {
   return out;
 }
 
-/** A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's. */
-export function capColor(own, neighbour = null) {
-  const c = neighbour == null ? own : maxColor(own, lerpColor(own, neighbour, CAP_BLEND));
+/**
+ * A wall top's colour: CAP_K x the brighter of its room's ambient and that ambient lifted toward the neighbour's.
+ * The lift scales with the room's own light level (0..1): a dark room's wall tops stay at its own ambient on
+ * every side, so a lit neighbour does not draw a light frame round it; a lit room (level 1) lifts in full.
+ */
+export function capColor(own, neighbour = null, level = 1) {
+  const k = CAP_BLEND * (level >= 1 ? 1 : level > 0 ? level : 0);
+  const c = neighbour == null || k === 0 ? own : maxColor(own, lerpColor(own, neighbour, k));
   return scaleColor(c, CAP_K);
 }
 
@@ -1333,6 +1394,43 @@ export class LightingSystem {
     tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
+  /** A room's dither steps when the scenario sets atmosphere.ditherFalloff for it, else 0 (the soft texture). */
+  ditherStepsFor(roomId) {
+    let cfg = null;
+    try { cfg = window.atmosphere?.effectConfig?.('ditherFalloff', window.gameScenario, roomId) ?? null; } catch (e) { cfg = null; }
+    return cfg ? ditherSteps(cfg) : 0;
+  }
+
+  /**
+   * The dither texture key for a pool of `radius` px, made on first use (guarded by textures.exists, so a scene
+   * restart or room rebuild never makes it twice). Null for a pool that stays soft, and once this system has
+   * made DITHER_MAX_TEXTURES (textures from an earlier system are reused without counting).
+   */
+  ditherKey(radius, steps) {
+    const size = ditherSizeFor(radius);
+    if (!size) return null;
+    const id = steps * 2048 + size;
+    const keys = this.ditherKeys || (this.ditherKeys = new Map());
+    let key = keys.get(id);
+    if (key === undefined) { key = `${DITHER_TEX}${steps}_${size}`; keys.set(id, key); }
+    const tm = this.scene.textures;
+    if (tm.exists(key)) return key;
+    if ((this.ditherMade || 0) >= DITHER_MAX_TEXTURES) return null;
+    this.ditherMade = (this.ditherMade || 0) + 1;
+    const tex = tm.createCanvas(key, size, size);
+    const ctx = tex.getContext();
+    const img = ctx.createImageData(size, size);
+    const alphas = ditherFalloffAlphas(size, steps);
+    for (let i = 0; i < alphas.length; i++) {
+      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255;
+      img.data[i * 4 + 3] = alphas[i];
+    }
+    ctx.putImageData(img, 0, 0);
+    tex.refresh();
+    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    return key;
+  }
+
   /** Fog wisps and shimmer glints, drawn once: soft white shapes that tint to the room's colours. */
   createAtmosphereTextures() {
     const tm = this.scene.textures;
@@ -1385,10 +1483,37 @@ export class LightingSystem {
   destroyAtmosphere(state) {
     const a = state.atmo;
     if (!a) return;
-    a.fog.forEach(f => f.items.forEach(i => i.img.destroy()));
-    a.shimmer.forEach(f => f.items.forEach(i => i.img.destroy()));
+    this.setAtmoFxSprites(a, false);
     a.glowItems.forEach(i => i.img.destroy());
     state.atmo = null;
+  }
+
+  /**
+   * Make (on) or destroy (off) a room's fog wisp and shimmer glint sprites, keeping their resolved
+   * defs on `a`, so the atmosphere level can drop them at Off and bring them back. Glows are not touched.
+   */
+  setAtmoFxSprites(a, on) {
+    a.fxOff = !on;
+    const add = Phaser.BlendModes.ADD;
+    for (const f of a.fog) {
+      for (const i of f.items) {
+        if (!on) { i.img?.destroy(); i.img = null; continue; }
+        if (i.img) continue;
+        i.img = this.scene.add.image(0, 0, FOG_PUFF_TEX + i.puff.tex)
+          .setTint(f.fog.color).setScale(i.puff.scale).setFlipX(i.puff.flip)
+          .setDepth(f.fog.above ? GLOW_LAYER_DEPTH : FOG_DEPTH).setVisible(false);
+        if (f.fog.above) i.img.setBlendMode(add);
+      }
+    }
+    for (const f of a.shimmer) {
+      for (const i of f.items) {
+        if (!on) { i.img?.destroy(); i.img = null; continue; }
+        if (i.img) continue;
+        i.img = this.scene.add.image(0, 0, GLINT_TEX)
+          .setTint(f.shimmer.color).setScale(i.g.scale * GLINT_BIG).setBlendMode(add)
+          .setDepth(GLOW_LAYER_DEPTH).setVisible(false);
+      }
+    }
   }
 
   /**
@@ -1406,23 +1531,15 @@ export class LightingSystem {
     const glowDefs = resolveGlows(cfg.glow);
     if (!fog && !shimmer && !glowDefs.length) return;
     const seed = seedOf(state.roomId);
-    const add = Phaser.BlendModes.ADD;
     // The wisp and glint textures are made the first time a room asks for fog or shimmer.
     if (fog || shimmer) this.createAtmosphereTextures();
-    const a = { fog: [], shimmer: [], glowDefs, glowItems: [], lastGlow: -Infinity, shown: true };
+    const a = { fog: [], shimmer: [], glowDefs, glowItems: [], lastGlow: -Infinity, shown: true, fxOff: false };
     if (fog) {
       let budget = FOG_ROOM_MAX_SPRITES;
       fog.rects.forEach((rect, ri) => {
         const puffs = fogPuffs(rect, seed + ri * 977).slice(0, budget);
         budget -= puffs.length;
-        const items = puffs.map(puff => {
-          const img = this.scene.add.image(0, 0, FOG_PUFF_TEX + puff.tex)
-            .setTint(fog.color).setScale(puff.scale).setFlipX(puff.flip)
-            .setDepth(fog.above ? GLOW_LAYER_DEPTH : FOG_DEPTH).setVisible(false);
-          if (fog.above) img.setBlendMode(add);
-          return { puff, img };
-        });
-        a.fog.push({ rect, fog, items });
+        a.fog.push({ rect, fog, items: puffs.map(puff => ({ puff, img: null })) });
       });
     }
     if (shimmer) {
@@ -1430,15 +1547,11 @@ export class LightingSystem {
       shimmer.rects.forEach((rect, ri) => {
         const glints = shimmerGlints(rect, seed + ri * 1553).slice(0, budget);
         budget -= glints.length;
-        const items = glints.map(g => ({
-          g,
-          img: this.scene.add.image(0, 0, GLINT_TEX)
-            .setTint(shimmer.color).setScale(g.scale * GLINT_BIG).setBlendMode(add)
-            .setDepth(GLOW_LAYER_DEPTH).setVisible(false),
-        }));
-        a.shimmer.push({ rect, shimmer, items });
+        a.shimmer.push({ rect, shimmer, items: glints.map(g => ({ g, img: null })) });
       });
     }
+    // Atmosphere level Off: the defs are kept and the sprites made when the level comes back (updateAtmosphere).
+    this.setAtmoFxSprites(a, atmosphereLevel() !== 'off');
     state.atmo = a;
   }
 
@@ -1492,18 +1605,24 @@ export class LightingSystem {
   updateAtmosphere(time) {
     const view = this.scene.cameras.main.worldView;
     const still = this.reducedMotion;
+    // The atmosphere level gates only fog and shimmer: below Full they hold the reduced-motion
+    // still frame, at Off their sprites are destroyed (and made again when the level comes back).
+    const level = atmosphereLevel();
+    const fxStill = still || level !== 'full';
+    const fxOff = level === 'off';
     const scratch = this.atmoScratch || (this.atmoScratch = {});
     for (const state of this.rooms.values()) {
       const a = state.atmo;
       const room = window.rooms?.[state.roomId];
       if (!a || !room?.map) continue;
+      if (a.fxOff !== fxOff && (a.fog.length || a.shimmer.length)) this.setAtmoFxSprites(a, !fxOff);
       const rx = room.position.x, ry = room.position.y;
       const inView = !(rx > view.right || ry > view.bottom || rx + room.map.widthInPixels < view.x || ry + room.map.heightInPixels < view.y)
         && !window.roomDormancy?.isDormant?.(state.roomId);   // a previewed room is not drawn
       if (!inView) {
         if (a.shown) {
-          a.fog.forEach(f => f.items.forEach(i => i.img.setVisible(false)));
-          a.shimmer.forEach(f => f.items.forEach(i => i.img.setVisible(false)));
+          a.fog.forEach(f => f.items.forEach(i => i.img?.setVisible(false)));
+          a.shimmer.forEach(f => f.items.forEach(i => i.img?.setVisible(false)));
           a.glowItems.forEach(i => i.img.setVisible(false));
           a.shown = false;
         }
@@ -1511,14 +1630,16 @@ export class LightingSystem {
       }
       a.shown = true;
       for (const f of a.fog) {
+        if (a.fxOff) break;
         for (const { puff, img } of f.items) {
-          const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, still, scratch);
+          const p = fogPuffAt(puff, f.rect, time, f.fog.speed, f.fog.direction, fxStill, scratch);
           img.setPosition(rx + p.x, ry + p.y).setAlpha(fogSpriteAlpha(f.fog.alpha, p.alpha, f.fog.above)).setVisible(p.alpha > 0.01);
         }
       }
       for (const f of a.shimmer) {
+        if (a.fxOff) break;
         for (const { g, img } of f.items) {
-          const p = shimmerGlintAt(g, f.rect, time, still, scratch);
+          const p = shimmerGlintAt(g, f.rect, time, fxStill, scratch);
           img.setPosition(rx + p.x, ry + p.y).setAlpha(f.shimmer.alpha * p.alpha).setVisible(p.alpha > 0.01);
         }
       }
@@ -1581,7 +1702,7 @@ export class LightingSystem {
     this.lanternAt = time;
     const pos = this.lanternPos = lanternFollow(this.lanternPos, { x: player.x, y: player.y + 2 }, this.reducedMotion, dt);
     const f = lanternFlicker(time, 0, this.reducedMotion || !lantern.flicker);
-    stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k);
+    stamp(pos.x, pos.y, lantern.radius, lerpColor(lantern.color, FIRE_YELLOW, f.mix * 0.5), lantern.intensity * f.k, true);
   }
 
   resizeLightMap() {
@@ -1678,6 +1799,8 @@ export class LightingSystem {
       glowLitFade: Phaser.Math.Clamp((luma(litAmbient) - 0.45) / (luma(DEFAULT_LIT_AMBIENT) - 0.45), 0, 1),
       emitterCfg,
       indicatorCfg,
+      // Called on the prototype: ditherStepsFor must read no instance state (flicker-options tests call configureRoom bare)
+      dither: LightingSystem.prototype.ditherStepsFor(state.roomId),
       panels: cfg.panels === false ? [] : this.layoutPanels(room),
       extraLights: (cfg.lights || []).map(l => ({
         x: room.position.x + l.x * TILE_SIZE,
@@ -2194,9 +2317,8 @@ export class LightingSystem {
       view.right <= rt.x + rt.displayWidth && view.bottom <= rt.y + rt.displayHeight;
     if (covered && this.lastDraw !== undefined && time - this.lastDraw < REDRAW_MS) return;
     this.lastDraw = time;
-    const ox = Math.floor(view.x) - MARGIN;
-    const oy = Math.floor(view.y) - MARGIN;
-    rt.setPosition(ox, oy);
+    // Set once the visible rooms are known: it snaps to even world px while a visible room dithers.
+    let ox = 0, oy = 0;
 
     // Every draw below goes into one batch (skipBatch) between beginDraw and endDraw.
     // Coordinates are world positions relative to the map's origin, scaled by RES.
@@ -2231,6 +2353,12 @@ export class LightingSystem {
       }
       visible.push(state);
     }
+    // Even world px while a visible room dithers, so its cells stay on the floor as the camera scrolls (the origin
+    // moves up to 1 px, which MARGIN covers); otherwise main's origin.
+    const snap = visible.some(st => st.dither) ? 2 : 1;
+    ox = Math.floor(view.x / snap) * snap - MARGIN;
+    oy = Math.floor(view.y / snap) * snap - MARGIN;
+    rt.setPosition(ox, oy);
 
     // Behind-wall strip blend: which north rooms' stamps to record this redraw.
     this.stripCmdCount = 0;
@@ -2249,6 +2377,7 @@ export class LightingSystem {
 
     const stampOpts = { blendMode: Phaser.BlendModes.ADD, skipBatch: true };
     const multOpts = { blendMode: Phaser.BlendModes.MULTIPLY, skipBatch: true, tint: 0xffffff, alpha: 1, scale: 1 };
+    let dither = 0;   // the dither steps of the room being drawn; 0 is the soft texture
     const multStamp = (tint, alpha, radius, x, y) => {
       multOpts.tint = tint;
       multOpts.alpha = alpha;
@@ -2282,7 +2411,8 @@ export class LightingSystem {
       }
       return false;
     };
-    const stamp = (x, y, radius, color, alpha) => {
+    // `moving` lights (torches, lantern, NPC glows) keep the soft texture: a dither cell would slide over the floor.
+    const stamp = (x, y, radius, color, alpha, moving) => {
       if (alpha <= 0.01) return;
       if (poolCount >= 0 && deferCount > 0 && meetsDeferred(x, y, radius, true)) { defer(false, x, y, radius, color, alpha); return; }
       if (poolCount >= 0) {
@@ -2292,6 +2422,13 @@ export class LightingSystem {
       }
       stampOpts.tint = color;
       stampOpts.alpha = Math.min(1, alpha);
+      const dKey = dither && !moving ? this.ditherKey(radius, dither) : null;
+      if (dKey) {
+        // Scale exactly 1 on a whole light-map pixel (ox, oy are even), so the cells keep their size and stay on the floor
+        stampOpts.scale = 1;
+        drawTarget.stamp(dKey, null, Math.round((x - ox) * RES), Math.round((y - oy) * RES), stampOpts);
+        return;
+      }
       stampOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
       drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, stampOpts);
     };
@@ -2338,6 +2475,7 @@ export class LightingSystem {
       // screens and racks are on UPS and hold.
       const lv = state.level * dip;
       state.drawLevel = lv;
+      dither = state.dither || 0;
       drawTarget = this.stripNorth.has(state.roomId) ? this.teeFor(state.roomId) : rt;
       const ambient = lerpColor(state.darkAmbient, state.litAmbient, lv);
       state.drawAmbient = ambient;
@@ -2464,7 +2602,7 @@ export class LightingSystem {
         const burning = def.effect === 'fire';
         for (const fl of e.flames) {
           if (!burning) { fl.img.setVisible(false); continue; }
-          const tg = fireTongue(time, fl.period, fl.offset, still);
+          const tg = fireTongue(time, fl.period, fl.offset, still || atmosphereLevel() !== 'full');
           const tr = radius * 0.22 * fl.size * tg.scale;
           fl.img.setPosition(x + fl.dx * radius * 0.9, y + radius * 0.15 - tg.rise * radius * 0.45)
             .setTint(lerpColor(FIRE_YELLOW, def.color, tg.rise))
@@ -2528,10 +2666,12 @@ export class LightingSystem {
     this.drawDoorShades(doorCells, rt, ox, oy);
     // Spill goes on after every fill, since it is meant to cross the doorway.
     drawTarget = segments.length ? this.teeFor('__spill') : rt;
-    for (const state of visible) this.stampDoorSpill(state, stamp, drawTarget, ox, oy);
+    for (const state of visible) { dither = state.dither || 0; this.stampDoorSpill(state, stamp, drawTarget, ox, oy); }
+    dither = 0;
     drawTarget = rt;
     // Wall tops last, on the light map only (a strip segment blends over them like any wall pixel): no lamp,
-    // pool, torch or spill lights a cap. Its colour lifts toward a brighter room it separates, never past it.
+    // pool, torch or spill lights a cap. Its colour lifts toward a brighter room it separates, never past it,
+    // by the room's own panel level (state.level, no mains dip): a switched-off room's wall tops do not lift.
     // Own key (not BLOCK_TEX): a cap is an overlay on the room's one ambient fill, not a second fill.
     const capOpts = this.capOpts || (this.capOpts = { originX: 0, originY: 0, tint: 0xffffff, alpha: 1, scaleX: 1, scaleY: 1, skipBatch: true });
     for (const state of visible) {
@@ -2539,10 +2679,10 @@ export class LightingSystem {
       if (!surf) continue;
       for (const c of surf.cap) {
         const nb = c.nb ? this.rooms.get(c.nb) : null;
-        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null);
+        capOpts.tint = capColor(state.drawAmbient, nb ? ambientOf(nb) : null, state.level);
         if (c.corner) {
           const nb2 = c.nb2 ? this.rooms.get(c.nb2) : null;
-          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null));
+          capOpts.tint = minColor(capOpts.tint, capColor(state.drawAmbient, nb2 ? ambientOf(nb2) : null, state.level));
         }
         capOpts.scaleX = (c.w * RES) / BLOCK_SIZE;
         capOpts.scaleY = (c.h * RES) / BLOCK_SIZE;
@@ -2667,7 +2807,7 @@ export class LightingSystem {
     if (dx < -0.01) reach = Math.min(reach, (room.position.x - px) / dx);
     if (dy > 0.01) reach = Math.min(reach, (room.position.y + room.map.heightInPixels - py) / dy);
     if (dy < -0.01) reach = Math.min(reach, (room.position.y + TILE_SIZE - py) / dy);
-    stamp(px, py + 2, 40, 0xffe6c0, 0.55 * k);
+    stamp(px, py + 2, 40, 0xffe6c0, 0.55 * k, true);
     const coneOpts = this.coneOpts || (this.coneOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0.5, tint: 0xfff0d8, scaleX: 1.1, scaleY: 1.1, angle: 0, alpha: 1, skipBatch: true });
     coneOpts.angle = this.torchAngle;
     coneOpts.scaleX = Phaser.Math.Clamp((reach + 24) / LIGHT_TEX_SIZE, 0.35, 1.1) * RES;
@@ -2752,10 +2892,10 @@ export class LightingSystem {
       if (!l) continue;
       areas = areas || this.fillAreas(state.roomId);
       if (!areas.some(a => l.x >= a.x && l.x <= a.x + a.w && l.y >= a.y && l.y <= a.y + a.h)) continue;
-      stamp(l.x, l.y, l.radius, l.color, l.intensity);
+      stamp(l.x, l.y, l.radius, l.color, l.intensity, true);
       // A tighter, brighter core over the figure itself, so in a dark room she reads
       // clearly while the wider pool stays soft on the floor.
-      stamp(l.x, l.y - 12, l.radius * 0.6, l.color, Math.min(1, l.intensity * 1.6));
+      stamp(l.x, l.y - 12, l.radius * 0.6, l.color, Math.min(1, l.intensity * 1.6), true);
     }
   }
 
@@ -2771,7 +2911,7 @@ export class LightingSystem {
     if (dx < -0.01) reach = Math.min(reach, (room.position.x - px) / dx);
     if (dy > 0.01) reach = Math.min(reach, (room.position.y + room.map.heightInPixels - py) / dy);
     if (dy < -0.01) reach = Math.min(reach, (room.position.y + TILE_SIZE - py) / dy);
-    stamp(poolX, poolY + 2, 30, color, 0.4 * Math.min(k, 1));
+    stamp(poolX, poolY + 2, 30, color, 0.4 * Math.min(k, 1), true);
     const opts = this.beamOpts || (this.beamOpts = { blendMode: Phaser.BlendModes.ADD, originX: 0, originY: 0.5, tint: 0xfff0d8, scaleX: 1.1, scaleY: 1.1, angle: 0, alpha: 1, skipBatch: true });
     opts.tint = color;
     opts.angle = angle;

@@ -75,6 +75,8 @@
   {
    "set": {
     "ransom_decision_made": true,
+    "flag_ghost_log_submitted": true,
+    "flag_proftpd_submitted": true,
     "dr_kim_met": true,
     "flag_ssh_submitted": true,
     "restore_manifest_obtained": true,

@@ -31,3 +31,13 @@ test('every short-screen rule leaves the hold and waiting pills alone', () => {
 test('the card keeps its spot at the bottom while a tutorial step is up', () => {
     for (const [sel, body] of rules) if (/\btop:/.test(body)) assert.ok(sel.includes(':not(.under-tutorial)'), sel);
 });
+
+test('a phone held upright also gets 44px buttons, and its pills are left alone', () => {
+    const from = css.indexOf('@media (max-width: 599.98px)');
+    assert.ok(from >= 0);
+    const upright = css.slice(css.indexOf('{', from) + 1, css.indexOf('\n}', from));
+    const found = [...upright.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
+    for (const [sel] of found) assert.ok(sel.includes('.incoming-call:not(.incoming-call-hold)'), sel);
+    const height = Number(found.find(([sel]) => sel.endsWith(' button'))?.[1].match(/min-height:\s*(\d+)px/)?.[1]);
+    assert.ok(height >= 44, `min-height ${height}`);
+});

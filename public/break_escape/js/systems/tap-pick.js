@@ -829,7 +829,7 @@ export function createPendingTapUse(deps) {
                 }
                 return;
             }
-            if (deps.inReach(o, now)) { pending = null; deps.use(o, { via: p.retried ? 'retried' : 'stopped' }); return; }
+            if (deps.inReach(o, now)) { pending = null; deps.use(o, { via: p.retried ? 'retried' : 'stopped', entry: p }); return; }
             // Stopped with part of the target in reach: one more step may be started (overlap walk)
             if (deps.onPartial) {
                 let more = false;
