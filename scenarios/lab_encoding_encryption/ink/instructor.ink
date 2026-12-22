@@ -57,6 +57,10 @@ Ready to get started? Feel free to ask me about any topic, or head to the lab sh
 === crypto_hub ===
 What would you like to explore?
 
+-> crypto_menu
+
+// The exits come back here, so the prompt line does not follow the goodbye
+=== crypto_menu ===
 + [Encoding vs Encryption - what's the difference?]
     -> encoding_vs_encryption
 + [Character encoding and ASCII]
@@ -77,15 +81,17 @@ What would you like to explore?
     -> ready_for_practice
 + [That's all for now]
     #exit_conversation
-    -> END
+    -> crypto_menu
 
 // ===========================================
 // ENCODING VS ENCRYPTION
 // ===========================================
 
 === encoding_vs_encryption ===
-~ instructor_rapport += 5
-#influence_increased
+{ encoding_vs_encryption == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 Excellent starting point. These terms get confused constantly.
 
@@ -95,9 +101,14 @@ Encryption transforms data into a format readable only with a key or password. W
 
 Think of it this way: encoding is like translating a book to a different language. Anyone with the right dictionary can read it. Encryption is like using a secret cipher - only those with the key can decode it.
 
-+ [Why use encoding if it's not secure?]
-    ~ instructor_rapport += 8
-    #influence_increased
+-> encoding_vs_encryption_menu
+
+=== encoding_vs_encryption_menu ===
++ (asked_1) [Why use encoding if it's not secure?]
+    { asked_1 == 1:
+        ~ instructor_rapport += 8
+        #influence_increased
+    }
     You: If encoding doesn't provide security, why use it?
     Compatibility and efficiency. Base64, for instance, lets you safely transmit binary data over text-only protocols like email. Hexadecimal makes binary data human-readable for debugging.
 
@@ -111,15 +122,18 @@ Think of it this way: encoding is like translating a book to a different languag
     If you find Base64 data, don't assume it's encrypted - it's just encoded. Trivial to reverse.
 + [Got it]
     You: Clear distinction.
-- -> crypto_hub
+    -> crypto_hub
+- -> encoding_vs_encryption_menu
 
 // ===========================================
 // CHARACTER ENCODING
 // ===========================================
 
 === character_encoding ===
-~ instructor_rapport += 5
-#influence_increased
+{ character_encoding == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 Let's start with the basics - how computers represent text.
 
@@ -127,9 +141,14 @@ ASCII - American Standard Code for Information Interchange. Maps characters to n
 
 All the same data, just different representations.
 
-+ [Why multiple representations?]
-    ~ instructor_rapport += 8
-    #influence_increased
+-> character_encoding_menu
+
+=== character_encoding_menu ===
++ (asked_2) [Why multiple representations?]
+    { asked_2 == 1:
+        ~ instructor_rapport += 8
+        #influence_increased
+    }
     You: Why do we need so many ways to represent the same thing?
     Context. Humans read decimal. Computers process binary. Hex is compact for humans to read binary - two hex digits per byte.
 
@@ -146,15 +165,19 @@ All the same data, just different representations.
     `xxd` is your friend. Try: `echo hello!` piped to `xxd` for hex output, `echo hello!` piped to `xxd -b` for binary, `echo 68656c6c6f21` piped to `xxd -r -p` to convert hex back to text.
 
     Python's also excellent: `"hello!".encode().hex()` gets you hex.
-- -> crypto_hub
++ [Back to main menu]
+    -> crypto_hub
+- -> character_encoding_menu
 
 // ===========================================
 // HEX AND BASE64
 // ===========================================
 
 === hex_and_base64 ===
-~ instructor_rapport += 5
-#influence_increased
+{ hex_and_base64 == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 Two encoding schemes you'll encounter constantly: hexadecimal and Base64.
 
@@ -162,9 +185,14 @@ Hexadecimal: Base-16. Uses 0-9 and a-f. Two hex characters per byte. Compact, hu
 
 Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for transmitting binary data. Four characters represent three bytes.
 
-+ [When do I use Base64 vs hex?]
-    ~ instructor_rapport += 10
-    #influence_increased
+-> hex_and_base64_menu
+
+=== hex_and_base64_menu ===
++ (asked_3) [When do I use Base64 vs hex?]
+    { asked_3 == 1:
+        ~ instructor_rapport += 10
+        #influence_increased
+    }
     You: How do I choose between Base64 and hex?
     Base64 when efficiency matters - 33% overhead vs 100% for hex. Common in web protocols, email attachments, JSON/XML with binary data.
 
@@ -187,42 +215,54 @@ Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for
     Classic tell: mix of uppercase, lowercase, and numbers, ending in equals signs.
 
     Example: `VmFsaGFsbGEK` - that's Base64.
-- -> crypto_hub
++ [Back to main menu]
+    -> crypto_hub
+- -> hex_and_base64_menu
 
 // ===========================================
 // SYMMETRIC ENCRYPTION
 // ===========================================
 
 === symmetric_encryption ===
-~ instructor_rapport += 5
-#influence_increased
+{ symmetric_encryption == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 Symmetric encryption - the same key encrypts and decrypts. Fast, efficient, but has a key distribution problem.
 
 Two main algorithms you'll use: DES and AES.
 
+-> symmetric_menu
+
+// Answers come back here, so the introduction plays once per visit
+=== symmetric_menu ===
 + [Tell me about DES]
     You: What's DES?
     -> des_explanation
 + [Tell me about AES]
     You: What's AES?
     -> aes_explanation
-+ [What's the key distribution problem?]
-    ~ instructor_rapport += 10
-    #influence_increased
++ (asked_4) [What's the key distribution problem?]
+    { asked_4 == 1:
+        ~ instructor_rapport += 10
+        #influence_increased
+    }
     You: You mentioned a key distribution problem?
     The fundamental challenge of symmetric crypto: how do you securely share the key?
 
     If you encrypt a message with AES, your recipient needs the same key to decrypt. How do you get them the key without an attacker intercepting it?
 
     This is where public key crypto comes in - or secure key exchange protocols like Diffie-Hellman.
-    -> symmetric_encryption
+    -> symmetric_menu
 + [Back to main menu]
     -> crypto_hub
 
 === des_explanation ===
-~ instructor_rapport += 5
-#influence_increased
+{ des_explanation == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 DES - Data Encryption Standard. Developed by IBM in the 1970s, based on Feistel ciphers.
 
@@ -232,9 +272,15 @@ Historical importance, but don't use it for real security anymore. Superseded by
 
 OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
 
-+ [Why is 56-bit insufficient?]
-    ~ instructor_rapport += 8
-    #influence_increased
+-> des_explanation_menu
+
+=== des_explanation_menu ===
+
++ (asked_5) [Why is 56-bit insufficient?]
+    { asked_5 == 1:
+        ~ instructor_rapport += 8
+        #influence_increased
+    }
     You: Why is 56 bits too small?
     2^56 possible keys - about 72 quadrillion. Sounds large, but modern systems can test millions or billions of keys per second.
 
@@ -248,11 +294,17 @@ OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
     The `-d` flag specifies decryption. You'll be prompted for the password.
 
     Note: password and key aren't quite the same. The password is hashed with PBKDF2 to derive the actual encryption key.
-- -> symmetric_encryption
++ [Back to symmetric encryption]
+    -> symmetric_menu
++ [Back to main menu]
+    -> crypto_hub
+- -> des_explanation_menu
 
 === aes_explanation ===
-~ instructor_rapport += 5
-#influence_increased
+{ aes_explanation == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 AES - Advanced Encryption Standard. The modern symmetric encryption standard.
 
@@ -260,9 +312,15 @@ AES - Advanced Encryption Standard. The modern symmetric encryption standard.
 
 Fast, secure, widely supported. This is what you should be using for symmetric encryption.
 
-+ [How much stronger is AES than DES?]
-    ~ instructor_rapport += 10
-    #influence_increased
+-> aes_explanation_menu
+
+=== aes_explanation_menu ===
+
++ (asked_6) [How much stronger is AES than DES?]
+    { asked_6 == 1:
+        ~ instructor_rapport += 10
+        #influence_increased
+    }
     You: Quantify the security improvement over DES.
     DES: 2^56 keyspace. AES-128: 2^128. AES-256: 2^256.
 
@@ -280,9 +338,11 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     You can use -aes-128-cbc, -aes-192-cbc, or -aes-256-cbc depending on key size.
 
     CBC mode is Cipher Block Chaining. ECB mode also available but has security weaknesses - avoid for real use.
-+ [What's CBC mode?]
-    ~ instructor_rapport += 8
-    #influence_increased
++ (asked_7) [What's CBC mode?]
+    { asked_7 == 1:
+        ~ instructor_rapport += 8
+        #influence_increased
+    }
     You: Explain CBC mode.
     Cipher Block Chaining. Each block of plaintext is XORed with the previous ciphertext block before encryption.
 
@@ -291,15 +351,21 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     ECB (Electronic Codebook) encrypts each block independently - same input always produces same output. Leaks pattern information.
 
     Always use CBC or more modern modes like GCM. Never use ECB for real data.
-- -> symmetric_encryption
++ [Back to symmetric encryption]
+    -> symmetric_menu
++ [Back to main menu]
+    -> crypto_hub
+- -> aes_explanation_menu
 
 // ===========================================
 // PUBLIC KEY CRYPTOGRAPHY
 // ===========================================
 
 === public_key_crypto ===
-~ instructor_rapport += 5
-#influence_increased
+{ public_key_crypto == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 Asymmetric cryptography. Revolutionary concept - separate keys for encryption and decryption.
 
@@ -309,9 +375,14 @@ Private key: kept secret. Only you can decrypt messages encrypted with your publ
 
 Solves the key distribution problem. You can publish your public key openly - doesn't compromise security.
 
-+ [How does this actually work?]
-    ~ instructor_rapport += 10
-    #influence_increased
+-> public_key_crypto_menu
+
+=== public_key_crypto_menu ===
++ (asked_8) [How does this actually work?]
+    { asked_8 == 1:
+        ~ instructor_rapport += 10
+        #influence_increased
+    }
     You: What's the underlying mechanism?
     Mathematics - specifically, functions that are easy to compute in one direction but extremely hard to reverse without special information.
 
@@ -320,9 +391,11 @@ Solves the key distribution problem. You can publish your public key openly - do
     Your private key contains the primes. Your public key contains their product. Encryption uses the product, decryption needs the primes.
 
     Full math is beyond this course, but that's the essence. One-way mathematical trap doors.
-+ [What's the downside?]
-    ~ instructor_rapport += 8
-    #influence_increased
++ (asked_9) [What's the downside?]
+    { asked_9 == 1:
+        ~ instructor_rapport += 8
+        #influence_increased
+    }
     You: This sounds perfect. What's the catch?
     Performance. Asymmetric crypto is much slower than symmetric.
 
@@ -340,15 +413,19 @@ Solves the key distribution problem. You can publish your public key openly - do
     Industry standard for email security and file protection.
 
     -> gpg_intro
-- -> crypto_hub
++ [Back to main menu]
+    -> crypto_hub
+- -> public_key_crypto_menu
 
 // ===========================================
 // OPENSSL TOOLS
 // ===========================================
 
 === openssl_tools ===
-~ instructor_rapport += 5
-#influence_increased
+{ openssl_tools == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 OpenSSL - the Swiss Army knife of cryptography.
 
@@ -356,6 +433,9 @@ It's a toolkit implementing SSL/TLS protocols and providing cryptographic functi
 
 Can do: key generation, encryption, decryption, hashing, certificate management, SSL/TLS testing, and much more.
 
+-> openssl_tools_menu
+
+=== openssl_tools_menu ===
 + [Show me useful commands]
     You: What are the most useful OpenSSL commands?
     List available ciphers: `openssl list -cipher-algorithms`
@@ -369,9 +449,11 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
     Test SSL connection: `openssl s_client -connect example.com:443`
 
     Generate random bytes: `openssl rand -hex 32`
-+ [Tell me about the 2014 vulnerability]
-    ~ instructor_rapport += 15
-    #influence_increased
++ (asked_10) [Tell me about the 2014 vulnerability]
+    { asked_10 == 1:
+        ~ instructor_rapport += 15
+        #influence_increased
+    }
     You: You mentioned a major OpenSSL vulnerability in 2014?
     Heartbleed. CVE-2014-0160. One of the most significant security flaws in internet history.
 
@@ -389,20 +471,27 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
     Post-Heartbleed, you want OpenSSL 1.0.1g or later, or 1.0.2 series.
 
     Most modern systems use OpenSSL 1.1.1 or 3.x now.
-- -> crypto_hub
++ [Back to main menu]
+    -> crypto_hub
+- -> openssl_tools_menu
 
 // ===========================================
 // GPG INTRODUCTION
 // ===========================================
 
 === gpg_intro ===
-~ instructor_rapport += 5
-#influence_increased
+{ gpg_intro == 1:
+    ~ instructor_rapport += 5
+    #influence_increased
+}
 
 GPG - GNU Privacy Guard. Open-source public-key cryptography and signing tool.
 
 Core concepts: key pairs (public and private), encryption, decryption, signing, verification.
 
+-> gpg_intro_menu
+
+=== gpg_intro_menu ===
 + [Walk me through key generation]
     You: How do I create GPG keys?
     `gpg --gen-key` starts the process. You'll provide name, email, passphrase.
@@ -428,9 +517,11 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     Recipient's public key must be in your keyring to encrypt for them.
 
     Your private key must be available to decrypt messages to you.
-+ [What about digital signatures?]
-    ~ instructor_rapport += 10
-    #influence_increased
++ (asked_11) [What about digital signatures?]
+    { asked_11 == 1:
+        ~ instructor_rapport += 10
+        #influence_increased
+    }
     You: How do signatures work?
     Signatures prove a message came from you and wasn't modified.
 
@@ -441,7 +532,9 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     Uses your private key to sign, others use your public key to verify. Reverse of encryption.
 
     Provides authenticity and integrity - critical for software distribution, secure communications.
-- -> crypto_hub
++ [Back to main menu]
+    -> crypto_hub
+- -> gpg_intro_menu
 
 // ===========================================
 // COMMANDS REFERENCE
@@ -509,7 +602,7 @@ Remember: encoding is reversible with no secret. Encryption requires keys. Symme
 Now go break some crypto challenges. Good luck, Agent.
 
 #exit_conversation
--> END
+-> crypto_menu
 
 // ===========================================
 // ALL FLAGS SUBMITTED (eventMapping: objective_aim_completed:complete_vm_lab)
