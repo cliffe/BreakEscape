@@ -18,6 +18,19 @@ const read = (rel) => readFileSync(join(js, rel), 'utf8');
 
 const START = 1_000_000;
 mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: START });
+// Node 22.11 (the merge bot) keeps running a mocked interval that clears itself in its own callback, as
+// the hold poll does, so a dead poll released later holds early. A cleared interval stays cleared here.
+const mockSetInterval = globalThis.setInterval;
+const mockClearInterval = globalThis.clearInterval;
+const cleared = new WeakSet();
+globalThis.setInterval = (fn, ms, ...args) => {
+    const handle = mockSetInterval(() => { if (!cleared.has(handle)) fn(...args); }, ms);
+    return handle;
+};
+globalThis.clearInterval = (handle) => {
+    if (handle && typeof handle === 'object') cleared.add(handle);
+    mockClearInterval(handle);
+};
 // node's mock tick(ms) moves Date.now() to the end of the tick before it runs anything, so a timer
 // armed inside a callback is due after the tick and never fires in it (a spaced release arms the
 // next toast from the one before). Step TICK_STEP_MS at a time so those run and paint times are
