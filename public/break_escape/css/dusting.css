@@ -435,6 +435,11 @@
 .dusting-short.dusting-tight .dusting-pattern { flex-direction: column; justify-content: flex-start; gap: 4px; padding: 4px; font-size: 16px; line-height: 16px; text-align: center; }
 .dusting-short.dusting-tight .dusting-pattern .mg-section-label { font-size: 16px; }
 .dusting-short.dusting-tight .dusting-ref, .dusting-short.dusting-tight .dusting-view { font-size: 16px; line-height: 16px; }
+/* Examine: the choices share one 16 px row, so the pinned foot leaves the description room (two stacked 24 px rows cut it mid-line) */
+.dusting-short.dusting-tight[data-step="examine"] .dusting-foot .dusting-btn { font-size: 16px; line-height: 16px; min-height: 40px; }
+/* Finished step tabs: the tick goes under the word, where a 50 px tab clipped it off "Powder" */
+.dusting-short.dusting-tight .dusting-steps li.done::after { content: '\2713'; display: block; line-height: 16px; }
+.dusting-short.dusting-tight .dusting-steps li { line-height: 16px; }
 /* "More below" sits on the panel's bottom edge (above the pinned strip on dust and lift) and lets taps through */
 .dusting-more { display: none; }
 .dusting-short.dusting-tight .dusting-more {
@@ -477,6 +482,16 @@
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-panel p { margin-bottom: 4px; }
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-refs { margin: 4px 0; }
     .dusting-root:not(.dusting-short)[data-step="compare"] .dusting-status {
+        position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+}
+
+/* Powder and dust on a 720 px high desktop frame: the jar, brush and wand art at its own size (32 px wide, whole-number scale), and
+   on dust the panel's instruction is read aloud only (the prompt bar says it), so the third jar and the Lift button are above the fold. */
+@media (min-width: 761px) and (max-height: 860px) {
+    .dusting-root:not(.dusting-short) .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
+    .dusting-root:not(.dusting-short) .dusting-tool [data-slot] canvas { width: 32px !important; height: 64px !important; }
+    .dusting-root:not(.dusting-short)[data-step="dust"] .dusting-panel > .dusting-instr {
         position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
     }
 }
