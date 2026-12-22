@@ -59,6 +59,7 @@ let sd2Profile = null; // lowest opaque row per column, union over every leaf fr
 export function resetSlopedState() {
     slopedDecisions.clear();
     doorwayStyleParts.clear();
+    suppressedCuts.clear();
     sd2Profile = null;
 }
 
@@ -79,6 +80,57 @@ function roomDoorList(id) {
 function isSlopedStyleSpec(spec) {
     const parts = partsFor(spec, 'side');
     return parts?.kind === 'sloped';
+}
+
+/**
+ * The wall cut's draw list for a doorway { ownerId, otherId, x, y }: the painter (west) room's column, which is what
+ * the screen shows, for every canvas row it paints. A row only the owner covers (rooms at different y, rare) comes
+ * from the owner's map. Room positions are known before either room loads, so load order does not matter.
+ */
+export function cutDrawListFor(ds, d) {
+    const sc = window.gameScenario;
+    const painterPos = window.roomPositions?.[d.otherId];
+    const painterH = window.roomDimensions?.[d.otherId]?.heightPx;
+    const canvasTop = d.y - ds.SD2_CUT_ROWS_ABOVE;
+    const paints = (worldTop) => !!painterPos && worldTop >= painterPos.y && worldTop + TILE_SIZE <= painterPos.y + painterH;
+    const out = [];
+    for (const [id, isPainter] of [[d.otherId, true], [d.ownerId, false]]) {
+        const pos = window.roomPositions?.[id];
+        const json = rawMapJson(sc?.rooms?.[id]?.type);
+        if (!pos || !json) continue;
+        // Either map can feed the cut, and wallCutDrawList reads layer data directly: a map the wall-cut builder cannot
+        // read (chunked, compressed, no layers) is skipped, not thrown on. The painter's own failure is rule 6.
+        if (!ds.checkTiledFormat(json, sc.rooms[id].type).ok) continue;
+        const col = Math.round((d.x - 16 - pos.x) / TILE_SIZE);
+        const opened = openedSpans(id, d);
+        for (const t of ds.wallCutDrawList(json, col, canvasTop - pos.y, ds.SD2_CUT_ROWS)) {
+            if (paints(canvasTop + t.dy) !== isPainter) continue;
+            // A tile another door on this column took away at runtime (collision.js removeTilesUnderDoor) is an open
+            // gap on screen: the cut must not paint it back
+            const top = canvasTop + t.dy;
+            if (opened.some(([a, b]) => top < b && top + t.sh > a)) continue;
+            out.push(t);
+        }
+    }
+    return out;
+}
+
+/**
+ * World y spans [from, to) of the cells of room `id` that a door other than the doorway `d` opens on the same
+ * column: removeTilesUnderDoor takes the 1 x 1 tile under every door that is not a sloped doorway (a sloped one only
+ * gives up its hidden walls tile, which the cut never draws). The same door list collision.js walks, so the two
+ * agree. A door whose sloped decision is not taken yet counts as sloped when its style says so (rule 4 keeps
+ * such neighbours out of the band unless they are 140 px or more away).
+ */
+function openedSpans(id, d) {
+    const spans = [];
+    for (const o of roomDoorList(id)) {
+        if ((o.direction !== 'east' && o.direction !== 'west') || Math.abs(o.x - d.x) >= 2 || Math.abs(o.y - d.y) < 1) continue;
+        const decided = slopedDecisions.get(`${Math.round(o.x)}|${Math.round(o.y)}`);
+        const sloped = decided ? decided.sloped : isSlopedStyleSpec(resolveStyleFor(id, o.connectedRoom, o.direction));
+        if (!sloped) spans.push([o.y - TILE_SIZE / 2, o.y + TILE_SIZE / 2]);
+    }
+    return spans;
 }
 
 /**
@@ -105,16 +157,17 @@ function slopedDecisionFor(roomId, doorInfo, tint, style) {
         .filter(({ d }) => (d.direction === 'east' || d.direction === 'west') && Math.abs(d.x - x) < 2 && Math.abs(d.y - y) >= 1)
         .filter(({ d, id }) => isSlopedStyleSpec(resolveStyleFor(id, d.connectedRoom, d.direction)))
         .map(({ d }) => d.y);
-    const json = rawMapJson(sc?.rooms?.[ownerId]?.type);
-    const fmt = json ? ds.checkTiledFormat(json, sc.rooms[ownerId].type) : { ok: false, reason: `${sc?.rooms?.[ownerId]?.type}: map data is not loaded` };
-    const col = ownerPos ? Math.round((x - 16 - ownerPos.x) / TILE_SIZE) : -1;
-    const row = ownerPos ? Math.floor((y - ownerPos.y) / TILE_SIZE) : -1;
+    // The painter room (the west room) paints the shared column the player sees, so its map and column feed the cut
+    const json = rawMapJson(sc?.rooms?.[otherId]?.type);
+    const fmt = json ? ds.checkTiledFormat(json, sc.rooms[otherId].type) : { ok: false, reason: `${sc?.rooms?.[otherId]?.type}: map data is not loaded` };
+    const col = otherPos ? Math.round((x - 16 - otherPos.x) / TILE_SIZE) : -1;
+    const row = otherPos ? Math.floor((y - otherPos.y) / TILE_SIZE) : -1;
     // A tileset texture the cut needs must be loaded: otherwise the cut would have a hole, so the door draws flat
-    if (fmt.ok && ownerPos) {
-        const missing = ds.wallCutDrawList(json, col, y - 48 - ownerPos.y, 96).find(t => !gameRef?.textures?.exists?.(t.key));
+    if (fmt.ok && otherPos && ownerPos) {
+        const missing = cutDrawListFor(ds, decision).find(t => !gameRef?.textures?.exists?.(t.key));
         if (missing) {
             fmt.ok = false;
-            fmt.reason = `${sc.rooms[ownerId].type}: tileset texture '${missing.key}' is not loaded`;
+            fmt.reason = `${sc.rooms[otherId].type}: tileset texture '${missing.key}' is not loaded`;
         }
     }
     // The leaf and square sheets of the style (and the sd2 pair the cut profile is read from) must be loaded: otherwise
@@ -181,13 +234,10 @@ function cutProfile() {
 
 function buildWallCut(decision) {
     const ds = window.DoorStyles;
-    const sc = window.gameScenario;
-    const json = rawMapJson(sc.rooms[decision.ownerId].type);
-    const ownerPos = window.roomPositions[decision.ownerId];
     const key = `sd2cut_${Math.round(decision.x)}_${Math.round(decision.y)}`;
-    const col = Math.round((decision.x - 16 - ownerPos.x) / TILE_SIZE);
-    const top = decision.y - 48; // frame top: the leaf's origin is (0.5, 0.75) of 64 rows
-    const list = ds.wallCutDrawList(json, col, top - ownerPos.y, 96);
+    // The canvas is SD2_CUT_ROWS tall: SD2_CUT_ROWS_ABOVE above the doorway centre and 48 below. The art frame's top
+    // (the leaf's origin is (0.5, 0.75) of 64 rows) is canvas row SD2_CUT_ART_TOP.
+    const list = cutDrawListFor(ds, decision);
     // A missing tileset texture would leave a hole in the cut: refuse (the caller cleans up; the decision step has
     // already made the door flat when it saw one missing)
     const missing = list.find(t => !gameRef.textures.exists?.(t.key));
@@ -196,7 +246,7 @@ function buildWallCut(decision) {
         throw new Error(`tileset texture '${missing.key}' is not loaded`);
     }
     if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key); // a leftover from an earlier failed build
-    const tex = gameRef.textures.createCanvas(key, 32, 96);
+    const tex = gameRef.textures.createCanvas(key, 32, ds.SD2_CUT_ROWS);
     if (!tex) throw new Error(`could not create the canvas texture ${key}`);
     try {
         const ctx = tex.context || tex.getContext?.();
@@ -204,11 +254,15 @@ function buildWallCut(decision) {
             ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
         }
         const profile = cutProfile();
-        // Door columns are cut down to the profile; columns the art does not cover are cleared whole (no wood patch)
-        // cutClearCols (sd2: the wall topper stripe, X22-29) are cleared whole so room_a's stripe shows below the square.
-        // They come from the resolved style's side; sd2's own only when that style has none.
-        const clearCols = ds.doorParts(decision.style, 'side')?.cutClearCols || ds.sd2CutClearCols();
-        for (const r of ds.wallCutClearRects(profile, 96, clearCols)) ctx.clearRect(...r);
+        // Door columns are cut down to the profile (rows above the top slope too, so the north frame stays behind a
+        // figure); columns the art does not cover are cleared whole (no wood patch).
+        // cutKeepCols (sd2: the cap stripe, X20-31) are cleared by nothing, so a figure passes under and behind the
+        // cap; the square's block is cleared there so the square shows whatever the draw order. cutClearCols is the
+        // opt-in the other way. Both come from the resolved style's side; sd2's own only when that style has none.
+        const side = ds.doorParts(decision.style, 'side');
+        const clearCols = side?.cutClearCols || ds.sd2CutClearCols();
+        const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
+        for (const r of ds.wallCutClearRects(profile, ds.SD2_CUT_ROWS, clearCols, ds.SD2_CUT_ART_TOP, keepCols, ds.SD2_SQUARE_BLOCK)) ctx.clearRect(...r);
         tex.refresh?.();
     } catch (e) {
         gameRef.textures.remove?.(key);
@@ -220,7 +274,7 @@ function buildWallCut(decision) {
 /**
  * Build, once per sloped doorway, the square and the wall cut, and show them as the rooms load. Called from
  * rooms.js after a room's layers exist. The square shows as soon as either room has built it; the wall cut
- * follows the owner room (it is built from the owner's map, so either load order gives the same pixels).
+ * shows once both rooms are loaded (it is built from the painter room's map, so either load order gives the same pixels).
  */
 export function buildDoorStyleParts(roomId) {
     if (!gameRef || !window.DoorStyles) return;
@@ -236,15 +290,17 @@ export function buildDoorStyleParts(roomId) {
                 cutKey = buildWallCut(d).key;
                 // The square's texture is the resolved style's (eh_lodge_light_sd2 has a light one); sd2's when it has none
                 const squareKey = window.DoorStyles.doorParts(d.style, 'side')?.square || side.square;
+                // The cut is added before the square: both sit at the same depth and Phaser keeps creation order for
+                // equal depths, so the square wins the tie (the cut is also cleared under the square's block)
+                cut = gameRef.add.image(d.x, d.y, cutKey);
+                cut.setOrigin(0.5, window.DoorStyles.SD2_CUT_ORIGIN_Y);
+                cut.setDepth(depths.cut);
+                cut.setVisible(false);
+                cut.setAlpha(0);
                 square = gameRef.add.image(d.x, d.y, squareKey);
                 square.setOrigin(0.5, 0.75);
                 square.setDepth(depths.square);
                 applyDoorTint(square, d.tint);
-                cut = gameRef.add.image(d.x, d.y, cutKey);
-                cut.setOrigin(0.5, 0.5);
-                cut.setDepth(depths.cut);
-                cut.setVisible(false);
-                cut.setAlpha(0);
                 parts = { square, cut, cutKey, ownerId: d.ownerId };
                 doorwayStyleParts.set(key, parts);
             } catch (e) {
@@ -254,13 +310,54 @@ export function buildDoorStyleParts(roomId) {
                 continue;
             }
         }
-        if (window.rooms?.[d.ownerId]) { // the owner room exists: its sheet is what the cut copies
-            parts.cut.setVisible(true);
-            parts.cut.setAlpha(1);
-        }
+        if (d.otherId === roomId) suppressedCuts.delete(key); // the painter room (re)loaded
+        showCutIfPainted(key, d, parts);
     }
 }
 window.buildDoorStyleParts = buildDoorStyleParts;
+
+/** Doorway keys whose painter room was given back (restoreSeamHiding): the cut stays hidden until it loads again. */
+const suppressedCuts = new Set();
+
+/**
+ * The cut copies the painter room's column, so it shows only while the painter room is loaded and the owner's copy of
+ * that column is hidden (the two rooms are paired as a seam). Without the seam facts (node harnesses) both rooms
+ * existing is enough.
+ */
+function showCutIfPainted(key, d, parts) {
+    const rooms = window.rooms;
+    let show = !!(rooms?.[d.ownerId] && rooms?.[d.otherId]) && !suppressedCuts.has(key);
+    if (show && typeof window.seamPairsForRoom === 'function') {
+        show = window.seamPairsForRoom(d.ownerId).some(p => p.westId === d.otherId && p.eastId === d.ownerId);
+    }
+    parts.cut.setVisible(show);
+    parts.cut.setAlpha(show ? 1 : 0);
+}
+
+/** The painter (west) room's seam is given back (rooms.js restoreSeamHiding): hide the cuts that copy its column. */
+export function hideSlopedCutsFor(westId) {
+    for (const [key, d] of slopedDecisions) {
+        const parts = doorwayStyleParts.get(key);
+        if (!d.sloped || d.otherId !== westId || !parts) continue;
+        suppressedCuts.add(key);
+        showCutIfPainted(key, d, parts);
+    }
+}
+window.hideSlopedCutsFor = hideSlopedCutsFor;
+
+/**
+ * A room was dropped from window.rooms (rooms.js discardFailedRoom, a preview build left half-built): hide every cut
+ * that copies it or sits on it. The painter's cut stays hidden until that room loads again (buildDoorStyleParts lifts
+ * it); an owner's cut is re-evaluated, which hides it while the owner is missing.
+ */
+export function hideSlopedCutsForDiscarded(roomId) {
+    hideSlopedCutsFor(roomId);
+    for (const [key, d] of slopedDecisions) {
+        const parts = doorwayStyleParts.get(key);
+        if (d.sloped && d.ownerId === roomId && parts) showCutIfPainted(key, d, parts);
+    }
+}
+window.hideSlopedCutsForDiscarded = hideSlopedCutsForDiscarded;
 
 
 let gameRef = null;
