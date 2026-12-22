@@ -213,5 +213,16 @@ test('a broken room map never throws: the door stays as it is, warned once', () 
     assert.strictEqual(broken.doorCaps.bind(s, { axis: 'ns' }), 'none');
 });
 
+test('a sprite still waiting is dropped when destroyed, and on shutdown', () => {
+    const world = makeWorld({ load: [] });
+    const { s } = bindAs(world, NS.n, 'door_32', undefined, 'ns');
+    const other = bindAs(world, SIDE.westOuter, 'door_side_sheet_32', 0, 'side').s;
+    assert.strictEqual(world.doorCaps._pending.size, 2);
+    s.destroy();
+    assert.deepStrictEqual([...world.doorCaps._pending], [other]);
+    world.scene.emit('shutdown');
+    assert.strictEqual(world.doorCaps._pending.size, 0);
+});
+
 console.log(`door-caps: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

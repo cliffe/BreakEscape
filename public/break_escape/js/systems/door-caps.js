@@ -330,13 +330,21 @@ export function createDoorCaps(deps = {}) {
         }
     };
 
+    // Waiting for a room: dropped on destroy (and by clear()), so a sheet that never loads keeps no sprite.
+    const wait = (s) => {
+        pending.add(s);
+        if (s._doorCapWaits) return;
+        s._doorCapWaits = true;
+        s.once?.('destroy', () => pending.delete(s));
+    };
+
     // Show the painted copy of the sprite's current texture, same frame. Direct assignment, as Phaser's
     // AnimationState.setCurrentFrame does, so the animation keeps running.
     const swap = (s) => {
         const b = s._doorCap, scene = s.scene;
         if (!b || !scene?.textures) return;
         const k = capFor(scene, b, s.texture?.key);
-        if (k === undefined) { pending.add(s); return; }
+        if (k === undefined) { wait(s); return; }
         if (!k || k === s.texture?.key) return;
         const tex = scene.textures.get(k), f = tex?.get?.(s.frame?.name);
         if (!f) return;
@@ -370,7 +378,7 @@ export function createDoorCaps(deps = {}) {
         const b = s._doorCap;
         b.waitFor = null;
         const k = capFor(s.scene, b, s.texture?.key);
-        if (k === undefined) { pending.add(s); return 'pending'; }
+        if (k === undefined) { wait(s); return 'pending'; }
         wrap(s);
         swap(s);
         return k ? 'painted' : 'none';

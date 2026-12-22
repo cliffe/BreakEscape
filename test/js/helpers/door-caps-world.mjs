@@ -160,6 +160,8 @@ export function doorSprite(scene, x, y, key, frame = undefined, { flip = false }
         scene, x, y, originX: 0.5, originY: 0.5, flipX: flip, active: true,
         setTexture(k, f) { this.texture = scene.textures.get(k); this.frame = this.texture.get(f ?? '__BASE') ?? this.texture.get('__BASE'); return this; },
         setFrame(f) { this.frame = this.texture.get(f); return this; },
+        once(ev, fn) { if (ev === 'destroy') (this.onDestroy ??= []).push(fn); },
+        destroy() { (this.onDestroy || []).splice(0).forEach(fn => fn()); this.active = false; this.scene = undefined; },
     };
     s.setTexture(key, frame);
     s.anims = {
