@@ -116,6 +116,54 @@
                  "width":38,
                  "x":240,
                  "y":62
+                }, 
+                {
+                 "gid":1567,
+                 "height":29,
+                 "id":8,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":24,
+                 "x":74,
+                 "y":58
+                }, 
+                {
+                 "gid":1566,
+                 "height":23,
+                 "id":9,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":23,
+                 "x":286,
+                 "y":119
+                }, 
+                {
+                 "gid":1569,
+                 "height":26,
+                 "id":10,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":30,
+                 "x":196,
+                 "y":248
+                }, 
+                {
+                 "gid":1568,
+                 "height":22,
+                 "id":11,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":30,
+                 "x":286,
+                 "y":222
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -191,7 +239,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":8,
+ "nextobjectid":12,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7194,7 +7242,7 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":3,
+         "tilecount":7,
          "tileheight":40,
          "tiles":[
                 {
@@ -7214,6 +7262,30 @@
                  "image":"..\/objects\/eh_lodge_wall_conduit.png",
                  "imageheight":28,
                  "imagewidth":60
+                }, 
+                {
+                 "id":3,
+                 "image":"..\/objects\/lodge_uc_bucket1.png",
+                 "imageheight":23,
+                 "imagewidth":23
+                }, 
+                {
+                 "id":4,
+                 "image":"..\/objects\/lodge_uc_chains1.png",
+                 "imageheight":29,
+                 "imagewidth":24
+                }, 
+                {
+                 "id":5,
+                 "image":"..\/objects\/lodge_uc_net1.png",
+                 "imageheight":22,
+                 "imagewidth":30
+                }, 
+                {
+                 "id":6,
+                 "image":"..\/objects\/lodge_uc_rubble1.png",
+                 "imageheight":26,
+                 "imagewidth":30
                 }],
          "tilewidth":60
         }],

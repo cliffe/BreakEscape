@@ -691,6 +691,13 @@ CULVERT_PROPS = [
     {"key": "eh_lodge_cask", "x": 248, "y_top": 194, "layer": "items", "base": 8, "inset": 6, "replaces": 4},
     {"key": "eh_lodge_wall_conduit", "x": 112, "y_top": 30, "layer": "items", "base": 0},
     {"key": "eh_lodge_ladder_stub", "x": 240, "y_top": 26, "layer": "items", "base": 0},
+    # EH2 batch D, decor only. The water overlay covers the channel (y 155-190 with its kerbs): everything stays 8 px
+    # or more clear of it. The walking line from the S door to the stepping stones (x 126-152) and on to the W lane
+    # stays bare, so the rubble sits east of it by the cask; a net washed up below the E grate; chains on the rock wall.
+    {"key": "lodge_uc_chains1", "x": 74, "y_top": 29, "layer": "items", "base": 0},
+    {"key": "lodge_uc_bucket1", "x": 286, "y_top": 96, "layer": "items", "base": 0},
+    {"key": "lodge_uc_rubble1", "x": 196, "y_top": 222, "layer": "items", "base": 0},
+    {"key": "lodge_uc_net1", "x": 286, "y_top": 200, "layer": "items", "base": 0},
 ]
 
 # Vestry props (A6). Collision ids are the old pew collisions (13, 15 row 1; 17, 19 row 2). The pew is one 45x28 sprite
