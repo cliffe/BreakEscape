@@ -443,11 +443,14 @@ You're in a fight. Close this and deal with Hollis.
 {
 // S7 fold: the short line above is skipped while Mercer's feeders are open, so name the panel.
 - grid_saved and not endgame_clear and not debrief_requested:
-    Grid's held, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
+    {countdown_expired:The abort's in|Grid's held}, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted and mercer_fate == "" and not mercer_ko and not mercer_left:
-    {breakers_lost:
+    {
+    - countdown_expired:
+        It's done. Face Mercer if you want, then tell me to bring you in.
+    - breakers_lost:
         It's done, but not clean. Twelve substations went dark. The other hundred and thirty-five held.
         // MI2 lift A2: the sign-off text and the bring-in warning already say Mercer is at the console; this line says only what is next.
         Face Mercer if you want, then tell me to bring you in.
@@ -455,7 +458,10 @@ You're in a fight. Close this and deal with Hollis.
         It's done. The grid's holding. Face Mercer if you want, then tell me to bring you in.
     }
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
-    {breakers_lost:
+    {
+    - countdown_expired:
+        It's done. Sweep what you want, then tell me to bring you in.
+    - breakers_lost:
         It's done, but not clean. Twelve substations went dark. The other hundred and thirty-five held.
         Sweep what you want, then tell me to bring you in.
     - else:
@@ -464,18 +470,18 @@ You're in a fight. Close this and deal with Hollis.
 // PASS 5 design r2 (N2b): once the debrief is requested (Bring me in, or the
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
 - grid_saved and debrief_requested:
-    {breakers_lost:
+    {breakers_lost and not countdown_expired:
         The abort's in. Twelve substations went dark, the other hundred and thirty-five held.
         Put the rest of what you took through the relay and he's on straight after.
     - else:
-        {endgame_clear:Grid's held.|The abort's in.} Put the rest of what you took through the relay and he's on straight after.
+        {endgame_clear and not countdown_expired:Grid's held.|The abort's in.} Put the rest of what you took through the relay and he's on straight after.
     }
 - grid_saved:
-    {breakers_lost:
+    {breakers_lost and not countdown_expired:
         The abort's in. Twelve substations went dark, the other hundred and thirty-five held.
         Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
     - else:
-        {endgame_clear:Grid's held.|The abort's in.} Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+        {endgame_clear and not countdown_expired:Grid's held.|The abort's in.} Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
     }
 - not server_hall_reached:
     {

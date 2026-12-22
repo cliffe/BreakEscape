@@ -916,6 +916,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "fate_decided": false,
     "halloran_escort_done": false,
     "torres_collected": false,
+    "torres_arrest_fight": false,
     "in_patricia_office": false,
     "halloran_escort_started": false,
     "guard_escort_started": false,
@@ -2035,6 +2036,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": false,
               "setGlobal": { "in_vault": false }
+            },
+            {
+              "_comment": "m05: a player who answered the early ring and hung up on the post-fate call is rung once more. ringWhile drops the ring if they called her back first and heard the offer, or ended the call, while it was queued. Appended last (index rule).",
+              "eventPattern": "phone_call_hung_up:recruiter",
+              "condition": "globalVars.recruiter_contacted_player === true && globalVars.final_choice !== '' && globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true",
+              "onceOnly": true,
+              "delayMs": 20000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "first_call",
+              "ring": { "onMissed": "callback", "untilAnswered": true, "ringWhile": "globalVars.recruiter_deal_offered !== true && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true" },
+              "callLabel": "TalentStack Executive Recruiting"
             }
           ]
         },
@@ -2261,6 +2273,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "globalVars.torres_sighted === true",
               "onceOnly": false,
               "setVisible": false
+            },
+            {
+              "_comment": "Punched on his way through: the walk ends in the fight with no npc_left, so this counts him as seen, and the twin above hides him on the next entry to the corridor.",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'torres_seen' && data.isHostile === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": { "torres_sighted": true }
             }
           ]
         },
@@ -3561,6 +3581,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": false,
               "fireOnlyWhenLoaded": true,
               "setVisible": false
+            },
+            {
+              "_comment": "Knocked out after the choice, on his way in or out: a walk cut short by a KO reports no npc_left, so this counts him as collected. The envelope stays unposted, because he never took it.",
+              "eventPattern": "npc_ko:david_torres",
+              "condition": "globalVars.final_choice !== ''",
+              "cooldown": 0,
+              "onceOnly": true,
+              "setGlobal": {"torres_collected": true}
             }
           ]
         },
@@ -3694,6 +3722,30 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "cooldown": 0,
               "onceOnly": false,
               "walkIn": { "from": "server_room" }
+            },
+            {
+              "_comment": "Arrest, Torres punched before Security has collected him: Security comes in at once. A walk cut short by a fight reports no npc_arrived or npc_left, so the arrest chain would stall. The next two rows walk Security in; his arrival walks Torres out (a hostile fades where he stands) and the npc_left rows hide and collect him. Not on the called-in route, which has its own Security. On this NPC, not Torres: Torres's own fight entry keys on npc_hostile_while_hidden.",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'david_torres' && data.isHostile === true && globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true && globalVars.torres_collected !== true && globalVars.torres_arrest_fight !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"torres_arrest_fight": true}
+            },
+            {
+              "_comment": "Arrest, Torres punched (torres_arrest_fight): Security walks in at once. One walk-in whichever comes first: mid walk-in this does nothing new, and if he is already standing here (Torres punched on his way out) arriveIfPresent sends his arrival again, so Torres is walked out.",
+              "eventPattern": "global_variable_changed:torres_arrest_fight",
+              "condition": "value === true && globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true && globalVars.torres_collected !== true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "walkIn": {"from": "server_room", "arriveIfPresent": true}
+            },
+            {
+              "_comment": "Twin for a reload or a return to the vault mid fight: Security walks in, or, already standing here, arrives again and walks Torres out.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.torres_arrest_fight === true && globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true && globalVars.torres_collected !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room", "arriveIfPresent": true}
             }
           ]
         }

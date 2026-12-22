@@ -18,7 +18,7 @@ const load = (f) => import(dataUrl(readFileSync(join(js, f), 'utf8')));
 globalThis.window = {};
 globalThis.Phaser = { Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } };
 console.log = () => {};
-const { canonicalDoorway, openDoorwayWalkThrough } = await load('systems/path-doorways.js');
+const { canonicalDoorway, openDoorwayWalkThrough, inDoorwayTapZone } = await load('systems/path-doorways.js');
 const { openProppedDoor } = await load('systems/npc-workarounds.js');
 const walkIn = await load('systems/door-walk-in.js');
 
@@ -422,3 +422,249 @@ test.after(() => { Date.now = realNow; });
 
 // Stop the watch timers so node exits
 test.after(() => { window.doorWalkBegin = null; });
+
+// ---- onward: a tap in the next room walks on to that spot once through (door-tap-through.js) -------------
+
+const AFTER_START = () => tick(walkIn.WATCH_MS * 3);
+const SPOT = { x: 200, y: 80 };                    // deep in the room north of the door at (200,300)
+const through = [200, 236];
+
+// The glue as core/game.js builds it: begin() gets the tapped spot, and it can ask whether a walk is under way
+function onwardWorld(opts = {}, spot = SPOT) {
+    const s = world(opts);
+    s.moving = false;
+    const glue = walkIn.createDoorWalkIn({
+        player: () => window.player,
+        throughPoint: () => ({ x: through[0], y: through[1] }),
+        moveTo: (x, y) => { s.moves.push([x, y]); s.serial++; },
+        feet: (p) => ({ x: p.x, y: p.y }),
+        range: 64,
+        busy: () => s.busy,
+        minigameOpen: () => s.minigame,
+        serial: () => s.serial,
+        walkingTo: () => false,
+        isMoving: () => s.moving
+    });
+    window.doorWalkBegin = (d) => glue.begin(d, spot);
+    window.doorWalkOpened = (d) => glue.opened(d);
+    window.doorWalkCancel = () => glue.cancel();
+    window.doorWalkOpening = (d) => glue.opening(d);
+    s.glue = glue;
+    return s;
+}
+
+test('onward: the walk through first, and the tapped spot only once that walk has ended', async () => {
+    const s = onwardWorld();
+    await handleDoorInteraction(s.door);
+    await tick();
+    s.moving = true;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through], 'still walking through');
+    s.moving = false;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
+    assert.equal(s.glue.carrying(), null);
+    assert.equal(s.glue.last(), 'onward');
+});
+
+test('onward: a walk through never seen moving still carries on, after ONWARD_START_MS', async () => {
+    const s = onwardWorld();
+    await handleDoorInteraction(s.door);
+    await AFTER_START();
+    assert.equal(s.moves.length, 1, 'not yet');
+    skew += walkIn.ONWARD_START_MS + 1;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through, [SPOT.x, SPOT.y]]);
+});
+
+for (const [what, spoil, why] of [
+    ['a newer move', (s) => { s.serial++; }, 'onward-moved'],
+    ['a busy player', (s) => { s.busy = true; }, 'onward-busy'],
+    ['a minigame', (s) => { s.minigame = true; }, 'onward-busy'],
+    ['a walk that does not end in time', () => { skew += walkIn.ONWARD_MS + 1; }, 'onward-timeout']
+]) {
+    test(`onward: ${what} drops the second leg`, async () => {
+        const s = onwardWorld();
+        await handleDoorInteraction(s.door);
+        await tick();
+        s.moving = true;
+        await AFTER_START();
+        spoil(s);
+        await AFTER_START();
+        s.moving = false;
+        await AFTER_START();
+        assert.deepEqual(s.moves, [through]);
+        assert.equal(s.glue.carrying(), null);
+        assert.equal(s.glue.last(), why);
+    });
+}
+
+test('onward: a spot nearer than the through point is one walk straight to it', async () => {
+    const spot = { x: 200, y: 260 };
+    const s = onwardWorld({}, spot);
+    await handleDoorInteraction(s.door);
+    await tick();
+    assert.deepEqual(s.moves, [[200, 260]]);
+    assert.equal(s.glue.carrying(), null);
+});
+
+test('onward: a new door tap, or a refusal, forgets the old second leg', async () => {
+    for (const forget of [(s) => s.glue.begin(mk('north')), (s) => s.glue.cancel()]) {
+        const s = onwardWorld();
+        await handleDoorInteraction(s.door);
+        await tick();
+        assert.ok(s.glue.carrying());
+        forget(s);
+        assert.equal(s.glue.carrying(), null);
+        skew += walkIn.ONWARD_START_MS + 1;
+        await AFTER_START();
+        assert.deepEqual(s.moves, [through]);
+        s.glue.cancel();
+    }
+});
+
+// A ground tap only uses an unlocked door, which has no minigame of its own: one that shows is his own choice
+for (const [what, closeFirst] of [['closed before', true], ['still up when', false]]) {
+    test(`onward: a conversation he opens, ${what} the door opens, ends the whole walk`, async () => {
+        const s = onwardWorld();
+        s.glue.begin(s.door, SPOT);
+        s.glue.opening(s.door);
+        s.minigame = true; s.serial++;
+        await tick(walkIn.WATCH_MS * 2);
+        if (closeFirst) s.minigame = false;
+        window.doorWalkOpened(s.door);
+        s.minigame = false;
+        await AFTER_START();
+        skew += walkIn.ONWARD_START_MS + 1;
+        await AFTER_START();
+        assert.deepEqual(s.moves, []);
+        assert.equal(s.glue.last(), 'other-minigame');
+    });
+}
+
+// ---- one tap on both sprites of a doorway ----------------------------------------------------------------
+
+// Both rooms draw a sprite for the doorway; one click can reach the far room's (its zone) and then the
+// player's own (the scene handler). The first to be answered opens the door and removes its twin.
+function twinWorld(direction = 'north') {
+    const s = world({ direction });
+    const asked = [];
+    globalThis.__hooks = { unlock: (d) => asked.push(d) };
+    const own = s.door;
+    const far = mk({ north: 'south', south: 'north', east: 'west', west: 'east' }[direction], { roomId: 'b', connectedRoom: 'a' });
+    for (const d of [own, far]) d.destroy = function () { this.gone = true; this.active = false; };
+    window.rooms = { a: { doorSprites: [own] }, b: { doorSprites: [far] } };
+    return Object.assign(s, { own, far, asked });
+}
+
+for (const direction of ['north', 'south', 'east', 'west']) {
+    test(`twin sprites, ${direction}: the far room's sprite is answered first and he still walks through`, async () => {
+        const s = twinWorld(direction);
+        await handleDoorInteraction(s.far);
+        await handleDoorInteraction(s.own);
+        assert.equal(s.asked.length, 2);
+        window.unlockDoor(s.asked[0]);
+        await tick();
+        assert.equal(s.far.doorProperties.open, true);
+        assert.equal(s.moves.length, 1);
+    });
+}
+
+test('twin sprites: sameDoorway pairs the two sides of one doorway and nothing else', () => {
+    const own = mk('north');
+    const far = mk('south', { roomId: 'b', connectedRoom: 'a' });
+    assert.equal(walkIn.sameDoorway(own, own), true);
+    assert.equal(walkIn.sameDoorway(own, far), true);
+    assert.equal(walkIn.sameDoorway(far, own), true);
+    for (const other of [
+        mk('south', { roomId: 'b', connectedRoom: 'a', worldX: 360 }),   // the second doorway of the same pair
+        mk('north', { roomId: 'b', connectedRoom: 'a' }),                // same side
+        mk('south', { roomId: 'c', connectedRoom: 'a' }),                // another room
+        mk('north', { worldX: 360 }),                                    // another sprite of his own room
+        null
+    ]) assert.equal(walkIn.sameDoorway(own, other), false);
+});
+
+test('twin sprites: a second doorway between the same two rooms stays distinct', async () => {
+    const s = twinWorld('north');
+    const second = mk('south', { roomId: 'b', connectedRoom: 'a', worldX: 360 });
+    window.doorWalkBegin(s.own);
+    window.doorWalkOpening(second);
+    assert.equal(window.doorWalkOpened(second), false);
+    assert.deepEqual(s.moves, []);
+    assert.equal(s.glue.last(), 'other-door');
+    assert.equal(s.glue.get()?.door, s.own, 'his own tap is still pending');
+    assert.equal(window.doorWalkOpened(s.far), true);
+    assert.equal(s.moves.length, 1);
+});
+
+test('twin sprites: a repeat on the other sprite keeps an opening under way, past the pending age', async () => {
+    const s = twinWorld('north');
+    window.doorWalkBegin(s.far);
+    window.doorWalkOpening(s.far);
+    window.doorWalkBegin(s.own);
+    skew += walkIn.PENDING_MS + 1;
+    assert.equal(window.doorWalkOpened(s.far), true);
+    assert.equal(s.moves.length, 1);
+});
+
+test('a walk given up says why', async () => {
+    const s = twinWorld('north');
+    window.doorWalkBegin(s.own);
+    window.doorWalkCancel();
+    assert.equal(s.glue.last(), 'cancelled');
+    window.doorWalkBegin(s.own);
+    skew += walkIn.PENDING_MS + 1;
+    await tick(walkIn.WATCH_MS * 2);
+    assert.equal(s.glue.last(), 'stale');
+    window.doorWalkBegin(s.own);
+    window.doorWalkBegin(mk('north', { worldX: 360 }));
+    assert.equal(s.glue.last(), 'replaced');
+    s.glue.cancel();
+});
+
+// ---- a second tap past the doorway while its walk-in is pending -----------------------------------------
+
+test('retarget: inside the window only the spot changes; otherwise the door is to be used again', () => {
+    const s = twinWorld('north');
+    const spot = { x: 210, y: 150 };
+    assert.equal(s.glue.retarget(s.own, spot, 300), false, 'nothing pending');
+    window.doorWalkBegin(s.own);
+    assert.equal(s.glue.retarget(s.own, spot, 300), true);
+    assert.deepEqual(s.glue.get().onward, spot);
+    assert.equal(s.glue.retarget(s.far, spot, 300), true, 'the twin is the same doorway');
+    assert.equal(s.glue.retarget(mk('north', { worldX: 360 }), spot, 300), false, 'another doorway');
+    window.doorWalkOpening(s.own);
+    skew += 301;
+    assert.equal(s.glue.retarget(s.own, spot, 300), false, 'stuck opening: the window still closes');
+    window.doorWalkBegin(s.own);
+    s.serial++;
+    assert.equal(s.glue.retarget(s.own, spot, 300), true, 'a move since: this tap is the newer one');
+    assert.equal(s.glue.get().ref, s.serial);
+    s.glue.cancel();
+});
+
+// ---- a tapped spot in the opening itself -----------------------------------------------------------------
+
+test('onward: a spot in a side doorway walks him through, not into the opening', () => {
+    const s = world({ direction: 'east' });
+    const dw = canonicalDoorway({ x: s.door.x, y: s.door.y, direction: 'east' });
+    const glue = walkIn.createDoorWalkIn({
+        player: () => window.player,
+        throughPoint: (d, feet) => openDoorwayWalkThrough([dw], { x: dw.cx, y: dw.cy }, feet),
+        inDoorway: (d, point) => inDoorwayTapZone(dw, point),
+        moveTo: (x, y) => s.moves.push([x, y]),
+        feet: (p) => ({ x: p.x, y: p.y }),
+        range: 64
+    });
+    glue.begin(s.door, { x: s.door.x + 24, y: s.door.y + 8 });
+    glue.opened(s.door);
+    assert.deepEqual(s.moves, [[dw.cx + 48, dw.cy]]);
+    assert.equal(glue.carrying(), null);
+});
+
+test('game.js gives the walk-in the path-doorways zone test', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.match(game, /inDoorway: \(door, point\) => \{[\s\S]{0,120}inDoorwayTapZone\(d, point\)/);
+    assert.match(game, /import \{[^}]*inDoorwayTapZone[^}]*\} from '\.\.\/systems\/path-doorways\.js'/);
+});

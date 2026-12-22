@@ -213,6 +213,11 @@ Narrator: He is out cold on the floor by the console.
         Dr. James Mercer: Take your time. I'm not going anywhere until the sequence does.
     }
     ~ hub_quiet = true
+    // With nothing left to ask, leaving here is the same as "Not yet. (Leave him for now.)".
+    {not topics_left():
+        ~ mercer_deferred = true
+        #set_global:mercer_deferred:true
+    }
     #exit_conversation
     -> hub
 
@@ -472,7 +477,7 @@ Narrator: He takes his jacket from the chair, careful with the sleeves. At the d
     Dr. James Mercer: You closed them. Fine. That doesn't change why they were opened.
 }
 
-{flag4_submitted or grid_saved:
+{(flag4_submitted or grid_saved) and not countdown_expired:
     Dr. James Mercer: It didn't happen tonight. When the next submission is declined, agent, somebody does this. It never had to be me.
 - else:
     Dr. James Mercer: When the next submission is declined, agent, somebody does this. It never had to be me.
