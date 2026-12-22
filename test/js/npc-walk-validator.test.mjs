@@ -98,6 +98,15 @@ test('bad shapes are errors', { skip }, () => {
     assert.ok(has(errors(walk(scenario({ walkOut: { to: { room: 'north_room' } } }))), '{room: roomId, x: number, y: number}'));
 });
 
+test('walkOut.endInView: true or a plain && condition, and only with a tile to end on', { skip }, () => {
+    const to = { room: 'north_room', x: 3, y: 3 };
+    assert.deepEqual(walk(scenario({ walkOut: { to, endInView: true } })), []);
+    assert.deepEqual(walk(scenario({ walkOut: { to, endInView: "globalVars.a === 'b' && !globalVars.c" } })), []);
+    assert.ok(has(errors(walk(scenario({ walkOut: { to: 'north_room', endInView: true } }))), "needs 'to' as {room, x, y}"));
+    assert.ok(has(errors(walk(scenario({ walkOut: { to, endInView: false } }))), 'must be true or a condition string'));
+    assert.ok(has(errors(walk(scenario({ walkOut: { to, endInView: 'globalVars.a || globalVars.b' } }))), "uses '||'"));
+});
+
 test('a room that does not exist or is not connected is an error', { skip }, () => {
     assert.ok(has(errors(walk(scenario({ walkIn: { from: 'nowhere' } }))), 'does not exist'));
     assert.ok(has(errors(walk(scenario({ walkOut: { to: 'far_room' } }))), 'not connected'));

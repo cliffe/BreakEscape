@@ -3036,8 +3036,8 @@ export default class NPCManager {
     if (walkInPending) {
       // B1: the speech tail owns the reaction token from here
       reaction?.claim();
-      // A cancelled walk-in (a walk-out took over) says nothing
-      walkInPending.then((how) => { if (how !== 'cancelled') speak(); else reaction?.settle('cancelled'); })
+      // A cancelled walk-in (a walk-out took over) says nothing, and nor does one knocked out on the way
+      walkInPending.then((how) => { if (how !== 'cancelled' && how !== 'ko') speak(); else reaction?.settle('cancelled'); })
         .catch((e) => { console.warn(`⚠️ walkIn ${npcId} failed, speaking now`, e); speak(); });
       return;
     }

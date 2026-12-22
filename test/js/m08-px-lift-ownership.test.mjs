@@ -321,3 +321,27 @@ test('m1 and L2: who a room shows when it is first loaded', { skip }, () => {
     v.set('mole_identified', true);
     assert.equal(world({}, { g: v.save().g, vis: {} }).shown('agent_nightshade'), true);
 });
+
+test('handover: the bench copy that reached the desk on camera is replaced there at once', { skip }, () => {
+    const w = started();
+    w.enter('main_lobby');
+    w.tick(3000);
+    w.emit('npc_left:agent_nightshade', { npcId: 'agent_nightshade', how: 'handover' });
+    assert.equal(w.shown('nightshade_lobby'), true);
+    assert.equal(w.count('in:nightshade_lobby'), 0, 'no second walk-in');
+    assert.equal(w.g.ns_at_desk, true);
+    assert.equal(w.g.ns_bench_walking, false);
+    w.tick(5000);
+    assert.equal(w.count('out:nightshade_lobby'), 1, 'his beat runs');
+    assert.equal(w.barks.length, 1);
+});
+
+test('handover: the bench walk ends on the lobby copy\'s own tile, and only while the lobby phase stands', { skip }, () => {
+    const [bench, lobby] = ['agent_nightshade', 'nightshade_lobby'].map(id => records().find(r => r.id === id));
+    const out = bench.eventMappings.map(m => m.walkOut).find(o => o?.endInView);
+    assert.deepEqual(out.to, { room: 'main_lobby', ...lobby.position });
+    const w = started();
+    assert.equal(w.m.callConditionHolds(out.endInView), true);
+    w.g.ns_move = 'done';
+    assert.equal(w.m.callConditionHolds(out.endInView), false);
+});

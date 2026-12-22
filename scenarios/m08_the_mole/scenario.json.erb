@@ -868,7 +868,7 @@ CREDITS
    come_in = { from: "offscreen", arriveIfPresent: true }
    maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby' && globalVars.ns_move === 'lobby' && #{ns_wait}", delayMs: 2500, walkIn: come_in }
    maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby' && #{ns_wait}", walkIn: come_in }
-   maps << { eventPattern: "npc_left:agent_nightshade", condition: "globalVars.ns_move === 'lobby' && !globalVars.ns_next", walkIn: come_in }
+   maps << { eventPattern: "npc_left:agent_nightshade", condition: "data.how !== 'handover' && globalVars.ns_move === 'lobby' && !globalVars.ns_next", walkIn: come_in }
    # A beat needs him at the desk and the player in the lobby, and fires on whichever comes second (twins at the end).
    # It writes ns_next, never ns_move: npc_left moves the phase (PX_LIFT_BUILD.md, ownership rule).
    guard = "globalVars.ns_move === 'lobby' && !globalVars.ns_next && globalVars.ns_at_desk === true && globalVars.ns_in_lobby === true && #{ns_alive} && globalVars.fate_decided !== true"
@@ -893,7 +893,9 @@ CREDITS
    maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.ns_next === 'locker' && #{unnamed}", cooldown: 0, setGlobal: { ns_move: "locker" } }
    maps << { eventPattern: "npc_left:nightshade_lobby", condition: "globalVars.ns_move === 'lobby' && globalVars.ns_next === 'done'", cooldown: 0, setGlobal: { ns_move: "done" } }
    maps << { eventPattern: "game_loaded", condition: "globalVars.ns_move === 'lobby' && #{ns_wait}", walkIn: come_in }
-   maps << { eventPattern: "global_variable_changed:ns_next", condition: "value === 'done' && globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", bark: "I know the way." } %>
+   maps << { eventPattern: "global_variable_changed:ns_next", condition: "value === 'done' && globalVars.ns_move === 'lobby' && globalVars.mole_identified === true", bark: "I know the way." }
+   # The bench copy walked up to the desk in front of the player: this copy takes its place there.
+   maps << { eventPattern: "npc_left:agent_nightshade", condition: "data.how === 'handover' && globalVars.ns_move === 'lobby' && !globalVars.ns_next", cooldown: 0, setVisible: true, setGlobal: { ns_at_desk: true } } %>
         {
           "id": "nightshade_lobby",
           "displayName": "Agent 0x47 'Nightshade'",
@@ -2724,7 +2726,9 @@ CREDITS
 <% maps = []
    maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", setGlobal: { ns_bench_walking: true } }
    # Brisk on the way to the desk: the player waits in the lobby for this walk.
-   { "lobby" => { speed: 150 }, "locker" => {} }.each { |ph, pace| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}'", walkOut: { to: "main_lobby" }.merge(pace) } }
+   # He ends on the lobby copy's tile (same position), which takes over there if the player is watching.
+   { "lobby" => { speed: 150, to: { room: "main_lobby", x: 7.6, y: 4.2 }, endInView: "globalVars.ns_move === 'lobby' && !globalVars.ns_next" },
+     "locker" => { to: "main_lobby" } }.each { |ph, pace| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === '#{ph}'", walkOut: pace } }
    %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.ns_move === 'done' && #{ns_alive} && globalVars.#{g} !== true", delayMs: 6000, walkIn: {} } }
    %w[all_flags_submitted mole_identified].each { |g| maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === 'done' && #{ns_alive} && globalVars.#{g} !== true", setVisible: true } } %>
             <%= maps.map(&:to_json).join(",\n            ") %>

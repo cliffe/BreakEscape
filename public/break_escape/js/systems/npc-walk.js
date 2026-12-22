@@ -16,6 +16,10 @@
  * Events: a walk-in ends with npc_arrived:<id> { npcId, x, y, owner: 'walk', walk: 'in', how };
  * a walk-in on an NPC already visible emits nothing, unless the mapping sets walkIn.arriveIfPresent (then how 'already');
  * a walk-out ends with npc_left:<id> { npcId, to, how } after the NPC is hidden, never npc_arrived.
+ * walkOut.endInView with `to` a tile: on reaching that tile the walk ends there even on camera, how 'handover', for
+ * a mapping that shows another record of the same character on the same tile (setVisible) in its place. true, or a
+ * condition string read on arrival: when it does not hold, the walk goes on to an exit out of view.
+ * A walker knocked out mid walk stays on the floor where it fell: the promise settles 'ko', with no event.
  *
  * The only import is constants.js (no imports of its own), so node tests load this file
  * straight from the repo.
@@ -598,6 +602,7 @@ export function installNpcWalk(manager, env = {}) {
             startedAt: E.now(),
             timeoutMs: Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : WALK_DEFAULT_TIMEOUT_MS,
             homeRoom: homeRoomOf(id, behavior),
+            koAtStart: E.hostile()?.isNPCKO?.(id) === true,
             farRoom: null, how: 'walked', phase: 'choosing', done: false
         };
         walks.set(id, w);
@@ -957,7 +962,7 @@ export function installNpcWalk(manager, env = {}) {
             const room = to.room || near;
             if (room !== near && !(await ensureLoaded(room, w))) return { fadeInPlace: true };
             const pt = tileToWorld(room, to);
-            return pt ? { ...pt, how: 'walked', farRoom: room !== near ? room : null } : { fadeInPlace: true };
+            return pt ? { ...pt, how: 'walked', farRoom: room !== near ? room : null, handover: !!opts.endInView } : { fadeInPlace: true };
         }
         const pfm = E.pfm();
         if (to === 'offscreen') {
@@ -1006,6 +1011,7 @@ export function installNpcWalk(manager, env = {}) {
         w.how = exit.how;
         w.door = exit.door || null;
         w.anyOutOfView = !!exit.anyOutOfView;
+        w.handover = !!exit.handover;   // only the leg to the authored tile: a re-planned exit is an ordinary one
         if (w.farRoom) behavior._ensureWallCollidersFor?.([w.farRoom]);
         w.phase = 'walking';
         w.lastPos = null;
@@ -1021,6 +1027,8 @@ export function installNpcWalk(manager, env = {}) {
     function onOutArrive(w) {
         if (w.done) return;
         const p = bodyPos(w.behavior);
+        // Judged on arrival: if nobody will take over (the phase moved on meanwhile), he leaves as usual
+        if (w.handover && E.npcManager()?.callConditionHolds?.(w.opts.endInView) !== false) { hideAndHome(w, 'handover'); return; }
         if (w.how === 'faded' || !inView(p.x, p.y, w.behavior.sprite)) { fadeOutAndEnd(w, w.how); return; }
         replanOut(w);
     }
@@ -1176,6 +1184,7 @@ export function installNpcWalk(manager, env = {}) {
             hideAndHome(w, w.how === 'walked' ? 'walked' : 'faded');
             return 'left';
         }
+        w.hideAsked = true;
         if (w.phase === 'fading') return 'fading';
         if (onCamera) {
             log(`${id}: walk-out cut short by a hide, fading where it stands`);
@@ -1279,6 +1288,29 @@ export function installNpcWalk(manager, env = {}) {
         b.repathAroundPlayer();
     }
 
+    /**
+     * Knocked out mid walk: the walk is over and the body stays where it fell. Without this the
+     * still body reads as a stall, and the walk fades it away and reports npc_left. Not for a walk
+     * authored on an NPC already KO'd, nor once a mapping has asked for the hide.
+     */
+    function endIfKO(w) {
+        if (w.koAtStart || w.hideAsked || E.hostile()?.isNPCKO?.(w.id) !== true) return false;
+        const { behavior, id } = w;
+        const sprite = behavior.sprite;
+        if (!sprite?.visible) return false;
+        // No cancelMove: it plays the idle animation over the fall. A KO'd NPC does not move anyway.
+        behavior._moveOnArrive = null;
+        behavior._moveId = null;
+        E.stopFade?.(sprite);
+        sprite.setAlpha?.(1);
+        // A walk-out recorded it hidden at the trigger: a reload must find the body
+        E.npcManager()?.recordNpcVisibility?.(id, true, { persistOnly: true });
+        E.requestSync();
+        log(`${id}: knocked out mid walk-${w.dir}, left where it fell`);
+        endWalk(w, 'ko');
+        return true;
+    }
+
     // only: while the player is on the VM (npc-behavior.js update), the set of walk ids that may
     // tick. Any other walk is frozen, so its stall clock must not run either: a stall would
     // respawn it and a timeout would end it with npc_arrived. null = every walk (normal play).
@@ -1288,6 +1320,7 @@ export function installNpcWalk(manager, env = {}) {
         for (const w of [...walks.values()]) {
             if (w.done) continue;
             if (only && !only.has(w.id)) continue;
+            if (endIfKO(w)) continue;
             // The timeout skips a fading walk (the fade ends it). If the fade never resolves (its
             // sprite or tween went away), end the walk here so it cannot stay in the walks map for good.
             if (w.phase === 'fading') {
