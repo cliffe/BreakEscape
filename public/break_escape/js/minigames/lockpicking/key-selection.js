@@ -257,9 +257,10 @@ export class KeySelection {
         title.setInteractive();
         keySelectionContainer.add(title);
         
-        // Track current page
-        let currentPage = 0;
+        // Track current page. It is kept while this lock is open: a wrong key from page 2 brings
+        // the panel back on page 2
         const totalPages = Math.ceil(keys.length / keysPerPage);
+        let currentPage = Math.max(0, Math.min(this._keyPage || 0, totalPages - 1));
         
         // Create navigation buttons if more than 3 keys
         let prevButton = null;
@@ -271,6 +272,7 @@ export class KeySelection {
         
         // Create a function to render the current page of keys
         const renderKeyPage = () => {
+            this._keyPage = currentPage;
             // Remove any existing key visuals and labels from the previous page
             const itemsToRemove = [];
             keySelectionContainer.list.forEach(item => {
@@ -421,7 +423,7 @@ export class KeySelection {
             keySelectionContainer.add(pageIndicator);
         }
         
-        // Render the first page
+        // Render the page the player was on (the first, when the lock has just opened)
         renderKeyPage();
         
         this.parent.keySelectionContainer = keySelectionContainer;
@@ -429,10 +431,11 @@ export class KeySelection {
         this.parent._scrollKeyPanelIntoView?.();
     }
 
-    // World x of the panel: centred under the 600px lock, or the left edge inside a cropped canvas,
-    // which shows only x 0..580 in landscape.
+    // World x of the panel: centred under the 600px lock, kept inside a cropped canvas, which
+    // shows only x 0..580 (a paged panel fills it).
     static panelX(crop, containerWidth = 500) {
-        return crop ? 0 : Math.max(0, Math.round((600 - containerWidth) / 2));
+        const centred = Math.round((600 - containerWidth) / 2);
+        return Math.max(0, Math.min(centred, (crop ? 580 : 600) - containerWidth));
     }
 
     // World y of the panel: 358 on a canvas grown to hold it (8px under the lock picture, which

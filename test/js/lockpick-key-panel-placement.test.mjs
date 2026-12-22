@@ -45,6 +45,7 @@ function thing(extra = {}) {
     self.setY = (y) => { self.y = y; return self; };
     self.add = (c) => { self.list.push(c); return self; };
     self.destroy = () => {};
+    self.setText = (text) => { self.text = text; return self; };
     return self;
 }
 
@@ -122,11 +123,13 @@ for (const keys of [2, 4]) {
         }
     });
 
-    test(`short landscape and portrait phone, ${keys} keys: today's position`, () => {
+    test(`short landscape and portrait phone, ${keys} keys: lifted into the crop, centred where it fits`, () => {
         for (const [w, h, y] of [[844, 390, 206], [667, 375, 206], [390, 844, 196]]) {
             const t = open(w, h, keys);
             assert.equal(rects(t).panel.y, y, `${w}x${h}`);
-            assert.equal(rects(t).panel.x, 0, `${w}x${h}: left edge, inside the crop`);
+            const { panel } = rects(t);
+            assert.equal(panel.x, keys > 3 ? 0 : 50, `${w}x${h}: under the lock, or filling the crop when paged`);
+            assert.ok(panel.x + panel.w <= 580, `${w}x${h}: inside the crop`);
             assert.equal(t.scale.height, 340, `${w}x${h}: canvas not grown`);
         }
     });
@@ -240,4 +243,18 @@ test('the keys keep their places after a wrong try and after a mode switch', () 
     p.startWithKeySelection(p.originalInventoryKeys, 'a');
     assert.deepEqual(shown, ['cba', 'cba', 'cba', 'cba']);
     assert.equal(shuffles, 1, 'shuffled once, when the lock opened');
+});
+
+test('a wrong key from page 2 brings the panel back on page 2', () => {
+    const { p } = open(1400, 1000, 4, { full: { w: 1380, h: 650 }, compact: { w: 1380, h: 770 } });
+    const list = Array.from({ length: 4 }, (_, i) => ({ id: 'k' + i, name: 'Key ' + i, cuts: [1, 2, 3, 4] }));
+    const texts = () => p.keySelectionContainer.list.map((i) => i.text);
+    const ks = new KeySelection(p);
+    ks.createKeySelectionUI(list, 'k0');
+    assert.ok(texts().includes('1/2'), 'a lock opens on page 1');
+    ks._keyPage = 1;   // where the next arrow leaves it
+    ks.createKeySelectionUI(list, 'k0');
+    assert.ok(texts().includes('2/2') && texts().includes('Key 3') && !texts().includes('Key 0'));
+    ks.createKeySelectionUI(list.slice(0, 2), 'k0');
+    assert.ok(texts().includes('Key 0'), 'fewer keys: back to a page that exists');
 });
