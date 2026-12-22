@@ -294,9 +294,8 @@ test('14. the "+N earlier updates" toast is as old as the newest toast it folds'
     for (let i = 0; i < 6; i++) entries.push([`line ${i}`, 'info', 'Mission Updated', 4000, false, { originAt: 1000 + i * 1000 }]);
     const folded = T.collapseHeldNotifications(entries).find((e) => e[5]?.foldCount > 0);
     assert.ok(folded, 'a fold toast is made');
-    const foldedMax = Math.max(...entries.filter((e) => !T.collapseHeldNotifications(entries).includes(e)).map((e) => e[5].originAt));
-    assert.equal(folded[5].originAt, foldedMax);
-    assert.ok(folded[5].originAt > 1000, 'not the oldest');
+    assert.equal(folded[5].foldCount, 3, 'the three oldest lines are folded');
+    assert.equal(folded[5].originAt, 3000, 'the newest of the three');
 });
 
 MF.registeredScenes['person-chat'] = Panel;   // the manager sets _sceneType from this name
@@ -374,4 +373,26 @@ test('20. n2: a stale replay held behind a panel and released over an episode ki
     assert.equal(count(DONE), 0, 'the old replay is dropped on the kiosk release path too');
     MF.endMinigame(true, null);
     await wait(1500);                                                 // the hold poll sees an empty queue and stops
+});
+
+test('21. a second replay of a toast whose replay is already held does not make it fresh again', async () => {
+    reset();
+    const t0 = Date.now();
+    await toastDrawnAtRelease(DONE);
+    MF.startMinigame('panel', null, {});                              // pulls the glimpse back as a replay
+    await wait(100);
+    T.asReplay(t0, () => T.showNotification(DONE, 'success', 'Task Complete', 5000));
+    skewBy(20000);
+    MF.endMinigame(true, null);
+    await wait(2000);
+    assert.equal(count(DONE), 1, 'still a replay, so it is dropped when old');
+});
+
+test('22. asReplay ends with the raise, even when the raise throws', async () => {
+    reset();
+    assert.throws(() => T.asReplay(Date.now() - 20000, () => { throw new Error('raise failed'); }), /raise failed/);
+    MF.startMinigame('panel', null, {});
+    T.showNotification(DONE, 'success', 'Task Complete', 5000);
+    MF.endMinigame(true, null);
+    assert.ok(await untilDrawn(DONE, 1), 'the next toast is fresh, not an old replay');
 });
