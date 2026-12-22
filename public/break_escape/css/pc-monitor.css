@@ -249,6 +249,17 @@
     color: #dde6ee;
 }
 
+/* A narrow frame: the counter reads "1 of 4"; " in <name>" stays for screen readers */
+.pc-monitor[data-narrow] .pc-file-pager .notes-pager-counter { position: relative; }
+.pc-monitor[data-narrow] .pc-file-pager .notes-pager-where {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Short landscape (844x390): the row is one line of 44px buttons with a tighter frame, and the
    notice shares the toolbar's line (one line, ellipsis) so the text pane keeps several lines */
 @media (orientation: landscape) and (max-height: 640px) {
@@ -606,14 +617,15 @@
     line-height: 18px;
 }
 
-/* A narrow screen (a phone): the account is its headshot, the window tab shorter */
+/* A narrow screen (a phone): the account is its headshot, and the window tab takes the width
+   left over, cut off only when there is none */
 .pc-monitor[data-narrow] .pc-taskbar-name,
 .pc-monitor[data-narrow] .pc-taskbar-remote {
     display: none;
 }
 
 .pc-monitor[data-narrow] .pc-taskbar-window {
-    max-width: 30%;
+    max-width: none;
 }
 
 .pc-monitor .pc-start-panel {

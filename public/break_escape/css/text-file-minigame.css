@@ -548,14 +548,15 @@
     background-position: 6px 5px;
 }
 
-/* A 44px target on a phone. The top edge reaches only 8px above the button: the bezel's X
-   sits above the window's title bar with 12px between the two buttons, and the targets must
-   leave a gap (4px) rather than touch, at every size. */
+/* A 44px target on a phone. Insets count from inside the 2px border (a 24x20 box). The top
+   edge reaches only 8px up: the bezel's X sits above the window's title bar with 12px between
+   the two buttons, and the targets must leave a gap (4px) rather than touch, at every size.
+   The rest goes downward, where no control sits under this corner. */
 @media (max-width: 600px), (pointer: coarse) {
     .pc-monitor button.pc-window-close::after {
         content: '';
         position: absolute;
-        inset: -8px -10px -12px -10px;
+        inset: -8px -10px -16px -10px;
     }
 }
 
@@ -578,6 +579,22 @@
     width: 16px;
     height: 16px;
     image-rendering: pixelated;
+}
+
+/* Copy and Add to Notepad are drawn about 30px tall: the same 44px target on a phone, centred
+   on the button whatever border the theme gives it. They are wider than 44px already. */
+@media (max-width: 600px), (pointer: coarse) {
+    .pc-monitor .pc-file-toolbar button.pc-os-btn {
+        position: relative;
+    }
+    .pc-monitor .pc-file-toolbar button.pc-os-btn::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(50% - 22px);
+        height: 44px;
+    }
 }
 
 .pc-monitor .pc-file-message {

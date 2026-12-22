@@ -1757,7 +1757,7 @@ test('UI PC 2 (E08): the window X is pixel art: a 2px bevel, square corners, the
     assert.match(rule, /image-rendering: pixelated;/);
     assert.match(rule, /width: 28px;[\s\S]*height: 24px;/);
     assert.doesNotMatch(rule, /rgba\(|gradient|box-shadow: [^n]/);
-    assert.match(t, /\.pc-monitor button\.pc-window-close::after \{[^}]*inset: -8px -10px -12px -10px;/, '44x44 to touch, 8px short at the top to clear the bezel X (final n1)');
+    assert.match(t, /\.pc-monitor button\.pc-window-close::after \{[^}]*inset: -8px -10px -16px -10px;/, '44x44 to touch, 8px short at the top to clear the bezel X (final n1)');
 });
 
 test('R4 m1: a note taken from a container still goes through the container\'s return first', async () => {
