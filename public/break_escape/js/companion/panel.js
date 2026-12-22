@@ -10,6 +10,10 @@
  * "Questions waiting (n)" button while Quiet holds some. `onSetting(value)` and `onRelease()`
  * do the work; the panel only shows the choice it is given with setProactive and setHeld.
  *
+ * Slice 4: with `drive`, a badge saying who is playing, a "Take back" button and a "Let the
+ * guide play" row. `onHandOver(goalType)` and `onTakeBack()` do the work; setDrive() draws the
+ * state. While this tab's guide is playing, opening the drawer releases no walking.
+ *
  * Plain DOM, built with createElement; every string from the server or the player goes in
  * with textContent. The drawer never pauses the game and never closes or changes a minigame
  * under it (review T9).
@@ -57,10 +61,20 @@ export const SETTINGS = [
     ['quiet', 'Quiet', 'Guide questions wait until you tap them.'],
     ['off', 'Off', 'No guide questions. The guide is not told what happens in the game.']
 ];
+/** Slice 4a's one goal. */
+export const GOALS = [['next_conversation', 'Next conversation']];
+/** The driver badge per view: this player, the guide in this tab, the guide in another. */
+export const BADGES = {
+    you: "You're playing",
+    here: 'Guide is playing: heading to the next conversation',
+    elsewhere: 'Guide is playing in another window'
+};
+/** The HUD button's short form. */
+const MARKS = { you: '', here: 'Playing', elsewhere: 'Elsewhere' };
 /** How far above the end, in pixels, still counts as reading the newest line. */
 const NEAR_BOTTOM_PX = 24;
 
-export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), onSetting = () => {}, onRelease = () => {}, chat: withChat = false } = {}) {
+export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), onSetting = () => {}, onRelease = () => {}, chat: withChat = false, drive: withDrive = false, onHandOver = () => {}, onTakeBack = () => {} } = {}) {
     const passThrough = new WeakSet();
     let open = false;
     let kind = null;
@@ -71,11 +85,13 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     // Whether the chat stays at its newest line: false once the owner scrolls up
     let follow = true;
     let prevFocus = null;
+    let view = 'you';
 
     const button = el(doc, 'button', { type: 'button', id: 'be-companion-button', className: 'be-companion-button', 'aria-label': 'Guide panel (F8)', title: 'Guide (F8)' });
     const buttonLabel = el(doc, 'span', {}, 'Guide');
     const badge = el(doc, 'span', { className: 'be-companion-badge', hidden: '' }, '');
-    button.append(buttonLabel, badge);
+    const mark = el(doc, 'span', { className: 'be-companion-mark', hidden: '' }, '');
+    button.append(buttonLabel, badge, mark);
 
     const root = el(doc, 'aside', { id: 'be-companion-panel', className: 'be-companion-panel', role: 'dialog', 'aria-label': withChat ? 'Guide' : 'Feedback', hidden: '' });
     const header = el(doc, 'div', { className: 'be-companion-header' });
@@ -110,7 +126,20 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const save = el(doc, 'button', { type: 'button', className: 'be-companion-save' }, 'Save');
     actions.append(save);
     const result = el(doc, 'p', { className: 'be-companion-result', role: 'status', 'aria-live': 'polite' }, '');
-    if (withChat) root.append(header, status, proactiveRow, chatList, heldButton, heldSay, thinking, modes, chips, field, hint, actions, result);
+    const driverRow = el(doc, 'div', { className: 'be-companion-drive' });
+    const driverText = el(doc, 'p', { className: 'be-companion-driver', role: 'status', 'aria-live': 'polite' }, BADGES.you);
+    const takeButton = el(doc, 'button', { type: 'button', className: 'be-companion-takeback', hidden: '' }, 'Take back');
+    driverRow.append(driverText, takeButton);
+    const handRow = el(doc, 'div', { className: 'be-companion-handover', role: 'group', 'aria-label': 'Let the guide play' });
+    const handLabel = el(doc, 'span', { className: 'be-companion-handover-label' }, 'Let the guide play');
+    const goal = el(doc, 'select', { className: 'be-companion-goal', 'aria-label': 'Goal' });
+    for (const [v, label] of GOALS) goal.append(el(doc, 'option', { value: v }, label));
+    const handButton = el(doc, 'button', { type: 'button', className: 'be-companion-hand', disabled: '' }, 'Hand over');
+    const handNote = el(doc, 'p', { className: 'be-companion-handover-note', hidden: '' }, '');
+    handRow.append(handLabel, goal, handButton, handNote);
+    const driveParts = withDrive ? [driverRow, handRow] : [];
+
+    if (withChat) root.append(header, ...driveParts, status, proactiveRow, chatList, heldButton, heldSay, thinking, modes, chips, field, hint, actions, result);
     else root.append(header, status, chips, field, hint, actions, result);
 
     const narrow = () => !!win?.matchMedia?.('(max-width: 600px)')?.matches;
@@ -148,7 +177,39 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         badge.hidden = n === 0;
         badge.textContent = n === 0 ? '' : String(Math.min(n, 9));
         button.classList.toggle('be-companion-button--unread', n > 0);
-        button.setAttribute('aria-label', n > 0 ? 'Guide panel (F8), ' + n + ' new' : 'Guide panel (F8)');
+        labelButton();
+    }
+
+    function labelButton() {
+        button.setAttribute('aria-label', 'Guide panel (F8)' + (unread > 0 ? ', ' + unread + ' new' : '') + (view === 'you' ? '' : '. ' + BADGES[view]));
+    }
+
+    /**
+     * Who is playing. `view`: 'you', 'here' or 'elsewhere'; `takeBack` shows the button;
+     * `handOver` shows the row; `blocked` is why "Hand over" is disabled, or null.
+     */
+    function setDrive({ view: v = 'you', takeBack = false, handOver = true, blocked = null } = {}) {
+        if (!withDrive) return;
+        view = Object.prototype.hasOwnProperty.call(BADGES, v) ? v : 'you';
+        // Changed text only: the badge is a live region
+        if (driverText.textContent !== BADGES[view]) driverText.textContent = BADGES[view];
+        driverText.classList.toggle('be-companion-driver--guide', view !== 'you');
+        if (mark.textContent !== MARKS[view]) mark.textContent = MARKS[view];
+        mark.hidden = view === 'you';
+        button.classList.toggle('be-companion-button--driving', view !== 'you');
+        labelButton();
+        takeButton.hidden = !takeBack;
+        handRow.hidden = !handOver;
+        handButton.disabled = blocked !== null;
+        if (handNote.textContent !== (blocked || '')) handNote.textContent = blocked || '';
+        handNote.hidden = !blocked;
+        doc.getElementById('game-container')?.classList.toggle('be-companion-driven', view === 'here');
+    }
+
+    /** A drawer button never keeps the focus past its press: the owner's next key is for the game. */
+    function dropFocus() {
+        prevFocus = null;
+        if (root.contains(doc.activeElement)) doc.activeElement.blur();
     }
 
     /** One chat line, as text only. who: 'guide' or 'you'. */
@@ -189,14 +250,17 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         const modeStops = withChat ? [askMode, fbMode] : [];
         const settingStops = withChat ? [...settingButtons, ...(heldButton.hidden ? [] : [heldButton])] : [];
         const chipStops = chips.hidden ? [] : chipButtons;
-        const stops = strip ? [more, close, ...(heldButton.hidden ? [] : [heldButton])] : [close, ...settingStops, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
+        const takeStops = withDrive && !takeButton.hidden ? [takeButton] : [];
+        const handStops = withDrive && !handRow.hidden ? [goal, handButton] : [];
+        const stops = strip ? [more, close, ...takeStops, ...(heldButton.hidden ? [] : [heldButton])] : [close, ...takeStops, ...handStops, ...settingStops, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
         const at = stops.indexOf(doc.activeElement);
         const next = at < 0 ? (back ? stops.length - 1 : 0) : (at + (back ? -1 : 1) + stops.length) % stops.length;
         stops[next].focus();
     }
 
     function releaseMovement() {
-        if (win?.MinigameFramework?.currentMinigame) return;
+        // The guide is walking the player in this tab: opening the drawer must not stop it
+        if (view === 'here' || win?.MinigameFramework?.currentMinigame) return;
         try { win?.cancelClickToMove?.(); } catch (e) { /* the game may not be ready */ }
         try {
             const KE = win?.KeyboardEvent || globalThis.KeyboardEvent;
@@ -342,6 +406,19 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         });
     }
 
+    for (const b of [handButton, takeButton]) b.addEventListener('mousedown', (e) => e.preventDefault());
+    handButton.addEventListener('click', () => {
+        if (handButton.disabled) return;
+        dropFocus();
+        // A phone: the open drawer covers the middle of the game, which the guide's taps need
+        if (narrow()) { root.classList.add('be-companion--strip'); chatList.scrollTop = 0; }
+        try { onHandOver(goal.value); } catch (e) { /* the page decides */ }
+    });
+    takeButton.addEventListener('click', () => {
+        dropFocus();
+        try { onTakeBack(); } catch (e) { /* the page decides */ }
+    });
+
     function toggle() { if (open) hide(); else show(); }
 
     button.setAttribute('aria-expanded', 'false');
@@ -376,10 +453,15 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         addLine,
         setThinking,
         setMode,
+        setDrive,
+        handButton,
+        takeButton,
+        goal,
         get mode() { return mode; },
         get unread() { return unread; },
         chatList,
         destroy() {
+            doc.getElementById('game-container')?.classList.remove('be-companion-driven');
             for (const t of KEY_EVENTS) win.removeEventListener(t, onKey, true);
             doc.removeEventListener('keyup', onDocKeyUp);
             button.remove();

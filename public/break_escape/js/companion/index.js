@@ -13,6 +13,9 @@
  * questions off (beats.js). Guide lines go through queue.js: they wait for a game voice to end,
  * questions also for a minigame to close, and the owner's On / Quiet / Off choice applies to
  * the guide's questions (asks), never to its replies.
+ * Slice 4: with a control URL on the tag the owner can hand the game to the guide. driver.js
+ * plays and hands back, takeback.js takes it back on the owner's own key or tap; this file feeds
+ * them the server's state and draws the badge and buttons.
  */
 import { createPanel } from './panel.js';
 import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT, proactiveOf } from './transport.js';
@@ -20,10 +23,58 @@ import { createBeatWatcher } from './beats.js';
 import { buildContext, installErrorRing, noteDialogue, pictureAllowed, anyVoicePlaying } from './context.js';
 import { createGuideQueue } from './queue.js';
 import { takePicture } from './picture.js';
+import { createDriver } from './driver.js';
+import { createTakeback } from './takeback.js';
 
 const DIALOGUE_POLL_MS = 1500;
 const STATUS_POLL_MS = 30000;
 export const REPLY_WAIT_S = 60;
+/** How often an open drawer checks whether "Hand over" may be pressed. */
+export const READY_CHECK_MS = 500;
+const RULES_RETRY_MS = 5000;
+const PACE = 'watch';
+const HAND_OVER_FAILED = {
+    busy: 'Still finishing the last run. Try again in a moment.',
+    'not-ready': 'Not ready to hand over yet.',
+    stale: 'Something changed. Press Hand over again.',
+    rate: 'Too many hand-overs this minute. Try again shortly.',
+    network: 'Server not reachable. Not handed over.',
+    off: 'Companion is off for this game.',
+    folder_refused: errorMessage({ error: 'folder_refused' })
+};
+
+/** A tab id held in memory only, so a reload is a new tab. */
+export function newTabId(c = globalThis.crypto) {
+    if (typeof c?.randomUUID === 'function') return c.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (typeof c?.getRandomValues === 'function') c.getRandomValues(bytes);
+    else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** window.__test loads after this module may have started: look it up at each use. */
+function lateBridge(win) {
+    return new Proxy({}, {
+        get: (_, key) => {
+            const v = win.__test?.[key];
+            return typeof v === 'function' ? v.bind(win.__test) : v;
+        }
+    });
+}
+
+/** A workstation popup or a large iframe: the driver would hand straight back (driver.js). */
+function popupOpen(doc) {
+    for (const id of ['laptop-popup', 'lab-popup']) {
+        const shown = doc.getElementById(id)?.style.display;
+        if (shown && shown !== 'none') return true;
+    }
+    return Array.from(doc.querySelectorAll('iframe')).some((f) => {
+        if (f.closest('#be-companion-panel, #be-companion-button')) return false;
+        const r = f.getBoundingClientRect();
+        return r.width >= 100 && r.height >= 100;
+    });
+}
 
 function addStylesheet(doc, href) {
     if (!href || doc.getElementById('be-companion-css')) return;
@@ -34,16 +85,18 @@ function addStylesheet(doc, href) {
     doc.head.append(link);
 }
 
-export function startCompanion({ doc = document, win = window, tag = null, fetchImpl = null } = {}) {
+export function startCompanion({ doc = document, win = window, tag = null, fetchImpl = null, rules = null } = {}) {
     const script = tag || doc.getElementById('be-companion-script');
     if (!script || win.__beCompanion) return null;
-    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, cssUrl } = script.dataset;
+    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, controlUrl, cssUrl } = script.dataset;
     if (!feedbackUrl || !statusUrl) return null;
     const chat = !!(sayUrl && outboxUrl);
+    // Driving needs the outbox (cmd lines) as well as the control route
+    const drive = chat && !!controlUrl;
 
     installErrorRing(win);
     addStylesheet(doc, cssUrl);
-    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, fetchImpl, doc });
+    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, beatUrl, settingUrl, controlUrl, fetchImpl, doc });
     const store = chat ? createChatStore(win, outboxUrl) : null;
     let guideAge = null;
     // The owner's setting for the guide's own questions: on, quiet or off (status, then the panel)
@@ -60,6 +113,14 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     }
 
     let panel = null;
+    let driver = null;
+    let takeback = null;
+
+    // What an item saved now should say about who was playing
+    function driverFields() {
+        const s = driver?.state;
+        return s?.driving ? { driver: 'guide', step: s.step?.op || null } : {};
+    }
 
     // A 404 from a save: the gate closed. Typed text is never thrown away.
     function offAfterSave(r) {
@@ -72,8 +133,9 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     async function saveFeedback(kind, text) {
         if (!snapshot) capture();
         const { context, picture } = snapshot;
+        const who = driverFields();
         const pic = await picture;
-        const r = await transport.sendFeedback({ kind, text, context, picture: pic });
+        const r = await transport.sendFeedback({ kind, text, context, picture: pic, ...who });
         if (r.status === 404) return offAfterSave(r);
         if (r.ok) { capture(); return { ok: true, n: r.n }; }
         return { ok: false, message: errorMessage(r) };
@@ -106,7 +168,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
             return r.ok ? { ok: true, n: r.n, message: 'No guide listening, so this was saved as feedback #' + r.n + '.' } : r;
         }
         if (!snapshot) capture();
-        const r = await transport.sendSay({ text, context: snapshot.context });
+        const r = await transport.sendSay({ text, context: snapshot.context, ...driverFields() });
         if (r.status === 404) return offAfterSave(r);
         if (!r.ok) return { ok: false, message: errorMessage(r) };
         capture();
@@ -188,7 +250,12 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         panel.showResult('Setting not saved (' + String(r.error || r.status).slice(0, 40) + ').', false);
     }
 
-    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit, onSetting: changeSetting, onRelease: () => queue?.release(), chat });
+    panel = createPanel({
+        doc, win, chat, drive,
+        onOpen: () => { capture(); win.setTimeout(renderDrive, 0); },
+        onSubmit: submit, onSetting: changeSetting, onRelease: () => queue?.release(),
+        onHandOver: handOver, onTakeBack: takeBack
+    });
     panel.setProactive(proactive);
     panel.setHeld(queue?.heldCount ?? 0);
     if (store) {
@@ -209,7 +276,119 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         setAge(Number.isFinite(s.guide_age) ? s.guide_age : (s.listening ? 0 : null));
     }
 
+    // ---- slice 4: the guide drives ----------------------------------------------------------
+
+    // Filled when rules.json arrives; "Hand over" stays disabled until then
+    const driveRules = {};
+    let rulesReady = false;
+    let rulesTimer = null;
+    let readyTimer = null;
+    let statusSeen = false;
+    // This tab's own stop, or its Take back press, before the server has answered
+    let mine = false;
+    const tab = drive ? newTabId(win.crypto?.randomUUID ? win.crypto : globalThis.crypto) : null;
+
+    async function loadRules() {
+        rulesTimer = null;
+        let got = rules;
+        if (!got) {
+            try {
+                const res = await (fetchImpl || ((...a) => globalThis.fetch(...a)))(new URL('./rules.json', import.meta.url).href, { credentials: 'same-origin' });
+                got = res.ok ? await res.json() : null;
+            } catch (e) { got = null; }
+        }
+        if (stopped) return;
+        if (got?.ops && got.paces) {
+            Object.assign(driveRules, got);
+            rulesReady = true;
+            renderDrive();
+        } else {
+            rulesTimer = win.setTimeout(loadRules, RULES_RETRY_MS);
+        }
+    }
+
+    /** Why "Hand over" cannot be pressed now, in plain words, or null. */
+    function notReady(s) {
+        const c = win.__test?.companion;
+        if (!rulesReady || typeof c?.takeBack !== 'function' || typeof c?.hold !== 'function') return "The game isn't ready yet.";
+        if (!statusSeen) return 'Waiting for the server.';
+        if (s.busy) return 'Finishing the last step.';
+        let blocked = !!win.MinigameFramework?.currentMinigame || popupOpen(doc);
+        if (!blocked) {
+            try {
+                const state = win.__test.getState({ radius: 1, limit: 1 });
+                const ui = state?.blockingUi;
+                // The drawer itself can cover the middle of a small screen
+                blocked = !!state?.missionEnd || (!!ui && !String(ui.classes || '').includes('be-companion'));
+            } catch (e) { return "The game isn't ready yet."; }
+        }
+        return blocked ? 'Close the open screen first.' : null;
+    }
+
+    function renderDrive() {
+        if (!driver || stopped) return;
+        const s = driver.state;
+        if (s.driving) mine = true;
+        else if (s.holder === 'owner' || !s.busy || s.why === 'other-tab') mine = false;
+        const view = s.driving ? 'here' : (s.holder === 'guide' && !mine) ? 'elsewhere' : 'you';
+        panel.setDrive({
+            view,
+            takeBack: view !== 'you',
+            handOver: view === 'you',
+            // The checks read the game, so only while the row can be seen
+            blocked: panel.isOpen() ? notReady(s) : "The game isn't ready yet."
+        });
+    }
+
+    function onDriverState(s) {
+        if (s.message) {
+            panel.addLine('guide', s.message);
+            store?.add({ who: 'guide', text: s.message });
+        }
+        renderDrive();
+    }
+
+    /** A status reply or the outbox headers: who has the game. */
+    function heard(s) {
+        if (!driver || !s || !Number.isInteger(s.epoch) || (s.holder !== 'owner' && s.holder !== 'guide')) return;
+        statusSeen = true;
+        driver.status(s);
+        renderDrive();
+    }
+
+    async function handOver(goalType) {
+        if (!driver || stopped) return;
+        const blocked = notReady(driver.state);
+        if (blocked) { renderDrive(); panel.showResult(blocked, false); return; }
+        panel.showResult('', true);
+        const r = await driver.begin({ goal: { type: goalType }, pace: PACE });
+        if (stopped) return;
+        if (r.ok) poller?.poke();
+        else if (r.error !== 'taken-back') {
+            panel.showResult(HAND_OVER_FAILED[r.error] || 'Not handed over (' + String(r.error).slice(0, 40) + ').', false);
+            // A stale epoch is put right by the next status
+            heard(await transport.status());
+        }
+        renderDrive();
+    }
+
+    function takeBack() {
+        if (!driver) return;
+        const here = driver.state.driving;
+        // Another window's run: show "You're playing" at once, the post follows
+        if (!here) mine = true;
+        driver.takeBack(here ? 'button' : 'other-tab');
+        renderDrive();
+    }
+
+    if (drive) {
+        driver = createDriver({ bridge: lateBridge(win), transport, rules: driveRules, tab, win, doc, onState: onDriverState });
+        takeback = createTakeback({ driver, win, doc });
+    }
+
     function onGuideLines(lines) {
+        // cmd and handback go to the driver at once, ahead of the chat's voice and minigame queue
+        for (const l of lines) if (l.kind === 'cmd' || l.kind === 'handback') driver?.run(l);
         // A reply ends "Guide is thinking" when it arrives, shown or still waiting for a voice
         const reply = lines.some(l => (l.kind === 'say' && typeof l.text === 'string' && l.text) || (l.kind === 'handback' && typeof l.why === 'string' && l.why));
         if (reply) stopWaiting();
@@ -226,6 +405,8 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
             minTime: from.minTime,
             onLines: onGuideLines,
             onAge: setAge,
+            onControl: heard,
+            onRefused: () => panel.setStatus(errorMessage({ error: 'folder_refused' })),
             onAfter: (seq) => store?.setAfter(seq),
             onOff: () => offAfterPoll(),
             onUnreachable: () => panel.setStatus(UNREACHABLE_TEXT)
@@ -263,7 +444,9 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     // With chat, status is still read every 30 s for the setting, which another tab may have changed
     const settingTimer = chat ? win.setInterval(async () => {
         const s = await readStatus();
-        if (stopped || !s || !('proactive' in s)) return;
+        if (stopped || !s) return;
+        heard(s);
+        if (!('proactive' in s)) return;
         if (proactiveOf(s.proactive) !== proactive) applySetting(s.proactive);
     }, STATUS_POLL_MS) : null;
     // With chat, polling needs the status reply's outbox_seq to know where to start, so a failed
@@ -282,15 +465,21 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
             }
             if (!s && chat) {
                 statusFailures++;
-                if (statusFailures >= UNREACHABLE_AFTER) panel.setStatus(UNREACHABLE_TEXT);
+                if (transport.statusRefused) panel.setStatus(errorMessage({ error: 'folder_refused' }));
+                else if (statusFailures >= UNREACHABLE_AFTER) panel.setStatus(UNREACHABLE_TEXT);
                 statusRetry = win.setTimeout(firstStatus, backoffMs(statusFailures));
                 return;
             }
             setListening(s);
+            heard(s);
             startPolling(s);
         });
     }
     firstStatus();
+    if (drive) {
+        loadRules();
+        readyTimer = win.setInterval(() => { if (panel.isOpen()) renderDrive(); }, READY_CHECK_MS);
+    }
 
     function stopTimers() {
         stopped = true;
@@ -301,6 +490,12 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         poller?.stop();
         queue?.stop();
         stopWaiting();
+        if (rulesTimer !== null) win.clearTimeout(rulesTimer);
+        if (readyTimer !== null) win.clearInterval(readyTimer);
+        // Hands the game back first if the guide has it in this tab
+        takeback?.destroy();
+        driver?.destroy();
+        panel?.setDrive({ handOver: false });
     }
 
     function shutDown() {
@@ -310,7 +505,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         win.__beCompanion = null;
     }
 
-    win.__beCompanion = { panel, transport, shutDown, queue, get poller() { return poller; } };
+    win.__beCompanion = { panel, transport, shutDown, queue, driver, tab, refresh: renderDrive, get poller() { return poller; } };
     return win.__beCompanion;
 }
 
