@@ -505,7 +505,9 @@
     max-width: none;
     max-height: none;
     overflow: visible;
-    padding: 6px 8px;
+    /* The frame (18px a side) counts in the width: without this the strip was 426px on a 390px phone */
+    box-sizing: border-box;
+    padding: 0 4px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
@@ -515,6 +517,15 @@
     row-gap: 2px;
     align-items: center;
     box-shadow: 0 4px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* A phone held upright: the line gets the strip's whole width, under the buttons */
+@media (max-width: 480px) {
+    .tutorial-overlay.tutorial-compact .tutorial-panel {
+        grid-template-areas:
+            "prog  next  skip"
+            "short short short";
+    }
 }
 
 .tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel {

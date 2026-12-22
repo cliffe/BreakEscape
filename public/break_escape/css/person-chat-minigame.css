@@ -641,6 +641,15 @@
     }
 }
 
+/* A finger gets choices at least 40px tall (about 35px on a phone held sideways); the 6px gap
+   between them brings the pitch to 46px */
+@media (pointer: coarse) {
+    .person-chat-choice-button {
+        box-sizing: border-box;
+        min-height: 40px;
+    }
+}
+
 /* Where the strip lies over the caption (wider than a phone in portrait) */
 @media (pointer: coarse) and (min-width: 600.02px) {
     .person-chat-caption-area {

@@ -130,6 +130,9 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
     assert.match(p, /top:\s*4px/);
     assert.match(p, /max-height:\s*none/);
     assert.match(p, /overflow:\s*visible/);
+    // 426px wide on a 390px phone when the frame and padding were added to the width
+    assert.match(p, /box-sizing:\s*border-box/);
+    assert.match(css, /@media \(max-width: 480px\) \{\s*\.tutorial-overlay\.tutorial-compact \.tutorial-panel \{\s*grid-template-areas:\s*"prog  next  skip"\s*"short short short"/);
     assert.match(rule('.tutorial-overlay.tutorial-compact[data-place="bottom"] .tutorial-panel'), /bottom:\s*4px/);
     assert.match(css, /\.tutorial-compact \.tutorial-title,\s*\n\s*\.tutorial-overlay\.tutorial-compact \.tutorial-instruction,\s*\n\s*\.tutorial-overlay\.tutorial-compact \.tutorial-objective\s*\{\s*display:\s*none/);
 });
@@ -144,4 +147,10 @@ test('CSS: Continue and Skip are 44px in the strip; pixel-art corners', () => {
 test('CSS: only the strip takes taps (the overlay lets them through)', () => {
     assert.match(rule('.tutorial-overlay'), /pointer-events:\s*none/);
     assert.match(rule('.tutorial-panel'), /pointer-events:\s*all/);
+});
+
+test('CSS: chat choices and a notification\'s button are finger-sized on touch', () => {
+    const read = (n) => readFileSync(join(here, '../../public/break_escape/css', n), 'utf8');
+    assert.match(read('person-chat-minigame.css'), /@media \(pointer: coarse\) \{\s*\.person-chat-choice-button \{\s*box-sizing: border-box;\s*min-height: 40px/);
+    assert.match(read('notifications.css'), /@media \(pointer: coarse\) \{\s*\.notification-action \{\s*box-sizing: border-box;\s*min-height: 44px/);
 });
