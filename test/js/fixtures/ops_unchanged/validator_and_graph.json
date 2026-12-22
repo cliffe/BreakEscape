@@ -4905,7 +4905,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "dac2c08f686206f495cf497f446b610a65204022b19b82d523e21a0bd4e6e9c0",
+      "sourceHash": "7ec4980de563af99692501078d2fd932b3050ff9910b2ff89eb735476c69d9a7",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -7716,6 +7716,13 @@
         "m01_first_contact"
       ],
       "reason": "Derek arrest rows, two debrief lines and the objectives focus list",
+      "date": "2026-12-22"
+    },
+    {
+      "scenarios": [
+        "m01_first_contact"
+      ],
+      "reason": "m01 talk trims: shorter Shatter report, discussion pages cut from the closing debrief",
       "date": "2026-12-22"
     }
   ]
