@@ -84,7 +84,7 @@ function handlerSource() {
 }
 
 const HELPERS = ['findObjectsAtPosition',
-    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkToObjectThenUse',
+    'gatherInteractablesNearClick', 'useObjectInReach', 'tapAlphaAt', 'walkOptsTo', 'walkToObjectThenUse',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'npcIsSeated', 'coveringNpcStillInReach', 'useFarTapArrival', 'openCoverArrivalMenu', 'arrivalPointer', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
@@ -100,7 +100,7 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
 const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
-const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
+const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint', 'objectWalkOpts',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'objectOverNpcs', 'seatedNpcOverObject', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];

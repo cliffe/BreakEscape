@@ -60,7 +60,7 @@ import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // O
 import { createDoorWalkIn } from '../systems/door-walk-in.js';  // A tap that opens an ordinary door walks him through it
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -3960,7 +3960,7 @@ function retryCoveredFarTap(obj) {
     coveredTapRetried = true;
     window.__coveredRetryReason = null;
     window.__overlapStand = { stand: target, joint };
-    movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+    movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
     pendingTapUse.arm(obj, Date.now());
     return true;
 }
@@ -4021,6 +4021,11 @@ function tapAlphaAt(scene) {
     return tm?.getPixelAlpha ? (x, y, key, frame) => tm.getPixelAlpha(x, y, key, frame) : null;
 }
 
+// How a walk to an object's stand point ends: tight when stopping the usual 8px short would leave it out of reach
+function walkOptsTo(target, obj) {
+    return objectWalkOpts(target, (p, margin) => inReachFrom(p, obj, margin), ARRIVAL_THRESHOLD);
+}
+
 // Walk until an out-of-reach object is in reach, then use it; a chair is sat on instead
 // (seating.js). The stand point is tap-pick.js objectStandPoint.
 function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
@@ -4030,7 +4035,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     if (!target) { pendingCoverRepick = null; return; }
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
-        movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+        movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
         // Nothing is used on arrival, but a walk that ends out of reach still says so: it was
         // silent here (the m09 rubber stamp under the hatch counter, 14 Dec)
         pendingHandoverWalk.arm(obj, Date.now());
@@ -4046,7 +4051,7 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
         return;
     }
     // Route round anyone standing in the way, not into them (code review R3 m1)
-    movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+    movePlayerToPoint(target.x, target.y, walkOptsTo(target, obj));
     if (window.seating?.isSeat(obj)) window.seating.queueSit(obj);
     else if (ownRoom) pendingTapUse.arm(obj, Date.now());
     else pendingCoverRepick = null;
