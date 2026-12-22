@@ -4,7 +4,7 @@
 
 TEST: toast replay
 
-One lobby. Take the cabinet key from the desk, unlock the filing cabinet with it, take a document out and close the panel. 'Unlock Successful' must show once.
+One lobby. Take the cabinet key from the desk, unlock the filing cabinet with it, take a document out and close the panel. The unlock toast never shows: the cabinet opening already says it. The document's pickup toast waits behind the panel and shows once after the close. If another panel covers it within 0.3 s of appearing, it shows once more when that panel closes within 15 seconds of the pickup, and not at all after longer.
 
 ## Scenario Statistics
 
