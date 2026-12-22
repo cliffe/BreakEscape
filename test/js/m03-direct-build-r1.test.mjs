@@ -119,7 +119,7 @@ const PINNED = {
     agent_0x99: [
         "global_variable_changed:cloner_explained |  | staff_badge_task_shown | -",
         "door_unlock_attempt |  | conference_reader_tried+staff_badge_task_shown | msg",
-        "room_entered:executive_wing_hallway |  | lockpicking_guide_offered+exec_wing_entered | msg",
+        "room_entered:executive_wing_hallway |  | lockpicking_guide_offered+exec_wing_entered+wing_warning_sent | msg",
         "room_entered:server_room |  | netexploit_guide_offered | msg",
         "card_cloned |  | victoria_card_cloned | -",
         "card_emulated |  |  | msg",

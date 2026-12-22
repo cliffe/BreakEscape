@@ -402,6 +402,11 @@ test('m27: wing-entry warning skips for a player Terry already challenged; the t
     assert.equal(fires('agent_0x99', warn[1], {}, { ...g, guard_challenged: true }), false);
     assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: true }), true);
     assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: true, debrief_played: true }), false);
+    // MI2: a one-sided latch. The first row sets it, the twin only reads it, so a player stopped after
+    // an unchallenged entry hears about the keyed office once.
+    assert.equal(warn[0].setGlobal.wing_warning_sent, true);
+    assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: true, wing_warning_sent: false }), true);
+    assert.equal(fires('agent_0x99', twin[1], {}, { ...g, guard_challenged: true, wing_warning_sent: true }), false);
 });
 test('m44/t2: Danny walk-out car text stays quiet once Sterling\'s clock is armed', () => {
     const i = haxAt((m) => m.eventPattern === 'conversation_closed:danny_foster' && m.sendTimedMessage && /walk out the front/.test(m.sendTimedMessage.message), 'walk-out text');
