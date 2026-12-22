@@ -2,7 +2,11 @@
 """EH lodge water loops 2 and 3 for the waterLap effect: strips that tile along x only.
   shore   64x16 foam layer that rides up to the kerb line (row 0) and draws back (loop 2)
   channel 64x24 current layer, dashes that grow, travel east and fade (loop 3)
-Same method as make_water_loop.py (loop 1): my own procedural keyframes (a closed cycle of 4,
+  font    100x32 still pool in an ellipse: slow drip rings and a slosh along the rim (loop 4)
+The channel and font in use are drawn frame by frame here with no PixelLab step (`draw`):
+  python3 tools/eh_art/make_water_strips.py draw  <dir> <name> --loop channel|font
+then `sheet` writes the 16-frame row. The shore loop below still comes from PixelLab in-betweens.
+Shore method (and the first channel): the same as make_water_loop.py (loop 1): as make_water_loop.py (loop 1): my own procedural keyframes (a closed cycle of 4,
 key 4 == key 0, transparent layers with binary alpha), PixelLab /animate-with-text-v3 draws the
 in-betweens of each key pair, a per-row min-cut makes each frame wrap at 64 px without resampling,
 then a nearest-colour snap to the loop's palette.
@@ -31,10 +35,156 @@ FOAM = (0x9a, 0xbc, 0xc8)
 # culvert current, sampled from room_eh_lodge_culvert's painted dashes
 CUR = [(0x27, 0x44, 0x4d), (0x35, 0x56, 0x5f), (0x4a, 0x69, 0x73), (0x6f, 0x93, 0x9c)]
 CTROUGH = (0x07, 0x14, 0x1c)
+# brighter steps above CUR for the drawn channel and font: the culvert's light map keeps about 0.4 of them
+LIT = [(0x6a, 0x8e, 0x98), (0x8c, 0xb0, 0xba), (0xb6, 0xd2, 0xd8)]
 LOOPS = {
     "shore": {"h": 16, "bands": 8, "top": 0, "band": 3, "snap": [TROUGH, DIM] + DASH + [FOAM]},
     "channel": {"h": 24, "bands": 5, "top": 4, "band": 2, "snap": [CTROUGH] + CUR},
+    "font": {"h": 32, "w": 100},
 }
+
+
+def ramp(age, life, top=4):
+    """Brightness step 1..top of a feature `age` frames into a `life`-frame life (one step a frame in and out),
+    or -1 when it is not alive."""
+    return min(age + 1, life - age, top) if 0 <= age < life else -1
+
+
+# channel streak colours by step: (tail, body, head, tip); the tip pixel leads the head
+STREAK_STEPS = {1: (CUR[1], CUR[2], LIT[0], None), 2: (CUR[2], LIT[0], LIT[1], None),
+                3: (CUR[2], LIT[0], LIT[1], LIT[2]), 4: (LIT[0], LIT[1], LIT[1], LIT[2])}
+# sheen patches: (centre row, x0, birth, life); an 18 x 3 checker of CUR[2] carried 2 px a frame
+SHEENS = [(12, 6, 0, 12), (5, 40, 6, 12), (18, 24, 11, 12)]
+
+
+# channel streaks: (row, x0, birth frame, life, full length, px per frame). Rows 9-14 hold three (the undercroft
+# crops the loop to them), rows 4-19 hold five more (the crypt crops to those); births are spread so every frame
+# shows four or five. Mid-channel streaks move 2 px a frame, the slower ones near the banks 1.
+STREAKS = [
+    (10, 3, 0, 10, 12, 2), (13, 37, 5, 10, 10, 2), (11, 22, 11, 10, 13, 2),
+    (6, 48, 2, 10, 9, 2), (17, 12, 8, 10, 11, 2), (15, 52, 14, 9, 8, 2),
+    (4, 28, 9, 9, 7, 1), (19, 40, 3, 9, 7, 1),
+]
+
+
+def channel_frame(f):
+    """Frame f (0-15) of the drawn channel, everything carried east with the flow: sheen patches (a 2-step
+    checker that thickens and thins), a lap band along each bank (rows 0-2 and 21-23) whose crests travel 2 px
+    a frame (period 32 px, so the strip wraps at 64 and the loop closes at 16 frames), and streaks that
+    brighten, travel and fade, each with a dark shadow under its middle."""
+    h = LOOPS["channel"]["h"]
+    im = Image.new("RGBA", (W, h), (0, 0, 0, 0))
+    px = im.load()
+    for y0, x0, birth, life in SHEENS:
+        age = (f - birth) % 16
+        st = ramp(age, life, 3)
+        if st < 0:
+            continue
+        left = x0 + 2 * age
+        for dy, half in ((-1, 6), (0, 9), (1, 6)):
+            for i in range(9 - half, 9 + half):
+                keep = (i + dy) % 2 == 0 if st >= 2 else (i + dy) % 4 == 0
+                if keep and (st == 3 or dy == 0 or i % 3):
+                    put(px, left + i, y0 + dy, CUR[2], h)
+    for row0, row1, row2, shift in ((0, 1, 2, 0), (h - 1, h - 2, h - 3, 11)):
+        for x in range(W):
+            s = math.sin(2 * math.pi * (x - 2 * f + shift) / 32)
+            if s > 0.55:                    # a crest riding up the bank
+                put(px, x, row0, LIT[1] if s > 0.85 else LIT[0], h)
+                put(px, x, row1, LIT[0] if s > 0.85 else CUR[2], h)
+                if s > 0.85 and x % 2:
+                    put(px, x, row2, CUR[2], h)
+            elif s > -0.35:
+                put(px, x, row0, CUR[2], h)
+                if s > 0.2 and x % 2 == 0:
+                    put(px, x, row1, CUR[1], h)
+    for y, x0, birth, life, full, v in STREAKS:
+        age = (f - birth) % 16
+        st = ramp(age, life)
+        if st < 0:
+            continue
+        head = x0 + v * age
+        length = min(full, 2 + 3 * age, 2 + 3 * (life - 1 - age))
+        tail, body, hd, tip = STREAK_STEPS[st]
+        for i in range(length):           # tail (i = 0) to head (i = length - 1)
+            near = length - 1 - i
+            put(px, head - length + 1 + i, y, hd if near <= 2 else (body if i >= length // 4 else tail), h)
+        if tip:
+            put(px, head + 1, y, tip, h)
+        if st >= 2:
+            for i in range(length // 3, 2 * length // 3):
+                put(px, head - length + 1 + i, y + 1, CTROUGH, h)   # shadow under the middle
+    return im
+
+
+def ellipse_span(w, h, row):
+    """[start, end) columns of `row` inside a w x h ellipse, as ellipseSpan in water-lap.js."""
+    dy = (row + 0.5 - h / 2) / (h / 2)
+    if abs(dy) >= 1:
+        return 0, 0
+    half = (w / 2) * math.sqrt(1 - dy * dy)
+    return round(w / 2 - half), round(w / 2 + half)
+
+
+# font drips: (centre x, centre y, birth frame); each ring grows for 12 of the 16 frames
+DRIPS = [(36, 15, 0), (65, 18, 8)]
+
+
+def font_frame(f):
+    """Frame f (0-15) of the font loop, drawn for a 100 x 32 ellipse rect (the engine clips to the same span).
+    Two drips a loop, each a ring that widens (aspect of the font, about 3:1) and fades, its near half a step
+    brighter than its far half, and a slosh along the rim: the left and right ends take turns catching the
+    light and riding one pixel up the stone."""
+    w, h = LOOPS["font"]["w"], LOOPS["font"]["h"]
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    spans = [ellipse_span(w, h, r) for r in range(h)]
+    inside = lambda x, y, m: 0 <= y < h and spans[y][0] + m <= x < spans[y][1] - m and m <= y < h - m
+
+    def dot(x, y, col, m=1):
+        if inside(x, y, m):
+            px[x, y] = col + (255,)
+
+    cx, cy, rx, ry = w / 2, h / 2, w / 2, h / 2
+    for y in range(h):          # the rim: the first and last pixel of each row inside the ellipse
+        a, b = spans[y]
+        if b <= a:
+            continue
+        for x, side in ((a, -1), (b - 1, 1)):
+            s = side * math.sin(2 * math.pi * f / 16) + 0.25 * ((y - cy) / ry)
+            if s > 0.45:
+                px[x, y] = (DASH[2] if s > 0.8 else DASH[1]) + (255,)
+                dot(x - side, y, DASH[0], 0)        # the lap riding one pixel up the inner face
+    for dx, dy, birth in DRIPS:
+        age = (f - birth) % 16
+        if age >= 12:
+            continue
+        st = min(age + 1, 12 - age, 3)
+        r = 1.5 + 2.5 * age
+        n = max(8, int(2 * math.pi * r))
+        seen = set()
+        for k in range(n):
+            t = 2 * math.pi * k / n
+            x, y = int(round(dx + r * math.cos(t))), int(round(dy + 0.34 * r * math.sin(t)))
+            if (x, y) in seen:
+                continue
+            seen.add((x, y))
+            if age >= 8 and (x + y) % 2:
+                continue                              # thins to a 2-step dither as it dies
+            near = math.sin(t) > 0
+            pal = [DASH[0], DASH[1], DASH[2], LIT[1]]
+            dot(x, y, pal[max(0, st - (0 if near else 1))], 2)
+    return im
+
+
+def cmd_draw(a):
+    d = Path(a.out_dir) / a.name
+    d.mkdir(parents=True, exist_ok=True)
+    fn = channel_frame if a.loop == "channel" else font_frame
+    ims = [fn(i) for i in range(16)]
+    for i, im in enumerate(ims):
+        im.save(d / f"f{i:02d}.png")
+    print("drew", len(ims), "frames", ims[0].size, "into", d)
 
 
 def put(px, x, y, col, h):
@@ -376,7 +526,7 @@ def cmd_sheet(a):
 
 ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="cmd", required=True)
-for name, fn in (("keys", cmd_keys), ("chain", cmd_chain), ("wrap", cmd_wrap), ("snap", cmd_snap), ("fix", cmd_fix), ("check", cmd_check), ("sheet", cmd_sheet)):
+for name, fn in (("draw", cmd_draw), ("keys", cmd_keys), ("chain", cmd_chain), ("wrap", cmd_wrap), ("snap", cmd_snap), ("fix", cmd_fix), ("check", cmd_check), ("sheet", cmd_sheet)):
     p = sub.add_parser(name)
     p.add_argument("out_dir")
     if name != "keys":
