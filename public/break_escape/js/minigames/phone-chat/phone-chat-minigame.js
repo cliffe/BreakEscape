@@ -1240,6 +1240,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
 
         this._pendingNpcMessages = accumulatedMessages.filter(m => m.trim()).map(m => m.trim());
+        this._writeAhead?.(npcId, conversation);   // before the tags: one can close the phone
 
         if (tagsApplied) {
             // already run, line by line
@@ -1277,6 +1278,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         this._runLineTags(laterTags(accumulatedMessages.length), npcId, conversation);   // a withheld line's tags
         this._resetSkip(batch);
+        this._endWriteAhead?.();
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
@@ -1648,9 +1650,14 @@ export class PhoneChatMinigame extends MinigameScene {
                 }
             }
         } else {
-            // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
-            this._supersedeForReplay();
-            this.history.addMessage(line.type, line.text, { read: true, ...this._callRowTags() });
+            const ahead = this._claimAheadRow?.(line);
+            if (ahead) {
+                ahead.read = true;   // written ahead at the batch start; its timestamp stays
+            } else {
+                // A replayed call (Call back, a re-ring after a hit) writes a line once: the earlier attempt's copy goes
+                this._supersedeForReplay();
+                this.history.addMessage(line.type, line.text, { read: true, ...this._callRowTags() });
+            }
         }
         if (line.type !== 'player') this._markLineTyped(line.text);   // read floor; voiced floor kept (test)
         // The last line before a holding #exit_conversation has typed: a press during its clip hangs up
@@ -1669,6 +1676,46 @@ export class PhoneChatMinigame extends MinigameScene {
             await this._speakCallLine(line, raw, { delivery });
         }
         return true;
+    }
+
+    /**
+     * BL1 write-ahead: before a text thread types a reply out, its lines go to the thread
+     * unread and the story position (already read to the batch end) is saved, so a reload
+     * mid-reply loses no words and does not offer the taken choice again. Each line's row
+     * is marked read as it types. Calls are left alone (claimed and replayed rows).
+     */
+    _writeAhead(npcId, conversation) {
+        this._aheadRows = null;
+        if (!npcId || !conversation || !this.npcManager?.addMessage) return;
+        if (this.ui?.isCallMode || this.params?.ringerCall || this._callKnotForRecord?.() || this._pretext) return;
+        const pending = this._pendingNpcMessages || [];
+        if (pending.length === 0) return;
+        const rows = [];
+        for (const text of pending) {
+            this.npcManager.addMessage(npcId, 'npc', text);
+            const thread = this.npcManager.getConversationHistory?.(npcId);
+            const row = thread?.[thread.length - 1];
+            if (row) rows.push(row);
+        }
+        this._aheadRows = rows;
+        this._saveStoryStateFor(npcId, conversation);
+    }
+
+    /** The first written-ahead row for this line, taken off the list; null when none. */
+    _claimAheadRow(line) {
+        const rows = this._aheadRows;
+        if (!rows?.length) return null;
+        const i = rows.findIndex(r => r && r.type === line.type && r.text === line.text);
+        return i < 0 ? null : rows.splice(i, 1)[0];
+    }
+
+    /** The batch typed out: any row it did not claim was on screen anyway, so read. */
+    _endWriteAhead() {
+        const rows = this._aheadRows;
+        this._aheadRows = null;
+        if (!rows) return;
+        for (const r of rows) if (r) r.read = true;
+        if (this.phoneId) window.updatePhoneBadge?.(this.phoneId);
     }
 
     /**
@@ -2381,6 +2428,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this.conversation !== conversation) { this._applyLineTags(laterTags(), npcId, conversation); return; }
 
         this._pendingNpcMessages = accumulatedMessages.filter(m => m.trim()).map(m => m.trim());
+        this._writeAhead?.(npcId, conversation);
 
         // (the batch's tags already ran line by line above)
 
@@ -2403,6 +2451,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         this._runLineTags(laterTags(accumulatedMessages.length), npcId, conversation);   // a withheld line's tags
         this._resetSkip(batch);
+        this._endWriteAhead?.();
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
@@ -3729,6 +3778,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // Same claim as _showStoryLine: a close during the greeting must not write a
             // second copy of the preloaded home-knot line (R2 N3).
             const line = classifyPhoneLine('npc', raw);
+            if (this._claimAheadRow?.(line)) return;   // written ahead, stays unread
             // Leave read as it is: a greeting that never showed stays unread. A typeout
             // that finished still goes through _markFlushedRowHeard.
             const claimed = this.ui?.isCallMode && this.history?.claimPreloadedRepeat?.(line.type, raw, { markRead: false });
@@ -3744,6 +3794,7 @@ export class PhoneChatMinigame extends MinigameScene {
             this._supersedeForReplay();
             this.npcManager.addMessage(this.currentNPCId, 'npc', raw, this._callRowTags());
         });
+        this._aheadRows = null;
         const npc = this.npcManager.getNPC(this.currentNPCId);
         if (npc && this.conversation) npc.storyState = this.conversation.saveState();
     }
