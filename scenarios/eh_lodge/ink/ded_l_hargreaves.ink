@@ -171,7 +171,7 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
     ~ hargreaves_cascade_noted = true
     { not lodge_nar_cascade:
         ~ lodge_nar_cascade = true
-        Narrator: Word had got round. A friend of theirs was cooler with you too.
+        Narrator: Word had got round. Their friends were cooler with you now.
     }
     Mei Lin Hargreaves: Professor Quayle told me about you. I'll keep this quick. #delivery: guarded
 - ded_l_hargreaves_cold:
@@ -325,7 +325,7 @@ Narrator: She pages back through her notebook. Each entry has a time and a place
 === hargreaves_trick_price ===
 Mei Lin Hargreaves: Everyone who borrows that book says it matters to them. I've only just met you. #delivery: wary
 + [Not yet.] -> hub.topics
-+ [Try anyway.] -> hargreaves_trick_push
++ [Try anyway (risk: refused for the night, and trust drops).] -> hargreaves_trick_push
 
 === hargreaves_trick_push ===
 // The roll was rendered once at game creation; the gap between influence and the +10 price sets the odds.
@@ -354,7 +354,7 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 === hargreaves_gossip_grant ===
 Mei Lin Hargreaves: I asked Ravi who moderates the forum. I'd assumed it was some ancient professor. He told me, and I'm only repeating it.
 ~ se_intel_lodge_hs_hargreaves_menon_deepone = true
-Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his hand. I couldn't tell you which page. #grant_fact:lodge_hs_hargreaves_menon_codex
+Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with what looked like a page of the Codex. #grant_fact:lodge_hs_hargreaves_menon_codex
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
@@ -504,7 +504,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 { not hargreaves_ask_priced:
     ~ hargreaves_ask_priced = true
     Mei Lin Hargreaves: Oh, I can tell you what I've noticed! But I hate talking behind people's backs.
-    Mei Lin Hargreaves: I might stop at the very first name, and I'll get pickier with every one! And if I stop, whoever you asked about will hear about it!
+    Mei Lin Hargreaves: I might stop at the very first name, and I'll get pickier with every one. And if I stop, whoever you asked about will hear about it.
 }
 Mei Lin Hargreaves: Who do you want to know about?
 + [Never mind.] -> hub.topics
@@ -655,7 +655,7 @@ Narrator: Mei Lin has decided she's said enough. Tomasz will hear that you were 
 
 === hargreaves_ask_after ===
 { hargreaves_ask_count == 1:
-    Mei Lin Hargreaves: That's one! Ask about anyone else and I might stop gossiping.
+    Mei Lin Hargreaves: That's one.
 }
 -> hub.topics
 

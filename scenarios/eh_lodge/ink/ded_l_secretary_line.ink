@@ -55,7 +55,7 @@ VAR lodge_desk_wary_4 = false
 === start ===
 // The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
 // the call knot, reached by the Call button.
-Front desk. Call any time.
+Secretary's office. Ring through any time.
 -> rest
 
 = rest
@@ -98,7 +98,11 @@ Front desk. Call any time.
 === claim_alarm ===
 // lint: call-knot
 ~ eh_called_alarm = true
-Saltgate, yes. We've the contract with you. #delivery: guarded, a little tired
+{ lodge_desk_wary_1:
+    Saltgate. I've just had your office on; they said an engineer might be about tonight. #delivery: guarded, a little tired
+- else:
+    Saltgate, yes. We've the contract with you. #delivery: guarded, a little tired
+}
 What is it you need, this hour, on a Members' Night?
 -> desk_hub
 
@@ -178,7 +182,7 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 - not lodge_desk_wary_3:
     Narrator: She hangs up to ring the firm again. Give her a minute. #set_global:lodge_desk_wary_3:true #exit_conversation
 - else:
-    Narrator: She hangs up to ring the firm. Try again after a walk. #set_global:lodge_desk_wary_4:true #exit_conversation
+    Narrator: She hangs up to ring the firm. Try again once you've moved on to another room. #set_global:lodge_desk_wary_4:true #exit_conversation
 }
 -> DONE
 
