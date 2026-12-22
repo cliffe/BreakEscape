@@ -318,8 +318,8 @@ def room_lodge_terrace():
     lodge_gb_bench1) with the pipe-tobacco TIN (item_12) just east of it, clear of the bench's pixels so a tap opens one or the
     other (critical clue: lit, visible, 66 px from the bench's own top-left, the bench's stand point
     (128,208) and 48 px of flags in front kept bare), a
-    rope coil, a bollard and two crates by the sea wall. N door (to the sea steps, corner x 32-64) and
-    W door (to the bar, mouth y 64-118, x 32-92) share the NW corner: that whole block is bare. No
+    rope coil, a bollard and two crates by the sea wall. W door (to the bar) and, on the art map, E door
+    (to the sea steps; check_door_alignment pairs it with the sea steps' W door): both mouths y 64-118 stay bare. No
     objects below y 256 matter (nothing is south of the terrace).
     Slot order: the tin's notes slot comes before the bench's, so the first scenario object (the
     tin) claims it. The tin stands on the flags just east of the bench (off the seat, so the two are separate taps).
