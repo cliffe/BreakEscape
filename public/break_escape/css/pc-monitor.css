@@ -835,6 +835,32 @@
     padding-bottom: 0;
 }
 
+/* A touch screen: every entry is a 40px row (they were 22 to 24px), and Places keeps room for
+   its heading and one whole entry. On a short screen the actions share one row, so three
+   taller entries cost the panel less height than three stacked ones did. */
+@media (pointer: coarse) {
+    .pc-monitor button.pc-start-item {
+        min-height: 40px;
+    }
+    .pc-monitor .pc-start-places-list {
+        min-height: 40px;
+    }
+    .pc-monitor .pc-start-section.pc-start-places,
+    .pc-monitor .pc-start-compact .pc-start-section.pc-start-places {
+        min-height: 68px;
+    }
+    .pc-monitor[data-short] .pc-start-actions {
+        flex-flow: row wrap;
+    }
+    .pc-monitor[data-short] .pc-start-actions button.pc-start-item {
+        flex: 1 1 auto;
+        width: auto;
+        gap: 4px;
+        padding: 0 4px;
+        white-space: nowrap;
+    }
+}
+
 /* Credential keyring K3a (8.1): "with the saved connection {label}" under the signed-in name */
 .pc-monitor .pc-start-credential {
     color: #9fb0bf;
