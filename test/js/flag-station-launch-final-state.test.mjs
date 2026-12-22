@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { renderScenario } from './helpers/mapping-sim.mjs';
 
 for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
 
@@ -273,4 +274,41 @@ test('keys absent: the globals change nothing (Sunday line, choice, reward label
     await wait();
     assert.ok(q('#abort-btn') && q('#launch-btn'));
     assert.ok(panelText().includes(SUNDAY));
+});
+
+// m01's own Launch Device, as rendered: the item's keys are the params interactions.js
+// passes on (minigame-launch-routes covers that copy).
+function m01Device() {
+    const { scenario, error } = renderScenario('m01_first_contact');
+    assert.ok(scenario, `m01 renders: ${error}`);
+    const item = Object.values(scenario.rooms).flatMap((r) => r.npcs || []).flatMap((n) => n.itemsHeld || [])
+        .find((i) => i.type === 'launch-device');
+    assert.ok(item, 'Derek holds the launch device');
+    const { id, name, flags, ...params } = item;
+    return { ...params, stationId: id, stationName: name, flagCount: flags.length };
+}
+
+test('m01 device: timed out without the code shows the prompt, with it LAUNCHED; before zero ABORT and EXECUTE', () => {
+    const device = m01Device();
+    const zero = { m01_derek_code_in: true, launch_timed_out: true, player_launched_attack: true };
+
+    build(zero, device);
+    assert.equal(heading(), 'OPERATION SHATTER: LAUNCHED');
+    assert.equal(status(), 'The launch has gone out. Enter the authorisation code to unlock the device logs.');
+    assert.ok(q('#flag-input'), 'the code can still be entered');
+    noChoice();
+
+    build({ ...zero, launch_code_submitted: true }, device);
+    assert.equal(heading(), 'OPERATION SHATTER: LAUNCHED');
+    assert.equal(status(), device.launchedText);
+    assert.equal(q('.launch-abort-final')?.dataset.outcome, 'launched');
+    noChoice();
+
+    build({ m01_derek_code_in: true, launch_code_submitted: true }, device);
+    assert.equal(heading(), 'OPERATION SHATTER: CODE ACCEPTED');
+    assert.ok(q('#abort-btn') && q('#launch-btn'), 'ABORT and EXECUTE offered');
+    assert.match(q('#abort-btn').textContent, /ABORT/);
+    assert.match(q('#launch-btn').textContent, /EXECUTE/);
+    assert.ok(panelText().includes('ARMED: LAUNCH SEQUENCE RUNNING'));
+    assert.ok(!panelText().includes(SUNDAY));
 });

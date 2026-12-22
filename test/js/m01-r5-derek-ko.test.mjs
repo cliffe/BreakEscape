@@ -176,3 +176,43 @@ test('Derek: surrender, arrest and expose after zero do not claim the launch was
         }
     }
 });
+
+// The whole expose route from the menu pick to the close, taking the first choice each time.
+function playExpose(vars) {
+    const s = open(vars);
+    s.ChoosePathString('choice_expose');
+    const lines = [], tags = [];
+    for (let turn = 0; turn < 10; turn++) {
+        while (s.canContinue) { lines.push(s.Continue().trim()); tags.push(...(s.currentTags || [])); }
+        if (!s.currentChoices.length) break;
+        s.ChooseChoiceIndex(0);
+    }
+    assert.equal(s.currentChoices.length, 0, 'the route reaches its end');
+    return { text: lines.join(' '), tags, confronted: s.variablesState.derek_confronted };
+}
+
+test('Derek: expose after zero never says he was stopped, and still hands over the device', () => {
+    const late = playExpose({ launch_timed_out: true });
+    assert.ok(late.text.includes("You caught me. You didn't stop it."), `goes through expose_too_late: ${late.text}`);
+    for (const claim of ['SAFETYNET stopped you', 'Not today', "next time we're not stopped"]) {
+        assert.ok(!late.text.includes(claim), `"${claim}" after zero: ${late.text}`);
+    }
+    for (const tag of ['set_global:derek_confronted:true', 'give_item:launch-device', 'exit_conversation']) {
+        assert.ok(late.tags.includes(tag), `${tag} in ${late.tags.join(' ')}`);
+    }
+});
+
+test('Derek: expose before zero plays the old words', () => {
+    const early = playExpose({ launch_timed_out: false });
+    for (const words of [
+        "What if next time we're not stopped?",
+        "They'll also see that SAFETYNET stopped you. That we found you before you killed anyone.",
+        "they'll remember that we caught you. That your \"inevitable entropy\" wasn't so inevitable after all.",
+        'A temporary setback. Entropy always wins eventually.',
+        'Not today.',
+    ]) {
+        assert.ok(early.text.includes(words), `${words} missing from: ${early.text}`);
+    }
+    assert.ok(!early.text.includes("You didn't stop it."));
+    assert.ok(early.tags.includes('set_global:derek_confronted:true') && early.tags.includes('give_item:launch-device'));
+});
