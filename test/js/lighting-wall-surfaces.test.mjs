@@ -152,13 +152,24 @@ test('a shared side door\'s wall top is capped right up to its opening: sloped (
     }
 });
 
-test('a north/south doorway keeps its light: no cap over the 32x64 arch', () => {
+test('a north/south doorway keeps its light below the lintel; the lintel rows (door sprite rows 0..11) are capped like the wall top beside them', () => {
     const rs = spec(LAYOUTS['north/south pair']);
     rs.s.doorSprites.push({ doorProperties: { roomId: 's', connectedRoom: 'n', direction: 'north', worldX: 160, worldY: 288 } });
     const s = surfaces(rs, 's');
-    assert.equal(inside(s.cap, 160, 260).length, 0, 'no cap on the arch');
-    assert.equal(inside(s.cap, 100, 260).length, 1, 'cap either side');
-    assert.equal(inside(s.cap, 200, 260).length, 1);
+    // the arch is x 144..176, y 256..320; its top 12 rows (256..268) are the back wall's cap rows
+    const [lintel] = inside(s.cap, 160, 262), [beside] = inside(s.cap, 100, 262);
+    assert.ok(lintel, 'the lintel is capped');
+    assert.equal(lintel.nb, beside.nb, 'the lintel cap separates the same rooms as the wall top beside it');
+    assert.equal(inside(s.cap, 160, 268).length, 0, 'no cap from row 12 of the door sprite down (leaf, lock light)');
+    assert.equal(inside(s.cap, 100, 262).length, 1, 'cap either side');
+    assert.equal(inside(s.cap, 200, 262).length, 1);
+    assert.equal(area(s.cap), area(surfaces(spec(LAYOUTS['north/south pair']), 's').cap), 'the cap is whole across the door');
+    // a cap reaching below the lintel (an arch whose door sits 8 px lower) still keeps the opening uncapped
+    const rs2 = spec(LAYOUTS['north/south pair']);
+    rs2.s.doorSprites.push({ doorProperties: { roomId: 's', connectedRoom: 'n', direction: 'north', worldX: 160, worldY: 280 } });
+    const t = surfaces(rs2, 's');
+    assert.equal(inside(t.cap, 160, 258).length, 1, 'lintel rows 248..260 capped where they meet the cap');
+    assert.equal(inside(t.cap, 160, 263).length, 0, 'opening rows uncapped');
 });
 
 test('an outdoor open side has no wall', () => {
@@ -503,6 +514,30 @@ test('no wall top is painted under an object hung on it; the rest of the cap sta
     rs2.a.objects = { desk: { active: true, x: 100, y: 150, displayWidth: 40, displayHeight: 30, originX: 0, originY: 0 } };
     const p = surfaces(rs2, 'a');
     assert.equal(area(p.cap), area(surfaces(spec(LAYOUTS['stacked pair']), 'a').cap));
+});
+
+test('an object drawn under the wall that paints a cap cuts no hole in it; one drawn over it does (part 11)', () => {
+    // north/south pair: s's back wall (rows 256..320) covers n's bottom rows; s's cap is rows 256..268.
+    // Wall layer depths as roomLayerDepths: y + 64 + 0.2. Object depths as setDepthAndStore: bottom + 0.5 (+ elevation).
+    const walls = (rs) => { for (const r of Object.values(rs)) r.wallsLayers = [{ depth: r.position.y + 64 + 0.2 }]; return rs; };
+    const rs = walls(spec(LAYOUTS['north/south pair']));
+    // m01 room_IT: a table in n's bottom rows, top 262, bottom 303, depth 303.5 < s's walls 320.2: hidden under the wall
+    rs.n.objects = { table: { active: true, x: 100, y: 262, displayWidth: 50, displayHeight: 41, originX: 0, originY: 0, depth: 303.5 } };
+    const s = surfaces(rs, 's');
+    assert.equal(inside(s.cap, 120, 264).length, 1, 'the hidden table leaves the cap whole');
+    assert.equal(area(s.cap), area(surfaces(walls(spec(LAYOUTS['north/south pair'])), 's').cap));
+    // a picture on s's back wall: elevation lifts it to the wall threshold, depth 320.5 + tie-break > 320.2
+    const rs2 = walls(spec(LAYOUTS['north/south pair']));
+    rs2.s.objects = { picture: { active: true, x: 100, y: 258, displayWidth: 20, displayHeight: 20, originX: 0, originY: 0, depth: 320.52 } };
+    assert.equal(inside(surfaces(rs2, 's').cap, 110, 262).length, 0, 'the picture drawn over the wall keeps its hole');
+    // a robe on the pillar between two rooms side by side keeps its hole, from either room
+    for (const owner of ['a', 'b']) {
+        const rs3 = walls(spec(LAYOUTS['stacked pair']));
+        rs3[owner].objects = { robe: { active: true, x: 342, y: 150, displayWidth: 10, displayHeight: 40, originX: 0, originY: 0, depth: 190.5 } };
+        const a = surfaces(rs3, 'a');
+        assert.equal(inside(a.cap, 347, 170).length, 0, `robe of ${owner}: no cap under it`);
+        assert.equal(inside(a.cap, 347, 100).length, 1, `robe of ${owner}: cap above it`);
+    }
 });
 
 test('a back cap\'s corner over a side column is its own piece, with both neighbours; it takes the darker cap colour', () => {

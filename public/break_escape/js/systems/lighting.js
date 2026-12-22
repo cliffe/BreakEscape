@@ -511,6 +511,7 @@ const WALL_CAP_PX = 12;            // back wall cap rows y..y+12; west column ca
 const WALL_CAP_EAST_PX = 10;       // east column cap x+w-10..x+w
 const SLOPED_GAP_ABOVE = 36;       // a sloped side door's opening: rows doorY-36 .. doorY-5
 const SLOPED_GAP_ROWS = 32;
+const NS_DOOR_LINTEL_ROWS = 12;     // a N/S door sprite's top rows that draw wall top (door_sheet, lodge oak sheets)
 const OBJ_SIG_MS = 250;            // wall-top holes recount the objects near a room at most this often
 const CAP_K = 0.85;                // a wall top is this share of its colour (look A)
 const CAP_BLEND = 0.35;            // a cap lifts this far toward a brighter room beside it, never down
@@ -3029,13 +3030,15 @@ export class LightingSystem {
         }
       }
     }
-    // North/south doorways (32x64 on worldX, worldY) keep their light: no cap over the arch.
+    // North/south doorways (32x64 on worldX, worldY) keep their light: no cap over the arch below its lintel.
+    // The door sprite's top NS_DOOR_LINTEL_ROWS rows are wall top (every N/S door sheet, every frame), so they
+    // are capped like the wall tops either side; the leaf and its lock light start below them.
     const arches = [];
     for (const r of Object.values(all)) {
       for (const d of r?.doorSprites || []) {
         const dp = d?.doorProperties;
         if (!dp || (dp.direction !== 'north' && dp.direction !== 'south') || !Number.isFinite(dp.worldX)) continue;
-        arches.push({ x: dp.worldX - TILE_SIZE / 2, y: dp.worldY - TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE * 2 });
+        arches.push({ x: dp.worldX - TILE_SIZE / 2, y: dp.worldY - TILE_SIZE + NS_DOOR_LINTEL_ROWS, w: TILE_SIZE, h: TILE_SIZE * 2 - NS_DOOR_LINTEL_ROWS });
       }
     }
     let caps = out.cap;
@@ -3043,19 +3046,35 @@ export class LightingSystem {
       caps = caps.flatMap(c => subtractRect(c, a).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })));
     }
     // An object hung on a wall top (a robe on a pillar between two rooms) keeps the light under it, as before
-    // caps: no cap under its opaque pixels (row bands of its silhouette, so no bright box round it).
+    // caps: no cap under its opaque pixels (row bands of its silhouette, so no bright box round it). Only where
+    // it is drawn over the wall that paints that cap (its depth above the cap room's wall layers): an object of
+    // the room to the north standing in the rows this room's back wall covers is hidden, so it cuts no hole.
+    // With either depth unknown the hole is cut.
+    const wallDepths = new Map();
+    const wallDepthOf = (id) => {
+      if (wallDepths.has(id)) return wallDepths.get(id);
+      let d = null;
+      for (const l of all[id]?.wallsLayers || []) if (Number.isFinite(l?.depth) && (d == null || l.depth > d)) d = l.depth;
+      wallDepths.set(id, d);
+      return d;
+    };
+    const drawnOver = (o, c) => {
+      const d = c.room != null ? wallDepthOf(c.room) : null;
+      return d == null || !Number.isFinite(o.depth) || o.depth > d;
+    };
     for (const id of near) {
       const objs = all[id].objects;
       for (const k in objs) {
-        const b = objectRect(objs[k]);
+        const o = objs[k];
+        const b = objectRect(o);
         if (!b) continue;
         let on = false;
         for (let i = 0; i < caps.length && !on; i++) {
           const c = caps[i];
-          on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y;
+          on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y && drawnOver(o, c);
         }
         if (!on) continue;
-        for (const h of objectHoles(objs[k], b)) caps = caps.flatMap(c => subtractRect(c, h).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })));
+        for (const h of objectHoles(o, b)) caps = caps.flatMap(c => (drawnOver(o, c) ? subtractRect(c, h).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })) : [c]));
       }
     }
     // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
