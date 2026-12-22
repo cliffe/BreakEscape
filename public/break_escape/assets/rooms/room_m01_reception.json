@@ -2893,7 +2893,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":745,
+         "tilecount":746,
          "tileheight":124,
          "tiles":[
                 {
@@ -7421,6 +7421,12 @@
                  "image":"..\/objects\/lodge_pew1.png",
                  "imageheight":32,
                  "imagewidth":61
+                }, 
+                {
+                 "id":752,
+                 "image":"..\/objects\/pnw_reclose_pedestal1.png",
+                 "imageheight":33,
+                 "imagewidth":20
                 }, 
                 {
                  "id":780,

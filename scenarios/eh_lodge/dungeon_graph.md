@@ -18,7 +18,7 @@ Stakes: Help a member with their errand and their file fills in, but if they ser
 | Physical locks | 30 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
-| Puzzle graph nodes / edges | 84 / 110 |
+| Puzzle graph nodes / edges | 84 / 111 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -216,6 +216,7 @@ flowchart TD
   card_lodge_secretary_card --> lock_lodge_door_log
   lodge_hall --> signin_ded_l_menon
   signin_ded_l_menon --> lock_lodge_portal_pc
+  signin_ded_l_menon --> lock_lodge_forum_pc
   lodge_bar --> signin_ded_l_oduya
   signin_ded_l_oduya --> lock_lodge_portal_pc
   lodge_bar --> signin_ded_l_wrona
@@ -479,6 +480,7 @@ flowchart TD
   card_lodge_secretary_card --> lock_lodge_door_log
   lodge_hall --> signin_ded_l_menon
   signin_ded_l_menon --> lock_lodge_portal_pc
+  signin_ded_l_menon --> lock_lodge_forum_pc
   lodge_bar --> signin_ded_l_oduya
   signin_ded_l_oduya --> lock_lodge_portal_pc
   lodge_bar --> signin_ded_l_wrona
