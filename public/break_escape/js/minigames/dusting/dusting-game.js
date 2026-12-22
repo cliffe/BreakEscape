@@ -149,6 +149,8 @@ const STEP_SAY = {
 // Below this width, or at this height or less, a short landscape screen takes the tight layout (667x375, 812x375, not 844x390)
 const TIGHT_BELOW_W = 760;
 const TIGHT_MAX_H = 380;
+// "More below" shows only when at least most of a 16 px text line is hidden; a few px of padding is not worth a cue over the text
+const MORE_MIN_PX = 12;
 const FORENSIC_IN_PANEL = ['examine', 'find', 'powder'];
 
 const FORENSIC_MATCH = 'England and Wales dropped the fixed 16-point standard in 2001; examiners now judge the whole comparison.';
@@ -538,7 +540,7 @@ export class DustingMinigame extends MinigameScene {
     _updateMore() {
         const p = this.panel;
         if (!this.more || !p) return;
-        this.more.hidden = !(this._tight && p.scrollHeight - p.clientHeight - p.scrollTop > 2);
+        this.more.hidden = !(this._tight && p.scrollHeight - p.clientHeight - p.scrollTop > MORE_MIN_PX);
     }
 
     /** True while the magnified pair stands in for the lift canvas (compare, pattern named, not short, whole lift not asked for). */
@@ -680,6 +682,7 @@ export class DustingMinigame extends MinigameScene {
         this.root.classList.toggle('dusting-matched', !!this.identified);
         if (this.keysEl) {
             let keys = 'Keys: arrows move, Space acts, Shift = big steps';
+            if (this.step === 'dust') keys = 'Keys: arrows move, hold Space to brush, Enter keeps brushing, Shift = big steps';
             if (this.step === 'compare' && this.patternOk) {
                 const n = this.candidates.length, whole = this._zoomShort ? '' : (this.identified ? 'L whole lift' : ', L whole lift');
                 keys = this.identified ? `Keys: ${whole}` : `Keys: 1 to ${n} picks a card, V views it large${whole}`;

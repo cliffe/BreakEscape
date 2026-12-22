@@ -1027,6 +1027,8 @@ end
 # measured to the nearest part of the sprite's height (interaction-reach.js reachY). Warn where it
 # sits on something it cannot help: an NPC, an object with interactable: false, or a type that is
 # not one of generate_rooms.py's WALL_MOUNTED_EXTRAS (read from that file, so there is one list).
+# The type is judged only where the object has no position of its own: a framed notice or a sign
+# (type "notes" with its own sprite) that the author placed on the back wall is a wall item too.
 # An object given an explicit position (tiles from the room's top-left) is judged by position.y,
 # which is the sprite's TOP edge (origin 0,0; rooms.js sets sprite.y = room y + position.y * TILE_SIZE).
 # The back wall is 2 rows in every room, so a top edge at y >= 2 starts on the floor, not the wall.
@@ -1054,7 +1056,7 @@ def check_wall_mounted(json_data, extras = wall_mounted_extras)
           'it is an NPC (the key is read for scenario objects only)'
         elsif o['interactable'] == false
           'the object has interactable: false, so nothing reaches for it'
-        elsif extras && !extras.include?(o['type'].to_s.sub(/\d+\z/, ''))
+        elsif extras && o['position'].nil? && !extras.include?(o['type'].to_s.sub(/\d+\z/, ''))
           "type '#{o['type']}' is not a wall-mounted type (WALL_MOUNTED_EXTRAS in scripts/generate_rooms.py)"
         elsif o['position'].is_a?(Hash) && o['position']['y'].is_a?(Numeric) && o['position']['y'] >= WALL_MOUNTED_MAX_Y
           "position.y #{o['position']['y']} starts at or below the back wall's floor line (#{WALL_MOUNTED_MAX_Y.to_i} tiles, top edge), so the object is not on a wall"
