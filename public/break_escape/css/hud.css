@@ -329,6 +329,39 @@ html .game-display-dialog {
 
 /* The strip's scrollbar is the shared .pixel-scroll (utilities.css), set on the element */
 
+/* Taps on the strip where no control is drawn (the band above the slots, the space past the
+   last one, the portrait group's empty corners) reach the game: walk, doors, people. Only the
+   controls take them back. On a phone held sideways the strip is over a quarter of the screen. */
+#inventory-container {
+    pointer-events: none;
+}
+
+#inventory-container .inventory-slot,
+#inventory-container #player-hud-buttons .hud-button,
+#inventory-container #player-hud-buttons::before,
+#inventory-container #health-ui-container {
+    pointer-events: auto;
+}
+
+/* The slot row, gaps included, is one control: a near miss between two slots does nothing
+   rather than walk, and a swipe or the wheel there scrolls the strip. inventory.js
+   (trayPlaceRowBand) sets the box, from the portrait group's right edge to the last slot. */
+#inventory-container::before {
+    content: '';
+    position: absolute;
+    left: var(--tray-row-left, 0px);
+    top: var(--tray-row-top, 0px);
+    width: var(--tray-row-width, 0px);
+    height: var(--tray-row-height, 0px);
+    pointer-events: auto;
+}
+
+/* A mouse over a full tray's classic scrollbar (inventory.js trayBarHoverMove): the strip
+   takes pointer events again so the bar can be dragged */
+#inventory-container.tray-bar-hover {
+    pointer-events: auto;
+}
+
 .inventory-slot {
     min-width: 64px;
     height: 64px;

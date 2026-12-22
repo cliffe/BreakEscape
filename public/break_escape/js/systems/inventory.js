@@ -289,6 +289,59 @@ export function trayHiddenUnderGroup(lefts, pinnedRight) {
     return hidden;
 }
 
+/**
+ * The slot row's box, gaps included (pure; strip px, in the strip's scroll-content coordinates,
+ * which is what an absolute ::before in the scroller is placed in). The strip itself lets taps
+ * through to the game (hud.css); this band takes them back over the row, so a near miss between
+ * two slots does nothing rather than walk, and a swipe or wheel there still scrolls the strip.
+ * It starts at the portrait group's stuck right edge (scrollLeft + groupRight), so the group's
+ * empty corners stay open while the tray scrolls under it, and ends at the last slot's far margin.
+ * `slots` are { left, top, width, height, marginRight } from offsetLeft/Top/Width/Height.
+ * Returns { left, top, width, height }, or null when no slot is laid out.
+ */
+export function trayRowBand({ slots, scrollLeft = 0, groupRight = 0 }) {
+    const laid = (slots || []).filter(s => s && s.width > 0 && s.height > 0);
+    if (!laid.length) return null;
+    const left = Math.max(0, scrollLeft + groupRight);
+    const right = Math.max(...laid.map(s => s.left + s.width + Math.max(0, s.marginRight || 0)));
+    const top = Math.min(...laid.map(s => s.top));
+    const bottom = Math.max(...laid.map(s => s.top + s.height));
+    if (!(right > left)) return null;
+    return { left, top, width: right - left, height: bottom - top };
+}
+
+/**
+ * True when a screen point is on the strip's classic (desktop) scrollbar: the bottom `barPx`
+ * (screen px) of the strip's box. Pure. The strip takes no pointer events (hud.css), so the
+ * scrollbar could not be dragged; while the mouse is over it the strip takes them again.
+ */
+export function pointOnTrayScrollbar(rect, barPx, x, y) {
+    if (!rect || !(barPx > 0)) return false;
+    return x >= rect.left && x <= rect.right && y <= rect.bottom && y >= rect.bottom - barPx;
+}
+
+export const TRAY_BAR_HOVER_CLASS = 'tray-bar-hover';
+
+/** Place the slot-row band (the strip's ::before, hud.css) from the live layout. */
+function trayPlaceRowBand(container) {
+    if (typeof getComputedStyle !== 'function' || !container?.style?.setProperty) return;
+    const slots = [...container.querySelectorAll(':scope > .inventory-slot')]
+        .filter(el => el.offsetWidth > 0)
+        .map(el => ({
+            left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight,
+            marginRight: parseFloat(getComputedStyle(el).marginRight) || 0,
+        }));
+    const band = trayRowBand({ slots, scrollLeft: container.scrollLeft || 0, groupRight: trayGroupRight(container) });
+    const set = (name, v) => {
+        const px = `${Math.round(v * 100) / 100}px`;
+        if (container.style.getPropertyValue(name) !== px) container.style.setProperty(name, px);
+    };
+    set('--tray-row-left', band ? band.left : 0);
+    set('--tray-row-top', band ? band.top : 0);
+    set('--tray-row-width', band ? band.width : 0);
+    set('--tray-row-height', band ? band.height : 0);
+}
+
 export const TRAY_UNDER_CLASS = 'tray-under-hud';
 export const TRAY_NOTEPAD_PIN_CLASS = 'tray-notepad-pinned';
 export const TRAY_PHONE_PIN_CLASS = 'tray-phone-pinned';
@@ -510,8 +563,12 @@ export function updateTrayOverflow() {
         else scheduleTraySnap(container);
     }
     trayApplyClip(container, layout);
+    trayPlaceRowBand(container);
     // A classic scrollbar takes height from the strip; the CSS adds it back
     const bar = Math.max(0, container.offsetHeight - container.clientHeight);
+    trayBarHeight = bar;
+    // no scrollbar to drag: the strip lets every tap through again (guarded: the observer watches class)
+    if ((!bar || !side) && container.classList.contains(TRAY_BAR_HOVER_CLASS)) container.classList.remove(TRAY_BAR_HOVER_CLASS);
     const barPx = `${bar}px`;
     if (document.documentElement.style.getPropertyValue('--tray-scrollbar') !== barPx) {
         document.documentElement.style.setProperty('--tray-scrollbar', barPx);
@@ -567,11 +624,31 @@ export function revealTraySlot(slot) {
     updateTrayOverflow();
 }
 
+// The classic scrollbar's height in strip px (0 on touch screens and overlay scrollbars)
+let trayBarHeight = 0;
+
+/**
+ * A mouse over the strip's classic scrollbar turns the strip's pointer events back on (the class
+ * in hud.css), so the bar can be dragged; moving off it turns them off again. A held button keeps
+ * the state, so a drag that leaves the bar is not cut off. Touch and pen never change it.
+ */
+export function trayBarHoverMove(container, e) {
+    if (!container?.classList || !e || e.pointerType !== 'mouse' || e.buttons) return;
+    let on = false;
+    if (trayBarHeight > 0 && container.classList.contains(TRAY_OVERFLOW_CLASS)) {
+        const rect = container.getBoundingClientRect();
+        const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+        on = pointOnTrayScrollbar(rect, trayBarHeight * z, e.clientX, e.clientY);
+    }
+    if (container.classList.contains(TRAY_BAR_HOVER_CLASS) !== on) container.classList.toggle(TRAY_BAR_HOVER_CLASS, on);
+}
+
 let trayOverflowWatched = null;
 export function watchTrayOverflow(container) {
     if (!container || trayOverflowWatched === container) return;
     trayOverflowWatched = container;
     container.addEventListener('scroll', () => updateTrayOverflow(), { passive: true });
+    window.addEventListener?.('pointermove', (e) => trayBarHoverMove(container, e), { passive: true });
     if (typeof MutationObserver !== 'undefined') {
         new MutationObserver(() => updateTrayOverflow()).observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
