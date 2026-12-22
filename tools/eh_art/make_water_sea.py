@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EH lodge open sea (sea_surface.png, 16 frames of 256x64) and shore lap (shore_lap.png, 16 frames of 64x16)
+"""EH lodge open sea (sea_surface_256.png, 16 frames of 256x64) and shore lap (shore_lap.png, 16 frames of 64x16)
 from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the culvert recipe).
   python3 tools/eh_art/make_water_sea.py seed  <dir> [--rng N] [--period 32] [--style 2]
   python3 tools/eh_art/make_water_sea.py keys  <dir> [--keys 4] [--period 32] [--life R]
@@ -10,10 +10,10 @@ from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the c
   python3 tools/eh_art/make_water_sea.py fix   <dir> <name> <frame> [--dy -2]
   python3 tools/eh_art/make_water_sea.py sheet <dir> <name> <out.png> [--h 64] [--roll R]
   python3 tools/eh_art/make_water_sea.py scatter <sheet_64.png> <out.png>
-Shipped (sea_surface.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
+Shipped (sea_surface_256.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
   sea:   keys s11L --life 11; chain s11L a "<action>" --seed 4101 (action text not recorded); wrap s11L a; snap s11L a;
          frames copied to s11L/ship; fix s11L ship 13 --dy -2 (the -1/-3 hitch at frames 12-14); sheet s11L ship sea_surface_64.png;
-         scatter sea_surface_64.png sea_surface.png (no PixelLab call)
+         scatter sea_surface_64.png sea_surface_256.png (no PixelLab call)
   shore: shore-keys sh1 --rng 3; chain sh1 a "<action>" --rx 4 --ry 1 --pad-h 32 --seed 2101 (action, rx and pad-h not
          recorded: the raw frames are 256x32); wrap sh1 a --h 16 --ywrap 0; snap sh1 a --ramp shore;
          sheet sh1 a shore_lap.png --h 16 --roll 1 (the full wash lands a frame after a sea crest reaches tile row 0)
