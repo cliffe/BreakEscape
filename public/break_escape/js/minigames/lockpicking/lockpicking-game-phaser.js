@@ -9,6 +9,8 @@ import { ToolManager } from './tool-manager.js';
 import { KeyAnimation } from './key-animation.js';
 import { HookMechanics } from './hook-mechanics.js';
 import { LockLabels } from './label-layout.js';
+import { pixelFontNearest } from './pixel-label.js';
+import { preloadPixelFont } from '../../utils/pixel-text.js';
 import { PinVisuals } from './pin-visuals.js';
 import { KeyInsertion } from './key-insertion.js';
 import { KeyDrawing } from './key-drawing.js';
@@ -444,6 +446,9 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             }
             
             preload() {
+                // GNF bitmap sheets for the canvas labels (pixel-label.js); without them the
+                // labels fall back to canvas text in the GNF web font
+                preloadPixelFont(this);
                 // Load sound effects
                 this.load.audio('key_unlock', 'sounds/key_unlock.mp3');
                 this.load.audio('lockpick_binding', 'sounds/lockpick_binding.mp3');
@@ -460,6 +465,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                 console.log('Phaser scene create() called');
                 // Store reference to the scene
                 self.scene = this;
+                pixelFontNearest(this);
 
                 // On mobile, scroll the camera so the cropped canvas window is centred
                 // on the lock area rather than starting at game-world (0,0).

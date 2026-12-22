@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 
 for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
@@ -27,6 +28,18 @@ const { LockpickingMinigamePhaser: L } = await load('lockpicking-game-phaser.js'
 const { KeySelection } = await load('key-selection.js');
 const { ToolManager } = await load('tool-manager.js');
 const H = L.prototype;
+const { PIXEL_FONT, PIXEL_FONT_SIZE, pixelTextBox, pixelSafe, wrapPixelText } = await import(pathToFileURL(join(here, '../../public/break_escape/js/utils/pixel-text.js')).href);
+// The real GNF sheet data, as Phaser parses gnf.xml
+const GNF = (() => {
+    const xml = readFileSync(join(here, '../../public/break_escape/assets/fonts/gnf-bitmap/gnf.xml'), 'utf8');
+    const num = (c, k) => parseInt(c.match(new RegExp(`\\b${k}="(-?\\d+)"`))[1], 10);
+    const chars = {};
+    for (const m of xml.matchAll(/<char [^>]*>/g)) {
+        const c = m[0];
+        chars[num(c, 'id')] = { width: num(c, 'width'), height: num(c, 'height'), xOffset: num(c, 'xoffset'), yOffset: num(c, 'yoffset'), xAdvance: num(c, 'xadvance') };
+    }
+    return { size: num(xml.match(/<info [^>]*>/)[0], 'size'), lineHeight: num(xml.match(/<common [^>]*>/)[0], 'lineHeight'), chars };
+})();
 
 // The lock picture is drawn at world 100..500 x 50..350 (lock-graphics.js)
 const LOCK = { x: 100, y: 50, w: 400, h: 300 };
@@ -50,7 +63,9 @@ function thing(extra = {}) {
 }
 
 // A lock window. rooms: room for the canvas with the full item strip and with the compact one
-function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { w: w - 20, h: h - 150 } }) {
+// opts.names: the keys' names; opts.sheet: the scene has the GNF bitmap sheet, so key names are
+// bitmap pixel text (the live path) and not the canvas-text fallback
+function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { w: w - 20, h: h - 150 } }, opts = {}) {
     window.innerWidth = w; window.innerHeight = h;
     document.body.innerHTML = '<div class="minigame-container"><div id="sec"></div><div class="game"><div id="phaser-game-container"></div></div></div>';
     const st = L.lockFitState(w, h);
@@ -65,8 +80,12 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
         add: {
             container: (x, y) => thing({ x, y }),
             graphics: () => thing({ fillRect(_x, _y, rw, rh) { if (!Object.hasOwn(this, 'size')) this.size = { w: rw, h: rh }; } }),
-            text: (x, y, s) => thing({ x, y, text: s, type: 'Text' })
+            // Key names and the title are pixel text (utils/pixel-text.js); with no font sheet in
+            // this scene it falls back to a canvas Text, which has no pixelParts and a measured size
+            text: (x, y, s) => thing({ x, y, text: s, type: 'Text', pixelParts: undefined, width: 0, height: 0 }),
+            ...(opts.sheet ? { bitmapText: (x, y, _font, s, size) => thing({ x, y, text: s, size, type: 'BitmapText' }) } : {})
         },
+        ...(opts.sheet ? { cache: { bitmapFont: { get: (k) => (k === PIXEL_FONT ? { data: GNF } : null) } } } : {}),
         cameras: { main: { setScroll() {} } }
     };
     const sec = document.getElementById('sec');
@@ -81,7 +100,7 @@ function open(w, h, keys, rooms = { full: { w: w - 20, h: h - 230 }, compact: { 
         _lockFitApplied: st, _portraitCameraOffset: st.fit ? { x: 0, y: st.portrait ? 20 : 30 } : null,
         _watchLockBox() {}
     });
-    const list = Array.from({ length: keys }, (_, i) => ({ id: 'k' + i, name: 'Key ' + i, cuts: [1, 2, 3, 4] }));
+    const list = Array.from({ length: keys }, (_, i) => ({ id: 'k' + i, name: opts.names?.[i] ?? 'Key ' + i, cuts: [1, 2, 3, 4] }));
     new KeySelection(p).createKeySelectionUI(list, 'k0');
     return { p, scale, rooms };
 }
@@ -257,4 +276,51 @@ test('a wrong key from page 2 brings the panel back on page 2', () => {
     assert.ok(texts().includes('2/2') && texts().includes('Key 3') && !texts().includes('Key 0'));
     ks.createKeySelectionUI(list.slice(0, 2), 'k0');
     assert.ok(texts().includes('Key 0'), 'fewer keys: back to a page that exists');
+});
+
+// ---- Key names in GNF: the longest real names (27 characters, m02 and m04) stay readable ----
+// Names of the longest real lengths; the accented one goes through pixelSafe
+const LONG_NAMES = ['Server Room Maintenance Key', 'Facilities Maintenance Key', 'Executive Office Master Key',
+    'Emergency Exit Override Key', 'Café Storage Cupboard Key', 'Key 2', 'Archive Room Key'];
+
+test('the longest key names: each fits its column and the panel, no name overlaps another or a key (GNF sheet)', () => {
+    for (const [w, h] of [[1920, 1080], [1400, 1000], [390, 844], [844, 390]]) {
+        for (let page = 0; page < LONG_NAMES.length; page += 3) {
+            // Rotated so each name has a turn in each column
+            const names = [...LONG_NAMES.slice(page), ...LONG_NAMES.slice(0, page)];
+            const t = open(w, h, names.length, undefined, { sheet: true, names });
+            const c = t.p.keySelectionContainer;
+            const panel = { w: c.list[0].size.w, h: c.list[0].size.h };
+            assert.equal(panel.h, 160, 'the panel keeps its 160px height');
+            // Key name lines: bitmap texts below the keys (the title, arrows and counter sit higher)
+            const lines = c.list.filter((i) => i.type === 'BitmapText' && i.pixelShown && i.y >= 100);
+            const boxes = lines.map((i) => { const b = pixelTextBox(i); return { x: i.x + b.left, y: i.y + b.top, w: b.width, h: b.height, scale: i.size / PIXEL_FONT_SIZE, s: i.pixelShown }; });
+            assert.ok(boxes.length >= 3, `${w}x${h}: name lines drawn, got ${boxes.length}`);
+            for (const b of boxes) {
+                assert.ok(Number.isInteger(b.x) && Number.isInteger(b.y), `${b.s}: whole pixels`);
+                assert.ok(b.scale === 1 || b.scale === 2, `${b.s}: x1 or x2, got x${b.scale}`);
+                assert.ok(b.x >= 0 && b.x + b.w <= panel.w && b.y >= 110 && b.y + b.h <= panel.h - 1,
+                    `${w}x${h} "${b.s}" inside the panel under the keys: ${JSON.stringify(b)} in ${panel.w}x${panel.h}`);
+                assert.ok(!/[^\x20-\x7e]/.test(b.s) || [...b.s].every((ch) => GNF.chars[ch.codePointAt(0)]), `${b.s}: every glyph is in the font`);
+            }
+            for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+                const a = boxes[i], b = boxes[j];
+                const hit = a.x < b.x + b.w + 2 && b.x < a.x + a.w + 2 && a.y < b.y + b.h + 1 && b.y < a.y + a.h + 1;
+                assert.ok(!hit, `${w}x${h}: "${a.s}" and "${b.s}" touch`);
+            }
+            // x2 wherever a name fits in two lines: every name here but none of 27 characters needs x1
+            // x2 wherever the name fits two lines of its column; x1 only for a name x2 would need three for
+            // Lines belong to the key whose column they are centred in (the first page shows names 0-2)
+            const centres = [];
+            for (const b of boxes) { const c = b.x + b.w / 2; if (!centres.some((x) => Math.abs(x - c) < 4)) centres.push(c); }
+            centres.sort((a, b) => a - b);
+            assert.equal(centres.length, 3, `${w}x${h}: three name columns`);
+            for (const b of boxes) {
+                const name = names[centres.findIndex((x) => Math.abs(x - (b.x + b.w / 2)) < 4)];
+                assert.ok(pixelSafe(name, GNF.chars).replace(/ /g, '').includes(b.s.replace(/ /g, '')), `"${b.s}" is part of "${name}"`);
+                const x2Lines = wrapPixelText(GNF.chars, pixelSafe(name, GNF.chars), 156, { scale: 2 }).split('\n').length;
+                assert.equal(b.scale, x2Lines <= 2 ? 2 : 1, `${w}x${h} "${name}": x2 needs ${x2Lines} lines, drawn x${b.scale}`);
+            }
+        }
+    }
 });
