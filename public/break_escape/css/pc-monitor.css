@@ -197,6 +197,7 @@
     margin: 0;
     padding: 4px 12px;
     border: 2px solid #5a6a78;
+    --pc-btn-border: 2px;   /* the drawn border width, for tap areas */
     border-radius: 0;
     background: #22303c;
     box-shadow: none;
@@ -249,6 +250,17 @@
     color: #dde6ee;
 }
 
+/* A narrow frame: the counter reads "1 of 4"; " in <name>" stays for screen readers */
+.pc-monitor[data-narrow] .pc-file-pager .notes-pager-counter { position: relative; }
+.pc-monitor[data-narrow] .pc-file-pager .notes-pager-where {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* Short landscape (844x390): the row is one line of 44px buttons with a tighter frame, and the
    notice shares the toolbar's line (one line, ellipsis) so the text pane keeps several lines */
 @media (orientation: landscape) and (max-height: 640px) {
@@ -266,11 +278,12 @@
 }
 
 [data-ui-theme] .pc-monitor button.pc-os-btn {
+    --pc-btn-border: var(--ui-small-button-px);
     border-style: solid;
-    border-width: var(--ui-small-button-px);
+    border-width: var(--pc-btn-border);
     border-image-source: var(--ui-small-button-image);
     border-image-slice: var(--ui-small-button-slice) fill;
-    border-image-width: var(--ui-small-button-px);
+    border-image-width: var(--pc-btn-border);
     border-image-repeat: stretch;
     background: none;
     color: var(--ui-button-text);
@@ -606,14 +619,15 @@
     line-height: 18px;
 }
 
-/* A narrow screen (a phone): the account is its headshot, the window tab shorter */
+/* A narrow screen (a phone): the account is its headshot, and the window tab takes the width
+   left over, cut off only when there is none */
 .pc-monitor[data-narrow] .pc-taskbar-name,
 .pc-monitor[data-narrow] .pc-taskbar-remote {
     display: none;
 }
 
 .pc-monitor[data-narrow] .pc-taskbar-window {
-    max-width: 30%;
+    max-width: none;
 }
 
 .pc-monitor .pc-start-panel {
