@@ -286,19 +286,19 @@ def room_m01_conference():
     r.item("chair-white-1-rotate5", 152.0, 150.0)
     r.item("chair-white-1-rotate6", 190.0, 142.0)
     r.item("chair-white-1-rotate5", 220.0, 150.0)
-    # south row: two tucked in, one pulled out and turned, one eased back
+    # south row: two tucked in, one pulled out and turned, one eased back (square)
     r.item("chair-white-1-rotate1", 122.0, 204.0)
     r.item("chair-white-1-rotate8", 158.0, 222.0)
     r.item("chair-white-1-rotate1", 192.0, 204.0)
-    r.item("chair-white-1-rotate2", 226.0, 212.0)
+    r.item("chair-white-1-rotate1", 226.0, 212.0)
     # the ends
     r.item("chair-white-1-rotate3", 80.0, 178.0)
     r.item("chair-white-1-rotate7", 254.0, 178.0)
     # SW: the refreshment cabinet and the paper bin beside it, above the lower strip
     r.table("m01_conf_side_table1", 36.0, 250.0, kind="objects")
     r.solid("bin12", 96.0, 250.0, inset=2, depth=6)
-    # the brand on the west side wall, above the lane
-    r.item("m01_play_poster1", 13.0, 150.0)
+    # a framed print on the west side wall, above the lane
+    r.item("picture4", 13.0, 150.0)
     # E wall below the end chair: the fig
     r.solid("planter_fig1", 254.0, 252.0, inset=8, depth=8)
     return _build(r, "room_m01_conference")

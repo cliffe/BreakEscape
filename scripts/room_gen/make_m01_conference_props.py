@@ -8,7 +8,7 @@ a meeting that has just broken up (cups left out, a deck fanned across the table
 laptops still open, chairs pushed back). No letters or words anywhere: 1x lettering
 reads badly.
 
-  m01_conf_table1       144x52 boardroom table: pale oak top with a coral inlay line,
+  m01_conf_table1       144x52 boardroom table: pale oak top with a darker oak inlay line,
                         charcoal apron and trestle ends. Baked on: a speakerphone, a
                         carafe and glasses, two open laptops, mugs and paper cups,
                         notepads, a printed deck, a crumpled sheet.
@@ -59,7 +59,6 @@ PAPER_LINE = (176, 180, 188)
 PASTRY = (214, 160, 84)
 PASTRY_DARK = (172, 114, 54)
 PASTRY_LIGHT = (240, 200, 120)
-INLAY = (212, 138, 104)                                       # coral sunk into oak
 
 
 def oak_grain(c, x0, x1, y0, y1, seed=1):
@@ -138,9 +137,8 @@ def conf_table():
     vline(c, w - 1, 1, top + 2, OUTLINE)
     oak_grain(c, 1, w - 2, 1, top, seed=4)
     c.hline(1, w - 2, 1, OAK_LIGHT)
-    # the coral inlay: a thin line inset 3 px, sunk into the oak so it is a trim,
-    # not a frame (full coral read as a selection box)
-    c.frame(4, 3, w - 5, top - 2, INLAY)
+    # the inlay: a thin darker-oak line inset 3 px (coral read as a selection outline)
+    c.frame(4, 3, w - 5, top - 2, OAK_DARK)
     # front edge and apron
     c.hline(1, w - 2, top + 1, OAK_LIGHT)
     c.hline(1, w - 2, top + 2, OAK_DARK)

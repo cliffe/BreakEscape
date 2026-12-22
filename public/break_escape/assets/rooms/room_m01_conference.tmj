@@ -522,7 +522,7 @@
      "y": 204.0
     },
     {
-     "gid": 436,
+     "gid": 437,
      "height": 32,
      "id": 13,
      "name": "",
@@ -570,8 +570,8 @@
      "y": 250.0
     },
     {
-     "gid": 1593,
-     "height": 22,
+     "gid": 175,
+     "height": 21,
      "id": 19,
      "name": "",
      "rotation": 0,
@@ -3102,7 +3102,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 771,
+   "tilecount": 772,
    "tileheight": 60,
    "tiles": [
     {
@@ -7688,6 +7688,12 @@
      "image": "../objects/m01_visitor_chair1.png",
      "imageheight": 26,
      "imagewidth": 22
+    },
+    {
+     "id": 801,
+     "image": "../objects/notes8.png",
+     "imageheight": 13,
+     "imagewidth": 12
     },
     {
      "id": 806,
