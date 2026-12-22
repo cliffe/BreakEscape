@@ -110,13 +110,14 @@ end
 # delay: the mapping's delayMs (waits for an open conversation or minigame,
 # and re-checks the condition); msg_delay: the text's own delay, used to space
 # two texts from one event 5 s apart (README "Space timed texts 4-6 s apart").
-def text_map(event, cond, msg, once: true, delay: nil, msg_delay: 0, set: nil, extra: {})
+def text_map(event, cond, msg, once: true, delay: nil, msg_delay: 0, set: nil, extra: {}, urgent: false)
   h = { "eventPattern" => event }
   h["condition"] = cond if cond
   h["onceOnly"] = true if once
   h["delayMs"] = delay if delay
   h["setGlobal"] = set if set
   h["sendTimedMessage"] = { "delay" => msg_delay, "message" => msg }
+  h["sendTimedMessage"]["urgent"] = true if urgent
   h.merge(extra)
 end
 
@@ -248,7 +249,7 @@ hax_maps << text_map("global_variable_changed:flag1_submitted", "value === true"
                      delay: 15000, set: { "ledger_guide_offered" => true })
 hax_maps << text_map("conversation_closed:agent_0x99",
                      "globalVars.flag1_submitted && globalVars.m01_maya_ko && !globalVars.old_coyote_told && !globalVars.old_coyote_ko && globalVars.tran_outcome === 'left'",
-                     "Tran's just sent the guard to your door.", delay: 1000)
+                     "Tran's just sent the guard to your door.", delay: 1000, urgent: true)
 hax_maps << { "eventPattern" => "room_entered:restricted_stacks", "onceOnly" => true, "setGlobal" => { "stacks_entered" => true } }
 # Scenario design R1 m1: Victoria's m03 payoff announces itself (A3-36).
 hax_maps << text_map("room_entered:restricted_stacks", "globalVars.m03_victoria_fate === 'recruited' && !globalVars.cage_opened && !globalVars.maintenance_code_used",
@@ -279,12 +280,12 @@ hax_maps << text_map("global_variable_changed:cage_opened", "value === true && !
                      "That box behind her is the last of the night. The legacy files.")
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && !globalVars.m05_found_pipeline_list",
                      "Open that cabinet and she'll feed the box while your back's turned.", msg_delay: 5000,
-                     extra: { "sendTimedMessage" => { "delay" => 5000, "message" => "Open that cabinet and she'll feed the box while your back's turned.", "skipIfGlobal" => "legacy_clock_run" } })
+                     extra: { "sendTimedMessage" => { "delay" => 5000, "message" => "Open that cabinet and she'll feed the box while your back's turned.", "urgent" => true, "skipIfGlobal" => "legacy_clock_run" } }, urgent: true)
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted",
                      "That box behind her is the last of the night. The legacy files.")
 hax_maps << text_map("global_variable_changed:cage_opened", "value === true && globalVars.m05_found_pipeline_list && globalVars.m05_recruiter_deal_accepted",
                      "Open that cabinet and she'll feed the box while your back's turned.", msg_delay: 5000,
-                     extra: { "sendTimedMessage" => { "delay" => 5000, "message" => "Open that cabinet and she'll feed the box while your back's turned.", "skipIfGlobal" => "legacy_clock_run" } })
+                     extra: { "sendTimedMessage" => { "delay" => 5000, "message" => "Open that cabinet and she'll feed the box while your back's turned.", "urgent" => true, "skipIfGlobal" => "legacy_clock_run" } }, urgent: true)
 hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run", "onceOnly" => true, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run && !globalVars.cage_reentered", "delayMs" => 1500, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << text_map("room_entered:restricted_cage", "!globalVars.plan_cabinet_opened", "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000,
@@ -545,7 +546,7 @@ hax_maps << text_map("global_variable_changed:beta_wiped", "value === true && !g
                      "Too late. The wipe cut the list. Netherton's landed.", delay: 4000)
 # S4 review M2: a reload mid-race has no pointer (the two game_loaded texts above are gated off). Appended last.
 hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
-                     "The count's still running. Server closet, east of the open stacks. Pull his uplink.", msg_delay: 3000)
+                     "The count's still running. Server closet, east of the open stacks. Pull his uplink.", msg_delay: 3000, urgent: true)
 # S4 review M2, engine form: mapping conditions take && terms only (no || or parentheses), so the reviewer's
 # "(!started || cut || wiped)" gate is split. The two originals above now hold only before the race starts;
 # these four (appended after the mid-race pointer) repeat them for a reload after the race ended either way.
@@ -557,7 +558,7 @@ hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars
 end
 # S4 review R2 B1: the live 15 s pointer. It hangs on the race start (the Understood tap), so the delay's first check passes; a cut inside 15 s cancels it when the delay is up.
 hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
-                     "Server closet. Find his uplink.", delay: 15000)
+                     "Server closet. Find his uplink.", delay: 15000, urgent: true)
 
 # Office-life delta (office_life/DELTA_PLAN.md 4.1): a hit on the two archive staff is recorded,
 # with one HaX text whoever is hit first, and a Restart clears the record. Appended last (mapping indexes).
@@ -633,11 +634,11 @@ hax_maps << { "eventPattern" => "global_variable_changed:recruiter_call_started"
 hax_maps << text_map("npc_ko:old_coyote",
                      "data.npcId === 'old_coyote' && globalVars.tran_alerted && !globalVars.archive_guard_ko",
                      "Dillard saw that. He's not moving yet. Don't give him a reason.",
-                     msg_delay: 5000)
+                     msg_delay: 5000, urgent: true)
 # R2 m12 + m18, appended last (mapping indexes).
 # m12: one HaX line when the player walks out on Tran still wiping, tied to Sorensen's order (not during the Tomb Beta race).
 hax_maps << text_map("room_exited", "data.roomId === 'server_closet' && globalVars.tran_outcome === 'left' && globalVars.cage_opened && !globalVars.beta_wipe_started",
-                     "Tran's still wiping the interview reels, on Sorensen's order. We lose more every minute.", msg_delay: 3000)
+                     "Tran's still wiping the interview reels, on Sorensen's order. We lose more every minute.", msg_delay: 3000, urgent: true)
 # m18: the Harwick & Lowe pointer waits for the Recruiter's call to end with no name bought.
 hax_maps << text_map("global_variable_changed:deck_choice_made", "value === true && !globalVars.sleeper_shortlist && !globalVars.sleeper_named",
                      "Harwick & Lowe's boxes are in the open stacks, by their bay label. The lid takes a file number.", delay: 22000, once: false).merge("condition" => "data.retired_2026_12_21 === true", "_comment" => "Retired (PX R6 m6): the afterwards call carries the pointer and the file number. Keeps the mapping index, inert.")
