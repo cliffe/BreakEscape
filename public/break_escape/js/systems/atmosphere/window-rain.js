@@ -25,8 +25,11 @@ export const TRAIL = 12;           // frames a trail pixel lasts
 const RESCAN_TICKS = 30;           // ticks between looks for windows while a room has none
 const DEPTH_STEP = 0.0005;         // above the window, below anything placed in front of it
 
-/** Palette: 0 clear, 1 trail and small beads, 2 bead, 3 running head. Muted blue-grey, close to the glass. */
-export const TONES = [null, [28, 38, 52], [40, 52, 68], [54, 68, 86]];
+/**
+ * Palette: 0 clear, 1 trail and small beads, 2 bead, 3 running head. Muted blue-grey, but clear of the dark glass
+ * (luma about 15), so the rain is seen to run at game scale 1 under the room's light.
+ */
+export const TONES = [null, [44, 56, 72], [66, 82, 100], [94, 110, 128]];
 
 function mulberry32(seed) {
     let a = seed >>> 0;

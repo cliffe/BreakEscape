@@ -180,10 +180,11 @@ test('the pane table matches the real sprite PNG: every glass pixel is in a pane
     assert.ok(glass > 400);
 });
 
-test('low contrast: every tone is a dark, muted blue-grey', () => {
+test('every tone is a muted blue-grey that shows against the dark glass without glaring', () => {
     for (const c of TONES.slice(1)) {
         const luma = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-        assert.ok(luma < 70, `luma ${luma}`);
+        assert.ok(luma > 50, `luma ${luma}: too close to the glass (about 15) to be seen at scale 1`);
+        assert.ok(luma < 115, `luma ${luma}`);
         assert.ok(c[2] >= c[1] && c[1] >= c[0], 'blue-grey');
         assert.ok(c[2] - c[0] <= 34, 'muted, not saturated');
     }
