@@ -1,0 +1,9 @@
+{
+ "steps": [
+  {"note": "R80 (PX lift 2 C4): door log wiped and Kevin's paper log read. The paper opener goes to the decision as evidence_based."},
+  {"set": {"entropy_reveal_read": true, "m01_derek_walk_heard": true, "m01_door_log_wiped": true, "doc_it_incident_log": true}},
+  {"talk": "derek", "picks": ["Kevin kept a paper copy"]},
+  {"said": ["[choice] You wiped the server room door log. Kevin kept a paper copy.", "Kevin. Of course he kept paper.", "What happens now is up to you"]},
+  {"expect": {"confrontation_approach": "evidence_based", "derek_knows_safetynet": true}}
+ ]
+}
