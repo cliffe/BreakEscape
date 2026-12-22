@@ -1,5 +1,7 @@
 /**
- * companion/transport.js - the two slice 1 requests (tmp/handover/companion/S1_CONTRACT.md).
+ * companion/transport.js - the companion's requests (tmp/handover/companion/S1_CONTRACT.md):
+ * feedback and status (slice 1), the owner's questions (say) and the guide's outbox poll
+ * (slice 2b), plus the poller and a small per-tab store so a reload shows no line twice.
  *
  * URLs come from the script tag's data- attributes, never built here. Every POST carries the
  * page's CSRF token and a string body, so fetch sets Content-Length. A 404 means the
@@ -38,40 +40,105 @@ export function feedbackBody({ kind = null, text = '', context = null, picture =
     return JSON.stringify(body);
 }
 
-export function createTransport({ feedbackUrl, statusUrl, fetchImpl, doc } = {}) {
+/** The JSON body for one question to the guide: text and context, no picture. */
+export function sayBody({ text = '', context = null }) {
+    return JSON.stringify({
+        text: String(text ?? '').trim().slice(0, TEXT_MAX),
+        context: context ? fitContext(context, CONTEXT_MAX - 2048) : null
+    });
+}
+
+/** The heartbeat age from a header value: seconds, or null for "none" or anything odd. */
+export function parseGuideAge(value) {
+    if (typeof value !== 'string' || !/^\d{1,9}$/.test(value)) return null;
+    return Number(value);
+}
+
+export const POLL_TIMEOUT_MS = 10000;
+
+export function createTransport({ feedbackUrl, statusUrl, sayUrl = null, outboxUrl = null, fetchImpl, doc } = {}) {
     const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
     const d = doc || globalThis.document;
     let off = false;
+    // Saves in flight: the poller waits while any is, so a poll never competes with a save
+    let posting = 0;
 
     async function readJson(res) {
         try { return await res.json(); } catch (e) { return null; }
     }
 
+    async function post(url, body) {
+        if (off) return { ok: false, status: 404, error: 'off' };
+        if (!url) return { ok: false, status: 0, error: 'no_route' };
+        posting++;
+        let res;
+        try {
+            res = await doFetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': BODY_TYPE,
+                    Accept: 'application/json',
+                    'X-CSRF-Token': csrfToken(d)
+                },
+                body
+            });
+        } catch (e) {
+            return { ok: false, status: 0, error: 'network' };
+        } finally {
+            posting--;
+        }
+        if (res.status === 404) { off = true; return { ok: false, status: 404, error: 'off' }; }
+        const json = await readJson(res);
+        if (res.status === 201 && json?.ok) return { ok: true, n: json.n, seq: json.seq, listening: json.listening };
+        return { ok: false, status: res.status, error: (json && typeof json.error === 'string') ? json.error : 'http_' + res.status };
+    }
+
     return {
         get off() { return off; },
+        get posting() { return posting > 0; },
 
         /** { ok:true, n, seq } on 201; { ok:false, status, error } otherwise; status 404 sets off. */
         async sendFeedback(item) {
-            if (off) return { ok: false, status: 404, error: 'off' };
+            const r = await post(feedbackUrl, feedbackBody(item));
+            if (r.ok) delete r.listening;
+            return r;
+        },
+
+        /** A question for the guide: { ok:true, n, seq, listening } or { ok:false, status, error }. */
+        async sendSay(item) {
+            return post(sayUrl, sayBody(item));
+        },
+
+        /**
+         * One outbox read. { status:200, lines, lastSeq, guideAge } with lines sorted by seq;
+         * { status:204, lines:[], guideAge }; { status:404 } (sets off); { status:0|other, error }.
+         */
+        async fetchOutbox(after) {
+            if (off) return { status: 404, lines: [] };
+            if (!outboxUrl) return { status: 0, lines: [], error: 'no_route' };
+            const url = outboxUrl + '?after=' + encodeURIComponent(String(Math.max(0, Math.floor(Number(after) || 0))));
+            const Ctl = globalThis.AbortController;
+            const ctl = Ctl ? new Ctl() : null;
+            const timer = ctl ? setTimeout(() => ctl.abort(), POLL_TIMEOUT_MS) : null;
             let res;
             try {
-                res = await doFetch(feedbackUrl, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': BODY_TYPE,
-                        Accept: 'application/json',
-                        'X-CSRF-Token': csrfToken(d)
-                    },
-                    body: feedbackBody(item)
-                });
+                res = await doFetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctl?.signal });
             } catch (e) {
-                return { ok: false, status: 0, error: 'network' };
+                return { status: 0, lines: [], error: 'network' };
+            } finally {
+                if (timer) clearTimeout(timer);
             }
-            if (res.status === 404) { off = true; return { ok: false, status: 404, error: 'off' }; }
+            if (res.status === 404) { off = true; return { status: 404, lines: [] }; }
+            const guideAge = parseGuideAge(res.headers?.get?.('X-Be-Guide-Age') ?? null);
+            if (res.status === 204) return { status: 204, lines: [], guideAge };
+            if (res.status !== 200) return { status: res.status, lines: [], error: 'http_' + res.status };
             const json = await readJson(res);
-            if (res.status === 201 && json?.ok) return { ok: true, n: json.n, seq: json.seq };
-            return { ok: false, status: res.status, error: (json && typeof json.error === 'string') ? json.error : 'http_' + res.status };
+            if (!json || !Array.isArray(json.lines)) return { status: 0, lines: [], error: 'bad_reply' };
+            const lines = json.lines
+                .filter(l => l && typeof l === 'object' && Number.isInteger(l.seq) && l.seq > 0 && typeof l.kind === 'string')
+                .sort((a, b) => a.seq - b.seq);
+            return { status: 200, lines, lastSeq: Number.isInteger(json.last_seq) ? json.last_seq : 0, guideAge };
         },
 
         /** The status reply, or null (404 sets off). */
@@ -88,6 +155,170 @@ export function createTransport({ feedbackUrl, statusUrl, fetchImpl, doc } = {})
     };
 }
 
+/** A guide counts as listening while its heartbeat is at most this many seconds old (server rule). */
+export const LISTEN_MAX_AGE = 35;
+
+/** Whether a heartbeat age means a guide is listening. */
+export function isListening(age) {
+    return Number.isFinite(age) && age <= LISTEN_MAX_AGE;
+}
+
+/** The status line for a heartbeat age in seconds (null: no heartbeat file at all). */
+export function guideStatusText(age) {
+    if (!Number.isFinite(age)) return 'No guide listening. Questions save as feedback.';
+    if (age <= 15) return 'Guide listening.';
+    if (age <= LISTEN_MAX_AGE) return 'Guide listening (last seen ' + Math.round(age) + 's ago).';
+    if (age < 60) return 'Guide stopped ' + Math.round(age) + 's ago. Questions save as feedback.';
+    if (age < 3600) return 'Guide stopped ' + Math.round(age / 60) + ' min ago. Questions save as feedback.';
+    return 'No guide listening. Questions save as feedback.';
+}
+
+// Poll gaps: a guide listening and the tab in view, no guide, a hidden tab, a save in flight
+export const POLL_FAST_MS = 1000;
+export const POLL_IDLE_MS = 5000;
+export const POLL_HIDDEN_MS = 15000;
+export const POLL_BUSY_MS = 1000;
+export const POLL_ERROR_MAX_MS = 30000;
+/** On a first load (nothing stored for this tab), lines this recent are shown again. */
+export const REPLAY_LINES = 5;
+export const REPLAY_MAX_AGE_MS = 10 * 60 * 1000;
+
+/**
+ * Polls the outbox, one request at a time, from `after`. Lines with a seq at or below the
+ * highest seen are never passed on twice. Stops for good on a 404 (companion off).
+ * `onLines(lines)` gets new lines in seq order; `onAge(age)` the heartbeat age;
+ * `onAfter(seq)` the new highest seq, for the store.
+ */
+export function createPoller({ transport, win = globalThis.window, doc = globalThis.document, after = 0, minTime = 0, onLines = () => {}, onAge = () => {}, onAfter = () => {}, onOff = () => {} } = {}) {
+    let last = Math.max(0, Math.floor(Number(after) || 0));
+    let age = null;
+    let errors = 0;
+    let timer = null;
+    let inFlight = false;
+    let stopped = false;
+    let soon = false;
+    // Lines written before this time (a first load's replay window) are dropped once
+    let replayCutoff = minTime;
+
+    const hidden = () => doc?.visibilityState === 'hidden';
+
+    function gap() {
+        if (errors > 0) return Math.min(POLL_ERROR_MAX_MS, 2000 * 2 ** (errors - 1));
+        if (hidden()) return POLL_HIDDEN_MS;
+        return isListening(age) ? POLL_FAST_MS : POLL_IDLE_MS;
+    }
+
+    function schedule(ms) {
+        if (stopped) return;
+        if (timer !== null) win.clearTimeout(timer);
+        timer = win.setTimeout(tick, ms);
+    }
+
+    async function tick() {
+        timer = null;
+        if (stopped) return;
+        if (inFlight) { soon = true; return; }
+        if (transport.off) { stop(); onOff(); return; }
+        if (transport.posting) { schedule(POLL_BUSY_MS); return; }
+        inFlight = true;
+        let r;
+        try { r = await transport.fetchOutbox(last); } catch (e) { r = { status: 0, lines: [], error: 'network' }; }
+        inFlight = false;
+        if (stopped) return;
+        if (r.status === 404) { stop(); onOff(); return; }
+        if (r.status === 200 || r.status === 204) {
+            errors = 0;
+            if ('guideAge' in r) { age = r.guideAge; try { onAge(age); } catch (e) { /* panel gone */ } }
+            const fresh = [];
+            for (const line of r.lines) {
+                if (line.seq <= last) continue;
+                last = line.seq;
+                if (replayCutoff && Date.parse(line.t || '') < replayCutoff) continue;
+                fresh.push(line);
+            }
+            replayCutoff = 0;
+            if (r.lines.length) { try { onAfter(last); } catch (e) { /* storage full */ } }
+            if (fresh.length) { try { onLines(fresh); } catch (e) { /* panel gone */ } }
+        } else {
+            errors++;
+        }
+        const now = soon;
+        soon = false;
+        schedule(now ? 0 : gap());
+    }
+
+    function onVisibility() { if (!hidden()) poke(); }
+    doc?.addEventListener?.('visibilitychange', onVisibility);
+
+    /** Polls as soon as the current request (if any) ends: after a question, or the tab comes back. */
+    function poke() {
+        if (stopped) return;
+        if (inFlight) { soon = true; return; }
+        schedule(0);
+    }
+
+    function stop() {
+        stopped = true;
+        if (timer !== null) win.clearTimeout(timer);
+        timer = null;
+        doc?.removeEventListener?.('visibilitychange', onVisibility);
+    }
+
+    return {
+        start() { if (!stopped) schedule(0); },
+        poke,
+        stop,
+        get after() { return last; },
+        get age() { return age; },
+        get running() { return !stopped; }
+    };
+}
+
+/**
+ * Per-tab memory (sessionStorage) of the chat and the last outbox seq shown, so a reload
+ * shows the same chat and polls on from where it was: no line lost, none shown twice.
+ */
+export const CHAT_KEEP = 40;
+
+export function createChatStore(win, key) {
+    const k = 'be-companion:' + String(key || '');
+    const storage = (() => { try { return win?.sessionStorage || null; } catch (e) { return null; } })();
+    function read() {
+        try {
+            const v = JSON.parse(storage?.getItem(k) || 'null');
+            if (!v || typeof v !== 'object') return null;
+            const log = Array.isArray(v.log) ? v.log.filter(e => e && typeof e.text === 'string' && (e.who === 'guide' || e.who === 'you')).slice(-CHAT_KEEP) : [];
+            return { after: Number.isInteger(v.after) && v.after >= 0 ? v.after : null, log, draft: typeof v.draft === 'string' ? v.draft.slice(0, TEXT_MAX) : '' };
+        } catch (e) { return null; }
+    }
+    let state = read() || { after: null, log: [], draft: '' };
+    const had = read() !== null;
+    function write() {
+        try { storage?.setItem(k, JSON.stringify(state)); } catch (e) { /* full or blocked: memory only */ }
+    }
+    return {
+        had,
+        get after() { return state.after; },
+        get log() { return state.log.slice(); },
+        get draft() { return state.draft; },
+        setAfter(seq) { state.after = seq; write(); },
+        add(entry) { state.log.push({ who: entry.who, text: String(entry.text) }); state.log = state.log.slice(-CHAT_KEEP); write(); },
+        setDraft(text) { state.draft = String(text || '').slice(0, TEXT_MAX); write(); }
+    };
+}
+
+/**
+ * Where a page load starts reading the outbox. With this tab's own memory, from there (lines
+ * sent during the reload still arrive), unless the outbox has moved on by more than a batch
+ * or gone back (a new session). On a first load, the last few lines, if recent.
+ */
+export function startPoint(stored, outboxSeq, now = Date.now()) {
+    const top = Number.isInteger(outboxSeq) && outboxSeq >= 0 ? outboxSeq : 0;
+    if (Number.isInteger(stored) && stored <= top && top - stored <= 50) return { after: stored, minTime: 0 };
+    if (Number.isInteger(stored)) return { after: top, minTime: 0 };
+    return { after: Math.max(0, top - REPLAY_LINES), minTime: now - REPLAY_MAX_AGE_MS };
+}
+
 /** Plain words for a failed save, shown in the panel. */
 export function errorMessage(r) {
     switch (r?.error) {
@@ -96,6 +327,7 @@ export function errorMessage(r) {
         case 'text_too_long': return 'Too long: 2,000 characters at most.';
         case 'empty': return 'Type something or pick a chip.';
         case 'network': return 'Server not reachable. Not saved.';
+        case 'bad_text': return 'Type something first.';
         case 'off': return 'Companion is off for this game.';
         case 'folder_refused': return 'Feedback folder was refused. Not saved.';
         default: return 'Not saved (' + String(r?.error || r?.status || 'error').slice(0, 40) + ').';

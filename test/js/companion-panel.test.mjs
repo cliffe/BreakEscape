@@ -133,7 +133,7 @@ test('Enter saves and shows "Saved #n" from the reply; Shift+Enter does not save
     const e = key(panel.field, 'keydown', 'Enter');
     assert.equal(e.defaultPrevented, true);
     await tick();
-    assert.deepEqual(submits, [{ kind: null, text: 'this door message makes no sense' }]);
+    assert.deepEqual(submits, [{ mode: 'feedback', kind: null, text: 'this door message makes no sense' }]);
     assert.equal(panel.root.querySelector('.be-companion-result').textContent, 'Saved #12');
     assert.equal(panel.field.value, '');
     assert.equal(panel.isOpen(), true, 'the drawer stays open on desktop');
@@ -145,14 +145,14 @@ test('a chip with an empty field saves a bare item; with text it sets the kind f
     panel.open();
     panel.root.querySelector('[data-kind="great"]').click();
     await tick();
-    assert.deepEqual(submits[0], { kind: 'great', text: '' });
+    assert.deepEqual(submits[0], { mode: 'feedback', kind: 'great', text: '' });
     panel.field.value = 'the badge clue';
     const chip = panel.root.querySelector('[data-kind="confusing"]');
     chip.click();
     assert.equal(chip.getAttribute('aria-pressed'), 'true');
     key(panel.field, 'keydown', 'Enter');
     await tick();
-    assert.deepEqual(submits[1], { kind: 'confusing', text: 'the badge clue' });
+    assert.deepEqual(submits[1], { mode: 'feedback', kind: 'confusing', text: 'the badge clue' });
     assert.equal(chip.getAttribute('aria-pressed'), 'false', 'the kind resets after a save');
 });
 

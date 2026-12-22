@@ -1,5 +1,9 @@
 /**
- * companion/panel.js - the feedback drawer, its HUD button and keyboard isolation.
+ * companion/panel.js - the drawer, its HUD button and keyboard isolation.
+ *
+ * Slice 2b: a short chat (guide lines and the owner's own), and one choice above the field:
+ * "Ask guide" or "Feedback". Chips belong to feedback. A guide line that arrives while the
+ * drawer is closed marks the button as unread; it never opens the drawer by itself.
  *
  * Plain DOM, built with createElement; every string from the server or the player goes in
  * with textContent. The drawer never pauses the game and never closes or changes a minigame
@@ -39,23 +43,37 @@ function el(doc, tag, attrs = {}, text = null) {
  * `onOpen()` runs before the drawer is shown (the picture is taken there).
  * `onSubmit({ kind, text })` resolves to { ok, n } or { ok:false, message }.
  */
-export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }) } = {}) {
+export const CHAT_MAX = 40;
+export const MODES = { ask: 'ask', feedback: 'feedback' };
+
+export function createPanel({ doc = globalThis.document, win = globalThis.window, onOpen = () => {}, onSubmit = async () => ({ ok: false, message: 'Not ready.' }), onDraft = () => {}, chat: withChat = false } = {}) {
     const passThrough = new WeakSet();
     let open = false;
     let kind = null;
+    let mode = withChat ? MODES.ask : MODES.feedback;
+    let unread = 0;
     let sending = false;
     let prevFocus = null;
 
-    const button = el(doc, 'button', { type: 'button', id: 'be-companion-button', className: 'be-companion-button', 'aria-label': 'Feedback panel (F8)', title: 'Feedback (F8)' }, 'Guide');
+    const button = el(doc, 'button', { type: 'button', id: 'be-companion-button', className: 'be-companion-button', 'aria-label': 'Guide panel (F8)', title: 'Guide (F8)' });
+    const buttonLabel = el(doc, 'span', {}, 'Guide');
+    const badge = el(doc, 'span', { className: 'be-companion-badge', hidden: '' }, '');
+    button.append(buttonLabel, badge);
 
     const root = el(doc, 'aside', { id: 'be-companion-panel', className: 'be-companion-panel', role: 'dialog', 'aria-label': 'Feedback', hidden: '' });
     const header = el(doc, 'div', { className: 'be-companion-header' });
-    const title = el(doc, 'span', { className: 'be-companion-title' }, 'Feedback (F8)');
+    const title = el(doc, 'span', { className: 'be-companion-title' }, withChat ? 'Guide (F8)' : 'Feedback (F8)');
     const more = el(doc, 'button', { type: 'button', className: 'be-companion-more' }, 'Write more');
     const close = el(doc, 'button', { type: 'button', className: 'be-companion-close', 'aria-label': 'Close' }, 'X');
     header.append(title, more, close);
 
     const status = el(doc, 'p', { className: 'be-companion-status' }, '');
+    const chatList = el(doc, 'ol', { className: 'be-companion-chat', role: 'log', 'aria-live': 'polite', 'aria-label': 'Chat with the guide' });
+    const thinking = el(doc, 'p', { className: 'be-companion-thinking', hidden: '' }, '');
+    const modes = el(doc, 'div', { className: 'be-companion-modes', role: 'group', 'aria-label': 'Send as' });
+    const askMode = el(doc, 'button', { type: 'button', className: 'be-companion-mode', 'data-mode': MODES.ask, 'aria-pressed': 'true' }, 'Ask guide');
+    const fbMode = el(doc, 'button', { type: 'button', className: 'be-companion-mode', 'data-mode': MODES.feedback, 'aria-pressed': 'false' }, 'Feedback');
+    modes.append(askMode, fbMode);
     const chips = el(doc, 'div', { className: 'be-companion-chips', role: 'group', 'aria-label': 'Kind' });
     const chipButtons = CHIPS.map(([k, label]) => {
         const b = el(doc, 'button', { type: 'button', className: 'be-companion-chip', 'data-kind': k, 'aria-pressed': 'false' }, label);
@@ -68,13 +86,51 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const save = el(doc, 'button', { type: 'button', className: 'be-companion-save' }, 'Save');
     actions.append(save);
     const result = el(doc, 'p', { className: 'be-companion-result', role: 'status', 'aria-live': 'polite' }, '');
-    root.append(header, status, chips, field, hint, actions, result);
+    if (withChat) root.append(header, status, chatList, thinking, modes, chips, field, hint, actions, result);
+    else root.append(header, status, chips, field, hint, actions, result);
 
     const narrow = () => !!win?.matchMedia?.('(max-width: 600px)')?.matches;
 
     function setKind(k) {
         kind = k;
         for (const b of chipButtons) b.setAttribute('aria-pressed', b.dataset.kind === k ? 'true' : 'false');
+    }
+
+    function setMode(m) {
+        if (!withChat) return;
+        mode = m === MODES.feedback ? MODES.feedback : MODES.ask;
+        askMode.setAttribute('aria-pressed', mode === MODES.ask ? 'true' : 'false');
+        fbMode.setAttribute('aria-pressed', mode === MODES.feedback ? 'true' : 'false');
+        chips.hidden = mode !== MODES.feedback;
+        if (mode === MODES.ask) setKind(null);
+        field.setAttribute('placeholder', mode === MODES.ask ? 'Ask the guide' : 'What did you notice?');
+        field.setAttribute('aria-label', mode === MODES.ask ? 'Question for the guide' : 'Feedback text');
+        save.textContent = mode === MODES.ask ? 'Ask' : 'Save';
+    }
+
+    function setUnread(n) {
+        unread = n;
+        badge.hidden = n === 0;
+        badge.textContent = n === 0 ? '' : String(Math.min(n, 9));
+        button.classList.toggle('be-companion-button--unread', n > 0);
+        button.setAttribute('aria-label', n > 0 ? 'Guide panel (F8), ' + n + ' new' : 'Guide panel (F8)');
+    }
+
+    /** One chat line, as text only. who: 'guide' or 'you'. */
+    function addLine(who, text, { quiet = false } = {}) {
+        const li = el(doc, 'li', { className: 'be-companion-line be-companion-line--' + (who === 'guide' ? 'guide' : 'you') });
+        li.append(el(doc, 'span', { className: 'be-companion-who' }, who === 'guide' ? 'Guide: ' : 'You: '), el(doc, 'span', { className: 'be-companion-text' }, String(text)));
+        chatList.append(li);
+        while (chatList.children.length > CHAT_MAX) chatList.firstElementChild.remove();
+        try { chatList.scrollTop = chatList.scrollHeight; } catch (e) { /* headless */ }
+        // An open drawer shows it (the phone strip shows the last line), so only a closed one marks it
+        if (who === 'guide' && !open && !quiet) setUnread(unread + 1);
+        return li;
+    }
+
+    function setThinking(text) {
+        thinking.textContent = text || '';
+        thinking.hidden = !text;
     }
 
     function showResult(text, ok) {
@@ -90,7 +146,9 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     // K-b: Tab stays in the drawer, or Enter and Space would press something under it
     function cycleFocus(back) {
         const strip = root.classList.contains('be-companion--strip');
-        const stops = strip ? [more, close] : [close, ...chipButtons, field, save].filter(n => !n.disabled);
+        const modeStops = withChat ? [askMode, fbMode] : [];
+        const chipStops = chips.hidden ? [] : chipButtons;
+        const stops = strip ? [more, close] : [close, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
         const at = stops.indexOf(doc.activeElement);
         const next = at < 0 ? (back ? stops.length - 1 : 0) : (at + (back ? -1 : 1) + stops.length) % stops.length;
         stops[next].focus();
@@ -121,6 +179,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         root.hidden = false;
         root.classList.remove('be-companion--strip');
         button.setAttribute('aria-expanded', 'true');
+        setUnread(0);
         expand();
         releaseMovement();
     }
@@ -141,18 +200,23 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     async function submit(chipKind = null) {
         if (sending) return;
         const text = field.value.trim();
-        const k = chipKind || kind;
+        // A chip is always feedback, whatever the mode
+        const asking = withChat && mode === MODES.ask && !chipKind;
+        const k = asking ? null : (chipKind || kind);
+        if (asking && !text) { showResult('Type a question first.', false); return; }
         if (!text && !k) { showResult('Type something or pick a chip.', false); return; }
         sending = true;
         save.disabled = true;
-        showResult('Saving...', true);
+        showResult(asking ? 'Sending...' : 'Saving...', true);
         let r;
-        try { r = await onSubmit({ kind: k, text }); } catch (e) { r = { ok: false, message: 'Not saved.' }; }
+        try { r = await onSubmit({ mode: asking ? MODES.ask : MODES.feedback, kind: k, text }); } catch (e) { r = { ok: false, message: 'Not saved. Your text is still here.' }; }
         sending = false;
         save.disabled = false;
         if (r?.ok) {
-            showResult('Saved #' + String(r.n), true);
+            showResult(r.message || ('Saved #' + String(r.n)), true);
+            if (asking && r.asked) addLine('you', text);
             field.value = '';
+            try { onDraft(''); } catch (e) { /* storage */ }
             setKind(null);
             if (narrow()) {
                 // A phone: drop the keyboard and leave a one-line strip
@@ -202,6 +266,9 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     button.addEventListener('mousedown', (e) => e.preventDefault());
     button.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
     close.addEventListener('click', () => hide());
+    askMode.addEventListener('click', () => { setMode(MODES.ask); try { field.focus({ preventScroll: true }); } catch (e) { /* headless */ } });
+    fbMode.addEventListener('click', () => { setMode(MODES.feedback); try { field.focus({ preventScroll: true }); } catch (e) { /* headless */ } });
+    field.addEventListener('input', () => { try { onDraft(field.value); } catch (e) { /* storage */ } });
     more.addEventListener('click', () => expand());
     save.addEventListener('click', () => submit());
     for (const b of chipButtons) {
@@ -218,6 +285,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
 
     button.setAttribute('aria-expanded', 'false');
     button.setAttribute('aria-controls', 'be-companion-panel');
+    setMode(mode);
     doc.body.append(button, root);
 
     return {
@@ -229,6 +297,12 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         setStatus(text) { status.textContent = text; },
         showResult,
         submit,
+        addLine,
+        setThinking,
+        setMode,
+        get mode() { return mode; },
+        get unread() { return unread; },
+        chatList,
         destroy() {
             for (const t of KEY_EVENTS) win.removeEventListener(t, onKey, true);
             doc.removeEventListener('keyup', onDocKeyUp);
