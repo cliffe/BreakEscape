@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: candle snuff",
+  "description": "Engine check for candle-out: a hostile patrolling across lit candles puts them out, a tap relights them, a calm NPC never snuffs, and a knockout relights every candle for the respawn.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

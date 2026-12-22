@@ -234,82 +234,6 @@
   },
   {
    "data": [
-    1562,
-    1563,
-    1564,
-    1565,
-    1566,
-    1567,
-    1568,
-    1569,
-    1570,
-    1571,
-    1572,
-    1573,
-    1574,
-    1575,
-    1576,
-    1577,
-    1578,
-    1579,
-    1580,
-    1581,
-    1582,
-    1583,
-    1584,
-    1585,
-    1586,
-    1587,
-    1588,
-    1589,
-    1590,
-    1591,
-    1592,
-    1593,
-    1594,
-    1595,
-    1596,
-    1597,
-    1598,
-    1599,
-    1600,
-    1601,
-    1602,
-    1603,
-    1604,
-    1605,
-    1606,
-    1607,
-    1608,
-    1609,
-    1610,
-    1611,
-    1612,
-    1613,
-    1614,
-    1615,
-    1616,
-    1617,
-    1618,
-    1619,
-    1620,
-    1621,
-    1622,
-    1623,
-    1624,
-    1625,
-    1626,
-    1627,
-    1628,
-    1629,
-    1630,
-    1631,
-    1632,
-    1633,
-    1634,
-    1635,
-    1636,
-    1637,
     1638,
     1639,
     1640,
@@ -443,7 +367,83 @@
     1768,
     1769,
     1770,
-    1771
+    1771,
+    1772,
+    1773,
+    1774,
+    1775,
+    1776,
+    1777,
+    1778,
+    1779,
+    1780,
+    1781,
+    1782,
+    1783,
+    1784,
+    1785,
+    1786,
+    1787,
+    1788,
+    1789,
+    1790,
+    1791,
+    1792,
+    1793,
+    1794,
+    1795,
+    1796,
+    1797,
+    1798,
+    1799,
+    1800,
+    1801,
+    1802,
+    1803,
+    1804,
+    1805,
+    1806,
+    1807,
+    1808,
+    1809,
+    1810,
+    1811,
+    1812,
+    1813,
+    1814,
+    1815,
+    1816,
+    1817,
+    1818,
+    1819,
+    1820,
+    1821,
+    1822,
+    1823,
+    1824,
+    1825,
+    1826,
+    1827,
+    1828,
+    1829,
+    1830,
+    1831,
+    1832,
+    1833,
+    1834,
+    1835,
+    1836,
+    1837,
+    1838,
+    1839,
+    1840,
+    1841,
+    1842,
+    1843,
+    1844,
+    1845,
+    1846,
+    1847
    ],
    "height": 10,
    "id": 1,
@@ -695,7 +695,7 @@
    "name": "items",
    "objects": [
     {
-     "gid": 1772,
+     "gid": 1848,
      "height": 52,
      "id": 5,
      "name": "",
@@ -707,7 +707,7 @@
      "y": 64.0
     },
     {
-     "gid": 1772,
+     "gid": 1848,
      "height": 52,
      "id": 6,
      "name": "",
@@ -719,7 +719,7 @@
      "y": 64.0
     },
     {
-     "gid": 1772,
+     "gid": 1848,
      "height": 52,
      "id": 7,
      "name": "",
@@ -731,7 +731,7 @@
      "y": 64.0
     },
     {
-     "gid": 1784,
+     "gid": 1860,
      "height": 30,
      "id": 8,
      "name": "",
@@ -743,7 +743,7 @@
      "y": 226.0
     },
     {
-     "gid": 1779,
+     "gid": 1855,
      "height": 29,
      "id": 9,
      "name": "",
@@ -755,7 +755,7 @@
      "y": 52.0
     },
     {
-     "gid": 1781,
+     "gid": 1857,
      "height": 31,
      "id": 10,
      "name": "",
@@ -767,7 +767,7 @@
      "y": 56.0
     },
     {
-     "gid": 1783,
+     "gid": 1859,
      "height": 27,
      "id": 11,
      "name": "",
@@ -779,7 +779,7 @@
      "y": 82.0
     },
     {
-     "gid": 1776,
+     "gid": 1852,
      "height": 27,
      "id": 12,
      "name": "",
@@ -791,7 +791,7 @@
      "y": 94.0
     },
     {
-     "gid": 1778,
+     "gid": 1854,
      "height": 23,
      "id": 13,
      "name": "",
@@ -803,7 +803,7 @@
      "y": 150.0
     },
     {
-     "gid": 1780,
+     "gid": 1856,
      "height": 22,
      "id": 14,
      "name": "",
@@ -815,7 +815,7 @@
      "y": 212.0
     },
     {
-     "gid": 1777,
+     "gid": 1853,
      "height": 24,
      "id": 15,
      "name": "",
@@ -827,7 +827,7 @@
      "y": 254.0
     },
     {
-     "gid": 1782,
+     "gid": 1858,
      "height": 26,
      "id": 16,
      "name": "",
@@ -839,7 +839,7 @@
      "y": 254.0
     },
     {
-     "gid": 1774,
+     "gid": 1850,
      "height": 24,
      "id": 17,
      "name": "",
@@ -851,7 +851,7 @@
      "y": 254.0
     },
     {
-     "gid": 1773,
+     "gid": 1849,
      "height": 24,
      "id": 18,
      "name": "",
@@ -863,7 +863,7 @@
      "y": 254.0
     },
     {
-     "gid": 1775,
+     "gid": 1851,
      "height": 24,
      "id": 19,
      "name": "",
@@ -3383,7 +3383,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 751,
+   "tilecount": 795,
    "tileheight": 60,
    "tiles": [
     {
@@ -7845,49 +7845,313 @@
      "imagewidth": 20
     },
     {
-     "id": 753,
+     "id": 760,
+     "image": "../objects/m10_core_cabinet1.png",
+     "imageheight": 48,
+     "imagewidth": 24
+    },
+    {
+     "id": 761,
+     "image": "../objects/m10_core_cabinet2.png",
+     "imageheight": 48,
+     "imagewidth": 24
+    },
+    {
+     "id": 762,
+     "image": "../objects/m10_core_cabinet3.png",
+     "imageheight": 48,
+     "imagewidth": 24
+    },
+    {
+     "id": 763,
+     "image": "../objects/m10_core_cabinet4.png",
+     "imageheight": 49,
+     "imagewidth": 24
+    },
+    {
+     "id": 764,
+     "image": "../objects/m10_beacon_red1.png",
+     "imageheight": 16,
+     "imagewidth": 12
+    },
+    {
+     "id": 765,
+     "image": "../objects/m10_steel_chair_n1.png",
+     "imageheight": 31,
+     "imagewidth": 16
+    },
+    {
+     "id": 780,
+     "image": "../objects/m01_reception_counter1.png",
+     "imageheight": 47,
+     "imagewidth": 174
+    },
+    {
+     "id": 781,
+     "image": "../objects/m01_signin_stand1.png",
+     "imageheight": 40,
+     "imagewidth": 24
+    },
+    {
+     "id": 782,
+     "image": "../objects/m01_vdm_sign1.png",
+     "imageheight": 37,
+     "imagewidth": 96
+    },
+    {
+     "id": 783,
+     "image": "../objects/m01_desk1.png",
+     "imageheight": 39,
+     "imagewidth": 78
+    },
+    {
+     "id": 784,
+     "image": "../objects/chalkboard4.png",
+     "imageheight": 54,
+     "imagewidth": 52
+    },
+    {
+     "id": 785,
+     "image": "../objects/chalkboard5.png",
+     "imageheight": 52,
+     "imagewidth": 40
+    },
+    {
+     "id": 786,
+     "image": "../objects/bookcase2.png",
+     "imageheight": 50,
+     "imagewidth": 43
+    },
+    {
+     "id": 787,
+     "image": "../objects/m01_ring_light1.png",
+     "imageheight": 44,
+     "imagewidth": 22
+    },
+    {
+     "id": 788,
+     "image": "../objects/m01_editing_screen1.png",
+     "imageheight": 22,
+     "imagewidth": 34
+    },
+    {
+     "id": 789,
+     "image": "../objects/m01_mug1.png",
+     "imageheight": 8,
+     "imagewidth": 8
+    },
+    {
+     "id": 790,
+     "image": "../objects/m01_paper_tray1.png",
+     "imageheight": 11,
+     "imagewidth": 16
+    },
+    {
+     "id": 791,
+     "image": "../objects/m01_heart_poster1.png",
+     "imageheight": 22,
+     "imagewidth": 16
+    },
+    {
+     "id": 792,
+     "image": "../objects/m01_play_poster1.png",
+     "imageheight": 22,
+     "imagewidth": 16
+    },
+    {
+     "id": 793,
+     "image": "../objects/m01_exec_desk1.png",
+     "imageheight": 36,
+     "imagewidth": 68
+    },
+    {
+     "id": 794,
+     "image": "../objects/m01_credenza1.png",
+     "imageheight": 30,
+     "imagewidth": 38
+    },
+    {
+     "id": 795,
+     "image": "../objects/m01_exec_chair1.png",
+     "imageheight": 34,
+     "imagewidth": 26
+    },
+    {
+     "id": 796,
+     "image": "../objects/filing_cabinet_locked3.png",
+     "imageheight": 60,
+     "imagewidth": 29
+    },
+    {
+     "id": 797,
+     "image": "../objects/safe6.png",
+     "imageheight": 30,
+     "imagewidth": 24
+    },
+    {
+     "id": 798,
+     "image": "../objects/m01_art_print1.png",
+     "imageheight": 24,
+     "imagewidth": 40
+    },
+    {
+     "id": 799,
+     "image": "../objects/m01_brass_lamp1.png",
+     "imageheight": 22,
+     "imagewidth": 12
+    },
+    {
+     "id": 800,
+     "image": "../objects/m01_visitor_chair1.png",
+     "imageheight": 26,
+     "imagewidth": 22
+    },
+    {
+     "id": 801,
+     "image": "../objects/notes8.png",
+     "imageheight": 13,
+     "imagewidth": 12
+    },
+    {
+     "id": 806,
+     "image": "../objects/m01_conf_table1.png",
+     "imageheight": 52,
+     "imagewidth": 144
+    },
+    {
+     "id": 807,
+     "image": "../objects/m01_conf_side_table1.png",
+     "imageheight": 40,
+     "imagewidth": 56
+    },
+    {
+     "id": 808,
+     "image": "../objects/bin12.png",
+     "imageheight": 22,
+     "imagewidth": 16
+    },
+    {
+     "id": 809,
+     "image": "../objects/m01_conf_screen1.png",
+     "imageheight": 42,
+     "imagewidth": 72
+    },
+    {
+     "id": 810,
+     "image": "../objects/m01_conf_whiteboard1.png",
+     "imageheight": 40,
+     "imagewidth": 44
+    },
+    {
+     "id": 811,
+     "image": "../objects/notes7.png",
+     "imageheight": 30,
+     "imagewidth": 24
+    },
+    {
+     "id": 812,
+     "image": "../objects/m01_conf_clock1.png",
+     "imageheight": 12,
+     "imagewidth": 12
+    },
+    {
+     "id": 820,
+     "image": "../objects/hq_task_chair_s1.png",
+     "imageheight": 36,
+     "imagewidth": 20
+    },
+    {
+     "id": 821,
+     "image": "../objects/hq_task_chair_n1.png",
+     "imageheight": 35,
+     "imagewidth": 20
+    },
+    {
+     "id": 822,
+     "image": "../objects/hq_task_chair_e1.png",
+     "imageheight": 35,
+     "imagewidth": 20
+    },
+    {
+     "id": 823,
+     "image": "../objects/hq_task_chair_w1.png",
+     "imageheight": 35,
+     "imagewidth": 20
+    },
+    {
+     "id": 824,
+     "image": "../objects/hq_ops_feed1.png",
+     "imageheight": 28,
+     "imagewidth": 44
+    },
+    {
+     "id": 825,
+     "image": "../objects/hq_evidence_pinboard1.png",
+     "imageheight": 30,
+     "imagewidth": 46
+    },
+    {
+     "id": 826,
+     "image": "../objects/hq_intel_chair_n1.png",
+     "imageheight": 35,
+     "imagewidth": 20
+    },
+    {
+     "id": 827,
+     "image": "../objects/hq_ops_clocks1.png",
+     "imageheight": 19,
+     "imagewidth": 36
+    },
+    {
+     "id": 828,
+     "image": "../objects/fire_alarm_point2.png",
+     "imageheight": 20,
+     "imagewidth": 16
+    },
+    {
+     "id": 829,
      "image": "../objects/chair-oak-rotate1.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 754,
+     "id": 830,
      "image": "../objects/chair-oak-rotate2.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 755,
+     "id": 831,
      "image": "../objects/chair-oak-rotate3.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 756,
+     "id": 832,
      "image": "../objects/chair-oak-rotate4.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 757,
+     "id": 833,
      "image": "../objects/chair-oak-rotate5.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 758,
+     "id": 834,
      "image": "../objects/chair-oak-rotate6.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 759,
+     "id": 835,
      "image": "../objects/chair-oak-rotate7.png",
      "imageheight": 44,
      "imagewidth": 32
     },
     {
-     "id": 760,
+     "id": 836,
      "image": "../objects/chair-oak-rotate8.png",
      "imageheight": 44,
      "imagewidth": 32
@@ -7897,7 +8161,7 @@
   },
   {
    "columns": 21,
-   "firstgid": 1562,
+   "firstgid": 1638,
    "image": "../tiles/rooms/room_eh_lodge_undercroft.png",
    "imageheight": 320,
    "imagewidth": 672,
@@ -7910,7 +8174,7 @@
   },
   {
    "columns": 0,
-   "firstgid": 1772,
+   "firstgid": 1848,
    "grid": {
     "height": 1,
     "orientation": "orthogonal",
