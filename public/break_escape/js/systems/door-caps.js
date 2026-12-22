@@ -10,7 +10,8 @@
  * roomLayerDepths), so where a north and a south room overlap the south room shows (N/S caps take the larger
  * y). A shared east/west column shows the west room (seamDepthBias falls eastward and rooms.js hides the east
  * room's copy of the column), so side caps take the smaller x. A cap pixel whose top room has no wallTop stays
- * white, as that room's own band does.
+ * white, as that room's own band does. A side cap with no band straight behind it (the shared column's other
+ * side) takes the band from the same row of that room's cell instead; a row with no band stays white.
  *
  * Nothing is read or made when no room under the door has a wallTop: the sprite is left exactly as it was.
  * A room that has a wallTop but whose sheet or map is not loaded yet leaves the sprite pending; the texture
@@ -87,9 +88,26 @@ export function bandColourAt(behind, o) {
 }
 
 /**
+ * A side door's cap can sit where the room on top has no band (a shared column, where the west room's wall is
+ * at the other side of the cell): the n-th pixel of the first run of band in row y of a behindPixels result of
+ * width w, or null when the row has no band. A run shorter than n+1 gives its last pixel.
+ */
+export function rowBandColour(behind, w, y, n) {
+    let found = null, k = 0;
+    for (let x = 0; x < w; x++) {
+        const c = bandColourAt(behind, (y * w + x) * 4);
+        if (!c) { if (found) break; continue; }
+        found = c;
+        if (k++ === n) break;
+    }
+    return found;
+}
+
+/**
  * Paint the cap pixels of every frame of a door image. src is RGBA (width x height); frames
  * [{ x, y, w, h }] in the image; place { left, top, flip } puts frame pixel (fx, fy) at world
- * (left + (flip ? w-1-fx : fx), top + fy); band(wx, wy) gives [r, g, b] or null; tint '#rrggbb' or null.
+ * (left + (flip ? w-1-fx : fx), top + fy); band(wx, wy, n) gives [r, g, b] or null, n being the pixel's place
+ * (from 0, west to east as drawn) in its row's run of cap pixels; tint '#rrggbb' or null.
  * Returns { data, changed } (a new buffer) .
  */
 export function paintCaps(src, width, frames, place, band, tint = null) {
@@ -98,10 +116,12 @@ export function paintCaps(src, width, frames, place, band, tint = null) {
     let changed = 0;
     for (const f of frames) {
         for (let fy = 0; fy < f.h; fy++) {
-            for (let fx = 0; fx < f.w; fx++) {
+            let run = 0;
+            for (let x = 0; x < f.w; x++) {
+                const fx = place.flip ? f.w - 1 - x : x;
                 const i = ((f.y + fy) * width + f.x + fx) * 4;
-                if (!isCapPixel(data, i)) continue;
-                const c = band(place.left + (place.flip ? f.w - 1 - fx : fx), place.top + fy);
+                if (!isCapPixel(src, i)) { run = 0; continue; }
+                const c = band(place.left + x, place.top + fy, run++);
                 if (!c) continue;
                 for (let k = 0; k < 3; k++) data[i + k] = t && t[k] > 0 ? Math.min(255, Math.round(c[k] * 255 / t[k])) : c[k];
                 changed++;
@@ -216,8 +236,10 @@ export function createDoorCaps(deps = {}) {
         const rects = roomRects?.() || {};
         const behinds = new Map();
         const waitFor = [];
-        const behindOf = (id) => {
-            if (behinds.has(id)) return behinds.get(id);
+        // The band of room `id` over the sprite's rows, from world x `left` for the sprite's width.
+        const behindOf = (id, left = b.left) => {
+            const ck = `${id}|${left}`;
+            if (behinds.has(ck)) return behinds.get(ck);
             let v = null;
             if (specFor(id)) {
                 const type = scenario?.rooms?.[id]?.type;
@@ -225,20 +247,24 @@ export function createDoorCaps(deps = {}) {
                 if (!json || !type || !scene.textures.exists(type)) { if (!waitFor.includes(id)) waitFor.push(id); }
                 else {
                     const liveKey = (rid, name) => deps.liveKey(rid, name, scene);
-                    v = behindPixels({ id, ...rects[id] }, json, b, { drawList: deps.drawList, liveKey, readPixels: reader });
+                    v = behindPixels({ id, ...rects[id] }, json, { left, top: b.top, w: b.w, h: b.h }, { drawList: deps.drawList, liveKey, readPixels: reader });
                 }
             }
-            behinds.set(id, v);
+            behinds.set(ck, v);
             return v;
         };
-        const band = (wx, wy) => {
+        const band = (wx, wy, n) => {
             const top = roomsAt(rects, wx, wy, b.axis)[0];
             if (!top) return null;
             const behind = behindOf(top.id);
             if (!behind) return null;
             const x = wx - b.left, y = wy - b.top;
             if (x < 0 || y < 0 || x >= b.w || y >= b.h) return null;
-            return bandColourAt(behind, (y * b.w + x) * 4);
+            const c = bandColourAt(behind, (y * b.w + x) * 4);
+            if (c || b.axis !== 'side') return c;
+            // The same row of the 32 px cell of that room which holds the pixel (the sprite's own rect when aligned)
+            const cell = behindOf(top.id, top.x + Math.floor((wx - top.x) / 32) * 32);
+            return cell ? rowBandColour(cell, b.w, y, n) : null;
         };
         const ctxRead = readWhole(scene, src, img);
         if (!ctxRead) return null;
