@@ -5,6 +5,7 @@
 // Run with: node test/js/hud-caption-never-sliver.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
@@ -76,4 +77,15 @@ test('it comes back once the lane has room (objectives closed)', () => {
     L.applyLanes(document, window);
     assert.ok(!caption.classList.contains('hud-lane-yield'), 'room again: it shows');
     setWindow(1400, 1000);
+});
+
+test('item 8: on a phone held sideways the caption is a column at the left, clear of the player', () => {
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  const rule = css.match(/@media \(max-height: 500px\) and \(orientation: landscape\) \{\s*body\.hud-compact #hud-info-label \{([^}]*)\}/);
+  assert.ok(rule, 'the short landscape rule is there');
+  assert.match(rule[1], /left: 16px/);
+  assert.match(rule[1], /transform: none/);
+  assert.match(rule[1], /max-width: calc\(min\(340px, 40vw\) \/ var\(--hud-zoom, 1\)\)/);
+  // 844x390: the box ends short of the player sprite at the centre
+  assert.ok(16 + Math.min(340, 0.4 * 844) < 844 / 2 - 32);
 });
