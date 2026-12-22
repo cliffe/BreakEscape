@@ -894,7 +894,7 @@ ops_escrow_bed4 = [
               "name": "SAFETYNET Field Guide: Privilege Escalation",
               "takeable": true,
               "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/privilege-escalation/",
-              "observations": "Enumerating sudo rights and moving into the user or root context that can reach restricted files"
+              "observations": "A general guide to getting from a user account to root on Linux. Background reading: Gary's account has no sudo rights."
             },
             {
               "type": "lab-workstation",
@@ -1211,7 +1211,7 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "setGlobal": { "flag_ssh_submitted": true, "vulnerability_guide_offered": true, "exploitation_guide_offered": true, "privesc_guide_offered": true, "escrow_safe_known": true },
               "unlockTask": ["submit_proftpd_flag", "submit_ghost_log_flag"],
-              "sendTimedMessage": { "delay": 1800, "message": "SSH foothold confirmed. Not root yet, and Gary's account won't get you there: look for another weak service on that server. Field guides if you want them." }
+              "sendTimedMessage": { "delay": 1800, "message": "SSH foothold confirmed. Not root yet, and Gary's account won't get you there: look for another weak service on that server. Message me if you want a field guide." }
             },
             {
               <%# Was chained through global_variable_changed:flag_ghost_log_submitted purely to

@@ -16,7 +16,7 @@ Seen while mapping, not failed:
 
 ## Slice 2b: three VM-review wording fixes (text only)
 
-HaX has a TTS voice, so the three HaX lines (V3 twice, V4) need new clips. None were generated. The V5 task description is not spoken.
+The phone-ink HaX lines have no cached audio (`tts_cache/m02_ransomed_trust` holds no `agent_0x99` entries), so no clips are owed for V3 or V4. None were generated. The V5 task description is not spoken.
 
 **V3**, `ink/m02_phone_agent0x99.ink`, `request_privesc_guide`
 - Old: "Enumerate with sudo -l first, then take the smallest step that reaches the files you need. Read with sudo cat where you can."
@@ -24,17 +24,17 @@ HaX has a TTS voice, so the three HaX lines (V3 twice, V4) need new clips. None 
 
 **V3**, `scenario.json.erb`, HaX text on `submit_ssh_flag`
 - Old: "SSH foothold confirmed. Not root yet. Three guides for the next stretch: vulnerability analysis, ProFTPD exploitation, and privilege escalation. Ask for whichever you need."
-- New: "SSH foothold confirmed. Not root yet, and Gary's account won't get you there: look for another weak service on that server. Field guides if you want them."
+- New: "SSH foothold confirmed. Not root yet, and Gary's account won't get you there: look for another weak service on that server. Message me if you want a field guide." (R1 m3)
 
 **V4**, `ink/m02_phone_agent0x99.ink`
 - Old: "Ignore the casualty figures on Ghost's machine. ..."
-- New: "Ignore the casualty figures in Ghost's paper manifesto. ..."
+- New: "Ignore the casualty figures in Ghost's paper manifesto. ...", played only when `lore_ghosts_manifesto_found` is set (R1 m2); the Hospital Recovery Console sentence always plays.
 
 **V5**, `scenario.json.erb`, `trace_the_sale` description
 - Old: "Somebody sold Ghost this hospital. Find the proof on Ghost's own server."
 - New: "Somebody sold Ghost this hospital. Find the proof on the hospital's backup server."
 
-Not changed: the privilege escalation field guide is still offered, and its description still reads "Enumerating sudo rights and moving into the user or root context that can reach restricted files", though Gary has no sudo.
+Review R1 m4: the privilege escalation field guide stays on offer, but its description (`m02_privilege_escalation_field_guide`) no longer promises sudo rights: "A general guide to getting from a user account to root on Linux. Background reading: Gary's account has no sudo rights."
 
 ## Slice 3: outcomes for the findings
 
@@ -42,3 +42,8 @@ Not changed: the privilege escalation field guide is still offered, and its desc
 - **2 withdrawn.** The line was added on purpose in 91cef15457: without it HaX says nothing when the player raises the phone call after confronting Reeves.
 - **3 deferred.** Both knots look unreachable.
 - The privilege escalation guide stays on offer as a general reference; HaX now says Gary's account does not lead to root.
+
+## Build review R1 minors
+
+- **m1 accepted.** A player who names Reeves between the decision and the 30 s nudge gets no boardroom text; the `decide_hospital_exposure` HUD task and HaX's reply give the next step. Live proofs 3 and 4 show the HUD task.
+- m2 to m6, m8 fixed as noted above and in STORY_FACTS. m7 no change; live proof 2 carries the order.

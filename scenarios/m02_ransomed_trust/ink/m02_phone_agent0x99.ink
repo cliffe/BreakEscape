@@ -829,7 +829,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ignore the casualty figures in Ghost's paper manifesto. The Hospital Recovery Console in the server room prints expected deaths for every route.
+{lore_ghosts_manifesto_found:Ignore the casualty figures in Ghost's paper manifesto. }The Hospital Recovery Console in the server room prints expected deaths for every route.
 
 They're estimates, and tonight they're the best figures anyone has.
 
