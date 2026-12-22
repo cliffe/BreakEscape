@@ -9,6 +9,8 @@
 // the fight is the player's way through. His handler, if named, is D. Varga, "the Bozeman number"
 // (S6 §6.3); Netherton's "His handler is being watched, and knows it." must
 // stay true, so Tran's walk-out phone call goes to that number.
+// Tran pushback: if his closet warning was shown and the player then pulls the
+// uplink, his own mapping opens `pulled` and he attacks (no ink choice involved).
 // ===========================================
 
 // Scenario globals (CONTRACT §5.3).
