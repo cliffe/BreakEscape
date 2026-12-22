@@ -1147,7 +1147,26 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             }
           ],
           "eventMappings": [
-<%= jgen(hax_maps) %>
+<%= jgen(hax_maps) %>,
+            {
+              "_comment": "hear_the_name is unlocked on the identity ring's own triggers, so its New Task toast comes before the ring. The ink's #unlock_task in identity_scene is then a harmless repeat. Keep these in step with the identity_scene call mappings (test/js/m09-take-call-unlock).",
+              "eventPattern": "global_variable_changed:flag3_submitted",
+              "condition": "value === true && globalVars.nightshade_file_held",
+              "unlockTask": "hear_the_name",
+              "onceOnly": true
+            },
+            {
+              "eventPattern": "global_variable_changed:hand_matched",
+              "condition": "value === true && globalVars.flag3_submitted",
+              "unlockTask": "hear_the_name",
+              "onceOnly": true
+            },
+            {
+              "eventPattern": "room_entered",
+              "condition": "globalVars.flag3_submitted && globalVars.nightshade_file_held",
+              "unlockTask": "hear_the_name",
+              "onceOnly": true
+            }
           ]
         },
         {
