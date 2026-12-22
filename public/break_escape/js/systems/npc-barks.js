@@ -7,7 +7,7 @@ import TTSManager from './tts-manager.js';
 import { deliveryFromTags } from './tts-delivery.js';
 import { phoneBarkText } from '../minigames/phone-chat/phone-chat-speaker.js';
 import { displayDashes } from '../utils/display-dashes.js';
-import { releaseHeldBarks, HELD_BARK_VOICE_CAP_MS, HELD_BARK_VOICE_PAUSE_MS, staleSpokenCard } from './bark-release-policy.js';
+import { releaseHeldBarks, HELD_BARK_VOICE_CAP_MS, HELD_BARK_VOICE_PAUSE_MS } from './bark-release-policy.js';
 import { workstationPopupOpen, phoneThreadOpenFor, openPhoneThread, threadTextKey } from '../utils/overlay-open.js';
 import { barkLifetimeMs, barksToTrim, BARK_RESUME_MIN_MS, barkMaxVisible } from './bark-lifetime.js';
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
@@ -20,6 +20,25 @@ export const REACTION_TAIL_MS = 800;
 
 // The phone notification's icon (B2 option A): 16x16 pixel art at 1x
 export const PHONE_ICON_URL = '/break_escape/assets/icons/npc-phone.png';
+
+// EH1 scene cards: a spoken card (speech from someone in the building, not a phone text) that
+// has waited longer than this since its showBark call or its hold is not drawn at all. 30 s is
+// past any ordinary short wait (a minigame or lock closing, the release spacing, a short chat)
+// and well short of the three minutes a card had waited before it covered the terrace fight.
+// Phone texts keep their thread; a pending reaction, an applyOnShow mapping and a hint are kept
+// whatever their age (the player needs them, or their effect waits on the showing).
+// (Here, not in bark-release-policy.js: the barks test harnesses stub this file's imports.)
+export const STALE_CARD_MS = 30000;
+
+/**
+ * Is this card too old to draw? `waitedMs`: since it was last handed to showBark or held;
+ * `speech`: a spoken card (not a phone text); the rest are the exemptions above.
+ */
+export function staleSpokenCard({ waitedMs, speech, reactionPending = false, appliesOnShow = false, hint = false,
+  maxMs = STALE_CARD_MS } = {}) {
+  if (!speech || reactionPending || appliesOnShow || hint) return false;
+  return Number.isFinite(waitedMs) && waitedMs > maxMs;
+}
 
 /**
  * Where a bark shows (UX feedback round slice 5, o-barks): the speech bubble over a person NPC
