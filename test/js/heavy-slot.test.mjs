@@ -166,6 +166,42 @@ test('HEAVY_SLOT_SKIP=1, a nested call and the longest wait all run while the sl
     assert.equal(nested.err, '');
 });
 
+test('a nested call goes straight on after its parent gave up waiting, or inside a held slot, in either pool', opts, async () => {
+    const dir = freshDir();
+    const full = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_BROWSER_COUNT: '1', HEAVY_SLOT_MAX_WAIT: '1', HEAVY_SLOT_BROWSER_MAX_WAIT: '1' };
+    const t = start(dir, job(dir, 't'), full);
+    const b = start(dir, ['--pool', 'browser', '--label', 'b', '--hold'], full);
+    await until('both pools are full', () => on(dir, 't') && b.out !== '');
+    for (const pool of ['tests', 'browser']) {
+        // The outer call gives up after 1 s and runs; the nested call in the same pool must not queue again.
+        const outer = start(dir, ['--pool', pool, '--label', 'outer', 'bash', SCRIPT, '--pool', pool, '--label', 'inner', 'echo', 'ran'], full);
+        assert.equal(await outer.done, 0, outer.err);
+        assert.equal(outer.out, 'ran\n');
+        assert.match(outer.err, /running outer anyway/);
+        assert.doesNotMatch(outer.err, /inner waits|running inner anyway/, `${pool}: the nested call waited again\n${outer.err}`);
+        // The same through --hold, the way playtest-session.js asks for a browser slot.
+        const outerHold = start(dir, ['--pool', pool, '--label', 'outer', 'bash', SCRIPT, '--pool', pool, '--label', 'inner', '--hold'], full);
+        outerHold.stdin.end();
+        assert.equal(await outerHold.done, 0, outerHold.err);
+        assert.equal(outerHold.out, `inside a ${pool} run that gave up waiting\n`);
+    }
+    // A nested call in the other pool still queues for its own slot (and here gives up in its turn).
+    const cross = start(dir, ['--pool', 'tests', '--label', 'outer', 'bash', SCRIPT, '--pool', 'browser', '--label', 'inner', 'echo', 'ran'], full);
+    assert.equal(await cross.done, 0, cross.err);
+    assert.match(cross.err, /inner waits for one of 1 browser slots/);
+    assert.match(cross.err, /running inner anyway/);
+    go(dir, 't');
+    await t.done;
+    b.stdin.end();
+    await b.done;
+    // A parent holding a browser slot: the nested browser call runs inside it, with no line and no wait.
+    const one = { HEAVY_SLOT_BROWSER_COUNT: '1' };
+    const held = start(dir, ['--pool', 'browser', 'bash', SCRIPT, '--pool', 'browser', 'echo', 'inner'], one);
+    assert.equal(await held.done, 0, held.err);
+    assert.equal(held.out, 'inner\n');
+    assert.equal(held.err, '');
+});
+
 test('--status lists both pools, names the holder and how long it has held its slot', opts, async () => {
     const dir = freshDir();
     const a = start(dir, job(dir, 'a'));

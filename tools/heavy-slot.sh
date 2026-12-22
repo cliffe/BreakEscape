@@ -36,7 +36,9 @@
 #   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
 #   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
 #   HEAVY_SLOT_HELD       set for the command, so a nested call runs inside the slot it already has
-#                         (HEAVY_SLOT_HELD_BROWSER for the browser pool: each pool has its own mark)
+#                         (HEAVY_SLOT_HELD_BROWSER for the browser pool: each pool has its own mark). A
+#                         waiter that gives up after the max wait sets it to "gave-up", so a nested call in
+#                         that pool goes straight on too; a nested call in the other pool still queues
 set -uo pipefail
 
 usage() {
@@ -105,7 +107,11 @@ proceed() {
 }
 
 if [ "$STATUS" = 0 ]; then
-  [ -z "${!HELD_VAR:-}" ] || proceed "inside $POOL slot ${!HELD_VAR}"
+  if [ -n "${!HELD_VAR:-}" ]; then
+    # A number is the slot an outer call holds; "gave-up" marks an outer call that waited MAX_WAIT and ran anyway.
+    if [[ "${!HELD_VAR}" =~ ^[0-9]+$ ]]; then proceed "inside $POOL slot ${!HELD_VAR}"; fi
+    proceed "inside a $POOL run that gave up waiting"
+  fi
   if [ "${HEAVY_SLOT_SKIP:-}" = 1 ]; then say "queue skipped for $LABEL"; proceed "no $POOL slot: queue skipped"; fi
 fi
 
@@ -163,6 +169,8 @@ while :; do
   done
   if [ $((SECONDS - started)) -ge "$MAX_WAIT" ]; then
     say "no $POOL slot after $MAX_WAIT s; running $LABEL anyway"
+    # Mark the command as past this pool's queue, so a nested call in the same pool does not wait all over again.
+    export "$HELD_VAR=gave-up"
     proceed "no $POOL slot: waited $MAX_WAIT s"
   fi
   if [ "$told" = 0 ]; then
