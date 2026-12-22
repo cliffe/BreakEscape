@@ -2,9 +2,10 @@
  * Lockpicking labels: size and placement (D219).
  *
  * The lock is drawn on a 580x340 canvas (phones) or 600x400 (desktop) that the browser scales
- * down to fit, so a label's size on screen is its font size times the canvas scale. Each label
- * is drawn at the smallest whole pixel size that reads at least MIN_SCREEN_PX on screen, and is
- * placed in free space (above the springs, below the keyway, beside the lock) so it never
+ * to fit, so a label's size on screen is its size in the canvas times the canvas scale. Labels
+ * are GNF, the game's bitmap pixel font, drawn at a whole-number scale (pixel-label.js): the
+ * smallest scale whose em reads at least MIN_SCREEN_PX on screen, up to MAX_LABEL_SCALE. Each
+ * label is placed in free space (above the springs, below the keyway, beside the lock) so it never
  * overlaps another label or covers a pin it does not name. Leader lines join each label to
  * the part it names.
  *
@@ -12,10 +13,16 @@
  * test can check overlaps at any scale. LockLabels applies the result to the Phaser texts.
  */
 
+import { pixelLabelSize, setPixelLabel, measurePixelLabel } from './pixel-label.js';
+import { pixelFontData, GNF_NATIVE_EM } from '../../utils/pixel-text.js';
+
 export const MIN_SCREEN_PX = 16;
-export const BASE_FONT_PX = 18;
+// x4 does not fit the six labels round a 6-pin lock (measured); x3 fits every pin count and view
+export const MAX_LABEL_SCALE = 3;
 export const LABEL_PAD_X = 3;
 export const LABEL_PAD_Y = 1;
+// The six teaching labels: green on a dark backing (critique A08), x2 until the first layout
+export const TEACHING_LABEL = { scale: 2, color: '#00ff00', background: 0x0b0f0c, padX: LABEL_PAD_X, padY: LABEL_PAD_Y };
 
 // World geometry of the lock (see lock-graphics.js and pin-management.js)
 export const PIN_TOP = 70;        // top of the springs (pinY 200 - 130)
@@ -35,22 +42,24 @@ export const LATE_ROW_Y = HOOK_BAR_Y + 8; // first row under the hook's bar
 
 const GAP = 2;
 
-// Below this canvas scale the label font stops growing (AC1 D219 R4): the layout of the 0.40
-// scale is clean for every pin count, and larger type would not fit. Text may draw under 16px on
-// screen there (13.6px at 0.34), which is the recorded trade-off.
-export const MIN_LAYOUT_SCALE = 0.40;
+// Below this canvas scale (about 0.52) the labels stop growing: x3 is the largest that fits.
+// The em then draws under 16px on screen (12.3px at 0.40, 10.4px at 0.34; capitals 7.1px at
+// 0.34), the trade-off D219 R4 recorded for VT323 (13.6px at 0.34). x3 GNF is as wide as the
+// 40px VT323 those scales had.
+export const MIN_LAYOUT_SCALE = MIN_SCREEN_PX / (GNF_NATIVE_EM * MAX_LABEL_SCALE);
 
-// The font the layout uses at this scale: whole pixels, 16px on screen down to MIN_LAYOUT_SCALE,
-// then held at that size
-export function layoutFontSize(scale) {
+// The whole-number GNF scale the layout uses at this canvas scale: 16px em on screen down to
+// MIN_LAYOUT_SCALE, then held at MAX_LABEL_SCALE
+export function layoutTextScale(scale) {
     const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-    return labelFontSize(Math.max(s, MIN_LAYOUT_SCALE));
+    return labelTextScale(Math.max(s, MIN_LAYOUT_SCALE));
 }
 
-// Whole pixel font size that draws at least MIN_SCREEN_PX on screen at this canvas scale
-export function labelFontSize(scale, base = BASE_FONT_PX) {
+// Smallest whole GNF scale whose em draws at least MIN_SCREEN_PX on screen at this canvas scale
+// (x1 from a 1.57 canvas scale, as on a 2x desktop zoom), never above MAX_LABEL_SCALE
+export function labelTextScale(scale) {
     const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
-    return Math.max(base, Math.ceil(MIN_SCREEN_PX / s - 1e-9));
+    return Math.min(MAX_LABEL_SCALE, Math.max(1, Math.ceil(MIN_SCREEN_PX / (GNF_NATIVE_EM * s) - 1e-9)));
 }
 
 function overlaps(a, b, gap = GAP) {
@@ -116,13 +125,14 @@ function range(from, to, step) {
  * @param {number} o.scale        canvas scale on screen (1 = one canvas pixel per CSS pixel)
  * @param {number[]} o.pinXs      x of each pin, in canvas world pixels
  * @param {{left,top,right,bottom}} o.view   the visible window of the world
- * @param {(lines:string[], font:number)=>{w:number,h:number}} o.measure   box of a label, padding included
+ * @param {(lines:string[], font:number)=>{w:number,h:number}} o.measure   box of a label at a GNF scale, padding included
  * @param {{x,y,w,h}[]} [o.blocked]   world rects that page elements cover: no label goes there
 
+ * `font` in the result is the labels' whole-number GNF scale.
  * @returns {{font:number, fallbacks:number, labels:Object<string,{x,y,w,h,lines:string[],leader:object|null}>}}
  */
 export function layoutLockLabels({ scale, pinXs, view, measure, prev = null, blocked = [] }) {
-    const font = layoutFontSize(scale);
+    const font = layoutTextScale(scale);
     const memoKey = layoutKey(font, pinXs, view, measure, prev, blocked);
     const hit = LAYOUT_MEMO.get(memoKey);
     if (hit) return hit;
@@ -519,7 +529,7 @@ export class LockLabels {
         if (this._disposed || this._hidden) return null;
         const p = this.parent;
         const t = this.texts();
-        if (!p.scene || !p.pins?.length || Object.values(t).some((x) => !x)) return null;
+        if (!p.scene || !p.pins?.length || Object.values(t).some((x) => !x?.pixelLabel)) return null;
         const cam = p.scene.cameras?.main;
         const onCanvas = cam
             ? { left: cam.scrollX, top: cam.scrollY, right: cam.scrollX + cam.width, bottom: cam.scrollY + cam.height }
@@ -527,18 +537,16 @@ export class LockLabels {
         // A canvas grown for the key panel adds room below y=400 that belongs to the panel
         const view = { ...onCanvas, bottom: Math.min(onCanvas.bottom, 400) };
         const scale = this.scale();
-        const font = layoutFontSize(scale);
-        t.spring.setPadding(LABEL_PAD_X, LABEL_PAD_Y, LABEL_PAD_X, LABEL_PAD_Y);
-        const measure = (lines, f) => {
-            // Measure with the real font: set it on a probe label, read its size
-            const probe = t.spring;
-            probe.setFontSize(f + 'px');
-            probe.setText(lines.join('\n'));
-            return { w: Math.ceil(probe.width), h: Math.ceil(probe.height) };
-        };
+        const font = layoutTextScale(scale);
+        // Measure from the font's own glyph data; without the sheet (the canvas-text fallback),
+        // set the lines on a probe label and read its box
+        const chars = pixelFontData(p.scene)?.chars;
+        const measure = chars
+            ? (lines, f) => measurePixelLabel(chars, lines, f, LABEL_PAD_X, LABEL_PAD_Y)
+            : (lines, f) => pixelLabelSize(setPixelLabel(t.spring, lines, f));
         const pinXs = p.pins.map((pin) => pin.container.x);
         const blocked = this.coveredRects(onCanvas);
-        const key = [font, view.left, view.top, view.right, view.bottom, pinXs.join(','), blockedSig(blocked)].join('|');
+        const key = [font, chars ? 'gnf' : 'web', view.left, view.top, view.right, view.bottom, pinXs.join(','), blockedSig(blocked)].join('|');
         if (key === this._last) return null;
         this._last = key;
         const result = layoutLockLabels({ scale, pinXs, view, measure, prev: this._result, blocked });
@@ -546,16 +554,11 @@ export class LockLabels {
         const offX = wc ? wc.x : 0, offY = wc ? wc.y : 0;
         for (const id of Object.keys(t)) {
             const box = result.labels[id];
-            const txt = t[id];
-            txt.setFontSize(result.font + 'px');
-            txt.setText(box.lines.join('\n'));
-            txt.setAlign('center');
-            txt.setPadding(LABEL_PAD_X, LABEL_PAD_Y, LABEL_PAD_X, LABEL_PAD_Y);
-            txt.setBackgroundColor('#0b0f0c');
-            txt.setOrigin(0, 0);
+            const label = t[id];
+            setPixelLabel(label, box.lines, result.font);
             const inWrench = id === 'wrench' || id === 'hook';
             // Whole pixels, so the text is not resampled between canvas pixels
-            txt.setPosition(Math.round(inWrench ? box.x - offX : box.x), Math.round(inWrench ? box.y - offY : box.y));
+            label.setPosition(Math.round(inWrench ? box.x - offX : box.x), Math.round(inWrench ? box.y - offY : box.y));
         }
         this.drawLeaders(result);
         return result;
@@ -644,10 +647,11 @@ export class LockLabels {
         } catch (e) { /* no observer */ }
         // The FIT scale settles after the first frames
         this._timers = [150, 600].map((ms) => setTimeout(again, ms));
-        // VT323 may load after the first layout: measure again with the real glyph widths
+        // Without the bitmap sheet the labels are canvas text in the GNF web font, which may load
+        // after the first layout: measure again with the real glyph widths
         try {
             const f = document.fonts;
-            if (f?.load) f.load('24px VT323').then(() => { this._last = ''; again(); }, () => {});
+            if (f?.load && !pixelFontData(p.scene)) f.load('20px GNF').then(() => { this._last = ''; again(); }, () => {});
         } catch (e) { /* no font API */ }
     }
 }

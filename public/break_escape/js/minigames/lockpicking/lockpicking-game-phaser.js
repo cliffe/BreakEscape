@@ -9,6 +9,8 @@ import { ToolManager } from './tool-manager.js';
 import { KeyAnimation } from './key-animation.js';
 import { HookMechanics } from './hook-mechanics.js';
 import { LockLabels } from './label-layout.js';
+import { pixelFontNearest } from './pixel-label.js';
+import { preloadPixelFont } from '../../utils/pixel-text.js';
 import { PinVisuals } from './pin-visuals.js';
 import { KeyInsertion } from './key-insertion.js';
 import { KeyDrawing } from './key-drawing.js';
@@ -23,7 +25,8 @@ import { escapeHtml as escapeItemText } from '../../utils/escape-html.js';
 // Item names and observations are scenario text: escaped before they reach HTML
 
 // Phaser Lockpicking Minigame Scene implementation
-// Smallest desktop zoom: labels still reach 16px on screen at it (the solver raises the font)
+// Smallest desktop zoom. The labels stop at x3 GNF, so they reach a 16px em only from about
+// 0.52 (label-layout.js MIN_LAYOUT_SCALE); at this zoom it is about 15px
 const LOCK_ZOOM_FLOOR = 0.5;
 // Below this zoom the full-size item strip gives way to the compact one, when that gives the lock more
 const LOCK_COMPACT_BELOW = 0.75;
@@ -444,6 +447,9 @@ export class LockpickingMinigamePhaser extends MinigameScene {
             }
             
             preload() {
+                // GNF bitmap sheets for the canvas labels (pixel-label.js); without them the
+                // labels fall back to canvas text in the GNF web font
+                preloadPixelFont(this);
                 // Load sound effects
                 this.load.audio('key_unlock', 'sounds/key_unlock.mp3');
                 this.load.audio('lockpick_binding', 'sounds/lockpick_binding.mp3');
@@ -460,6 +466,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
                 console.log('Phaser scene create() called');
                 // Store reference to the scene
                 self.scene = this;
+                pixelFontNearest(this);
 
                 // On mobile, scroll the camera so the cropped canvas window is centred
                 // on the lock area rather than starting at game-world (0,0).
