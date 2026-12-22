@@ -218,7 +218,7 @@ test('every layout of a stacked pair or chain: each cell in exactly one fill, an
         for (const [id, r] of Object.entries(rs)) {
             for (let y = r.position.y + T / 2; y < r.position.y + r.map.heightInPixels; y += T) {
                 for (let x = r.position.x + T / 2; x < r.position.x + r.map.widthInPixels; x += T) {
-                    assert.ok(Object.keys(own).filter(k => covers(own[k], x, y)).length >= 1, `${name}: ${x},${y} of ${id} held by byOwner`);
+                    assert.equal(Object.keys(own).filter(k => covers(own[k], x, y)).length, 1, `${name}: ${x},${y} of ${id} held by byOwner exactly once`);
                 }
             }
         }
@@ -283,12 +283,20 @@ const RESX = 0.5, BLOCK = 16, OX = -64, OY = -64;
 const lumaOf = (c) => (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255;
 const door = (id, from, direction, o = {}) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, ...o } });
 
-/** A redraw of two stacked rooms a|b with a door in the column. Returns the rt stamps in call order, as world rects / points. */
-function redrawPair({ aLevel, bLevel, aDark = 0x101010, bDark = 0x101010, aLit = 0xffffff, bLit = 0xffffff, order = ['a', 'b'], dormant = [], sloped = false, extra = {}, rooms = LAYOUTS.level }) {
+/**
+ * A redraw of stacked rooms (a|b by default, a|b|c for a chain) with a door in the column of `west`|`east`.
+ * Returns the rt stamps in call order, as world rects / points. `opened` leaves the doorway in the east room's list
+ * only, as the destroyed opener sprite an opened door becomes. `torchNpc` runs the real stampNpcTorches and records
+ * in `beams` the room whose pass drew each NPC's beam.
+ */
+function redrawPair({ aLevel, bLevel, cLevel = 0, aDark = 0x101010, bDark = 0x101010, cDark = 0x101010, aLit = 0xffffff, bLit = 0xffffff, cLit = 0xffffff, order, dormant = [], sloped = false, opened = false,
+    extra = {}, rooms = LAYOUTS.level, west = 'a', east = 'b', doorX = 336, torchNpc = null }) {
     const rs = spec(rooms);
     for (const id of Object.keys(rs)) rs[id].doorSprites = [];
-    rs.b.doorSprites.push(door('b', 'a', 'west', sloped ? { sloped: true } : {}));
-    rs.a.doorSprites.push(door('a', 'b', 'east', sloped ? { sloped: true } : {}));   // the suppressed twin while shut
+    const sl = sloped ? { sloped: true } : {};
+    const dp = (id, from, direction) => ({ ...door(id, from, direction, { worldX: doorX, ...sl }) });
+    rs[east].doorSprites.push(opened ? { ...dp(east, west, 'west'), active: false, scene: null, open: true } : dp(east, west, 'west'));
+    if (!opened) rs[west].doorSprites.push(dp(west, east, 'east'));   // the suppressed twin while shut
     const log = [];
     const rt = {
         x: 0, y: 0, width: 2000, height: 1000, displayWidth: 4000, displayHeight: 4000,
@@ -296,25 +304,34 @@ function redrawPair({ aLevel, bLevel, aDark = 0x101010, bDark = 0x101010, aLit =
         stamp(key, frame, x, y, o) { log.push({ key, x, y, opts: { ...o } }); return rt; },
     };
     const sys = Object.create(LightingSystem.prototype);
-    sys.scene = { cameras: { main: { worldView: { x: 0, y: 0, right: 700, bottom: 340 } } } };
+    sys.scene = { cameras: { main: { worldView: { x: 0, y: 0, right: 1000, bottom: 340 } } } };
     sys.config = {}; sys.flashes = new Map(); sys.reducedMotion = true; sys.tmpCentre = { x: 0, y: 0 }; sys.lightMap = rt;
     sys.stripCmds = []; sys.stripCmdCount = 0; sys.stripNorth = new Set(); sys.stripSegments = []; sys.stripDebug = { at: 0, segments: [] };
     const mk = (id, level, dark, lit) => ({ roomId: id, level, on: level > 0, panels: [], emitters: [], panelAdd: 0, glowLitFade: 0, darkAmbient: dark, litAmbient: lit, panelColor: 0xffffff,
-        extraLights: [{ x: 336, y: 160, radius: 20, color: 0xffffff, intensity: 1 }, ...(extra[id] || [])] });
-    const st = { a: mk('a', aLevel, aDark, aLit), b: mk('b', bLevel, bDark, bLit) };
-    sys.rooms = new Map(order.map(id => [id, st[id]]));
-    for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'stampNpcTorches', 'stampNpcGlows', 'updateAtmosphere', 'stampDoorSpill']) sys[m] = () => {};
+        extraLights: [...([west, east].includes(id) ? [{ x: doorX, y: 160, radius: 20, color: 0xffffff, intensity: 1 }] : []), ...(extra[id] || [])] });
+    const all = { a: mk('a', aLevel, aDark, aLit), b: mk('b', bLevel, bDark, bLit), c: mk('c', cLevel, cDark, cLit) };
+    const st = Object.fromEntries(Object.keys(rs).map(id => [id, all[id]]));
+    sys.rooms = new Map((order || Object.keys(st)).map(id => [id, st[id]]));
+    for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'stampNpcGlows', 'updateAtmosphere', 'stampDoorSpill']) sys[m] = () => {};
+    const beams = [];
+    if (torchNpc) {
+        let now = null;
+        const real = LightingSystem.prototype.stampNpcTorches;
+        sys.stampNpcTorches = function (rt2, stamp, ox, oy, state, ...rest) { now = state.roomId; return real.call(this, rt2, stamp, ox, oy, state, ...rest); };
+        sys.stampBeam = () => beams.push(now);
+    } else sys.stampNpcTorches = () => {};
     sys.roomLevel = (s) => s.level;
     sys.collectFigures = () => [];
     window.rooms = rs; window.player = null; window.currentPlayerRoom = null; window.behindWallFade = undefined; window.gameState = { globalVariables: {} };
     window.roomDormancy = { isDormant: (id) => dormant.includes(id) };
+    window.npcManager = torchNpc ? { npcs: new Map([['guard', { id: 'guard', behavior: { torch: true }, _sprite: { active: true, visible: true, x: torchNpc.x, y: torchNpc.y, body: { center: { x: torchNpc.x, y: torchNpc.y } } } }]]) } : undefined;
     sys.lastDraw = undefined;
     sys.update(1000);
-    window.roomDormancy = undefined;
+    window.roomDormancy = undefined; window.npcManager = undefined;
     const stamps = log.map((e, i) => e.key === 'be_light_block'
         ? { i, kind: 'fill', x: e.x / RESX + OX, y: e.y / RESX + OY, w: e.opts.scaleX * BLOCK / RESX, h: e.opts.scaleY * BLOCK / RESX, color: e.opts.tint }
         : { i, kind: e.opts.blendMode === ADD ? 'add' : 'other', x: e.x / RESX + OX, y: e.y / RESX + OY });
-    return { stamps: stamps.slice(1), sys };   // the first is the white base
+    return { stamps: stamps.slice(1), sys, beams };   // the first is the white base
 }
 const fillsOver = (stamps, x, y) => stamps.filter(s => s.kind === 'fill' && x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
 const addsAt = (stamps, x, y) => stamps.filter(s => s.kind === 'add' && Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1);
@@ -386,4 +403,70 @@ test('dormant W with E visible: E draws the column cells W would have, not a sou
     assert.equal(covers(F.s, 336, 272), true);
     const withA = Object.create(LightingSystem.prototype).drawnAreas('b', new Set(['a', 'b', 's']), []);
     assert.equal(covers(withA, 336, 16), false, 'a visible W lights its own column');
+});
+
+test('doorway, opened: one destroyed opener sprite in the east room\'s list only gives the same single fill, brighter colour, before the light', () => {
+    for (const [aLevel, bLevel, amb] of [[1, 0, 0xffffff], [0, 1, 0xffffff], [0, 0, 0x181818]]) {
+        for (const order of [['a', 'b'], ['b', 'a']]) {
+            for (const sloped of [false, true]) {
+                const { stamps } = redrawPair({ aLevel, bLevel, aDark: 0x181818, bDark: 0x181818, order, opened: true, sloped });
+                const name = `${aLevel}/${bLevel} ${order} ${sloped ? 'sloped' : 'plain'}`;
+                const adds = addsAt(stamps, 336, 160);
+                assert.equal(adds.length, 2, `${name}: a light of each room on the door cell`);
+                const over = fillsOver(stamps, 336, 160);
+                assert.equal(over.length, 1, `${name}: filled exactly once, not ${over.length}`);
+                assert.equal(over[0].color, amb, `${name}: the brighter ambient`);
+                assert.ok(over[0].i < Math.min(...adds.map(a => a.i)), `${name}: the fill comes before every light`);
+                assert.equal(over[0].h, sloped ? 64 : 32, `${name}: footprint`);
+            }
+        }
+    }
+});
+
+test('doorway in a 3-chain: the door between b and c (x = 656) is filled once in the brighter of b and c, whatever a is, shut or opened', () => {
+    for (const opened of [false, true]) {
+        for (const [aLevel, bLevel, cLevel, amb] of [[1, 0, 0, 0x181818], [0, 1, 0, 0xffffff], [0, 0, 1, 0xffffff], [1, 0, 1, 0xffffff]]) {
+            for (const order of [['a', 'b', 'c'], ['c', 'b', 'a']]) {
+                const { stamps } = redrawPair({ aLevel, bLevel, cLevel, aDark: 0x181818, bDark: 0x181818, cDark: 0x181818, order, rooms: LAYOUTS['3-chain'], west: 'b', east: 'c', doorX: 656, opened });
+                const name = `${opened ? 'opened' : 'shut'} ${aLevel}${bLevel}${cLevel} ${order}`;
+                const adds = addsAt(stamps, 656, 160);
+                assert.equal(adds.length, 2, `${name}: b's and c's light on the door cell`);
+                for (const [x, y] of [[656, 160], [642, 146], [670, 174]]) {
+                    const over = fillsOver(stamps, x, y);
+                    assert.equal(over.length, 1, `${name}: (${x},${y}) filled once, not ${over.length}`);
+                    assert.ok(over[0].i < Math.min(...adds.map(a => a.i)), `${name}: the fill comes before every light`);
+                }
+                assert.equal(fillsOver(stamps, 656, 160)[0].color, amb, `${name}: the brighter of b and c`);
+            }
+        }
+    }
+});
+
+test('stampNpcTorches takes the room by owner: a torch NPC in the shared column (x = 335) is stamped in b\'s pass and not a\'s', () => {
+    for (const order of [['a', 'b'], ['b', 'a']]) {
+        const { beams } = redrawPair({ aLevel: 0, bLevel: 0, order, torchNpc: { x: 335, y: 160 } });
+        assert.deepEqual(beams, ['b'], `${order}: one beam, from b's pass`);
+    }
+});
+
+test('drift guard: lighting.js keys a doorway exactly as doors.js sharedDoorwayKey does', () => {
+    const tmpl = (src, fn) => src.match(new RegExp('function ' + fn + '\\(props\\)\\s*\\{\\s*return (`[^`]+`);'))?.[1];
+    const mine = tmpl(readFileSync(join(js, 'systems/lighting.js'), 'utf8'), 'doorwayKey');
+    const theirs = tmpl(readFileSync(join(js, 'systems/doors.js'), 'utf8'), 'sharedDoorwayKey');
+    assert.ok(mine && theirs, 'both key templates found');
+    assert.equal(mine, theirs);
+});
+
+test('drift guard: the sloped door cell is the leaf frame (game.js sheet size) at doors.js origin y 0.75', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const m = game.match(/spritesheet\('door_sd2_leaf',\s*'[^']+',\s*\{\s*frameWidth:\s*(\d+),\s*frameHeight:\s*(\d+)/);
+    const doorsSrc = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+    const o = doorsSrc.match(/doorSprite\.setOrigin\(0\.5,\s*sloped \? ([\d.]+) : 0\.5\)/);
+    assert.ok(m && o, 'frame size and sloped origin found');
+    const [fw, fh, oy] = [Number(m[1]), Number(m[2]), Number(o[1])];
+    const { stamps } = redrawPair({ aLevel: 1, bLevel: 0, sloped: true });
+    const cell = stamps.find(s => s.kind === 'fill' && s.x === 336 - fw / 2 && s.w === fw);
+    assert.ok(cell, `a fill ${fw} wide at the leaf's left edge`);
+    assert.equal(cell.h, fh, 'the leaf frame height');
+    assert.equal(cell.y, 160 - fh * oy, 'top at worldY minus frame height x origin');
 });
