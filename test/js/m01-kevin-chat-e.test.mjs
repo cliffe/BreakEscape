@@ -213,7 +213,7 @@ function debrief(vars, pickRe) {
 test('E20b: the debrief reads right for every kevin_advice, warned before or after Derek', () => {
     const reply = {
         'calm false': /He did\. He kept his head down/,
-        'calm true': /He did\. He'll be waiting for them/,
+        'calm true': /He did\. He stayed put/,
     };
     for (const advice of ['', 'calm', 'document']) {
         for (const late of [false, true]) {

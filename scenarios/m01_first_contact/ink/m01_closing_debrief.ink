@@ -487,7 +487,7 @@ Agent HaX: I saw in your report that you warned Kevin about the frame-up.
 + [He deserved to know]
     {
     - kevin_advice == "calm" and m01_kevin_warned_after_derek:
-        Agent HaX: He did. He'll be waiting for them, and he can take investigators through every forgery.
+        Agent HaX: He did. He stayed put, and he can take investigators through every forgery.
     - kevin_advice == "calm":
         Agent HaX: He did. He kept his head down, and he can take investigators through every forgery.
     - kevin_advice == "document":
@@ -529,9 +529,9 @@ Agent HaX: They're arresting Kevin Park now.
 === kevin_arrest_details ===
 Agent HaX: Our team opened Viral Dynamics' systems and found Derek's fake logs and forged emails. They all name Kevin.
 
-Agent HaX: He'll be questioned for hours before he's cleared.
-
 Agent HaX: He'll be walked out in handcuffs. His kids will hear about it tonight.
+
+Agent HaX: He'll be questioned for hours before he's cleared.
 
 + [I... I saw the files. I knew.]
     Agent HaX: I know. It's in Derek's computer logs.
