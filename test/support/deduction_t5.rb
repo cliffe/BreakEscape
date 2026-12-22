@@ -1,3 +1,6 @@
+# m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 22 Dec 2026, on fix/timed-text-hold-w: two HaX texts (the locked door, start in the manager's office) gain skipIfGlobal. Diff checked: those two keys only.
+# m01 goldens re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 22 Dec 2026, on feat/m01-room-switch: four m01 room types,
+# their lighting blocks, roomToneTypes, Graham's post, the cooler, two board names and two observations. Diff checked: those only.
 # m01 goldens hand-edited (2 values), 22 Dec 2026, on design/m01-door-log-fix: derek_lawson_walkon walkIn.to x 7 -> 6, and
 # the opening golden gains the global m01_reported_after_device.
 # m01 rooms golden re-recorded (DEDUCTION_T5_WRITE=1, m01 only), 22 Dec 2026, on design/m01-door-log (PX lift S1-S4): door log variants on the IT station, the Derek walk-on twin moved to it_room, the Kevin and HaX wipe rows. Diff checked: those only.

@@ -56,9 +56,26 @@ body.minigame-holds-barks :is(#npc-bark-container, #npc-speech-container):has(.n
 }
 
 /* The lane is lifted for the one line only: barks already showing when the minigame opened (sent
-   under it, D5) stay out of sight while it is up, and sit under the minigame again afterwards. */
+   under it, D5) are collapsed while it is up, so the line sits at the top of the lane, and sit
+   under the minigame again afterwards. */
 body.minigame-holds-barks :is(#npc-bark-container, #npc-speech-container):has(.npc-bark--over-minigame) > .npc-bark:not(.npc-bark--over-minigame) {
-  visibility: hidden;
+  display: none;
+}
+
+/* A person-chat, the title screen or a forced scene covers a phone text that was already up when
+   it opened (minigame-manager.js coversTexts); new ones wait (npc-barks.js). Two body classes,
+   so this outranks the lift above whichever comes first. */
+body.minigame-holds-barks.minigame-covers-texts #npc-bark-container:has(.npc-bark--over-minigame) {
+  z-index: 1400 !important;
+}
+
+/* A countdown text over a lock or terminal: Open would swap the minigame for the phone and lose
+   its progress, so only the X shows. Clear all would sit over the lock too. */
+body.minigame-holds-barks .npc-bark--over-minigame .npc-bark-open {
+  display: none;
+}
+body.minigame-holds-barks #npc-bark-container:has(.npc-bark--over-minigame) .npc-bark-clear-all {
+  display: none !important;
 }
 
 /* An open dialog or modal (tutorial, confirm, pause menu, preferences, the ending)

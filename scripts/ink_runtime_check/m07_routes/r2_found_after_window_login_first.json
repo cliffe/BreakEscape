@@ -167,15 +167,17 @@
   {
    "talk": "phone",
    "picks": [
-    "Can I still move the team",
     "I'll check back in"
    ]
   },
   {
-   "said": [
-    "that window's shut"
-   ],
+   "expect": {
+    "redirect_closed_discussed": true
+   }
+  },
+  {
    "notSaid": [
+    "that window's shut",
     "You found the numbers were wrong"
    ]
   },

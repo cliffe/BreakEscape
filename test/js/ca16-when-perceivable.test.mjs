@@ -18,8 +18,9 @@ const dir = mkdtempSync(join(tmpdir(), 'ask-cue-test-'));
 writeFileSync(join(dir, 'ask-cue.mjs'), rd('systems/ask-cue.js'));
 writeFileSync(join(dir, 'npc-los.mjs'), rd('systems/npc-los.js'));
 writeFileSync(join(dir, 'talk-busy.mjs'), rd('systems/talk-busy.js'));
+writeFileSync(join(dir, 'timed-text-hold.mjs'), rd('systems/timed-text-hold.js'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), rd('minigames/phone-chat/phone-chat-speaker.js'));
-writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
     .replace("'../utils/parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
 writeFileSync(join(dir, 'npc-barks.mjs'), `

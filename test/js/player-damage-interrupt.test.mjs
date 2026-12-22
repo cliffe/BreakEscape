@@ -424,7 +424,7 @@ test('a phone cutscene is not closed by the first hit (nor given the phone notic
     const fw = phoneFw({ cutscene: true });
     const notes = [];
     closeMinigameOnDamage(4, { framework: fw, notify: (...a) => { notes.push(a); return null; }, hp: 90, maxHP: 100, perfNow: 500000 + COMBAT_QUIET_MS + 1 });
-    assert.match(notes[0][0], /You were attacked!/);
+    assert.equal(notes[0][0], 'You were attacked! Get clear first.');
     assert.doesNotMatch(notes[0][0], /under attack/);
     // A panel over a cutscene call: not given the under-attack notice either
     const p = panelFw({ ringerCall: { id: 'c' }, cutscene: true });
@@ -451,7 +451,7 @@ test('the low-HP, KO and forced-call closes are unchanged on a first hit and a l
     const ko = phoneFw(); const kn = [];
     closeMinigameOnDamage(50, { framework: ko, notify: (...a) => { kn.push(a); return null; }, ko: true, perfNow: t + 2000 });
     assert.deepEqual(ko.ended, [false]);
-    assert.match(kn[0][0], /You were attacked!/);
+    assert.equal(kn[0][0], 'You were attacked!', 'a knock-out is not told to get clear');
     // A forced call closes on a later hit (and on a first hit)
     const forced = phoneFw({ disableClose: true });
     assert.equal(closeMinigameOnDamage(5, { framework: forced, notify: () => null, hp: 90, maxHP: 100, perfNow: t + 3000 }), true);

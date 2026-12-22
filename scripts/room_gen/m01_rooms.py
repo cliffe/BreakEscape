@@ -234,9 +234,9 @@ def room_m01_office():
     r.item("bookcase2", 138, 66)
     r.item("chair-white-1-rotate7", 99.235, 228.373)
     r.item("chair-white-1-rotate8", 101.082, 114.246)
-    r.item("chair-white-1-rotate6", 181.599, 91.716)
+    r.item("chair-white-1-rotate6", 181.599, 114.246)      # finance; below the cabinet front (y 70)
     r.item("chair-white-2-rotate1", 211.147, 223.941)      # Graham's
-    r.item("chair-white-2-rotate3", 217.795, 172.602)
+    r.item("chair-white-2-rotate3", 233.795, 172.602)     # Graham's seat, clear of the Finance PC's screen
     r.item("chair-white-2-rotate6", 27.952, 172.971)       # Fatima's
     _cond(r, "safe2", 229, 66)                     # the Main Filing Cabinet
 

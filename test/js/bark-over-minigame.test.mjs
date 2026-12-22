@@ -302,5 +302,9 @@ test('npc-manager passes the flag only when a mapping sets it true, and the lane
     const css = readFileSync(join(js, '../css/npc-barks.css'), 'utf8');
     assert.match(css, /minigame-holds-barks :is\(#npc-bark-container, #npc-speech-container\):has\(\.npc-bark--over-minigame\)\s*\{\s*z-index: 2002 !important/);
     // m8: older barks in the lifted lane stay hidden
-    assert.match(css, /:has\(\.npc-bark--over-minigame\) > \.npc-bark:not\(\.npc-bark--over-minigame\)\s*\{\s*visibility: hidden/);
+    // gone, not just invisible: the countdown text sits at the top, so only it is placed
+    assert.match(css, /:has\(\.npc-bark--over-minigame\) > \.npc-bark:not\(\.npc-bark--over-minigame\)\s*\{\s*display: none/);
+    // no tap can swap the lock for the phone, and Clear all stays off the lock
+    assert.match(css, /body\.minigame-holds-barks \.npc-bark--over-minigame \.npc-bark-open\s*\{\s*display: none/);
+    assert.match(css, /body\.minigame-holds-barks #npc-bark-container:has\(\.npc-bark--over-minigame\) \.npc-bark-clear-all\s*\{\s*display: none !important/);
 });

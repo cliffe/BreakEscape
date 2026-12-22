@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    gradeMatrix, normaliseGrade, readGradeConfig, gradeSwitchedOff, applyColorGrade,
+    gradeMatrix, normaliseGrade, readGradeConfig, gradeSwitchedOff, applyColorGrade, setGradeMatrix, keepGradeSized,
     SATURATION_RANGE, CONTRAST_RANGE
 } from '../../public/break_escape/js/systems/color-grade.js';
 
@@ -97,6 +97,91 @@ test('applyColorGrade adds one matrix, replaces it, and removes it on null', () 
     assert.equal(applyColorGrade(scene, null), null);
     assert.equal(removed.length, 2);
     assert.equal(removed[1], added[1]);
+});
+
+// A camera whose postFX builds a post pipeline the way Phaser 3.60 does: one render target at the renderer's
+// size with autoResize off, so its resize() does nothing until autoResize is turned on.
+function sizedScene(w = 640, h = 400) {
+    const listeners = new Set();
+    const renderer = { type: 2, width: w, height: h };
+    const resizeRenderer = (nw, nh) => { renderer.width = nw; renderer.height = nh; listeners.forEach((fn) => fn(nw, nh)); };
+    const makeTarget = () => {
+        const rt = {
+            width: renderer.width, height: renderer.height, autoResize: false,
+            setAutoResize(on) { if (on && !rt.autoResize) listeners.add(rt.resize); rt.autoResize = on; return rt; },
+            resize(nw, nh) { if (!rt.autoResize) return rt; rt.width = nw; rt.height = nh; return rt; },
+        };
+        return rt;
+    };
+    const cam = { postPipelines: [] };
+    cam.postFX = {
+        addColorMatrix() {
+            const fx = { set(m) { fx.matrix = m; } };
+            cam.postPipelines.push({ controller: fx, renderer, renderTargets: [makeTarget()] });
+            return fx;
+        },
+        remove(fx) { cam.postPipelines = cam.postPipelines.filter((p) => p.controller !== fx); },
+    };
+    return { scene: { sys: { game: { renderer } }, cameras: { main: cam } }, cam, resizeRenderer };
+}
+
+test('the grade render target follows a renderer resize (applyColorGrade)', () => {
+    const { scene, cam, resizeRenderer } = sizedScene(640, 400);
+    applyColorGrade(scene, { saturation: -0.2 });
+    const rt = cam.postPipelines[0].renderTargets[0];
+    assert.equal(rt.autoResize, true);
+    resizeRenderer(1280, 800);          // zoom 2 to zoom 1
+    assert.deepEqual([rt.width, rt.height], [1280, 800]);
+    resizeRenderer(844, 390);           // phone rotated
+    assert.deepEqual([rt.width, rt.height], [844, 390]);
+    applyColorGrade(scene, null);
+});
+
+test('the grade render target follows a renderer resize (setGradeMatrix, the room-grade path)', () => {
+    const { scene, cam, resizeRenderer } = sizedScene(640, 400);
+    setGradeMatrix({ saturation: -0.1, contrast: 0.05 }, scene);
+    setGradeMatrix({ saturation: -0.3, contrast: 0.1 }, scene);      // updated in place, no second pipeline
+    assert.equal(cam.postPipelines.length, 1);
+    resizeRenderer(427, 267);           // zoom 3
+    const rt = cam.postPipelines[0].renderTargets[0];
+    assert.deepEqual([rt.width, rt.height], [427, 267]);
+    setGradeMatrix(null, scene);
+    assert.equal(cam.postPipelines.length, 0);
+});
+
+test('the shared Utility frames (fullFrame1/2, halfFrame1/2) follow a renderer resize too', () => {
+    const { scene, cam, resizeRenderer } = sizedScene(640, 400);
+    const renderer = scene.sys.game.renderer;
+    // Phaser's RenderTarget: scale applied inside resize, nothing done while autoResize is off
+    const listeners = [];
+    const utilTarget = (scale) => {
+        const rt = {
+            scale, width: 640 * scale, height: 400 * scale, autoResize: false,
+            setAutoResize(on) { if (on && !rt.autoResize) listeners.push(rt.resize); rt.autoResize = on; return rt; },
+            resize(w, h) { if (!rt.autoResize) return rt; rt.width = w * rt.scale; rt.height = h * rt.scale; return rt; },
+        };
+        return rt;
+    };
+    const util = [utilTarget(1), utilTarget(1), utilTarget(0.5), utilTarget(0.5)];
+    renderer.pipelines = { UTILITY_PIPELINE: { renderTargets: util } };
+    applyColorGrade(scene, { saturation: -0.2 });
+    resizeRenderer(1280, 800);
+    listeners.forEach((fn) => fn(1280, 800));
+    assert.deepEqual(util.map((t) => [t.width, t.height]), [[1280, 800], [1280, 800], [640, 400], [640, 400]]);
+    assert.ok(util.every((t) => t.autoResize));
+    applyColorGrade(scene, null);
+    assert.equal(cam.postPipelines.length, 0);
+});
+
+test('keepGradeSized sizes the target now and leaves an unknown effect alone', () => {
+    const { cam } = sizedScene(640, 400);
+    const fx = cam.postFX.addColorMatrix();
+    const pipe = cam.postPipelines[0];
+    pipe.renderer.width = 1000; pipe.renderer.height = 700;     // resized before the fix ran
+    assert.equal(keepGradeSized(cam, fx), true);
+    assert.deepEqual([pipe.renderTargets[0].width, pipe.renderTargets[0].height], [1000, 700]);
+    assert.equal(keepGradeSized(cam, {}), false);
+    assert.equal(keepGradeSized({}, fx), false);
 });
 
 test('applyColorGrade does nothing without postFX (Canvas) or with no grade', () => {

@@ -22,8 +22,9 @@ if (existsSync(join(sys, 'talk-busy.js'))) {
   writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
   busyFix = (s) => s.replace("'./talk-busy.js'", "'./talk-busy.mjs'");
 }
+writeFileSync(join(dir, 'timed-text-hold.mjs'), readFileSync(join(sys, 'timed-text-hold.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-  busyFix(readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+  busyFix(readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")));
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
@@ -79,7 +80,8 @@ function world({ optIn = true, gapMs } = {}) {
   const clock = { t: 1_000_000 };
   Date.now = () => clock.t;
   setMinigame(null);
-  window.gameScenario = optIn ? { holdTimedTextsWhileTalking: true } : {};
+  // Opted out of the default hold: this file covers holdTimedTextsWhileTalking on its own
+  window.gameScenario = { holdTimedTexts: false, ...(optIn ? { holdTimedTextsWhileTalking: true } : {}) };
   window.gameState.globalVariables = {};
   const start = clock.t;
   const shown = [];

@@ -12,10 +12,10 @@
       "suspects": ["ded_x", "ded_y"],
       "slots": [{ "id": "access" }, { "id": "motive" }],
       "clues": {
-        "badge": { "slot": "access" },
-        "nobadge": { "slot": "access" },
-        "debt": { "slot": "motive" },
-        "nodebt": { "slot": "motive" }
+        "badge": { "slot": "access", "count": 1 },
+        "nobadge": { "slot": "access", "count": 1 },
+        "debt": { "slot": "motive", "count": 1 },
+        "nodebt": { "slot": "motive", "count": 1 }
       },
       "profiles": [
         { "id": "insider", "label": "Insider", "text": "Anyone with a badge entry and a debt.", "rule": { "all": [{ "has": "badge" }, { "has": "debt" }] } }

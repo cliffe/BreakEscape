@@ -20,11 +20,12 @@ const sys = join(here, '../../public/break_escape/js/systems');
 const dir = mkdtempSync(join(tmpdir(), 'scripted-call-pump-null-'));
 writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
 writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
+writeFileSync(join(dir, 'timed-text-hold.mjs'), readFileSync(join(sys, 'timed-text-hold.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'),
     readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'parse-literal.mjs'), readFileSync(join(sys, '../utils/parse-literal.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-manager.mjs'),
-    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'").replace("'./timed-text-hold.js'", "'./timed-text-hold.mjs'")
         .replace("'../utils/parse-literal.js'", "'./parse-literal.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
@@ -304,4 +305,210 @@ test('a throwing recheck on the put-back counts as valid, and a throwing onDrop 
         for (let n = 0; n < 4; n++) u.runDue();
         assert.deepEqual(queued(u), [], 'still dropped');
     } finally { u.restore(); }
+});
+
+// ---- the direct paths: a refused first start from _queueScriptedConversation itself (at once, or after
+// the start delay) used to null _scriptedCall and call onStart(null), and the call was gone. It now goes
+// to the head of the queue under the pump's rules (_attemptScriptedStart) ----
+
+const direct = (npcId, delayMs, extra = {}) => conv(npcId, { label: `ev_${npcId}`, knot: `k_${npcId}`, startDelayMs: delayMs, ...extra });
+const live = (t) => t.timers.filter(x => x.live);
+// Run the start-delay timer (ms = delay) when there is one, so the direct delayed open happens
+const runDelay = (t, ms) => { const d = live(t).filter(x => x.ms === ms); d.forEach(x => { x.live = false; x.cb(); }); return d.length; };
+
+for (const [path, delay] of [['immediate', 0], ['delayed', 500]]) {
+    test(`${path} path: a KO landing inside startMinigame puts it at the head; while still in the page it arrives once when the KO flag clears`, () => {
+        const t = setup([null, 'ok']);
+        const real = t.fw.startMinigame;
+        t.fw.startMinigame = function (...a) { window.playerIsKnockedOut = () => true; return real.apply(this, a); };
+        try {
+            const started = [];
+            const c = direct('hax', delay, { onStart: (s) => started.push(!!s) });
+            t.m._queueScriptedConversation(c);
+            if (delay) { assert.deepEqual(t.starts, [], 'nothing before the delay'); assert.equal(runDelay(t, delay), 1); }
+            assert.deepEqual(t.starts, ['hax'], 'the first start was tried');
+            assert.deepEqual(queued(t), ['hax'], 'at the head of the queue');
+            assert.deepEqual(started, [], 'no onStart for the refused start');
+            assert.equal(t.m._scriptedCall, null);
+            assert.equal(c._startFails, undefined, 'a KO refusal is not counted');
+            t.fw.startMinigame = real;
+            t.runDue();                                     // still knocked out: the pump waits
+            assert.deepEqual(t.starts, ['hax']);
+            window.playerIsKnockedOut = () => false;        // back up
+            t.runDue();
+            assert.deepEqual(t.starts, ['hax', 'hax']);
+            assert.deepEqual(queued(t), []);
+            assert.deepEqual(started, [true], 'exactly one onStart, with the real start');
+            assert.equal(t.m._scriptedCall?.npcId, 'hax');
+            t.fw.currentMinigame = null;                    // the player reads it to the end and closes it
+            for (let n = 0; n < 4; n++) t.runDue();
+            assert.deepEqual(t.starts, ['hax', 'hax'], 'it does not come back after the close');
+        } finally { delete window.playerIsKnockedOut; t.restore(); }
+    });
+
+    test(`${path} path: a null start that is not a KO is counted; the retry waits while a minigame is open and opens when it closes`, () => {
+        const t = setup([]);
+        // startMinigame never refuses because a minigame is open (it closes it); a real non-KO null is an
+        // unregistered scene. The stub leaves a minigame open so the retry has something to wait behind.
+        let race = true;
+        t.fw.startMinigame = function (type, c, params) {
+            t.starts.push(params.npcId);
+            if (race) { race = false; this.currentMinigame = { type: 'notes', params: {}, _ending: false }; return null; }
+            this.currentMinigame = { type, params, _ending: false };
+            return this.currentMinigame;
+        };
+        try {
+            let n = 0;
+            const c = direct('vic', delay, { onStart: () => { n++; } });
+            t.m._queueScriptedConversation(c);
+            if (delay) runDelay(t, delay);
+            assert.deepEqual(queued(t), ['vic']);
+            assert.equal(n, 0);
+            assert.equal(c._startFails, 1, 'counted: not a KO');
+            t.runDue(); t.runDue();
+            assert.deepEqual(t.starts, ['vic'], 'waits while the other minigame is open');
+            t.fw.currentMinigame = null;
+            t.runDue();
+            assert.deepEqual(t.starts, ['vic', 'vic']);
+            assert.deepEqual(queued(t), []);
+            assert.equal(n, 1, 'one onStart');
+        } finally { t.restore(); }
+    });
+
+    test(`${path} path: a second trigger while it waits is deduped; it plays once`, () => {
+        const t = setup([null, 'ok', 'ok']);
+        try {
+            let n = 0, undone = 0;
+            const make = () => direct('hax', delay, { onStart: () => { n++; }, undoTrigger: () => { undone++; } });
+            t.m._queueScriptedConversation(make());
+            if (delay) runDelay(t, delay);
+            assert.deepEqual(queued(t), ['hax']);
+            t.m._queueScriptedConversation(make());         // the same event again while it waits
+            assert.deepEqual(queued(t), ['hax'], 'not queued twice');
+            assert.equal(undone, 1, 'the repeat gave its trigger back');
+            for (let k = 0; k < 4; k++) t.runDue();
+            assert.deepEqual(t.starts, ['hax', 'hax']);
+            assert.equal(n, 1);
+        } finally { t.restore(); }
+    });
+
+    test(`${path} path: three failed starts drop it with one onDrop and no onStart`, () => {
+        const t = setup([null, null, null, 'ok']);
+        try {
+            let drops = 0, n = 0;
+            t.m._queueScriptedConversation(direct('a', delay, { onDrop: () => { drops++; }, onStart: () => { n++; } }));
+            if (delay) runDelay(t, delay);
+            for (let k = 0; k < 5; k++) t.runDue();
+            assert.deepEqual(t.starts, ['a', 'a', 'a']);
+            assert.deepEqual(queued(t), []);
+            assert.equal(drops, 1);
+            assert.equal(n, 0);
+        } finally { t.restore(); }
+    });
+
+    test(`${path} path: an auto-challenge (dropIfBusy) whose start fails is dropped with onDrop, not queued`, () => {
+        const t = setup([null, 'ok']);
+        try {
+            let drops = 0, n = 0;
+            t.m._queueScriptedConversation(direct('guard', delay, { dropIfBusy: true, onDrop: () => { drops++; }, onStart: () => { n++; } }));
+            if (delay) runDelay(t, delay);
+            assert.deepEqual(queued(t), []);
+            for (let k = 0; k < 3; k++) t.runDue();
+            assert.deepEqual(t.starts, ['guard'], 'never tried again');
+            assert.equal(drops, 1);
+            assert.equal(n, 0, 'onStart(null) no longer runs');
+        } finally { t.restore(); }
+    });
+
+    test(`${path} path: a spent beforeOpen latch is not re-run; a beforeOpen false start stays dropped`, () => {
+        const t = setup([null, 'ok']);
+        try {
+            let latchRuns = 0;
+            const started = [];
+            t.m._queueScriptedConversation(direct('brief', delay, {
+                beforeOpen: () => { latchRuns++; if (latchRuns > 1) return false; window.gameState.globalVariables.brief_played = true; },
+                onStart: (s) => { started.push(!!s); },
+            }));
+            if (delay) runDelay(t, delay);
+            t.runDue();
+            assert.equal(latchRuns, 1, 'beforeOpen ran once');
+            assert.deepEqual(t.starts, ['brief', 'brief'], 'retried');
+            assert.deepEqual(started, [true], 'and it still opened on the retry, one onStart');
+        } finally { delete window.gameState.globalVariables.brief_played; t.restore(); }
+        const u = setup(['ok']);
+        try {
+            u.m._queueScriptedConversation(direct('x', delay, { beforeOpen: () => false }));
+            if (delay) runDelay(u, delay);
+            for (let k = 0; k < 3; k++) u.runDue();
+            assert.deepEqual(u.starts, []);
+            assert.deepEqual(queued(u), []);
+        } finally { u.restore(); }
+    });
+
+    test(`${path} path: a start that throws goes back to the head and opens on the retry`, () => {
+        const t = setup([]);
+        let threw = false;
+        t.fw.startMinigame = function (type, c, params) {
+            t.starts.push(params.npcId);
+            if (!threw) { threw = true; throw new Error('scene failed to load'); }
+            this.currentMinigame = { type, params, _ending: false };
+            return this.currentMinigame;
+        };
+        try {
+            let n = 0;
+            t.m._queueScriptedConversation(direct('a', delay, { onStart: () => { n++; } }));
+            if (delay) runDelay(t, delay);
+            assert.deepEqual(queued(t), ['a']);
+            t.runDue();
+            assert.deepEqual(t.starts, ['a', 'a']);
+            assert.equal(n, 1);
+        } finally { t.restore(); }
+    });
+
+    test(`${path} path: the toast hold is armed once for the first start, never re-armed by the retries`, () => {
+        const t = setup([null, null, 'ok']);
+        const expects = [];
+        let holds = 0;
+        window.expectPanelWithin = (ms) => expects.push(ms);
+        window.holdRecentNotifications = () => { holds++; };
+        try {
+            t.m._queueScriptedConversation(direct('a', delay));
+            if (delay) runDelay(t, delay);
+            for (let k = 0; k < 3; k++) t.runDue();
+            assert.equal(t.starts.length, 3);
+            assert.deepEqual(expects, [delay + 1000], 'one bounded expectation, which lapses by itself');
+            assert.equal(holds, 1);
+        } finally { delete window.expectPanelWithin; delete window.holdRecentNotifications; t.restore(); }
+    });
+}
+
+test('delayed interrupt path: a refused start after closing the player\'s minigame goes to the head; it opens once', () => {
+    const t = setup([null, 'ok']);
+    try {
+        let n = 0;
+        t.m._queueScriptedConversation(direct('ghost', 500, { interrupt: true, onStart: () => { n++; } }));
+        t.fw.currentMinigame = { type: 'pc', params: {}, _ending: false };   // the player opens a PC in the delay
+        runDelay(t, 500);
+        assert.deepEqual(t.starts, ['ghost']);
+        assert.deepEqual(queued(t), ['ghost']);
+        assert.equal(n, 0);
+        t.runDue();
+        assert.deepEqual(t.starts, ['ghost', 'ghost']);
+        assert.equal(n, 1);
+        assert.deepEqual(queued(t), []);
+    } finally { t.restore(); }
+});
+
+test('a reload while it waits: the held list is saved as for any queued call (only fight-held ones)', () => {
+    const t = setup([null, 'ok']);
+    const store = {};
+    let writes = 0;
+    window.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { writes++; store[k] = v; }, removeItem: (k) => { delete store[k]; } };
+    window.breakEscapeConfig = { gameId: 9 };
+    try {
+        t.m._queueScriptedConversation(direct('a', 0, { heldKey: { npcId: 'a', eventPattern: 'ev_a', handlerIndex: 0 } }));
+        assert.deepEqual(queued(t), ['a']);
+        assert.equal(writes, 0, 'not fight-held: nothing saved, as for a call queued behind another');
+        assert.equal(store['be_held_conversations:9'], undefined);
+    } finally { delete window.localStorage; delete window.breakEscapeConfig; t.restore(); }
 });

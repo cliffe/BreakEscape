@@ -424,6 +424,10 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 { share_zero_day == "traced":
     Director Magnus Netherton: We followed Zero Day's share. Four buyers, and one of them was careless.
 }
+// Row 11: the counter-trace's price, after the core. Only the player's own console kill sets it.
+{ zd_counter_trace:
+    Director Magnus Netherton: Zero Day will come looking for you. You do not go home until I say so.
+}
 { imran_outcome == "talked_round" and imran_own:
     Director Magnus Netherton: Imran's supplier is still out there. Only Imran has the number.
 }
