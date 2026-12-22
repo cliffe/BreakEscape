@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: Notice styles\n\nRead the notes and look at the things on the walls. Written things show on paper; the brass plaque keeps the plain panel.",
+  "scenario_brief": "TEST: Notice styles\n\nRead the notes and look at the things on the walls. Written things show on paper; the brass plaque keeps the plain panel.\n\nTake the loose notes, open the document case and ask Robin for a note.",
   "endGoal": "Use the Mission Terminal to finish.",
   "startRoom": "test_room",
   "objectives": [
@@ -89,7 +89,7 @@
           "interactable": true,
           "active": true,
           "text": "This one is marked notepad, so it opens on the spiral notepad.",
-          "observations": "A page from a spiral notebook.",
+          "observations": "A loose page. It opens on the spiral notepad.",
           "noticeStyle": "notepad"
         },
         {
@@ -177,6 +177,67 @@
           "addToNotes": false
         },
         {
+          "type": "notes5",
+          "id": "found_paper",
+          "name": "Shopping list",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "takeable": true,
+          "droppable": true,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "Milk\nTea bags\nPrinter paper",
+          "observations": "A loose sheet. Pick it up."
+        },
+        {
+          "type": "notes5",
+          "id": "found_aged",
+          "name": "Old receipt",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "takeable": true,
+          "droppable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "text": "Two keys cut. Paid in cash.",
+          "observations": "A browned slip of paper. Pick it up.",
+          "noticeStyle": "aged"
+        },
+        {
+          "type": "briefcase",
+          "id": "note_case",
+          "name": "Document case",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "takeable": false,
+          "locked": false,
+          "interactable": true,
+          "active": true,
+          "observations": "An unlocked case with papers in it.",
+          "contents": [
+            {
+              "type": "notes5",
+              "id": "case_note",
+              "name": "Case note",
+              "takeable": true,
+              "droppable": false,
+              "readable": true,
+              "interactable": true,
+              "active": true,
+              "text": "Return this case to the front desk when you have finished with it.",
+              "observations": "A sheet folded into the lid."
+            }
+          ]
+        },
+        {
           "type": "pc",
           "id": "success_terminal",
           "name": "Mission Terminal",
@@ -200,6 +261,40 @@
               "title": "MISSION COMPLETE",
               "body": "<strong>Test passed.</strong>",
               "buttonText": "Return to Missions"
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "note_giver",
+          "displayName": "Robin",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_notice_styles/ink/robin.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "facePlayerDistance": 96
+          },
+          "itemsHeld": [
+            {
+              "type": "notes5",
+              "id": "robin_note",
+              "name": "Robin's note",
+              "takeable": true,
+              "droppable": false,
+              "readable": true,
+              "interactable": true,
+              "active": true,
+              "text": "The kettle is broken. Use the one upstairs.",
+              "observations": "A note in Robin's handwriting."
             }
           ]
         }

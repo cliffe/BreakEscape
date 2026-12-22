@@ -6905,7 +6905,9 @@
   "test_notice_styles": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "note_giver"
+   ]
   },
   "test_npc_avoidance": {
    "fightDifficulty": "story",
