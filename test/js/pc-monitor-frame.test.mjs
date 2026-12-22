@@ -33,7 +33,7 @@ for (const rel of ['utils/escape-html.js', 'utils/computer-keywords.js', 'utils/
     'utils/pc-monitor.js', 'utils/more-below.js', 'utils/npc-headshot.js', 'utils/pc-taskbar.js', 'minigames/framework/base-minigame.js',
     'minigames/container/container-item-image.js', 'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js',
     'utils/remote-host-text.js', 'utils/compromise-bolt.js', 'minigames/password/password-minigame.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js', 'minigames/text-file/text-file-minigame.js',
-    'minigames/notes/notes-minigame.js', 'utils/note-markdown.js', 'utils/test-state-text.js']) copy(rel);
+    'minigames/notes/notes-minigame.js', 'utils/note-markdown.js', 'systems/notice-style.js', 'utils/test-state-text.js']) copy(rel);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
@@ -1757,7 +1757,7 @@ test('UI PC 2 (E08): the window X is pixel art: a 2px bevel, square corners, the
     assert.match(rule, /image-rendering: pixelated;/);
     assert.match(rule, /width: 28px;[\s\S]*height: 24px;/);
     assert.doesNotMatch(rule, /rgba\(|gradient|box-shadow: [^n]/);
-    assert.match(t, /\.pc-monitor button\.pc-window-close::after \{[^}]*inset: -8px -10px -12px -10px;/, '44x44 to touch, 8px short at the top to clear the bezel X (final n1)');
+    assert.match(t, /\.pc-monitor button\.pc-window-close::after \{[^}]*inset: -8px -10px -16px -10px;/, '44x44 to touch, 8px short at the top to clear the bezel X (final n1)');
 });
 
 test('R4 m1: a note taken from a container still goes through the container\'s return first', async () => {
@@ -1971,6 +1971,23 @@ test('final n1: the window X touch area stays 44px tall but leaves a gap to the 
     assert.ok(bz && Math.abs(parseFloat(bz[1].trim().split(/\s+/)[2])) <= 8, 'the bezel X reach (::after) goes at most 8px below its padding box (2px below the 32px box)');
 });
 
+
+test('phone file toolbar: the Copy and Add tap strips are the drawn width, and 320px keeps them clear of the window X', () => {
+    const sheet = css('text-file-minigame.css');
+    const pc = css('pc-monitor.css');
+    const strip = sheet.match(/\.pc-file-toolbar button\.pc-os-btn::after\s*\{([^}]*)\}/)[1];
+    for (const side of ['left', 'right']) assert.match(strip, new RegExp(`\\b${side}: calc\\(-1 \\* var\\(--pc-btn-border\\)\\);`));
+    const plain = pc.match(/\n\.pc-monitor button\.pc-os-btn \{([^}]*)\}/)[1];
+    assert.equal(plain.match(/border: (\d+px) solid/)[1], plain.match(/--pc-btn-border: (\d+px);/)[1], 'plain: the property is the border drawn');
+    const themed = pc.match(/\n\[data-ui-theme\] \.pc-monitor button\.pc-os-btn \{([^}]*)\}/)[1];
+    assert.match(themed, /--pc-btn-border: var\(--ui-small-button-px\);/);
+    assert.match(themed, /border-width: var\(--pc-btn-border\);/);
+    const narrow = sheet.match(/@media \(max-width: 360px\) \{\s*\.pc-monitor \.pc-file-toolbar \{\s*margin-top: (\d+)px;/);
+    assert.ok(narrow, 'the narrow-screen rule is there');
+    assert.ok(narrow.index > sheet.indexOf('margin: 0 0 4px;'), 'after the base margin, so it wins');
+    // Measured at 320x640 without it: the two areas overlapped by 10px
+    assert.ok(Number(narrow[1]) - 10 >= 2, 'at least 2px between the areas');
+});
 
 // ── K0 client review R1: what the player sees, from the real stylesheets ────────────────────
 

@@ -409,6 +409,6 @@ Narrator: You move half a second too late. He's through the door, and by the tim
 // ===========================================
 
 === already_resolved ===
-Narrator: Reeves sits with his hands folded. He has nothing more to say to you.
+Narrator: Reeves waits with his hands folded. He has nothing more to say to you.
 #exit_conversation
 -> DONE

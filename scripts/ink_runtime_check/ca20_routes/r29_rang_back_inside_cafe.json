@@ -1,0 +1,36 @@
+{
+ "globals": {
+  "ca20_in_cafe": true,
+  "ca20_call_owed": true,
+  "ca20_call_pick": "unfinished"
+ },
+ "steps": [
+  {
+   "note": "rung back while still inside the caf\u00e9: its own verdict, never 'a call you had not checked'"
+  },
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "Go on then"
+   ]
+  },
+  {
+   "said": [
+    "Thanks for ringing back",
+    "That's them sorted"
+   ],
+   "notSaid": [
+    "nobody heard it but me"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "rang_back_cafe",
+    "ca20_call_overheard": true,
+    "ca20_call_owed": false,
+    "ca20_call_ended": true
+   }
+  }
+ ]
+}

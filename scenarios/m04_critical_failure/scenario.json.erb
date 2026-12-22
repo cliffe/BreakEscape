@@ -2110,7 +2110,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "name": "Thermal & Charge Parameters Log",
           "takeable": false,
           "readable": true,
-          "text": "SCADA PARAMETER CHANGE LOG\n\nParam set applied Jan 10, 02:14, user root\nRack Bank A: charge ceiling changed\nRack Bank B: charge ceiling changed\nRack Bank C: charge ceiling changed\n\nSource: Remote access (IP: 192.168.100.10)",
+          "text": "SCADA PARAMETER CHANGE LOG\n\nParam set applied Jan 10, 02:14, user root\nRack Bank A: charge ceiling changed\nRack Bank B: charge ceiling changed\nRack Bank C: charge ceiling changed\n\nSource: Remote access (IP: <%= json_text(jump_server_ip) %>)",
           "observations": "SCADA log showing compromised charge-ceiling overrides on every rack bank"
         },
         {

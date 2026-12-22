@@ -11,7 +11,7 @@ Spine (USP): games-based learning where the player sees the threat from both sid
 - Narrator VO over footage; points spoken, never bullet slides. Cards for the title, the flip and the end only. Game-style chips label seats, places and topics on gameplay shots (never on a card).
 - No narrator over a character line. Take audio under the narrator is muted (gain -60 dB), never ducked.
 - Claims only from the live landing page and Hacktivity's features: about 15 minutes per episode, about an hour per course, nothing to install, staff invited to an organisation, courses chosen for the organisation, a progress page per course, results exported as CSV. See "Claims to verify".
-- No line says "every episode": six of the twenty swap the attack seat for everyday choices. "First, you're the scammer" is about the course's order, not a claim about each episode.
+- No line says "every episode": two of the twenty (ca16, ca19) swap the attack seat for everyday choices. "First, you're the scammer" is about the course's order, not a claim about each episode.
 - The attacker's own terms stay ("scammer", "pretext"). Never audit, authorised, test, scope, red team, exercise, on screen or spoken. Game text that says otherwise is masked.
 - Never: SCORM, SSO, LMS, figures, rates or percentages (spoken, carded or readable), customer names, compliance, scores, counters, tallies or meters that read as one. No claim, picture or number about whether people report what they spot. Every report chip and "n of 6 sorted" line is masked (see "Masks").
 - Footage from Cyber Aware episodes only. No take range appears twice.

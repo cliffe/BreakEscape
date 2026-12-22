@@ -53,6 +53,7 @@ VAR derek_ko_unprovoked = false    // A10: Derek knocked out without the fight c
 VAR security_audit_completed = false    // Did player complete the security audit?
 VAR audit_correct_answers = 0           // Number of correct security assessments
 VAR audit_wrong_answers = 0             // Number of incorrect assessments
+VAR m01_audit_offered = false             // Synced scenario global: Kevin's hub has offered the audit quiz
 
 // ================================================
 // START: DEBRIEF BEGINS
@@ -531,10 +532,14 @@ Agent HaX: Our team opened Viral Dynamics' systems and found Derek's fake logs a
 
 Agent HaX: He'll be walked out in handcuffs. His kids will hear about it tonight.
 
-Agent HaX: He'll be questioned for hours before he's cleared.
+{doc_it_incident_log:
+    Agent HaX: The paper log you took shows Derek's badge in the server room at 2 AM. That should have him cleared within the hour.
+- else:
+    Agent HaX: He'll be questioned for hours before he's cleared.
+}
 
 + [I... I saw the files. I knew.]
-    Agent HaX: I know. It's in Derek's computer logs.
+    Agent HaX: I know. You'd read what Derek had planned for him.
     Agent HaX: And you let it happen.
     Agent HaX: Sometimes that's the right call. Sometimes the mission really does come first.
     Agent HaX: Just remember him, next time you're weighing priorities.
@@ -602,9 +607,10 @@ Agent HaX: And you built a case on evidence Derek manufactured specifically to d
 {security_audit_completed:
     -> audit_feedback
 }
-{not security_audit_completed:
+{m01_audit_offered and not kevin_ko:
     -> no_audit_feedback
 }
+-> derek_discussion
 
 === audit_feedback ===
 Agent HaX: I noticed you gave Kevin a security assessment during your cover operation.

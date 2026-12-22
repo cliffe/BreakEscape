@@ -1,0 +1,13 @@
+{
+  "key": "3826e837f6d295e2c2a691ee66bd3b0f",
+  "npc": "narrator",
+  "text": "Her phone lights up again.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:34:49Z"
+}
