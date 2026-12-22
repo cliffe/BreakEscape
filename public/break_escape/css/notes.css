@@ -961,3 +961,59 @@
     }
     .minigame-container:is(.notice-paper, .notice-aged) .notes-minigame-nav-container.notes-pager-row--file { width: auto; max-width: none; }
 }
+
+/* ── The player's Notepad: found notes stuck into the page ─────────────────────────────────
+   notes-minigame.js puts .notes-notebook on the container when the reader is the Notepad (the
+   spiral notebook stays), and on the text box .notes-stuck with .notice-paper or .notice-aged
+   (a found sheet: the open note's 9-slice art at 2x, taped to the page) or .notes-written
+   (the Mission Brief and what the game wrote: straight on the page). systems/notice-style.js
+   notebookPageLook decides. Flat colours, square corners, no blur. */
+.notes-notebook .notes-minigame-text-box.notes-stuck {
+    margin: 16px 0 16px;
+    padding: 24px 16px 16px;
+    background: none;
+    border: 2px solid transparent;
+    border-image-source: var(--notice-art);
+    border-image-slice: 16 fill;
+    border-image-width: 32px;
+    border-image-repeat: repeat;
+    clip-path: none;
+    color: var(--notice-ink);
+    image-rendering: pixelated;
+}
+.notes-notebook .notes-minigame-text-box.notes-stuck .notes-minigame-text {
+    margin-left: 0;
+    color: var(--notice-ink);
+}
+.notes-notebook .notes-minigame-text-box.notes-written {
+    margin: 0 0 16px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    clip-path: none;
+    min-height: 0;
+}
+.notes-notebook .notes-minigame-text-box.notes-written::before { display: none; }
+.notes-notebook .notes-minigame-text-box.notes-written .notes-minigame-text { margin-left: 0; }
+
+/* Phones: the sheet keeps the text as wide as the open note's (within about 10%) by dropping
+   frame, not text. It starts just right of the rings and runs past the page's right edge, out
+   over the notebook's side; the title and the observations stay on the page. */
+@media (orientation: portrait) and (max-width: 768px) {
+    .notes-notebook.notes-page-stuck .notes-minigame-content-area {
+        right: -12px;
+        padding: 0 0 8% calc(100% * 29 / 165);
+    }
+    .notes-notebook.notes-page-stuck .notes-minigame-title,
+    .notes-notebook.notes-page-stuck .notes-minigame-observation-container { margin-left: 0; margin-right: 44px; }
+    .notes-notebook .notes-minigame-text-box.notes-stuck { margin: 12px 0; padding: 20px 12px 12px; }
+}
+@media (orientation: landscape) and (max-height: 640px) {
+    .notes-notebook.notes-page-stuck .notes-minigame-content-area {
+        right: -96px;
+        padding: 0 0 9% calc(100% * 29 / 165);
+    }
+    .notes-notebook.notes-page-stuck .notes-minigame-title,
+    .notes-notebook.notes-page-stuck .notes-minigame-observation-container { margin-left: 0; margin-right: 128px; }
+    .notes-notebook .notes-minigame-text-box.notes-stuck { margin: 8px 0; padding: 16px 8px 8px; }
+}

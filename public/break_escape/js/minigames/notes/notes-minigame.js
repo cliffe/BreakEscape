@@ -3,7 +3,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { renderNoteMarkdown, noteMatches } from '../../utils/note-markdown.js';
 import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
 import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
-import { noteNoticeStyle, noticeClass } from '../../systems/notice-style.js';
+import { noteNoticeStyle, noticeClass, notebookPageLook } from '../../systems/notice-style.js';
 
 // Observations are plain text: scenario data, the player's own typing, or a line another
 // minigame wrote ("Postit note found in <container name>"). They go in as text, never markup.
@@ -146,7 +146,9 @@ export class NotesMinigame extends MinigameScene {
             observationText: String(this.observationText || '').slice(0, 1000),
             noteIndex: this.showsFiledPage ? 0 : this.currentNoteIndex,
             noteCount: this.showsFiledPage ? 0 : (this.collectedNotes || []).length,
-            filed: !!this.showsFiledPage
+            filed: !!this.showsFiledPage,
+            // the Notepad's page: 'paper' or 'aged' (a stuck sheet), 'written', or null (not the Notepad)
+            pageLook: this._pageLook || null
         };
     }
 
@@ -229,6 +231,8 @@ export class NotesMinigame extends MinigameScene {
         textBox.appendChild(noteText);
         
         contentArea.appendChild(textBox);
+        this._textBox = textBox;
+        this._applyPageLook();
 
                 // Add observation text if available - handwritten directly on the page
                 if (this.observationText) {
@@ -364,10 +368,25 @@ export class NotesMinigame extends MinigameScene {
      */
     applyNoticeStyle(data) {
         const scenario = window.gameScenario;
+        const list = this.container?.classList;
+        list?.remove?.('notice-paper', 'notice-aged', 'notes-steady', 'notes-notebook', 'notes-page-stuck');
+        // The player's own Notepad stays the spiral notebook: a found note is a sheet stuck into
+        // its page, anything the game wrote is written on the page (notebookPageLook)
+        if (this.showsNotebook()) {
+            this.noticeStyle = 'notepad';
+            list?.add?.('notes-notebook');
+            this._pageLook = notebookPageLook(data, scenario);
+            // on a phone a stuck sheet may run past the page's edge (notes.css): the class says so
+            if (this._pageLook !== 'written') list?.add?.('notes-page-stuck');
+            this._applyPageLook();
+            this._syncMore();
+            this.placeCloseButton?.();
+            return;
+        }
+        this._pageLook = null;
+        this._applyPageLook();
         this.noticeStyle = noteNoticeStyle(data, scenario);
         const cls = noticeClass(this.noticeStyle);
-        const list = this.container?.classList;
-        list?.remove?.('notice-paper', 'notice-aged', 'notes-steady');
         if (cls) list?.add?.(cls);
         // Where pages can be turned and any of them is a sheet (their heights differ), the page
         // keeps its top and the row under it its place (notes.css .notes-steady)
@@ -685,6 +704,22 @@ export class NotesMinigame extends MinigameScene {
         try { area.scrollTo({ top, behavior: 'smooth' }); } catch (e) { area.scrollTop = top; }
         // The scroll event re-checks the cue; this covers a box that cannot scroll further
         this._syncMore();
+    }
+
+    /** Whether this reader is the player's Notepad (the notebook), not a single note. */
+    showsNotebook() {
+        return this.item?.scenarioData?.type === 'notepad' && !this.pager && !this.showsFiledPage;
+    }
+
+    /** The text box as the page look says: a stuck sheet (.notes-stuck and its notice class) or written on the page. */
+    _applyPageLook() {
+        const box = this._textBox;
+        if (!box?.classList) return;
+        box.classList.remove('notes-stuck', 'notes-written', 'notice-paper', 'notice-aged');
+        const look = this._pageLook;
+        if (!look) return;
+        if (look === 'written') box.classList.add('notes-written');
+        else box.classList.add('notes-stuck', noticeClass(look));
     }
 
     _syncMore() {

@@ -109,3 +109,28 @@ export function observationNoticeStyle(data, scenario, texture = null) {
 export function noticeClass(style) {
     return style === 'paper' || style === 'aged' ? `notice-${style}` : '';
 }
+
+// Notes the game itself writes into the Notepad, told apart by their titles (helpers.js,
+// inventory.js, social-intel.js, npc-workarounds.js). Nothing saved marks a found note, so a
+// note with any other title counts as a found sheet of paper.
+export const NOTEBOOK_WRITTEN_TITLES = Object.freeze(new Set(['Mission Brief', 'Notepad']));
+export const NOTEBOOK_WRITTEN_PREFIXES = Object.freeze(['Evidence: ', 'Hearsay: ', 'Overheard: ']);
+
+/**
+ * How a note sits on a page of the player's Notepad (the spiral notebook):
+ *   'paper' or 'aged'  a found sheet stuck into the page
+ *   'written'          written straight on the page: the Mission Brief, the Notepad's own
+ *                      first page, evidence, hearsay and overheard notes, notes an NPC wrote
+ *                      (source 'npc'), and a note marked noticeStyle notepad or panel
+ * @param {object|null} note a collected note ({ title, text, noticeStyle?, source? })
+ * @param {object|null} scenario the scenario (window.gameScenario)
+ */
+export function notebookPageLook(note, scenario) {
+    if (!note || typeof note !== 'object') return 'written';
+    if (note.source === 'npc') return 'written';
+    const title = typeof note.title === 'string' ? note.title : '';
+    if (NOTEBOOK_WRITTEN_TITLES.has(title)) return 'written';
+    if (NOTEBOOK_WRITTEN_PREFIXES.some(p => title.startsWith(p))) return 'written';
+    const style = noteNoticeStyle(note, scenario);
+    return style === 'notepad' ? 'written' : style;
+}
