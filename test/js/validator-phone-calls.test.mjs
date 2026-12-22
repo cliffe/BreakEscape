@@ -544,6 +544,25 @@ test('M1 R4: ring.ringWhile is validated like a call condition', { skip }, () =>
     assertNone(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: 'globalVars.live !== true' } })] }, { hax: INK }, glob)), 'unknown field "ringWhile"');
 });
 
+test('ring.ringWhile outside the saved-condition allow-list, or over 400 characters, warns it would be logged as missed after a reload', { skip }, () => {
+    const glob = { globalVariables: { live: false } };
+    const frag = 'would be logged as missed';
+    // clean: ordinary conditions, including a comparison and a quoted literal
+    assertNone(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: 'globalVars.live !== true' } })] }, { hax: INK }, glob)), frag);
+    assertNone(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: 'globalVars.live !== "a_b-c"' } })] }, { hax: INK }, glob)), frag);
+    assertNone(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: 'globalVars.live <= 3 && !globalVars.live' } })] }, { hax: INK }, glob)), frag);
+    // warn: a character outside the allow-list (a non-ASCII letter, a backslash)
+    assertHas(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: 'globalVars.live !== "café"' } })] }, { hax: INK }, glob)), frag);
+    assertHas(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: 'globalVars.live !== "a\\\\b"' } })] }, { hax: INK }, glob)), frag);
+    // warn: over 400 characters (exactly 400 is fine)
+    const ofLength = (len) => 'globalVars.live !== true' + ' '.repeat(len - 388) + ' && globalVars.live !== true'.repeat(13);
+    assert.equal(ofLength(400).length, 400);
+    assertNone(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: ofLength(400) } })] }, { hax: INK }, glob)), frag);
+    assertHas(warnings(check({ eventMappings: [ringMap({ ring: { ringWhile: ofLength(401) } })] }, { hax: INK }, glob)), frag);
+    // the quote-stripping regex is linear: a long run of backslashes after an open quote returns
+    check({ eventMappings: [ringMap({ ring: { ringWhile: `globalVars.live !== "${'\\'.repeat(5000)}` } })] }, { hax: INK }, glob);
+});
+
 test('sweep item 5 / A6 n-e: a voicemail knot with no voice: line warns', { skip }, () => {
     const silent = INK + `
 === vm_silent ===
