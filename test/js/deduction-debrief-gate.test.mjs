@@ -1,0 +1,279 @@
+// m08 debrief hold follow-ups: the Intel Board ("How the case stood") must show before the closing debrief,
+// after a reload too. The real ending check (systems/ending-check.js), the real deduction runtime and the real
+// NPCManager mapping path, with a stubbed board launch.
+//
+// Gap 1: a reload between lock-in and the board. The runtime relaunches the board on game_loaded after an idle
+// wait, but the reload's first room_entered fires the debrief's room-entry backstop first, and the debrief chat
+// closes any board. The runtime now registers a gate with the ending check (only when holdDebriefUntil is set):
+// an endingCheck mapping that would open the debrief waits until the board has been shown and closed.
+// Gap 3: a debrief board the player opened and left before the fate was decided ran Finish, so the board never
+// came back after the fate and the debrief waited for the next room entry. Finish is now refused while held.
+// Run with: node test/js/deduction-debrief-gate.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const js = join(root, 'public/break_escape/js');
+const sys = join(js, 'systems');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const read = (p) => readFileSync(join(js, p), 'utf8');
+const FX = JSON.parse(readFileSync(join(here, 'fixtures/social_deduction/runtime-B.json'), 'utf8'));
+const { createRouteStub } = await import('./fixtures/social_deduction/route-stub.mjs');
+
+['log', 'info', 'debug'].forEach((k) => { console[k] = () => {}; });
+globalThis.window = { gameState: { globalVariables: {} } };
+
+// The ending check: the real module (it sets window.endingCheck at import)
+const EC = await import(pathToFileURL(join(sys, 'ending-check.js')).href);
+const EC_API = window.endingCheck;
+
+// The runtime, through data URLs (its sibling imports are plain .js)
+const writerUrl = dataUrl(read('systems/global-writer.js'));
+const evalUrl = dataUrl(read('systems/social-deduction.js'));
+const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const idleUrl = dataUrl(read('systems/player-idle.js'));
+const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
+const RT = await import(dataUrl(read('systems/deduction-runtime.js')
+    .split("'./social-deduction.js'").join(`'${evalUrl}'`)
+    .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./player-idle.js'").join(`'${idleUrl}'`)
+    .split("'./global-writer.js'").join(`'${writerUrl}'`)
+    .split("'./social-intel.js'").join(`'${intelUrl}'`)));
+const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
+
+// NPCManager, from a copy kept under the repo's gitignored tmp/ (never the OS temp dir)
+const dir = join(root, 'tmp', 'test-js-deduction-debrief-gate');
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'talk-busy.mjs'), readFileSync(join(sys, 'talk-busy.js'), 'utf8'));
+writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(dir, 'npc-manager.mjs'),
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+        .replace("'../utils/parse-literal.js'", `'${pathToFileURL(join(js, 'utils/parse-literal.js')).href}'`));
+const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const FAST = { pollMs: 5, idleMs: 20, finishRetryMs: 40, creditsWaitMs: 10 };
+const HOLD = { holdDebriefUntil: ['fate_decided'] };
+
+/**
+ * A reload of an m08-shaped game: `kase` is the saved case view, `globals` the saved globals. The board launch is
+ * stubbed: it makes a deduction board the current minigame; closeBoard() closes it the way the view does (the
+ * scene closes, leaving() runs Finish) and emits the board's minigame_completed.
+ */
+function setup({ kase, globals = {}, deduction = HOLD, opts = {}, launch = 'board' } = {}) {
+    EC._resetEndingCheck();
+    const scenario = clone({ social: FX.social, deductionCase: kase, deductionReveal: { suspects: {}, notes: [], favours: {}, closingLine: 'Done.', facts: FX.cells } });
+    Object.assign(scenario.social.deduction, deduction || {});
+    const dispatcher = new Dispatcher();
+    const fw = { currentMinigame: null };
+    const runs = [];
+    const g = new Proxy({ ...globals }, { set(t, k, v) { if (k === 'start_debrief_cutscene' && v === true) runs.push(k); t[k] = v; return true; } });
+    globalThis.document = undefined;
+    delete globalThis.document;
+    globalThis.window = {
+        gameState: { globalVariables: g },
+        gameScenario: scenario,
+        eventDispatcher: dispatcher,
+        endingCheck: EC_API,
+        gameAlert: () => {},
+        MinigameFramework: fw,
+        player: { disableMovement: false },
+        addEventListener() {}, removeEventListener() {},
+        stateSync: { nextClientTs: () => 1, applyServerWrites() {}, sync() {}, async syncConfirmed() { return true; } },
+        async applyActions() {}
+    };
+    const stub = createRouteStub({ suspects: FX.social.deduction.suspects, cells: FX.cells, case: kase, reveal: scenario.deductionReveal });
+    const log = [];
+    const api = { async post(endpoint, body) {
+        const route = endpoint.split('/').pop();
+        log.push({ route, body: clone(body) });
+        const { status, body: json } = stub.handle(route, body);
+        if (status >= 200 && status < 300) return json;
+        const err = new Error('stub'); err.status = status; err.body = json; throw err;
+    } };
+    const launches = [];
+    let board = null;
+    const loadRegistry = async () => {
+        if (launch === 'fail') throw new Error('registry failed to load');
+        return { startRegisteredMinigame: (...a) => { launches.push(a); board = { mode: 'deduction', showView() {} }; fw.currentMinigame = board; return true; } };
+    };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, verdictLimitMs: 200, ...FAST, loadRegistry, ...opts });
+    const mgr = new NPCManager(dispatcher, null);
+    mgr.npcs.set('closing_debrief', { id: 'closing_debrief', npcType: 'person', currentKnot: 'start' });
+    // The debrief openers: a room-entry backstop and the board's own close (no conversation: the global shows a run)
+    // (m08's BASE, cut down: the fate decided and the debrief not started)
+    const BASE = 'globalVars.fate_decided === true && globalVars.start_debrief_cutscene !== true';
+    const roomEntry = { handlerIndex: 0, once: true, cooldown: 0, endingCheck: true, setGlobal: { start_debrief_cutscene: true }, condition: BASE };
+    const boardClose = { handlerIndex: 1, once: true, cooldown: 0, endingCheck: true, setGlobal: { start_debrief_cutscene: true },
+        condition: `${BASE} && data.minigameName === 'IntelBoardMinigame'` };
+    const enterRoom = (room = 'main_lobby') => mgr._handleEventMapping('closing_debrief', `room_entered:${room}`, roomEntry, { roomId: room });
+    async function closeBoard() {
+        assert.ok(fw.currentMinigame, 'a board is open');
+        fw.currentMinigame = null;
+        const fin = rt.finishDebrief();
+        mgr._handleEventMapping('closing_debrief', 'minigame_completed', boardClose, { minigameName: 'IntelBoardMinigame', success: true });
+        return fin;
+    }
+    return { rt, mgr, g, fw, runs, launches, log, dispatcher, enterRoom, closeBoard, roomEntry, boardClose };
+}
+const lockedIn = { closed: true, disclosed: true, retry: 'none', finished: false };
+const decide = (t) => {
+    t.g.fate_decided = true;
+    t.dispatcher.emit('global_variable_changed:fate_decided', { name: 'fate_decided', value: true, oldValue: false });
+};
+
+test('gap 1: a reload after lock-in shows the board, then the debrief; the room-entry backstop waits for the board', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+    t.dispatcher.emit('game_loaded', {});
+    t.enterRoom('main_lobby'); // the reload's first update tick
+    await wait(10);
+    assert.deepEqual(t.runs, [], 'the debrief does not start before the board');
+    await wait(80);
+    assert.equal(t.launches.length, 1, 'the board launched once');
+    assert.deepEqual(t.runs, [], 'still no debrief while the board is open');
+    const fin = await t.closeBoard();
+    assert.deepEqual(fin, { ok: true, settled: true }, 'Finish goes through while the gate waits (it is not asked to wait on itself)');
+    await wait(40);
+    assert.equal(t.rt.case.finished, true);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the debrief starts once, after the board');
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    t.rt.uninstall();
+});
+
+test('gap 1: the board-close sibling that fires during the gate stands down and holds nothing (no saved trigger)', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+    t.enterRoom('main_lobby');
+    await wait(80);
+    await t.closeBoard();
+    // Before the gate releases its owner, the sibling must not have run the debrief on its own
+    assert.ok(t.runs.length <= 1);
+    await wait(40);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'exactly one debrief');
+    const saved = t.mgr.exportTriggeredEvents();
+    assert.equal(Object.keys(saved).some((k) => k.includes('minigame_completed')), false, 'the stood-down sibling is not saved as fired');
+    assert.equal(t.mgr._delayedMappings?.size ?? 0, 0, 'nothing left pending in the manager');
+    assert.equal(EC_API.needsAnswer(), false, 'the gate is spent: nothing asks any more');
+    t.rt.uninstall();
+});
+
+test('gap 1: a reload after the board (case finished) goes straight to the debrief, no board', async () => {
+    const t = setup({ kase: { ...lockedIn, finished: true }, globals: { fate_decided: true } });
+    t.dispatcher.emit('game_loaded', {});
+    assert.equal(EC_API.needsAnswer(), false);
+    t.enterRoom('main_lobby');
+    await wait(5);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the debrief at once');
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'the board is not shown again');
+    t.rt.uninstall();
+});
+
+test('gap 1: a reload before lock-in shows neither (no board, the gate is not due)', async () => {
+    const t = setup({ kase: { closed: false, disclosed: false, retry: 'none', finished: false }, globals: { fate_decided: false } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'no board');
+    assert.equal(EC_API.needsAnswer(), false, 'no gate before the case closes');
+    t.rt.uninstall();
+});
+
+test('no hold configured: no gate; the mapping runs at once and game_loaded launches the board as before', async () => {
+    const t = setup({ kase: { ...lockedIn }, deduction: null, globals: { fate_decided: true } });
+    assert.equal(t.rt.debriefHeld(), false);
+    assert.equal(EC_API.needsAnswer(), false, 'no gate registered');
+    t.dispatcher.emit('game_loaded', {});
+    t.enterRoom('main_lobby');
+    await wait(5);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'unchanged: the mapping is not held');
+    await wait(80);
+    assert.equal(t.launches.length, 1, 'unchanged: the reload still launches the board');
+    t.rt.uninstall();
+});
+
+test('uninstall clears the gate', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+    assert.equal(EC_API.needsAnswer(), true, 'due after lock-in');
+    t.rt.uninstall();
+    assert.equal(EC_API.needsAnswer(), false);
+});
+
+test('the gate never blocks for good: a board that cannot launch lets the debrief go ahead', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, launch: 'fail' });
+    t.enterRoom('main_lobby');
+    await wait(120);
+    assert.equal(t.launches.length, 0);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the debrief comes in the end');
+    t.rt.uninstall();
+});
+
+test('the gate never blocks for good: a minigame that never closes, or a knockout, gives up after gateWaitMs', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { gateWaitMs: 60 } });
+    t.fw.currentMinigame = { mode: 'lockpick' }; // stuck open: the board never gets its idle second
+    t.enterRoom('main_lobby');
+    await wait(30);
+    assert.deepEqual(t.runs, []);
+    await wait(80);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the debrief after the cap');
+    assert.equal(EC_API.needsAnswer(), false, 'spent: it does not ask again');
+    t.rt.uninstall();
+});
+
+test('the gate never blocks for good: the mission concluding during the gate releases it', async () => {
+    let over = false;
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { gateWaitMs: 5000 } });
+    window.BondVisualiser = { isOpen: () => false, isMissionOver: () => over };
+    t.fw.currentMinigame = { mode: 'lockpick' };
+    t.enterRoom('main_lobby');
+    await wait(30);
+    assert.deepEqual(t.runs, []);
+    over = true;
+    t.dispatcher.emit('mission_concluded', {});
+    await wait(60);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+    t.rt.uninstall();
+});
+
+test('other ending callers are not gated: a chat choice or the credits go on as before', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true } });
+    assert.equal(await EC_API.confirm({ reason: 'choice' }), true, 'a choice is not held by the board');
+    assert.equal(await EC_API.confirm({ reason: 'credits' }), true);
+    assert.equal(t.launches.length, 0, 'and they launch nothing');
+    t.rt.uninstall();
+});
+
+test('gap 3: a debrief board left before the fate does not Finish; the fate brings the board back, then the debrief', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: false } });
+    assert.equal(t.rt.openDebrief(), false, 'the close path parks the debrief while held');
+    // "Not yet", then the player opens the case file from the HUD: the debrief view, and leaves it
+    t.fw.currentMinigame = { mode: 'deduction', showView() {} };
+    const early = await t.closeBoard();
+    assert.equal(early.ok, false);
+    assert.equal(early.reason, 'held', 'Finish waits for the fate');
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 0, 'nothing sent');
+    assert.equal(t.rt.case.finished, false);
+    assert.deepEqual(t.runs, [], 'the board-close mapping needs the fate (m08 BASE), here: nothing ran');
+    decide(t);
+    await wait(80);
+    assert.equal(t.launches.length, 1, 'the board comes back after the fate, no room entry needed');
+    await t.closeBoard();
+    await wait(40);
+    assert.equal(t.rt.case.finished, true);
+    assert.deepEqual(t.runs, ['start_debrief_cutscene'], 'the board close starts the debrief');
+    t.rt.uninstall();
+});
+
+test('gap 3: a mission concluding while held still runs Finish', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: false } });
+    const out = await t.rt.finishDebrief({ concluded: true });
+    assert.equal(out.ok, true);
+    assert.equal(t.rt.case.finished, true);
+    t.rt.uninstall();
+});
