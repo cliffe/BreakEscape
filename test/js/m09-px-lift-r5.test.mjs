@@ -83,7 +83,7 @@ test('Dillard: the ink sets archive_guard_warned and has two lines', () => {
 
 test('Tran: the latch then the closet bark come just before the reaction bark', () => {
   const m = tran.eventMappings;
-  const [latch, bark] = m.slice(-3, -1);
+  const [latch, bark] = m.slice(-4, -2);
   assert.equal(latch.eventPattern, 'room_entered:server_closet');
   assert.equal(latch.onceOnly, true);
   assert.deepEqual(latch.setGlobal, { server_closet_entered: true });
@@ -102,8 +102,8 @@ test('Tran: the latch then the closet bark come just before the reaction bark', 
   assert.equal(holds(bark.condition, { ...race, tran_hostile: true }), false);
 });
 
-test('Tran: the uplink-pulled reaction bark is last, once, and only for a calm Tran who is still in', () => {
-  const react = tran.eventMappings[tran.eventMappings.length - 1];
+test('Tran: the uplink-pulled reaction bark comes next, once, and only for a calm Tran who is still in', () => {
+  const react = tran.eventMappings[tran.eventMappings.length - 2]; // only the tran_hostile latch is appended after it
   assert.equal(react.eventPattern, 'global_variable_changed:beta_uplink_cut');
   assert.equal(react.onceOnly, true);
   assert.equal(typeof react.bark, 'string');
