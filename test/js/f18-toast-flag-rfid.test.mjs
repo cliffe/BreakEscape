@@ -5,6 +5,7 @@
 //   3. a flag station's link panel listed another machine's flags under "Submitted Flags"
 //   4. the RFID dictionary-attack miss flashed past
 // Run with: node --test test/js/f18-toast-flag-rfid.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -98,7 +98,7 @@ test('default wording is unchanged for phone and in-person calls', () => {
         assert.equal(s.container.querySelector('.pretext-held-title').textContent, 'On the board');
         assert.equal(s.container.querySelector('.pretext-held-empty').textContent, 'Nothing on the board yet.');
     }
-    assert.deepEqual(callWords({}, phone), { title: 'Prepare the call', heldTitle: 'On the board', heldEmpty: 'Nothing on the board yet.' });
+    assert.deepEqual(callWords({}, phone), { title: 'Prepare the call', who: 'Calling:', heldTitle: 'On the board', heldEmpty: 'Nothing on the board yet.' });
 });
 
 test('prepLabels: title, in-person title and the held-facts heading are overridable', () => {

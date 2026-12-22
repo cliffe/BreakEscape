@@ -6,6 +6,8 @@ TEST: Notice styles
 
 Read the notes and look at the things on the walls. Written things show on paper; the brass plaque keeps the plain panel.
 
+Take the loose notes, open the document case and ask Robin for a note.
+
 ## Scenario Statistics
 
 | Metric | Value |
@@ -208,7 +210,13 @@ flowchart TD
   rc_panel_board_8{"Wiped whiteboard"}
   rc_popup_plan_9{"Evacuation plan"}
   rc_popup_rota_10{"Rota board"}
-  rc_success_terminal_11{"Mission Terminal"}
+  rc_found_paper_11{"Shopping list"}
+  rc_found_aged_12{"Old receipt"}
+  rc_note_case_13[["Document case"]]
+  rc_case_note_14{"Case note"}
+  rc_success_terminal_15{"Mission Terminal"}
+  rc_npc_robin_16("Robin")
+  rc_robin_note_17{"Robin's note"}
 
   test_room --> rc_short_note_1
   test_room --> rc_long_note_2
@@ -220,9 +228,17 @@ flowchart TD
   test_room --> rc_panel_board_8
   test_room --> rc_popup_plan_9
   test_room --> rc_popup_rota_10
-  test_room --> rc_success_terminal_11
+  test_room --> rc_found_paper_11
+  test_room --> rc_found_aged_12
+  test_room --> rc_note_case_13
+  rc_note_case_13 --> rc_case_note_14
+  test_room --> rc_success_terminal_15
+  test_room --> rc_npc_robin_16
+  rc_npc_robin_16 --> rc_robin_note_17
 
   class test_room room
-  class rc_short_note_1,rc_long_note_2,rc_aged_note_3,rc_notepad_note_4,rc_kitchen_poster_5,rc_metal_plaque_6,rc_aged_notice_7,rc_panel_board_8,rc_popup_plan_9,rc_popup_rota_10,rc_success_terminal_11 item
+  class rc_short_note_1,rc_long_note_2,rc_aged_note_3,rc_notepad_note_4,rc_kitchen_poster_5,rc_metal_plaque_6,rc_aged_notice_7,rc_panel_board_8,rc_popup_plan_9,rc_popup_rota_10,rc_found_paper_11,rc_found_aged_12,rc_case_note_14,rc_success_terminal_15,rc_robin_note_17 item
+  class rc_note_case_13 container
+  class rc_npc_robin_16 npc
   class node_start start
 ```

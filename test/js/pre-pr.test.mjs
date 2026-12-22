@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
+import { plentyOfMemory } from './helpers/slot-memory.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
@@ -159,7 +160,7 @@ function run(repo, args, extraEnv = {}) {
         cwd: repo,
         encoding: 'utf8',
         timeout: 30000,
-        env: { ...trainEnv(), PRE_PR_BASE: 'origin/main', BUNDLE_PATH: join(repo, 'vendor/bundle'), ...extraEnv },
+        env: { ...trainEnv(), ...plentyOfMemory(root), PRE_PR_BASE: 'origin/main', BUNDLE_PATH: join(repo, 'vendor/bundle'), ...extraEnv },
     });
 }
 
@@ -431,6 +432,30 @@ exit ${code}
     assert.equal(s.status, 1, s.stdout + s.stderr);
     assert.match(s.stderr, /queue skipped for pre-pr js-tests/);
     assert.equal(readFileSync(join(repo, 'slots.ran'), 'utf8'), 'ink none\njs none\nrails none\n');
+});
+
+test('pre-pr asks the queue for the full suites\' memory for its JS and Rails steps, and guesses nothing for routes', () => {
+    const repo = makeRepo();
+    // A stand-in queue: note the arguments, then run the command after them.
+    stub(repo, 'tools/heavy-slot.sh', `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$(dirname "$0")/../queued"
+while [ "$1" != --while-pid ]; do shift; done; shift 2
+[ "$1" != --mem-need ] || shift 2
+exec "$@"
+`);
+    const ok = '#!/usr/bin/env bash\ncase " $* " in *" --list "*|*" --deps "*) exit 0 ;; esac\necho "ink-routes exit 0: stub"\n';
+    for (const f of ['tools/run-ink-routes.sh', 'bin/test-js', 'bin/rails']) stub(repo, f, ok);
+    put(repo, 'scenarios/alpha_one/scenario.json.erb', '{ "id": "alpha_one", "npcs": [], "q": 1 }\n');
+    put(repo, 'test/js/alpha.test.mjs', '// alpha_one\n');
+    put(repo, 'test/alpha_test.rb', '# alpha_one\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'scenario with tests');
+    run(repo, []);
+    const lines = readFileSync(join(repo, 'queued'), 'utf8').trim().split('\n');
+    const after = (label) => lines.find((l) => l.includes(`--label pre-pr ${label} `))?.replace(/^.* --while-pid \d+ /, '');
+    assert.match(after('ink-routes') ?? '', /^bash \S+\/run-ink-routes\.sh /, lines.join('\n'));
+    assert.match(after('js-tests') ?? '', /^--mem-need js-suite bin\/test-js /, lines.join('\n'));
+    assert.match(after('rails-tests') ?? '', /^--mem-need rails-suite env RBENV_VERSION=\S+ bin\/rails test /, lines.join('\n'));
 });
 
 // ---- JS and Rails picks for scenario and ink changes (train-check.sh's selection) ----
