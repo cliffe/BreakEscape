@@ -93,6 +93,14 @@ class SeaStepsShell(unittest.TestCase):
         edge = a[262:280, 202:208, :3].mean()                                      # the band by the water is darker
         self.assertLess(edge, a[262:280, 120:180, :3].mean())
 
+    def test_landing_shade_fades_into_the_floor_without_a_hard_edge(self):
+        a = built()
+        west, inside = a[262:280, 54:62, :3].mean(), a[262:280, 62:70, :3].mean()
+        self.assertLess(abs(west - inside), 0.15 * west)                           # was a 30 % step at x 62
+        lip, floor = a[289:291, 80:150, :3].mean(), a[292:295, 80:150, :3].mean()
+        self.assertLess(abs(floor - lip), 0.15 * floor)                            # was 30 % darker on rows 288-291
+        self.assertGreater(a[262:280, 36:44, :3].mean(), 1.15 * a[262:280, 90:130, :3].mean())   # and it does fade out
+
     def test_moss_on_the_lowest_treads_only(self):
         a = built()
 

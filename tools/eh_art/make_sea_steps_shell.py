@@ -11,7 +11,8 @@ numbers, so every run gives the same file. The frame (x 0-11 and 340-351, y 0-11
 Edits (R1 review of A3):
   steps   baked light (TREAD_STEPS): torch-lit at the top with warm lips, one step darker per tread to deep shadow at
           the foot, risers and rails stepping with them; a light lip on each tread's top row, a dark riser shadow under
-          it, moss and wet sheen on the three lowest treads; the landing carries the shade (LANDING_F)
+          it, moss and wet sheen on the three lowest treads; the landing carries the shade (LANDING_F) and
+          fades it into the floor beside it
   water   flat base with a slow gradient (darker away from the stone), about half the old dashes at seeded random
           places and lengths, a pale wet line on the stone edge with a dark undercut below it, and the strip under
           the landing repainted as water (it read as a seam)
@@ -20,6 +21,7 @@ Edits (R1 review of A3):
 Every grime edit is dark and low-contrast on purpose; fog, glow and the grade come later.
 """
 import argparse
+import math
 import os
 import random
 import sys
@@ -52,7 +54,9 @@ BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 # top and in deep shadow at the foot, applied to treads, lips, risers and rails alike. The landing is at water level and
 # carries the foot's shade. Steps multiply the source colours, so no new hues appear.
 TREAD_STEPS = (1.16, 1.06, 0.96, 0.86, 0.77, 0.69, 0.62, 0.56, 0.50, 0.46)
-LANDING_F = (0.70, 0.56)                     # landing body, and the band by the water, front lip and stair foot
+LANDING_F = (0.70, 0.56)                     # landing body, and the band by the water and the stair foot
+FADE_IN, FADE_OUT = 22, 26                   # px the shade takes to fade inside and beyond the landing's floor edges
+SHADE_LEVELS = (1.0, 0.94, 0.88, 0.82, 0.76, 0.70, 0.63, 0.56)
 WARM_LIP = ((1.14, 1.00, 0.80), (1.08, 1.00, 0.88), (1.04, 1.00, 0.95))   # torch-warm lip on the top three treads
 
 
@@ -255,17 +259,31 @@ def edit_grime(a, rng, m, d):
                     _blend(a, y, x, (52, 56, 50), 0.28)
 
 
-def edit_landing_shade(a):
-    """The landing at the foot of the steps stays in shade: LANDING_F[0] across it, stepping by a 4x4 ordered dither
-    to LANDING_F[1] over the 8 px by the water (east), the front lip (south) and the foot of the stair (north). The
-    body stays lighter than the lowest tread so the coil and mooring post on it still read."""
+def edit_landing_shade(a, m):
+    """The landing at the foot of the steps stays in shade: LANDING_F[0] across it, going to LANDING_F[1] over the 8 px
+    by the water (east) and the foot of the stair (north). West and south it meets the quay floor at the same level, so
+    the shade fades out over FADE_IN px inside the edge and FADE_OUT px beyond it, one SHADE_LEVELS step at a time by a
+    4x4 ordered dither. The body stays lighter than the lowest tread so the coil and mooring post on it still read."""
     lx0, lx1, ly0, ly1 = LANDING
-    for y in range(ly0, ly1 + 1):
-        for x in range(lx0, lx1 + 1):
-            near = min(lx1 + 1 - x, ly1 + 1 - y, y - ly0 + 1)
-            k = max(0.0, 1 - (near - 1) / 8.0)
-            f = LANDING_F[1] if BAYER[y % 4, x % 4] < k else LANDING_F[0]
-            a[y, x, :3] = np.clip(a[y, x, :3] * f, 0, 255)
+    west = slice(lx0, WATER_BOX[0] - 4)                      # no lip where the landing meets floor: plain flagstone
+    a[ly1 - 3:ly1 + 1, west, :3] = a[ly1 + 1:ly1 + 5, west, :3]
+    for y in range(ly0 - FADE_OUT, H - FRAME):
+        for x in range(lx0 - FADE_OUT, lx1 + 1):
+            if m[y, x] or (y < ly0 and x >= RAIL_X[0][0]):   # water, and the stair (TREAD_STEPS shades it)
+                continue
+            ox, oy = max(0, lx0 - x), max(0, y - ly1, ly0 - y)
+            d = -math.hypot(ox, oy) if ox or oy else min(x - lx0, ly1 - y)
+            t = min(max((d + FADE_OUT) / (FADE_IN + FADE_OUT), 0.0), 1.0)
+            t = t * t * (3 - 2 * t)
+            f = 1 - (1 - LANDING_F[0]) * t
+            if not (ox or oy):
+                near = min(lx1 + 1 - x, y - ly0 + 1)
+                f -= (LANDING_F[0] - LANDING_F[1]) * max(0.0, 1 - (near - 1) / 8.0) * t
+            i = 0
+            while i < len(SHADE_LEVELS) - 2 and SHADE_LEVELS[i + 1] > f:
+                i += 1
+            hi, lo = SHADE_LEVELS[i], SHADE_LEVELS[i + 1]
+            a[y, x, :3] *= lo if BAYER[y % 4, x % 4] < (hi - f) / (hi - lo) else hi
 
 
 def edit_wall(a, rng):
@@ -309,7 +327,7 @@ def build(src_path=SRC):
     edit_landing_lip(a)
     m, d = edit_water(a, rng)
     edit_grime(a, rng, m, d)
-    edit_landing_shade(a)
+    edit_landing_shade(a, m)
     edit_wall(a, rng)
     edit_vignette(a, m)
     return Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8), "RGBA")

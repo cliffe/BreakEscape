@@ -810,8 +810,8 @@ class A8FoyerHall(unittest.TestCase):
                 if p["layer"] == "tables":
                     continue    # table sprites carry the slots on their tops by design
                 for sl in slots:
-                    if p["key"] == "lodge_sigil_banner1" and p["y_top"] + h < 64 < sl[1] + sl[3]:
-                        continue    # hung on the wall behind the lectern, which stands in front and draws over its fringe
+                    if p["key"] == "lodge_sigil_banner1" and p["y_top"] + h - 8 <= sl[1]:
+                        continue    # only its fringe hangs behind the lectern, which stands in front of it
                     self.assertFalse(L._overlap((p["x"], p["y_top"], w, h), sl), (rid, p, sl))
 
     def test_pictures_hang_below_the_wall_top_strip(self):
