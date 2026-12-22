@@ -6441,6 +6441,13 @@
     "ko_video"
    ]
   },
+  "test_ko_clock": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "test_guard"
+   ]
+  },
   "test_ko_countdown": {
    "fightDifficulty": "story",
    "hostile": {},
