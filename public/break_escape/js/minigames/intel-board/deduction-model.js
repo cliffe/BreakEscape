@@ -127,7 +127,7 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
         const heard = fillString(S.hearsayHeard, { source: sourceName });
         const text = typeof fact.text === 'string' ? fact.text : '';
         (out[item.suspect] = out[item.suspect] || []).push({
-            fact: item.fact, clue: item.clue, slot: item.slot, source: item.source, sourceName,
+            fact: item.fact, clue: item.clue, slot: item.slot, source: item.source, sourceName, ...(item.says ? { says: item.says } : {}),
             label: fact.label || (ded.clues[item.clue] || {}).label || '', text, state, stateWord, heard,
             aria: `${heard}: ${text} ${stateWord}.`.replace(/\s+/g, ' ')
         });

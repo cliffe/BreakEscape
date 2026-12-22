@@ -129,9 +129,19 @@ module BreakEscape
         clue_label = clues[card['clue']].is_a?(Hash) ? clues[card['clue']]['label'] : nil
         raise BreakEscape::DeductionDealer::BadRoleSets, "clue '#{card['clue']}' has no label" unless clue_label.is_a?(String)
 
+        # a clean claim names no clean value (the card's clue is only the slot's first one): label it with the slot
+        clue_label = hearsay_slot_label(data, clues[card['clue']]['slot']) || clue_label if card['says'] == 'clean'
+
         prefix = entry['label'].is_a?(String) && entry['label'].include?(': ') ? entry['label'].split(': ', 2).first : nil
         entry['label'] = prefix ? "#{prefix}: #{clue_label}" : clue_label
       end
+    end
+
+    # The label of a deduction slot, or nil.
+    def hearsay_slot_label(data, slot)
+      slots = data.dig('social', 'deduction', 'slots')
+      found = slots.is_a?(Array) ? slots.find { |y| y.is_a?(Hash) && y['id'] == slot } : nil
+      found && found['label'].is_a?(String) && !found['label'].empty? ? found['label'] : nil
     end
 
     # Each card's stance into its declared `saysGlobal` (true: says mark). An undeclared name is skipped (R10 reports it).
