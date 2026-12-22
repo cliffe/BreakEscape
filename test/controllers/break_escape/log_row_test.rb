@@ -133,6 +133,16 @@ module BreakEscape
       assert_nil state['opsLog']
     end
 
+    test 'with the guard on, a declared row that cannot be written is 422 not 500 and writes nothing' do
+      build(sources.tap { |s| s['closet_door']['eventRows'][0] = EVENT.merge('as' => 'nobody') })
+      OpsLog.with_guard(true) do
+        assert_equal({ 'success' => false, 'reason' => 'not_written' }, fire(row_of))
+        assert_response :unprocessable_entity
+      end
+      assert_nil state['opsLogFired']
+      assert_nil state['opsLog']
+    end
+
     test "another player's game is refused and writes nothing" do
       build(sources, player: break_escape_demo_users(:other_user))
       fire(row_of)

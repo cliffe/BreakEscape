@@ -107,12 +107,25 @@ module BreakEscape
 
     test 'at the cap a marked row is kept and a play row goes' do
       game = build(sources(extra: { 'maxRows' => 10 }))
+      # A play swipe first holds the first-of-event protection, so only the marker can save the event row.
+      game.write_log_row!('badge_swipe', as: { typed: 'first' }, where: DOOR, result: 'ok')
       assert_equal :stored, game.fire_event_row!('closet_door', 'e1')
       15.times { |i| game.write_log_row!('badge_swipe', as: { typed: "u#{i}" }, where: DOOR, result: 'ok') }
       list = rows(game)
       assert_equal 10, list.size
-      assert_equal 1, list.first['ev'], 'the event row is still the oldest row'
-      assert_equal 1, list.count { |r| r['ev'] }
+      assert_equal 1, list.count { |r| r['ev'] }, 'the event row survives 15 later play rows'
+      assert_equal 'first', list.first.dig('as', 'typed'), 'the first play swipe is still protected as first of its event'
+    end
+
+    test 'two copies of the game fire the same row under the lock: one row, the second sees :known' do
+      game = build
+      game.save!
+      copy_a = Game.find(game.id)
+      copy_b = Game.find(game.id)
+      copy_a.with_lock { assert_equal :stored, copy_a.fire_event_row!('closet_door', 'e1'); copy_a.save! }
+      copy_b.with_lock { assert_equal :known, copy_b.fire_event_row!('closet_door', 'e1'); copy_b.save! }
+      assert_equal 1, rows(Game.find(game.id)).size
+      assert_equal %w[closet_door:e1], Game.find(game.id).player_state['opsLogFired']
     end
 
     # Four 40-character ids put a built row over the 400-byte ceiling (step 7).

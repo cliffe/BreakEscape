@@ -2694,14 +2694,21 @@ module BreakEscape
       end
 
       fired = with_game_lock do
-        result = @game.fire_event_row!(source, row)
+        result = begin
+          @game.fire_event_row!(source, row)
+        rescue BreakEscape::OpsLog::Malformed, BreakEscape::OpsLog::SecretInRow
+          # Test and development raise on a bad authored row; production answers nil. Same 422 either way.
+          # Source and row ids only, never row text.
+          Rails.logger.warn("ops log: a declared event row was refused (source #{source}, row #{row})")
+          nil
+        end
         @game.save! if result == :stored
         result
       end
       return render json: { success: true, stored: fired == :stored } if fired
 
       if BreakEscape::OpsLog.sources_for(@game.scenario_data).any? { |id, s, _cap| id == source && @game.ops_log_event_rows(s).any? { |r| r['id'] == row } }
-        Rails.logger.warn('ops log: a declared event row could not be written')
+        Rails.logger.warn("ops log: a declared event row could not be written (source #{source}, row #{row})")
         render json: { success: false, reason: 'not_written' }, status: :unprocessable_entity
       else
         render json: { success: false, reason: 'not_found' }, status: :not_found
