@@ -169,7 +169,7 @@ Phase 6: CLOSE THE CASE  [unlocks when Phase 5 complete]
 | Lock | PIN | Clue Location | Clue Text |
 |------|-----|---------------|-----------|
 | IT Room | **2468** | Kevin's voicemail on the reception desk phone (the Maintenance Checklist points to it); also Maintenance Log (Backup) in the Storage Closet and Kevin's Out of Office Note | "The IT room PIN has been changed to 2468" |
-| Main Filing Cabinet (Main Office, optional) | **2024** | Second Office Chalkboard (Main Office) | "Office safe, think election year. (2024 if you've already forgotten, Karen.)" |
+| Main Filing Cabinet (Main Office, optional) | **2024** | Second Office Whiteboard (Main Office) | "Office safe, think election year. (2024 if you've already forgotten, Karen.)" |
 | Derek's Computer | **0419** | Anniversary Card (break room recycling bin); the post-it on the PC says "Anniversary" | "Derek keys dates month first, then day" (April 19th) |
 | Derek's Filing Cabinet | **0419** | Anniversary Card; Encoded Note (2) (ROT13) and the repeated 0419 in My Passwords point the same way | "Password reminder: anniversary. You know the date." |
 | Derek's Personal Safe | **0319** | "Personal Notes - Safe" file on Derek's Computer | "Safe combo, my birthday (19th March). Keyed month first, then day (MMDD)." |
@@ -298,7 +298,7 @@ Phase 6: CLOSE THE CASE
 |---------|----------|-------------|------|
 | ENTROPY Infiltration Timeline | Patricia's Briefcase | **Lockpick only** | notes2 |
 | The Architect's Letter | Derek's Personal Safe (Derek's Office) | PIN 0319 (from Personal Notes - Safe on Derek's computer) | notes |
-| Viral Dynamics Business Outline | Main Filing Cabinet (Main Office) | PIN 2024 (chalkboard hint) | notes |
+| Viral Dynamics Business Outline | Main Filing Cabinet (Main Office) | PIN 2024 (whiteboard hint) | notes |
 | Operation Shatter Target Database | ENTROPY Encrypted Archive | flag_1 | notes (needed for the COMPLETE evidence line) |
 
 ### Gating Summary
@@ -409,7 +409,7 @@ With the launch code (flag_3) entered on the device, the player chooses Abort (O
 | Room | Lock Type | Access | Key NPCs/Items |
 |------|-----------|--------|----------------|
 | Reception | None | Start | Sarah O'Brien (badge, key), Reception Desk Phone (Kevin's voicemail), Building Directory |
-| Main Office | KEY | Key from Sarah | Fatima and Graham (ambient staff), Office Recycling Bin (Maintenance Checklist), Main Filing Cabinet (PIN 2024, business outline), chalkboards |
+| Main Office | KEY | Key from Sarah | Fatima and Graham (ambient staff), Office Recycling Bin (Maintenance Checklist), Main Filing Cabinet (PIN 2024, business outline), boards |
 | Break Room | None | West from Main Office | **Derek Lawson** (NPC ⚠), recycling bin (Anniversary Card: 0419, receipt, fridge sticky note), Office Gossip, Sunday calendar |
 | Conference Room | None | South from Break Room | Paper Bin (ZDS notes, campaign timeline), Meeting Calendar |
 | IT Room | PIN 2468 | East from Main Office | Kevin (lockpicks, keycard, lockpick notes), IT Security Concerns (notes2), IT Monitoring Station |
