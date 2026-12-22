@@ -289,10 +289,89 @@ test('13. a replay of a toast the player must copy (verbatim) is kept however ol
     assert.equal(count(msg), 2, `drawn at ${ages(msg, t0)} s`);
 });
 
-test('14. the "+N earlier updates" toast is as old as the oldest toast it folds', () => {
+test('14. the "+N earlier updates" toast is as old as the newest toast it folds', () => {
     const entries = [];
     for (let i = 0; i < 6; i++) entries.push([`line ${i}`, 'info', 'Mission Updated', 4000, false, { originAt: 1000 + i * 1000 }]);
     const folded = T.collapseHeldNotifications(entries).find((e) => e[5]?.foldCount > 0);
     assert.ok(folded, 'a fold toast is made');
-    assert.equal(folded[5].originAt, 1000);
+    const foldedMax = Math.max(...entries.filter((e) => !T.collapseHeldNotifications(entries).includes(e)).map((e) => e[5].originAt));
+    assert.equal(folded[5].originAt, foldedMax);
+    assert.ok(folded[5].originAt > 1000, 'not the oldest');
+});
+
+MF.registeredScenes['person-chat'] = Panel;   // the manager sets _sceneType from this name
+
+test('15. a "...Complete" toast released at a chat close (carries immediate), covered 0.1 s later for 46.7 s: not replayed', async () => {
+    reset();
+    const msg = '✓ Talk to the guard';
+    MF.startMinigame('person-chat', null, {});
+    T.showNotification(msg, 'success', 'Task Complete', 5000);       // held over the chat
+    MF.endMinigame(true, null);                                       // chat closes: released with immediate written in
+    assert.ok(await untilDrawn(msg, 1), 'drawn at the chat close');
+    await wait(100);
+    MF.startMinigame('panel', null, {});                              // a viewer pulls it back
+    await wait(100);
+    skewBy(46700);
+    MF.endMinigame(true, null);
+    await wait(2000);
+    assert.equal(count(msg), 1, 'the stale replay is dropped');
+});
+
+test('16. a replay held behind a long panel, raised again fresh while the panel is open: the fresh toast shows after the close', async () => {
+    reset();
+    await toastDrawnAtRelease(DONE);
+    MF.startMinigame('panel', null, {});                              // pulls the glimpse back as a replay
+    await wait(100);
+    skewBy(20000);                                                    // the panel stays up 20 s
+    T.showNotification(DONE, 'success', 'Task Complete', 5000);       // the same news, raised again now
+    MF.endMinigame(true, null);
+    assert.ok(await untilDrawn(DONE, 2), 'the fresh raise is drawn after the close');
+});
+
+test('17. an owner replay (asReplay) of a toast first raised 20 s ago, held and released: dropped, not drawn again', async () => {
+    reset();
+    const t0 = Date.now();
+    await toastDrawnAtRelease(DONE);
+    skewBy(20000);
+    MF.startMinigame('panel', null, {});
+    T.asReplay(t0, () => T.showNotification(DONE, 'success', 'Task Complete', 5000));
+    MF.endMinigame(true, null);
+    await wait(2000);
+    assert.equal(count(DONE), 1, 'the old replay is dropped');
+});
+
+test('18. an owner replay inside the age limit is drawn once and, if covered, not pulled back again', async () => {
+    reset();
+    const t0 = Date.now();
+    T.asReplay(t0, () => T.showNotification(DONE, 'success', 'Task Complete', 5000));
+    assert.ok(await untilDrawn(DONE, 1), 'drawn');
+    await panel(100, 150);                                            // covers it within 0.3 s
+    await wait(2000);
+    assert.equal(count(DONE), 1, 'a replay is never pulled back and replayed again');
+});
+
+MF.registeredScenes['episode-runner'] = Panel;
+
+test('19. n1: a stale replay waiting in the toast line (screen full) is dropped when its turn comes', async () => {
+    reset();
+    T.showNotification('filler one', 'info', 'Note', 700);
+    T.showNotification('filler two', 'info', 'Note', 700);
+    assert.ok(await untilDrawn('filler two', 1), 'the screen is full');
+    const old = Date.now() - 20000;
+    T.asReplay(old, () => T.showNotification(DONE, 'success', 'Task Complete', 5000));
+    await wait(4000);                                                 // the fillers go, the line moves on
+    assert.equal(count(DONE), 0, 'a replay 20 s old is not drawn from the line');
+});
+
+test('20. n2: a stale replay held behind a panel and released over an episode kiosk is dropped', async () => {
+    reset();
+    const old = Date.now() - 20000;
+    MF.startMinigame('panel', null, {});
+    T.asReplay(old, () => T.showNotification(DONE, 'success', 'Task Complete', 5000, { overEpisode: true }));
+    MF.endMinigame(true, null);
+    MF.startMinigame('episode-runner', null, {});                     // the kiosk opens straight after
+    await wait(1500);                                                 // kiosk still open: the kiosk release path has run
+    assert.equal(count(DONE), 0, 'the old replay is dropped on the kiosk release path too');
+    MF.endMinigame(true, null);
+    await wait(1500);                                                 // the hold poll sees an empty queue and stops
 });

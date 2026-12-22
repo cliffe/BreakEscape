@@ -485,7 +485,7 @@ export function applyActions(actions, options = {}) {
                         const newlyReady = granted.readiness?.newlyReady || [];
                         if (newlyReady.length) {
                             window.gameAlert?.(readyToastText(newlyReady),
-                                'success', readyToastTitle(), 6000);
+                                'success', readyToastTitle(), 6000, { hint: true });
                         }
                     }
                 }
@@ -966,13 +966,13 @@ export function applyActions(actions, options = {}) {
                             const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
                             window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
                         }
-                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000);
+                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000, { hint: true });
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
                             if (granted?.label && !popupCovers(granted.id)) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
-                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
+                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000, { hint: true });
                             return;
                         }
                         if (!popupCovers(granted?.id)) this.count++;

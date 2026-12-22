@@ -104,3 +104,19 @@ test('5. a replay whose staleIf turned true before its turn is not drawn', () =>
         assert.equal(count('Fading done'), 1);
     });
 });
+
+test('6. a replay is raised as a replay with the original raise time; the first show is not', () => {
+    const calls = [];
+    window.asToastReplay = (originAt, raise) => { calls.push(originAt); return raise(); };
+    try {
+        run((m, tick) => {
+            const t0 = Date.now();
+            m.queueDesktopToast(draw('Done once'), { kind: 'task', text: 'Done once', title: 'Task Complete' });
+            pickup(m, 1, 'Pickup one');
+            tick(60000);
+            assert.equal(count('Done once'), 2);
+            assert.equal(calls.length, 1, 'only the replay goes through asToastReplay');
+            assert.equal(calls[0], t0, 'with the time of the first show');
+        });
+    } finally { delete window.asToastReplay; }
+});

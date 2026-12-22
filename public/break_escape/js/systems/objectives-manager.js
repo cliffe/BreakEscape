@@ -2815,7 +2815,12 @@ export class ObjectivesManager {
     q.busy = true;
     q.current = entry;
     q.shownAt = Date.now();
-    q.el = entry.show() || null;
+    // First show stamps the raise time. A replay raises the toast again as seen, with that time, so the
+    // notification hold can pull it back at most once and drop it once it is old.
+    if (typeof entry.originAt !== 'number') entry.originAt = Date.now();
+    q.el = (entry.replayed === true && typeof window.asToastReplay === 'function'
+      ? window.asToastReplay(entry.originAt, () => entry.show())
+      : entry.show()) || null;
     const gap = ObjectivesManager.prototype._doneToastGap.call(this);
     q.timer = setTimeout(() => ObjectivesManager.prototype._pumpDoneToasts.call(this), gap);   // the override is for tests
     q.timer?.unref?.();
@@ -2989,6 +2994,7 @@ export class ObjectivesManager {
       q.replays.push({
         show: cur.show,
         replayed: true,
+        originAt: cur.originAt,
         playerAction: false,
         wave: 0,
         kind: cur.kind || null,
