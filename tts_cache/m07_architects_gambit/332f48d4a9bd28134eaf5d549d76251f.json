@@ -1,13 +1,13 @@
 {
-  "key": "837f3ba060a67e4b5a878c6de201085e",
+  "key": "332f48d4a9bd28134eaf5d549d76251f",
   "npc": "closing_debrief",
-  "text": "Agent, look at me. Seattle and twelve substations lost power for a while. Everyone else kept it. He planned for you. You still stopped the rest.",
+  "text": "Twelve substations south of the city are dark until crews reclose them by hand.",
   "voice": "Charon",
   "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m07_architects_gambit",
   "source": "generate",
-  "generated": "2026-12-19",
-  "recorded_at": "2026-12-19T21:44:18Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T04:32:20Z"
 }
