@@ -105,8 +105,9 @@ const roomHolds = (t, room, label) => assert.ok(t.scale.height * t.scale.zoom <=
 
 for (const keys of [2, 4]) {
     test(`wide desktop, ${keys} keys: the panel sits below the lock, uncropped`, () => {
-        for (const [w, h] of [[1400, 1000], [1920, 1080]]) {
-            const t = open(w, h, keys);
+        for (const [w, h, full, compact, zoom] of [[1400, 1000, 650, 770, 1], [1920, 1330, 1100, 1180, 2]]) {
+            const t = open(w, h, keys, { full: { w: w - 20, h: full }, compact: { w: w - 20, h: compact } });
+            assert.equal(t.scale.zoom, zoom, `${w}x${h}: zoom`);
             below(t, `${w}x${h}`);
             roomHolds(t, t.p._itemSection.classList.contains('lockpicking-compact') ? t.rooms.compact : t.rooms.full, `${w}x${h}`);
             const texts = t.p.keySelectionContainer.list.map((i) => i.text);
@@ -142,6 +143,13 @@ test('where the lock itself needs the compact strip, the panel goes below if tha
     below(t, '1280x650');
 });
 
+test('the lock never drops a zoom step to put the panel below it', () => {
+    for (const [h, height, zoom, y] of [[799, 520, 1, 358], [800, 400, 2, 230], [1039, 400, 2, 230], [1040, 520, 2, 358]]) {
+        const t = open(1920, 1080, 2, { full: { w: 1900, h }, compact: { w: 1900, h } });
+        assert.deepEqual([t.scale.height, t.scale.zoom, rects(t).panel.y], [height, zoom, y], `room ${h}`);
+    }
+});
+
 test('the panel goes below from a 520px room', () => {
     for (const [h, y] of [[519, 230], [520, 358]]) {
         const t = open(1280, 800, 2, { full: { w: 1260, h }, compact: { w: 1260, h } });
@@ -151,7 +159,7 @@ test('the panel goes below from a 520px room', () => {
 
 test('resize tall to short and back: the refit moves the panel both ways', () => {
     for (const [sw, sh] of [[844, 390], [390, 844], [1280, 640]]) {
-        const rooms = { full: { w: 1380, h: 770 }, compact: { w: 1380, h: 850 } };
+        const rooms = { full: { w: 1380, h: 650 }, compact: { w: 1380, h: 770 } };
         const t = open(1400, 1000, 4, rooms);
         below(t, 'start');
         window.innerWidth = sw; window.innerHeight = sh;
@@ -161,35 +169,48 @@ test('resize tall to short and back: the refit moves the panel both ways', () =>
         assert.equal(r.panel.y, sh === 640 ? 230 : sh === 390 ? 206 : 196, `${sw}x${sh}`);
         assert.ok(r.panel.y + r.panel.h <= r.view.bottom, `${sw}x${sh}: not cropped`);
         window.innerWidth = 1400; window.innerHeight = 1000;
-        Object.assign(rooms, { full: { w: 1380, h: 770 }, compact: { w: 1380, h: 850 } });
+        Object.assign(rooms, { full: { w: 1380, h: 650 }, compact: { w: 1380, h: 770 } });
         t.p._refitLock();
         below(t, `back from ${sw}x${sh}`);
     }
 });
 
-// The real mode buttons and the real wrong-key rebuild, at a size whose pick view is 2x
-test('pick, keys and a wrong-key rebuild through the real wiring resize the canvas each time', () => {
-    const t = open(1920, 1080, 2, { full: { w: 1900, h: 670 }, compact: { w: 1900, h: 850 } });
-    const { p, scale } = t;
-    assert.ok(!p._itemSection.classList.contains('lockpicking-compact'), 'full strip while the panel is up');
+// The real mode buttons and the real wrong-key rebuild
+function wired(rooms) {
+    const t = open(1920, 1080, 2, rooms);
     const keys = [{ id: 'k0', cuts: [1, 2, 3, 4] }, { id: 'k1', cuts: [4, 3, 2, 1] }];
-    Object.assign(p, {
-        params: {}, pinCount: 4, keyData: {}, availableKeys: keys, keySelection: new KeySelection(p),
+    Object.assign(t.p, {
+        params: {}, pinCount: 4, keyData: {}, availableKeys: keys, keySelection: new KeySelection(t.p),
         gameUtil: { shuffleArray() {} }, keyInsertion: { updateFeedback() {} }
     });
-    const tools = new ToolManager(p);
+    const tools = new ToolManager(t.p);
     tools.replaceModeRow = () => {};
+    return { t, keys, tools };
+}
 
+test('pick, keys and a wrong-key rebuild through the real wiring resize the canvas each time', () => {
+    const { t, keys, tools } = wired({ full: { w: 1900, h: 1100 }, compact: { w: 1900, h: 1180 } });
+    const { p, scale } = t;
     tools.switchToPickMode();
-    assert.equal(scale.height, 400, 'pick view: 400px canvas');
-    assert.equal(scale.zoom, 2);
+    assert.deepEqual([scale.height, scale.zoom], [400, 2], 'pick view');
 
     tools.switchToKeyMode();
-    assert.equal(scale.height, 520, 'keys again: grown');
+    assert.deepEqual([scale.height, scale.zoom], [520, 2], 'keys again: grown');
     below(t, 'keys again');
 
     // What the wrong-key retry calls (key-operations.js): the panel is built afresh
     p.startWithKeySelection(keys, 'k0');
-    assert.equal(scale.height, 520);
+    assert.deepEqual([scale.height, scale.zoom], [520, 2]);
     below(t, 'after a wrong key');
+});
+
+test('1920x1080, where the compact strip buys the lock 2x: key mode keeps the picking size', () => {
+    const { t, tools } = wired({ full: { w: 1900, h: 670 }, compact: { w: 1900, h: 850 } });
+    const look = () => [t.scale.height, t.scale.zoom, t.p._itemSection.classList.contains('lockpicking-compact')];
+    assert.deepEqual(look(), [400, 2, true], 'opened on keys');
+    assert.equal(rects(t).panel.y, 230);
+    tools.switchToPickMode();
+    assert.deepEqual(look(), [400, 2, true], 'picking');
+    tools.switchToKeyMode();
+    assert.deepEqual(look(), [400, 2, true], 'keys again');
 });

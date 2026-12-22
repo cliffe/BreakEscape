@@ -778,11 +778,15 @@ export class LockpickingMinigamePhaser extends MinigameScene {
         const sec = this._itemSection;
         const LZ = LockpickingMinigamePhaser.lockZoom;
         // With the key panel in play the canvas is LOCK_TALL_H high if the room holds that at 1x
-        // or better, so the panel covers no pins; otherwise the lock and panel stay as they were
+        // or better and that costs no zoom: a 2x lock with the panel over its foot reads better
+        // than a 1x lock with the panel under it. Otherwise lock and panel stay as they were
         const tall = !!(this._lockTall && this.keyMode);
-        const fitFor = (r) => (tall && r.w >= 600 && r.h >= LOCK_TALL_H
-            ? { h: LOCK_TALL_H, z: LockpickingMinigamePhaser.wholeZoom(r.w, r.h, 600, LOCK_TALL_H) }
-            : { h: 400, z: LZ(r.w, r.h) });
+        const fitFor = (r) => {
+            const z400 = LZ(r.w, r.h);
+            const zTall = LockpickingMinigamePhaser.wholeZoom(r.w, r.h, 600, LOCK_TALL_H);
+            return tall && r.w >= 600 && r.h >= LOCK_TALL_H && zTall >= z400
+                ? { h: LOCK_TALL_H, z: zTall } : { h: 400, z: z400 };
+        };
         if (sec) {
             const sticky = !relax && !!this._lockCompact;
             sec.classList.remove('lockpicking-compact');
