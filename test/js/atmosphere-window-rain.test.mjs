@@ -184,7 +184,7 @@ test('every tone is a muted blue-grey that shows against the dark glass without 
     for (const c of TONES.slice(1)) {
         const luma = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
         assert.ok(luma > 50, `luma ${luma}: too close to the glass (about 15) to be seen at scale 1`);
-        assert.ok(luma < 115, `luma ${luma}`);
+        assert.ok(luma < 150, `luma ${luma}`);
         assert.ok(c[2] >= c[1] && c[1] >= c[0], 'blue-grey');
         assert.ok(c[2] - c[0] <= 34, 'muted, not saturated');
     }
@@ -213,12 +213,12 @@ test('it moves: running heads step 1 px down between frames, and the frames are 
     }
 });
 
-test('trickles per pane follow intensity, 1 to 5', () => {
-    assert.equal(tricklesPerPane(0), 1);
-    assert.equal(tricklesPerPane(1), 5);
-    assert.equal(tricklesPerPane(0.5), 3);
-    assert.equal(tricklesPerPane(undefined), 3);
-    assert.equal(tricklesPerPane(9), 5);
+test('trickles per pane follow intensity, 2 to 6', () => {
+    assert.equal(tricklesPerPane(0), 2);
+    assert.equal(tricklesPerPane(1), 6);
+    assert.equal(tricklesPerPane(0.5), 4);
+    assert.equal(tricklesPerPane(undefined), 4);
+    assert.equal(tricklesPerPane(9), 6);
 });
 
 test('build: one image per window at its top-left, just above its depth, out of step with each other', () => {

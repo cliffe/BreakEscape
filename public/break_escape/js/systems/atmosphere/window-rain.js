@@ -21,7 +21,7 @@ export const FRAMES = 80;          // loop length
 export const FPS = 10;             // frames a second (an 8 s loop)
 export const GRID_COLS = 8;        // frames per row of the strip texture
 export const MAX_WINDOWS = 8;      // windows a room may carry rain on
-export const TRAIL = 12;           // frames a trail pixel lasts
+export const TRAIL = 18;           // frames a trail pixel lasts
 const RESCAN_TICKS = 30;           // ticks between looks for windows while a room has none
 const DEPTH_STEP = 0.0005;         // above the window, below anything placed in front of it
 
@@ -29,7 +29,7 @@ const DEPTH_STEP = 0.0005;         // above the window, below anything placed in
  * Palette: 0 clear, 1 trail and small beads, 2 bead, 3 running head. Muted blue-grey, but clear of the dark glass
  * (luma about 15), so the rain is seen to run at game scale 1 under the room's light.
  */
-export const TONES = [null, [44, 56, 72], [66, 82, 100], [94, 110, 128]];
+export const TONES = [null, [60, 74, 90], [90, 106, 124], [130, 146, 162]];
 
 function mulberry32(seed) {
     let a = seed >>> 0;
@@ -50,10 +50,10 @@ export function hashString(s) {
     return h >>> 0;
 }
 
-/** Trickles per pane for an intensity (1 to 5). */
+/** Trickles per pane for an intensity (2 to 6). */
 export function tricklesPerPane(intensity) {
     const i = Number.isFinite(intensity) ? Math.min(1, Math.max(0, intensity)) : 0.5;
-    return Math.max(1, Math.min(5, Math.round(1 + 4 * i)));
+    return Math.max(1, Math.min(6, Math.round(2 + 4 * i)));
 }
 
 /** One trickle's plan: where its bead gathers, how long, and its run path (pane-local x, y per step). */
@@ -80,7 +80,7 @@ function planTrickle(rand, pw, ph, others) {
             for (let i = 0; i < n; i++) { xs.push(x); ys.push(y); }
             continue;
         }
-        if (r < 0.32) { xs.push(x); ys.push(y); continue; }   // a short pause
+        if (r < 0.2) { xs.push(x); ys.push(y); continue; }   // a short pause
         y += 1;
         if (y === jogAt) x = jogTo;
         xs.push(x); ys.push(y);
@@ -127,11 +127,11 @@ export function buildFrames(spec, seed, intensity) {
                 }
                 const r = a - t.gather;                // steps run so far
                 const at = Math.min(r, run - 1);
-                for (let j = 0; j < at; j++) {         // the trail: solid, then a thinning 2-step dither, then gone
+                for (let j = 0; j < at; j++) {         // the trail: wet behind the head, then dimmer, then a thinning dither, then gone
                     const age = r - j;
                     if (age >= TRAIL) continue;
-                    if (age >= 4 && ((t.xs[j] + t.ys[j] + age) & 1)) continue;
-                    put(buf, px0 + t.xs[j], py0 + t.ys[j], 1);
+                    if (age >= 9 && ((t.xs[j] + t.ys[j] + age) & 1)) continue;
+                    put(buf, px0 + t.xs[j], py0 + t.ys[j], age < 4 ? 2 : 1);
                 }
                 if (r < run) {
                     put(buf, px0 + t.xs[at], py0 + t.ys[at], 3);
