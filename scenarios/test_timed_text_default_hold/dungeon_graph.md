@@ -2,7 +2,7 @@
 
 # test_timed_text_default_hold — Scenario Graph Reference
 
-Trial: phone texts wait while you are busy. Urgent ones do not.
+Trial: phone texts wait while you are busy. Urgent ones do not, and a countdown shows over a lock or PC.
 
 ## Scenario Statistics
 
@@ -11,10 +11,10 @@ Trial: phone texts wait while you are busy. Urgent ones do not.
 | Story aims | 1 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 1 |
+| Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Puzzle graph nodes / edges | 5 / 5 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -69,13 +69,21 @@ flowchart TD
   node_start(("▶"))
   node_start --> test_room
 
-  lock_trial_safe["Trial Safe<br/>PIN lock"]
   test_room("Text Hold Trial")
+  lockpick_kit{"Lockpick Kit"}
+  lock_trial_cabinet["Trial Cabinet"]
+  lock_trial_safe["Trial Safe<br/>PIN lock"]
+  lock_trial_pc["Trial PC<br/>Password lock"]
 
+  test_room --> lockpick_kit
+  lockpick_kit --> lock_trial_cabinet
   test_room --> lock_trial_safe
+  test_room --> lock_trial_cabinet
+  test_room --> lock_trial_pc
 
-  class lock_trial_safe lock
   class test_room room
+  class lockpick_kit key
+  class lock_trial_cabinet,lock_trial_safe,lock_trial_pc lock
   class node_start start
 ```
 
@@ -132,14 +140,22 @@ flowchart TD
   node_start(("▶"))
   node_start --> test_room
 
-  lock_trial_safe["Trial Safe<br/>PIN lock"]
   test_room("Text Hold Trial")
+  lockpick_kit{"Lockpick Kit"}
+  lock_trial_cabinet["Trial Cabinet"]
+  lock_trial_safe["Trial Safe<br/>PIN lock"]
+  lock_trial_pc["Trial PC<br/>Password lock"]
   aim_read_texts{{"Read your texts"}}
 
+  test_room --> lockpick_kit
+  lockpick_kit --> lock_trial_cabinet
   test_room --> lock_trial_safe
+  test_room --> lock_trial_cabinet
+  test_room --> lock_trial_pc
 
-  class lock_trial_safe lock
   class test_room room
+  class lockpick_kit key
+  class lock_trial_cabinet,lock_trial_safe,lock_trial_pc lock
   class aim_read_texts aim
   class node_start start
 ```
@@ -205,20 +221,30 @@ flowchart TD
   rc_obj1_1{"Sign"}
   rc_trial_safe_2[["Trial Safe"]]
   rc_obj3_3{"Safe Note"}
-  rc_npc_clerk_4("Clerk")
-  rc_npc_manager_5("Manager")
-  rc_npc_ops_6("Ops")
+  rc_trial_cabinet_4[["Trial Cabinet"]]
+  rc_obj5_5{"Cabinet Note"}
+  rc_trial_pc_6[["Trial PC"]]
+  rc_obj7_7{"PC Note"}
+  rc_obj8_8{"Sticky Note"}
+  rc_npc_clerk_9("Clerk")
+  rc_npc_manager_10("Manager")
+  rc_npc_ops_11("Ops")
 
   test_room --> rc_obj1_1
   test_room --> rc_trial_safe_2
   rc_trial_safe_2 --> rc_obj3_3
-  test_room --> rc_npc_clerk_4
-  test_room --> rc_npc_manager_5
-  test_room --> rc_npc_ops_6
+  test_room --> rc_trial_cabinet_4
+  rc_trial_cabinet_4 --> rc_obj5_5
+  test_room --> rc_trial_pc_6
+  rc_trial_pc_6 --> rc_obj7_7
+  test_room --> rc_obj8_8
+  test_room --> rc_npc_clerk_9
+  test_room --> rc_npc_manager_10
+  test_room --> rc_npc_ops_11
 
   class test_room room
-  class rc_obj1_1,rc_obj3_3 item
-  class rc_trial_safe_2 container
-  class rc_npc_clerk_4,rc_npc_manager_5,rc_npc_ops_6 npc
+  class rc_obj1_1,rc_obj3_3,rc_obj5_5,rc_obj7_7,rc_obj8_8 item
+  class rc_trial_safe_2,rc_trial_cabinet_4,rc_trial_pc_6 container
+  class rc_npc_clerk_9,rc_npc_manager_10,rc_npc_ops_11 npc
   class node_start start
 ```

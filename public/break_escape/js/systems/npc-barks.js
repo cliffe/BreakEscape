@@ -647,6 +647,10 @@ export default class NPCBarkSystem {
     if (workstationPopupOpen()) return true;
     // A bark marked overMinigame (a mapping's opt-in) is shown over an open minigame, not held
     if (window.MinigameFramework?.holdsBarks?.() && !payload?.overMinigame) return true;
+    // A countdown text still waits for the title screen and for a forced scene (a scripted
+    // cutscene, triage): there is no lock to act on, and the line would talk over the scene
+    if (payload?.overMinigame && payload.channel === 'phone' &&
+        (inventoryBlockedByForcedMinigame() || window.MinigameFramework?.isOpen?.('title-screen'))) return true;
     // A dialog or modal (tutorial prompt, confirm, pause menu, password, preferences): every
     // bark waits until it closes, as for a minigame (review R1 M1). _watchDialogHold drains.
     if (dialogLayerOpen()) return true;
@@ -759,7 +763,7 @@ export default class NPCBarkSystem {
    * A held bark the release must not drop as superseded or too old, because something the
    * player needs rides on it being shown:
    *  - a due-reaction token a caller still awaits (the end question waits on that line);
-   *  - an overMinigame warning, a continuation, or a fold waiting on a reply;
+   *  - an overMinigame warning (not a phone text), a continuation, or a fold waiting on a reply;
    *  - a hint (followUp) that only this bark carries;
    *  - an applyOnShow mapping: its setGlobal is applied only when the line shows (_barkLife onShown);
    *  - a phone text with no copy in the contact's thread (the toast is the only record);
@@ -770,7 +774,10 @@ export default class NPCBarkSystem {
    */
   _heldBarkNeeded(payload) {
     if (!payload) return false;
-    if (payload.continuation === true || payload.overMinigame === true || payload._foldDeferred) return true;
+    if (payload.continuation === true || payload._foldDeferred) return true;
+    // A held countdown text is not kept for later: after a long chat its moment has passed, and
+    // the thread and badge keep the record
+    if (payload.overMinigame === true && payload.channel !== 'phone') return true;
     if (payload.dueReaction && !payload.dueReaction.settled) return true;
     if (typeof payload.followUp === 'string' && payload.followUp.trim()) return true;
     if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return true;

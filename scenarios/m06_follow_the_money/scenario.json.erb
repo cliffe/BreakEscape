@@ -1878,19 +1878,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:transfer_started",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets, a quarter at a time. Get to him.", "urgent": true }
+              "sendTimedMessage": { "delay": 800, "message": "He's sweeping the fund into fresh wallets, a quarter at a time. Get to him.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_1_lost",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "A quarter of the balance, $3.2 million, into wallets we can't see.", "urgent": true }
+              "sendTimedMessage": { "delay": 2500, "message": "A quarter of the balance, $3.2 million, into wallets we can't see.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_2_lost",
               "condition": "value === true && globalVars.assets_decided !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Half of it now. $6.4 million gone.", "urgent": true }
+              "sendTimedMessage": { "delay": 2500, "message": "Half of it now. $6.4 million gone.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:sweep_3_lost",

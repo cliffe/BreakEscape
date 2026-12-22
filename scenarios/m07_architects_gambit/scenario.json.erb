@@ -1208,7 +1208,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:countdown_expired",
               "condition": "value === true && !globalVars.grid_saved && !globalVars.flag4_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay. That puts the abort in.", "urgent": true }
+              "sendTimedMessage": { "delay": 5000, "message": "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay. That puts the abort in.", "urgent": true, "overMinigame": true }
             },
             {
               "eventPattern": "global_variable_changed:countdown_expired",
@@ -1605,7 +1605,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through.", "urgent": true }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer's opening breakers. Close them at the feeder panel in the SCADA room within two minutes, or twelve substations go dark for two hours. The abort still goes through.", "urgent": true, "overMinigame": true }
             },
             {
               "_comment": "S6-W8 B: the clock ran out.",

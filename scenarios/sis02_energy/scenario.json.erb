@@ -1234,7 +1234,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.esd_held_by_helen !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service.", "urgent": true, "overMinigame": true }
             },
             {
               // Safe-state radio follows where the notification stands (playtest B m2).
@@ -1288,14 +1288,14 @@ require 'base64'
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Gas alarm in Hall 1. The dial was right. Door station, now. I'm ringing the fire service.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "Gas alarm in Hall 1. The dial was right. Door station, now. I'm ringing the fire service.", "urgent": true, "overMinigame": true }
             },
             {
               // Gas alarm after the hold was already lifted at the historian: the usual radio.
               "eventPattern": "global_variable_changed:hydrogen_alarm",
               "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service.", "urgent": true }
+              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service.", "urgent": true, "overMinigame": true }
             },
             {
               // Pressed over the hold, on the dial, before the historian.

@@ -110,7 +110,7 @@ end
 # delay: the mapping's delayMs (waits for an open conversation or minigame,
 # and re-checks the condition); msg_delay: the text's own delay, used to space
 # two texts from one event 5 s apart (README "Space timed texts 4-6 s apart").
-def text_map(event, cond, msg, once: true, delay: nil, msg_delay: 0, set: nil, extra: {}, urgent: false)
+def text_map(event, cond, msg, once: true, delay: nil, msg_delay: 0, set: nil, extra: {}, urgent: false, over_minigame: false)
   h = { "eventPattern" => event }
   h["condition"] = cond if cond
   h["onceOnly"] = true if once
@@ -118,6 +118,7 @@ def text_map(event, cond, msg, once: true, delay: nil, msg_delay: 0, set: nil, e
   h["setGlobal"] = set if set
   h["sendTimedMessage"] = { "delay" => msg_delay, "message" => msg }
   h["sendTimedMessage"]["urgent"] = true if urgent
+  h["sendTimedMessage"]["overMinigame"] = true if over_minigame
   h.merge(extra)
 end
 
@@ -546,7 +547,7 @@ hax_maps << text_map("global_variable_changed:beta_wiped", "value === true && !g
                      "Too late. The wipe cut the list. Netherton's landed.", delay: 4000)
 # S4 review M2: a reload mid-race has no pointer (the two game_loaded texts above are gated off). Appended last.
 hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
-                     "The count's still running. Server closet, east of the open stacks. Pull his uplink.", msg_delay: 3000, urgent: true)
+                     "The count's still running. Server closet, east of the open stacks. Pull his uplink.", msg_delay: 3000, urgent: true, over_minigame: true)
 # S4 review M2, engine form: mapping conditions take && terms only (no || or parentheses), so the reviewer's
 # "(!started || cut || wiped)" gate is split. The two originals above now hold only before the race starts;
 # these four (appended after the mid-race pointer) repeat them for a reload after the race ended either way.
@@ -558,7 +559,7 @@ hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars
 end
 # S4 review R2 B1: the live 15 s pointer. It hangs on the race start (the Understood tap), so the delay's first check passes; a cut inside 15 s cancels it when the delay is up.
 hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
-                     "Server closet. Find his uplink.", delay: 15000, urgent: true)
+                     "Server closet. Find his uplink.", delay: 15000, urgent: true, over_minigame: true)
 
 # Office-life delta (office_life/DELTA_PLAN.md 4.1): a hit on the two archive staff is recorded,
 # with one HaX text whoever is hit first, and a Restart clears the record. Appended last (mapping indexes).
