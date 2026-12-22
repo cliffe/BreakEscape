@@ -2866,7 +2866,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "eventMappings": [
             {
               "eventPattern": "room_entered:battery_hall_2",
-              "condition": "globalVars.operative_relay_defeated !== true",
+              "condition": "globalVars.operative_relay_defeated !== true && globalVars.relay_hunting !== true && globalVars.relay_hunter_out !== true",
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"

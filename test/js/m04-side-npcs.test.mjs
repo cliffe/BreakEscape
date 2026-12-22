@@ -186,6 +186,10 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.match(back.condition, /relay_hunting === true && globalVars\.relay_hunter_out !== true/);
     assert.ok(/operative_relay_defeated !== true/.test(back.condition) && /relay_calmed !== true/.test(back.condition));
     assert.deepEqual(back.actions, r7[0].actions);
+    // Proof A4: hiddenIf hides the bay Relay, but her Hall 2 opener still ran. It must stay shut for the whole hunt.
+    const bayRelay = findAll(SC.rooms, n => n.id === 'operative_relay' && n.eventMappings)[0];
+    const opener = bayRelay.eventMappings.find(m => m.eventPattern === 'room_entered:battery_hall_2' && m.conversationMode === 'person-chat');
+    assert.ok(/relay_hunting !== true/.test(opener.condition) && /relay_hunter_out !== true/.test(opener.condition));
     assert.deepEqual(back.setGlobal, r7[0].setGlobal);
     assert.equal(back.delayMs, r7[0].delayMs, 'a room change just after the hunt starts must not bring her out before the text');
     assert.equal(px[0].eventPattern, 'player_spotted:relay_hunter');
