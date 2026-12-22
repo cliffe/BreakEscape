@@ -1710,6 +1710,7 @@ export function preload() {
     this.load.image('m09_crate_beta1', 'objects/m09_crate_beta1.png');
     this.load.image('m09_box_taped1', 'objects/m09_box_taped1.png');
     this.load.image('m09_box_open1', 'objects/m09_box_open1.png');
+    this.load.image('m09_box_empty1', 'objects/m09_box_empty1.png');
     this.load.image('m09_degausser1', 'objects/m09_degausser1.png');
     this.load.image('backup_recovery',         'objects/backup_recovery.png');
     this.load.image('dual_auth',               'objects/dual_auth.png');
