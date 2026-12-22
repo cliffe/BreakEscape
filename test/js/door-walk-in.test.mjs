@@ -847,3 +847,12 @@ test('heading: the tapped thing while the door opens and he walks through; not a
     s.glue.begin(s.door, SPOT);
     assert.equal(s.glue.heading(), null, 'a bare spot is not a thing');
 });
+
+test('cancel(door): a late refusal from another doorway leaves the newer walk-in pending', () => {
+    const s = onwardWorld({ clock: true }, OBJ_SPOT);
+    s.glue.begin(s.door, OBJ_SPOT);
+    s.glue.cancel(mk('south'));
+    assert.equal(s.glue.heading()?.target, BOOK);
+    s.glue.cancel(s.door);
+    assert.equal(s.glue.heading(), null);
+});

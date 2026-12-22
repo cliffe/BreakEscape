@@ -253,8 +253,11 @@ export function createDoorWalkIn(deps) {
             p.ref = serial();
             return true;
         },
-        /** Forget a tap that did not end in an open (a refusal). */
-        cancel() { drop('cancelled'); dropCarry('onward-cancelled'); },
+        /** Forget a tap that did not end in an open (a refusal). With `door`, only if that doorway's walk is pending. */
+        cancel(door) {
+            if (door && !sameDoorway(pending?.door, door)) return;
+            drop('cancelled'); dropCarry('onward-cancelled');
+        },
         /**
          * A newer scene tap, whatever it lands on: the onward part of the request ends (the spot or object
          * waiting for the open, and a carry waiting for the walk through). The walk through itself stays, as a

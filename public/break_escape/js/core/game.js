@@ -3699,7 +3699,7 @@ if (typeof window !== 'undefined') {
     window.doorWalkBegin = (door) => doorWalkIn.begin(door, doorTapOnward?.door === door ? doorTapOnward.to : null);
     window.__doorWalkInLast = () => ({ last: doorWalkIn.last(), pending: !!doorWalkIn.get(), carrying: !!doorWalkIn.carrying() });
     window.doorWalkOpened = (door) => doorWalkIn.opened(door);
-    window.doorWalkCancel = () => doorWalkIn.cancel();
+    window.doorWalkCancel = (door) => doorWalkIn.cancel(door);
     window.doorWalkRetarget = (door, onward) => doorWalkIn.retarget(door, onward, REPEAT_WINDOW_MS);
     window.doorWalkDropOnward = () => doorWalkIn.dropOnward();
     window.doorWalkHeading = () => doorWalkIn.heading();
@@ -4646,8 +4646,8 @@ function roomRectAnyState(id) {
 }
 
 // Whether this tap is on the thing a tap through a shut door is still on its way to (walking to the door, the door
-// opening, walking through). Not when something else under it is in reach, or, away from the first tap, is drawn
-// above it or has the tap on its own pixels while the thing does not (the empty part of a person's frame)
+// opening, walking through). Not when something else under it is in reach, or has the tap on its own pixels while
+// the thing does not (the empty part of a person's frame), or, away from the first tap, is drawn above it
 function repeatsFarTap(pointer, scene) {
     const to = pendingDoorUse.get()?.onward || window.doorWalkHeading?.();
     const t = to?.target;
@@ -4660,7 +4660,7 @@ function repeatsFarTap(pointer, scene) {
     const onFigure = (s) => opaqueNear(s, x, y, alphaAt);
     const offThing = !onFigure(t);
     return !hits.some(h => h !== t && (isObjectInInteractionRange(h)
-        || (!samePlace && ((h.depth || 0) > (t.depth || 0) || (offThing && onFigure(h))))));
+        || (offThing && onFigure(h)) || (!samePlace && (h.depth || 0) > (t.depth || 0))));
 }
 
 // A tap on a spot in the next room, past a shut door that is not locked and not a gate (door-tap-through.js):

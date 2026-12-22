@@ -3446,6 +3446,35 @@ for (const [what, depth, at] of [['drawn above it', 5, [124, 20]],['under the em
     });
 }
 
+// Within half a tile of the first tap: another thing's own pixels, off her figure, on the empty part of her frame
+test('on its way: a tap on a thing drawn under her empty frame, beside the first tap, is not a repeat', () => {
+    const nina = npc('nina', 104, 30, { depth: 0 });   // figure x 94..114
+    const cup = sprite('cup', 116, 26, 8, 8, { depth: -1 });
+    const w = carryWorld(NEAR(), { objects: [cup], npcs: [nina] });
+    w.tap(104, 30);
+    STAGES['in the doorway, the door open'](w);
+    w.tap(118, 30);
+    assert.equal(w.glue.carrying(), null, w.log.join());
+    w.finish();
+    assert.equal(times(w.log, 'talk:nina'), 0, w.log.join());
+});
+
+// The second tap lands on the book and on another thing over or under it, 6 px from the first
+for (const [what, other, repeat] of [
+    ['out of reach and drawn above', () => sprite('cup', 108, 14, 8, 8, { depth: 5 }), true],
+    ['in reach and drawn under', () => sprite('tall', 96, 22, 16, 180, { depth: -1 }), false]
+]) {
+    test(`on its way: the same place with a thing ${what} is ${repeat ? 'still' : 'not'} a repeat`, () => {
+        const b = book();
+        const w = carryWorld(NEAR(), { objects: [b, other()] });
+        w.tap(104, 18);
+        STAGES['in the doorway, the door open'](w);
+        assert.equal(w.glue.carrying()?.to.target, b, 'the first tap took the book');
+        w.tap(110, repeat ? 18 : 25);   // the tall thing starts at y 22, clear of the first tap's slop
+        assert.equal(!!w.glue.carrying(), repeat, w.log.join());
+    });
+}
+
 test('on its way: a door that failed to open does not swallow later taps for long', () => {
     const w = carryWorld(NEAR());
     w.tap(104, 18);
