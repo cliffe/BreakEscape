@@ -309,7 +309,6 @@ module BreakEscape
         assert_raises(C::Refused) { C.save_item(game, kind: 'bug', text: 'hi', ctx: nil, picture: [PNG, 'png']) }
         assert_equal 'keep', File.read(target)
         assert_not File.exist?(dir.join('items/1.json').to_s), 'no item without its picture'
-
       end
     end
 
