@@ -1,0 +1,21 @@
+{
+  "key": "f5f924fcd3e32bdc79ce614b963f7969",
+  "npc": "the_architect",
+  "text": "You stopped the sequence. Twelve substations went dark all the same, and you can't take that back.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:35:44Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/f5f924fcd3e32bdc79ce614b963f7969.mp3",
+    "clean_md5": "b4c7ce9282875b5cd378ac8340bd826d",
+    "baked_md5": "e271ea9b659a260a037a887948fe8fe2",
+    "baked": "2026-12-22"
+  }
+}

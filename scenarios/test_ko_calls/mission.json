@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: calls around a knock-out",
+  "description": "Engine check: a timed conversation, a person-chat, a video call and a phone call that meet a knock-out and Respawn.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

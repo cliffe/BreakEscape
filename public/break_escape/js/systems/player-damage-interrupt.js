@@ -516,7 +516,9 @@ export function closeMinigameOnDamage(amount, deps = {}) {
         const lead = phoneClosedLow ? "You're badly hurt!" : "You're under attack!";
         notify(`${lead}${left} The phone closed so you can fight or run.`, 'warning', '', 5000);
       } else {
-        notify('You were attacked!', 'warning', '', 3000);
+        // Say what to do next: a lock or panel opened again would only close on the next hit.
+        // A knock-out leaves nothing to do, so it keeps the bare notice.
+        notify(deps.ko === true ? 'You were attacked!' : 'You were attacked! Get clear first.', 'warning', '', 3000);
       }
     }
   } catch (err) {
