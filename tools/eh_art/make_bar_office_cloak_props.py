@@ -6,7 +6,7 @@
 Recoloured old catalogue sprites (same size and alpha, never resized): counter, back shelf, spirits rack, chairs,
 dartboard, filing cabinet, bookcase, low cupboard, settle, peg board. Repainted tables (A8 repaint_table): the three
 round bar tables, the secretary desk, the side table. Peg board: its four numbered tags are blanked. Drawn: the dim sea
-painting (bar and office), the two night windows' rain, the three hanging cloaks (one
+painting (bar and office), the clean night window (moving rain is the windowRain effect), the three hanging cloaks (one
 with its hood up: a closed cowl, no face), the boot rack. Square to the walls. Deterministic.
 """
 import argparse
@@ -58,8 +58,9 @@ def seat_oxblood(img):
 
 
 def make_sash_window():
-    """40x40 night window: oak frame, black glass with a faint cold sheen and rain streaks, a cross of glazing bars,
-    a stone sill. Square to the wall."""
+    """40x40 night window: oak frame, clean black glass with a faint cold sheen and a faint diagonal reflection of the
+    room, a cross of glazing bars, a stone sill. Square to the wall. The panes hold no rain: the windowRain
+    atmosphere effect draws moving drops over them (systems/atmosphere/window-rain.js)."""
     w = h = 40
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = im.load()
@@ -81,11 +82,13 @@ def make_sash_window():
         for x in range(5, 35):
             n = _noise(x, y, 4)
             px[x, y] = (10 + max(0, n) // 3, 16 + max(0, n) // 2, 26 + max(0, n)) + (255,)
-    for y in range(5, 34):                                  # rain streaks
-        for x in (9, 14, 22, 27, 31):
-            if (y + x * 3) % 7 < 3:
-                px[x, y] = (46, 64, 88, 255)
-    for x in range(5, 35):                                   # glazing bars
+    for y in range(5, 34):                                  # faint room reflection: a 2-step dithered diagonal band
+        for x in range(5, 35):
+            d = (x - 5) + (33 - y)
+            if 24 <= d <= 29 and (d in (26, 27) or (x + y) % 2 == 0):
+                r, g, b, _ = px[x, y]
+                px[x, y] = (r + 4, g + 5, b + 6, 255)
+    for x in range(5, 35):                                  # glazing bars
         px[x, 19] = px[x, 20] = frame + (255,)
     for y in range(5, 34):
         px[19, y] = px[20, y] = frame + (255,)
