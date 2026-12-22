@@ -282,6 +282,15 @@ export function quietLeftMs() {
     try { return Math.max(0, Number(win().scenarioQuietLeftMs?.()) || 0); } catch (e) { return 0; }
 }
 
+/** ms bark cards are held for (scenario-timer-dispatcher): the quiet moment or a card hold. */
+export function cardsHeldMs() {
+    try {
+        const w = win();
+        if (typeof w.scenarioCardsHeldMs === 'function') return Math.max(0, Number(w.scenarioCardsHeldMs()) || 0);
+    } catch (e) { return 0; }
+    return quietLeftMs();
+}
+
 export const MAX_LIFT = 16;
 export const HEAD_POINT_DY = 10;    // px: the beside pointer's row, below the anchor (mid head)
 export function placeBubble(at, w, h, taken, { prefer = null, view = null, tail = TAIL, maxLift = MAX_LIFT } = {}) {
@@ -1226,7 +1235,8 @@ export class NpcWorldBubbles {
             // EH1 scene cards: in a scenario's quiet moment a bark already on screen keeps its
             // bubble. With no room it may now sit over a HUD panel, or else stays where it was:
             // it never turns into a card over the scene being watched.
-            if (!place && bark && quietLeftMs() > 0) place = this._keepQuietBark(id, bb, pos, taken, others, placeView);
+            // Also under a card hold, when the card would only wait for the fight to end.
+            if (!place && bark && cardsHeldMs() > 0) place = this._keepQuietBark(id, bb, pos, taken, others, placeView);
             if (!place) {
                 // No place that covers no other bubble or HUD panel: a bark goes to the toast
                 // (from the page on screen), chatter waits for room (R2 m1, m2)

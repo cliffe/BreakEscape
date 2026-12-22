@@ -515,8 +515,8 @@ test('EH1 card hold: a held spoken card whose speaker has gone, been knocked out
     for (const how of ['hidden', 'sprite', 'ko', 'hostile']) {
         const { sys, hold } = holdSystem(0);
         const visibility = new Map();
-        sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: id === 'handler' ? 'phone' : 'person' }),
-            getConversationHistory: () => [], _npcVisibility: visibility };
+        sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: id === 'handler' ? 'phone' : 'person', isVisible: visibility.get(id) !== false }),
+            getConversationHistory: () => [] };
         sys.showBark(payload({ npcId: 'eddie', message: 'Lamp is going.' }));
         sys.showBark(payload({ npcId: 'handler', message: 'Text kept.', channel: 'phone' }));
         sys.showBark(payload({ npcId: 'wrona', message: 'Still here.' }));
@@ -538,4 +538,37 @@ test('EH1 card hold: a held spoken card whose speaker has gone, been knocked out
         assert.ok(seen.some(t => /Text kept/.test(t)), `${how}: phone text kept`);
         delete window.npcHostileSystem; delete window.npcBehaviorManager; delete window.scenarioCardsHeldMs;
     }
+});
+
+test('EH1 card hold: with a card already held, a line for its speaker\'s bubble is still said at once', async () => {
+    const { sys } = holdSystem(0);
+    sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: id === 'handler' ? 'phone' : 'person' }), getConversationHistory: () => [] };
+    sys._routeFor = (p) => (p?.npcId === 'eddie' ? 'bubble' : 'toast');
+    const said = [];
+    window.npcWorldBubbles = { say: (id, text) => { said.push(text); return { setAudioMs() {} }; } };
+    sys.showBark(payload({ npcId: 'handler', message: 'Text held.', channel: 'phone' }));
+    await sleep(40);
+    assert.equal(sys.deferredBarkQueue.length, 1, 'the card waits');
+    sys.showBark(payload({ npcId: 'eddie', message: 'Mind the step.' }));
+    await sleep(40);
+    assert.deepEqual(said, ['Mind the step.'], 'said now, not behind the card');
+    assert.equal(sys.deferredBarkQueue.length, 1, 'the card still waits');
+    window.npcWorldBubbles = null;
+    delete window.scenarioCardsHeldMs;
+});
+
+test('EH1 speaker gone: only a card the card hold kept is dropped; a walk-out, a reaction or a continuation is not', () => {
+    const { sys } = holdSystem(0);
+    let visible = false;
+    // a walk-out at its trigger: saved as hidden, the NPC still on screen
+    sys.npcManager = { getNPC: (id) => ({ id, npcType: 'person', isVisible: visible }), _npcVisibility: new Map([['eddie', false]]) };
+    const held = (over) => payload({ npcId: 'eddie', message: 'I am off, then.', heldAt: Date.now(), ...over });
+    assert.equal(sys._speakerGoneCard(held({})), false, 'held behind a chat only: kept');
+    assert.equal(sys._speakerGoneCard(held({ _cardHeld: true })), true, 'hidden, held by the card hold: dropped');
+    assert.equal(sys._speakerGoneCard(held({ _cardHeld: true, continuation: true })), false);
+    assert.equal(sys._speakerGoneCard(held({ _cardHeld: true, overMinigame: true })), false);
+    assert.equal(sys._speakerGoneCard(held({ _cardHeld: true, dueReaction: { settled: false } })), false);
+    visible = true;
+    assert.equal(sys._speakerGoneCard(held({ _cardHeld: true })), false, 'still walking out: kept');
+    delete window.scenarioCardsHeldMs;
 });

@@ -350,11 +350,15 @@ export default class NPCBarkSystem {
     // bark's, its own last bark's) before each held bark, and an overMinigame bark waits for
     // them too, then is checked again (it may now be held, or the minigame may have closed).
     const overMinigameNow = !!payload.overMinigame && !!window.MinigameFramework?.holdsBarks?.() && !this._shouldDefer(payload);
-    const queueHolds = !payload.continuation && !overMinigameNow && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
+    // EH1: cards held by a quiet moment or card hold don't hold back a line for its speaker's
+    // bubble: only the cards wait, so talk in the fight is said when it happens.
+    const besideCards = !this.isDrainingDeferred && this._cardsHeld() > 0 && !this._shouldDefer(payload);
+    const queueHolds = !payload.continuation && !overMinigameNow && !besideCards && (this.isDrainingDeferred || this.deferredBarkQueue.length > 0);
     if (this._shouldDefer(payload) || queueHolds) {
       console.log('💬 conversation/minigame open — deferring bark:', payload.text || payload.message);
       this._dropWhenThreadRead(payload);
       payload.heldAt = Date.now();   // when it was held: the release drops barks held too long
+      if (this._cardsHeld()) payload._cardHeld = true;   // see _speakerGoneCard
       this.deferredBarkQueue.push(payload);
       if (!this._shouldDefer()) this.drainDeferredBarks();
       else this._watchDialogHold();
@@ -975,6 +979,7 @@ export default class NPCBarkSystem {
     if (this._cardsHeld() && !this._panelDefer(payload)
         && (payload.forceToast || this._routeFor(payload, null) !== 'bubble')) {
       payload.heldAt = Date.now();
+      payload._cardHeld = true;
       this.deferredBarkQueue.push(payload);
       if (payload._overVoiceDone) { payload._overVoiceDone(Promise.resolve(false)); payload._overVoiceDone = null; }
       this._watchDialogHold();
@@ -1283,18 +1288,22 @@ export default class NPCBarkSystem {
   }
 
   /**
-   * EH1: a held spoken card whose speaker has since gone (hidden, as Eddie Tarrant once he has turned), been
-   * knocked out or turned hostile: not drawn on release, as a line from someone no longer there. Phone texts,
-   * hints and applyOnShow lines are kept (as for stale cards).
+   * EH1: a spoken card held through a scenario quiet moment or card hold (_cardHeld) whose speaker has since
+   * gone (hidden, as Eddie Tarrant once he has turned), been knocked out or turned hostile: not drawn on
+   * release, as a line from someone no longer there. A card held only by a chat or minigame is never dropped
+   * here. An NPC on a walk-out is still visible until they have left, so isVisible is read, not the saved
+   * _npcVisibility. Phone texts, hints, pending reactions, continuations, overMinigame and applyOnShow
+   * lines are kept.
    */
   _speakerGoneCard(payload) {
-    if (!payload?.heldAt || !payload.npcId || !this._isSpeech(payload)) return false;
+    if (!payload?._cardHeld || !payload.npcId || !this._isSpeech(payload)) return false;
     if (payload.hintOnly === true || (typeof payload.followUp === 'string' && !!payload.followUp.trim())) return false;
     if (payload.applyOnShow === true || this._mappingAppliesOnShow(payload)) return false;
+    if (payload.continuation || payload.overMinigame || (payload.dueReaction && !payload.dueReaction.settled)) return false;
     const id = payload.npcId;
     try {
       const manager = this.npcManager || window.npcManager;
-      if (manager?._npcVisibility?.get?.(id) === false) return true;
+      if (manager?.getNPC?.(id)?.isVisible === false) return true;
       const sprite = window.npcBehaviorManager?.getBehavior?.(id)?.sprite;
       if (sprite && sprite.visible === false) return true;
     } catch (e) { /* can't tell: keep it */ }
@@ -1595,7 +1604,11 @@ export default class NPCBarkSystem {
       this._quietHoldTimer = null;
       if (this.deferredBarkQueue.length === 0) return;
       if (!this._shouldDefer()) this.drainDeferredBarks();
-      else this._watchDialogHold();
+      else {
+        // a card a panel held first, still waiting under the card hold, counts as held by it
+        if (this._cardsHeld()) for (const p of this.deferredBarkQueue) p._cardHeld = true;
+        this._watchDialogHold();
+      }
     }, left + 50);
   }
 
