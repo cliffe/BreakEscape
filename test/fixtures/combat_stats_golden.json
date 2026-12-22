@@ -1029,13 +1029,13 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 100,
-     "currentHP": 100,
+     "maxHP": 80,
+     "currentHP": 80,
      "startHP": null,
-     "attackDamage": 50,
+     "attackDamage": 40,
      "attackRange": 32,
      "attackCooldown": 1500,
-     "attackDamageResolved": 50,
+     "attackDamageResolved": 40,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
@@ -1051,7 +1051,17 @@
       "cooldownMs": 6000,
       "hitMessage": "Get out of the ring, or hit back!"
      },
-     "bossBar": "The shadow of Dagon",
+     "byDifficulty": {
+      "story": {
+       "fightStyle": "brawler",
+       "poise": 25,
+       "areaAttack": {
+        "damage": 6,
+        "cooldownMs": 11000
+       }
+      }
+     },
+     "bossBar": "The shadow of Dagon - low tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1066,13 +1076,13 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": "guarded",
-     "maxHP": 120,
-     "currentHP": 120,
+     "maxHP": 85,
+     "currentHP": 85,
      "startHP": null,
-     "attackDamage": 80,
+     "attackDamage": 45,
      "attackRange": 32,
      "attackCooldown": 1200,
-     "attackDamageResolved": 80,
+     "attackDamageResolved": 45,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
@@ -1109,7 +1119,7 @@
        }
       }
      },
-     "bossBar": "Dagon",
+     "bossBar": "Dagon - rising tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1142,7 +1152,7 @@
      "areaAttack": {
       "radius": 2,
       "windUpMs": 2000,
-      "damage": 8,
+      "damage": 12,
       "cooldownMs": 7000,
       "hitMessage": "Get out of the ring, or hit back!"
      },
@@ -1175,7 +1185,7 @@
        }
       }
      },
-     "bossBar": "Dagon of the Deep",
+     "bossBar": "Dagon of the Deep - high tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1193,10 +1203,10 @@
      "maxHP": 80,
      "currentHP": 80,
      "startHP": null,
-     "attackDamage": 44,
+     "attackDamage": 50,
      "attackRange": 32,
      "attackCooldown": 1400,
-     "attackDamageResolved": 44,
+     "attackDamageResolved": 50,
      "bystander": false,
      "poise": 0,
      "staggerMs": 900,
@@ -1226,7 +1236,7 @@
         "tint": "#7fd03a",
         "windupScale": 0.75,
         "recoveryMs": 1400,
-        "attackDamage": 45,
+        "attackDamage": 50,
         "areaAttack": {
          "cooldownMs": 6000
         }
@@ -1244,7 +1254,7 @@
        }
       }
      },
-     "bossBar": "Father Dagon",
+     "bossBar": "Father Dagon - full tide",
      "keepDamageOnRespawn": true,
      "keptDamageLine": "The Dreamer is still wounded where you struck it."
     },
@@ -1893,7 +1903,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "operative_relay": {
+    "relay_hunter": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1901,7 +1911,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": false,
+     "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,
@@ -1920,7 +1930,7 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
-    "relay_hunter": {
+    "operative_relay": {
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 96,
@@ -1928,7 +1938,7 @@
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
-     "startHostile": true,
+     "startHostile": false,
      "influenceThreshold": -50,
      "fightStyle": null,
      "maxHP": 100,

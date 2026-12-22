@@ -11,6 +11,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
     { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv() });
@@ -87,7 +89,7 @@ const tier = (t) => npcs.find((n) => n.id === `ded_l_manifest_${t}`);
 const hostileOf = (t) => tier(t).behavior.hostile;
 
 test('every Dreamer tier has a boss bar, kept damage and its line', () => {
-    const titles = { dim: 'The shadow of Dagon', waking: 'Dagon', risen: 'Dagon of the Deep', stands: 'Father Dagon' };
+    const titles = { dim: 'The shadow of Dagon - low tide', waking: 'Dagon - rising tide', risen: 'Dagon of the Deep - high tide', stands: 'Father Dagon - full tide' }; // tide-story: the bar names the tide
     for (const t of TIERS) {
         const h = hostileOf(t);
         assert.equal(h.bossBar, titles[t], t);
@@ -97,9 +99,9 @@ test('every Dreamer tier has a boss bar, kept damage and its line', () => {
     }
 });
 
-test('HP pins: dim 100 (full start), then 120, 90, 80 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
-    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [100, undefined]);
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [120, 90, 80]); // round 6: risen and stands cut from 125 and 140 to shorten careful fights; R7d: stands 90 to 80
+test('HP pins: dim 80 (full start), then 85, 90, 80 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
+    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [80, undefined]); // tide-story: was 100; low water has the fewest HP (tied with stands), no phases and no guard
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [85, 90, 80]); // tide-story: waking was 120 // round 6: risen and stands cut from 125 and 140 to shorten careful fights; R7d: stands 90 to 80
     assert.deepEqual(TIERS.map((t) => hostileOf(t).blockChip), [2, 2, 3, 3], 'a blocked hit lets only a few HP through, whatever the swing damage');
     const stands = hostileOf('stands');
     assert.ok(stands.phases.at(-1).set.attackDamage >= stands.attackDamage, 'stands phase 3 is never weaker than phase 1');
@@ -116,12 +118,12 @@ test('the phase tables: fractions, patches and the story entry per tier', () => 
         [0.33, { windupScale: 0.8, recoveryMs: 1400, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(phases('stands'), [
         [0.66, { guardReactivity: 0.8 }],
-        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 45, areaAttack: { cooldownMs: 6000 } }]]);
+        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 50, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).fightStyle, hostileOf(t).guardBreakAt, hostileOf(t).guardReactivity]),
         [['guarded', 50, 0], ['guarded', 80, 0], ['guarded', 160, 0.55]]);   // 11 Dec: stands phase 1 reactivity 0.4 -> 0.55 (BE0, D2 mash tune)
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [8, 7000], [15, 6000]]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [12, 7000], [15, 6000]]);
     // The story entry: a brawler with lighter rings, ring damage round(x0.6) and cooldown +2000.
-    for (const [t, dmg, cd] of [['waking', 7, 11000], ['risen', 7, 9000], ['stands', 9, 8000]]) {
+    for (const [t, dmg, cd] of [['dim', 6, 11000], ['waking', 7, 11000], ['risen', 7, 9000], ['stands', 9, 8000]]) {
         const s = hostileOf(t).byDifficulty.story;
         assert.equal(s.fightStyle, 'brawler', t);
         assert.deepEqual(s.areaAttack, { damage: dmg, cooldownMs: cd }, t);
@@ -129,6 +131,27 @@ test('the phase tables: fractions, patches and the story entry per tier', () => 
     assert.equal(hostileOf('risen').byDifficulty.story.windupScale, 1);
     assert.equal(hostileOf('stands').byDifficulty.story.windupScale, 1);
     assert.equal(hostileOf('waking').byDifficulty.story.windupScale, undefined, 'waking has no phase 3, so no windupScale to cancel');
+});
+
+// tide-story: the handler says a higher tide means a stronger Dagon, so no tier may fall below the one under it
+test('hit damage, helpers and phase count never fall from one tier to the next', () => {
+    const acc = sc.social.deduction.accusation;
+    const hits = TIERS.map((t) => { const h = hostileOf(t); return Math.max(h.attackDamage, ...(h.phases || []).map((p) => p.set.attackDamage ?? 0)); });
+    const opening = TIERS.map((t) => hostileOf(t).attackDamage);
+    const phaseCounts = TIERS.map((t) => (hostileOf(t).phases || []).length);
+    const helpers = (waves) => TIERS.map((t, i) => {
+        const g = { ...sc.globalVariables, pq_finale_tier: i, pq_altar_waves: waves };
+        const deep = acc.onGoBelow.always.filter((a) => a.type === 'reveal_hostiles' && (a.condition === undefined || evaluateActionCondition(a.condition, g)))
+            .flatMap((a) => a.npcs).filter((id) => id.startsWith('ded_l_deep_'));
+        const adds = (sc.triggers || []).filter((x) => String(x.on).startsWith(`npc_phase:ded_l_manifest_${t}:`))
+            .flatMap((x) => x.actions).filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs);
+        return deep.length + adds.length;
+    });
+    const series = { opening, hits, phaseCounts };
+    for (let waves = 0; waves <= 3; waves++) series[`helpers, ${waves} altar wave(s)`] = helpers(waves);
+    for (const [name, values] of Object.entries(series)) {
+        for (let i = 1; i < values.length; i++) assert.ok(values[i] >= values[i - 1], `${name}: ${values.join(', ')}`);
+    }
 });
 
 test('rings stays 1 on every tier and is in no patch; every merged ring cooldown is at or above the 6000 floor', () => {

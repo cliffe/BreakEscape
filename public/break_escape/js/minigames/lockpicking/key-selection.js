@@ -1,4 +1,6 @@
 import { displayDashes } from '../../utils/display-dashes.js';
+import { pixelText, setPixelText } from '../../utils/pixel-text.js';
+import { centredPixelLines } from './pixel-label.js';
 
 /**
  * KeySelection
@@ -13,6 +15,11 @@ import { displayDashes } from '../../utils/display-dashes.js';
  * - this.parent.lockState (lock state object)
  * etc.
  */
+// GNF x2 title row (22px line box) from y 4; keys from y 30 (50 before, under a taller title).
+// The arrows are '<' and '>': GNF has no U+2039/U+203A
+const TITLE_TOP = 4;
+const KEYS_TOP = 30;
+
 export class KeySelection {
     
     constructor(parent) {
@@ -216,7 +223,10 @@ export class KeySelection {
         const keyHeight = 80;
         const spacing = 20;
         const padding = 20;
-        const labelHeight = 30; // Space for key label below each key
+        // Key names in GNF x2, up to three lines (pixel-label.js keyNameLines), from just under
+        // the drawn key. The title row and the gap above the keys are tighter than before, so the
+        // panel keeps its 160px height (it ends at the foot of a 520px canvas)
+        const labelHeight = 30; // the panel's height budget below the keys, as before
         const keysPerPage = 3; // Always show 3 keys at a time
         const buttonWidth = 30;
         const buttonHeight = 30;
@@ -248,13 +258,8 @@ export class KeySelection {
         
         // Add title - interactive to block clicks from reaching underlying scene objects
         const titleX = containerWidth / 2;
-        const title = scene.add.text(titleX, 15, 'Select the correct key', {
-            fontSize: '24px',
-            fill: '#ffffff',
-            fontFamily: 'VT323',
-        });
-        title.setOrigin(0.5, 0);
-        title.setInteractive();
+        const title = pixelText(scene, titleX, TITLE_TOP, 'Select the correct key', { scale: 2, color: '#ffffff', origin: [0.5, 0] });
+        title.setInteractive?.();
         keySelectionContainer.add(title);
         
         // Track current page. It is kept while this lock is open: a wrong key from page 2 brings
@@ -291,7 +296,7 @@ export class KeySelection {
             // Position: [button] buttonSpacing [keys] buttonSpacing [button]
             const keysStartX = (keys.length > keysPerPage ? buttonWidth + buttonSpacing : padding);
             const startX = keysStartX + padding / 2;
-            const startY = 50;
+            const startY = KEYS_TOP;
             
             pageKeys.forEach((keyData, pageIndex) => {
                 const actualIndex = startIndex + pageIndex;
@@ -315,18 +320,20 @@ export class KeySelection {
                 
                 // Add key label (use name if available, otherwise use number)
                 const keyName = keyData.name || `Key ${actualIndex + 1}`;
-                const keyLabel = scene.add.text(keyX + keyWidth/2, keyY + keyHeight + 5, displayDashes(keyName), {
-                    fontSize: '16px',
-                    fill: '#ffffff',
-                    fontFamily: 'VT323'
-                });
-                keyLabel.setOrigin(0.5, 0);
-                keySelectionContainer.add(keyLabel);
+                // Wrapped to the key's column (its width and the gap beside it, 2px clear each side).
+                // It starts 4px under the drawn key, not under the 80px hit box, which is mostly
+                // blank below the picture: that leaves room for three x2 lines. The names are not
+                // interactive, so a tap on one over its key's box still picks that key
+                const KEY_INK_MAX = 52; // three lines from here still end inside the panel
+                const inkBottom = Number.isFinite(keyVisual.inkBottom) ? Math.min(keyVisual.inkBottom, KEY_INK_MAX) : KEY_INK_MAX;
+                const keyLabels = centredPixelLines(scene, Math.round(keyX + keyWidth / 2), keyY + inkBottom + 4, displayDashes(keyName),
+                    { color: '#ffffff', wrap: keyWidth + spacing - 4, maxLines: 3 });
+                keyLabels.forEach((t) => keySelectionContainer.add(t));
             });
             
             // Update page indicator
             if (pageIndicator) {
-                pageIndicator.setText(`${currentPage + 1}/${totalPages}`);
+                setPixelText(pageIndicator, `${currentPage + 1}/${totalPages}`);
             }
             
             // Update button visibility
@@ -353,7 +360,7 @@ export class KeySelection {
         
         if (keys.length > keysPerPage) {
             // Position buttons on the sides of the keys, vertically centered
-            const keysAreaCenterY = 50 + (keyHeight + labelHeight) / 2;
+            const keysAreaCenterY = Math.round(KEYS_TOP + (keyHeight + labelHeight) / 2);
             
             // Previous button (left side)
             prevButton = scene.add.graphics();
@@ -374,12 +381,7 @@ export class KeySelection {
             keySelectionContainer.add(prevButton);
             
             // Previous button text
-            prevText = scene.add.text(padding / 2 + buttonWidth / 2, keysAreaCenterY, '‹', {
-                fontSize: '20px',
-                fill: '#ffffff',
-                fontFamily: 'VT323'
-            });
-            prevText.setOrigin(0.5, 0.5);
+            prevText = pixelText(scene, padding / 2 + buttonWidth / 2, keysAreaCenterY, '<', { scale: 2, color: '#ffffff', origin: [0.5, 0.5] });
             prevText.setDepth(1002);
             prevText.setVisible(false); // Initially hidden
             keySelectionContainer.add(prevText);
@@ -403,23 +405,13 @@ export class KeySelection {
             keySelectionContainer.add(nextButton);
             
             // Next button text
-            nextText = scene.add.text(containerWidth - padding / 2 - buttonWidth / 2, keysAreaCenterY, '›', {
-                fontSize: '20px',
-                fill: '#ffffff',
-                fontFamily: 'VT323'
-            });
-            nextText.setOrigin(0.5, 0.5);
+            nextText = pixelText(scene, containerWidth - padding / 2 - buttonWidth / 2, keysAreaCenterY, '>', { scale: 2, color: '#ffffff', origin: [0.5, 0.5] });
             nextText.setDepth(1002);
             nextText.setVisible(false); // Initially hidden
             keySelectionContainer.add(nextText);
             
             // Page indicator - in the title row, clear of the key names
-            pageIndicator = scene.add.text(containerWidth - padding, 27, `1/${totalPages}`, {
-                fontSize: '18px',
-                fill: '#d8d8d8',
-                fontFamily: 'VT323'
-            });
-            pageIndicator.setOrigin(1, 0.5);
+            pageIndicator = pixelText(scene, containerWidth - padding, TITLE_TOP, `1/${totalPages}`, { scale: 2, color: '#d8d8d8', origin: [1, 0] });
             keySelectionContainer.add(pageIndicator);
         }
         

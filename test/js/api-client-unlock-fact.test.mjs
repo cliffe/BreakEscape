@@ -64,3 +64,13 @@ test('EQ13 R1 minor 2: an unlock answer with a grant_facts reward merges its ent
     assert.deepEqual(toasts.map((t) => t[0]), ['Noted: 2 clues from the server logs']);
     window.gameAlert = () => {};
 });
+
+// pc-open R1 M2: unlock-system.js must know a late answer came through a second-step pane
+test('the final answer of a second step is marked afterSecondStep, a plain one is not', async () => {
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: false, secondStep: true }) });
+    window.lockStep = { run: async () => ({ success: true }) };
+    assert.equal((await ApiClient.unlock('object', 'safe1', null, 'unlocked')).afterSecondStep, true);
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ success: true }) });
+    assert.equal((await ApiClient.unlock('object', 'safe1', null, 'unlocked')).afterSecondStep, undefined);
+    delete window.lockStep;
+});

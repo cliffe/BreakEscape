@@ -1,5 +1,6 @@
 // D219: lockpicking labels are at least 16px on screen at the phone scale and sit clear of
-// each other and of every pin they do not name (leader lines excepted).
+// each other and of every pin they do not name (leader lines excepted). The labels are GNF, the
+// bitmap pixel font, at a whole-number scale (pixel-label.js); boxes are measured from gnf.xml.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -9,16 +10,28 @@ import { readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const mod = await import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/lockpicking/label-layout.js')).href);
-const { layoutLockLabels, labelFontSize, layoutFontSize, clearLayoutMemo, MIN_LAYOUT_SCALE, leaderLegs, segmentHitsRect, leaderRects, LockLabels, PIN_TOP, PIN_BOTTOM, PIN_HALF_WIDTH, WRENCH_UPRIGHT } = mod;
+const { TEACHING_LABEL, layoutLockLabels, labelTextScale, layoutTextScale, MAX_LABEL_SCALE, LABEL_PAD_X, LABEL_PAD_Y, clearLayoutMemo, MIN_LAYOUT_SCALE, leaderLegs, segmentHitsRect, leaderRects, LockLabels, PIN_TOP, PIN_BOTTOM, PIN_HALF_WIDTH, WRENCH_UPRIGHT } = mod;
 const src = (f) => readFileSync(join(here, '../../public/break_escape/js/minigames/lockpicking/' + f), 'utf8');
 
-// VT323 is about 0.4em wide per character; the estimate is a little wider than that
-const measure = (lines, font) => {
-    const chars = Math.max(...lines.map((l) => l.length));
-    return { w: Math.ceil(chars * font * 0.42) + 6, h: lines.length * Math.ceil(font * 1.25) + 2 };
-};
-// VT323 as measured live: 0.4em advance, 1em line (the estimate above is a little wider)
-const realMeasure = (lines, font) => ({ w: Math.ceil(Math.max(...lines.map((l) => l.length)) * font * 0.4) + 6, h: lines.length * font + 2 });
+const { measurePixelLabel, pixelLabel, pixelLabelSize, pixelFontNearest } = await import(pathToFileURL(join(here, '../../public/break_escape/js/minigames/lockpicking/pixel-label.js')).href);
+const { GNF_NATIVE_EM } = await import(pathToFileURL(join(here, '../../public/break_escape/js/utils/pixel-text.js')).href);
+
+// The real GNF glyph metrics, as the sheet's XML gives them to Phaser
+const GNF_CHARS = (() => {
+    const xml = readFileSync(join(here, '../../public/break_escape/assets/fonts/gnf-bitmap/gnf.xml'), 'utf8');
+    const num = (c, k) => parseInt(c.match(new RegExp(`\\b${k}="(-?\\d+)"`))[1], 10);
+    const chars = {};
+    for (const m of xml.matchAll(/<char [^>]*>/g)) {
+        const c = m[0];
+        chars[num(c, 'id')] = { width: num(c, 'width'), height: num(c, 'height'), yOffset: num(c, 'yoffset'), xOffset: num(c, 'xoffset'), xAdvance: num(c, 'xadvance') };
+    }
+    return chars;
+})();
+// A label's box at a GNF scale, padding included, exactly as LockLabels measures it with the sheet
+const realMeasure = (lines, font) => measurePixelLabel(GNF_CHARS, lines, font, LABEL_PAD_X, LABEL_PAD_Y);
+const measure = realMeasure;
+// The em on screen: GNF's 10.24px em times the whole-number scale times the canvas scale
+const onScreen = (font, scale) => font * GNF_NATIVE_EM * scale;
 const pinXsFor = (n) => {
     const spacing = 400 / (n + 1), margin = spacing * 0.75;
     return Array.from({ length: n }, (_, i) => 100 + margin + i * spacing);
@@ -39,14 +52,15 @@ for (const scale of [0.67, 1, 0.56, 0.55, 0.47]) {
             if (vn === "desktop" && scale !== 1) continue;
             const tag = `scale ${scale}, ${n} pins, ${vn}`;
             const pinXs = pinXsFor(n);
-            // 0.47 and below only fit with the real glyph widths
-            const r = layoutLockLabels({ scale, pinXs, view, measure: scale <= 0.5 ? realMeasure : measure });
+            const r = layoutLockLabels({ scale, pinXs, view, measure });
             const ids = Object.keys(r.labels);
 
             test(`six labels, drawn at least 16px on screen (${tag})`, () => {
                 assert.ok(ids.length === 6, 'six labels, got ' + ids.length);
-                assert.ok(r.font * scale >= 16, `font ${r.font} x ${scale} >= 16`);
-                assert.ok(Number.isInteger(r.font), 'whole pixel font');
+                // 16px em on screen down to MIN_LAYOUT_SCALE (about 0.52); below it, the largest scale
+                if (scale >= MIN_LAYOUT_SCALE) assert.ok(onScreen(r.font, scale) >= 16, `x${r.font} at ${scale} draws ${onScreen(r.font, scale)}px`);
+                else assert.ok(r.font === MAX_LABEL_SCALE, `x${MAX_LABEL_SCALE} below ${MIN_LAYOUT_SCALE}, got x${r.font}`);
+                assert.ok(Number.isInteger(r.font) && r.font >= 1, 'whole-number GNF scale');
             });
 
             test(`no label overlaps another or sits off the view (${tag})`, () => {
@@ -97,11 +111,16 @@ for (const scale of [0.67, 1, 0.56, 0.55, 0.47]) {
     }
 }
 
-test('font size follows the canvas scale in whole pixels', () => {
-    assert.ok(labelFontSize(0.67) === 24, '0.67 gives 24');
-    assert.ok(labelFontSize(1) === 18, '1 keeps the 18px base');
-    assert.ok(labelFontSize(0.5) === 32, '0.5 gives 32');
-    assert.ok(labelFontSize(0) === 18 && labelFontSize(NaN) === 18, 'bad scale falls back');
+test('the GNF scale follows the canvas scale in whole numbers, x1 to x3', () => {
+    assert.ok(labelTextScale(2) === 1, 'a 2x desktop zoom draws x1 (20px em)');
+    assert.ok(labelTextScale(1.57) === 1, 'x1 from 1.57 (16.1px em)');
+    assert.ok(labelTextScale(1.5) === 2, '1.5 needs x2');
+    assert.ok(labelTextScale(1) === 2, '1 gives x2 (20.5px em)');
+    assert.ok(labelTextScale(0.79) === 2 && labelTextScale(0.78) === 3, 'x3 below 0.781');
+    assert.ok(labelTextScale(0.67) === 3, '0.67 gives x3 (20.6px em)');
+    assert.ok(labelTextScale(0.4) === 3, 'capped at x3');
+    assert.ok(labelTextScale(0) === 2 && labelTextScale(NaN) === 2, 'bad scale falls back to 1, so x2');
+    assert.ok(Math.abs(MIN_LAYOUT_SCALE - 16 / (GNF_NATIVE_EM * 3)) < 1e-12, 'x3 reads 16px down to ' + MIN_LAYOUT_SCALE);
 });
 
 test('driver and key labels no longer sit over pins 2 and 3 (the old layout did)', () => {
@@ -159,25 +178,47 @@ test('leaders draw as crisp 2px rectangles', () => {
 });
 
 // ---- A fake Phaser scene to drive LockLabels.apply / hide / dispose ----
+// With no font sheet in the scene, pixel labels are canvas texts in the GNF web font (the
+// fallback): this Txt stands in for one, k.glyph em wide a character
 function fakeParent(opts = {}) {
-    const k = { glyph: 0.4 };
+    const k = { glyph: 0.55 };
     class Txt {
-        constructor() { this.visible = true; this.font = 18; this.text = ''; this.x = 0; this.y = 0; this.bg = null; this.origin = null; }
-        setFontSize(f) { this.font = parseInt(f, 10); return this; }
+        constructor(style) { this.visible = true; this.font = parseFloat(style?.fontSize) || 20; this.text = ''; this.x = 0; this.y = 0; this.origin = null; this.style = style; }
+        setFontSize(f) { this.font = parseFloat(f); return this; }
         setText(t) { this.text = t; return this; }
-        get width() { return Math.max(...this.text.split('\n').map((l) => l.length)) * this.font * k.glyph + 6; }
-        get height() { return this.text.split('\n').length * this.font + 2; }
-        setPadding() { return this; } setAlign() { return this; }
-        setBackgroundColor(c) { this.bg = c; return this; }
+        get width() { return Math.max(...this.text.split('\n').map((l) => l.length)) * this.font * k.glyph; }
+        get height() { return this.text.split('\n').length * this.font; }
+        setColor() { return this; } setDepth() { return this; } destroy() {}
         setOrigin(a, b) { this.origin = [a, b]; return this; }
         setPosition(x, y) { this.x = x; this.y = y; return this; }
         setVisible(v) { this.visible = v; return this; }
     }
+    // A label's container: its box's top left, its parts, its visibility
+    class Box {
+        constructor(x, y) { this.x = x; this.y = y; this.visible = true; this.list = []; }
+        add(c) { this.list.push(c); return this; }
+        setPosition(x, y) { this.x = x; this.y = y; return this; }
+        setVisible(v) { this.visible = v; return this; }
+        setDepth() { return this; }
+    }
+    const backing = () => ({ rects: [], colour: null, clear() { this.rects = []; }, fillStyle(c) { this.colour = c; }, fillRect(x, y, w, h) { this.rects.push([x, y, w, h]); } });
     const g = { rects: [], visible: true, clear() { this.rects = []; }, fillStyle() {}, fillRect(x, y, w, h) { this.rects.push([x, y, w, h]); }, setVisible(v) { this.visible = v; }, setDepth() {} };
     const handlers = {};
+    let labelsMade = false;
+    const bitmap = (x, y, _font, s, size) => Object.assign(new Txt({ fontSize: size }), { x, y, text: s, size, bitmap: true });
+    const scene = {
+        ...(opts.sheet ? { cache: { bitmapFont: { get: () => ({ data: { chars: GNF_CHARS } }) } } } : {}),
+        add: {
+            ...(opts.sheet ? { bitmapText: bitmap } : {}),
+            graphics: () => (labelsMade ? g : backing()),
+            container: (x, y) => new Box(x, y),
+            text: (x, y, s, style) => new Txt(style)
+        },
+        cameras: { main: { scrollX: 0, scrollY: opts.scrollY ?? 20, width: 580, height: 340 } }
+    };
     const p = {
         k, g, handlers, pinClicked: false,
-        scene: { add: { graphics: () => g }, cameras: { main: { scrollX: 0, scrollY: opts.scrollY ?? 20, width: 580, height: 340 } } },
+        scene,
         pins: [0, 1, 2, 3, 4].map((i) => ({ container: { x: 100 + 400 / 6 * 0.75 + i * 400 / 6 + (i % 2) * 0.33 } })),
         tensionWrench: { x: 80, y: 160 },
         game: {
@@ -185,25 +226,61 @@ function fakeParent(opts = {}) {
             scale: { gameSize: { width: 580 }, on: (e, f) => { handlers[e] = f; }, off: (e, f) => { if (handlers[e] === f) delete handlers[e]; } }
         }
     };
-    for (const n of ['springLabel', 'driverPinLabel', 'keyPinLabel', 'shearLineText', 'wrenchText', 'hookPickLabel']) p[n] = new Txt();
+    const words = { springLabel: 'Spring', driverPinLabel: 'Driver Pin', keyPinLabel: 'Key Pin', shearLineText: 'SHEAR LINE', wrenchText: 'Tension Wrench', hookPickLabel: 'Hook Pick' };
+    for (const [n, w] of Object.entries(words)) p[n] = pixelLabel(scene, 0, 0, [w], TEACHING_LABEL);
+    labelsMade = true;
     return p;
 }
 
-test('LockLabels.apply sets whole-pixel positions, wrench-local coordinates, dark backing and 24px type at 0.67', () => {
+test('LockLabels.apply sets whole-pixel positions, wrench-local coordinates, dark backing and x3 GNF at 0.67', () => {
     const p = fakeParent();
     const ll = new LockLabels(p);
     const r = ll.apply();
-    assert.ok(r && r.font === 24, 'font 24, got ' + (r && r.font));
-    for (const [n, t] of Object.entries({ spring: p.springLabel, driver: p.driverPinLabel, key: p.keyPinLabel, shear: p.shearLineText, wrench: p.wrenchText, hook: p.hookPickLabel })) {
-        assert.ok(t.font === 24, `${n} font ${t.font}`);
-        assert.ok(Number.isInteger(t.x) && Number.isInteger(t.y), `${n} whole pixels, got ${t.x},${t.y}`);
-        assert.ok(t.bg === '#0b0f0c', `${n} dark backing`);
-        assert.ok(t.origin[0] === 0 && t.origin[1] === 0, `${n} top-left origin`);
+    assert.ok(r && r.font === 3, 'x3, got ' + (r && r.font));
+    for (const [n, c] of Object.entries({ spring: p.springLabel, driver: p.driverPinLabel, key: p.keyPinLabel, shear: p.shearLineText, wrench: p.wrenchText, hook: p.hookPickLabel })) {
+        const st = c.pixelLabel;
+        assert.ok(st.scale === 3, `${n} scale ${st.scale}`);
+        assert.ok(Number.isInteger(c.x) && Number.isInteger(c.y), `${n} whole pixels, got ${c.x},${c.y}`);
+        assert.ok(st.bg.colour === 0x0b0f0c && st.bg.rects.length === 1, `${n} dark backing`);
+        const [, , bw, bh] = st.bg.rects[0];
+        assert.ok(bw === r.labels[n].w && bh === r.labels[n].h, `${n} backing is the laid-out box: ${bw}x${bh} vs ${r.labels[n].w}x${r.labels[n].h}`);
+        assert.deepEqual(st.lines, r.labels[n].lines, `${n} shows the laid-out lines`);
+        for (const t of st.texts) {
+            assert.ok(t.font === GNF_NATIVE_EM * 3, `${n} fallback text at the x3 em, got ${t.font}`);
+            assert.ok(Number.isInteger(t.x) && Number.isInteger(t.y), `${n} line at whole pixels`);
+        }
     }
     assert.ok(p.wrenchText.x === r.labels.wrench.x - 80 && p.wrenchText.y === r.labels.wrench.y - 160, 'wrench label is in wrench-local space');
     assert.ok(p.hookPickLabel.x === r.labels.hook.x - 80 && p.hookPickLabel.y === r.labels.hook.y - 160, 'hook label is in wrench-local space');
     assert.ok(p.springLabel.x === r.labels.spring.x, 'spring label is in world space');
     assert.ok(p.g.rects.length >= 4 && p.g.rects.every((q) => q.every(Number.isInteger)), 'leaders drawn as whole-pixel rects');
+});
+
+test('LockLabels.apply with the sheet: bitmap lines at x3, and each backing is the laid-out box', () => {
+    const p = fakeParent({ sheet: true });
+    const r = new LockLabels(p).apply();
+    assert.ok(r && r.font === 3, 'x3, got ' + (r && r.font));
+    for (const [n, c] of Object.entries({ spring: p.springLabel, driver: p.driverPinLabel, key: p.keyPinLabel, shear: p.shearLineText, wrench: p.wrenchText, hook: p.hookPickLabel })) {
+        const st = c.pixelLabel;
+        assert.ok(st.texts.length && st.texts.every((t) => t.bitmap), `${n} drawn from the sheet`);
+        const [, , bw, bh] = st.bg.rects[0];
+        assert.deepEqual([bw, bh], [r.labels[n].w, r.labels[n].h], `${n} backing is the laid-out box`);
+        assert.ok(st.texts.every((t) => Number.isInteger(t.x) && Number.isInteger(t.y)), `${n} whole pixels`);
+    }
+});
+
+test('the font sheets are loaded and sampled without smoothing', () => {
+    const g = src('lockpicking-game-phaser.js');
+    assert.ok(/preload\(\) \{[^}]*preloadPixelFont\(this\)/.test(g), 'preload queues the sheets');
+    const nearest = g.indexOf('pixelFontNearest(this)'), labels = g.indexOf('new LockLabels(self)');
+    assert.ok(nearest > g.indexOf('create() {') && nearest < labels, 'create sets the filter before the labels are made');
+    const set = [];
+    const textures = (have) => ({ exists: (k) => have.includes(k), get: (k) => ({ setFilter: (f) => set.push([k, f]) }) });
+    pixelFontNearest({ textures: textures(['gnf', 'gnf-shadow']) });
+    assert.deepEqual(set, [['gnf', 1], ['gnf-shadow', 1]]);
+    set.length = 0;
+    pixelFontNearest({ textures: textures(['gnf']) });
+    assert.deepEqual(set, [['gnf', 1]], 'a sheet that did not load is left alone');
 });
 
 test('the first pin press hides every label and every leader (pointer and keyboard paths)', () => {
@@ -268,13 +345,14 @@ test('a late font load is measured again', async () => {
     try {
         ll.apply();
         ll.watch();
-        const wBefore = p.wrenchText.width;
-        p.k.glyph = 0.5; // the real font arrives wider than the fallback
+        const wBefore = pixelLabelSize(p.wrenchText).w;
+        p.k.glyph = 0.6; // the web font arrives wider than the system fallback
         finish();
         await new Promise((res) => setTimeout(res, 10));
-        assert.ok(p.wrenchText.width !== wBefore, 'text re-measured');
+        const now = pixelLabelSize(p.wrenchText);
+        assert.ok(now.w !== wBefore, 'text re-measured');
         const box = ll._result.labels.wrench;
-        assert.ok(box.w === Math.ceil(p.wrenchText.width), `box follows the new width: ${box.w} vs ${p.wrenchText.width}`);
+        assert.ok(box.w === now.w && box.h === now.h, `box follows the new size: ${box.w}x${box.h} vs ${now.w}x${now.h}`);
     } finally {
         ll.dispose();
         globalThis.document = saved;
@@ -289,7 +367,7 @@ test('Phaser glue: layout re-runs after the fit switch sets the camera scroll, a
     assert.ok(/cleanup\(\) \{[\s\S]{0,120}this\.lockLabels\?\.dispose\(\)/.test(g), 'cleanup disposes the labels');
 });
 
-// ---- The whole phone range of canvas scales (0.40 to 1.0) with real VT323 metrics (0.4em advance, 1em line) ----
+// ---- The whole phone range of canvas scales (0.24 to 1.0) with the real GNF metrics ----
 const hits = (seg, r) => segmentHitsRect(seg, r);
 
 // Every leg of every leader as a box padded by 3px: two leaders whose boxes meet are less than 6px
@@ -301,7 +379,7 @@ const rectsHit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h
 
 let maxNodes = 0, maxNodes45 = 0;
 const checked = new Set();
-test('across scales 0.24 to 1.0, 1 to 8 pins, both views: clean at 0.40 and above, the 0.40 layout below (D219 R4 M2)', () => {
+test('across scales 0.24 to 1.0, 1 to 8 pins, both views: clean everywhere, 16px em down to MIN_LAYOUT_SCALE, x3 below (D219 R4 M2)', () => {
     let cases = 0;
     for (let k = 24; k <= 100; k++) {
         const scale = k / 100;
@@ -315,7 +393,7 @@ test('across scales 0.24 to 1.0, 1 to 8 pins, both views: clean at 0.40 and abov
                 if (n === 4 || n === 5) maxNodes45 = Math.max(maxNodes45, r.nodes);
                 if (checked.has(r)) {
                     // The same layout object as an earlier scale: only the scale-dependent checks differ
-                    if (scale >= MIN_LAYOUT_SCALE - 1e-9) assert.ok(r.font * scale >= 16 - 1e-9, `font ${r.font} x ${scale} >= 16 (${n} pins)`);
+                    if (scale >= MIN_LAYOUT_SCALE - 1e-9) assert.ok(onScreen(r.font, scale) >= 16 - 1e-9, `x${r.font} at ${scale} draws 16px (${n} pins)`);
                     cases++;
                     continue;
                 }
@@ -330,10 +408,10 @@ test('across scales 0.24 to 1.0, 1 to 8 pins, both views: clean at 0.40 and abov
                         assert.ok(!hits(l, pinBox), `${id} leader crosses pin ${p + 1} (${tag}): ${JSON.stringify(l)}`);
                     });
                 }
-                // 0.40 and above: 16px on screen. Below: the font holds at its 0.40 size (and the layout
-                // is the 0.40 one), so the text may draw under 16px there and nowhere else
-                if (scale >= MIN_LAYOUT_SCALE - 1e-9) assert.ok(r.font * scale >= 16 - 1e-9, `font ${r.font} x ${scale} >= 16 (${tag})`);
-                else assert.ok(r.font === labelFontSize(MIN_LAYOUT_SCALE) && r.font === 40, `font capped at 40, got ${r.font} (${tag})`);
+                // MIN_LAYOUT_SCALE and above: a 16px em on screen. Below: x3 holds (the layout is the
+                // one x3 gets), so the text may draw under 16px there and nowhere else
+                if (scale >= MIN_LAYOUT_SCALE - 1e-9) assert.ok(onScreen(r.font, scale) >= 16 - 1e-9, `x${r.font} at ${scale} draws 16px (${tag})`);
+                else assert.ok(r.font === MAX_LABEL_SCALE, `x3 below MIN_LAYOUT_SCALE, got x${r.font} (${tag})`);
                 assert.ok(r.fallbacks === 0 && r.solved === true, `no fallback (${tag}), got ${r.fallbacks}`);
                 // No label touching another label, an unnamed pin or a drawn part (a 0px touch counts),
                 // every pin label has a leader
@@ -397,8 +475,8 @@ test('layout cost: search node counts stay bounded at every scale (deterministic
     assert.ok(maxNodes < 250000, `worst solve used ${maxNodes} nodes (budget 250000)`);
 });
 
-test('below 0.40 the layout is the 0.40 layout: the same boxes and leaders (D219 R4 M2)', () => {
-    assert.ok(layoutFontSize(0.3) === 40 && layoutFontSize(0.4) === 40 && layoutFontSize(0.5) === 32, 'font holds at 40 below 0.40');
+test('below MIN_LAYOUT_SCALE the layout is the x3 layout: the same boxes and leaders (D219 R4 M2)', () => {
+    assert.ok(layoutTextScale(0.3) === 3 && layoutTextScale(0.4) === 3 && layoutTextScale(0.6) === 3 && layoutTextScale(1) === 2, 'x3 holds below 0.78');
     const a = layoutLockLabels({ scale: 0.4, pinXs: pinXsFor(4), view: views.landscape, measure: realMeasure });
     const b = layoutLockLabels({ scale: 0.3, pinXs: pinXsFor(4), view: views.landscape, measure: realMeasure });
     assert.ok(JSON.stringify(a.labels) === JSON.stringify(b.labels), 'the same layout at 0.30 and 0.40');
@@ -429,9 +507,13 @@ test('a layout is not re-solved when the labels are hidden (first pin press): re
     ll.hideTeachingLabels();
     let touched = 0;
     for (const n of ['springLabel', 'driverPinLabel', 'keyPinLabel', 'shearLineText', 'wrenchText', 'hookPickLabel']) {
-        const f = p[n].setFontSize.bind(p[n]);
-        p[n].setFontSize = (v) => { touched++; return f(v); };
+        for (const t of p[n].pixelLabel.texts) {
+            const f = t.setText.bind(t);
+            t.setText = (v) => { touched++; return f(v); };
+        }
     }
+    const make = p.scene.add.text;
+    p.scene.add.text = (...a) => { touched++; return make(...a); };
     clearLayoutMemo();
     p.game.canvas.getBoundingClientRect = () => ({ width: 300 });
     assert.ok(ll.apply() === null, 'apply does nothing once hidden');
@@ -446,14 +528,16 @@ test('labels keep their pin and row when the font changes by a step, if they sti
     for (const n of [4, 5]) {
         const pinXs = pinXsFor(n);
         clearLayoutMemo();
-        const fresh = layoutLockLabels({ scale: 0.665, pinXs, view: views.landscape, measure: realMeasure });
-        const at635 = layoutLockLabels({ scale: 0.635, pinXs, view: views.landscape, measure: realMeasure, prev: fresh });
-        const back = layoutLockLabels({ scale: 0.665, pinXs, view: views.landscape, measure: realMeasure, prev: at635 });
+        // 0.8 draws x2 and 0.76 x3: one step
+        const fresh = layoutLockLabels({ scale: 0.8, pinXs, view: views.landscape, measure: realMeasure });
+        const atX3 = layoutLockLabels({ scale: 0.76, pinXs, view: views.landscape, measure: realMeasure, prev: fresh });
+        assert.ok(fresh.font === 2 && atX3.font === 3, `a step from x${fresh.font} to x${atX3.font}`);
+        const back = layoutLockLabels({ scale: 0.8, pinXs, view: views.landscape, measure: realMeasure, prev: atX3 });
         for (const id of ['spring', 'driver', 'key']) {
-            assert.ok(back.labels[id].pin === at635.labels[id].pin, `${id} keeps pin ${at635.labels[id].pin} going back to 0.665 (${n} pins)`);
+            assert.ok(back.labels[id].pin === atX3.labels[id].pin, `${id} keeps pin ${atX3.labels[id].pin} going back to 0.8 (${n} pins)`);
         }
         for (const id of ['wrench', 'hook']) {
-            assert.ok(Math.abs(back.labels[id].y - at635.labels[id].y) <= 40, `${id} keeps its row going back to 0.665 (${n} pins): ${at635.labels[id].y} -> ${back.labels[id].y}`);
+            assert.ok(Math.abs(back.labels[id].y - atX3.labels[id].y) <= 40, `${id} keeps its row going back to 0.8 (${n} pins): ${atX3.labels[id].y} -> ${back.labels[id].y}`);
         }
         assert.ok(back.fallbacks === 0 && back.solved, 'still clean');
     }
