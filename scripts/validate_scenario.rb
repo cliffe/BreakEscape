@@ -43,6 +43,7 @@ require_relative 'validate_area_attack'
 require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
+require_relative 'validate_unplaced_objects'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
@@ -12500,6 +12501,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
+  run.call('check_unplaced_objects') { check_unplaced_objects(json_data, repo_root) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
   run.call('check_room_preload') { check_room_preload(json_data) }
   habits_copy = nil

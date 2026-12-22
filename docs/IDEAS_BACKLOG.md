@@ -719,3 +719,6 @@ Friction for a key holder: none. A key holder at a lock is not pressing a post t
 ## Stale object reference check: forms it doesn't read (MI1, 21 Dec, #428 review m3, t1, t2; S, not scheduled)
 `scripts/validate_scenario.rb` `STALE_REF_TERM` reads only `data.objectName|objectId` on the left of `===`/`==`/`!==`/`!=` or `.includes(...)`. It misses `'X' === data.objectName`, `data['objectName']`, `data?.objectName` and `.startsWith(...)`; no scenario uses them today. Tests to add: a non-string condition (true, nil, array), a mapping with no `eventPattern`, an unknown event type carrying objectId, and a `*` pattern with objectName.
 Checked 22 Dec (code only): still open. Size S. Files: scripts/validate_scenario.rb. Player effect: none, developers only.
+
+## Lab and test scenarios: objects with no set place (BL1, 22 Dec; S, not scheduled)
+- 123 objects in 38 lab and test scenarios have no map slot and no `position`, so the game picks a spot on the floor for them. The validator now warns about each; add a `position` when a scenario is next edited. `lab_post_exploitation`'s lab workstation overlaps a chair and is the best one to start with.
