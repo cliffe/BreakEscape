@@ -1160,6 +1160,17 @@ WALL_MOUNTED_EXTRAS = {
     "lodge_hook_board",
     "lodge_robe_row",
     "lodge_sigil_banner",
+    "m01_vdm_sign",
+    "m01_art_print",
+    "m01_heart_poster",
+    "m01_play_poster",
+    "m01_conf_screen",
+    "m01_conf_whiteboard",
+    "m01_conf_clock",
+    "hq_ops_feed",
+    "hq_evidence_pinboard",
+    "hq_ops_clocks",
+    "m10_beacon_red",
 }
 
 
@@ -4837,6 +4848,9 @@ def main():
     # m10's Tomb Gamma rooms (room_m10_*) live in room_gen/m10_rooms.py.
     import m10_rooms
     builders.update(m10_rooms.register(sys.modules[__name__]))
+    # m01's Viral Dynamics Media reception (room_m01_*) lives in room_gen/m01_rooms.py.
+    import m01_rooms
+    builders.update(m01_rooms.register(sys.modules[__name__]))
     # eh_lodge's room_lodge_* rooms live in room_gen/lodge_rooms.py.
     import lodge_rooms
     builders.update(lodge_rooms.register(sys.modules[__name__]))
