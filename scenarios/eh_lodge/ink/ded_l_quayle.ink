@@ -5,8 +5,8 @@
 // priced at +10 influence; named still closes nothing here, Cold closes it); one refusal ("What's in the bag?"); a favour ask and
 // hand-over; a trust beat; an accusation (ask, then a confirm with "Not yet" first); a wary greeting and
 // a wary show-me line. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Every cell grant sits on a true
-// thing she shows. Her gossip grants hearsay H6 and is a lie: she says Delphine posts under her own name (cultist covering a
-// cultist; the debrief names it). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
+// thing she shows. Her gossip grants hearsay H6: whether Delphine opened the rite-moved link (dealt per
+// game, true or false). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
 // other talk. Her show-me: what is in her cuff pocket, priced at +5 influence (MCI F1: Not yet / Ask anyway, a rendered roll,
 // closedBy Cold or her own refusal). ded_l_quayle_wary is the Cool band.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Mei Lin.
