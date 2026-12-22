@@ -99,6 +99,9 @@ VAR tomb_root_guide_hint_given = false
 VAR tomb_beta_guide_hint_given = false
 VAR archive_code_guide_offered = false
 VAR archive_code_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false
+VAR stamp_print_lifted = false
+VAR plan_cabinet_opened = false
 
 // ---- Ink-local (CONTRACT §5.4; nothing outside this file reads them) ----
 VAR dock_heard = false
@@ -1089,7 +1092,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
     -> support_hub
 // 18. Field guides, one button.
 // PX R5 N10: each guide retires once its step is done, so the option goes when nothing is left to give.
-+ {(catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted) or (ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted) or (flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened)} [I need a field guide.]
++ {(catalogue_guide_offered and not catalogue_guide_hint_given and not flag2_submitted) or (ledger_guide_offered and not ledger_guide_hint_given and not flag2_submitted) or (tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted) or (flag3_submitted and not flag4_submitted and not tomb_root_guide_hint_given) or (archive_code_guide_offered and not archive_code_guide_hint_given and not salvage_opened) or ((hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened)} [I need a field guide.]
     -> guides_menu
 // 19. Status, always.
 + [Where do I stand?]
@@ -1357,6 +1360,11 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     ~ archive_code_guide_hint_given = true
     On your workstation. One worked example, then it's yours.
     #give_item:lab-workstation:m09_archive_code_guide
+    -> guides_menu
++ {(hatch_talked or cage_opened) and not fingerprint_guide_hint_given and not stamp_print_lifted and not plan_cabinet_opened} [Lifting a print.]
+    ~ fingerprint_guide_hint_given = true
+    On your workstation. Dusting, lifting and comparing.
+    #give_item:lab-workstation:safetynet_field_guide_fingerprints
     -> guides_menu
 + [Never mind.]
     -> support_hub

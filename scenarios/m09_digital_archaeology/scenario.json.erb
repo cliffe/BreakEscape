@@ -1149,6 +1149,14 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m09-digital-archaeology/#vigenere"
             },
             {
+              "type": "lab-workstation",
+              "id": "safetynet_field_guide_fingerprints",
+              "name": "SAFETYNET Field Guide: Fingerprints",
+              "takeable": true,
+              "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/fingerprint-lifting/",
+              "observations": "Field guide to dusting, lifting and comparing fingerprints"
+            },
+            {
               "_comment": "The coded salvage line (S6 §1.10, §2.2). Given at the end of flag1_read (#give_item:notes:catalogue_salvage_line). Fixed text, no variants (C-07).",
               "type": "notes",
               "id": "catalogue_salvage_line",
@@ -1203,7 +1211,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             },
             { "_comment": "Tran pushback: is the player in the server closet? His warning needs it when the race starts with them already inside. Kept here (always registered) so a reload, which starts in the loading dock, clears it.", "eventPattern": "room_entered:server_closet", "setGlobal": { "player_in_server_closet": true } },
             { "eventPattern": "room_entered:open_stacks", "setGlobal": { "player_in_server_closet": false } },
-            { "eventPattern": "room_entered:loading_dock", "setGlobal": { "player_in_server_closet": false } }
+            { "eventPattern": "room_entered:loading_dock", "setGlobal": { "player_in_server_closet": false } },
+            <%# Fingerprint field guide: HaX hands it over from the field-guide menu (a mapping cannot give an item). Appended last so no saved once index moves. %>
+            { "eventPattern": "fingerprint_collected:*", "setGlobal": { "stamp_print_lifted": true } },
+            { "eventPattern": "global_variable_changed:cage_opened", "condition": "value === true && !globalVars.stamp_print_lifted && !globalVars.plan_cabinet_opened && !globalVars.fingerprint_guide_hint_given", "onceOnly": true, "sendTimedMessage": { "delay": 8000, "message": "Ask me for the SAFETYNET field guide to dusting, lifting and comparing fingerprints.", "skipIfGlobal": "stamp_print_lifted", "waitUntilIdle": true } }
           ]
         },
         {
@@ -3221,6 +3232,8 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "tomb_root_guide_offered": false,
     "archive_code_guide_offered": false,
     "archive_code_guide_hint_given": false,
+    "fingerprint_guide_hint_given": false,
+    "stamp_print_lifted": false,
 
     "rent_ledger_read": false,
     "refit_ledger_read": false,

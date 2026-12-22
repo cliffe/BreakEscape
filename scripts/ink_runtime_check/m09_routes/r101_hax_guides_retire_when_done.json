@@ -11,6 +11,20 @@
 { "set": { "flag4_submitted": false } },
 { "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide"] },
 { "said": ["[choice] Tomb Beta, the last step"] },
-{ "notSaid": ["[choice] The catalogue server.", "[choice] The ledger.", "[choice] Tomb Beta's server.", "[choice] The archive's code."] }
+{ "notSaid": ["[choice] The catalogue server.", "[choice] The ledger.", "[choice] Tomb Beta's server.", "[choice] The archive's code."] },
+{ "note": "Fingerprint guide: offered once the print job is in view, given once, and dropped when a print is lifted." },
+{ "set": { "flag4_submitted": true, "hatch_talked": true } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Never mind"] },
+{ "said": ["[choice] Lifting a print."] },
+{ "event": "fingerprint_collected:*" },
+{ "expect": { "stamp_print_lifted": true } },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] I need a field guide"] },
+{ "set": { "stamp_print_lifted": false } },
+{ "talk": "phone", "knot": "support_hub", "picks": ["I need a field guide", "Lifting a print", "Never mind"] },
+{ "expect": { "fingerprint_guide_hint_given": true } },
+{ "said": ["[choice] Lifting a print."] },
+{ "talk": "phone", "knot": "support_hub" },
+{ "notSaid": ["[choice] I need a field guide"] }
 ]
 }
