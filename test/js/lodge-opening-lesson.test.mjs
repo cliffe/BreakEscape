@@ -109,13 +109,13 @@ const optIn = (g) => g.talk('brief_call', ['Go on', 'Talk me through']);
 const lessonLine = (text) => (text.match(/New on (.+?)'s row in your casebook: the (\w+) tile\./) || []).slice(1);
 
 // ---- structure --------------------------------------------------------------------------------------------------
-test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones, last on the handler but for the early-fight texts, no cell reads', () => {
+test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones, last on the handler but for the early-fight entries, no cell reads', () => {
     assert.equal(lessonMaps.length, 2);
     assert.equal(hearsayMaps.length, 10);
-    // The early Deep One fights' two texts were appended after these twelve
-    const early = (m) => /^global_variable_changed:lodge_deep_a_(line|turned)$/.test(m.eventPattern);
-    assert.ok(handler.eventMappings.slice(-2).every(early), 'the early-fight texts are last');
-    const tail = handler.eventMappings.slice(-14, -2);
+    // The early Deep One fights' three entries were appended after these twelve
+    const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
+    assert.ok(handler.eventMappings.slice(-3).every(early), 'the early-fight entries are last');
+    const tail = handler.eventMappings.slice(-15, -3);
     assert.deepEqual(tail, [...lessonMaps, ...hearsayMaps], 'appended last, lesson pair first');
     // DL32: no handler mapping reads a cell earn global
     for (const m of handler.eventMappings) {
