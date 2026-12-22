@@ -113,7 +113,7 @@ function barkSys() {
     const sys = new NPCBarkSystem(null);
     const toasts = [];
     sys._toastRemainder = (payload, rest) => toasts.push(rest);
-    sys._shouldDefer = () => false;
+    sys._shouldDefer = sys._panelDefer = () => false;
     return { sys, toasts };
 }
 const voiceOf = (finished) => ({ live: () => false, finished: () => finished, cancel() {} });
@@ -149,7 +149,7 @@ test('_bubbleLeft: finished audio hands on every carried hint whole, even one wi
 
 test('_bubbleLeft: a panel open and the voice finished: the whole rest is held for after it, as before', () => {
     const { sys, toasts } = barkSys();
-    sys._shouldDefer = () => true;
+    sys._shouldDefer = sys._panelDefer = () => true;   // a panel is open
     sys._bubbleLeft({ message: EIGHT }, EIGHT, { why: 'left-view', page: 0, read: false, lineRest: EIGHT, followRest: '' }, voiceOf(true));
     assert.deepEqual(toasts, [EIGHT]);
 });
@@ -344,7 +344,7 @@ test('M1: a read bubble with an unread hint over a panel: voice stops, only the 
 test('R2 M1: a panel over a read bubble with live voice settles the reaction token as heard', () => {
     const sys = new NPCBarkSystem(null);
     sys._toastRemainder = () => {};
-    sys._shouldDefer = () => true;
+    sys._shouldDefer = sys._panelDefer = () => true;   // a panel is open
     const reasons = [];
     const token = { settled: false, voicePlaying: true, settle(r) { this.settled = true; reasons.push(r); } };
     const payload = { message: EIGHT, dueReaction: token };
