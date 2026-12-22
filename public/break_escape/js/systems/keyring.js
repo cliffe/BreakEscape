@@ -611,16 +611,24 @@ export class Keyring {
 
     /**
      * Open the cracker for a hash (S7-2: the toast button and the tray entry). Never over another
-     * screen: with a minigame, an interaction menu or a conversation up it says so and opens nothing.
-     * Answers whether the cracker was asked to open.
+     * screen: it uses the post toast's busy set (postOpenBlocked), so a minigame, a workstation
+     * popup, a menu or a chat gets a 'warning' (shown over the screen) and nothing opens. Under a
+     * confirm or ending overlay it says nothing. Answers whether the cracker was asked to open.
      */
     async openCracker(hashId) {
         const w = typeof window !== 'undefined' ? window : {};
-        if (w.MinigameFramework?.currentMinigame || w.isInteractionMenuOpen?.() || inConversation()) {
-            try {
-                const t = await import('../utils/remote-host-text.js');
-                w.gameAlert?.(t.CRACKER_BUSY_TEXT, 'info', '', 4000, { plainText: true });
-            } catch (e) { /* no notification layer */ }
+        let gate = null;
+        try {
+            gate = (await import('./friendface-phone.js')).postOpenBlocked(w);
+        } catch (e) { /* no gate module: fall back to the local checks below */ }
+        if (!gate && (w.MinigameFramework?.currentMinigame || w.isInteractionMenuOpen?.() || inConversation())) gate = 'busy';
+        if (gate) {
+            if (gate === 'busy') {
+                try {
+                    const t = await import('../utils/remote-host-text.js');
+                    w.gameAlert?.(t.CRACKER_BUSY_TEXT, 'warning', '', 4000, { plainText: true });
+                } catch (e) { /* no notification layer */ }
+            }
             return false;
         }
         try { w.MinigameFramework?.startMinigame?.('ops-cracker', null, { hashId }); } catch (e) { return false; }
