@@ -15,7 +15,7 @@ Read-only audit at HEAD `2c5b0889b` of `/data/be-deduction` (scenarios/eh_lodge 
 |---|---|---|
 | Gwen Pryce (steward) (`ded_l_steward`) | 25 | 2 |
 | Kwame Mensah (barman) (`ded_l_barman`) | 33 | 6 |
-| Siobhan Doyle (secretary) (`ded_l_secretary`) | 12 | 1 |
+| Siobhan Doyle (secretary) (`ded_l_secretary`) | 13 | 1 |
 | Siobhan's desk line (phone call) (`ded_l_secretary_line`) | 14 | 1 |
 | Prof. Harriet Quayle (`ded_l_quayle`) | 43 | 15 |
 | Ravi Menon (`ded_l_menon`) | 42 | 12 |
@@ -98,13 +98,14 @@ Each line: the source file and knot (the extractor's path), then the text. `[del
 - `ded_l_barman.json:root.kwame_lp_siobhan_give`: The raffle book, Siobhan's.
 - `ded_l_barman.json:root.kwame_leave`: Mind how you go. And don't try the rum.
 
-### Siobhan Doyle (secretary) (`ded_l_secretary`): 12 lines
+### Siobhan Doyle (secretary) (`ded_l_secretary`): 13 lines
 
 - `ded_l_secretary.json:root.start`: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 - `ded_l_secretary.json:root.hub[3].b` [delivery]: You've a habit of turning up where you shouldn't. Make it quick.
 - `ded_l_secretary.json:root.hub[4].b`: Back again? Go on, I've a minute.
 - `ded_l_secretary.json:root.siobhan_talk_night`: Forty members, one door system, and a volunteer who installed it from a manual in three languages.
 - `ded_l_secretary.json:root.siobhan_talk_night`: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
+- `ded_l_secretary.json:root.siobhan_reuse`: Most of them use the same password for everything here. Portal, forum, the lot.
 - `ded_l_secretary.json:root.siobhan_menon`: Ravi posts as DeepOne. I set the account up for him myself.
 - `ded_l_secretary.json:root.siobhan_menon`: A moderator's handle should be boring. That one came with the forum, and nobody will change it.
 - `ded_l_secretary.json:root.siobhan_oduya`: Delphine posts her sale notices as DeepOne too. Ravi lent her the login, and I've told him off twice.
@@ -181,7 +182,7 @@ Each line: the source file and knot (the extractor's path), then the text. `[del
 - `ded_l_menon.json:root.start`: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 - `ded_l_menon.json:root.hub[0].b[8].b` [delivery]: Oh. You. Got me, apparently. I'm still not showing you anything.
 - `ded_l_menon.json:root.hub[0].b[9].b` [delivery]: Oh. You. I'm not showing you anything else, just so we're clear.
-- `ded_l_menon.json:root.hub[1].b` [delivery]: I typed the forum password into a fake renewal page before I'd read the address. Changed it the second I realised, and told Siobhan. We're turning on two-factor now.
+- `ded_l_menon.json:root.hub[1].b` [delivery]: I typed the forum password into a fake renewal page before I'd read the address. Told Siobhan. I'll change it after the show; I can't stop mid-set.
 - `ded_l_menon.json:root.hub[2].b`: My favourite person in the building. Don't tell the projector.
 - `ded_l_menon.json:root.hub[3].b` [delivery]: Oh. You. I've counted my cables, just so you know.
 - `ded_l_menon.json:root.hub[4].b`: Projector's behaving. Touch wood. Touch any wood.
