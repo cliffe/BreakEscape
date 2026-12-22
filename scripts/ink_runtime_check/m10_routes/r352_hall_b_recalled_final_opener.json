@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 11 (R2 MINOR 3): as r351 for guard B." },
+  { "set": { "zd_guards_recalled": true, "hall_team_present": false, "hall_b_warnings": 1 } },
+  { "talk": "guard", "knot": "hall_b_final", "picks": ["Hands up"] },
+  { "said": ["Desk flagged the console. And you're back.", "That's twice. Next time you don't get up."], "notSaid": ["I told you. Keep out of my sight."] },
+  { "expect": { "hall_b_engaged": false, "hall_b_warnings": 2 } }
+] }

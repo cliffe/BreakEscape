@@ -257,6 +257,9 @@ Guard: One more step and we put you on the floor.
 {
 - hall_team_present:
     Guard: I told you. Floor, now.
+- hall_a_warnings < 2 and zd_guards_recalled:
+    // Row 11: recalled by the desk after the counter-trace, not just a second catch.
+    Guard: Console's been touched, and here you are again.
 - hall_a_warnings < 2:
     Guard: I said keep out of my sight.
 - else:
@@ -327,6 +330,9 @@ Guard: Last chance. Step away from the row.
 {
 - hall_team_present:
     Guard: That was your chance. Down, now.
+- hall_b_warnings < 2 and zd_guards_recalled:
+    // Row 11: as hall_a_final.
+    Guard: Desk flagged the console. And you're back.
 - hall_b_warnings < 2:
     Guard: I told you. Keep out of my sight.
 - else:
@@ -340,6 +346,53 @@ Guard: Last chance. Step away from the row.
     ~ hall_b_quiet = true
     ~ hall_b_backed_off = true
     Guard: That's twice. Next time you don't get up.
+    #exit_conversation
+    -> hall_b
++ [(Stand your ground.) (Fight her.)]
+    ~ hall_b_engaged = true
+    #hostile:hall_guard_b
+    ~ grd_quiet = true
+    #exit_conversation
+    -> fight
+
+// Row 11: the desk recalls the guards after ENTROPY's counter-trace
+// (zd_guards_recalled). A recalled guard still at warnings 0 gets this opener
+// (a mapping, onceOnly); at warnings above 0 the _final knots carry the
+// desk-aware opener. The opener does not say "break's over": the recall also
+// reaches guards who never stood down.
+=== hall_a_recalled ===
+{hall_guards_stood_down:
+    -> passed
+}
+Guard: Desk says you were on that console.
++ {hall_team_present} [(Wave the team up behind you.)]
+    -> hall_stand_down
++ [(Hands up. Back off.)]
+    ~ hall_a_warnings = hall_a_warnings + 1
+    ~ hall_a_quiet = true
+    ~ hall_a_backed_off = true
+    Guard: Keep out of my sight. See you in here again, you'll regret it.
+    #exit_conversation
+    -> hall_a
++ [(Stand your ground.) (Fight him.)]
+    ~ hall_a_engaged = true
+    #hostile:hall_guard_a
+    ~ grd_quiet = true
+    #exit_conversation
+    -> fight
+
+=== hall_b_recalled ===
+{hall_guards_stood_down:
+    -> passed
+}
+Guard: Desk wants you out of here.
++ {hall_team_present} [(Wave the team up behind you.)]
+    -> hall_stand_down
++ [(Hands up. Back off.)]
+    ~ hall_b_warnings = hall_b_warnings + 1
+    ~ hall_b_quiet = true
+    ~ hall_b_backed_off = true
+    Guard: Out of my hall. I see you again, I'll deal with you.
     #exit_conversation
     -> hall_b
 + [(Stand your ground.) (Fight her.)]
@@ -397,7 +450,11 @@ Victoria's man: Down on the grating, now!
 === hall_stand_down ===
 ~ hall_guards_stood_down = true
 Narrator: The raid team comes up the row behind you, weapons low.
-Guard: That's more of you than they pay me for. I'm on my break.
+{zd_guards_recalled:
+    Guard: Fine. Desk can come down and do it themselves.
+- else:
+    Guard: That's more of you than they pay me for. I'm on my break.
+}
 ~ grd_quiet = true
 #exit_conversation
 -> passed

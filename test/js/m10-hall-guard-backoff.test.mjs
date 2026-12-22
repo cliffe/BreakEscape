@@ -158,11 +158,12 @@ test('console touch: a console-row object in server_hall clears the latch; one i
     assert.equal(touchHolds(payload('uplink_printer', 'server_hall')), false, 'not a console');
 });
 
-test('console touch: appended last in the eventMappings list', () => {
+test('console touch: appended after the grace row and before the row-11 recall rows', () => {
     const lines = scenario.split('\n');
     const at = lines.indexOf(touchLine());
     assert.ok(at > lines.indexOf(graceLine()));
-    assert.match(lines[at + 1], /^\s*\],/, 'last in the eventMappings list');
+    const recall = lines.findIndex((l) => l.includes('"conversation_closed:agent_0x99"') && l.includes('zd_guards_recalled'));
+    assert.ok(recall > at, 'the recall rows come after it');
 });
 
 test('the engine emits object_interacted with the objectId and roomId the console condition reads', () => {

@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Row 11: killing Zero Day's share at the console. The counter-trace global is set by a mapping on agent_0x99 (head_start_killed 'zero_day'), so the route seeds it true and the mapping test covers the rule; here the console says its line and head_start_killed lands on zero_day." },
+  { "set": { "share_zero_day": "live", "head_start_killed": "", "head_start_out": "", "zd_counter_trace": true } },
+  { "talk": "phone", "knot": "console", "picks": ["Kill Zero Day's", "Good. Moving on."] },
+  { "said": ["Zero Day's share is dead."] },
+  { "expect": { "head_start_killed": "zero_day", "zd_counter_trace": true } }
+] }
