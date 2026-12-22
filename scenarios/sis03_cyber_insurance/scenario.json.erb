@@ -562,7 +562,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 3000,
-                "message": "Eleanor Vance: The policy binder and FDP terminal on the desk both unlock the Evidence Archive. Whitworth's notification there gives the claim quantum and containment timeline. Then come and talk."
+                "message": "The policy binder and FDP terminal on the desk both unlock the Evidence Archive. Whitworth's notification there gives the claim quantum and containment timeline. Then come and talk."
               }
             },
             {
@@ -704,7 +704,7 @@ cabinet_pin = 5857 # @random_pin
               "completeTask": "complete_warranty_checklist",
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "Eleanor Vance: Got your checklist. Come and talk me through your marks."
+                "message": "Got your checklist. Come and talk me through your marks."
               }
             },
             {
@@ -717,7 +717,7 @@ cabinet_pin = 5857 # @random_pin
               "unlockAim": "closing_debrief",
               "sendTimedMessage": {
                 "delay": 3000,
-                "message": "Eleanor Vance: The decision is logged. Come and talk to me before you leave — I want to walk through what this coverage decision means for the wider picture."
+                "message": "The decision is logged. Come and talk to me before you leave — I want to walk through what this coverage decision means for the wider picture."
               }
             },
             {
@@ -747,7 +747,7 @@ cabinet_pin = 5857 # @random_pin
           "timedMessages": [
             {
               "delay": 15000,
-              "message": "James Whitworth (Albion): I'm told you're handling our claim. I was on leave that weekend, so the morning is second-hand, but I can brief you. Message any time.",
+              "message": "I'm told you're handling our claim. I was on leave that weekend, so the morning is second-hand, but I can brief you. Message any time.",
               "type": "text",
               "waitForEvent": "global_variable_changed:briefing_played"
             }
@@ -759,7 +759,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 8000,
-                "message": "James Whitworth: I wanted to follow up on the W-07 timeline. Our remediation project was genuine, and I can explain why the deadline slipped if that helps your assessment."
+                "message": "I wanted to follow up on the W-07 timeline. Our remediation project was genuine, and I can explain why the deadline slipped if that helps your assessment."
               }
             }
           ]
@@ -777,6 +777,8 @@ cabinet_pin = 5857 # @random_pin
           "timedMessages": [
             {
               "delay": 25000,
+              "_comment": "Retired (S6): folded into this NPC's mapping text. skipIfGlobal is the global it waits for, so it never sends; timedMessages take no condition.",
+              "skipIfGlobal": "briefing_played",
               "message": "Simon Hartley (Fairbridge): My loss adjustment report is on Eleanor's desk. Total quantum is £8.2M — but the contested elements are worth talking through. Message me when you've reviewed it.",
               "type": "text",
               "waitForEvent": "global_variable_changed:briefing_played"
@@ -789,7 +791,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
-                "message": "Simon Hartley: You've seen my report. Message me about the contested items: the battery modules, and the deferred maintenance argument on the outage."
+                "message": "You've seen my report. Message me about the contested items: the battery modules, and the deferred maintenance argument on the outage."
               }
             }
           ]
@@ -807,6 +809,8 @@ cabinet_pin = 5857 # @random_pin
           "timedMessages": [
             {
               "delay": 35000,
+              "_comment": "Retired (S6): folded into this NPC's mapping text. skipIfGlobal is the global it waits for, so it never sends; timedMessages take no condition.",
+              "skipIfGlobal": "briefing_played",
               "message": "Robert Ngata (NCSC): Albion have shared our technical assessment with you, with our agreement. I lead the NCSC's threat assessment on the case. Message me once you've read it.",
               "type": "text",
               "waitForEvent": "global_variable_changed:briefing_played"
@@ -819,7 +823,7 @@ cabinet_pin = 5857 # @random_pin
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 10000,
-                "message": "Robert Ngata (NCSC): You have the assessment. I can talk through what its confidence levels mean, how we share indicators, and what we know about Trent Water."
+                "message": "I lead the NCSC's threat assessment on the case. I can talk through its confidence levels, how we share indicators, and what we know about Trent Water."
               }
             }
           ]
