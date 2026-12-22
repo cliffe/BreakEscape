@@ -1,0 +1,6 @@
+{ "steps": [
+ {"note": "R99 (row 11): the closing narrator line, Seattle lost only."},
+ {"set": {"grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "countdown_expired": true}},
+ {"talk": "debrief", "knot": "handoff", "picks": []},
+ {"said": ["most of three states"], "notSaid": ["Seattle and twelve", "twelve substations wait"]}
+]}

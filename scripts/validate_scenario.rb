@@ -1591,7 +1591,7 @@ def check_unknown_fields(json_data)
             end
             if mapping['applyOnShow'] == true
               allowed = %w[applyOnShow eventPattern condition onceOnly once maxTriggers cooldown delayMs barkDelay whenPerceivable whenInView
-                           overMinigame barkOffRoom bark knot setGlobal]
+                           overMinigame fireDuringMinigame barkOffRoom bark knot setGlobal]
               extra = mapping.keys.reject { |k| allowed.include?(k) || k.to_s.start_with?('_') }
               unless extra.empty?
                 warnings << "❌ ERROR: '#{mapping_path}/applyOnShow' allows only a bark or knot and a setGlobal (plus trigger limits and timing); remove #{extra.join(', ')}. An effect that must run when the event fires goes in a second mapping on the same event."
