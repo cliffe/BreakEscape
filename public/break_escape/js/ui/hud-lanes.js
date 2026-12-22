@@ -866,6 +866,29 @@ export function measureMinigame(doc, win, cursor = null) {
   return { titles, texts, reading, xs, controls, canvases, frame };
 }
 
+/**
+ * What a toast block shown above a confirm or read-only popup must keep off (toastSpot's boxes), or
+ * null with no such popup up. The buttons and X are hard (xs); the title and text are soft, so a
+ * toast covers them only when the screen has no other room. The ending check stays above toasts.
+ */
+function measureDialog(doc) {
+  const titles = [];
+  const texts = [];
+  const xs = [];
+  let open = false;
+  for (const ov of doc.querySelectorAll('.game-confirm-overlay:not(.ending-check-overlay)')) {
+    if (!shownRect(ov)) continue;
+    open = true;
+    const add = (sel, list) => {
+      for (const el of ov.querySelectorAll(sel)) { const r = shownRect(el); if (r) list.push(boxOf(r)); }
+    };
+    add('.game-display-title', titles);
+    add('.game-display-body, .game-confirm-message', texts);
+    add('button, input, select, textarea, a[href]', xs);
+  }
+  return open ? { titles, texts, xs } : null;
+}
+
 const WAIT_PILL_ID = 'phone-ring-waiting-pill';
 
 /**
@@ -1233,7 +1256,25 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     const blockEls = all.filter(t => shownEls.includes(t) || stacked.has(t));
     let res = { away: false, spot: null };
     let placed = false;
-    if (panelOpen && (blockEls.length || texts.length)) {
+    // A confirm or read-only popup: the block shows above it (notifications.css), so it goes clear of
+    // the dialog, whatever panel lies dimmed underneath. The phone texts stay under the popup.
+    const dialog = blockEls.length ? measureDialog(doc) : null;
+    if (dialog) {
+      const toastsOnly = (w) => toastsPart(blockEls, w);
+      const spot = toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: toastsOnly, ...dialog,
+        banner, timer: timerBox, current: prev.away ? prev.spot : null });
+      if (spot && spot.name !== 'lane') {
+        setPx(el, 'top', spot.top);
+        setPx(el, 'left', spot.left);
+        setPx(el, 'width', spot.width);
+        if (spot.maxHeight != null) setPx(el, 'maxHeight', spot.maxHeight); else el.style.maxHeight = 'none';
+        if (phoneEl) { setPx(phoneEl, 'top', n.top); setPx(phoneEl, 'left', n.left); setPx(phoneEl, 'width', n.width); }
+        setClass(new Set(blockEls));
+        const atLane = Math.round(spot.left) === Math.round(n.left) && Math.round(spot.top) === Math.round(n.top) && Math.round(spot.width) === Math.round(n.width);
+        res = { away: !atLane, spot };
+        placed = true;
+      } else res.spot = spot;
+    } else if (panelOpen && (blockEls.length || texts.length)) {
       const spot = toastSpot({ ...spotArgs, heightAt: heightFor(blockEls), current: prev.away ? prev.spot : null });
       if (spot && spot.name !== 'lane') {
         setPx(el, 'top', spot.top);
@@ -1263,7 +1304,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     const heldEls = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing);
     const cand = all.filter(t => shownEls.includes(t) || heldEls.includes(t));
     let shortHeld = false;
-    if (!placed && !panelOpen && cand.length && Number.isFinite(dockTop)) {
+    if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
       const room = bottom - (n.top + clueH);
