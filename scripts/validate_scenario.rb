@@ -8993,6 +8993,9 @@ def check_engine_limits(json_data)
         issues << "❌ ERROR: 'timers[#{i}]' has settleMs without waitForScreens: true. It is only read with waitForScreens."
       end
     end
+    if t.key?('quietMs') && (!t['quietMs'].is_a?(Integer) || t['quietMs'].negative? || t['quietMs'] > 15_000)
+      issues << "❌ ERROR: 'timers[#{i}]' quietMs must be a whole number of milliseconds from 0 to 15000."
+    end
     if (bad = unsupported_condition_syntax(t['condition'], allow_includes: false))
       issues << "❌ ERROR: 'timers[#{i}]' condition \"#{t['condition']}\" uses #{bad}. scenario-timer.js " \
                 "_evaluateCondition supports only '&&'-joined terms (globalVars.x, !globalVars.x, ===, !==, >, <, >=, <=); " \
