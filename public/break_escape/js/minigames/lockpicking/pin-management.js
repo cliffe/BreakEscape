@@ -1,3 +1,6 @@
+import { pixelLabel, snapToWorldPixel } from './pixel-label.js';
+import { pixelText } from '../../utils/pixel-text.js';
+import { TEACHING_LABEL } from './label-layout.js';
 
 /**
  * PinManagement
@@ -183,47 +186,17 @@ export class PinManagement {
             // Add labels for pin components (only for the first pin to avoid clutter)
             if (i === 0) {
                 // Spring label
-                const springLabel = this.parent.scene.add.text(pinX, pinY - 140, 'Spring', {
-                    fontSize: '18px',
-                    fontFamily: 'VT323',
-                    fill: '#00ff00',
-                    // A dark backing so the label reads over the pins and the orange shear
-                    // band (critique A08)
-                    backgroundColor: '#0b0f0c',
-                    padding: { x: 4, y: 1 },
-                    fontWeight: 'bold'
-                });
-                springLabel.setOrigin(0.5);
+                const springLabel = pixelLabel(this.parent.scene, pinX, pinY - 140, ['Spring'], TEACHING_LABEL);
                 springLabel.setDepth(100); // Bring to front
                 
                 // Driver pin label - positioned below the shear line
                 const driverPinX = 100 + margin + 1 * pinSpacing; // Pin index 1 (2nd pin)
-                const driverPinLabel = this.parent.scene.add.text(driverPinX, pinY - 35, 'Driver Pin', {
-                    fontSize: '18px',
-                    fontFamily: 'VT323',
-                    fill: '#00ff00',
-                    // A dark backing so the label reads over the pins and the orange shear
-                    // band (critique A08)
-                    backgroundColor: '#0b0f0c',
-                    padding: { x: 4, y: 1 },
-                    fontWeight: 'bold'
-                });
-                driverPinLabel.setOrigin(0.5);
+                const driverPinLabel = pixelLabel(this.parent.scene, driverPinX, pinY - 35, ['Driver Pin'], TEACHING_LABEL);
                 driverPinLabel.setDepth(100); // Bring to front
                 
                 // Key pin label - positioned at the middle of the key pin
                 const keyPinX = 100 + margin + 2 * pinSpacing; // Pin index 2 (3rd pin)
-                const keyPinLabel = this.parent.scene.add.text(keyPinX, pinY - 50 + driverPinLength + (keyPinLength / 2), 'Key Pin', {
-                    fontSize: '18px',
-                    fontFamily: 'VT323',
-                    fill: '#00ff00',
-                    // A dark backing so the label reads over the pins and the orange shear
-                    // band (critique A08)
-                    backgroundColor: '#0b0f0c',
-                    padding: { x: 4, y: 1 },
-                    fontWeight: 'bold'
-                });
-                keyPinLabel.setOrigin(0.5);
+                const keyPinLabel = pixelLabel(this.parent.scene, keyPinX, pinY - 50 + driverPinLength + (keyPinLength / 2), ['Key Pin'], TEACHING_LABEL);
                 keyPinLabel.setDepth(100); // Bring to front
                 
                 // Store references to labels for hiding
@@ -268,14 +241,11 @@ export class PinManagement {
             pin.container.setInteractive(new Phaser.Geom.Rectangle(-18.75, -110, 37.5, 230), Phaser.Geom.Rectangle.Contains);
             
             // Add pin number
-            const pinText = this.parent.scene.add.text(0, 40, (i + 1).toString(), {
-                fontSize: '18px',
-                fontFamily: 'VT323',
-                fill: '#ffffff',
-                fontWeight: 'bold'
-            });
-            pinText.setOrigin(0.5);
+            const pinText = pixelText(this.parent.scene, 0, 40, (i + 1).toString(), { scale: 2, color: '#ffffff', origin: [0.5, 0.5] });
             pin.container.add(pinText);
+            // The pin's container sits on a fraction of a pixel (400 / (pins + 1) spacing). Snapped
+            // once: nothing moves a pin's container sideways afterwards
+            snapToWorldPixel(pinText, pin.container);
             
             // Store reference to pin text for hiding
             pin.pinText = pinText;
@@ -369,14 +339,7 @@ export class PinManagement {
         }
         
         // Add shear line label
-        const shearLineText = this.parent.scene.add.text(430, 135, 'SHEAR LINE', {
-            fontSize: '16px',
-            fontFamily: 'VT323',
-            fill: '#00ff00',
-            backgroundColor: '#0b0f0c',
-            padding: { x: 4, y: 1 },
-            fontWeight: 'bold'
-        });
+        const shearLineText = pixelLabel(this.parent.scene, 430, 135, ['SHEAR LINE'], TEACHING_LABEL);
         shearLineText.setDepth(100); // Bring to front
         
         // Store reference to shear line text for hiding

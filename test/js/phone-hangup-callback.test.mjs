@@ -19,9 +19,11 @@ const { createPhoneRinger, RING_TIMEOUT_MS } = await import('data:text/javascrip
 const dir = mkdtempSync(join(tmpdir(), 'hangup-callback-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(chat, 'phone-chat-speaker.js'), 'utf8'));
 writeFileSync(join(dir, 'dialogue-pacing.mjs'), readFileSync(join(js, 'minigames/person-chat/dialogue-pacing.js'), 'utf8'));
+writeFileSync(join(dir, 'tts-delivery.mjs'), readFileSync(join(js, 'systems/tts-delivery.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-call-voice.js'), 'utf8')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
-    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'")
+    .replace("'../../systems/tts-delivery.js'", "'./tts-delivery.mjs'"));
 const { callUnfinished } = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 
 // Call ids are "call-<nonce>-<n>" (unique per page load, R2 m1): the tests compare the sequence part.
