@@ -608,7 +608,7 @@ If you warn him, keep it quiet. If he panics, Derek notices.
     - player_launched_attack:
         I saw. Stay on the line, we'll do the debrief now.
     - else:
-        Shatter's dead in the water. Stay on the line, let's do the debrief now.
+        Good work in there. If you're finished, we'll do the debrief now.
 }
 
 + [Go ahead. #ending_check]

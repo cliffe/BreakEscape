@@ -151,8 +151,6 @@ Agent HaX: They're going to live. Because of you.
 === close_call ===
 Agent HaX: 72 hours. That's how close we cut it.
 
-Agent HaX: And those people will never know it happened.
-
 -> evidence_review
 
 // ================================================
@@ -932,7 +930,7 @@ Agent HaX: And if Social Fabric was willing to do this... what are the other cel
 === architect_mystery ===
 Agent HaX: We don't know. ENTROPY's leader, strategist, philosopher.
 
-Agent HaX: The Architect signed off on the deaths, and Derek believed every word.
+Agent HaX: Derek ran the numbers. The Architect approved them.
 
 Agent HaX: Whoever they are, they've built an organisation of fanatics.
 
