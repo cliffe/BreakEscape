@@ -7215,7 +7215,8 @@
               "properties": {
                 "to": {"oneOf": [{"type": "string", "description": "A connected room id, or \"offscreen\""}, {"type": "object", "required": ["room", "x", "y"], "properties": {"room": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}}, "additionalProperties": false}]},
                 "speed": { "type": "number", "exclusiveMinimum": 0 },
-                "timeoutMs": { "type": "number", "exclusiveMinimum": 0 }
+                "timeoutMs": { "type": "number", "exclusiveMinimum": 0 },
+                "endInView": {"oneOf": [{"type": "boolean", "enum": [true]}, {"type": "string"}], "description": "With `to` a tile: the walk ends on that tile even on camera (npc_left how \"handover\"), for a mapping that shows another record of the same character there. A condition string is read on arrival; when it does not hold, the NPC walks on out of view."}
               },
               "additionalProperties": false
             }

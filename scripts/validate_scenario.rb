@@ -4410,11 +4410,11 @@ end
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
 #   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
-#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs }
+#   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs, endInView }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
 WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4527,6 +4527,17 @@ def check_npc_walk(json_data, repo_root = nil)
           end
           if cfg.key?('timeoutMs') && (!cfg['timeoutMs'].is_a?(Numeric) || cfg['timeoutMs'] <= 0)
             issues << "❌ ERROR: '#{fp}/timeoutMs' must be a positive number (milliseconds)."
+          end
+
+          if field == 'walkOut' && cfg.key?('endInView')
+            ends = cfg['endInView']
+            unless ends == true || (ends.is_a?(String) && !ends.strip.empty?)
+              issues << "❌ ERROR: '#{fp}/endInView' must be true or a condition string."
+            end
+            issues << "❌ ERROR: '#{fp}/endInView' needs 'to' as {room, x, y}: the walk ends on that tile." unless cfg['to'].is_a?(Hash)
+            if (bad = unsupported_condition_syntax(ends, allow_includes: true))
+              issues << "❌ ERROR: '#{fp}/endInView' condition uses #{bad}; join plain terms with &&."
+            end
           end
 
           # The walk's own-room destination tile (walkIn only)
