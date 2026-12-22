@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, realpathSync, cpSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync, realpathSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
 
@@ -34,6 +34,9 @@ const started = [];
 function tree(noHelper = false) {
     const t = join(root, `t${n += 1}`);
     cpSync(join(REPO, '.claude/skills/playtest-scenario/scripts'), join(t, '.claude/skills/playtest-scenario/scripts'), { recursive: true });
+    cpSync(join(REPO, 'tools/phone_calls'), join(t, 'tools/phone_calls'), { recursive: true });
+    cpSync(join(REPO, 'tools/playtest/lib'), join(t, 'tools/playtest/lib'), { recursive: true });
+    cpSync(join(REPO, 'tools/playtest/session-start.sh'), join(t, 'tools/playtest/session-start.sh'));
     if (!noHelper) cpSync(join(REPO, 'tools/heavy-slot.sh'), join(t, 'tools/heavy-slot.sh'));
     mkdirSync(join(t, 'node_modules/playwright'), { recursive: true });
     writeFileSync(join(t, 'node_modules/playwright/index.js'), STUB);
@@ -132,6 +135,44 @@ test('HEAVY_SLOT_SKIP=1 and a missing helper launch at once without a slot', opt
     await b.done;
     other.stdin.end();
     await other.done;
+});
+
+test('the phone-calls session takes a slot too', opts, async () => {
+    const t = tree();
+    const s = track(spawn(process.execPath, [join(t, 'tools/phone_calls/ps.js'), '--url', 'http://127.0.0.1:9/x', '--headless', '--no-log'],
+        { cwd: t, env: env(t) }));
+    await until('the browser launches', () => launched(t));
+    assert.match(status(t), /^browser slot 1 held by phone-calls session/m, s.err);
+    s.kill('SIGKILL');
+    await s.done;
+});
+
+for (const script of ['tools/playtest/session-start.sh', 'tools/phone_calls/session-start.sh']) {
+    test(`${script} killed while its session queues: the session ends and never opens a browser`, opts, async () => {
+        const t = tree();
+        const other = holdSlot(t);
+        await until('the other holder has the slot', () => other.out !== '');
+        const s = track(spawn('bash', [join(t, script), '--url', 'http://127.0.0.1:9/games/77', '--headless', '--no-log'], { cwd: t, env: env(t) }));
+        await until('it passes on the waiting line', () => /waits for one of 1 browser slots/.test(s.err));
+        const harness = Number(readFileSync(join(t, 'tools/playtest/77.pid'), 'utf8'));
+        const holder = Number(readFileSync(join(t, 'tools/playtest/pipes-77/holder.pid'), 'utf8'));
+        s.kill('SIGKILL');
+        try {
+            await until('the queued session ends', () => gone(harness));
+            other.stdin.end();
+            await other.done;
+            assert.equal(launched(t), false);
+            assert.match(status(t), /^browser slot 1 free$/m);
+        } finally {
+            for (const pid of [harness, holder]) if (!gone(pid)) process.kill(pid);
+        }
+    });
+}
+
+test('session-start reports a session that ends during startup', opts, () => {
+    const r = waitOpen(tree(), 20, 30, 'echo boom >&2; exit 4');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /harness exited during startup:\nboom/);
 });
 
 // tools/playtest/lib/session-wait.sh, as session-start.sh uses it: a queued harness gets the slot wait on top

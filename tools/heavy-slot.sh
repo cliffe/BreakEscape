@@ -15,8 +15,7 @@
 #   tools/heavy-slot.sh --status                         list both pools, who holds each slot and for how long
 #
 # Pools have their own lock files and never block each other: "tests" (the default, 2 slots) and "browser"
-# (6 slots; a waiter goes ahead anyway after 15 minutes). Any other name of letters, digits and dashes is a
-# pool of 2. Exits with the command's own status. Usage errors exit 2.
+# (6 slots; a waiter goes ahead anyway after 15 minutes). Exits with the command's own status. Usage errors exit 2.
 #
 # How it works: a slot is a kernel lock (flock) on one file per slot in the repository's shared git directory,
 # which every worktree and every sandboxed session on this machine sees, and which no tmp sweep empties. This
@@ -79,18 +78,14 @@ REPEAT="$(number "${HEAVY_SLOT_REPEAT:-}" 180)"
 # Sets PREFIX (lock file names), COUNT, MAX_WAIT and HELD_VAR for pool $1. The tests pool keeps the names it
 # had before there were pools.
 use_pool() {
-  local key="${1^^}" count=2 wait=2700
-  key="${key//-/_}"
-  [ "$1" = browser ] && count=6 wait=900
   if [ "$1" = tests ]; then
     PREFIX=slot HELD_VAR=HEAVY_SLOT_HELD
-    COUNT="$(number "${HEAVY_SLOT_COUNT:-}" "$count")"
-    MAX_WAIT="$(number "${HEAVY_SLOT_MAX_WAIT:-}" "$wait")"
+    COUNT="$(number "${HEAVY_SLOT_COUNT:-}" 2)"
+    MAX_WAIT="$(number "${HEAVY_SLOT_MAX_WAIT:-}" 2700)"
   else
-    PREFIX="$1.slot" HELD_VAR="HEAVY_SLOT_HELD_$key"
-    local c="HEAVY_SLOT_${key}_COUNT" w="HEAVY_SLOT_${key}_MAX_WAIT"
-    COUNT="$(number "${!c:-}" "$count")"
-    MAX_WAIT="$(number "${!w:-}" "$wait")"
+    PREFIX=browser.slot HELD_VAR=HEAVY_SLOT_HELD_BROWSER
+    COUNT="$(number "${HEAVY_SLOT_BROWSER_COUNT:-}" 6)"
+    MAX_WAIT="$(number "${HEAVY_SLOT_BROWSER_MAX_WAIT:-}" 900)"
   fi
 }
 use_pool "$POOL"

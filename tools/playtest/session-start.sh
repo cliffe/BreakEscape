@@ -54,7 +54,7 @@ mkfifo "$DIR/in"
 # Every descriptor of both children is redirected away from ours. A background
 # child that inherits this script's stdout or stderr keeps the caller's pipe
 # open, so `session-start.sh | tail` would hang forever after we exit.
-node "$HARNESS" "$@" < "$DIR/in" > "$DIR/out" 2> "$DIR/err" &
+SESSION_START_PID=$$ node "$HARNESS" "$@" < "$DIR/in" > "$DIR/out" 2> "$DIR/err" &
 HARNESS_PID=$!
 echo "$HARNESS_PID" > "$PIDFILE"
 ( while kill -0 "$HARNESS_PID" 2>/dev/null; do sleep 2; done ) > "$DIR/in" 2>/dev/null < /dev/null &

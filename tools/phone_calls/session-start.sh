@@ -48,7 +48,7 @@ mkfifo "$DIR/in"
 # child that inherits this script's stdout or stderr keeps the caller's pipe
 # open, so `session-start.sh | tail` would hang forever after we exit.
 ( sleep infinity > "$DIR/in" 2>/dev/null < /dev/null & echo $! > "$DIR/holder.pid" )
-node "$HARNESS" "$@" < "$DIR/in" > "$DIR/out" 2> "$DIR/err" &
+SESSION_START_PID=$$ node "$HARNESS" "$@" < "$DIR/in" > "$DIR/out" 2> "$DIR/err" &
 echo $! > "$PIDFILE"
 disown -a 2>/dev/null || true
 
