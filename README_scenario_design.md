@@ -895,7 +895,7 @@ Control how observation text is displayed using `observationDisplay`:
 | `tint_objects` | `roomId`, `textureKey`, `color`, `pulse` | Tints all sprites of a type in a room |
 | `play_sound` | `sound`, `volume` (0-1, default 0.8), `times` (1-5, default 1), `gapMs` (0-5000, default 300), `inRooms` | Plays a sound SoundManager can play (for example `klaxon`, a 3 s alarm, `shredder_run`, a 2.5 s paper shredder, or a room one-shot such as `copier_run`; the keys are the `soundNames` list in `systems/sound-manager.js`, which become `sm.sounds`) through the sound manager, so master volume and mute apply. `times` repeats it, waiting for the sound to end plus `gapMs` between plays. `inRooms` is re-checked before every play, so the chain stops when the player leaves a listed room. A new `play_sound` of the same key cancels the chain already running. Cosmetic: nothing is saved, synced or replayed on reload. Out-of-range numbers are clamped (the validator warns); an unknown key plays nothing. Test scenario: `test_play_sound` |
 | `show_end_screen` | `title`, `body`, `buttonText`, `outcome` | Shows scenario end screen |
-| `hint` | `message`, `title` (optional) | Shows an information toast. It lasts by the length of `message`: 300 ms per word, at least 6 s and at most 12 s (20 words or fewer give 6 s, 40 or more give 12 s), so keep a hint under 40 words. Like every information toast it is held while a conversation or a full-screen panel is open and shown when that closes |
+| `hint` | `message`, `title` (optional) | Shows an information toast. It lasts by the length of `message`: 300 ms per word, at least 6 s and at most 12 s (20 words or fewer give 6 s, 40 or more give 12 s), so keep a hint under 40 words. Like every information toast it is held while a conversation, phone call, message thread or full-screen panel is open and shown when that closes |
 
 #### Conditional actions: `condition`
 
@@ -2271,6 +2271,8 @@ A call the player must finish: it opens by itself, can't be closed, and if somet
 Phone texts are silent. A call is spoken, and the phone has a real call flow: a call can ring and be answered, declined or missed, and the player can ring a contact. Everything is opt-in. A scenario that uses none of the fields below behaves as it always did.
 
 Two fields do the work. `ring` goes on the mapping or timed conversation that offers an incoming call. `call` goes on the phone NPC and lets the player ring out. The older forms (`voiced: true` on a mapping, a timed conversation or the contact) still work and are in the table under "Every form" below. Fixture: `scenarios/test_phone_calls/` (its README lists one contact per behaviour).
+
+- **Toasts wait for calls and threads.** While a call or a message thread is open, toasts wait (warnings and errors still show at once; the contact list does not count). Once it closes, the Task Complete the player earned shows first and the rest follow 1.5 s apart. Objective updates raised together show as one toast. The chime plays when the task's toast is queued, usually with the line. `"toastDuringCall": true` on a task shows its Task Complete over any open call or thread, whatever completed it. Use it sparingly. Demo: `scenarios/test_call_toast_hold/`.
 
 ##### `ring`: an incoming call that rings
 
