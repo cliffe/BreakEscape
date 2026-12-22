@@ -3204,3 +3204,83 @@ test('game.js wires the retarget to the walk-in with the repeat guard window', (
     assert.match(src, /window\.doorWalkRetarget = \(door, onward\) => doorWalkIn\.retarget\(door, onward, REPEAT_WINDOW_MS\);/);
     assert.match(src, /import \{ REPEAT_WINDOW_MS \} from '\.\.\/systems\/interaction-repeat\.js';/);
 });
+
+// ── Review fixes: the real handler, the real walk-in and the real onward leg together ──
+const liveWorld = (opts = {}, { inDoorway = false } = {}) => {
+    const w = throughWorld(NEAR(), opts);
+    const s = { moves: [], clock: 1000, minigame: false, fns: new Set() };
+    const glue = createDoorWalkIn({
+        player: () => w.win.player,
+        throughPoint: () => ({ x: 100, y: 68 }),
+        inDoorway: () => inDoorway,
+        moveTo: (x, y) => { s.moves.push([x, y]); w.state.serial++; },
+        useOnward: (t) => w.useTargetPastDoor(t),
+        feet: (p) => ({ x: p.x, y: p.y }),
+        range: 64,
+        serial: () => w.state.serial,
+        minigameOpen: () => s.minigame,
+        now: () => s.clock,
+        every: (fn) => { const h = { fn }; s.fns.add(h); return h; },
+        stop: (h) => s.fns.delete(h)
+    });
+    const step = (ms) => { for (let i = 0; i < ms; i += 100) { s.clock += 100; for (const h of [...s.fns]) h.fn(); } };
+    w.win.doorWalkDropOnward = () => glue.dropOnward();
+    w.win.doorWalkRetarget = (d, to) => glue.retarget(d, to, REPEAT_WINDOW_MS);
+    w.win.handleDoorInteraction = (d) => glue.begin(d, w.onwardNow()?.to);
+    return Object.assign(w, { s, glue, step });
+};
+
+for (const [what, tapXY] of [['a floor tap', [NEXT.x, NEXT.y]], ['an object tap', [104, 18]]]) {
+    for (const again of [false, true]) {
+        const how = again ? ', after the door itself was tapped again' : '';
+        test(`past a shut door, ${what}${how}: a conversation opened by the next tap leaves no walk through`, () => {
+            const desk = sprite('desk', 100, 160, 16, 16);
+            const w = liveWorld({ objects: [book(), desk], roomOf: roomByY });
+            w.tap(tapXY[0], tapXY[1]);
+            w.glue.opening(w.door);
+            w.step(200);
+            if (again) w.glue.begin(w.door);
+            w.s.clock += REPEAT_WINDOW_MS;
+            w.tap(104, 164);                       // something in reach...
+            assert.ok(w.log.includes('use:desk'), w.log.join());
+            w.s.minigame = true; w.state.serial++; // ...which opens a conversation
+            w.step(300);
+            w.glue.opened(w.door);
+            w.step(1500);
+            w.s.minigame = false;
+            w.step(1500);
+            assert.deepEqual(w.s.moves, []);
+            assert.equal(w.glue.last(), 'other-minigame');
+        });
+    }
+}
+
+for (const [what, kind, opts] of [
+    ['an object nearer than the far side of the door', 'obj', {}],
+    ['an object tapped inside the doorway zone', 'obj', { inDoorway: true }],
+    ['a person nearer than the far side of the door', 'npc', {}]
+]) {
+    test(`past a shut door, ${what}: through first, then walked to and armed for use`, () => {
+        const target = kind === 'npc' ? npc('nina', 126, 86) : sprite('mug', 126, 86, 16, 16);
+        const room = { roomOf: (p) => (p === target || p.y < 116 ? 'r2' : 'r1') };
+        const w = liveWorld({ ...(kind === 'npc' ? { npcs: [target] } : { objects: [target] }), ...room }, opts);
+        const pending = kind === 'npc' ? w.pendingNpcTalk : w.pendingTapUse;
+        w.tap(target.x, target.y);
+        w.glue.opened(w.door);
+        assert.deepEqual(w.s.moves, [[100, 68]], 'walks through');
+        assert.equal(pending.get(), null, 'nothing yet, his feet are still in his own room');
+        w.win.player.x = 100; w.win.player.y = 68;
+        w.step(1000);
+        assert.equal(pending.get()?.obj, target);
+    });
+}
+
+test('person tap through: a person turned hostile by the time he is through is not walked to', () => {
+    const nina = npc('nina', 104, 30);
+    const w = throughWorld(NEAR(), { npcs: [nina], roomOf: roomByY });
+    w.tap(104, 30);
+    w.win.npcHostileSystem.isNPCHostile = (id) => id === 'nina';
+    w.useTargetPastDoor(nina);
+    assert.deepEqual(w.log, ['door:door1 onward:104,30 target:nina']);
+    assert.equal(w.pendingNpcTalk.get(), null);
+});

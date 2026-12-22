@@ -587,11 +587,16 @@ test('onward object: through the door first, then the object is handed to the fa
     assert.equal(s.glue.last(), 'onward');
 });
 
-test('onward object: one just past the doorway is handed over at once, one leg', async () => {
+test('onward object: one just past the doorway is still walked through to before it is handed over', async () => {
     const s = onwardWorld({}, { x: 200, y: 260, target: BOOK });
     await handleDoorInteraction(s.door);
     await tick();
-    assert.deepEqual(s.moves, []);
+    s.moving = true;
+    await AFTER_START();
+    assert.deepEqual(s.moves, [through]);
+    assert.deepEqual(s.uses, [], 'not while still walking through');
+    s.moving = false;
+    await AFTER_START();
     assert.deepEqual(s.uses, [['book', 200, 260]]);
 });
 

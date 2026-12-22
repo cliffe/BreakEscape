@@ -4594,12 +4594,13 @@ function useDoorThenOnward(door, to = null) {
 
 // The onward leg of a tap on an object or person past a shut door, once he is through: the ordinary far tap
 // (walked to, used or talked to on arrival by pendingTapUse or pendingNpcTalk, with their reach, re-pick and
-// refusal rules). An object gone, put away or hidden since the tap, or a person gone or knocked out, is left:
-// he stays through the door and nothing is used.
+// refusal rules). An object gone, put away or hidden since the tap, or a person gone, knocked out or turned
+// hostile, is left: he stays through the door and nothing is used.
 function useTargetPastDoor(target) {
     if (!target || isGone(target) || target.active === false || target.visible === false) return;
     if (target._isNPC) {
-        if (target.npcId && window.npcHostileSystem?.isNPCKO?.(target.npcId)) return;
+        const hs = window.npcHostileSystem;
+        if (target.npcId && (hs?.isNPCKO?.(target.npcId) || hs?.isNPCHostile?.(target.npcId))) return;
         walkTowardNpc(target);
         return;
     }

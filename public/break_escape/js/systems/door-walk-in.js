@@ -154,7 +154,7 @@ export function createDoorWalkIn(deps) {
     function watch(p) {
         if (pending !== p) return;
         if (minigameOpen()) {
-            if (p.onward && !p.sawMinigame) { drop('other-minigame'); return; }
+            if (p.ground && !p.sawMinigame) { drop('other-minigame'); return; }
             if (!p.sawMinigame && (now() - p.t > FIRST_MINIGAME_MS || serial() - p.ref > 1)) { drop('other-minigame'); return; }
             p.ref = serial();
             p.sawMinigame = true;
@@ -179,12 +179,15 @@ export function createDoorWalkIn(deps) {
         const through = deps.throughPoint(door, feet);
         if (!through) { note('no-through-point'); return false; }
         last = 'through';
+        // A tapped object or person is only used once his feet are in its room, so for one he always walks
+        // through first. The two short cuts below are for a tapped spot.
+        const spot = onward && !onward.target ? onward : null;
         // A tapped spot in the opening itself would leave him standing in it: walk through instead
-        if (onward && deps.inDoorway?.(door, onward)) onward = null;
+        if (spot && deps.inDoorway?.(door, spot)) onward = null;
         // A tapped spot no further than the walk through: go straight there, one leg
-        if (onward && feet && Math.hypot(onward.x - feet.x, onward.y - feet.y) <= Math.hypot(through.x - feet.x, through.y - feet.y)) {
+        else if (spot && feet && Math.hypot(spot.x - feet.x, spot.y - feet.y) <= Math.hypot(through.x - feet.x, through.y - feet.y)) {
             last = 'onward';
-            if (onward.target || !deps.walkingTo?.(onward.x, onward.y)) walkOn(onward);
+            if (!deps.walkingTo?.(spot.x, spot.y)) walkOn(spot);
             return true;
         }
         // Stopped by someone in the doorway: walking on would only push into them again
@@ -204,11 +207,14 @@ export function createDoorWalkIn(deps) {
             // The same tap on the doorway's other sprite is a repeat, not a new request: nothing is given up
             const repeat = !!pending && sameDoorway(pending.door, door);
             const opening = repeat && pending.opening;
+            const wasGround = repeat && pending.ground;
             drop(repeat ? null : 'replaced');
             dropCarry('onward-replaced');
             if (!door || deps.disabled?.()) return;
             const to = onwardOf(onward);
-            const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null, onward: to, opening };
+            // ground: it started as a tap past the door. dropOnward leaves it, so a later chat still ends the walk
+            const ground = !!to || wasGround;
+            const p = { door, ref: serial(), t: now(), sawMinigame: false, closedAt: null, timer: null, onward: to, ground, opening };
             pending = p;
             p.timer = every(() => watch(p), WATCH_MS);
             p.timer?.unref?.();
@@ -228,6 +234,7 @@ export function createDoorWalkIn(deps) {
             const to = onwardOf(onward);
             if (!to) return false;
             p.onward = to;
+            p.ground = true;
             p.ref = serial();
             return true;
         },
