@@ -8286,6 +8286,11 @@
     "ghost"
    ]
   },
+  "test_wall_tops": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_wearable": {
    "fightDifficulty": "story",
    "hostile": {},

@@ -1,0 +1,18 @@
+{"steps":[
+{"note": "PX C5/C9: exposed Danny's re-talk. Sale false: old greeting. Sale true: the message line once, then the old greeting; the list choice says the new next_job line (N7). Sites named: T5 never plays."},
+{"set": {"danny_fate": "exposed", "danny_scene_opened": true, "flag_ftp_submitted": true, "danny_named_sites": false, "next_site_sold": false}},
+{"talk": "danny", "knot": "after_choice", "picks": []},
+{"said": ["Still here. Was there something else?"], "notSaid": ["Sterling's messaged me"]},
+{"set": {"next_site_sold": true}},
+{"talk": "danny", "knot": "after_choice", "picks": []},
+{"said": ["Sterling's messaged me. I haven't answered."], "notSaid": ["Still here"]},
+{"talk": "danny", "knot": "after_choice", "picks": []},
+{"said": ["Still here. Was there something else?"], "notSaid": ["Sterling's messaged me"]},
+{"talk": "danny", "knot": "after_choice", "picks": ["Which of your sites"]},
+{"said": ["Take them. And get them patched."], "notSaid": ["before she sells the next one", "Sterling's messaged me"]},
+{"note": "sites already named: T5 never plays"},
+{"set": {"danny_named_sites": true}},
+{"talk": "danny", "reload": "wipe", "knot": "after_choice", "picks": []},
+{"said": ["Still here. Was there something else?"], "notSaid": ["Sterling's messaged me"]},
+{"maxRun": 9}
+]}
