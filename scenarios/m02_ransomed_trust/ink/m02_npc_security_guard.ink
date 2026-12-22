@@ -229,8 +229,13 @@ Val Okonkwo: Reception's paper log's been amended, and there's nothing on the sy
 + {influence >= 20} [Val, you've watched me for an hour. Do I look like the problem tonight?]
     -> earn_it
 
-+ [Somebody phoned that in to keep me out of that room. Who benefits?]
++ {not insider_identified} [Somebody phoned that in to keep me out of that room. Who benefits?]
     -> the_argument
+
+// Once Reeves is known the question above is answered, so the way out sits here instead.
+// Without it a player with no pass and no vouch could only fight her.
++ {insider_identified} [I'll get you something. Don't go anywhere.]
+    -> back_with_proof
 
 + [Then we're doing this the hard way. (Fight her.)] #color:red
     Narrator: Her hand goes to her radio.
@@ -458,14 +463,17 @@ Narrator: She unlocks the office door and stands aside.
     -> bernie_backs_you
 
 + [I'll get you something. Don't go anywhere.]
-    {val_argument_heard:
-        Val Okonkwo: Still here.
-    - else:
-        Val Okonkwo: I'm stood in a corridor at four in the morning guarding a door. Where am I going?
-    }
-    #set_global:val_argument_heard:true
-    #exit_conversation
-    -> DONE
+    -> back_with_proof
+
+=== back_with_proof ===
+{val_argument_heard:
+    Val Okonkwo: Still here.
+- else:
+    Val Okonkwo: I'm stood in a corridor at four in the morning guarding a door. Where am I going?
+}
+#set_global:val_argument_heard:true
+#exit_conversation
+-> DONE
 
 // ===========================================
 // LOCKPICK DETECTION

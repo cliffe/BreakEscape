@@ -285,3 +285,20 @@ test('R1 nits: Val\'s-safe text skips once Reeves\'s safe is open; Ghost\'s expo
     assert.ok(inkSrc('m02_npc_asset.ink').includes('Graham Reeves: On nights since July. Overtime nobody paid, on a post the rota doesn\'t even give a name.'));
     assert.ok(inkSrc('m02_phone_agent0x99.ink').includes('That call needed someone who knew you were here, knew your booking was informal, and knew the procedures.'));
 });
+
+test('Val\'s challenge: once Reeves is known "Who benefits?" goes, and a player with no pass or vouch can still walk away', () => {
+    const open = (v) => ink('m02_npc_security_guard', v, 'cover_challenge_options');
+    const has = (r, t) => r.choices.findIndex(c => c.includes(t));
+    const before = open({ insider_identified: false });
+    assert.notEqual(has(before, 'Who benefits?'), -1);
+    assert.equal(has(before, "I'll get you something."), -1, 'behind the argument, as before');
+    const after = open({ insider_identified: true });
+    assert.equal(has(after, 'Who benefits?'), -1);
+    const i = has(after, "I'll get you something.");
+    assert.notEqual(i, -1, JSON.stringify(after.choices));
+    after.st.ChooseChoiceIndex(i);
+    const lines = [], tags = [];
+    while (after.st.canContinue) { lines.push(after.st.Continue()); tags.push(...(after.st.currentTags || [])); }
+    assert.match(lines.join(''), /guarding a door\. Where am I going\?/);
+    assert.ok(tags.includes('exit_conversation') && !tags.some(t => t.startsWith('hostile')));
+});
