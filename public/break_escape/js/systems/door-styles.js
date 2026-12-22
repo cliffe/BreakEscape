@@ -21,8 +21,9 @@
  *   window.DoorStyles.resolveDoorStyle / normaliseDoorStyle / doorParts / createAnimations
  *
  * Sloped doors (sd2): the wall cut copies the painter (west) room's column. Below the leaf's bottom slope (x 0-19) it
- * shows the south wall; the cap stripe (cutKeepCols, x 20-31) is kept over the whole canvas, so figures pass under
- * and behind it; above the leaf's top slope nothing is cut, so the north frame stays behind the figure.
+ * shows the south wall (the wedge, over figures); above the leaf's top slope nothing is cut, so the north frame stays
+ * behind the figure. The cap stripe (cutKeepCols, x 20-31) is a separate wall-top strip over the whole shared wall
+ * (slopedWallTopSpan), with the gap of every sloped doorway cleared, so a figure crossing shows its body in the gap.
  */
 
 export const TINT_RE = /^#[0-9a-f]{6}$/i;
@@ -237,7 +238,55 @@ export function mirrorProfile(profile) {
  */
 export const SLOPED_K_RANGE = { min: -2.5, max: 15.5 };
 export function slopedDoorDepths(doorY) {
-    return { leaf: doorY - 15.55, square: doorY + 27.5, cut: doorY + 27.5 };
+    // The square (and the threshold that replaces it once open) lies on the floor of the gap: under figures, at the leaf's depth
+    return { leaf: doorY - 15.55, square: doorY - 15.55, cut: doorY + 27.5 };
+}
+
+/** Rows of a room's back wall (utils/constants.js VISUAL_TOP_TILES): the band a behind-the-wall fade dims. */
+export const BACK_WALL_PX = 64;
+
+/**
+ * The wall-top strip of a sloped doorway: the cap columns of the shared wall column, drawn over figures along the
+ * whole wall the two rooms share. colX is the column's centre x; pair holds the two rooms and others every other
+ * room, each { x, y, w, h } in world px. The strip covers the rows both rooms cover, except
+ *   - the back-wall band at the top when a third room covers the row just above it (a player can stand behind that
+ *     wall, which then fades: the band stays in the room layers and fades with them), and
+ *   - everything from the top of a room stacked below on the same column (its back wall draws over this wall).
+ * Depth: above every figure whose feet are in the two rooms (bottom + 8), below figures of a room stacked below.
+ * Returns { top, bottom, depth }, or null when nothing is left.
+ */
+export function slopedWallTopSpan(colX, pair, others = []) {
+    const covers = (r, y) => colX >= r.x && colX < r.x + r.w && y >= r.y && y < r.y + r.h;
+    const spanTop = Math.max(pair[0].y, pair[1].y);
+    const spanBottom = Math.min(pair[0].y + pair[0].h, pair[1].y + pair[1].h);
+    let top = spanTop, bottom = spanBottom, below = null;
+    if (others.some(n => covers(n, spanTop - 1))) top = spanTop + BACK_WALL_PX;
+    for (const r of others) {
+        if (colX >= r.x && colX < r.x + r.w && r.y > spanTop && r.y < bottom) { bottom = r.y; below = r; }
+    }
+    if (bottom <= top) return null;
+    const depth = below ? Math.min(spanBottom + 8, below.y + BACK_WALL_PX) : spanBottom + 8;
+    return { top, bottom, depth };
+}
+
+/**
+ * Rects (x, y, w, h) to clear from a 32 x h wall-top strip canvas whose top is world row `top`, once the column is
+ * drawn on it: every column outside keepCols (the strip is the cap only), the square block of every sloped doorway
+ * on the column (the gap, where a crossing figure shows), and, for a flat door on the column, all 32 columns from
+ * SD2_CUT_ROWS_ABOVE above its centre to its bottom edge, so a flat door and the figures crossing it look as before.
+ */
+export function wallTopStripClearRects(top, h, keepCols, slopedYs = [], flatYs = [], block = SD2_SQUARE_BLOCK) {
+    const inPairs = (pairs, x) => Array.isArray(pairs) && pairs.some(c => x >= c[0] && x <= c[1]);
+    const out = [];
+    for (let x = 0; x < 32; x++) if (!inPairs(keepCols, x)) out.push([x, 0, 1, h]);
+    const clip = (x, y0, w, y1) => {
+        const a = Math.max(0, y0 - top), b = Math.min(h, y1 - top);
+        if (b > a) out.push([x, a, w, b - a]);
+    };
+    // The leaf frame's top is the doorway centre - 48 (origin 0.75 of 64 rows)
+    for (const y of slopedYs) clip(block.x0, y - 48 + block.y0, block.x1 - block.x0 + 1, y - 48 + block.y1 + 1);
+    for (const y of flatYs) clip(0, y - SD2_CUT_ROWS_ABOVE, 32, y + 16);
+    return out;
 }
 
 /**
@@ -451,6 +500,7 @@ if (typeof window !== 'undefined') {
     window.DoorStyles = {
         sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
+        slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };
 }

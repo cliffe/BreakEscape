@@ -110,11 +110,10 @@ function isSlopedStyleSpec(spec) {
  * the screen shows, for every canvas row it paints. A row only the owner covers (rooms at different y, rare) comes
  * from the owner's map. Room positions are known before either room loads, so load order does not matter.
  */
-export function cutDrawListFor(ds, d) {
+export function cutDrawListFor(ds, d, canvasTop = d.y - ds.SD2_CUT_ROWS_ABOVE, rows = ds.SD2_CUT_ROWS, colShift = 0) {
     const sc = window.gameScenario;
     const painterPos = window.roomPositions?.[d.otherId];
     const painterH = window.roomDimensions?.[d.otherId]?.heightPx;
-    const canvasTop = d.y - ds.SD2_CUT_ROWS_ABOVE;
     const paints = (worldTop) => !!painterPos && worldTop >= painterPos.y && worldTop + TILE_SIZE <= painterPos.y + painterH;
     const out = [];
     for (const [id, isPainter] of [[d.otherId, true], [d.ownerId, false]]) {
@@ -124,18 +123,63 @@ export function cutDrawListFor(ds, d) {
         // Either map can feed the cut, and wallCutDrawList reads layer data directly: a map the wall-cut builder cannot
         // read (chunked, compressed, no layers) is skipped, not thrown on. The painter's own failure is rule 6.
         if (!ds.checkTiledFormat(json, sc.rooms[id].type).ok) continue;
-        const col = Math.round((d.x - 16 - pos.x) / TILE_SIZE);
-        const opened = openedSpans(id, d);
-        for (const t of ds.wallCutDrawList(json, col, canvasTop - pos.y, ds.SD2_CUT_ROWS)) {
+        const col = Math.round((d.x - 16 - pos.x) / TILE_SIZE) + colShift;
+        const opened = colShift === 0 ? openedSpans(id, d) : [];
+        for (const t of ds.wallCutDrawList(json, col, canvasTop - pos.y, rows)) {
             if (paints(canvasTop + t.dy) !== isPainter) continue;
             // A tile another door on this column took away at runtime (collision.js removeTilesUnderDoor) is an open
             // gap on screen: the cut must not paint it back
             const top = canvasTop + t.dy;
             if (opened.some(([a, b]) => top < b && top + t.sh > a)) continue;
-            out.push(t);
+            // The texture the room's layers draw with (a painted wall top may have replaced the sheet)
+            out.push({ ...t, key: liveTilesetKey(id, t.key) });
         }
     }
     return out;
+}
+
+/**
+ * The texture key a room's layers use for the tileset `name`: the loaded tilemap's own binding first, then the
+ * wall-top swap rooms.js would make (WallTops.textureFor, given the Scene), then the sheet itself.
+ */
+export function liveTilesetKey(roomId, name) {
+    const sets = window.rooms?.[roomId]?.map?.tilesets;
+    const bound = Array.isArray(sets) ? sets.find(t => t?.name === name)?.image?.key : null;
+    if (bound && gameRef?.textures?.exists?.(bound)) return bound;
+    const swapped = window.WallTops?.textureFor?.(roomId, name, gameRef);
+    if (swapped && gameRef?.textures?.exists?.(swapped)) return swapped;
+    return name;
+}
+
+/** Centre y of every side door on doorway d's column, from both rooms' lists: { sloped: [...], flat: [...] }. */
+function columnDoorYs(d) {
+    const seen = new Set(), sloped = [], flat = [];
+    for (const id of [d.otherId, d.ownerId]) {
+        for (const o of roomDoorList(id)) {
+            if ((o.direction !== 'east' && o.direction !== 'west') || Math.abs(o.x - d.x) >= 2) continue;
+            const key = `${Math.round(o.x)}|${Math.round(o.y)}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const decided = slopedDecisions.get(key);
+            const isSloped = decided ? decided.sloped : isSlopedStyleSpec(resolveStyleFor(id, o.connectedRoom, o.direction));
+            (isSloped ? sloped : flat).push(o.y);
+        }
+    }
+    const dk = `${Math.round(d.x)}|${Math.round(d.y)}`;
+    if (!seen.has(dk)) sloped.push(d.y);
+    return { sloped, flat };
+}
+
+/** Rows and depth of doorway d's wall-top strip (DoorStyles.slopedWallTopSpan), or null. */
+function wallTopSpanFor(ds, d) {
+    const rect = (id) => {
+        const p = window.roomPositions?.[id], m = window.roomDimensions?.[id];
+        return p && m ? { x: p.x, y: p.y, w: m.widthPx, h: m.heightPx } : null;
+    };
+    const a = rect(d.otherId), b = rect(d.ownerId);
+    if (!a || !b) return null;
+    const others = Object.keys(window.roomPositions || {}).filter(id => id !== d.otherId && id !== d.ownerId).map(rect).filter(Boolean);
+    return ds.slopedWallTopSpan(d.x, [a, b], others);
 }
 
 /**
@@ -272,26 +316,143 @@ function buildWallCut(decision) {
     const tex = gameRef.textures.createCanvas(key, 32, ds.SD2_CUT_ROWS);
     if (!tex) throw new Error(`could not create the canvas texture ${key}`);
     try {
-        const ctx = tex.context || tex.getContext?.();
-        for (const t of list) {
-            ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
-        }
-        const profile = cutProfile();
-        // Door columns are cut down to the profile (rows above the top slope too, so the north frame stays behind a
-        // figure); columns the art does not cover are cleared whole (no wood patch).
-        // cutKeepCols (sd2: the cap stripe, X20-31) are cleared by nothing, so a figure passes under and behind the
-        // cap; the square's block is cleared there so the square shows whatever the draw order. cutClearCols is the
-        // opt-in the other way. Both come from the resolved style's side; sd2's own only when that style has none.
-        const side = ds.doorParts(decision.style, 'side');
-        const clearCols = side?.cutClearCols || ds.sd2CutClearCols();
-        const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
-        for (const r of ds.wallCutClearRects(profile, ds.SD2_CUT_ROWS, clearCols, ds.SD2_CUT_ART_TOP, keepCols, ds.SD2_SQUARE_BLOCK)) ctx.clearRect(...r);
-        tex.refresh?.();
+        paintWallCut(tex, decision, list, false);
     } catch (e) {
         gameRef.textures.remove?.(key);
         throw e;
     }
     return { key, tex };
+}
+
+/** Draw the wall cut onto its canvas (repaint: clear it first). */
+function paintWallCut(tex, decision, list, repaint) {
+    const ds = window.DoorStyles;
+    const ctx = tex.context || tex.getContext?.();
+    if (repaint) ctx.clearRect(0, 0, 32, ds.SD2_CUT_ROWS);
+    for (const t of list) {
+        ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
+    }
+    const profile = cutProfile();
+    // Door columns are cut down to the profile (rows above the top slope too, so the north frame stays behind a
+    // figure); columns the art does not cover are cleared whole (no wood patch). The cut is the wedge only:
+    // cutKeepCols (sd2: the cap stripe, X20-31) belong to the wall-top strip, so the cut clears them whole too.
+    // cutClearCols is the opt-in to clear more. Both come from the resolved style's side; sd2's own only when that
+    // style has none.
+    const side = ds.doorParts(decision.style, 'side');
+    const clearCols = side?.cutClearCols || ds.sd2CutClearCols();
+    const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
+    for (const r of ds.wallCutClearRects(profile, ds.SD2_CUT_ROWS, [...clearCols, ...keepCols], ds.SD2_CUT_ART_TOP)) ctx.clearRect(...r);
+    // Nothing of the wedge over a room stacked below: its back wall draws over this wall (and fades)
+    const span = wallTopSpanFor(ds, decision);
+    const cutTop = decision.y - ds.SD2_CUT_ROWS_ABOVE;
+    if (span && span.bottom < cutTop + ds.SD2_CUT_ROWS) {
+        const from = Math.max(0, span.bottom - cutTop);
+        ctx.clearRect(0, from, 32, ds.SD2_CUT_ROWS - from);
+    }
+    tex.refresh?.();
+}
+
+/**
+ * The wall-top strip of doorway d: the cap columns of the shared column over the strip's rows (slopedWallTopSpan),
+ * with every sloped gap and the rows around flat doors on the column cleared. Returns { key, tex, span } or null.
+ */
+function buildWallTopStrip(d, existing = null, existingH = 0) {
+    const ds = window.DoorStyles;
+    const span = wallTopSpanFor(ds, d);
+    if (!span) return null;
+    const h = Math.round(span.bottom - span.top);
+    const key = `sd2top_${Math.round(d.x)}_${Math.round(d.y)}`;
+    const list = cutDrawListFor(ds, d, span.top, h).filter(t => gameRef.textures.exists?.(t.key));
+    let tex = existing;
+    if (!tex || existingH !== h) {
+        if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key);
+        tex = gameRef.textures.createCanvas(key, 32, h);
+        if (!tex) throw new Error(`could not create the canvas texture ${key}`);
+    }
+    const ctx = tex.context || tex.getContext?.();
+    if (tex === existing) ctx.clearRect(0, 0, 32, h);
+    for (const t of list) {
+        ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
+    }
+    const side = ds.doorParts(d.style, 'side');
+    const keepCols = side?.cutKeepCols || ds.sd2CutKeepCols();
+    const ys = columnDoorYs(d);
+    for (const r of ds.wallTopStripClearRects(span.top, h, keepCols, ys.sloped, ys.flat, ds.SD2_SQUARE_BLOCK)) ctx.clearRect(...r);
+    tex.refresh?.();
+    return { key, tex, span, h };
+}
+
+/**
+ * The threshold that replaces the square once the doorway is open: the square, then the painter room's floor from
+ * the cell west of the column over the square block's inner rows, so the gap reads as floor edged by the square.
+ */
+function buildThreshold(d, squareKey) {
+    const ds = window.DoorStyles;
+    const key = `sd2thr_${Math.round(d.x)}_${Math.round(d.y)}`;
+    if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key);
+    const tex = gameRef.textures.createCanvas(key, 32, 64);
+    if (!tex) return null;
+    const ctx = tex.context || tex.getContext?.();
+    const sq = gameRef.textures.get(squareKey)?.getSourceImage?.();
+    if (sq) ctx.drawImage(sq, 0, 0);
+    const B = ds.SD2_SQUARE_BLOCK;
+    const r0 = B.y0 + 1, r1 = B.y1; // canvas rows [r0, r1): the block without its top and bottom rows
+    const frameTop = d.y - 48;
+    for (const t of cutDrawListFor(ds, d, frameTop, 64, -1)) {
+        if (!gameRef.textures.exists?.(t.key)) continue;
+        const a = Math.max(r0, t.dy), b = Math.min(r1, t.dy + t.sh);
+        if (b <= a) continue;
+        ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx + B.x0, t.sy + (a - t.dy), B.x1 - B.x0 + 1, b - a, B.x0, a, B.x1 - B.x0 + 1, b - a);
+    }
+    tex.refresh?.();
+    return key;
+}
+
+/** Doorway keys opened at least once: their square shows the threshold. */
+const openedDoorways = new Set();
+
+/** Show the threshold in place of the square (doorway opened, or its parts built after it opened). */
+function applyThreshold(key, d, parts) {
+    if (!openedDoorways.has(key) || !parts?.square) return;
+    try {
+        const thr = buildThreshold(d, parts.squareKey);
+        if (!thr) return;
+        parts.thresholdKey = thr;
+        parts.square.setTexture?.(thr);
+        parts.square.clearTint?.();
+        parts.square._restTint = undefined;
+    } catch (e) {
+        console.warn(`Sloped door threshold at ${key} failed:`, e);
+    }
+}
+
+/** A sloped doorway opened (createAnimatedDoorOnOppositeSide): its square becomes the threshold. */
+export function markSlopedDoorwayOpen(x, y) {
+    const key = `${Math.round(x)}|${Math.round(y)}`;
+    const d = slopedDecisions.get(key);
+    if (!d?.sloped) return;
+    openedDoorways.add(key);
+    applyThreshold(key, d, doorwayStyleParts.get(key));
+}
+
+/** Repaint the cut and the strip from the rooms' live textures (a painted wall top swapped in at load). */
+function repaintDoorwayParts(key, d, parts) {
+    const ds = window.DoorStyles;
+    try {
+        const list = cutDrawListFor(ds, d);
+        if (parts.cutTex && !list.some(t => !gameRef.textures.exists?.(t.key))) paintWallCut(parts.cutTex, d, list, true);
+    } catch (e) { console.warn(`Sloped door cut repaint at ${key} failed:`, e); }
+    try {
+        const built = buildWallTopStrip(d, parts.topTex || null, parts.topH || 0);
+        if (built && parts.top) {
+            if (built.tex !== parts.topTex) parts.top.setTexture?.(built.key);
+            parts.topTex = built.tex;
+            parts.topH = built.h;
+            parts.top.setOrigin(0.5, (d.y - built.span.top) / built.h);
+            parts.top.setDepth(built.span.depth);
+        }
+    } catch (e) { console.warn(`Sloped door wall-top repaint at ${key} failed:`, e); }
+    applyThreshold(key, d, parts);
 }
 
 /**
