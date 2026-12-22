@@ -578,8 +578,10 @@ hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
               "condition" => "data.npcId === 'old_coyote' && data.isHostile === false && data.reset === true",
               "setGlobal" => { "old_coyote_struck" => false } }
 # PX majors, appended last (mapping indexes).
+# The shred text is urgent and back-dated, so it goes out at once and ahead of texts queued when the file was
+# taken ("Hold his file"), which would otherwise take the pacing slot and leave it behind Sorensen's chat.
 hax_maps << text_map("global_variable_changed:legacy_clock_run", "value === true && !globalVars.legacy_files_saved",
-                     "The legacy files just went in the shredder. Eleven names, gone.",
+                     "The legacy files just went in the shredder. Eleven names, gone.", urgent: true, msg_delay: -86_400_000,
                      extra: { "actions" => [{ "type" => "play_sound", "sound" => "shredder_run", "volume" => 0.5, "inRooms" => ["restricted_cage"] }] })
 hax_maps << text_map("global_variable_changed:recruiter_offer", "value === 'double_crossed'",
                      "She's ringing Kowalczyk. Her call will beat mine.", delay: 2000)
@@ -2315,7 +2317,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "eventPattern": "global_variable_changed:legacy_clock_run",
               "condition": "value === true && globalVars.nightshade_file_held && globalVars.cage_opened && globalVars.in_cage && globalVars.sorensen_fate === 'left' && !globalVars.flag3_submitted",
               "onceOnly": true,
-              "delayMs": 2600,
+              "delayMs": 3000,
               "conversationMode": "person-chat",
               "targetKnot": "start"
             }
@@ -2426,7 +2428,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "textVariants": [
             { "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted", "value": "SERIES L. RECALLED. M.S." },
             { "condition": "globalVars.legacy_files_saved", "value": "<%= series_l %>" },
-            { "condition": "globalVars.legacy_clock_run", "value": "Lindqvist -- 20" }
+            { "condition": "globalVars.legacy_clock_run", "value": "SERIES L -- LEGACY PLACEMENTS, NOT SAFETYNET. M.S." }
           ],
           "onRead": { "setVariable": { "legacy_box_read": true } }
         },

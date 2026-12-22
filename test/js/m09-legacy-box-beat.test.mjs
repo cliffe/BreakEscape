@@ -43,13 +43,14 @@ const sorensen = all.find(n => n.id === 'sorensen' && n.eventMappings);
 const box = all.find(n => n.id === 'feed_table_box');
 assert.ok(hax && sorensen && box, 'HaX, Sorensen and the box found');
 
-function setup(globals = {}) {
+function setup(globals = {}, { live = false, clock = () => {} } = {}) {
     let now = 0;
+    clock(0);
     const timers = [];
     const realSet = globalThis.setTimeout, realClear = globalThis.clearTimeout;
     globalThis.setTimeout = (cb, ms) => { const t = { cb, at: now + (ms || 0), live: true }; timers.push(t); return t; };
     globalThis.clearTimeout = (t) => { if (t) t.live = false; };
-    window.MinigameFramework = { currentMinigame: null };
+    window.MinigameFramework = { currentMinigame: null, isOpen(scene) { return this.currentMinigame?._sceneType === scene; } };
     window.gameState.globalVariables = { ...scenario.globalVariables, cage_opened: true, in_cage: true, sorensen_fate: 'left', ...globals };
     const G = () => window.gameState.globalVariables;
     const listeners = new Map();
@@ -65,13 +66,22 @@ function setup(globals = {}) {
     };
     const log = [];
     const m = new NPCManager(dispatcher, null);
-    for (const n of [hax, sorensen]) m.npcs.set(n.id, { id: n.id, npcType: 'person' });
+    for (const n of [hax, sorensen]) m.npcs.set(n.id, { id: n.id, npcType: n === hax ? 'phone' : 'person', phoneId: 'player_phone' });
+    window.eventDispatcher = dispatcher;
+    m.barkSystem = { showBark: ({ message }) => log.push({ at: now, kind: 'bark', text: message }) };
     // Scheduling and condition checks are real; the effects are only recorded.
     m._handleEventMapping = (npcId, pattern, config, data) => {
+        if (live && npcId === 'agent_0x99') {
+            NPCManager.prototype._handleEventMapping.call(m, npcId, pattern, config, data);
+            return;
+        }
         const check = m._mappingWouldFire(npcId, pattern, config, data);
         if (!check.fire) return;
         check.triggered.count++; check.triggered.lastTime = check.now; m.triggeredEvents.set(check.eventKey, check.triggered);
-        if (npcId === 'sorensen' && config.conversationMode) log.push({ at: now, kind: 'chat' });
+        if (npcId === 'sorensen' && config.conversationMode) {
+            log.push({ at: now, kind: 'chat' });
+            if (live) window.MinigameFramework.currentMinigame = { _sceneType: 'person-chat' };
+        }
         if (pattern === 'global_variable_changed:legacy_clock_run' && npcId === 'agent_0x99') {
             if (config.sendTimedMessage) log.push({ at: now, kind: 'text', text: config.sendTimedMessage.message });
             for (const a of config.actions || []) if (a.type === 'play_sound') log.push({ at: now, kind: 'sound', sound: a.sound });
@@ -84,15 +94,15 @@ function setup(globals = {}) {
         for (;;) {
             const next = timers.filter(t => t.live && t.at <= end).sort((a, b) => a.at - b.at)[0];
             if (!next) break;
-            next.live = false; now = next.at; next.cb();
+            next.live = false; now = next.at; clock(now); next.cb();
         }
-        now = end;
+        now = end; clock(now);
     };
     return {
-        G, log, advance, setVar,
+        G, log, advance, setVar, m, now: () => now,
         emit: (name, data) => dispatcher.emit(name, data),
         of: (kind) => log.filter(e => e.kind === kind),
-        screen: (open) => { window.MinigameFramework.currentMinigame = open ? {} : null; },
+        screen: (open) => { window.MinigameFramework.currentMinigame = open ? { _sceneType: open } : null; },
         boxSprite: () => resolveObjectField(box, 'sprite', 'm09_box_open1', G()),
         restore: () => { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear; }
     };
@@ -104,7 +114,7 @@ function run(globals, body) {
 }
 
 test('file taken under the cabinet screen: nothing until it closes, then shredder, text, chat once', () => run({}, (t) => {
-    t.screen(true);
+    t.screen('container');
     t.setVar('nightshade_file_held', true);
     t.advance(20000);
     assert.equal(t.G().legacy_clock_run, false, 'the clock waits for the screen');
@@ -138,7 +148,7 @@ test('clock already run by leaving the cage, then the file taken: her chat opens
     t.advance(5000);
     assert.equal(t.G().legacy_clock_run, true);
     assert.equal(t.of('chat').length, 0, 'no chat without the file');
-    t.screen(true);
+    t.screen('container');
     t.setVar('nightshade_file_held', true);
     t.advance(5000);
     t.screen(false);
@@ -159,7 +169,7 @@ test('Sorensen knocked out before the file is taken: nothing is shredded', () =>
 }));
 
 test('Sorensen knocked out after the screen closes but before the delay is up: nothing is shredded', () => run({}, (t) => {
-    t.screen(true);
+    t.screen('container');
     t.setVar('nightshade_file_held', true);
     t.advance(2000);
     t.screen(false);
@@ -190,4 +200,98 @@ test('the examine lines agree with an empty box', () => {
     const line = (vars) => resolveObjectField(box, 'observations', null, vars);
     assert.equal(line({ legacy_clock_run: true, sorensen_fate: 'talked' }), 'Strips in the bin and an empty box. She has stopped feeding.');
     assert.equal(line({ legacy_clock_run: true, sorensen_fate: 'left' }), 'Strips in the bin. The box is empty.');
+});
+
+// ---- Real timed-text delivery: what the player sees, and in what order ----
+
+// HaX's rows run through the real _handleEventMapping, so their texts go through the real queue, holds
+// and pacing (_checkTimedMessages once a second, at the given tick phase). Sorensen's chat is a stand-in
+// screen that stays up until closeChat().
+function live({ globals = {}, phase = 0 } = {}) {
+    const realNow = Date.now;
+    const t = setup(globals, { live: true, clock: (now) => { Date.now = () => 1_000_000 + now; } });
+    const restore = t.restore;
+    t.restore = () => { Date.now = realNow; restore(); };
+    t.m.gameStartTime = Date.now();
+    const tick = () => { t.m._checkTimedMessages(); setTimeout(tick, 1000); };
+    setTimeout(tick, phase || 1000);
+    t.advance(20000);
+    return t;
+}
+const SHRED = 'The legacy files just went in the shredder. Eleven names, gone.';
+const HOLD = 'Hold his file next to the notebook scan on the reading room desk. Then tell me what you see.';
+const PHASES = [0, 100, 300, 500, 700, 900];
+const seen = (t) => t.log.filter(e => e.kind === 'bark' && (e.text === SHRED || e.text === HOLD) || e.kind === 'chat');
+
+/** Take the file under the cabinet screen, stay `linger` ms, close it. Returns when it closed. */
+function takeAndClose(t, linger) {
+    t.screen('container');
+    t.advance(1500); // the drawer is read before the file is taken
+    t.setVar('nightshade_file_held', true);
+    t.advance(linger);
+    assert.deepEqual(seen(t), [], 'nothing lands on the cabinet screen');
+    t.screen(null);
+    return t.now();
+}
+
+for (const linger of [200, 2000, 15000]) {
+    test(`live, ${linger} ms in the cabinet: shred text, readable, then chat, then "Hold his file" after it`, () => {
+        for (const phase of PHASES) {
+            const t = live({ phase });
+            try {
+                const closed = takeAndClose(t, linger);
+                t.advance(30000); // she is left talking
+                assert.deepEqual(seen(t).map(e => e.text || e.kind), [SHRED, 'chat'], `phase ${phase}`);
+                const [shred, chat] = seen(t);
+                assert.ok(chat.at - shred.at >= 2000, `phase ${phase}: text up ${chat.at - shred.at} ms`);
+                assert.ok(chat.at - closed <= 5000, `phase ${phase}: beat ${chat.at - closed} ms`);
+                t.screen(null);
+                t.advance(10000);
+                assert.deepEqual(seen(t).map(e => e.text || e.kind), [SHRED, 'chat', HOLD], `phase ${phase}`);
+            } finally { t.restore(); }
+        }
+    });
+}
+
+const noChat = [
+    ['clock already run, away from her', { legacy_clock_run: true, in_cage: false }, {}, [HOLD]],
+    ['Sorensen knocked out', { sorensen_fate: 'ko', legacy_files_saved: true }, {}, [HOLD]],
+    ['Sorensen talked down', { sorensen_fate: 'talked' }, {}, [SHRED, HOLD]],
+    ['legacy files saved', { legacy_files_saved: true, sorensen_fate: 'talked' }, {}, [HOLD]],
+    ['walking straight out', {}, { leave: true }, [SHRED, HOLD]],
+];
+for (const [name, globals, { leave }, texts] of noChat) {
+    test(`live, ${name}: "Hold his file" arrives once, within 8 s`, () => {
+        for (const phase of PHASES) {
+            const t = live({ globals, phase });
+            try {
+                const closed = takeAndClose(t, 5000);
+                if (leave) { t.setVar('in_cage', false); t.emit('room_exited', { roomId: 'restricted_cage' }); }
+                t.advance(60000);
+                assert.deepEqual(seen(t).map(e => e.text || e.kind), texts, `phase ${phase}`);
+                const hold = seen(t).at(-1);
+                assert.ok(hold.at - closed <= 8000, `phase ${phase}: ${hold.at - closed} ms after the screen closed`);
+            } finally { t.restore(); }
+        }
+    });
+}
+
+test('live, clock already run: her chat opens, "Hold his file" follows once it closes', () => {
+    for (const phase of PHASES) {
+        const t = live({ globals: { legacy_clock_run: true }, phase });
+        try {
+            takeAndClose(t, 2000);
+            t.advance(30000);
+            assert.deepEqual(seen(t).map(e => e.text || e.kind), ['chat'], `phase ${phase}`);
+            t.screen(null);
+            t.advance(10000);
+            assert.deepEqual(seen(t).map(e => e.text || e.kind), ['chat', HOLD], `phase ${phase}`);
+        } finally { t.restore(); }
+    }
+});
+
+test('the box text is a bare label once the sheets are shredded', () => {
+    const text = (vars) => resolveObjectField(box, 'text', box.text, vars);
+    assert.equal(text({ legacy_clock_run: true }), 'SERIES L -- LEGACY PLACEMENTS, NOT SAFETYNET. M.S.');
+    assert.equal(text({ legacy_clock_run: true, legacy_files_saved: true }), box.text);
 });
