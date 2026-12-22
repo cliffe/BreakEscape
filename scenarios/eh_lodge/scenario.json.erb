@@ -270,7 +270,13 @@
           { "x": 12.0, "y": 5.0, "color": "#8aa8d8", "radius": 200, "intensity": 0.25 }
         ],
         "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
-        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]}
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+        "atmosphere": {
+          "waterLap": {
+            "edges": [ { "x": 1, "y": 7.75, "w": 19, "side": "n" } ],
+            "rects": [ { "x": 1, "y": 7.75, "w": 19, "h": 1.875 } ]
+          }
+        }
       },
       "door_sign": "Quay",
       "connections": {
@@ -667,7 +673,7 @@
           "name": "Notice case",
           "takeable": false,
           "position": { "x": 4.4, "y": 0.85 },
-          "sprite": "notice_board1",
+          "sprite": "lodge_pinned_notice1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -917,7 +923,7 @@
           "observations": "The router that gives guests the lodge's Wi-Fi."
         },
         {
-          "type": "notes", "id": "lodge_wifi_card", "name": "Wi-Fi card", "position": { "x": 4.6, "y": 5.2 }, "takeable": true, "readable": true,
+          "type": "notes", "id": "lodge_wifi_card", "sprite": "lw_guest_card", "name": "Wi-Fi card", "position": { "x": 4.25, "y": 2.25, "elevation": 16 }, "takeable": true, "readable": true,
           "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
           "observations": "A laminated card by the door."
         },
@@ -1118,7 +1124,7 @@
             {"type": "set_global", "key": "lodge_harbour_name_seen", "value": true},
             {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\nHarbour office: tide notices to Morwenna Treloar, harbourmaster."}
           ],
-          "sprite": "notice_board1",
+          "sprite": "lodge_notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -1137,7 +1143,7 @@
           "observationVariants": [
             <%= tide_variants.call('Undercroft,', 'A brass board with a swinging pointer. It reads: ') %>
           ],
-          "sprite": "rota_board1",
+          "sprite": "lodge_tide_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -2794,7 +2800,7 @@
             "x": 6.06,
             "y": 5.38
           },
-          "sprite": "notes"
+          "sprite": "lodge_loose_sheet1"
         },
         {
           "type": "notes",
@@ -3488,6 +3494,7 @@
       "ambientVolume": 0.5,
       "type": "room_eh_lodge_office",
       "lighting": {
+        "atmosphere": { "windowRain": { "intensity": 0.5 } },
         "mode": "motion",
         "lights": [
           {
@@ -4151,7 +4158,19 @@
           "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
         },
         "fog": {"color": "#9ab8d8", "alpha": 0.25, "speed": 5, "direction": 190, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
-        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]}
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+        "atmosphere": {
+          "waterLap": {
+            "rects": [ { "x": 5.21875, "y": 4.03125, "w": 4.75, "h": 5.1875 } ],
+            "edges": [
+              { "x": 5.21875, "y": 4.03125, "w": 4.75, "side": "n" },
+              { "x": 5.21875, "y": 4.03125, "w": 1, "h": 3.6875, "side": "w" },
+              { "x": 6.53125, "y": 7.75, "w": 1, "h": 1.46875, "side": "w" },
+              { "x": 5.21875, "y": 6.71875, "w": 1.3125, "h": 1, "side": "s" }
+            ],
+            "masks": [ [5, 7.71875, 1.53125, 1.53125] ]
+          }
+        }
       },
       "door_sign": "Sea steps",
       "locked": true,
@@ -4175,7 +4194,20 @@
       "outdoor": { "openSides": ["east"] },
       "doorStyle": { "style": "eh_lodge_iron_sd2", "tint": "#94cbcc" },
       "lighting": {
-        "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 } },
+        "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 },
+          "waterLap": {
+            "channels": [
+              { "x": 0.9375,  "y": 5,       "len": 5.46875, "dir": "e" },
+              { "x": 6.40625, "y": 4.90625, "len": 0.375,   "dir": "e" },
+              { "x": 6.78125, "y": 4.8125,  "len": 0.34375, "dir": "e" },
+              { "x": 7.125,   "y": 4.78125, "len": 1.3125,  "dir": "e" },
+              { "x": 8.4375,  "y": 4.84375, "len": 0.34375, "dir": "e" },
+              { "x": 8.78125, "y": 4.90625, "len": 0.40625, "dir": "e" },
+              { "x": 9.1875,  "y": 5,       "len": 0.8125,  "dir": "e" }
+            ],
+            "masks": [ [3.9375, 4.6875, 0.84375, 1.5625] ]
+          }
+        },
         "mode": "motion",
         "panels": false,
         "ambient": "#5a7c8a",
@@ -4214,7 +4246,17 @@
       "wallTop": "stone",
       "doorStyle": { "style": "eh_lodge_stone_sd2", "tint": "#bdebee" },
       "lighting": {
-        "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 } },
+        "atmosphere": { "roomGrade": { "saturation": -0.2, "contrast": 0.06 },
+          "waterLap": {
+            "tint": "#5c9484",
+            "rects": [ { "x": 8.375, "y": 5.625, "w": 3.125, "h": 1, "shape": "ellipse", "loop": "font" } ],
+            "channels": [
+              { "x": 11.4375,  "y": 6.53125, "len": 5.65625, "dir": "w", "rows": 6 },
+              { "x": 16.90625, "y": 3.15625, "len": 3.375,   "dir": "s", "rows": 6 },
+              { "x": 16.90625, "y": 2.9375,  "len": 1.09375, "dir": "w", "rows": 6 }
+            ]
+          }
+        },
         "mode": "on",
         "panels": false,
         "ambient": "#4a526e",
