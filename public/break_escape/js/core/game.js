@@ -1058,6 +1058,9 @@ export function preload() {
     this.load.image('notes3', 'objects/notes3.png');
     this.load.image('notes4', 'objects/notes4.png');
     this.load.image('notes5', 'objects/notes5.png');
+    // A found note drawn with notes5 shows one of these instead (systems/found-note-sprite.js)
+    this.load.image('found_note_paper', 'objects/found_note_paper.png');
+    this.load.image('found_note_aged', 'objects/found_note_aged.png');
 
     
     // Servers and tech

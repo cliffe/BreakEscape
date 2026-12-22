@@ -131,11 +131,15 @@ export const DOCUMENT_ICON = objectUrl('text_file');
  * scenario's "sprite" (the tray's own picture, inventoryImageKey), then its type, then the plain
  * document glyph. Before, only the type was tried, so a log or form with a type that has no
  * picture of its own showed a broken image (slice 8 playtest B: "Mail link log").
+ * With imageKey (inventory.js inventoryImageKey), its key comes first: the tray's exact picture,
+ * so a found note drawn with notes5 shows its loose sheet here as in the tray (found-note-sprite.js).
  */
-export function objectIconChain(item) {
+export function objectIconChain(item, imageKey = null) {
     if (item?.type === HELPDESK_FORM_TYPE) return [DOCUMENT_ICON];
     const named = item?.sprite;
     const chain = [];
+    const tray = typeof imageKey === 'function' ? imageKey(item) : null;
+    if (typeof tray === 'string' && tray) chain.push(objectUrl(tray));
     if (typeof named === 'string' && named) chain.push(objectUrl(named));
     if (item?.type) chain.push(objectUrl(item.type));
     chain.push(DOCUMENT_ICON);
@@ -143,17 +147,17 @@ export function objectIconChain(item) {
 }
 
 /** The first picture to try: the item's sprite, else its type. */
-export function objectIconUrl(item) {
-    return objectIconChain(item)[0];
+export function objectIconUrl(item, imageKey = null) {
+    return objectIconChain(item, imageKey)[0];
 }
 
 /**
  * A picture that fails to load tries the next one (sprite, then type, then the document glyph),
  * never a broken image. Pass the item to get the chain; without it only the glyph is the fallback.
  */
-export function onIconError(img, item = null) {
+export function onIconError(img, item = null, imageKey = null) {
     img.addEventListener?.('error', () => {
-        const chain = item ? objectIconChain(item) : [null, DOCUMENT_ICON];
+        const chain = item ? objectIconChain(item, imageKey) : [null, DOCUMENT_ICON];
         const step = (img._iconStep ?? 0) + 1;
         if (step >= chain.length) return;
         img._iconStep = step;
