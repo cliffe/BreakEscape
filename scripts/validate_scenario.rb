@@ -4979,7 +4979,7 @@ def noncombatant_combat_ref_issues(json_data)
     what = case match[1] when 'npc_ko' then 'knocked out' when 'npc_phase', 'npc_calmed' then 'in a fight' else 'attacked' end
     issues << "❌ ERROR: #{where} listens for '#{m['eventPattern']}', but '#{match[2]}' is nonCombatant, so it is never #{what} and this can never fire. Drop the mapping, or drop nonCombatant."
   end
-  # NPC holders (Array or Hash eventMappings, rooms, top-level npcs, phoneNPCs) as the engine reads them.
+  # NPC holders (rooms, top-level npcs, phoneNPCs), their mappings read as the engine reads them.
   all_npc_event_mappings(json_data).each { |m, where| check.call(m, where) }
   # Objects and start items never fire eventMappings at all; still an error if they name a nonCombatant.
   json_data['rooms']&.each do |room_id, room|
@@ -4991,15 +4991,6 @@ def noncombatant_combat_ref_issues(json_data)
   Array(json_data['startItemsInInventory']).each_with_index do |it, i|
     Array(it['eventMappings']).each_with_index { |m, j| check.call(m, "startItemsInInventory[#{i}]/eventMappings[#{j}]") } if it.is_a?(Hash)
   end
-  # The singular eventMapping key some holders carry.
-  json_data['rooms']&.each do |room_id, room|
-    next unless room.is_a?(Hash)
-    Array(room['npcs']).each_with_index { |n, i| check.call(n['eventMapping'], "rooms/#{room_id}/npcs[#{i}]/eventMapping") if n.is_a?(Hash) }
-  end
-  %w[npcs phoneNPCs].each do |key|
-    Array(json_data[key]).each_with_index { |n, i| check.call(n['eventMapping'], "#{key}[#{i}]/eventMapping") if n.is_a?(Hash) }
-  end
-
   characters = json_data.dig('social', 'characters')
   if characters.is_a?(Hash)
     characters.each do |cid, ch|
@@ -5098,6 +5089,10 @@ end
 
 def check_common_issues(json_data, valid_item_types = nil)
   issues = []
+  # Every rule below reads NPC mappings as the engine does; raw_data keeps what the author wrote, for
+  # the two rules about the shape itself.
+  raw_data = json_data
+  json_data = with_engine_event_mappings(json_data)
   issues.concat(noncombatant_combat_ref_issues(json_data))
 
   # Validate a voice.fx config (Web Audio distortion/filtering applied to a speaker's TTS).
@@ -5821,14 +5816,15 @@ def check_common_issues(json_data, valid_item_types = nil)
           end
 
           # Validate eventMapping vs eventMappings (parameter name mismatch)
-          if npc['eventMapping'] && !npc['eventMappings']
+          written = raw_data['rooms'][room_id]['npcs'][idx]
+          if written['eventMapping'] && !written['eventMappings']
             issues << "❌ ERROR: '#{path}' uses 'eventMapping' (singular) - should use 'eventMappings' (plural). The NPCManager expects 'eventMappings' and won't register event listeners with 'eventMapping'"
           end
 
           # Validate eventMappings structure
-          if npc['eventMappings']
+          if written['eventMappings']
             # Check if it's an array
-            unless npc['eventMappings'].is_a?(Array)
+            unless written['eventMappings'].is_a?(Array)
               issues << "❌ ERROR: '#{path}' eventMappings is not an array - must be an array of event mapping objects"
             else
               npc['eventMappings'].each_with_index do |mapping, idx|
@@ -9947,11 +9943,44 @@ def check_biometric_requires_sample(json_data)
   issues
 end
 
-# Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path]. Both
-# forms are read the way npc-manager's _normalizeEventMappings does: an Array as is, and a
-# { pattern => config } Hash as entries whose eventPattern is the key unless the config has its own.
-def all_npc_event_mappings(json_data)
-  out = []
+# An NPC's mappings as the engine reads them (npc-manager.js registerNPC and _normalizeEventMappings):
+# the singular eventMapping key stands in when eventMappings is absent; an Array is taken as is; a
+# { pattern => config } Hash becomes entries whose eventPattern is the key unless the config has its own,
+# and a String config is that entry's targetKnot.
+def engine_event_mappings(npc)
+  maps = npc['eventMappings']
+  maps = npc['eventMapping'] unless js_truthy?(maps)
+  case maps
+  when Array then maps
+  when Hash
+    maps.map do |pattern, cfg|
+      extra = case cfg
+      when Hash then cfg
+      when String then { 'targetKnot' => cfg }
+      else {}
+      end
+      { 'eventPattern' => pattern }.merge(extra)
+    end
+  else []
+  end
+end
+
+def js_truthy?(value)
+  ![nil, false, 0, ''].include?(value)
+end
+
+# A copy of the scenario whose client NPCs (rooms[*].npcs, npcs, phoneNPCs) carry their mappings as an
+# eventMappings Array, so every rule reads them the way the engine does. The original is not changed.
+def with_engine_event_mappings(json_data)
+  copy = Marshal.load(Marshal.dump(json_data))
+  client_npc_holders(copy).each do |npc, _|
+    npc['eventMappings'] = engine_event_mappings(npc) if npc.key?('eventMappings') || npc.key?('eventMapping')
+  end
+  copy
+end
+
+# [npc, path] for every NPC record the client registers.
+def client_npc_holders(json_data)
   holders = []
   (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
     next unless room.is_a?(Hash)
@@ -9961,21 +9990,14 @@ def all_npc_event_mappings(json_data)
   %w[npcs phoneNPCs].each do |key|
     Array(json_data[key]).each_with_index { |npc, i| holders << [npc, "#{key}[#{i}]"] }
   end
-  holders.each do |npc, path|
-    next unless npc.is_a?(Hash)
+  holders.select { |npc, _| npc.is_a?(Hash) }
+end
 
-    maps = npc['eventMappings']
-    if maps.is_a?(Hash)
-      maps.each_with_index do |(pattern, cfg), idx|
-        next unless cfg.is_a?(Hash)
-
-        out << [{ 'eventPattern' => pattern }.merge(cfg), "#{path}/eventMappings[#{idx}]"]
-      end
-    elsif maps.is_a?(Array)
-      maps.each_with_index { |m, idx| out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash) }
-    end
+# Every eventMapping a client NPC carries, as [mapping, path], read as engine_event_mappings does.
+def all_npc_event_mappings(json_data)
+  client_npc_holders(json_data).flat_map do |npc, path|
+    engine_event_mappings(npc).each_with_index.filter_map { |m, idx| [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash) }
   end
-  out
 end
 
 # Reconcile-shaped Array mappings on holders that are not an NPC the client registers (an object, a
