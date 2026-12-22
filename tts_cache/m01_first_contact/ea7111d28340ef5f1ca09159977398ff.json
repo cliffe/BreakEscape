@@ -1,0 +1,13 @@
+{
+  "key": "ea7111d28340ef5f1ca09159977398ff",
+  "npc": "derek_lawson",
+  "text": "You again. Found anything in my server room, or just wandering?",
+  "voice": "Algieba",
+  "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:04:59Z"
+}

@@ -1026,8 +1026,9 @@ export class NotesMinigame extends MinigameScene {
                 this.updateCounter();
                 this.updateNavigation();
                 
-                // Automatically remove the note from the scene
-                this.removeNoteFromScene();
+                // The reader never removes a world note from the room. A takeable note leaves
+                // through addToInventory (interactions.js calls it before this opens) once the
+                // server accepts the take; a fixed one (a wall calendar) stays to be read again.
             }
         }
         

@@ -36,9 +36,10 @@
     "reveal_hostiles":   { "required": ["npcs"], "optional": [] },
     "lose_ally":         { "required": ["npc"], "optional": ["global", "leave", "text"] },
     "quest_reveal":      { "required": ["npc"], "optional": ["quest"] },
-    "influence":         { "required": ["npc"], "optional": ["delta", "set", "reason", "once", "window", "cap", "oneStage"] },
+    "influence":         { "required": ["npc"], "optional": ["delta", "set", "reason", "once", "window", "cap", "oneStage", "doing"] },
     "open_wifi_panel":   { "required": [], "optional": ["objectId"] },
     "lock_screen":       { "required": [], "optional": ["objectId"] },
-    "doom_add":          { "required": ["source"], "optional": ["revealsOutcome"] }
+    "doom_add":          { "required": ["source"], "optional": ["revealsOutcome"] },
+    "log_row":           { "required": ["logSource", "row"], "optional": [] }
   }
 }
