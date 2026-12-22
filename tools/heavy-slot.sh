@@ -29,6 +29,12 @@
 # ticket whose lock is free belongs to a waiter that has gone (kill -9 included, PIDs not involved), so whoever
 # finds it removes it, and nobody waits for it. A waiter that gives up, or whose caller goes, drops its ticket.
 # Each give-up after the max wait adds one line to give-up.log beside the lock files (all worktrees share it).
+# Order follows the wall clock: a clock stepped back puts newcomers ahead until it catches up.
+#
+# A stopped waiter (Ctrl-Z, SIGSTOP, a frozen sandbox) keeps its ticket lock, so every waiter also touches its
+# own ticket each time round its loop. A ticket that is locked but untouched for HEAVY_SLOT_STALE seconds is
+# skipped, never removed, and --status marks it "not responding"; when its waiter resumes it has its old place
+# again. A wrong skip only lets two waiters try for a slot at once, and the slot lock keeps that safe.
 #
 # Copies of this script from before the queue (other worktrees, not yet merged with main) take no ticket and
 # poll every 3 s. They still work and never block the queue, but they are not in order: when a slot frees, an
@@ -47,15 +53,17 @@
 #                         cannot stop every stream
 #   HEAVY_SLOT_BROWSER_COUNT, HEAVY_SLOT_BROWSER_MAX_WAIT   the same for the browser pool (6, 900)
 #   HEAVY_SLOT_POLL       seconds a waiter behind the head blocks on the ticket ahead before it looks again
-#                         (default 3)
+#                         (default 3, and never more than a third of HEAVY_SLOT_STALE)
 #   HEAVY_SLOT_HEAD_POLL  seconds between the head's tries for a slot (default 0.5; a --hold waiter also
 #                         checks stdin this often)
+#   HEAVY_SLOT_STALE      seconds without a touch before a waiter's ticket is skipped (default 15)
 #   HEAVY_SLOT_REPEAT     seconds between "still waiting" lines (default 180)
 #   HEAVY_SLOT_DIR        folder for the lock files (tests use it)
 #   HEAVY_SLOT_HELD       set for the command, so a nested call runs inside the slot it already has
 #                         (HEAVY_SLOT_HELD_BROWSER for the browser pool: each pool has its own mark). A
 #                         waiter that gives up after the max wait sets it to "gave-up", so a nested call in
-#                         that pool goes straight on too; a nested call in the other pool still queues
+#                         that pool goes straight on too; a nested call in the other pool still queues. Anything
+#                         the command leaves running (a server) inherits the mark, so it skips that queue too
 set -uo pipefail
 
 usage() {
@@ -95,6 +103,11 @@ POLL="$(number "${HEAVY_SLOT_POLL:-}" 3)"
 HEAD_POLL="${HEAVY_SLOT_HEAD_POLL:-0.5}"
 [[ "$HEAD_POLL" =~ ^([1-9][0-9]{0,3}|[0-9]{1,3}\.[0-9]{1,3})$ ]] && [[ ! "$HEAD_POLL" =~ ^[0.]+$ ]] || HEAD_POLL=0.5
 REPEAT="$(number "${HEAVY_SLOT_REPEAT:-}" 180)"
+STALE="$(number "${HEAVY_SLOT_STALE:-}" 15)"
+# The longest block on the ticket ahead. A healthy waiter touches its ticket at least this often.
+AHEAD_WAIT=$((STALE / 3))
+[ "$AHEAD_WAIT" -ge 1 ] || AHEAD_WAIT=1
+[ "$AHEAD_WAIT" -le "$POLL" ] || AHEAD_WAIT="$POLL"
 
 # Sets PREFIX (lock file names), COUNT, MAX_WAIT and HELD_VAR for pool $1. The tests pool keeps the names it
 # had before there were pools.
@@ -164,16 +177,20 @@ try_slot() { exec 9>>"$DIR/$PREFIX.$1" && flock -n 9; }
 GIVE_UP_LOG="$DIR/give-up.log"
 
 # The queue. A ticket is $PREFIX.wait.<arrival in ns>.<pid>.<random>, locked on fd 8 by its waiter.
-TICKET=""
+TICKET="" JOIN_TMP=""
 join_queue() {
   local tmp="$DIR/.$PREFIX.join.$$.$RANDOM" ns name
-  printf '%s\n%s\n' "$LABEL, pid $$, $PWD, since $(date +%H:%M)" "$(date +%s)" > "$tmp" 2>/dev/null || return 1
+  # However this process ends from here (kill -9 apart), the temporary file goes with it.
+  JOIN_TMP="$tmp"
+  trap 'rm -f "$JOIN_TMP"' EXIT
+  printf '%s\n%s\n' "$LABEL, pid $$, $PWD, since $(date +%H:%M)" "$(date +%s)" > "$tmp" 2>/dev/null || { rm -f "$tmp"; trap - EXIT; return 1; }
   # Locked before it gets its queue name, so nobody ever sees a live waiter's ticket unlocked.
-  if ! { exec 8<"$tmp"; } 2>/dev/null || ! flock -n 8; then exec 8<&-; rm -f "$tmp"; return 1; fi
+  if ! { exec 8<"$tmp"; } 2>/dev/null || ! flock -n 8; then exec 8<&-; rm -f "$tmp"; trap - EXIT; return 1; fi
   ns="$(date +%s%N)"
   [[ "$ns" =~ ^[0-9]{19}$ ]] || ns="$(date +%s)000000000"
   name="$DIR/$PREFIX.wait.$ns.$$.$RANDOM$RANDOM"
-  if ! mv -f "$tmp" "$name" 2>/dev/null; then exec 8<&-; rm -f "$tmp"; return 1; fi
+  if ! mv -f "$tmp" "$name" 2>/dev/null; then exec 8<&-; rm -f "$tmp"; trap - EXIT; return 1; fi
+  trap - EXIT
   TICKET="$name"
 }
 # Removed first, then unlocked, so the waiter behind wakes to a queue without it.
@@ -182,9 +199,24 @@ leave_queue() { if [ -n "$TICKET" ]; then rm -f "$TICKET"; TICKET=""; fi; exec 8
 alive() {
   local r=0
   { exec 7<"$1"; } 2>/dev/null || return 1
-  if flock -n 7; then rm -f "$1"; r=1; fi
+  if flock -n 7 8<&-; then rm -f "$1"; r=1; fi
   exec 7<&-
   return $r
+}
+# The waiter of live ticket $1 has not been round its loop for STALE seconds: stopped or frozen.
+stale() {
+  local touched now
+  touched="$(stat -c %Y "$1" 2>/dev/null)" || return 1
+  printf -v now '%(%s)T' -1
+  [ $((now - touched)) -gt "$STALE" ]
+}
+# --hold: give up once the caller has closed stdin. Waits up to HEAD_POLL for something to read.
+check_stdin() {
+  local rc
+  # read times out (status above 128) or, at end of input, fails at once.
+  IFS= read -r -t "$HEAD_POLL" _
+  rc=$?
+  if [ "$rc" -ne 0 ] && [ "$rc" -le 128 ]; then leave_queue; say "$LABEL gave up: its caller closed stdin"; exit 75; fi
 }
 # Ticket key $1 (time.pid.random, from the file name) came before key $2.
 before() {
@@ -196,7 +228,7 @@ before() {
   if ((10#$a2 != 10#$b2)); then ((10#$a2 < 10#$b2)); return; fi
   ((10#$a3 < 10#$b3))
 }
-# Sets AHEAD (the nearest live ticket before ours, empty when this waiter is the head) and NAHEAD.
+# Sets AHEAD (the nearest responding ticket before ours, empty when this waiter is the head) and NAHEAD.
 scan_queue() {
   AHEAD="" NAHEAD=0
   [ -n "$TICKET" ] || return 0
@@ -207,6 +239,7 @@ scan_queue() {
     k="${f##*/}"; k="${k#"$PREFIX".wait.}"
     before "$k" "$mine" || continue
     alive "$f" || continue
+    ! stale "$f" || continue
     NAHEAD=$((NAHEAD + 1))
     if [ -z "$best" ] || before "$best" "$k"; then best="$k" AHEAD="$f"; fi
   done
@@ -227,7 +260,9 @@ if [ "$STATUS" = 1 ]; then
     waiters=() n=0
     while IFS= read -r f; do
       [ -n "$f" ] && alive "$DIR/$f" || continue
-      n=$((n + 1)); waiters+=("$p waiter $n: $(describe "$DIR/$f" waited)")
+      n=$((n + 1)); line="$p waiter $n: $(describe "$DIR/$f" waited)"
+      ! stale "$DIR/$f" || line="$line, not responding"
+      waiters+=("$line")
     done < <(for f in "$DIR/$PREFIX".wait.*; do [ -e "$f" ] && echo "${f##*/}"; done | LC_ALL=C sort)
     gave="$(grep -c "^[^ ]* $p gave up " "$GIVE_UP_LOG" 2>/dev/null)"
     gave="${gave:-0}"
@@ -250,6 +285,8 @@ while :; do
     say "$LABEL not run: process $WHILE_PID has gone"
     exit 75
   fi
+  # Say this waiter is still going, before it judges anyone else.
+  [ -z "$TICKET" ] || touch -c "$TICKET" 2>/dev/null
   scan_queue
   if [ -z "$AHEAD" ]; then
     for ((i = 1; i <= COUNT; i++)); do
@@ -284,16 +321,24 @@ while :; do
     last=$SECONDS
     say "$LABEL still waits for a $POOL slot ($(ago $((SECONDS - started))) so far; tools/heavy-slot.sh --status)"
   fi
-  if [ "$HOLD" = 1 ]; then
-    # Wait on stdin instead of sleeping: read times out (status above 128) or, at end of input, fails at once.
-    IFS= read -r -t "$HEAD_POLL" _
-    rc=$?
-    if [ "$rc" -ne 0 ] && [ "$rc" -le 128 ]; then leave_queue; say "$LABEL gave up: its caller closed stdin"; exit 75; fi
-  elif [ -n "$AHEAD" ]; then
-    # Behind someone: wake as soon as the waiter ahead leaves or dies (its lock frees), or after POLL.
-    { exec 7<"$AHEAD"; } 2>/dev/null && flock -w "$POLL" 7
+  if [ -n "$AHEAD" ]; then
+    # Behind someone: wake as soon as the waiter ahead leaves or dies (its lock frees), or after AHEAD_WAIT.
+    # Fd 8 is closed for children, so an orphan cannot keep a dead waiter's ticket locked.
+    if [ "$HOLD" = 0 ]; then
+      { exec 7<"$AHEAD"; } 2>/dev/null && flock -w "$AHEAD_WAIT" 7 8<&-
+    elif { exec 7<"$AHEAD"; } 2>/dev/null; then
+      # --hold also looks at stdin every HEAD_POLL, without going through the whole queue again.
+      until_=$((SECONDS + AHEAD_WAIT))
+      while ! flock -w "$HEAD_POLL" 7 8<&- && [ "$SECONDS" -lt "$until_" ]; do
+        ! read -r -t 0 || check_stdin
+      done
+      ! read -r -t 0 || check_stdin
+    fi
     exec 7<&-
+  elif [ "$HOLD" = 1 ]; then
+    # The head waits on stdin instead of sleeping.
+    check_stdin
   else
-    sleep "$HEAD_POLL"
+    sleep "$HEAD_POLL" 8<&-
   fi
 done

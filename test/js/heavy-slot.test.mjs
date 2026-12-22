@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tools', 'heavy-slot.sh');
+// The script as it was before the queue (origin/main at the time), for running old and new copies together.
+const OLD_SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'heavy-slot-pre-queue.sh');
 const hasFlock = spawnSync('bash', ['-c', 'command -v flock']).status === 0;
 const opts = { skip: hasFlock ? false : 'flock is not installed', timeout: 60000 };
 
@@ -421,32 +423,157 @@ test('a waiter killed in the queue does not hold up the one behind it, and its t
     assert.equal(await c.done, 0);
 });
 
-test('an old-style waiter (no ticket, plain polling) and new waiters share the slot with no deadlock', opts, async () => {
+// Guard: passes before and after the stale-ticket change.
+test('a copy from before the queue and a new waiter share the slot with no deadlock', opts, async () => {
     const dir = freshDir();
     const one = { HEAVY_SLOT_COUNT: '1' };
     const a = start(dir, job(dir, 'a'), one);
     await until('a runs', () => on(dir, 'a'));
-    // What a copy from before the queue does with the lock files: poll slot.1, ignore tickets.
-    const slot = join(dir, 'slots', 'slot.1');
-    const old = spawn('bash', ['-c', `exec 9>>'${slot}'; until flock -n 9; do sleep 1; done; `
-        + `touch old.on; while [ ! -e old.go ] && [ -e '${dir}/old.on' ]; do sleep 0.05; done`], { cwd: dir });
+    const old = spawn('bash', [OLD_SCRIPT, ...job(dir, 'old')], { env: env(dir, one), cwd: dir });
     started.push(old);
+    old.err = ''; old.stderr.on('data', (d) => { old.err += d; });
     const oldDone = new Promise((res) => old.on('close', res));
     const w = start(dir, job(dir, 'w'), one);
-    await until('w waits', () => /w waits/.test(w.err));
+    await until('both wait', () => /old waits/.test(old.err) && /w waits/.test(w.err));
+    // An old copy under a new run that gave up waiting goes straight on.
+    const nested = spawnSync('bash', [OLD_SCRIPT, 'echo', 'ran'], { env: env(dir, { ...one, HEAVY_SLOT_HELD: 'gave-up' }), encoding: 'utf8', cwd: dir, timeout: 10000 });
+    assert.equal(nested.stdout, 'ran\n', nested.stderr);
     go(dir, 'a');
     assert.equal(await a.done, 0);
     // Whichever wins the freed slot, the other runs once it is free again.
     await until('w or old runs', () => on(dir, 'w') || on(dir, 'old'));
     const [first, second] = on(dir, 'w') ? ['w', 'old'] : ['old', 'w'];
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1500));
     assert.equal(on(dir, second), false, 'one slot, one runner');
     go(dir, first);
     await until(`${second} runs`, () => on(dir, second));
     go(dir, second);
     assert.equal(await w.done, 0);
     assert.equal(await oldDone, 0);
+    assert.doesNotMatch(w.err + old.err, /anyway/);
     assert.deepEqual(tickets(dir), []);
+});
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+for (const pool of ['tests', 'browser']) {
+    test(`${pool} pool: a stopped head is skipped, keeps its ticket, and takes its old place when resumed`, opts, async () => {
+        const dir = freshDir();
+        const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_BROWSER_COUNT: '1', HEAVY_SLOT_STALE: '3' };
+        const run = (name) => start(dir, ['--pool', pool, ...job(dir, name)], one);
+        const a = run('a');
+        await until('a runs', () => on(dir, 'a'));
+        const ws = {};
+        for (const name of ['b', 'c', 'd']) {
+            ws[name] = run(name);
+            await until(`${name} waits`, () => new RegExp(`${name} waits`).test(ws[name].err));
+        }
+        ws.b.kill('SIGSTOP');
+        go(dir, 'a');
+        assert.equal(await a.done, 0);
+        await until('c runs although b, ahead of it, is stopped', () => on(dir, 'c'), 10000);
+        assert.equal(on(dir, 'd'), false);
+        const st = status(dir, one);
+        assert.match(st, new RegExp(`^${pool} waiter 1: b, .*, not responding$`, 'm'), st);
+        assert.match(st, new RegExp(`^${pool} waiter 2: d, .*, waited \\d+ s$`, 'm'), st);
+        assert.equal(tickets(dir).length, 2, 'the stopped waiter keeps its ticket');
+        ws.b.kill('SIGCONT');
+        await until('b responds again', () => !/not responding/.test(status(dir, one)));
+        go(dir, 'c');
+        await until('b or d runs', () => on(dir, 'b') || on(dir, 'd'), 10000);
+        assert.ok(on(dir, 'b') && !on(dir, 'd'), 'b is ahead of d again');
+        go(dir, 'b');
+        await until('d runs', () => on(dir, 'd'));
+        go(dir, 'd');
+        for (const w of Object.values(ws)) {
+            assert.equal(await w.done, 0, w.err);
+            assert.doesNotMatch(w.err, /anyway/);
+        }
+        assert.deepEqual(tickets(dir), []);
+    });
+}
+
+// Guard: nothing was skipped before there was staleness. It fails if a healthy waiter stops touching its
+// ticket, or blocks on the ticket ahead for longer than the stale time.
+test('healthy waiters, head or not, are never skipped, however long the poll', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_STALE: '4', HEAVY_SLOT_POLL: '30' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    const b = start(dir, job(dir, 'b'), one);
+    await until('b waits', () => /b waits/.test(b.err));
+    const c = start(dir, job(dir, 'c'), one);
+    await until('c waits', () => /c waits/.test(c.err));
+    await pause(6500);
+    const d = start(dir, job(dir, 'd'), one);
+    await until('d waits', () => /d waits/.test(d.err));
+    assert.match(d.err, /2 ahead of it in the queue/);
+    assert.doesNotMatch(status(dir, one), /not responding/);
+    b.kill('SIGKILL'); // c has been quiet behind b all this time, and is the head at once
+    await b.done;
+    assert.doesNotMatch(status(dir, one), /not responding/);
+    go(dir, 'a');
+    await until('c runs', () => on(dir, 'c'));
+    assert.equal(on(dir, 'd'), false);
+    go(dir, 'c');
+    await until('d runs', () => on(dir, 'd'));
+    go(dir, 'd');
+    for (const p of [a, c, d]) assert.equal(await p.done, 0, p.err);
+});
+
+test('a waiter\'s child processes do not inherit its ticket lock', opts, async () => {
+    const dir = freshDir();
+    const one = { HEAVY_SLOT_COUNT: '1', HEAVY_SLOT_STALE: '60', HEAVY_SLOT_POLL: '20', HEAVY_SLOT_HEAD_POLL: '20' };
+    const a = start(dir, job(dir, 'a'), one);
+    await until('a runs', () => on(dir, 'a'));
+    // b, the head, is in its sleep; c is in its flock on b. Killing each leaves that child behind.
+    for (const [name, ahead] of [['b', 0], ['c', 1]]) {
+        const w = start(dir, job(dir, name), one);
+        await until(`${name} waits`, () => new RegExp(`${name} waits`).test(w.err));
+        await pause(500);
+        w.kill('SIGKILL');
+        await new Promise((res) => w.on('exit', res));
+        assert.match(status(dir, one), /^tests queue: 0 waiting/m, `${name}'s child kept its ticket locked (${ahead})`);
+    }
+    go(dir, 'a');
+    assert.equal(await a.done, 0);
+});
+
+test('a ticket that cannot be written leaves no temporary file behind', opts, () => {
+    const dir = freshDir();
+    // No file may grow past 0 bytes, as on a full disk; with XFSZ ignored the write fails instead of killing.
+    const r = spawnSync('bash', ['-c', `trap '' XFSZ; ulimit -f 0; exec bash '${SCRIPT}' echo ran`], { env: env(dir), encoding: 'utf8', cwd: dir });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, 'ran\n');
+    assert.deepEqual(readdirSync(join(dir, 'slots')).filter((f) => f.includes('.join.')), []);
+});
+
+test('--hold waiters behind the head do not rescan the queue at the head\'s rate, and still see stdin close', opts, async () => {
+    const dir = freshDir();
+    // A flock that records who called it and how, then runs the real one.
+    const bin = join(dir, 'bin'); mkdirSync(bin);
+    const real = spawnSync('bash', ['-c', 'type -P flock'], { encoding: 'utf8' }).stdout.trim();
+    const log = join(dir, 'flock.log');
+    writeFileSync(join(bin, 'flock'), `#!/bin/sh\necho "$PPID $*" >> '${log}'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+    const one = { HEAVY_SLOT_BROWSER_COUNT: '1', HEAVY_SLOT_POLL: '30', PATH: `${bin}:${process.env.PATH}` };
+    const ws = [];
+    for (const name of ['h', 'b', 'c', 'd']) {
+        const w = hold(dir, 'browser', name, one);
+        await until(`${name} ready`, () => (name === 'h' ? w.out !== '' : new RegExp(`${name} waits`).test(w.err)));
+        ws.push(w);
+    }
+    const [h, b, c, d] = ws;
+    // Each look at a ticket ahead is one "flock -n 7" from the waiter's own shell.
+    const looks = () => readFileSync(log, 'utf8').split('\n').filter((l) => l === `${d.pid} -n 7`).length;
+    const before_ = looks();
+    await pause(4000);
+    assert.ok(looks() - before_ <= 6, `${looks() - before_} looks at tickets in 4 s`);
+    d.stdin.end();
+    await until('d sees stdin close', () => d.exitCode !== null, 3000);
+    assert.equal(d.exitCode, 75);
+    for (const w of [c, b]) { w.stdin.end(); assert.equal(await w.done, 75); }
+    h.stdin.end();
+    assert.equal(await h.done, 0);
 });
 
 test('a give-up drops its ticket, is logged with its pool, and --status counts it', opts, async () => {
