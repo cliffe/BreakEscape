@@ -99,7 +99,7 @@ test('the dust and lift panels wrap their meters and buttons in .dusting-actions
 test('short landscape is a two-column grid, canvas left and controls right', () => {
     const r = rule('.dusting-short');
     assert.match(r, /display: grid/);
-    assert.match(r, /grid-template-columns: auto minmax\(0, 1fr\)/);
+    assert.match(r, /grid-template-columns: minmax\(180px, auto\) minmax\(0, 1fr\)/);
     assert.match(rule('.dusting-short .dusting-main'), /display: contents/);
     assert.match(rule('.dusting-short .dusting-stage'), /grid-column: 1/);
     assert.match(rule('.dusting-short .dusting-panel'), /grid-column: 2/);
@@ -162,10 +162,10 @@ test('short/long labels: visible short text sits inside the accessible name (hid
     const lift = g._htmlLift();
     assert.doesNotMatch(dust + lift, /dusting-btn[^>]*aria-label/);
     // long words (.dusting-lx) show in long mode only; short mode appends the detail (.dusting-ls) after the visible text
-    assert.match(dust, /Puff<span class="dusting-lx"> off excess<\/span> \(T\)<span class="dusting-ls">, puff off excess<\/span>/);
-    assert.match(dust, /Fine<span class="dusting-lx"> brush<\/span> \(F\)<span class="dusting-ls">, fine brush<\/span>/);
-    assert.match(dust, /<span class="dusting-lx">Change <\/span><span class="dusting-lv" data-long="powder" data-short="Powder">powder<\/span> \(C\)/);
-    assert.match(lift, /<span class="dusting-lx">Peel and <\/span><span class="dusting-lv" data-long="mount" data-short="Mount">mount<\/span> \(P\)/);
+    assert.match(dust, /Puff<span class="dusting-lx"> off excess<\/span><span class="dusting-keyhint"> \(T\)<\/span><span class="dusting-ls">, puff off excess<\/span>/);
+    assert.match(dust, /Fine<span class="dusting-lx"> brush<\/span><span class="dusting-keyhint"> \(F\)<\/span><span class="dusting-ls">, fine brush<\/span>/);
+    assert.match(dust, /<span class="dusting-lx">Change <\/span><span class="dusting-lv" data-long="powder" data-short="Powder">powder<\/span><span class="dusting-keyhint"> \(C\)<\/span>/);
+    assert.match(lift, /<span class="dusting-lx">Peel and <\/span><span class="dusting-lv" data-long="mount" data-short="Mount">mount<\/span><span class="dusting-keyhint"> \(P\)<\/span>/);
     assert.match(lift, /Back<span class="dusting-lx"> to dusting<\/span><span class="dusting-ls">, back to dusting<\/span>/);
     // full text as the title
     assert.match(dust, /title="Puff off excess \(T\)"/);
@@ -637,4 +637,51 @@ test('390x844 and 844x390 pick the layouts the footer rules target (portrait lon
     assert.ok(l.short === true, 'landscape is short, so the examine footer rule applies');
     const d = layoutAt(1280, 720, 'examine');
     assert.ok(d.short === false, 'desktop is not short');
+});
+
+// ---- phones held sideways: title width, sticky prompt, forensic note ----
+
+test('the short title never widens the canvas column: 16 px h2, object name on its own clipped line', () => {
+    assert.match(rule('.dusting-short .dusting-title'), /width: 0; min-width: 100%; box-sizing: border-box/);
+    assert.match(rule('.dusting-short .dusting-title h2'), /font-size: 16px; line-height: 24px/);
+    const o = rule('.dusting-short .dusting-object');
+    assert.match(o, /display: block; font-size: 16px/);
+    assert.match(o, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
+    assert.ok('Fingerprint kit'.length * 16 <= 260, 'one line in the 260 px canvas column');
+    assert.ok(css.indexOf('.dusting-short .dusting-title h2 {') > css.indexOf('.dusting-title h2 {'), 'after the base h2 rule');
+});
+
+test('the short prompt is sticky and opaque, and both scrollers pad for two lines of it', () => {
+    const p = rule('.dusting-short .dusting-panel > .dusting-prompt');
+    assert.match(p, /position: sticky; top: 0; z-index: 4; background: var\(--d-bg\)/);
+    assert.match(rule('.dusting-short .dusting-panel'), /scroll-padding-top: 36px/);
+    assert.match(rule('.dusting-short[data-step="compare"]'), /scroll-padding-top: 36px/);
+    // the brushed rule still wins: more specific, and it takes the prompt out of flow
+    assert.match(css, /\.dusting-short\[data-step="dust"\]\[data-brushed\] \.dusting-panel > \.dusting-prompt,/);
+});
+
+test('short status is hidden only while it repeats the step, on examine, find and powder; jars are at 1x', () => {
+    const i = css.indexOf('.dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status.dusting-repeat {');
+    assert.ok(i > 0);
+    assert.match(css.slice(i, css.indexOf('}', i)), VISHIDE);
+    assert.match(rule('.dusting-short .dusting-jar [data-slot] canvas'), /width: 32px !important; height: 56px !important/);
+    const flags = new Set();
+    const g = Object.create(DustingMinigame.prototype);
+    Object.assign(g, { step: 'find', statusEl: { textContent: '', classList: { toggle: (c, on) => (on ? flags.add(c) : flags.delete(c)) } } });
+    g.announce('Step 1, find the print. Sweep the torch across the surface and mark the patch of curved ridges.');
+    assert.ok(flags.has('dusting-repeat'));
+    g.announce('Faint ridges catch the light here.');
+    assert.ok(!flags.has('dusting-repeat'), 'the near cue has no other visible copy');
+});
+
+test('touch drops key letters from coach and announcements; a mouse keeps them', () => {
+    const g = Object.create(DustingMinigame.prototype);
+    Object.assign(g, { statusEl: { textContent: '' }, step: 'dust', _pointerType: 'touch' });
+    g.announce(FEATHER_SUGGESTION);
+    assert.equal(g.statusEl.textContent, FEATHER_SUGGESTION.replace(' (B)', ''));
+    assert.doesNotMatch(g.statusEl.textContent, /\(B\)/);
+    g._pointerType = 'mouse';
+    g.announce(FEATHER_SUGGESTION);
+    assert.equal(g.statusEl.textContent, FEATHER_SUGGESTION);
+    assert.match(css, /\.dusting-touch \.dusting-keyhint, \.dusting-touch \[data-keys\] \{ display: none; \}/);
 });

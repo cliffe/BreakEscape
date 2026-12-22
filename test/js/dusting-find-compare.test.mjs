@@ -49,7 +49,7 @@ test('proximity: a real print is near at its centre and not at every corner', ()
 });
 
 test('find step: key line by difficulty, one visible copy of the cue, queued announce, touch on lift', () => {
-    assert.match(game, /Move the torch with the mouse or arrow keys\. \$\{look\}/);
+    assert.match(game, /keyHint\('Move the torch with the mouse or arrow keys\. '\)\}\$\{look\}/);
     assert.match(game, /Look for a dotted patch\./);
     assert.match(game, /Look for a small patch of curved ridges in the beam\./);
     assert.match(game, /findFloor === 0/);
@@ -202,7 +202,7 @@ test('wrong pick: card is rejected, feedback shown above the cards, other cards 
 });
 
 test('find step: a plain "what to do" line says to sweep the torch and check, without naming the print (m09)', () => {
-    assert.match(game, /<p class="dusting-goal">What to do: sweep the torch over the surface until it sits on a print, then click or press Space to check the spot\.<\/p>/);
+    assert.match(game, /<p class="dusting-goal">What to do: sweep the torch over the surface until it sits on a print, then click\$\{keyHint\(' or press Space'\)\} to check the spot\.<\/p>/);
     assert.match(css, /\.dusting-goal \{ color: var\(--d-accent\); \}/);
     assert.match(game, /Click or Space: check the spot under the torch\./);
 });

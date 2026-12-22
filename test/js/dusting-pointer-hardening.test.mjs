@@ -26,7 +26,7 @@ function layoutAt(w, mm) {
     if (mm) window.matchMedia = q => ({ matches: mm(w), media: q }); else delete window.matchMedia;
     const g = {
         step: 'examine', root: { classList: { contains: () => false, toggle() {} } }, canvas: { style: {}, hidden: false },
-        _placeFoot() {}, _zoomInStage: () => false
+        _placeFoot() {}, _placeForensic() {}, _zoomInStage: () => false
     };
     try { proto._layout.call(g); } finally { delete window.matchMedia; }
     return g.wide;

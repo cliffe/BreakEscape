@@ -293,7 +293,7 @@
    the panel's own instruction line (.dusting-instr, hidden there): no grid row of its own, so it adds no height. */
 .dusting-prompt { margin: 0 0 8px; padding: 2px 8px; border: 2px solid var(--d-line); border-left-color: var(--d-accent); background: var(--d-panel); color: var(--d-accent); font-size: 24px; line-height: 1.1; flex: 0 0 auto; }
 .dusting-prompt:empty { display: none; }
-.dusting-short .dusting-panel > .dusting-prompt { margin: 0 0 4px; padding: 0 6px; border-width: 0 0 0 2px; font-size: 16px; line-height: 16px; background: transparent; }
+.dusting-short .dusting-panel > .dusting-prompt { margin: 0 0 4px; padding: 0 6px; border-width: 0 0 0 2px; font-size: 16px; line-height: 16px; position: sticky; top: 0; z-index: 4; background: var(--d-bg); }
 .dusting-short .dusting-panel > :is(.dusting-instr, .dusting-goal) { display: none; }
 .dusting-short[data-step="compare"] .dusting-keys { display: none; }   /* the prompt names the card keys */
 @media (max-width: 760px) { .dusting-root:not(.dusting-short) .dusting-prompt { font-size: 20px; margin-bottom: 6px; } }
@@ -302,18 +302,21 @@
    The canvas sits on the left at a whole-number scale chosen in JS (never below 1x), the title, steps and
    controls on the right; the controls column scrolls on its own and keeps the action row pinned. */
 .dusting-short {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    display: grid; grid-template-columns: minmax(180px, auto) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
     column-gap: 12px; height: calc(100dvh - 24px); overflow: hidden; padding: 6px 10px; font-size: 18px;
     scroll-padding: 6px;   /* a control scrolled into view keeps its focus ring clear of the root's scroll edge */
 }
-.dusting-short .dusting-title { grid-column: 1; grid-row: 1; margin-bottom: 4px; padding-right: 0; gap: 0 8px; }
+/* width 0 + min-width 100%: the title fills column 1 but never widens it (the canvas sets its width) */
+.dusting-short .dusting-title { grid-column: 1; grid-row: 1; display: block; width: 0; min-width: 100%; box-sizing: border-box; margin-bottom: 4px; padding-right: 0; }
+.dusting-short .dusting-title h2 { font-size: 16px; line-height: 24px; }
+.dusting-short .dusting-object { display: block; font-size: 16px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dusting-short .dusting-steps { grid-column: 2; grid-row: 1; margin: 0 0 4px; flex-wrap: nowrap; padding-right: 44px; }
 .dusting-short .dusting-steps li { flex: 1 1 0; min-width: 0; padding: 2px 3px; font-size: 16px; overflow: hidden; white-space: nowrap; }
 .dusting-short .dusting-step-num { display: none; }
 .dusting-short .dusting-main { display: contents; }
 .dusting-short .dusting-stage { grid-column: 1; grid-row: 2 / 6; align-self: start; max-height: 100%; overflow-y: auto; }
 .dusting-short .dusting-panel { grid-column: 2; grid-row: 2; min-width: 0; width: auto; overflow-y: auto; align-self: stretch;
-    --d-pin-h: 44px; --d-strip-h: calc(var(--d-pin-h) + 36px); scroll-padding-bottom: var(--d-strip-h); display: flex; flex-direction: column; }
+    --d-pin-h: 44px; --d-strip-h: calc(var(--d-pin-h) + 36px); scroll-padding-top: 36px; scroll-padding-bottom: var(--d-strip-h); display: flex; flex-direction: column; }
 /* Strip height 80 = buttons 44 + Coverage meter 36 (16 label + 16 bar + 2 rule + 2 padding). Tighter text rows
    and compact one-line tool cards (no icon, 28 px) keep the tool row in the room above the strip. */
 .dusting-short .dusting-panel h3 { margin: 0 0 4px; }
@@ -355,6 +358,16 @@
 .dusting-short .dusting-status { grid-column: 2; grid-row: 4; font-size: 16px; }
 .dusting-short .dusting-options { grid-column: 2; grid-row: 5; gap: 4px 12px; font-size: 16px; }
 .dusting-short .dusting-options label { min-height: 28px; }
+/* The jar art at its own size (32x56): at 2x the first jar ends below the fold at 667x375 */
+.dusting-short .dusting-jar [data-slot] canvas { width: 32px !important; height: 56px !important; }
+/* Examine, find and powder: a status line that only repeats the step is read, not drawn (the prompt says it). Other messages
+   (the near-print cue, steady hand) show as before; empty, it takes no height. */
+.dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status { min-height: 0; }
+.dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status.dusting-repeat {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+/* Touch: no key names (class set in _updatePrompt). The footer Keys line and every key hint go. */
+.dusting-touch .dusting-keyhint, .dusting-touch [data-keys] { display: none; }
 /* Dust step at 667x375: the over-brush warning wraps to four lines, so the options rows (24 px labels, no row gap) and the tools and
    powder line (2 px, 0 px below) give the feedback line the 18 px it needs above the pinned strip. */
 .dusting-short[data-step="dust"] .dusting-options { row-gap: 0; }
@@ -390,7 +403,7 @@
 .dusting-short .dusting-actions .dusting-buttons { gap: 4px; }
 /* Compare screen in short landscape: the frame scrolls as a whole (the panel no longer scrolls on its own) so
    the reference cards sit right under the instructions on first view; the options and key lines are below. */
-.dusting-short[data-step="compare"] { grid-template-rows: auto auto auto auto auto calc(var(--d-foot-h, 50px) - 6px); overflow-y: auto; scroll-padding-bottom: var(--d-foot-h, 50px); }
+.dusting-short[data-step="compare"] { grid-template-rows: auto auto auto auto auto calc(var(--d-foot-h, 50px) - 6px); overflow-y: auto; scroll-padding-top: 36px; scroll-padding-bottom: var(--d-foot-h, 50px); }
 .dusting-short[data-step="compare"] .dusting-panel { overflow-y: visible; align-self: start; }
 .dusting-short[data-step="compare"] .dusting-refs { margin: 4px 0; gap: 6px; }
 .dusting-short .dusting-ref { padding: 4px; }

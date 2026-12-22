@@ -223,3 +223,54 @@ test('stagePrompt: matched compare adds the L hint only when the layout is not s
     assert.equal(stagePrompt('compare', { patternOk: true, identified: true, short: true }), 'Choose Log the print.');
     for (const o of [{}, { patternOk: true, count: 4 }, { patternOk: true, identified: true }]) assert.doesNotMatch(stagePrompt('compare', o), /\b(loop|whorl|arch)\b|card [1-9]\b/i);
 });
+
+test('the lift prompt names the button as drawn: Mount in short mode, Peel and mount otherwise; mouse wording unchanged', () => {
+    assert.match(stagePrompt('lift', { touch: true, short: true }), /then tap Mount\.$/);
+    assert.match(stagePrompt('lift', { touch: true }), /then tap Peel and mount\.$/);
+    assert.equal(stagePrompt('lift', { short: true }), stagePrompt('lift', {}));
+});
+
+test('touch class follows the pointer, and every key letter is inside a .dusting-keyhint', () => {
+    const g = game();
+    const visible = el => { const c = el.cloneNode(true); c.querySelectorAll('.dusting-keyhint').forEach(x => x.remove()); return c.textContent; };
+    const check = label => {
+        assert.doesNotMatch(visible(g.panel).replace(/\s+/g, ' '), /\([A-Z]\)|\bSpace\b|\barrow|\bEnter\b|\bH:/, label);
+        for (const b of g.panel.querySelectorAll('button[aria-label]')) assert.ok(b.getAttribute('aria-label').startsWith(visible(b).trim()) || !b.classList.contains('dusting-view'), label);
+    };
+    g._notePointer({ pointerType: 'touch' });
+    assert.ok(g.root.classList.contains('dusting-touch'));
+    g._action('start'); check('find');
+    toDust(g); g._setStep('dust');
+    // the instruction's short-mode copy (.dusting-so) is never drawn on touch landscape
+    g.panel.querySelectorAll('.dusting-so').forEach(x => x.remove()); check('dust');
+    g.metrics = { ...g.metrics, coverage: 1 }; g._toLift(); check('lift');
+    g._peel(); g._choosePattern(g.print.pattern); check('compare');
+    g._notePointer({ pointerType: 'mouse' });
+    assert.ok(!g.root.classList.contains('dusting-touch'));
+});
+
+test('the forensic note ends the panel on short examine, find and powder, and sits after .dusting-main otherwise', () => {
+    const g = game({ w: 667, h: 375 });
+    const inPanel = step => {
+        assert.equal(g.forensicEl.parentNode, g.panel, `${step}: in the panel`);
+        assert.equal(g.forensicEl.nextElementSibling, g.panel.querySelector('.dusting-foot'), `${step}: last, before any foot row`);
+    };
+    const home = step => assert.equal(g.forensicEl.previousElementSibling, g.root.querySelector('.dusting-main'), `${step}: template place`);
+    inPanel('examine');
+    g._action('start'); inPanel('find');
+    g._showNudge(); inPanel('find re-render');
+    window.innerWidth = 390; window.innerHeight = 844; g._layout(); home('portrait');
+    window.innerWidth = 667; window.innerHeight = 375; g._layout(); inPanel('rotated back');
+    g._attemptFind(g.printCentre); g._timers.forEach(t => clearTimeout(t)); g._setStep('powder'); inPanel('powder');
+    g._choosePowder('black'); home('dust');
+});
+
+test('a new step opens the panel at the top; a re-render of the same step keeps the scroll', () => {
+    const g = game({ w: 667, h: 375 });
+    g._action('start');
+    g.panel.scrollTop = 40;
+    g._renderPanel();
+    assert.equal(g.panel.scrollTop, 40);
+    g._setStep('powder');
+    assert.equal(g.panel.scrollTop, 0);
+});
