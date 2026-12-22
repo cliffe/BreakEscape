@@ -370,7 +370,7 @@ def room_lodge_office():
     _slot(r, "notes6", 5.55, 2.2, table=True)                    # Mug (sprite coffee_cups1)
     _slot(r, "safe2", 6.63, 2.2)                                 # Siobhan's desk drawer (sprite lodge_gb_pedestal1)
     # her chair: fixed (never shoved), and walkTo: she walks to it from her post (seating.js FIXED_WALK_RANGE)
-    r.item("chair-exec-rotate5", 112.0, 164.0, fixed=True, walkTo=True)
+    r.item("chair-oak-rotate5", 115.0, 148.0, fixed=True, walkTo=True)
     # the booking sheet on a small side table, outside her frame
     _table(r, "smalldesk2", 196, 132, depth=20)
     _slot(r, "notes1", 6.3, 4.2, table=True)                     # Booking sheet
@@ -846,7 +846,7 @@ BAR_PROPS = [
 OFFICE_PROPS = [
     {"key": "eh_lodge_secretary_desk", "x": 96, "y_top": 64, "layer": "tables", "base": 0},
     {"key": "eh_lodge_side_table", "x": 196, "y_top": 132, "layer": "tables", "base": 0},
-    {"key": "eh_lodge_filing_cabinet_oak", "x": 258, "y_top": 132, "layer": "items", "base": 8, "inset": 2, "replaces": 17},
+    {"key": "eh_lodge_filing_cabinet_oak", "x": 258, "y_top": 155, "layer": "items", "base": 8, "inset": 2, "replaces": 17},
     {"key": "eh_lodge_bookcase_low", "x": 40, "y_top": 150, "layer": "items", "base": 6, "inset": 2, "replaces": 19},
     {"key": "eh_lodge_sash_window", "x": 40, "y_top": 16, "layer": "items", "base": 0},
     # Batch A (EH2): the mounted conger eel over the desk, clear of Siobhan's wall post-it (x about 92); the sea painting
@@ -1107,7 +1107,7 @@ PROP_LOOKS = {
     "spooky-candles-eh_lodge_candelabra": "tall iron candelabra with three lit candles",
     # A9 bar, office, cloakroom
     "eh_lodge_serving_counter": "long dark oak counter with a scarred top",
-    "eh_lodge_back_shelf": "dark oak shelf unit with plain doors",
+    "eh_lodge_back_shelf": "dark oak unit with plain doors",
     "eh_lodge_spirits_rack": "tiers of dusty dark bottles",
     "eh_lodge_round_table": "small round dark oak table",
     "eh_lodge_snug_chair_e": "dark oak chair with an oxblood seat",

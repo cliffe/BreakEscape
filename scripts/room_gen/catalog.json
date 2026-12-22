@@ -6721,6 +6721,54 @@
       "w": 61,
       "h": 32,
       "gid": 1552
+    },
+    "chair-oak-rotate1": {
+      "id": 752,
+      "w": 32,
+      "h": 44,
+      "gid": 1553
+    },
+    "chair-oak-rotate2": {
+      "id": 753,
+      "w": 32,
+      "h": 44,
+      "gid": 1554
+    },
+    "chair-oak-rotate3": {
+      "id": 754,
+      "w": 32,
+      "h": 44,
+      "gid": 1555
+    },
+    "chair-oak-rotate4": {
+      "id": 755,
+      "w": 32,
+      "h": 44,
+      "gid": 1556
+    },
+    "chair-oak-rotate5": {
+      "id": 756,
+      "w": 32,
+      "h": 44,
+      "gid": 1557
+    },
+    "chair-oak-rotate6": {
+      "id": 757,
+      "w": 32,
+      "h": 44,
+      "gid": 1558
+    },
+    "chair-oak-rotate7": {
+      "id": 758,
+      "w": 32,
+      "h": 44,
+      "gid": 1559
+    },
+    "chair-oak-rotate8": {
+      "id": 759,
+      "w": 32,
+      "h": 44,
+      "gid": 1560
     }
   }
 }
