@@ -2,13 +2,36 @@
 // reload, so each test saves what the game saves (globals, fired-trigger counts, and the held list in
 // localStorage), builds a new NPCManager from it and lets game_loaded restore the rest.
 // Also the drop checks and clean-ups around a waiting call (stale skipIfGlobal, refused
-// auto-challenge, a throwing beforeOpen).
+// auto-challenge, a throwing beforeOpen), Respawn's real restart() order (HP reset, a slow sync, then
+// the reload) and the real sight watcher against a dropped challenge.
 // Tests marked "guard" pass without the KO change too; the rest fail without it.
-// Real npc-manager.js and ringer. Run with: node test/js/scripted-call-ko-respawn.test.mjs
+// Real npc-manager.js, ringer, game-over-screen.js and npc-sight-challenge.js. Run with: node test/js/scripted-call-ko-respawn.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld } from './phone-ring-harness.mjs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { makeWorld, jsRoot } from './phone-ring-harness.mjs';
+
+// The KO screen and the sight watcher, with what they import
+const dir = mkdtempSync(join(tmpdir(), 'scripted-call-ko-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['ui/game-over-screen.js', 'ui/session-restart-confirm.js', 'systems/player-health.js',
+    'systems/player-damage-interrupt.js', 'events/combat-events.js', 'config/combat-config.js', 'utils/desktop-app.js',
+    'core/respawn-checkpoint.js', 'core/resume-spawn.js', 'systems/npc-sight-challenge.js', 'systems/npc-los.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(jsRoot, rel), 'utf8'));
+}
+globalThis.Phaser ??= {};
+globalThis.Phaser.Math = {
+    Distance: { Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1) },
+    Angle: { Between: (x1, y1, x2, y2) => Math.atan2(y2 - y1, x2 - x1) },
+    RadToDeg: (r) => r * 180 / Math.PI,
+};
+const { GameOverScreen } = await import(pathToFileURL(join(dir, 'ui/game-over-screen.js')).href);
+const { SightChallengeWatcher } = await import(pathToFileURL(join(dir, 'systems/npc-sight-challenge.js')).href);
 
 console.error = () => {};
 
@@ -34,6 +57,7 @@ const KINDS = {
 const store = new Map();
 function world(kinds) {
     const w = makeWorld({ npcs });
+    delete w.win.breakEscapeRespawning;   // page-local: a reload drops it
     Object.defineProperty(w.win, 'localStorage', {
         configurable: true,
         value: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
@@ -220,7 +244,7 @@ test('auto-challenge during a KO: no start tried, not saved, trigger given back;
         sighted(w);
         await w.advance(3000);
         assert.equal(w.attempts, 0);
-        assert.deepEqual(w.rearmed, ['guard']);
+        assert.deepEqual(w.rearmed, [], 'the sighting is spent: nothing re-arms under a KO');
         assert.equal(w.nm.triggeredEvents.get('guard:player_in_view:guard:0').count, 0, 'trigger given back');
         assert.deepEqual(held(), []);
         n = await respawn(w);
@@ -231,14 +255,15 @@ test('auto-challenge during a KO: no start tried, not saved, trigger given back;
     } finally { w.restore(); n?.restore(); }
 });
 
-test('auto-challenge whose start is refused: trigger given back and sighting re-armed, so it can fire again', async () => {
+test('auto-challenge whose start is refused: trigger given back, sighting spent, the next one plays it', async () => {
     const w = start([challenge]);
     try {
         const real = w.fw.startMinigame;
         w.fw.startMinigame = () => null;
         sighted(w);
         await w.advance(3000);
-        assert.deepEqual(w.rearmed, ['guard']);
+        assert.deepEqual(w.rearmed, []);
+        assert.equal(w.nm.triggeredEvents.get('guard:player_in_view:guard:0').count, 0, 'trigger given back');
         w.fw.startMinigame = real;
         sighted(w);
         await w.advance(3000);
@@ -288,9 +313,138 @@ test('a beforeOpen that throws is dropped with one onDrop and the next queued co
         const conv = (npcId, extra) => ({ npcId, sceneType: 'person-chat', label: npcId, startDelayMs: 500, params: () => ({ npcId }), ...extra });
         w.nm._queueScriptedConversation(conv('vic', { beforeOpen: () => { throw new Error('boom'); }, onDrop: () => { drops++; } }));
         w.nm._queueScriptedConversation(conv('guard'));
-        // The harness clock does not catch a throwing timer as a browser does
-        for (let k = 0; k < 8; k++) { try { await w.advance(500); } catch (e) { assert.match(e.message, /boom/); } }
+        // A throw the engine lets out of its timer rejects this and fails the test
+        await w.advance(4000);
         assert.deepEqual(w.calls.started.map((s) => s.params.npcId), ['guard']);
         assert.equal(drops, 1);
+    } finally { w.restore(); }
+});
+
+// --- Respawn in its real order: restart() resets HP, waits for the sync, then reloads ---
+
+/** Press Respawn on a KO'd player whose save takes 1.9 s; returns restart()'s promise. */
+function pressRespawn(w) {
+    w.win.playerHealth = { reset: () => { w.ko = false; } };
+    w.win.stateSync = { sync: () => new Promise((resolve) => setTimeout(resolve, 1900)) };
+    return new GameOverScreen().restart();
+}
+function dropRespawnStubs(w) { delete w.win.playerHealth; delete w.win.stateSync; }
+
+for (const order of [['person-chat mapping', 'timed conversation'], ['timed conversation', 'person-chat mapping']]) {
+    test(`restart(): nothing opens during the sync, then each plays once after the reload (${order[0]} first)`, async () => {
+        const kinds = order.map((k) => KINDS[k]);
+        const w = start(kinds);
+        let n;
+        try {
+            w.ko = true;
+            for (const k of kinds) trigger(w, k);
+            await w.advance(3000);
+            assert.equal(held().length, 1);
+            const done = pressRespawn(w);
+            assert.equal(w.ko, false, 'HP is reset before the sync');
+            await w.advance(2500);
+            await done;
+            await w.advance(1500);   // the page has not gone yet
+            assert.equal(w.attempts, 0, 'no start tried between the reset and the reload');
+            assert.equal(held().length, 1, 'the saved record is still there');
+            assert.ok(!w.win.gameState.globalVariables.brief_played);
+            assert.ok(!store.has('breakEscapeRespawning'), 'never saved');
+            dropRespawnStubs(w);
+            n = await respawn(w);
+            assert.equal(n.calls.started.length, 1);
+            await closeChat(n);
+            assert.deepEqual(opened(n).sort(), ['brief', 'talk']);
+            await closeChat(n);
+            for (const k of kinds) trigger(n, k);
+            await n.advance(5000);
+            assert.equal(n.calls.started.length, 2, 'each once');
+            n = await respawn(n);
+            assert.equal(n.calls.started.length, 0);
+            assert.deepEqual(held(), []);
+        } finally { dropRespawnStubs(w); w.restore(); n?.restore(); }
+    });
+}
+
+test('restart(): a page that is still here 30 s after the reload was asked for lets conversations open again', async () => {
+    const kind = KINDS['person-chat mapping'];
+    const w = start([kind]);
+    try {
+        w.ko = true;
+        trigger(w, kind);
+        await w.advance(1000);
+        const done = pressRespawn(w);
+        await w.advance(2500);
+        await done;
+        await w.advance(29000);
+        assert.equal(w.calls.started.length, 0);
+        await w.advance(3000);
+        assert.deepEqual(opened(w), ['talk']);
+    } finally { dropRespawnStubs(w); w.restore(); }
+});
+
+// --- a challenge under the real sight watcher, the player standing still in the guard's cone ---
+
+function sightWorld() {
+    const w = start([challenge]);
+    Object.assign(w.nm.getNPC('guard'), { roomId: 'lobby', x: 0, y: 0, facingDirection: 0,
+        los: { enabled: true, range: 100, angle: 90, challengeOnSight: { event: 'player_in_view:guard', cooldown: 0 } } });
+    w.win.currentPlayerRoom = 'lobby';
+    w.win.player = { x: 50, y: 0 };
+    w.watcher = new SightChallengeWatcher();
+    w.win.sightChallengeWatcher = w.watcher;
+    let now = 1000;
+    w.fired = 0;
+    /** n watcher checks, 150 ms apart, with the engine's timers running between them. */
+    w.look = async (times) => {
+        for (let k = 0; k < times; k++) {
+            now += 150;
+            w.fired += w.watcher.update(now, { force: true }).length;
+            await w.advance(150);
+        }
+    };
+    w.leaveAndReturn = async () => {
+        w.win.player = { x: 500, y: 0 };
+        await w.look(1);
+        w.win.player = { x: 50, y: 0 };
+    };
+    const restore = w.restore;
+    w.restore = () => { delete w.win.sightChallengeWatcher; delete w.win.player; delete w.win.currentPlayerRoom; restore(); };
+    return w;
+}
+
+test('a KO\'d player in a sight-challenger\'s cone: one fire, no repeat', async () => {
+    const w = sightWorld();
+    try {
+        w.ko = true;
+        await w.look(30);
+        assert.equal(w.fired, 1);
+    } finally { w.restore(); }
+});
+
+test('a challenge whose start throws fires once per sighting', async () => {
+    const w = sightWorld();
+    try {
+        let tries = 0;
+        w.fw.startMinigame = () => { tries++; throw new Error('boom'); };
+        await w.look(30);
+        assert.deepEqual([w.fired, tries], [1, 1]);
+        await w.leaveAndReturn();
+        await w.look(30);
+        assert.deepEqual([w.fired, tries], [2, 2]);
+    } finally { w.restore(); }
+});
+
+test('a challenge dropped by a fight is re-armed: it fires after the fight without leaving the cone (guard)', async () => {
+    const w = sightWorld();
+    try {
+        let fighting = false;
+        w.win.playerInCombat = () => fighting;
+        await w.look(1);
+        fighting = true;   // the fight starts inside the challenge's start delay
+        await w.look(30);
+        assert.deepEqual([w.fired, w.calls.started.length], [1, 0]);
+        fighting = false;
+        await w.look(30);
+        assert.deepEqual([w.fired, w.calls.started.length], [2, 1]);
     } finally { w.restore(); }
 });

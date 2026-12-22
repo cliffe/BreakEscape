@@ -1484,8 +1484,9 @@ export default class NPCManager {
    * never reaches onStart, so it stays dropped. The put-back keeps dropIf (a drop check that can go
    * stale while it waits, such as a video call's skipIfGlobal) and the validity recheck; the rest of
    * beforeOpen (latches, globals) has already run for this conversation and is not run again. An
-   * auto-challenge (dropIfBusy) is not put back: it is stale, so it is dropped as in a fight
-   * (_dropForCombat: onDrop, its trigger given back, its sighting re-armed).
+   * auto-challenge (dropIfBusy) is not put back: it is stale, so it is dropped
+   * (_dropForCombat: onDrop and its trigger given back). Its sighting stays spent, so a start that
+   * always fails is tried once per sighting; the next sighting fires it again.
    * @param {object} c the conversation (the queued object itself: its fail count and beforeOpen live on it)
    * @param {Function} run opens a copy of c
    * @param {{ at?: number, wasHeld?: boolean }} [opts] at: the queue index it goes back to;
@@ -1621,21 +1622,26 @@ export default class NPCManager {
    * True while the player is knocked out (player-damage-interrupt.js playerIsKnockedOut).
    * startMinigame refuses every start then, and nothing ends a KO in the page: Respawn resets HP
    * and reloads (game-over-screen.js). A scripted conversation waits it out as a fight hold, so
-   * one with a heldKey is saved for the reload.
+   * one with a heldKey is saved for the reload. Also true while Respawn is under way
+   * (window.breakEscapeRespawning): the HP is already reset, the page not yet reloaded.
    */
   _koHold() {
+    if (window.breakEscapeRespawning === true) return true;
     try { return !!window.playerIsKnockedOut?.(); } catch (e) { return false; }
   }
 
   /**
-   * An auto-challenge met a fight, a KO or a refused start: dropped, its trigger given back and its
-   * sighting re-armed, so it fires on the next sighting after.
+   * An auto-challenge met a fight, the VM, a KO or a refused start (why): dropped and its trigger
+   * given back. Only a fight drop re-arms the sighting, so it fires after the fight while the player
+   * is still in view. The watcher skips a fight but not the other cases, so re-arming there would
+   * fire it again every check (about 150 ms): the sighting is spent and the next one fires it.
    */
   _dropForCombat(conv, why = null) {
     try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
     const reason = why || (this._koHold() ? 'the player is knocked out' : 'the player is in combat');
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: ${reason} (auto-challenge)`);
     try { conv.undoTrigger?.(); } catch (e) { /* cosmetic */ }
+    if (why || this._koHold() || !this._combatHold(conv)) return;
     try { window.sightChallengeWatcher?.rearm?.(conv.npcId); } catch (e) { /* cosmetic */ }
   }
 
@@ -3750,7 +3756,7 @@ export default class NPCManager {
   _openMappingConversation(npcId, npc, eventPattern, config, eventData, ctx) {
     const { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey, heldAsCall, knotMove } = ctx;
     // A challenge dropped by a fight never happened: give back the trigger count the event took, so
-    // an onceOnly or maxTriggers mapping can fire when the sighting is re-armed (R2 m2). Only the
+    // an onceOnly or maxTriggers mapping can fire on a later or re-armed sighting (R2 m2). Only the
     // trigger count is given back, not the mapping's setGlobal: a challenge mapping must not latch
     // itself in setGlobal and read that latch in its condition, or it would not fire again.
     const undoTrigger = () => {
