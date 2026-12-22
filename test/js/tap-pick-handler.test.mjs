@@ -205,7 +205,8 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         resolveObjectField: (data, f, fb) => data?.[f] ?? fb,
         worldObservations,
         TILE_SIZE: 32, SPRITE_PADDING_BOTTOM_ATLAS: 0, SPRITE_PADDING_BOTTOM_LEGACY: 0,
-        DOOR_INTERACTION_RANGE: 64, INTERACTION_RANGE: RANGE
+        DOOR_INTERACTION_RANGE: 64, INTERACTION_RANGE: RANGE,
+        punchOrigin: (p) => ({ x: p.x, y: p.y }), punchConeHalfAngle: () => 40, COMBAT_CONFIG: { player: { punchRange: 32 } }
     };
     const scene = {
         cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
@@ -269,6 +270,44 @@ test('handler E7: a hostile whose frame overlaps an in-reach object or door: the
     const b = world({ player: { x: 110, y: 140 }, doors: [doorAt('door1', 100, 100)], npcs: [npc('thug', 116, 116)], hostile: ['thug'] });
     b.tap(116, 116);                             // on the door and on her figure
     assert.deepEqual(b.log, ['door:door1']);
+});
+
+// EH1 bossreach: a boss (hostile.bossBar) out of punch reach is walked towards, with no toast; in punch reach it is
+// the same as any hostile (routed to tryInteractWithNPC, which shows the toast and never punches)
+const asBoss = (w, id) => { w.win.npcBehaviorManager = { behaviors: new Map([[id, { config: { hostileBase: { bossBar: true } } }]]) }; };
+test('handler bossreach: a far boss tapped alone is walked towards, no toast', () => {
+    const boss = npc('dagon', 300, 100, { depth: 50 });
+    boss.body = { left: 288, right: 312, top: 88, bottom: 112 };
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.ovr.out.add('dagon');
+    w.tap(300, 100);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('toast') || l.startsWith('talk')), w.log.join());
+    assert.equal(w.state.moveOpts?.avoidNpcs, true);
+});
+test('handler bossreach: a boss just past punch reach is walked to, not toasted', () => {
+    const boss = npc('dagon', 150, 100, { depth: 50 });
+    boss.body = { left: 138, right: 162, top: 88, bottom: 112 };   // nearest corner 39.8 px: past the 32 px punch
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.tap(150, 100);
+    assert.ok(walkedTo(w.log) && !w.log.some(l => l.startsWith('toast')), w.log.join());
+});
+test('handler bossreach: a boss in punch reach is faced and routed as any hostile, no walk', () => {
+    const boss = npc('dagon', 120, 100, { depth: 50 });
+    boss.body = { left: 112, right: 128, top: 92, bottom: 108 };
+    const w = world({ player: { x: 100, y: 100 }, npcs: [boss], hostile: ['dagon'] });
+    asBoss(w, 'dagon');
+    w.tap(120, 100);
+    assert.deepEqual(w.log, ['talk:dagon']);
+});
+test('handler bossreach: an ordinary far hostile keeps the toast (E7)', () => {
+    const w = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 300, 100, { depth: 50 })], hostile: ['thug'] });
+    asBoss(w, 'someone_else');
+    w.ovr.out.add('thug');
+    w.tap(300, 100);
+    assert.deepEqual(w.log, ['toast:thug']);
 });
 
 test('handler E7: a far hostile tapped alone gets the toast and no walk', () => {
