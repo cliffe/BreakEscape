@@ -539,6 +539,7 @@ def main():
     round2()
     round3()
     round4()
+    round5()
 
 
 def plans_roll():
@@ -1007,6 +1008,35 @@ def round4():
     steel_bench()
     steel_chair()
     field_screen_curve()
+
+
+def red_beacon():
+    """The core's red beacon (art pass, Dec 2026): a red rotating lamp under a steel
+    cage on a wall plate, squared to the wall, over the service door."""
+    w, h = 12, 16
+    c = Canvas(w, h)
+    c.rect(2, 0, 9, 2, STEEL_DARK)                  # wall plate
+    c.rect(3, 1, 8, 1, STEEL)
+    c.rect(5, 3, 6, 3, STEEL_DARK)                  # stem
+    c.rect(1, 4, 10, 13, OUTLINE)                   # dome outline
+    c.rect(2, 5, 9, 12, RED)
+    c.rect(2, 10, 9, 12, RED_DARK)                  # lower half in shade
+    c.rect(3, 5, 4, 8, (250, 120, 100))             # highlight
+    c.px(3, 5, (255, 200, 180))
+    for x in (5, 6):                                 # cage bars
+        c.rect(x, 4, x, 13, STEEL_DARK)
+    c.hline(2, 9, 8, STEEL_DARK)
+    for x, y in ((1, 4), (10, 4)):                   # round the dome's top corners
+        c.px(x, y, CLEAR)
+    c.px(2, 5, OUTLINE)
+    c.px(9, 5, OUTLINE)
+    c.rect(0, 14, 11, 15, OUTLINE)                  # base ring
+    c.hline(1, 10, 14, STEEL)
+    c.save(OBJ, "m10_beacon_red1")
+
+
+def round5():
+    red_beacon()
 
 
 if __name__ == "__main__":

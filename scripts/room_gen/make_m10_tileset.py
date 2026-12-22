@@ -36,6 +36,7 @@ Usage: python3 scripts/room_gen/make_m10_tileset.py
 """
 
 import sys
+from PIL import Image  # noqa: E402
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -342,13 +343,57 @@ def gallery_sheet():
     return img
 
 
+CORE_FLOOR_SRC = Path(__file__).resolve().parent / "pixellab/m10_core_floor.png"
+
+
+def paint_trunking(op, box):
+    """A steel floor trunking cover flush with the concrete (exclusive box): a lit top
+    edge, a dark lower edge, a joint every 16 px with a bolt either side of it."""
+    x0, y0, x1, y1 = box
+    across = (x1 - x0) >= (y1 - y0)
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            edge_a = (y == y0) if across else (x == x0)
+            edge_b = (y == y1 - 1) if across else (x == x1 - 1)
+            along = (x - x0) if across else (y - y0)
+            if edge_a:
+                c = (176, 180, 184)
+            elif edge_b:
+                c = (70, 72, 78)
+            elif along % 16 == 0:
+                c = (96, 98, 104)
+            elif along % 16 in (2, 14) and ((y - y0) if across else (x - x0)) in (2, (y1 - y0 if across else x1 - x0) - 3):
+                c = (84, 86, 92)                     # bolt heads
+            else:
+                h = hashxy(x, y)
+                c = (134, 138, 142) if h % 9 else (124, 128, 132)
+            op[x, y] = (*c, 255)
+
+
 def core_sheet():
+    """Art pass (Dec 2026, approach D): the floor is a PixelLab generation
+    (pixellab/m10_core_floor.png, 256x256: the bare concrete with a worn hazard band
+    round the floor's edge and a gap at the service door) laid into the procedural
+    walls, so the wall geometry stays exact. The W door's mouth is cut out of the band
+    here; then the steel trunking: the key console to the host desk, and the core
+    cabinets along the south to the console."""
     img = paint_floor(base_walls(CORE_WALLS), bare_concrete_pixel, shadow=0.92)
     op = img.load()
-    # R3 C1: one cable run on the floor, the key console to the host terminal's desk
-    for x in range(88, 180):
-        op[x, 168] = (40, 40, 44, 255)
-        op[x, 169] = (70, 70, 74, 255)
+    plain = img.copy().load()
+    src = Image.open(CORE_FLOOR_SRC).convert("RGBA").crop((0, 0, 256, 244))
+    img.paste(src, (32, 64))
+    op = img.load()
+    for y in range(64 + 11, 64 + 56):                 # W door mouth (y 64-118): no band
+        for x in range(32, 32 + 12):
+            op[x, y] = plain[x, y]
+    for y in range(64, 64 + 12):                      # no band under the back wall: its black
+        for x in range(32 + 12, 288 - 12):            # stripes read as a second floor line
+            op[x, y] = plain[x, y]                    # (check_room_walls)
+        for x in range(32, 32 + 12):
+            op[x, y] = plain[x, y]
+    paint_trunking(op, (88, 162, 180, 172))           # console to the host desk (R3 C1's run)
+    paint_trunking(op, (230, 176, 240, 252))          # the south cabinets up to the console
+    paint_trunking(op, (220, 162, 240, 172))          # into the console's east end
     return img
 
 
