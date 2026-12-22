@@ -30,7 +30,7 @@ test('m2: the scenario has catchHint false; Gary\'s cabinet permission completes
     assert.equal(m.completeTask, 'investigate_gary_office');
     assert.equal(m.onceOnly, true);
     assert.ok(holds(m.condition, true, {}) && !holds(m.condition, false, {}));
-    assert.equal(HAX.indexOf(m), HAX.length - 6, 'then the three left_lobby setters, the B2 cabinet-opened flag and the vestibule setter');
+    assert.equal(HAX.indexOf(m), HAX.length - 12, 'then the three left_lobby setters, the B2 cabinet-opened flag, the vestibule setter and the six PX lift rows');
 });
 
 test('m3: Reeves voices the grievance once in the ambush', () => {
@@ -98,7 +98,9 @@ test('m7: left_lobby drops the ransom-note text; Val\'s-safe and drill texts wai
     assert.ok(HAX.some(x => x.setGlobal?.bed4_crisis_live === true && x.setGlobal?.slow_path_window_open === true));
     const closers = HAX.filter(x => x.setGlobal && 'bed4_window_closed' in x.setGlobal);
     assert.equal(closers.length, 2);
-    for (const c of closers) assert.equal(c.setGlobal.bed4_crisis_live, false);
+    for (const c of closers) assert.ok(!('bed4_crisis_live' in c.setGlobal), 'the timer clears it, after the news');
+    const news = SC.timers.find(t => t.id === 'bed4_news_settled');
+    assert.deepEqual([news.startOnGlobal, news.delayMs, news.setGlobal], ['bed4_window_closed', 15000, { bed4_crisis_live: false, bed4_news_settled: true }]);
     assert.equal(SC.globalVariables.bed4_crisis_live, false);
     assert.equal(SC.globalVariables.left_lobby, false);
 });
@@ -126,7 +128,7 @@ test('m9: the press confirm screen shows two lines', () => {
 
 // m02 R4 slice B2 (minors m10, m11, m14, m15, m16 and trivials)
 test('B2 m11: opening the filing cabinet sets gary_cabinet_opened, last on HaX, no onceOnly; Gary skips the quiz until then', () => {
-    const m = HAX.at(-2); // the vestibule left_lobby setter is now last
+    const m = HAX.at(-8); // then the vestibule left_lobby setter and the six PX lift rows
     assert.equal(m.eventPattern, 'item_unlocked');
     assert.match(m.condition, /it_filing_cabinet/);
     assert.deepEqual(m.setGlobal, { gary_cabinet_opened: true });
@@ -268,7 +270,7 @@ test('R1 S3: the curtain beat is a portrait-less narrator line that ends the cha
 });
 
 test('R1 S2: the vestibule, the lobby\'s only exit, sets left_lobby; the offline row sets bed4_crisis_live before the decision', () => {
-    const v = HAX.at(-1);
+    const v = HAX.at(-7); // the six PX lift rows follow it
     assert.equal(v.eventPattern, 'room_entered:ward_vestibule');
     assert.equal(v.onceOnly, true);
     assert.deepEqual(v.setGlobal, { left_lobby: true });

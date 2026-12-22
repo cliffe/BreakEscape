@@ -103,7 +103,8 @@ import { readFileSync as s9Read } from 'node:fs';
 import { spawnSync as s9Spawn } from 'node:child_process';
 import s9Test from 'node:test';
 import s9Assert from 'node:assert/strict';
-s9Test('HaX press-terminal nudge: rota-only players get one, and the pair never both fire', () => {
+s9Test('HaX press-terminal nudge: rota-only players get one, and the pair never both fire', async () => {
+    const { safeEvaluateCondition } = await import(new URL('../../public/break_escape/js/systems/npc-manager.js', import.meta.url).href);
     const base = new URL('../../', import.meta.url).pathname;
     const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
       require ${JSON.stringify(base + 'scripts/validate_scenario.rb')}
@@ -113,9 +114,13 @@ s9Test('HaX press-terminal nudge: rota-only players get one, and the pair never 
     s9Assert.equal(r.status, 0, r.stderr);
     const sc = JSON.parse(r.stdout.trim().split('\n').pop());
     const maps = [];
-    (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.eventPattern === 'global_variable_changed:ransom_decision_made' && n.sendTimedMessage && /Before the comms relay/.test(n.sendTimedMessage.message)) maps.push(n); Object.values(n).forEach(walk); } })(sc);
-    s9Assert.equal(maps.length, 3);
-    const ev = (c, g) => new Function('value', 'globalVars', `return (${c});`)(true, g);
+    (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.eventPattern === 'global_variable_changed:ransom_decision_made' && n.sendTimedMessage?.delay === 30000 && n.condition !== 'false') maps.push(n); Object.values(n).forEach(walk); } })(sc);
+    s9Assert.equal(maps.length, 2);
+    const ev = (c, g) => { globalThis.window = { gameState: { globalVariables: g } }; return safeEvaluateCondition(c, { value: true }); };
+    // The retired S9 row stays in place (mappings are keyed by index)
+    const retired = [];
+    (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.eventPattern === 'global_variable_changed:ransom_decision_made' && /The rota names who stands the boardroom post/.test(n.sendTimedMessage?.message || '')) retired.push(n); Object.values(n).forEach(walk); } })(sc);
+    s9Assert.deepEqual(retired.map((m) => m.condition), ['false']);
     const open = { insider_badge_id_found: true, insider_identified: false };
     for (const g of [{}, { inspected_asset_post: true }, { read_night_rota: true }, { inspected_asset_post: true, read_night_rota: true }]) {
         const fired = maps.filter((m) => ev(m.condition, { ...open, ...g }));
