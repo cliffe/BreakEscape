@@ -237,3 +237,7 @@ Round 1 applied (this revision): M1 recall split with `globalVarOnKO`; M2 banner
 Done in part 2: items 1 to 6 of the part-2 list (anchors, patrol resume, lock graph, Ghost anchor, routes and test grep, voiced count and route ids).
 
 Left: read the skills' sections on rows 7 and 11 (mission-story-review SKILL.md and references/line-patterns.md, mission-puzzle-chains, scenario-design-review) and check the new lines and R11.4's challenge ladder against them; adjust wording only if a pattern is broken. Then the plan goes to review round 1.
+
+## After live proof 1: X counts as the warning
+
+The proof found that closing `hall_*_final` with X left the count alone, so the last warning came back for ever. Closing the ordinary first opener with X was worse: the first-sight row is `onceOnly` and `_final` needs a count above 0, so that guard never challenged again. Both knots now count before the line is shown, as `hall_*_recalled` already did (`hall_*_counted` stops Back off counting twice). Nothing counts while the raid team is in the hall. No spoken line changed. This replaces the choice gates and increments quoted in R7.1 to R7.3.
