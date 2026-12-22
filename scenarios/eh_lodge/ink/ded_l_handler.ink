@@ -84,8 +84,8 @@ VAR call_is_callback = false
 + [Go on.]
     Cultists, a sea god and a bar. I've had worse evenings. Here's what I know.
 - As far as the lodge knows, you're a hopeful new member. Five members are under suspicion. The staff aren't. Leave them out of it.
-Each member has four things worth checking. Any two of the four signs, and they're a cultist. One sign alone proves nothing.
-What you find goes on their row in your casebook. Do an errand for a cultist, though, and you've helped the rite.
+Each member has four columns in your casebook: Where, Online, Bag and Mail. Any two signs, and they're a cultist. One proves nothing.
+What you find goes on their row. Members ask for errands. Do one for a cultist and you've helped the rite.
 When you're sure, fight them. You'll confirm first. Fight an honest member and the tide comes in fast. #delivery: slow, dry
 High water calls up Dagon. You've about an hour before the last bell.
 Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
@@ -98,16 +98,16 @@ Your tide gauge: the wave means robed members on the stair, the eye means Dagon 
         ~ lodge_lesson_waiting = true
         You've found something already. Open my thread after this call and I'll go through it. #set_global:lodge_lesson_waiting:true
     - not se_intel_lodge_quayle_b:
-        Find Professor Quayle in the library. Ask her one friendly question, then ask what's in her cuff pocket.
+        Once you're inside, find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
         If she won't show you, Mei Lin Hargreaves is in there too. Same again, with her folder.
         When you've found something, I'll text you.
     - else:
-        Find Mei Lin Hargreaves in the library. Ask her one friendly question, then ask about her folder.
+        Once you're inside, find Mei Lin Hargreaves in the library, off the hall. One friendly question, then ask about her folder.
         When you've found something, I'll text you.
     }
 + [I'll work it out myself.]
     ~ lodge_lesson_off = true
-    Fine. It's all in your casebook. Call me if you're stuck. #set_global:lodge_lesson_off:true
+    Fine. It's all in your casebook. #set_global:lodge_lesson_off:true
 - ~ eh_briefing_done = true
 Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 #exit_conversation
@@ -249,9 +249,9 @@ Hold each of them up against the key. That's all my wisdom.
 
 === lesson ===
 // Thread text, unvoiced. The knot top only shows text; the writes are in the answers (R1 M2).
-That's {lodge_lesson_who}'s {lodge_lesson_what} tile. It's on their row in your casebook now.
+New on {lodge_lesson_who}'s row in your casebook: the {lodge_lesson_what} tile.
 { lodge_lesson_n == 0:
-    Look at it next to the key, "The circle's signs". A line through the picture means no.
+    Open "What the icons mean" in your casebook. A picture with a star is a sign. Any other is only a fact.
 }
 Does it show the sign?
 -> ask
@@ -263,8 +263,8 @@ Does it show the sign?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read that right, that's one. One proves nothing. Honest members can carry one; the lodge isn't fussy.
-    - 2: If you've read that right, find a second and you've got them. Two signs, they're in the circle.
+    - 1: If you've read that right, add it to any others on their row. One proves nothing. Honest members can carry one; the lodge isn't fussy.
+    - 2: If you've read that right, count their row. Two signs, they're in the circle. Three ruled out, they're cleared.
     - else: If you've read that right, that counts toward two.
     }
     -> after
@@ -274,13 +274,13 @@ Does it show the sign?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read that right, that sign's ruled out for them. Three left, and two of those would still do it.
+    - 1: If you've read that right, that sign's ruled out for them. Count their row: three ruled out, and they're cleared.
     - 2: If you've read that right, keep count. Three ruled out, and they can't reach two any more. That clears them.
     - else: If you've read that right, that's one more ruled out.
     }
     -> after
 + [I'm not sure.]
-    Find the same picture in the key. If it matches and has no line through it, it's the sign. Anything else, it isn't.
+    Find the same picture under "What the icons mean". A star there makes it a sign. No star, and it isn't.
     -> ask
 
 = after
@@ -297,15 +297,15 @@ Does it show the sign?
 - 2:
     Next, try a bag or a phone. Members leave them about. "How does the kit work?" here covers the tools.
 - else:
-    Your casebook's Quests page says it short: two marks, in the circle; three clean, cleared.
-    That's the lot. You can count now, which puts you ahead of most of the lodge.
+    Short version: two signs, in the circle. Three ruled out, cleared.
+    That's the lot. Two signs on a row, fight them. You can count now, which puts you ahead of most of the lodge.
     -> hub.choices
 }
 // Thanks goes to the hub top, so a cell that landed while this lesson was open is taught next
 + [Thanks.] -> hub
 + [That's enough lessons.]
     ~ lodge_lesson_off = true
-    Fine. You're on your own. Call me if you're stuck. #set_global:lodge_lesson_off:true
+    Fine. Two signs, in the circle. Three ruled out, cleared. Call me if you're stuck. #set_global:lodge_lesson_off:true
     -> hub.choices
 
 === kit_menu ===
