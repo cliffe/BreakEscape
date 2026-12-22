@@ -1,0 +1,10 @@
+{
+ "steps": [
+  { "note": "Row 11 cut: with the backup already cut, the T-10 call no longer releases Park." },
+  { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture", "Yes. Send them"] },
+  { "set": { "redirect_call_done": true, "backup_cut": true } },
+  { "talk": "architect", "knot": "taunt_t10", "picks": ["Then I'll be in this one"] },
+  { "said": ["Now I have a plant to take down."], "notSaid": ["Park, you can start."] },
+  { "maxRun": 9 }
+ ]
+}

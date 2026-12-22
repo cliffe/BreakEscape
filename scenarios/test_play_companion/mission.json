@@ -1,0 +1,7 @@
+{
+  "display_name": "Play Companion Test",
+  "description": "Technical test for the development-only feedback panel: two rooms, one person to talk to, a note and a PIN-locked door.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

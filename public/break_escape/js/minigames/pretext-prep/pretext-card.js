@@ -38,15 +38,17 @@ export function factLabel(factId, given = null) {
 
 /**
  * The overlay's own wording. `prepLabels` on the call entry overrides each piece; `approachTitle`
- * is the heading for an in-person approach (default: same as `title`).
+ * is the heading for an in-person approach (default: same as `title`). `who` leads the contact's name.
  */
 export function callWords(spec, npc = null, theme = null) {
     const l = isObject(spec?.prepLabels) ? spec.prepLabels : {};
     const pick = (k, d) => (isStr(l[k]) ? l[k] : d);
     // A DM app (theme 'social') prepares a chat, not a call; prepLabels still wins
     const title = pick('title', theme === 'social' && npc?.npcType === 'phone' ? 'Prepare the chat' : 'Prepare the call');
+    const inPerson = !!npc && npc.npcType !== 'phone';
     return {
-        title: npc && npc.npcType !== 'phone' ? pick('approachTitle', title) : title,
+        title: inPerson ? pick('approachTitle', title) : title,
+        who: inPerson ? 'Speaking to:' : 'Calling:',
         heldTitle: pick('heldTitle', 'On the board'),
         heldEmpty: pick('heldEmpty', 'Nothing on the board yet.')
     };
