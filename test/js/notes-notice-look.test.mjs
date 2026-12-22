@@ -121,3 +121,20 @@ test('the prompt class follows an edit, a save and a cancel, with no inline colo
     assert.equal(edit('', '.notes-minigame-save-btn'), true);
     assert.equal(edit('dropped', '.notes-minigame-cancel-btn'), true);
 });
+
+test('opening the observation box scrolls the page until Save and Cancel are in view', () => {
+    window.gameState = { notes: [] };
+    addReadNoteToNotepad({ name: 'Plain' }, 'plain body');
+    const real = window.HTMLElement.prototype.getBoundingClientRect;
+    const openWith = (buttonsBottom) => {
+        const m = openNotepad();
+        const area = m._contentArea;
+        window.HTMLElement.prototype.getBoundingClientRect = function () {
+            return { bottom: this === area ? 320 : this.querySelector?.(':scope > .notes-minigame-save-btn') ? buttonsBottom : 0 };
+        };
+        try { m.editObservations(box(m)); } finally { window.HTMLElement.prototype.getBoundingClientRect = real; }
+        return area.scrollTop;
+    };
+    assert.equal(openWith(332), 20, 'half hidden: up by what is hidden and a small gap');
+    assert.equal(openWith(300), 0, 'already in view: the page stays put');
+});
