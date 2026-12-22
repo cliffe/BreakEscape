@@ -541,6 +541,45 @@ test('an object drawn under the wall that paints a cap cuts no hole in it; one d
     }
 });
 
+test('an object under a sloped doorway\'s wall-top strip cuts no hole where the strip covers it (lodge foyer coat rack)', () => {
+    // stacked pair: a's east column cap is x 342..352. A strip image (sd2top_*) covers x 336..368, y 64..256 at
+    // depth 200, over both rooms' wall layers (64.2). A coat rack of b at x 334..350, y 150..186, depth 186.5, is
+    // over the walls but under the strip: hidden there, so the cap stays whole.
+    const walls = (rs) => { for (const r of Object.values(rs)) r.wallsLayers = [{ depth: r.position.y + 64 + 0.2 }]; return rs; };
+    const strip = (o = {}) => ({ active: true, visible: true, alpha: 1, x: 352, y: 160, displayWidth: 32, displayHeight: 192, originX: 0.5, originY: 0.5, depth: 200, texture: { key: 'sd2top_352_160' }, ...o });
+    const run = (objs, g) => {
+        const rs = walls(spec(LAYOUTS['stacked pair']));
+        rs.b.objects = objs;
+        window.rooms = rs;
+        const sys = Object.create(LightingSystem.prototype);
+        sys.scene = { sys: { displayList: { list: g ? [g] : [] } } };
+        return sys.wallSurfaces('a', new Set(Object.keys(rs)), []);
+    };
+    const rack = () => ({ rack: { active: true, x: 334, y: 150, displayWidth: 16, displayHeight: 36, originX: 0, originY: 0, depth: 186.5 } });
+    const whole = area(run({}, null).cap);
+    assert.equal(inside(run(rack(), null).cap, 347, 170).length, 0, 'no strip: the rack keeps its hole');
+    const hid = run(rack(), strip());
+    assert.equal(inside(hid.cap, 347, 170).length, 1, 'under the strip: cap over the rack');
+    assert.equal(area(hid.cap), whole, 'under the strip: cap whole');
+    // a strip hidden (its rooms not both loaded, a seam given back) hides nothing
+    assert.equal(inside(run(rack(), strip({ visible: false, alpha: 0 })).cap, 347, 170).length, 0, 'hidden strip: hole');
+    // an object drawn over the strip (a picture above its depth) keeps its hole
+    const pic = { pic: { active: true, x: 340, y: 150, displayWidth: 10, displayHeight: 20, originX: 0, originY: 0, depth: 250 } };
+    assert.equal(inside(run(pic, strip()).cap, 347, 160).length, 0, 'over the strip: hole');
+    // the strip covers only its own rect: the rack's part below it keeps its hole
+    const low = run(rack(), strip({ y: 112, displayHeight: 96 }));
+    assert.equal(inside(low.cap, 347, 155).length, 1, 'under the short strip: cap');
+    assert.equal(inside(low.cap, 347, 175).length, 0, 'below the short strip: hole');
+    // the cache sees the strip shown or hidden
+    const rs = walls(spec(LAYOUTS['stacked pair'])); rs.b.objects = rack(); window.rooms = rs;
+    const g = strip({ visible: false, alpha: 0 });
+    const sys = Object.create(LightingSystem.prototype);
+    sys.scene = { sys: { displayList: { list: [g] } } };
+    assert.equal(inside(sys.wallSurfaces('a', new Set(['a', 'b']), []).cap, 347, 170).length, 0, 'cached: strip hidden, hole');
+    g.visible = true; g.alpha = 1;
+    assert.equal(inside(sys.wallSurfaces('a', new Set(['a', 'b']), []).cap, 347, 170).length, 1, 'cached: strip shown, cap');
+});
+
 test('a back cap\'s corner over a side column is its own piece, with both neighbours; it takes the darker cap colour', () => {
     // a with a lit room n over its back wall and a dark room e past its east wall (m01 hallway/storage closet)
     const rs = { a: room(0, 0, 10, 8), n: room(0, -192, 10, 8), e: room(320, 0, 10, 8) };

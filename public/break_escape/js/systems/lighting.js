@@ -2948,6 +2948,7 @@ export class LightingSystem {
       this.surfCache = new Map();
       this.westCache = new Map();
       this.nearCache = new Map();
+      this.stripCache = new Map();
       this.surfCacheOf = this.fillCache;
     }
     const all = window.rooms || {};
@@ -2975,8 +2976,26 @@ export class LightingSystem {
       }
       this.nearCache.set(roomId, near);
     }
+    // Sloped doorways' wall-top strips over this room's rect (doors.js ensureWallTopStrip: an image, texture
+    // sd2top_*, on the shared column at that wall's depth). Found once per room, as its neighbours are: a strip is
+    // made in the same step as the room that brings it. It is shown or hidden as rooms load and seams are given
+    // back, so its shown flag is part of the cache check.
+    let strips = this.stripCache.get(roomId);
+    if (!strips) {
+      strips = [];
+      for (const g of this.scene?.sys?.displayList?.list || []) {
+        const key = g?.texture?.key;
+        if (typeof key !== 'string' || !key.startsWith('sd2top_') || !(g.displayWidth > 0) || !(g.displayHeight > 0)) continue;
+        const gx = g.x - g.displayWidth * (g.originX ?? 0.5), gy = g.y - g.displayHeight * (g.originY ?? 0.5);
+        if (gx >= mx + mw || gx + g.displayWidth <= mx || gy >= my + mh || gy + g.displayHeight <= my) continue;
+        strips.push(g);
+      }
+      this.stripCache.set(roomId, strips);
+    }
+    const stripShown = (g) => !!g.active && g.visible !== false && !(g.alpha <= 0);
     let sig = 1 + (me.doorSprites?.length || 0);   // doors are made after the room joins window.rooms
     for (let i = 0; i < west.length; i++) sig = (sig * 3 + (liveIds.has(west[i]) ? 1 : 2)) % 2147483647;
+    for (let i = 0; i < strips.length; i++) sig = (sig * 3 + (stripShown(strips[i]) ? 1 : 2)) % 2147483647;
     // Objects are made after their room joins window.rooms too, and can be picked up, hidden or removed: count
     // the shown ones. Recounted at most every OBJ_SIG_MS per room (this.nowMs, set by update), since a change
     // is a few times a minute and the walk over every touching room's objects is the cost; with no clock
@@ -3071,6 +3090,25 @@ export class LightingSystem {
       const d = c.room != null ? wallDepthOf(c.room) : null;
       return d == null || !Number.isFinite(o.depth) || o.depth > d;
     };
+    // A shown wall-top strip hides an object drawn under it (the lodge foyer coat rack under the strip on the
+    // foyer/office column): no hole where the strip is opaque. Its pixels are read afresh on each rebuild, as its
+    // canvas is repainted under the same key.
+    const stripRects = [];
+    for (const g of strips) {
+      const b = stripShown(g) && Number.isFinite(g.depth) ? objectRect(g) : null;
+      if (!b) continue;
+      if (g.frame?.texture?.key != null) opaqueCache.delete(`${g.frame.texture.key}|${g.frame.name}`);
+      stripRects.push({ depth: g.depth, rects: objectHoles(g, b) });
+    }
+    const holesOf = (o, b) => {
+      let hs = objectHoles(o, b);
+      if (!Number.isFinite(o.depth)) return hs;
+      for (const s of stripRects) {
+        if (s.depth <= o.depth) continue;
+        for (const r of s.rects) hs = hs.flatMap(h => subtractRect(h, r));
+      }
+      return hs;
+    };
     for (const id of near) {
       const objs = all[id].objects;
       for (const k in objs) {
@@ -3083,7 +3121,7 @@ export class LightingSystem {
           on = b.x < c.x + c.w && b.x + b.w > c.x && b.y < c.y + c.h && b.y + b.h > c.y && drawnOver(o, c);
         }
         if (!on) continue;
-        for (const h of objectHoles(o, b)) caps = caps.flatMap(c => (drawnOver(o, c) ? subtractRect(c, h).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })) : [c]));
+        for (const h of holesOf(o, b)) caps = caps.flatMap(c => (drawnOver(o, c) ? subtractRect(c, h).map(q => Object.assign(q, { side: c.side, corner: c.corner, room: c.room })) : [c]));
       }
     }
     // The room across each cap: one whose rect holds the cap's centre, else the one just past its outer edge.
