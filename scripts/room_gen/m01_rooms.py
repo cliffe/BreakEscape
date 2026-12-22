@@ -1,0 +1,123 @@
+"""
+m01 "First Contact": the room_m01_* builders (Viral Dynamics Media).
+
+Kept in their own module, like room_gen/m10_rooms.py: generate_rooms.main() calls
+register(module) and merges the builders it returns. The builder uses generate_rooms'
+own _Uni, make_obj and build_room, then points the map's room6 tileset at the m01
+sheet (room_gen/make_m01_tileset.py). room_reception (the shared, hand-maintained
+map) stays as it is; m01 switches to room_m01_reception in its scenario.
+
+Coordinates: x = left edge, y = feet (room pixels), copied from room_reception.json.
+
+Fixed by the scenario (do not move): the counter (x 75.7-249.7, feet 89.7), the three
+slots m01 claims on it (phone1 table_items (189.5,66.5); notes3 (159.8,65.8) and
+notes1 (135.2,69.5) conditional_table_items), Sarah's post behind the counter (centre
+(128,72)), the one live door (north, NW corner, mouth x 32-64) and the player spawn
+(room centre (160,144)). Keep clear: the NW door lane x 32-96 from y 64 down, and the
+spawn box x 128-192, y 120-200.
+
+Tile sizes: every object's width and height are read from its PNG on disk after the
+build (_sizes_from_disk), never from catalog.json/tilesets_ref.json, whose heights for
+some chairs and desks are stale.
+
+  python3 scripts/generate_rooms.py room_m01_reception
+"""
+
+from pathlib import Path
+
+from PIL import Image
+
+G = None   # the generate_rooms module, set by register()
+
+ROOT = Path(__file__).resolve().parents[2]
+ROOMS_DIR = ROOT / "public/break_escape/assets/rooms"
+
+M01_SHEETS = {
+    "room_m01_reception": "room_m01_reception",
+}
+
+
+def _sizes_from_disk(room):
+    """Set every embedded tile's imagewidth/imageheight and every object's width/height
+    from the PNG on disk."""
+    dims = {}
+    used = {o["gid"] for layer in room["layers"] for o in layer.get("objects", []) if "gid" in o}
+    for ts in room["tilesets"]:
+        for t in ts.get("tiles", []):
+            path = (ROOMS_DIR / t.get("image", "")).resolve()
+            if ts["firstgid"] + t["id"] in used and path.suffix == ".png" and path.exists():
+                with Image.open(path) as im:
+                    t["imagewidth"], t["imageheight"] = im.size
+            dims[ts["firstgid"] + t["id"]] = (t.get("imagewidth"), t.get("imageheight"))
+    for layer in room["layers"]:
+        for o in layer.get("objects", []):
+            if "gid" in o and o["gid"] in dims and dims[o["gid"]][0]:
+                o["width"], o["height"] = dims[o["gid"]]
+    return room
+
+
+def _build(r, name, template="10x10"):
+    room = r.build(name, template)
+    sheet = M01_SHEETS[name]
+    for ts in room["tilesets"]:
+        if ts.get("name") == "room6":
+            ts["name"] = sheet
+            ts["image"] = ts["image"].replace("room6.png", f"{sheet}.png")
+    return _sizes_from_disk(room)
+
+
+def _cond(r, name, x, y, layer="conditional_items"):
+    """A scenario slot: drawn only when a scenario object claims it."""
+    getattr(r, layer).append(G.make_obj("objects", name, x, y, r._next()))
+
+
+def room_m01_reception():
+    """
+    2x2 GU (10x10) Viral Dynamics Media's reception, the start room. Chunk 1 of the
+    art pass (Dec 2026): the new sheet (oak floor, warm white walls, coral band) under
+    room_reception's own layout, every object at its original position, minus the
+    unused optional slots the owner approved dropping (safe2, safe3, bag18, bag24,
+    suitcase8, briefcase11, the fingerprint brush). Chunk 2 replaces the decor
+    (chairs, plants, pictures) with the reception set: sign, seating, sign-in stand.
+    """
+    r = G._Uni()
+    # the counter: Sarah behind it, m01's three slots on it
+    r.table("reception_table1", 75.7, 89.7)
+    r.item("office-misc-lamp4", 86.0, 64.5, layer="table_items")
+    r.item("office-misc-lamp4", 224.5, 65.0, layer="table_items")
+    r.item("plant-large6", 75.7, 54.7, layer="table_items")
+    r.item("plant-large4", 232.7, 54.7, layer="table_items")
+    r.item("phone1", 189.5, 66.5, layer="table_items")             # reception_desk_phone
+    ct = "conditional_table_items"
+    _cond(r, "office-misc-box1", 209.8, 65.2, ct)
+    _cond(r, "notes3", 159.8, 65.8, ct)                            # Building Directory
+    _cond(r, "phone4", 13.5, 51.0, ct)
+    _cond(r, "notes1", 135.2, 69.5, ct)                            # Visitor Sign-In Log
+    _cond(r, "laptop6", 148.2, 62.2, ct)
+    _cond(r, "laptop1", 170.0, 66.0, ct)
+    _cond(r, "pc10", 98.7, 64.0, ct)
+    # decor (chunk 2 replaces it)
+    for name, x, y in (("chair-waiting-right-1", 82.0, 219.0), ("chair-waiting-right-1", 82.0, 248.0),
+                       ("chair-waiting-left-1", 159.0, 218.0), ("chair-waiting-left-1", 159.0, 250.0),
+                       ("picture14", 13.0, 156.3), ("picture14", 15.0, 185.0),
+                       ("picture14", 291.0, 152.3), ("picture14", 295.0, 182.3),
+                       ("picture11", 197.7, 45.7), ("picture9", 168.7, 34.7),
+                       ("picture10", 139.0, 44.7), ("picture1", 89.7, 42.3),
+                       ("plant-large11-top-ani3", 29.5, 240.0), ("plant-large12-top-ani1", 27.5, 302.5),
+                       ("plant-large12-top-ani3", 225.0, 239.5), ("plant-large11-top-ani1", 227.0, 304.0)):
+        r.item(name, x, y)
+    _cond(r, "bin2", 246.0, 77.0)
+    _cond(r, "key", 125.5, 50.5)
+    return _build(r, "room_m01_reception")
+
+
+BUILDERS = {
+    "room_m01_reception": room_m01_reception,
+}
+
+
+def register(module):
+    """Called from generate_rooms.main() with the generate_rooms module itself."""
+    global G
+    G = module
+    return dict(BUILDERS)
