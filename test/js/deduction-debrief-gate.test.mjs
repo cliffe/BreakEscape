@@ -246,7 +246,6 @@ test('a refused Finish says why, and the scenario can reword it', async () => {
     }
 });
 
-test('other ending callers are not gated
 const lockedIn = { closed: true, disclosed: true, retry: 'none', finished: false };
 const decide = (t) => {
     t.g.fate_decided = true;
