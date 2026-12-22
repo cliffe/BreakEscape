@@ -514,7 +514,7 @@ that a fired timer starts counts only the rest of the jump (a mapping's `delayMs
 - **As in play:** a dormant `startOnGlobal` timer stays dormant, a cancelled one stays cancelled, a `holdWhileForced`
   timer does not run while a forced call plays, and a `waitUntilIdle` timer due while the player is busy is listed
   in `waiting` and fires once they are free.
-- **Refuses** (`{ ok: false, reason }`): `not-a-number`, `not-finite`, `negative`, `no-dispatcher`, `load-overlay`
+- **Refuses** (`{ ok: false, reason }`): `not-a-number`, `not-finite`, `negative`, `no-dispatcher` (the scenario has no `timers`, so there is no scenario clock to jump, even if a timed text is pending), `load-overlay`
   (Resume dialog or title screen up), `game-paused`.
 - **Returns** `{ ok, advancedMs, leftMs, stopped, fired, cancelled, texts, conversations, waiting,
   pendingConversations, pendingDelayedMappings, steps, truncated }`; `fired` is in firing order (a timer skipped by
