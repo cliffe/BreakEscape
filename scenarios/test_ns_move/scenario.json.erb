@@ -1,0 +1,412 @@
+<%
+  # Probe scenario for the m08 PX lift (scenarios/m08_the_mole/PX_LIFT_PLAN.md, C1 and C2).
+  # Same global names, conditions and mapping shapes as the plan; steps in PROBE.md.
+  # Mapping lists are built as Ruby hashes and printed with to_json (one line each).
+  ns = "scenarios/test_ns_move/ink/ns.json"
+  phone_ink = "scenarios/test_ns_move/ink/phone.json"
+  clearout_ink = "scenarios/test_ns_move/ink/clearout.json"
+  g = ->(s) { "globalVars.#{s}" }
+  not_started = "globalVars.ns_move !== 'lobby' && globalVars.ns_move !== 'locker' && globalVars.ns_move !== 'done'"
+  alive = "globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true"
+  untouched = "globalVars.found_go_bag !== true && globalVars.found_architect_comms_local !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_tidied !== true"
+  clock_sources = %w[found_timeline found_access_logs_hint found_access_logs]
+  # Rooms where the tidy latch listens: the lobby and the trigger room stand in for m08's seven.
+  tidy_rooms = %w[main_lobby trigger_room]
+  setter_rooms = %w[trigger_room cryptography_lab]
+
+  # --- ATHENA ---
+  athena_maps = []
+  clock_sources.each do |s|
+    athena_maps << { eventPattern: "global_variable_changed:#{s}", condition: "value === true", onceOnly: true, setGlobal: { clock_known: true } }
+  end
+  clock_sources.each do |s|
+    athena_maps << { eventPattern: "game_loaded", condition: "globalVars.#{s} === true && globalVars.clock_known !== true", setGlobal: { clock_known: true } }
+  end
+  setter_rooms.each do |r|
+    athena_maps << { eventPattern: "room_entered:#{r}",
+      condition: "globalVars.found_badge_audit === true && globalVars.clock_known === true && #{not_started} && #{alive} && globalVars.fate_decided !== true",
+      setGlobal: { ns_move: "lobby" } }
+  end
+  tidy_base = "globalVars.nightshade_tidied !== true && globalVars.found_architect_comms_local !== true && globalVars.found_go_bag !== true && globalVars.found_deep_state_manual !== true && globalVars.nightshade_ko !== true && globalVars.mole_identified !== true && globalVars.fate_decided !== true"
+  tidy_rooms.each do |r|
+    athena_maps << { eventPattern: "room_entered:#{r}",
+      condition: "globalVars.nightshade_tipped_off === true && #{tidy_base} && #{not_started}",
+      setGlobal: { nightshade_tidied: true } }
+    athena_maps << { eventPattern: "room_entered:#{r}",
+      condition: "globalVars.ns_move === 'locker' && globalVars.clearout_met !== true && #{tidy_base}",
+      delayMs: 15000, setGlobal: { nightshade_tidied: true, ns_move: "done" } }
+  end
+  athena_maps << { eventPattern: "global_variable_changed:nightshade_tidied",
+    condition: "value === true && globalVars.ns_archive_seen === true && globalVars.nightshade_tipped_off !== true",
+    setGlobal: { nightshade_tipped_off: true, tipoff_source: "archive" } }
+  # Old route-log bark, edited with ns_move !== 'lobby' so it never stacks with the new one.
+  athena_maps << { eventPattern: "room_entered:main_lobby",
+    condition: "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && globalVars.nightshade_tipped_off !== true && globalVars.ns_move !== 'lobby'",
+    onceOnly: true, delayMs: 2000, bark: "Placeholder: your server-room entry was read." }
+  ath_guard = "globalVars.ns_move === 'lobby' && globalVars.athena_ko !== true && globalVars.athena_hostile !== true && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true"
+  athena_maps << { eventPattern: "room_entered:main_lobby", condition: "#{ath_guard} && globalVars.mole_identified !== true",
+    onceOnly: true, delayMs: 1500, whenPerceivable: true, bark: "Agent, your door log for tonight is being read. From this desk." }
+  athena_maps << { eventPattern: "room_entered:main_lobby", condition: "#{ath_guard} && globalVars.mole_identified === true",
+    onceOnly: true, delayMs: 1500, whenPerceivable: true, bark: "Agent Nightshade, your access is suspended. Return to your desk." }
+  %w[nightshade_ko nightshade_hostile].each do |gv|
+    %w[lobby locker].each do |ph|
+      athena_maps << { eventPattern: "global_variable_changed:#{gv}", condition: "value === true && globalVars.ns_move === '#{ph}'", setGlobal: { ns_move: "done" } }
+    end
+  end
+  athena_maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.ns_move === 'locker'", setGlobal: { ns_move: "done" } }
+  athena_maps << { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+  athena_maps << { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+  athena_maps << { eventPattern: "game_loaded", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted === true && globalVars.ns_move !== 'done'", setGlobal: { ns_move: "done" } }
+
+  # The three "hide once named and all flags in" mappings, shared by every Nightshade record.
+  hides = ->(room) {
+    [ { eventPattern: "global_variable_changed:all_flags_submitted", condition: "value === true && globalVars.mole_identified === true", setVisible: false },
+      { eventPattern: "global_variable_changed:mole_identified", condition: "value === true && globalVars.all_flags_submitted === true", setVisible: false },
+      { eventPattern: "room_entered:#{room}", condition: "globalVars.all_flags_submitted === true && globalVars.mole_identified === true", setVisible: false } ]
+  }
+
+  # --- agent_nightshade (lab bench) ---
+  lab_maps = hides.call("cryptography_lab")
+  lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", walkOut: { to: "main_lobby" } }
+  %w[lobby locker].each do |ph|
+    lab_maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === '#{ph}'", setVisible: false }
+  end
+  [["all_flags_submitted", "all_flags_submitted"], ["mole_identified", "mole_identified"]].each do |_, guard|
+    lab_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && #{alive} && globalVars.#{guard} !== true", delayMs: 6000, walkIn: {} }
+  end
+  %w[all_flags_submitted mole_identified].each do |guard|
+    lab_maps << { eventPattern: "room_entered:cryptography_lab", condition: "globalVars.ns_move === 'done' && #{alive} && globalVars.#{guard} !== true", setVisible: true }
+  end
+  lab_maps << { eventPattern: "room_entered:cryptography_lab",
+    condition: "globalVars.route_log_requested === true && globalVars.mole_identified !== true && globalVars.nightshade_ko !== true && globalVars.ns_move !== 'lobby' && globalVars.ns_move !== 'locker'",
+    onceOnly: true, delayMs: 2000, bark: "Placeholder: a visitor in the server room." }
+
+  # --- nightshade_lobby ---
+  lobby_maps = []
+  lobby_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'lobby'", delayMs: 2500, walkIn: { from: "cryptography_lab" } }
+  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "globalVars.ns_move === 'lobby'", walkIn: { from: "cryptography_lab" } }
+  beat_guard = "globalVars.ns_move === 'lobby' && #{alive} && globalVars.fate_decided !== true"
+  beat = ->(cond, set, extra = {}) {
+    { eventPattern: "room_entered:main_lobby", condition: "#{beat_guard} && #{cond}", delayMs: 4000, whenPerceivable: true, setGlobal: set, walkOut: { to: "cryptography_lab" } }.merge(extra)
+  }
+  lobby_maps << beat.call("globalVars.mole_identified !== true && globalVars.nightshade_tipped_off !== true && #{untouched}", { ns_move: "locker", ns_archive_seen: true })
+  lobby_maps << beat.call("globalVars.mole_identified !== true && globalVars.nightshade_tipped_off === true && #{untouched}", { ns_move: "locker" })
+  %w[found_go_bag found_architect_comms_local found_deep_state_manual nightshade_tidied].each do |t|
+    lobby_maps << beat.call("globalVars.mole_identified !== true && globalVars.#{t} === true", { ns_move: "done" })
+  end
+  # V3b: a bark whose mapping also writes ns_move is dropped as stale, so (e) is two mappings: bark + walkOut, then the phase write.
+  lobby_maps << beat.call("globalVars.mole_identified === true", nil, { bark: "I know the way." }).tap { |m| m.delete(:setGlobal) }
+  lobby_maps << { eventPattern: "room_entered:main_lobby", condition: "#{beat_guard} && globalVars.mole_identified === true", delayMs: 4000, whenPerceivable: true, setGlobal: { ns_move: "done" } }
+  lobby_maps.concat(hides.call("main_lobby"))
+
+  # --- nightshade_clearout ---
+  clear_maps = []
+  clear_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker'", walkIn: { from: "cryptography_lab" } }
+  clear_maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker'", walkIn: { from: "cryptography_lab" } }
+  met_guard = "globalVars.ns_move === 'locker' && #{alive}"
+  clear_maps << { eventPattern: "room_entered:break_room", condition: "#{met_guard} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
+  clear_maps << { eventPattern: "room_entered:break_room", condition: "#{met_guard} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''",
+    delayMs: 800, whenPerceivable: true, conversationMode: "person-chat", targetKnot: "start", background: "assets/backgrounds/hospital1.png" }
+  clear_maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome === ''", setGlobal: { ns_move: "done", clearout_outcome: "let" }, walkOut: { to: "cryptography_lab" } }
+  clear_maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome !== ''", setGlobal: { ns_move: "done" }, walkOut: { to: "cryptography_lab" } }
+  %w[all_flags_submitted mole_identified].each do |guard|
+    clear_maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.clearout_met !== true && #{alive} && globalVars.#{guard} !== true", walkOut: { to: "cryptography_lab" } }
+  end
+  clear_maps.concat(hides.call("break_room"))
+
+  # --- HaX in the break room (new list) ---
+  hax_guard = "globalVars.hax_ko !== true && globalVars.hax_hostile !== true"
+  hax_maps = [
+    { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && #{hax_guard}", walkOut: { to: "cryptography_lab" } },
+    { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker' && #{hax_guard}", setVisible: false },
+    { eventPattern: "global_variable_changed:ns_move", condition: "value === 'done' && globalVars.hax_ko !== true", delayMs: 3000, walkIn: {} },
+    { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'done' && globalVars.hax_ko !== true", setVisible: true }
+  ]
+
+  # --- HaX's phone: hostile latch and KO texts for all three records ---
+  ns_ids = %w[agent_nightshade nightshade_lobby nightshade_clearout]
+  phone_maps = []
+  ns_ids.each do |id|
+    phone_maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true", cooldown: 0, setGlobal: { nightshade_hostile: true } }
+    phone_maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === false && data.reset === true", cooldown: 0, setGlobal: { nightshade_hostile: false } }
+    phone_maps << { eventPattern: "npc_hostile_state_changed", condition: "data.npcId === '#{id}' && data.isHostile === true && data.restored !== true", onceOnly: true,
+      sendTimedMessage: { delay: 1000, message: "Nightshade's coming for you." } }
+    phone_maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified !== true", onceOnly: true,
+      sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. (neutral text)", waitUntilIdle: true } }
+    phone_maps << { eventPattern: "npc_ko:#{id}", condition: "globalVars.mole_identified === true && globalVars.all_flags_submitted !== true", onceOnly: true,
+      sendTimedMessage: { delay: 2000, message: "You put Nightshade on the floor. (named text)", waitUntilIdle: true } }
+  end
+
+  btn = ->(id, name, key, obs) {
+    { type: "pc", id: id, name: name, takeable: false, interactable: true, active: true, locked: false, observations: obs,
+      triggerOnInteract: [ { type: "set_global", key: key, value: true } ] }
+  }
+  trigger_btns = [
+    btn.call("btn_audit", "SET AUDIT", "found_badge_audit", "Sets found_badge_audit."),
+    btn.call("btn_clock_timeline", "SET CLOCK: TIMELINE", "found_timeline", "Sets found_timeline (HaX's timeline, clock_known source)."),
+    btn.call("btn_clock_excerpt", "SET CLOCK: EXCERPT", "found_access_logs_hint", "Sets found_access_logs_hint (clock_known source)."),
+    btn.call("btn_clock_root", "SET CLOCK: ROOT LOG", "found_access_logs", "Sets found_access_logs (clock_known source)."),
+    btn.call("btn_tip_off", "TIP OFF", "nightshade_tipped_off", "Sets nightshade_tipped_off."),
+    btn.call("btn_found_go_bag", "SEARCHED: GO-BAG", "found_go_bag", "Sets found_go_bag, as reading the holdall does."),
+    btn.call("btn_found_manual", "SEARCHED: MANUAL", "found_deep_state_manual", "Sets found_deep_state_manual."),
+    btn.call("btn_found_comms", "SEARCHED: COMMS", "found_architect_comms_local", "Sets found_architect_comms_local."),
+    btn.call("btn_route_log", "ROUTE LOG REQUESTED", "route_log_requested", "Sets route_log_requested (the old ATHENA and lab barks key on it)."),
+    btn.call("btn_ko_ns", "KO NIGHTSHADE (global)", "nightshade_ko", "Sets nightshade_ko directly. A real knock-out needs a punch (F) and the KO state: use that for the NPC body.")
+  ]
+  lobby_btns = [
+    btn.call("btn_named", "NAME HIM", "mole_identified", "Sets mole_identified."),
+    btn.call("btn_all_flags", "ALL FLAGS IN", "all_flags_submitted", "Sets all_flags_submitted.")
+  ]
+  keep = ->(v) { v.to_json }
+%>
+{
+  "scenario_id": "test_ns_move",
+  "scenario_name": "Test: Nightshade move (m08 PX lift probe)",
+  "scenario_brief": "NS MOVE PROBE (m08 PX lift, C1/C2)\n\nOne NPC, Nightshade, has three records: the lab bench (Cryptography Lab), a lobby copy beside ATHENA (Main Lobby) and a clear-out copy at locker 0x47 (Break Room). A phase global, ns_move ('' > 'lobby' > 'locker' > 'done'), says which one is out. Set the audit and one clock source with the buttons in the Trigger Room, then re-enter that room: ns_move goes to 'lobby' and he walks out of the lab.\n\nThe Trigger Room holds the flag buttons. The lobby holds NAME HIM and ALL FLAGS IN. The break room holds the locker (key on the table) and HaX. Numbered steps for each probe item: scenarios/test_ns_move/PROBE.md.",
+  "endGoal": "Run the probe items in PROBE.md.",
+  "startRoom": "main_lobby",
+  "globalVariables": {
+    "ns_move": "",
+    "clock_known": false,
+    "clearout_met": false,
+    "ns_archive_seen": false,
+    "clearout_outcome": "",
+    "found_badge_audit": false,
+    "found_timeline": false,
+    "found_access_logs_hint": false,
+    "found_access_logs": false,
+    "found_go_bag": false,
+    "found_architect_comms_local": false,
+    "found_deep_state_manual": false,
+    "nightshade_tipped_off": false,
+    "nightshade_tidied": false,
+    "tipoff_source": "",
+    "nightshade_ko": false,
+    "nightshade_hostile": false,
+    "athena_ko": false,
+    "athena_hostile": false,
+    "hax_ko": false,
+    "hax_hostile": false,
+    "mole_identified": false,
+    "all_flags_submitted": false,
+    "fate_decided": false,
+    "route_log_requested": false
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99"],
+      "observations": "Your phone. HaX's texts land here."
+    }
+  ],
+  "rooms": {
+    "main_lobby": {
+      "type": "room_hq_lobby",
+      "door_sign": "Main Lobby",
+      "connections": {
+        "north": "trigger_room",
+        "west": "cryptography_lab"
+      },
+      "npcs": [
+        {
+          "id": "receptionist_ai",
+          "displayName": "ATHENA",
+          "npcType": "person",
+          "gender": "female",
+          "position": { "x": 5.6, "y": 3.8 },
+          "spriteSheet": "athena",
+          "storyPath": "<%= ns %>",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "aggroDistance": 1 } },
+          "globalVarOnKO": "athena_ko",
+          "eventMappings": <%= keep.call(athena_maps) %>
+        },
+        {
+          "id": "nightshade_lobby",
+          "displayName": "Agent 0x47 'Nightshade'",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 7.6, "y": 4.2 },
+          "spriteSheet": "nightshade",
+          "storyPath": "<%= ns %>",
+          "currentKnot": "start",
+          "behavior": { "initiallyHidden": true, "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
+          "globalVarOnKO": "nightshade_ko",
+          "eventMappings": <%= keep.call(lobby_maps) %>
+        },
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "callLabel": "SAFETYNET secure line",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "<%= phone_ink %>",
+          "currentKnot": "start",
+          "eventMappings": <%= keep.call(phone_maps) %>
+        }
+      ],
+      "objects": <%= keep.call(lobby_btns) %>
+    },
+    "trigger_room": {
+      "type": "room_hq_director",
+      "door_sign": "Trigger Room",
+      "connections": {
+        "south": "main_lobby"
+      },
+      "objects": <%= keep.call(trigger_btns + [
+        { type: "notes", id: "credits_preview", name: "Credits Preview", takeable: false, readable: true,
+          observations: "Stand-in for the credits and debrief lines that read these globals.",
+          text: "No Nightshade state set.",
+          textVariants: [
+            { condition: "globalVars.nightshade_ko", value: "NIGHTSHADE: Knocked down." },
+            { condition: "globalVars.nightshade_hostile && !globalVars.nightshade_ko", value: "NIGHTSHADE: Struck, and left standing." },
+            { condition: "globalVars.nightshade_tipped_off", value: "NIGHTSHADE: Tipped off (source read from tipoff_source)." },
+            { condition: "globalVars.clearout_outcome === 'stopped'", value: "NIGHTSHADE: Stopped at the locker." },
+            { condition: "globalVars.clearout_outcome === 'let'", value: "NIGHTSHADE: Let go with the holdall." }
+          ] }
+      ]) %>
+    },
+    "cryptography_lab": {
+      "type": "room_hq_crypto",
+      "door_sign": "Cryptography Lab",
+      "connections": {
+        "east": "main_lobby",
+        "west": "break_room"
+      },
+      "npcs": [
+        {
+          "id": "agent_nightshade",
+          "displayName": "Agent 0x47 'Nightshade'",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 5.45, "y": 5.8 },
+          "spriteSheet": "nightshade",
+          "storyPath": "<%= ns %>",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
+          "globalVarOnKO": "nightshade_ko",
+          "eventMappings": <%= keep.call(lab_maps) %>
+        }
+      ],
+      "objects": []
+    },
+    "break_room": {
+      "type": "room_hq_break",
+      "door_sign": "Break Room",
+      "connections": {
+        "east": "cryptography_lab"
+      },
+      "npcs": [
+        {
+          "id": "agent_0x99_person",
+          "displayName": "Agent HaX",
+          "npcType": "person",
+          "gender": "female",
+          "position": { "x": 3.0, "y": 7.6 },
+          "spriteSheet": "agent_hax",
+          "storyPath": "<%= ns %>",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "aggroDistance": 1 } },
+          "globalVarOnKO": "hax_ko",
+          "eventMappings": <%= keep.call(hax_maps) %>
+        },
+        {
+          "id": "nightshade_clearout",
+          "displayName": "Agent 0x47 'Nightshade'",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 6.0, "y": 5.0 },
+          "spriteSheet": "nightshade",
+          "storyPath": "<%= clearout_ink %>",
+          "currentKnot": "start",
+          "behavior": { "initiallyHidden": true, "hostile": { "leash": true, "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true } },
+          "globalVarOnKO": "nightshade_ko",
+          "eventMappings": <%= keep.call(clear_maps) %>
+        }
+      ],
+      "objects": [
+        {
+          "type": "key",
+          "id": "nightshade_locker_key",
+          "name": "Locker Key 0x47",
+          "takeable": true,
+          "opens_lock": "nightshade_locker_key",
+          "keyPins": [35, 50, 25, 45],
+          "observations": "A small locker key. 0x47 on the tag. Stands in for the key he hands over in m08."
+        },
+        {
+          "type": "safe",
+          "id": "nightshade_locker",
+          "name": "Staff Locker -- 0x47",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "nightshade_locker_key",
+          "keyPins": [35, 50, 25, 45],
+          "difficulty": "medium",
+          "position": "as-type:hq_locker_b",
+          "observations": "A staff locker labelled 0x47.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "nightshade_go_bag",
+              "name": "Holdall -- Locker 0x47",
+              "takeable": true,
+              "readable": true,
+              "observations": "A packed holdall on the top shelf.",
+              "observationDisplay": "gameDisplay",
+              "text": "A packed holdall. A passport in another name, a one-way ticket.",
+              "textVariants": [
+                { "condition": "globalVars.clearout_outcome === 'let' && !globalVars.mole_identified", "value": "The holdall is on the top shelf, unzipped and empty." },
+                { "condition": "globalVars.clearout_outcome === 'let'", "value": "The holdall is on the top shelf, unzipped and empty. The passport and the ticket went out in his coat." },
+                { "condition": "globalVars.nightshade_tidied && !globalVars.mole_identified", "value": "The holdall is unzipped and empty. Someone got here first." },
+                { "condition": "globalVars.nightshade_tidied", "value": "The holdall is unzipped and empty. He got here first." },
+                { "condition": "!globalVars.mole_identified", "value": "A packed holdall. A change of clothes. Nothing with a name on it." }
+              ],
+              "observationVariants": [
+                { "condition": "globalVars.clearout_outcome === 'let'", "value": "A holdall on the top shelf, unzipped. It looks empty." },
+                { "condition": "globalVars.nightshade_tidied", "value": "A holdall on the top shelf, unzipped. It looks empty." }
+              ],
+              "onRead": { "setVariable": { "found_go_bag": true } }
+            },
+            {
+              "type": "notes",
+              "id": "ns_deep_state_manual",
+              "name": "Typed Manual",
+              "takeable": true,
+              "readable": true,
+              "observations": "A typed sheet.",
+              "text": "Placeholder manual page.",
+              "onRead": { "setVariable": { "found_deep_state_manual": true } }
+            },
+            {
+              "type": "notes",
+              "id": "ns_architect_comms",
+              "name": "Torn Page",
+              "takeable": true,
+              "readable": true,
+              "observations": "A torn page.",
+              "text": "Placeholder comms page.",
+              "onRead": { "setVariable": { "found_architect_comms_local": true } }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "obj_ns_probe",
+      "title": "Run the probe",
+      "description": "Work through PROBE.md.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "task_ns_probe", "title": "Run the C2 probe items", "type": "custom", "status": "active" }
+      ]
+    }
+  ]
+}

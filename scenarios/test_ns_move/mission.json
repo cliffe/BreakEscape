@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Nightshade move (m08 PX lift probe)",
+  "description": "Probe for the m08 PX lift (scenarios/m08_the_mole/PX_LIFT_PLAN.md C1/C2): one NPC with three records (lab, lobby, clear-out), phase-tracked by the ns_move global, with ATHENA's setter, tidy latch and exits. Steps: PROBE.md.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 15,
+  "test_type": "ns_move_probe",
+  "test_objective": "Verify the C1 mechanism: hand-over between records, reload in each phase, whenPerceivable, KO and hostile exits, tidy latch with delayMs 15000, game_loaded mappings"
+}
