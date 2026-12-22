@@ -156,6 +156,16 @@ module BreakEscape
       assert_not File.exist?(File.join(@dir, 'FEEDBACK.md')), '--stdout writes nothing'
     end
 
+    test 'a question to the guide is listed as one, and counted apart from notes' do
+      File.write(File.join(@dir, 'items/1.json'), JSON.generate('text' => 'where next?', 'kind' => nil, 'via' => 'say'))
+      File.write(File.join(@dir, 'items/2.json'), JSON.generate('text' => 'nice room', 'kind' => nil, 'via' => 'feedback'))
+      md = T.run(%w[9 --stdout], root: @root)[1]
+      assert_includes md, "## 1. Question to the guide\n"
+      assert_includes md, '> where next?'
+      assert_includes md, "## 2. Note\n"
+      assert_includes md, 'By kind: Question to the guide 1, Note 1'
+    end
+
     test 'an unreadable item is listed, not fatal; no items says so' do
       assert_includes T.run(%w[9 --stdout], root: @root)[1], 'No items yet.'
       File.write(File.join(@dir, 'items/1.json'), '{not json')

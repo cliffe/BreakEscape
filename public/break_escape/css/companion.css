@@ -217,3 +217,101 @@
         display: inline-block;
     }
 }
+
+/* Slice 2b: chat with the guide, the Ask/Feedback choice and the unread mark */
+.be-companion-panel [hidden] {
+    display: none !important;
+}
+
+.be-companion-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 3px;
+    background: #ff7a7a;
+    color: #000;
+    border: 2px solid #000;
+}
+
+/* The badge sits in the button, outside the panel rule above */
+.be-companion-badge[hidden] {
+    display: none;
+}
+
+.be-companion-button--unread {
+    border-color: #ff7a7a;
+}
+
+.be-companion-chat {
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    min-height: 44px;
+    max-height: 40vh;
+    overflow-y: auto;
+    border: 2px solid #444;
+    background: #000;
+}
+
+.be-companion-chat:empty {
+    display: none;
+}
+
+.be-companion-line {
+    margin: 0 0 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.be-companion-line--guide .be-companion-who {
+    color: #f2b705;
+}
+
+.be-companion-line--you .be-companion-who {
+    color: #7fbfff;
+}
+
+.be-companion-thinking {
+    margin: 0;
+    font-size: 18px;
+    color: #f2b705;
+}
+
+.be-companion-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+}
+
+.be-companion-panel .be-companion-mode[aria-pressed="true"] {
+    background: #f2b705;
+    color: #000;
+    border-color: #f2b705;
+}
+
+@media (max-width: 600px) {
+    .be-companion-chat {
+        max-height: 18vh;
+    }
+
+    /* Typing: a shorter chat leaves room for the field and buttons above the keyboard */
+    .be-companion-panel:has(.be-companion-field:focus) .be-companion-chat {
+        max-height: 12vh;
+    }
+
+    /* The strip keeps the latest chat line and the thinking note */
+    .be-companion--strip .be-companion-modes {
+        display: none;
+    }
+
+    /* Three lines of the chat's 1.1 line height, the rest hidden */
+    .be-companion--strip .be-companion-chat {
+        max-height: 3.3em;
+        overflow: hidden;
+        border: 0;
+        padding: 0;
+    }
+
+    .be-companion--strip .be-companion-line:not(:last-child) {
+        display: none;
+    }
+}

@@ -5,16 +5,19 @@
  * player on their own game (S1_CONTRACT.md); on every other page nothing here exists, the
  * import map included. Siblings are imported by relative path for that reason.
  *
- * Slice 1: the HUD button and drawer, feedback saved with context and a picture. No pause,
- * no guide chat, no driving.
+ * Slice 1: the HUD button and drawer, feedback saved with context and a picture.
+ * Slice 2b: when the tag carries say and outbox URLs, a chat with the guide: questions go to
+ * the inbox, the guide's lines are polled from the outbox. With no guide listening a question
+ * is saved as feedback instead, and the panel says so. No pause, no driving.
  */
 import { createPanel } from './panel.js';
-import { createTransport, errorMessage } from './transport.js';
+import { createTransport, errorMessage, createPoller, createChatStore, startPoint, guideStatusText, isListening, backoffMs, UNREACHABLE_AFTER, UNREACHABLE_TEXT } from './transport.js';
 import { buildContext, installErrorRing, noteDialogue, pictureAllowed } from './context.js';
 import { takePicture } from './picture.js';
 
 const DIALOGUE_POLL_MS = 1500;
 const STATUS_POLL_MS = 30000;
+export const REPLY_WAIT_S = 60;
 
 function addStylesheet(doc, href) {
     if (!href || doc.getElementById('be-companion-css')) return;
@@ -28,12 +31,16 @@ function addStylesheet(doc, href) {
 export function startCompanion({ doc = document, win = window, tag = null, fetchImpl = null } = {}) {
     const script = tag || doc.getElementById('be-companion-script');
     if (!script || win.__beCompanion) return null;
-    const { feedbackUrl, statusUrl, cssUrl } = script.dataset;
+    const { feedbackUrl, statusUrl, sayUrl, outboxUrl, cssUrl } = script.dataset;
     if (!feedbackUrl || !statusUrl) return null;
+    const chat = !!(sayUrl && outboxUrl);
 
     installErrorRing(win);
     addStylesheet(doc, cssUrl);
-    const transport = createTransport({ feedbackUrl, statusUrl, fetchImpl, doc });
+    const transport = createTransport({ feedbackUrl, statusUrl, sayUrl, outboxUrl, fetchImpl, doc });
+    const store = chat ? createChatStore(win, outboxUrl) : null;
+    let guideAge = null;
+    let poller = null;
 
     // Context and picture are taken when the drawer opens (where the player was when they
     // decided to comment), and again after each save for the next item.
@@ -45,27 +52,124 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
     }
 
     let panel = null;
-    async function submit({ kind, text }) {
+
+    // A 404 from a save: the gate closed. Typed text is never thrown away.
+    function offAfterSave(r) {
+        if (!panel.field.value.trim()) { shutDown(); return { ok: false, message: errorMessage(r) }; }
+        stopTimers();
+        panel.setStatus(errorMessage(r));
+        return { ok: false, message: 'Companion is off for this game. Your text is still here.' };
+    }
+
+    async function saveFeedback(kind, text) {
         if (!snapshot) capture();
         const { context, picture } = snapshot;
         const pic = await picture;
         const r = await transport.sendFeedback({ kind, text, context, picture: pic });
-        if (r.status === 404) {
-            if (!panel.field.value.trim()) { shutDown(); return { ok: false, message: errorMessage(r) }; }
-            // Typed text is never thrown away: stop talking to the server, keep the drawer
-            stopTimers();
-            panel.setStatus(errorMessage(r));
-            return { ok: false, message: 'Companion is off for this game. Your text is still here.' };
-        }
+        if (r.status === 404) return offAfterSave(r);
         if (r.ok) { capture(); return { ok: true, n: r.n }; }
         return { ok: false, message: errorMessage(r) };
     }
 
-    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit });
+    // "Guide is thinking (6s)" after a question, until a guide line comes or a minute passes
+    let waiting = null;
+    function stopWaiting() {
+        if (waiting) win.clearInterval(waiting.timer);
+        waiting = null;
+        panel?.setThinking('');
+    }
+    function startWaiting(n) {
+        stopWaiting();
+        const since = Date.now();
+        const show = () => {
+            const s = Math.floor((Date.now() - since) / 1000);
+            if (s < REPLY_WAIT_S) { panel.setThinking('Guide is thinking (' + s + 's)'); return; }
+            win.clearInterval(waiting.timer);
+            waiting = null;
+            panel.setThinking('No reply in ' + REPLY_WAIT_S + 's. Your question is saved as #' + n + '.');
+        };
+        waiting = { timer: win.setInterval(show, 1000) };
+        show();
+    }
+
+    async function ask(text) {
+        if (!isListening(guideAge)) {
+            const r = await saveFeedback(null, text);
+            return r.ok ? { ok: true, n: r.n, message: 'No guide listening, so this was saved as feedback #' + r.n + '.' } : r;
+        }
+        if (!snapshot) capture();
+        const r = await transport.sendSay({ text, context: snapshot.context });
+        if (r.status === 404) return offAfterSave(r);
+        if (!r.ok) return { ok: false, message: errorMessage(r) };
+        capture();
+        // The chat shows and keeps the server's masked copy only
+        const said = r.text || null;
+        if (said) store?.add({ who: 'you', text: said });
+        if (r.listening === false) {
+            setAge(null);
+            return { ok: true, n: r.n, said, message: 'Saved as #' + r.n + '. The guide has stopped listening.' };
+        }
+        startWaiting(r.n);
+        poller?.poke();
+        return { ok: true, n: r.n, said, message: 'Sent.' };
+    }
+
+    async function submit({ mode, kind, text }) {
+        if (mode === 'ask') return ask(text);
+        return saveFeedback(kind, text);
+    }
+
+    panel = createPanel({ doc, win, onOpen: capture, onSubmit: submit, chat });
+    if (store) {
+        for (const e of store.log) panel.addLine(e.who, e.text, { quiet: true });
+    }
+
+    function setAge(age) {
+        guideAge = Number.isFinite(age) ? age : null;
+        panel.setStatus(guideStatusText(guideAge));
+        panel.setListening(isListening(guideAge));
+    }
 
     function setListening(s) {
         if (!s) return;
-        panel.setStatus(s.listening ? 'Guide listening.' : 'No guide listening: feedback still saves.');
+        if (!chat) { panel.setStatus(s.listening ? 'Guide listening.' : 'No guide listening: feedback still saves.'); return; }
+        setAge(Number.isFinite(s.guide_age) ? s.guide_age : (s.listening ? 0 : null));
+    }
+
+    function onGuideLines(lines) {
+        let shown = false;
+        for (const line of lines) {
+            const text = line.kind === 'handback' ? line.why : (line.kind === 'say' || line.kind === 'ask') ? line.text : null;
+            if (typeof text !== 'string' || !text) continue;
+            panel.addLine('guide', text);
+            store?.add({ who: 'guide', text });
+            shown = true;
+        }
+        if (shown) stopWaiting();
+    }
+
+    function startPolling(s) {
+        if (!chat || poller) return;
+        const from = startPoint(store?.had ? store.after : null, s && Number.isInteger(s.outbox_seq) ? s.outbox_seq : (store?.after ?? undefined));
+        poller = createPoller({
+            transport, win, doc,
+            after: from.after,
+            minTime: from.minTime,
+            onLines: onGuideLines,
+            onAge: setAge,
+            onAfter: (seq) => store?.setAfter(seq),
+            onOff: () => offAfterPoll(),
+            onUnreachable: () => panel.setStatus(UNREACHABLE_TEXT)
+        });
+        store?.setAfter(from.after);
+        poller.start();
+    }
+
+    // A 404 from the poll: same rule as the first status check
+    function offAfterPoll() {
+        if (!panel.field.value.trim()) { shutDown(); return; }
+        stopTimers();
+        panel.setStatus(errorMessage({ error: 'off' }));
     }
 
     // The last lines of a conversation, so an item left after it closes still has them
@@ -77,17 +181,41 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         } catch (e) { /* bridge not ready */ }
     }, DIALOGUE_POLL_MS);
 
-    const statusTimer = win.setInterval(async () => setListening(await transport.status()), STATUS_POLL_MS);
-    transport.status().then((s) => {
-        if (!transport.off) { setListening(s); return; }
-        if (!panel.field.value.trim()) { shutDown(); return; }
-        stopTimers();
-        panel.setStatus(errorMessage({ error: 'off' }));
-    });
+    // With chat, the outbox poll carries the heartbeat age; without it, status every 30 s
+    const statusTimer = chat ? null : win.setInterval(async () => setListening(await transport.status()), STATUS_POLL_MS);
+    // With chat, polling needs the status reply's outbox_seq to know where to start, so a failed
+    // first status is asked again, with the poller's back-off
+    let statusRetry = null;
+    let statusFailures = 0;
+    let stopped = false;
+    function firstStatus() {
+        transport.status().then((s) => {
+            if (stopped) return;
+            if (transport.off) {
+                if (!panel.field.value.trim()) { shutDown(); return; }
+                stopTimers();
+                panel.setStatus(errorMessage({ error: 'off' }));
+                return;
+            }
+            if (!s && chat) {
+                statusFailures++;
+                if (statusFailures >= UNREACHABLE_AFTER) panel.setStatus(UNREACHABLE_TEXT);
+                statusRetry = win.setTimeout(firstStatus, backoffMs(statusFailures));
+                return;
+            }
+            setListening(s);
+            startPolling(s);
+        });
+    }
+    firstStatus();
 
     function stopTimers() {
+        stopped = true;
+        if (statusRetry !== null) win.clearTimeout(statusRetry);
         win.clearInterval(dialogueTimer);
-        win.clearInterval(statusTimer);
+        if (statusTimer !== null) win.clearInterval(statusTimer);
+        poller?.stop();
+        stopWaiting();
     }
 
     function shutDown() {
@@ -97,7 +225,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         win.__beCompanion = null;
     }
 
-    win.__beCompanion = { panel, transport, shutDown };
+    win.__beCompanion = { panel, transport, shutDown, get poller() { return poller; } };
     return win.__beCompanion;
 }
 
