@@ -67,8 +67,9 @@ function rig(t) {
         added.forEach(([el, ty, h, o]) => el.removeEventListener(ty, h, o));
         Object.defineProperty(globalThis, 'performance', { value: real, configurable: true, writable: true });
     });
-    const fire = (el, type, detail) => {
+    const fire = (el, type, detail, landed) => {
         const e = new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: X, clientY: Y, detail });
+        if (landed) Object.defineProperty(e, 'timeStamp', { value: landed });
         el.dispatchEvent(e);
     };
     return {
@@ -103,6 +104,28 @@ test('a double tap on "Keep going" does not pick the reply under the ending ques
     assert.deepEqual(r.picks, []);
     r.at(9900); r.press(r.box.querySelector('.r'));
     assert.deepEqual(r.picks, ['1. Finish']);
+});
+
+test('a question opened over the chat by something else (an objective, the credits) is covered too', async (t) => {
+    const r = rig(t);
+    await r.offer('<button class="r">1. Finish</button>');
+    const reply = r.box.querySelector('.r');
+    r.at(9000); r.press(r.el('keep'));
+    r.at(9300); r.press(reply, 2);
+    assert.deepEqual(r.picks, [], 'the menu was up all along and nothing held it');
+    r.at(9900); r.press(reply);
+    r.at(10200); r.press(reply, 2);
+    assert.equal(r.picks.length, 2, 'two quick taps on the chat itself are both picks');
+});
+
+test('on a busy page the tap counts from when the finger landed', async (t) => {
+    const r = rig(t);
+    r.at(1000); await r.offer('<button class="r">1. Yes</button>');
+    const reply = r.box.querySelector('.r');
+    r.at(2000); r.fire(reply, 'pointerdown', 0, 900); r.fire(reply, 'click', 1);
+    assert.deepEqual(r.picks, [], 'landed before the replies, handled long after');
+    r.at(3000); r.fire(reply, 'pointerdown', 0, 2900); r.fire(reply, 'click', 1);
+    assert.deepEqual(r.picks, ['1. Yes']);
 });
 
 test('taking the full call panel away counts as showing the replies again; the held strip covered nothing', () => {

@@ -134,13 +134,14 @@ export class ChoiceTapGuard {
         if (this.shownText) this.shownAt = at;
     }
 
-    press(x, y, at) {
+    /** `outside`: the press landed on something over the chat (a question box, a call panel), not on the chat. */
+    press(x, y, at, outside = false) {
         const before = this.last;
         const sameGesture = !!before && at - before.at < DOUBLE_TAP_MS
             && Math.hypot(x - before.x, y - before.y) <= DOUBLE_TAP_PX;
         // A third and fourth quick tap belong to the gesture too
-        const carriesOn = sameGesture && (before.at < this.shownAt || before.carriesOn);
-        this.last = { x, y, at, carriesOn };
+        const carriesOn = sameGesture && (before.at < this.shownAt || before.outside || before.carriesOn);
+        this.last = { x, y, at, outside, carriesOn };
     }
 
     /** Was the last press made for something other than the replies now showing? */
@@ -167,7 +168,7 @@ export function guardChoiceTaps(scene, box, buttonSelector) {
         const now = performance.now();
         // The stamp is when the finger landed, before any wait for a busy page; some engines stamp epoch time
         const stamped = Math.abs(now - e.timeStamp) < 60000;
-        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now);
+        guard.press(e.clientX, e.clientY, stamped ? e.timeStamp : now, !scene.container.contains(e.target));
     }, { capture: true });
     scene.addEventListener(scene.container, 'click', (e) => {
         if (!(e.detail > 0) || !e.target?.closest?.(buttonSelector) || !box.contains(e.target)) return;
