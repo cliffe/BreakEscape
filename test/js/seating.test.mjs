@@ -111,6 +111,31 @@ test('m08 intel console chair: the seat copy is a north seat, the ops task chair
     }
 });
 
+test('m08 intel map: exactly one hq_intel_chair_n1 stands at the console, clear of Phantom', async () => {
+    // The seat is keyed by texture, so a regenerated map that placed hq_task_chair_n1 here would
+    // lose it silently. Read the map the game loads and find objects by their tile's image.
+    const { readFileSync } = await import('node:fs');
+    const map = JSON.parse(readFileSync(new URL('../../public/break_escape/assets/rooms/room_hq_intel.json', import.meta.url), 'utf8'));
+    const imageOf = (gid) => {
+        const ts = [...map.tilesets].filter(t => t.firstgid <= gid).sort((a, b) => b.firstgid - a.firstgid)[0];
+        const tile = (ts.tiles || []).find(t => t.id === gid - ts.firstgid);
+        return tile?.image?.split('/').pop().replace(/\.png$/, '');
+    };
+    const placed = map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects)
+        .filter(o => o.gid && imageOf(o.gid) === 'hq_intel_chair_n1');
+    assert.equal(placed.length, 1);
+    const c = placed[0];
+    assert.ok(isStaticSeatTexture(imageOf(c.gid)));
+    const rect = { x0: c.x, x1: c.x + c.width, y0: c.y - c.height, y1: c.y };
+    assert.deepEqual([rect.x0, rect.x1, rect.y0, rect.y1], [97, 117, 89, 124]);
+    // Phantom stands at (5.2, 3.95): his 80 px frame is x 126-206, y 56-135
+    const phantom = { x0: 126, x1: 206, y0: 56, y1: 135 };
+    const overlap = rect.x0 < phantom.x1 && phantom.x0 < rect.x1 && rect.y0 < phantom.y1 && phantom.y0 < rect.y1;
+    assert.ok(!overlap, 'the chair stays outside Phantom\'s frame');
+    // and no hq_task_chair_n1 (decor) is placed in this room in its place
+    assert.ok(!map.layers.filter(l => l.type === 'objectgroup').flatMap(l => l.objects).some(o => o.gid && imageOf(o.gid) === 'hq_task_chair_n1'));
+});
+
 test('a static image placed as a swivel chair is not also a static seat', () => {
     // exec_chair_back1 used as a texture by a swivel sprite must read as swivel
     const s = { isSwivelChair: true, originalTexture: 'chair-exec-rotate5', currentFrame: 4, texture: { key: 'exec_chair_back1' } };

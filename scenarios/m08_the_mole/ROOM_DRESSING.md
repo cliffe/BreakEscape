@@ -260,7 +260,7 @@ Checks: slot_audit 0 problems; check_room_walls all 64; validator no errors; doo
 ## Art pass, 22 Dec 2026 (ops floor)
 
 - Screen wall: `hq_ops_feed1` (44x28, four camera feeds, no text) left of the status wall under the OPERATIONS plate; the world clocks move east of the status wall (x 244), the SHH poster into the NW corner (x 14). The status wall stays the largest and only red screen.
-- S1 chair: `hq_task_chair_s1/_n1/_e1/_w1` (PixelLab, 20x35-36, grey fabric, front/back/side). Cipher's chair is now `hq_task_chair_w1` pushed aside (208,160); the analyst's desk has `hq_task_chair_n1` tucked in (252,180). Both decor, not seats. The duty officers' fixed `chair-exec-rotate3` swivels stay: Julian and Agnieszka sit on them and a new swivel family would need engine seat tables.
+- S1 chair: `hq_task_chair_s1/_n1/_e1/_w1` (PixelLab, 20x35-36, grey fabric, front/back/side). Vector's chair is now `hq_task_chair_w1` pushed aside (208,160); the analyst's desk has `hq_task_chair_n1` tucked in (252,180). Both decor, not seats. The duty officers' fixed `chair-exec-rotate3` swivels stay: Julian and Agnieszka sit on them and a new swivel family would need engine seat tables.
 - Bottom two rows (y 256+) are under the archives' wall in play; nothing new placed there.
 
 ## Art pass, 22 Dec 2026 (intelligence analysis)

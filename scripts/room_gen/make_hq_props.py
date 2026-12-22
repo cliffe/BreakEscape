@@ -718,6 +718,18 @@ def evidence_pinboard():
     c.save(OBJ, "hq_evidence_pinboard1")
 
 
+def chair_derivations():
+    """The two S1 chair variants that are copies of PixelLab art, rebuilt from their sources
+    so a redraw of hq_task_chair_e1 or hq_task_chair_n1 cannot leave them behind:
+    hq_task_chair_w1 is the east-facing chair mirrored, and hq_intel_chair_n1 is a pixel copy
+    of hq_task_chair_n1 (a separate texture, because seating.js keys seats by texture and the
+    ops floor's n1 must stay decor). Needs the two source PNGs to exist."""
+    from PIL import Image, ImageOps
+    ImageOps.mirror(Image.open(OBJ / "hq_task_chair_e1.png")).save(OBJ / "hq_task_chair_w1.png")
+    Image.open(OBJ / "hq_task_chair_n1.png").copy().save(OBJ / "hq_intel_chair_n1.png")
+    print("wrote hq_task_chair_w1.png, hq_intel_chair_n1.png")
+
+
 PROPS = {
     "logo": logo_sign, "logo_small": logo_small, "memorial": memorial, "flowers": flowers,
     "alert": alert_screen, "ops_board": ops_board, "tactical": tactical_board,
@@ -739,7 +751,7 @@ PROPS = {
                         locker("hq_locker_c1", "0X88", "tag")],
     "badge_printer": badge_printer, "bin": confidential_bin, "postit": postit, "pad": legal_pad,
     "signs": sign_set,
-    "ops_feed": ops_feed_panel, "pinboard": evidence_pinboard,
+    "ops_feed": ops_feed_panel, "pinboard": evidence_pinboard, "chairs": chair_derivations,
     "desk_safe": desk_safe, "notebook": notebook, "recorder": recorder,
 }
 

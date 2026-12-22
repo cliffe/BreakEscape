@@ -470,7 +470,7 @@
      "type": "",
      "visible": true,
      "width": 16,
-     "x": 14.0,
+     "x": 76.0,
      "y": 50.0
     },
     {
@@ -3215,7 +3215,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 747,
+   "tilecount": 749,
    "tileheight": 60,
    "tiles": [
     {
@@ -7699,6 +7699,18 @@
      "image": "../objects/hq_ops_feed1.png",
      "imageheight": 28,
      "imagewidth": 44
+    },
+    {
+     "id": 825,
+     "image": "../objects/hq_evidence_pinboard1.png",
+     "imageheight": 30,
+     "imagewidth": 46
+    },
+    {
+     "id": 826,
+     "image": "../objects/hq_intel_chair_n1.png",
+     "imageheight": 35,
+     "imagewidth": 20
     }
    ],
    "tilewidth": 60

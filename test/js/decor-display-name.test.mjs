@@ -380,6 +380,9 @@ test('follow-up 2: article is "Some" for plurals and mass nouns, a/an for one th
         ['pcs_cabinet1', 'A PCS cabinet.'],
         ['lw_sign_accounts1', 'An accounts sign.'],
         ['hq_poster_ears1', 'An ear poster.'],
+        ['hq_intel_chair_n1', 'A task chair.'],
+        ['hq_ops_feed1', 'Some camera feeds.'],
+        ['hq_evidence_pinboard1', 'A photo and note pinboard.'],
         ['room_hq_servers', 'A room hq servers.'],
         ['hospital_chair_north', 'A hospital chair.'],
         ['office-misc-mug', 'A mug.'],
@@ -750,6 +753,12 @@ test('R2: non-string input gives the generic, never "A null."', () => {
         assert.equal(decorDisplayName(v), 'Object');
     }
     assert.equal(describeDecor(''), 'An object.');
+});
+
+test('m08 hq art: seat, feed and pinboard names', () => {
+    assert.equal(decorDisplayName('hq_intel_chair_n1'), 'Task chair');
+    assert.equal(decorDisplayName('hq_ops_feed1'), 'Camera feeds');
+    assert.equal(decorDisplayName('hq_evidence_pinboard1'), 'Photo and note pinboard');
 });
 
 test('R2: adversarial keys return a non-empty string quickly', () => {

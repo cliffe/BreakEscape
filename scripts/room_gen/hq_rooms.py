@@ -145,14 +145,14 @@ def room_hq_ops():
     2x2 GU the operations floor: charcoal carpet tiles with lighter walkways joining
     the four doors (W to E along y 72-124, N to S along x 32-76), slate walls.
     Back wall: OPERATIONS plate, world clocks, the operations status wall (every
-    team STAND DOWN, INVESTIGATION). The floor: Cipher barricaded behind his three
+    team STAND DOWN, INVESTIGATION). The floor: Vector barricaded behind his three
     monitors; the junior analyst at her desk of threat feeds east; the print tray
-    on the photocopier against the back wall, north-east of Cipher.
+    on the photocopier against the back wall, north-east of Vector.
     Doors: W and E on row 2, N (top-left), S (bottom-left): the walkways stay clear, except that
     the photocopier body (x 226-241, y 88-100) takes the top of the W-E band; the lane bends round it
     and stays open.
     The archives cover the bottom two rows (feet at 256 or above).
-    NPCs: Cipher at (5.2,4.8): frame x 126-206, y 83-163, his desk below him; the
+    NPCs: Vector at (5.2,4.8): frame x 126-206, y 83-163, his desk below him; the
     analyst at (8.2,7.0): frame x 222-302, y 153-233, below her desk (c2 C2-8).
     Slots: hq_ops_board1 (as-type, Operations Status Board), notes3 on the
     photocopier (Personnel Print Job).
@@ -161,29 +161,30 @@ def room_hq_ops():
     r.item("hq_ops_sign1", 84.0, 24.0)
     # the screen wall (art pass, Dec 2026): camera feeds beside the status wall in one bezel line,
     # the status wall still the largest and only red screen; the clocks move east of it and the
-    # SHH poster into the NW corner beside the N door
+    # SHH poster to the one flat stretch left (x 76-92, between the badge reader and the feed;
+    # x 14 sat on the NW corner bevel, x 0-32)
     r.item("hq_ops_feed1", 92.0, 54.0)                 # x 92-136, under the OPERATIONS plate
     r.item("hq_ops_board1", 140.0, 54.0)
     r.item("hce_world_clocks1", 244.0, 54.0)           # x 244-288
-    r.item("hq_poster_ears1", 14.0, 50.0)
+    r.item("hq_poster_ears1", 76.0, 50.0)           # x 76-92, y 29-50
     r.item("hq_badge_reader1", 68.0, 54.0)
-    # the print tray, against the back wall north-east of Cipher, clear of the officers and the walkway
+    # the print tray, against the back wall north-east of Vector, clear of the officers and the walkway
     cop = r.table("photocopier1", 216.0, 100.0, kind="objects")  # x 216-251, against the back wall (was 84,170: its body blocked the post-2 officer)
     r.on(cop, "notes3", 0.45, 0.12, layer="conditional_table_items")
-    # Cipher's barricade of three monitors
+    # Vector's barricade of three monitors
     cd = r.table("zds_desk1", 127.0, 210.0, kind="objects")      # x 127-205
     r.on(cd, "office-misc-cup3", 0.04, 0.30)
     # the analyst's desk
-    r.item("hq_task_chair_w1", 208.0, 160.0)         # Cipher's chair, pushed aside: he won't sit (S1 chair, decor, no seat)
+    r.item("hq_task_chair_w1", 208.0, 160.0)         # Vector's chair, pushed aside: he won't sit (S1 chair, decor, no seat)
     ad = r.table("zds_desk3", 236.0, 170.0, kind="objects")      # x 236-287, above the analyst
     r.item("hq_task_chair_n1", 252.0, 180.0)         # her chair, tucked in: she works standing (S1 chair, decor, no seat)
-    # a stood-down hot desk back to back with Cipher's: dark monitors, chairs pushed in (c2 C2-7)
+    # a stood-down hot desk back to back with Vector's: dark monitors, chairs pushed in (c2 C2-7)
     hd = r.table("zds_desk1", 127.0, 254.0, kind="objects")      # x 127-205
     r.on(hd, "pc12", 0.25, 0.40)
     r.on(hd, "pc12", 0.70, 0.40)
     # m08 office life: a plain scenario type "pc" claims the first unreserved pc sprite in
     # table_items order (rooms.js findMatchFor). The pc order is therefore: duty desk west
-    # pc12, duty desk east pc12, the analyst's pc12, then Cipher's three pc8, so three plain
+    # pc12, duty desk east pc12, the analyst's pc12, then Vector's three pc8, so three plain
     # pc objects claim the three pc12 and the pc8 stay drawn in place. Only the order of the
     # r.on calls matters; every r.table stays where it is.
     r.on(ad, "pc12", 0.36, 0.40)
@@ -202,8 +203,9 @@ def room_hq_ops():
     r.item("fire_extinguisher1", 292.0, 230.0)
     # The shipped map has every monitor 2 px further back on its desk than place_on_table puts
     # it (tools/seated_scale/fix_maps.py rule: monitors 3 rows behind the front edge). Keep them.
+    monitor_gids = {G.lookup("objects", n)["gid"] for n in ("pc8", "pc12")}
     for o in r.table_items:
-        if o.get("y") in (230.6, 186.6, 146.6):
+        if o.get("gid") in monitor_gids:
             o["y"] = round(o["y"] - 2, 1)
     return _build(r, "room_hq_ops")
 
