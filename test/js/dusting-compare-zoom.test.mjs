@@ -214,7 +214,7 @@ test('n1/n2/n3: empty Keys line hidden, PANEL_SLACK, V without aria-keyshortcuts
 
 test('m1/m2/m3/n1/n2/n4: labels, keys line, spoken marks again, held L, fullLift reason, corner colour', () => {
     const game = readFileSync(join(pub, 'js/minigames/dusting/dusting-game.js'), 'utf8');
-    assert.match(game, /aria-pressed="\$\{!!this\.fullLift\}" aria-keyshortcuts="L">Whole lift \(L\)<\/button>/);
+    assert.match(game, /aria-pressed="\$\{!!this\.fullLift\}" aria-keyshortcuts="L">Whole lift<span class="dusting-keyhint"> \(L\)<\/span><\/button>/);
     assert.match(game, /Peel and mount \(P\)/);
     assert.match(game, /1 to \$\{n\} picks a card, V views it large/);
     assert.match(game, /data-zmarks/);

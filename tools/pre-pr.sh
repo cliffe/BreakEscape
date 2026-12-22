@@ -6,6 +6,8 @@
 #
 #   tools/pre-pr.sh              run the checks the branch needs
 #   tools/pre-pr.sh --list       print the plan and exit 0; change nothing
+#   tools/pre-pr.sh --picks      print the plan and the JS and Rails tests it would run, then
+#                                exit 0; runs no test (it does run scenario-tests.rb)
 #   tools/pre-pr.sh --quick      static checks only (skip node and Rails test runs)
 #   tools/pre-pr.sh --apply      same as the default (accepted for callers that
 #                                treat a dry run as the default of other scripts)
@@ -13,14 +15,24 @@
 #   tools/pre-pr.sh --no-queue   do not wait for a heavy-test slot (urgent runs)
 #
 # Changed files are those that differ from the merge-base of HEAD and the base,
-# plus uncommitted and untracked files. train-tier.sh classifies the list; this
-# script then runs only the checks those files need:
+# plus uncommitted and untracked files (a rename counts as both names). train-tier.sh classifies
+# the list; this script then runs only the checks those files need. When it cannot tell what a file
+# affects it runs everything and says why:
 #
 #   every branch     fail if any commit in base..HEAD has a Co-authored-by or
 #                    "Generated with" trailer (lists the shas)
-#   ink or scenario  tools/run-ink-routes.sh (--only the changed scenario ids when
-#                    every change is under scenarios/, else the whole set),
-#                    scripts/validate_scenario.rb --no-graph
+#   route runner     the runner, or a file every route folder loads, runs every route; a file some
+#   dependencies     folders load runs those folders (tools/run-ink-routes.sh --deps; if that fails,
+#                    any engine JS, lib/ or vendor/ change runs every route)
+#   route folders    fail when a changed *_routes folder would run nothing and its scenario exists
+#   ink or scenario  tools/run-ink-routes.sh, scoped file by file: a scenario file
+#                    runs the routes naming its id, its ink stem or a scenario that
+#                    points into its folder; a route file runs its *_routes folder;
+#                    tests, docs, tmp, tts_cache, markdown, media and node_modules
+#                    add nothing; scenarios/ink, kits, route helpers, engine and any
+#                    other path run every route. A route-file-only branch runs its
+#                    folders. The plan and result lines show "N of M routes" and why.
+#                    Also scripts/validate_scenario.rb --no-graph
 #                    on each changed scenario, tools/check_mapping_index_drift.rb
 #   scenario source  regenerate dungeon_graph.{json,md,html} and compare with
 #                    HEAD; fail if they differ or were never committed; fail if
@@ -30,10 +42,14 @@
 #                    ids and edited line text; hits print as "check these tests"
 #                    (warning, not a failure)
 #   Ruby             bin/rubocop on the changed .rb files
-#   JS engine        node tests that import the changed modules (or the tests
-#                    tools/playtest/scenario-tests.rb picks, when the tier is
-#                    scenario). Warn when a newly imported file is missing from
-#                    a test harness copy list
+#   scenario or ink  JS and Rails tests as train-check.sh picks them: what
+#                    tools/playtest/scenario-tests.rb picks for the touched ids (run
+#                    once) plus tests naming a changed ink file; the broad pick
+#                    (every test mentioning ink or a touched id) is added for
+#                    train-tier.sh --runtime-ids ids, kits, scenarios/ink, a failed or
+#                    empty selector, or PRE_PR_BROAD_PICK=1
+#   JS engine        node tests that import the changed modules. Warn when a newly
+#                    imported file is missing from a test harness copy list
 #   eventMappings    covered by the mapping-index drift tool (new rows must be
 #                    appended last)
 #   combat golden    node tools/combat-stats-dump.mjs --check when a scenario,
@@ -54,6 +70,7 @@
 #                        <main checkout>/vendor/bundle, with the main checkout
 #                        taken from `git rev-parse --git-common-dir`
 #   RUBY                 ruby binary (default: /usr/bin/ruby3.2 if present, else ruby)
+#   PRE_PR_BROAD_PICK=1  add the broad ink/id test pick for scenario and ink changes
 #   HEAVY_SLOT_SKIP=1    the same as --no-queue (more settings in tools/heavy-slot.sh)
 #   HLS_DIR              unused here; sibling HacktivityLabSheets is not required
 #
@@ -63,17 +80,19 @@
 set -uo pipefail
 
 usage() {
-  echo "usage: tools/pre-pr.sh [--quick] [--list] [--apply] [--no-queue] [--base REF]" >&2
+  echo "usage: tools/pre-pr.sh [--quick] [--list] [--picks] [--apply] [--no-queue] [--base REF]" >&2
   exit 2
 }
 
 QUICK=0
 LIST=0
+PICKS=0
 BASE_REF="${PRE_PR_BASE:-origin/main}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --quick) QUICK=1; shift ;;
     --list) LIST=1; shift ;;
+    --picks) PICKS=1; shift ;;
     --apply) shift ;;
     --no-queue) export HEAVY_SLOT_SKIP=1; shift ;;
     --base) BASE_REF="${2:-}"; [ -n "$BASE_REF" ] || usage; shift 2 ;;
@@ -159,11 +178,12 @@ WORKDIR="$(mktemp -d "$ROOT/tmp/pre-pr.XXXXXX")" || { echo "cannot create work d
 GRAPH_RESTORE=""
 
 # ---- changed files: merge-base to working tree, plus untracked ----
-mapfile -t CHANGED < <(
+# NUL-separated, so the rules see real names (git quotes odd ones otherwise). --no-renames keeps the old path.
+mapfile -d '' -t CHANGED < <(
   {
-    git diff --name-only "$MERGE_BASE"
-    git ls-files --others --exclude-standard
-  } | sed '/^$/d' | sort -u
+    git diff -z --name-only --no-renames "$MERGE_BASE"
+    git ls-files -z --others --exclude-standard
+  } | sort -zu
 )
 
 if [ "${#CHANGED[@]}" -eq 0 ]; then
@@ -246,6 +266,9 @@ NEED_TEXT_GREP=0
 [ "${#INK_IDS[@]}" -gt 0 ] && NEED_INK=1 && NEED_VALIDATOR=1
 [ "${#SCENARIO_IDS[@]}" -gt 0 ] && NEED_INK=1 && NEED_VALIDATOR=1 && NEED_DRIFT=1 && NEED_GRAPH=1 && NEED_TEXT_GREP=1
 [ "${#INK_IDS[@]}" -gt 0 ] && NEED_TEXT_GREP=1
+# Shared ink under scenarios/ink/ (no scenario of its own): every route and the broad test pick.
+SHARED_INK=0
+printf '%s\n' "${CHANGED[@]+"${CHANGED[@]}"}" | grep -q '^scenarios/ink/' && SHARED_INK=1 && NEED_INK=1
 
 # Combined ids for validator / grep
 ALL_SCENARIO_IDS=()
@@ -253,11 +276,198 @@ if [ "${#INK_IDS[@]}" -gt 0 ] || [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
   mapfile -t ALL_SCENARIO_IDS < <(printf '%s\n' "${INK_IDS[@]+"${INK_IDS[@]}"}" "${SCENARIO_IDS[@]+"${SCENARIO_IDS[@]}"}" | sed '/^$/d' | sort -u)
 fi
 
+# A deleted ink file: the scenarios that include it are validated too, not only the folder that held it.
+VALIDATOR_IDS=("${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}")
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+  [[ "$f" =~ ^scenarios/(.+/)?ink/.+\.(ink|json)$ ]] || continue
+  [ -e "$f" ] && continue
+  stem="${f##*/}"; stem="${stem%.*}"
+  while IFS= read -r -d '' g; do
+    [[ "$g" =~ ^scenarios/([^/]+)/ ]] || continue
+    [ -f "scenarios/${BASH_REMATCH[1]}/scenario.json.erb" ] || continue
+    VALIDATOR_IDS+=("${BASH_REMATCH[1]}"); NEED_VALIDATOR=1
+  done < <(
+    grep -lZF -e "${f%.*}." -- scenarios/*/scenario.json.erb 2>/dev/null
+    git grep -zlE -e "^[[:space:]]*INCLUDE[[:space:]].*(^|[/[:space:]])${stem//./\\.}\.ink" -- 'scenarios/*.ink' 2>/dev/null
+  )
+done
+if [ "${#VALIDATOR_IDS[@]}" -gt 0 ]; then mapfile -t VALIDATOR_IDS < <(printf '%s\n' "${VALIDATOR_IDS[@]}" | sort -u); fi
+
+# ---- ink route scope, decided file by file ----
+# A file that no route can load adds nothing. A scenario file asks for routes (bar the generated graph and
+# mission.json) and keys its scenario id (plus the ink file's
+# stem, as train-check.sh does), and also every scenario whose source names that scenario's folder (shared
+# ink). A route file runs its own *_routes folder. Shared ink (scenarios/ink, kits, any scenarios/ folder
+# with no scenario.json.erb of its own), route helpers, the runner, the engine and any path not listed
+# here run every route. A branch whose only change is a route file now runs that folder's routes.
+# The runner and the files the routes load (--deps) ask for routes on their own: all of them, or the
+# folders that load the file. An engine file (or other unlisted path), dependency or not, widens to every
+# route a run that a scenario, ink or route file asked for; engine files alone never widen one.
+NEED_ROUTES="$NEED_INK"
+ROUTE_KEYS=(); ROUTE_FOLDERS=(); ROUTE_ALL=""
+declare -A ROUTE_SEEN
+route_all() { [ -n "$ROUTE_ALL" ] || ROUTE_ALL="$1"; }
+DEP_WHY=""
+declare -A ROUTE_DEP
+DEPS_OK=0
+DEP_FOLDERS=(); DEP_PARTIAL=()
+if [ "${#CHANGED[@]}" -gt 0 ] && [ -f "$ROOT/tools/run-ink-routes.sh" ] \
+   && bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" --deps > "$WORKDIR/deps.txt" 2>/dev/null; then
+  while IFS=$'\t' read -r g users; do [ -n "$g" ] && ROUTE_DEP["$g"]="${users:-*}" && DEPS_OK=1; done < "$WORKDIR/deps.txt"
+fi
+# 0 = the routes depend on this file. Every folder: sets DEP_WHY once. Some: adds to DEP_FOLDERS.
+route_dep() {
+  local why="" users="${ROUTE_DEP["$1"]:-}" d
+  if [ "$1" = tools/run-ink-routes.sh ] || [ "$users" = '*' ]; then
+    why="route runner dependency $1"
+  elif [ -n "$users" ]; then
+    for d in $users; do DEP_FOLDERS+=("$d"); done
+    DEP_PARTIAL+=("$1")
+    return 0
+  elif [ "$DEPS_OK" = 0 ]; then
+    case "$1" in
+      public/break_escape/js/*|lib/*|vendor/*|*/vendor/*) why="cannot derive the route runner's dependencies: $1" ;;
+      *) return 1 ;;
+    esac
+  else
+    return 1
+  fi
+  [ -n "$DEP_WHY" ] || DEP_WHY="$why"
+  return 0
+}
+
+# A changed *_routes folder with no route.js, or no route left, would run nothing and still pass.
+# FAIL while its scenario exists, or when which scenario it covers cannot be told. A whole folder moved
+# (a rename, to git) into one folder that runs is a note.
+FOLDER_FAIL=(); FOLDER_NOTE=()
+declare -A FOLDER_DEAD
+# Prints the other *_routes folder that git's rename detection says took the route.js and every route
+# .json that folder $1 had at the merge base, if that folder runs and nothing is left behind.
+moved_to() {
+  local root=scripts/ink_runtime_check d="scripts/ink_runtime_check/$1" st src dst p base to="" x js=0 json=0
+  local -A dest
+  for p in "$d"/route.js "$d"/*.json; do [ -e "$p" ] && return 1; done
+  while IFS= read -r -d '' st && IFS= read -r -d '' src; do
+    [[ "$st" == R* ]] || continue
+    IFS= read -r -d '' dst && dest["$src"]="$dst"
+  done < <(git diff -z -M -l0 --name-status "$MERGE_BASE" -- "$root" 2>/dev/null)
+  while IFS= read -r -d '' p; do
+    base="${p##*/}"
+    [[ "$base" == route.js || "$base" == [!.]*.json ]] || continue
+    dst="${dest["$p"]:-}"
+    [[ "$dst" =~ ^$root/([A-Za-z0-9][A-Za-z0-9_.-]*_routes)/([^/]+)$ ]] || return 1
+    x="${BASH_REMATCH[1]}"; [ -z "$to" ] && to="$x"
+    [ "$x" = "$to" ] || return 1
+    if [ "$base" = route.js ]; then [ "${BASH_REMATCH[2]}" = route.js ] || return 1; js=1
+    else [[ "${BASH_REMATCH[2]}" == [!.]*.json ]] || return 1; json=1; fi
+  done < <(git ls-tree -z --name-only "$MERGE_BASE" "$d/" 2>/dev/null)
+  [ "$js$json" = 11 ] && [ -f "$root/$to/route.js" ] || return 1
+  for p in "$root/$to"/*.json; do [ -f "$p" ] && { echo "$to"; return 0; }; done
+  return 1
+}
+dead_folder() { # $1 folder name: 0 = runs nothing (judged once)
+  local d="scripts/ink_runtime_check/$1" stem="${1%_routes}" r g named=() live=()
+  [ -n "${FOLDER_DEAD[$1]:-}" ] && return "${FOLDER_DEAD[$1]}"
+  if [ -f "$d/route.js" ]; then
+    for r in "$d"/*.json; do [ -f "$r" ] && { FOLDER_DEAD[$1]=1; return 1; }; done
+  fi
+  FOLDER_DEAD[$1]=0
+  if g="$(moved_to "$1")"; then
+    FOLDER_NOTE+=("$d moved to scripts/ink_runtime_check/$g")
+    return 0
+  fi
+  mapfile -t named < <(
+    {
+      git grep -ohE 'scenarios/[A-Za-z0-9_]+' "$MERGE_BASE" -- "$d" 2>/dev/null
+      grep -rohE 'scenarios/[A-Za-z0-9_]+' "$d" 2>/dev/null
+    } | sort -u
+  )
+  for g in "${named[@]+"${named[@]}"}" scenarios/"$stem" scenarios/"$stem"_*; do
+    [ -f "$g/scenario.json.erb" ] && live+=("$g")
+  done
+  if [ "${#live[@]}" -gt 0 ]; then
+    FOLDER_FAIL+=("$d runs no route (route.js or route files missing) but ${live[0]} still exists")
+  elif [ "${#named[@]}" -eq 0 ]; then
+    FOLDER_FAIL+=("$d runs no route (route.js or route files missing) and which scenario it covers cannot be told")
+  else
+    FOLDER_NOTE+=("$d runs no route; its scenario is gone too (${named[*]})")
+  fi
+  return 0
+}
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+  [[ "$f" =~ ^scripts/ink_runtime_check/([A-Za-z0-9][A-Za-z0-9_.-]*_routes)/ ]] || continue
+  dead_folder "${BASH_REMATCH[1]}" || true
+done
+no_route_reach() {
+  case "$1" in
+    node_modules|node_modules/*|tmp/*|test/*|docs/*|*/tts_cache/*|tts_cache/*|*.md) return 0 ;;
+    *.png|*.jpg|*.jpeg|*.gif|*.webp|*.svg|*.ico|*.mp3|*.ogg|*.wav|*.m4a|*.mp4|*.webm|*.aseprite|*.psd|*.ttf|*.woff|*.woff2) return 0 ;;
+  esac
+  return 1
+}
+# A dependency takes the other rules as well. ASKED: something besides a dependency wants routes.
+# WIDE: the first engine or unlisted file, which widens such a run to every route.
+ASKED="$NEED_INK"; WIDE=""
+for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+  [ -n "$f" ] || continue
+  if [[ "$f" == *$'\n'* ]]; then route_all "a file name with a newline"; NEED_ROUTES=1; continue; fi
+  if route_dep "$f"; then NEED_ROUTES=1; fi
+  no_route_reach "$f" && continue
+  if [[ "$f" =~ ^scripts/ink_runtime_check/([A-Za-z0-9][A-Za-z0-9_.-]*_routes)/[^/]+$ ]]; then
+    dead_folder "${BASH_REMATCH[1]}" && continue
+    ROUTE_FOLDERS+=("${BASH_REMATCH[1]}"); NEED_ROUTES=1; ASKED=1
+  elif [[ "$f" == scripts/ink_runtime_check/* ]]; then
+    route_all "route helper $f"; NEED_ROUTES=1
+  elif [[ "$f" =~ ^scenarios/([^/]+)/ ]]; then
+    rid="${BASH_REMATCH[1]}"
+    # Any file here may be read by a route or by the scenario's render (m10's credits_sections.json), so it
+    # asks for routes. Not the generated dungeon_graph.* or mission.json: lib/break_escape/scenario_binding.rb,
+    # the route.js and route .json files and the scenario.json.erb reads name neither (mission.json: comments).
+    case "${f##*/}" in
+      dungeon_graph.json|dungeon_graph.html|dungeon_graph.md|mission.json) ;;
+      *) NEED_ROUTES=1; ASKED=1 ;;
+    esac
+    if [ "$rid" = ink ] || [ ! -f "scenarios/$rid/scenario.json.erb" ]; then
+      route_all "shared ink or no scenario of its own: $f"; continue
+    fi
+    ROUTE_KEYS+=("$rid")
+    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}")
+    [ -n "${ROUTE_SEEN[$rid]:-}" ] && continue
+    ROUTE_SEEN[$rid]=1
+    while IFS= read -r g; do
+      [[ "$g" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]] && ROUTE_KEYS+=("${BASH_REMATCH[1]}")
+    done < <(grep -lF -e "scenarios/$rid/" -- scenarios/*/scenario.json.erb 2>/dev/null)
+  else
+    [ -n "$WIDE" ] || WIDE="$f"
+  fi
+done
+[ "$ASKED" = 1 ] && [ -n "$WIDE" ] && route_all "$WIDE"
+[ "${#DEP_FOLDERS[@]}" -gt 0 ] && ROUTE_FOLDERS+=("${DEP_FOLDERS[@]}")
+if [ "${#ROUTE_KEYS[@]}" -gt 0 ]; then mapfile -t ROUTE_KEYS < <(printf '%s\n' "${ROUTE_KEYS[@]}" | sort -u); fi
+if [ "${#ROUTE_FOLDERS[@]}" -gt 0 ]; then mapfile -t ROUTE_FOLDERS < <(printf '%s\n' "${ROUTE_FOLDERS[@]}" | sort -u); fi
+[ -n "$DEP_WHY" ] && ROUTE_ALL="$DEP_WHY"
+[ -z "$ROUTE_ALL" ] && [ "${#ROUTE_KEYS[@]}" -eq 0 ] && [ "${#ROUTE_FOLDERS[@]}" -eq 0 ] && ROUTE_ALL="no scenario or route file picked"
+ROUTE_ARGS=(); ROUTE_WHY=""
+if [ -n "$ROUTE_ALL" ]; then
+  ROUTE_WHY="all ($ROUTE_ALL)"
+else
+  for d in "${ROUTE_FOLDERS[@]+"${ROUTE_FOLDERS[@]}"}"; do ROUTE_ARGS+=(--folder "$d"); done
+  [ "${#ROUTE_KEYS[@]}" -gt 0 ] && ROUTE_ARGS+=(--only "${ROUTE_KEYS[@]}")
+  ROUTE_WHY="keys: ${ROUTE_KEYS[*]:-none}${ROUTE_FOLDERS[*]:+; folders: ${ROUTE_FOLDERS[*]}}${DEP_PARTIAL[*]:+; route dependency ${DEP_PARTIAL[*]}}"
+fi
+ROUTE_SCOPE=""
+if [ "$NEED_ROUTES" = 1 ] && [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
+  ROUTE_COUNT="$(bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" --list "${ROUTE_ARGS[@]+"${ROUTE_ARGS[@]}"}" 2>/dev/null | sed -n 's/^ink-routes list: //p' | tail -1)"
+  ROUTE_SCOPE="${ROUTE_COUNT:-? routes} ($ROUTE_WHY)"
+fi
+
 # ---- plan ----
 PLAN=()
 PLAN+=("trailers")
-[ "$NEED_INK" = 1 ] && PLAN+=("ink-routes")
-[ "$NEED_VALIDATOR" = 1 ] && PLAN+=("validator ${ALL_SCENARIO_IDS[*]}")
+for g in "${FOLDER_FAIL[@]+"${FOLDER_FAIL[@]}"}"; do PLAN+=("route-folders FAIL: $g"); done
+for g in "${FOLDER_NOTE[@]+"${FOLDER_NOTE[@]}"}"; do PLAN+=("route-folders note: $g"); done
+[ "$NEED_ROUTES" = 1 ] && PLAN+=("ink-routes $ROUTE_SCOPE")
+[ "$NEED_VALIDATOR" = 1 ] && PLAN+=("validator ${VALIDATOR_IDS[*]}")
 [ "$NEED_DRIFT" = 1 ] && PLAN+=("mapping-drift")
 [ "$NEED_GRAPH" = 1 ] && PLAN+=("dungeon-graph ${SCENARIO_IDS[*]}")
 [ "${#OTHER_GRAPHS[@]}" -gt 0 ] && PLAN+=("foreign-graphs")
@@ -268,7 +478,7 @@ if [ "$QUICK" != 1 ]; then
   if [ "${#JS_ENGINE[@]}" -gt 0 ] || [ "${#JS_TESTS_CHANGED[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
     PLAN+=("js-tests")
   fi
-  if [ "${#RUBY_FILES[@]}" -gt 0 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
+  if [ "${#RUBY_FILES[@]}" -gt 0 ] || [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then
     PLAN+=("rails-tests")
   fi
 fi
@@ -283,6 +493,113 @@ print_plan() {
   for p in "${PLAN[@]}"; do echo "plan $p"; done
   echo "BUNDLE_PATH=${BUNDLE_PATH:-(unset)}"
 }
+
+# ---- scenario and ink test selection (as tools/playtest/train-check.sh picks for its ink and scenario tiers) ----
+# For scenario and ink changes: the tests tools/playtest/scenario-tests.rb picks for the touched ids (plus any
+# scenario whose source points into a touched ink folder), plus tests naming a changed ink file. The broad
+# pick (every test mentioning ink or a touched id) runs as well when an id is one runtime code, a fixture
+# or the dummy app names (train-tier.sh --runtime-ids), an ink folder has no scenario of its own (a kit),
+# scenarios/ink changed, or the selector fails or picks nothing. scenario-tests.rb runs once per run.
+SEL_TESTS=()
+SEL_BROAD=""
+SEL_IDS=()
+select_scenario_tests() {
+  local id f g stem rt rc
+  SEL_IDS=("${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}")
+  for id in "${INK_IDS[@]+"${INK_IDS[@]}"}"; do
+    while IFS= read -r g; do
+      [[ "$g" =~ ^scenarios/([^/]+)/scenario\.json\.erb$ ]] && SEL_IDS+=("${BASH_REMATCH[1]}")
+    done < <(grep -lF -e "scenarios/$id/ink/" -- scenarios/*/scenario.json.erb 2>/dev/null)
+  done
+  if [ "${#SEL_IDS[@]}" -gt 0 ]; then mapfile -t SEL_IDS < <(printf '%s\n' "${SEL_IDS[@]}" | sort -u); fi
+  [ "$SHARED_INK" = 1 ] && SEL_BROAD="shared scenarios/ink changed"
+  local kits=() real=()
+  for id in "${SEL_IDS[@]+"${SEL_IDS[@]}"}"; do
+    if [ -f "scenarios/$id/scenario.json.erb" ]; then real+=("$id"); else kits+=("$id"); fi
+  done
+  [ "${#kits[@]}" -gt 0 ] && SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }no scenario of their own: ${kits[*]}"
+  if [ "${#real[@]}" -gt 0 ]; then
+    if rt="$(bash "$ROOT/tools/playtest/train-tier.sh" --runtime-ids "${real[@]}" 2>/dev/null)"; then
+      [ -n "$rt" ] && SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }runtime ids $(echo $rt)"
+    else
+      SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }runtime-id check failed"
+    fi
+    if [ -f "$ROOT/tools/playtest/scenario-tests.rb" ]; then
+      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${real[@]}" > "$WORKDIR/scenario_tests.txt" 2> "$WORKDIR/scenario_tests.err"
+      rc=$?
+      if [ "$rc" -ne 0 ]; then SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }scenario-tests.rb exit $rc"; : > "$WORKDIR/scenario_tests.txt"; fi
+    else
+      SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }scenario-tests.rb missing"; : > "$WORKDIR/scenario_tests.txt"
+    fi
+  else
+    : > "$WORKDIR/scenario_tests.txt"
+  fi
+  for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
+    [[ "$f" =~ ^scenarios/[^/]+/ink/([^/]+)\.(ink|json)$ ]] || continue
+    stem="${BASH_REMATCH[1]}"
+    git grep -lF -e "$stem.ink" -e "$stem.json" -- 'test/**/*_test.rb' 'test/*_test.rb' 'test/js/*.test.mjs' >> "$WORKDIR/scenario_tests.txt" 2>/dev/null
+  done
+  mapfile -t SEL_TESTS < <(sed '/^$/d' "$WORKDIR/scenario_tests.txt" | sort -u)
+  [ "${#SEL_TESTS[@]}" -eq 0 ] && [ "${#SEL_IDS[@]}" -gt 0 ] && [ -z "$SEL_BROAD" ] && SEL_BROAD="selector picked nothing"
+  [ "${PRE_PR_BROAD_PICK:-0}" = 1 ] && SEL_BROAD="${SEL_BROAD:+$SEL_BROAD; }PRE_PR_BROAD_PICK=1"
+  return 0
+}
+SEL_NEEDED=0
+if [ "$NEED_INK" = 1 ] || [ "$TIER" = scenario ] || [ "$TIER" = ink ]; then SEL_NEEDED=1; fi
+
+# ---- pick JS tests ----
+pick_js_tests() {
+  local t id eng base
+  {
+    if [ "$SEL_NEEDED" = 1 ]; then
+      printf '%s\n' "${SEL_TESTS[@]+"${SEL_TESTS[@]}"}" | grep -E '^test/js/.*\.test\.mjs$'
+      if [ -n "$SEL_BROAD" ]; then
+        git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/js/*.test.mjs' 2>/dev/null
+        for id in "${SEL_IDS[@]+"${SEL_IDS[@]}"}"; do
+          git grep -lF -e "$id" -- 'test/js/*.test.mjs' 2>/dev/null
+        done
+      fi
+    fi
+    for eng in "${JS_ENGINE[@]+"${JS_ENGINE[@]}"}"; do
+      base="$(basename "$eng")"
+      git grep -lF -e "$base" -- 'test/js/*.test.mjs' 2>/dev/null
+      git grep -lF -e "${eng#public/break_escape/js/}" -- 'test/js/*.test.mjs' 2>/dev/null
+    done
+    for t in "${JS_TESTS_CHANGED[@]+"${JS_TESTS_CHANGED[@]}"}"; do
+      echo "$t"
+    done
+  } | sed '/^$/d' | sort -u
+}
+
+pick_rails_tests() {
+  local id rf base
+  {
+    if [ "$SEL_NEEDED" = 1 ]; then
+      printf '%s\n' "${SEL_TESTS[@]+"${SEL_TESTS[@]}"}" | grep -E '_test\.rb$'
+      if [ -n "$SEL_BROAD" ]; then
+        git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+        for id in "${SEL_IDS[@]+"${SEL_IDS[@]}"}"; do
+          git grep -lF -e "$id" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+        done
+      fi
+    fi
+    for rf in "${RUBY_FILES[@]+"${RUBY_FILES[@]}"}"; do
+      base="$(basename "$rf" .rb)"
+      git grep -lF -e "$base" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
+    done
+  } | sed '/^$/d' | grep -v '^test/dummy/' | sort -u
+}
+
+if [ "$PICKS" = 1 ]; then
+  print_plan
+  [ "$SEL_NEEDED" = 1 ] && select_scenario_tests
+  echo "test pick for ${SEL_IDS[*]:-no id}: ${#SEL_TESTS[@]} from scenario-tests.rb and ink names; broad pick: ${SEL_BROAD:-no}"
+  mapfile -t JS_PICK < <(pick_js_tests)
+  mapfile -t RB_PICK < <(pick_rails_tests)
+  echo "picks js ${#JS_PICK[@]}"; printf '  %s\n' "${JS_PICK[@]+"${JS_PICK[@]}"}"
+  echo "picks rails ${#RB_PICK[@]}"; printf '  %s\n' "${RB_PICK[@]+"${RB_PICK[@]}"}"
+  exit 0
+fi
 
 if [ "$LIST" = 1 ]; then
   print_plan
@@ -341,23 +658,26 @@ elif printf '%s\n' "${PLAN[@]}" | grep -qx 'foreign-graphs'; then
   record foreign-graphs PASS
 fi
 
+# ---- route folders that run nothing ----
+if [ "${#FOLDER_FAIL[@]}" -gt 0 ]; then
+  record route-folders FAIL "${FOLDER_FAIL[*]}"
+  for g in "${FOLDER_FAIL[@]}"; do echo "FAIL route-folders: $g"; done
+elif [ "${#FOLDER_NOTE[@]}" -gt 0 ]; then
+  record route-folders PASS "${FOLDER_NOTE[*]}"
+fi
+
 # ---- ink routes ----
-if [ "$NEED_INK" = 1 ]; then
+if [ "$NEED_ROUTES" = 1 ]; then
   if [ -x "$ROOT/tools/run-ink-routes.sh" ] || [ -f "$ROOT/tools/run-ink-routes.sh" ]; then
-    # Scope to the changed scenarios with --only when every changed file sits under scenarios/; a change
-    # anywhere else (route files, the ink runtime, the helper itself) may touch any route, so run them all.
-    INK_ONLY=()
-    if [ "${#ALL_SCENARIO_IDS[@]}" -gt 0 ] && ! printf '%s\n' "${CHANGED[@]}" | grep -qv '^scenarios/'; then
-      INK_ONLY=(--only "${ALL_SCENARIO_IDS[@]}")
-    fi
+    # Scope decided file by file above (ROUTE_ARGS); empty means every route.
     heavy ink-routes "$WORKDIR/ink_routes.txt" \
-      bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${INK_ONLY[@]+"${INK_ONLY[@]}"}"
+      bash "$ROOT/tools/run-ink-routes.sh" "$ROOT" "${ROUTE_ARGS[@]+"${ROUTE_ARGS[@]}"}"
     rc=$?
     tail="$(grep -E '^ink-routes exit ' "$WORKDIR/ink_routes.txt" | tail -1 || true)"
     if [ "$rc" -eq 0 ]; then
-      record ink-routes PASS "$tail"
+      record ink-routes PASS "$tail; scope $ROUTE_SCOPE"
     else
-      record ink-routes FAIL "$tail"
+      record ink-routes FAIL "$tail; scope $ROUTE_SCOPE"
       echo "FAIL ink-routes: $tail"
       grep -E '^  failing: |^=== FAIL' "$WORKDIR/ink_routes.txt" || true
     fi
@@ -370,7 +690,7 @@ fi
 if [ "$NEED_VALIDATOR" = 1 ]; then
   vfail=0
   vdetail=""
-  for id in "${ALL_SCENARIO_IDS[@]}"; do
+  for id in "${VALIDATOR_IDS[@]}"; do
     f="scenarios/$id/scenario.json.erb"
     if [ ! -f "$f" ]; then
       vfail=$((vfail + 1))
@@ -394,7 +714,7 @@ if [ "$NEED_VALIDATOR" = 1 ]; then
     fi
   done
   if [ "$vfail" -eq 0 ]; then
-    record validator PASS "${#ALL_SCENARIO_IDS[@]} scenario(s)"
+    record validator PASS "${#VALIDATOR_IDS[@]} scenario(s)"
   else
     record validator FAIL "$vfail failed$vdetail"
   fi
@@ -593,49 +913,11 @@ if [ "${#JS_ENGINE[@]}" -gt 0 ]; then
   fi
 fi
 
-# ---- pick JS tests ----
-pick_js_tests() {
-  local t id eng base
-  {
-    if [ "$TIER" = scenario ] && [ -f "$ROOT/tools/playtest/scenario-tests.rb" ] && [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
-      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${SCENARIO_IDS[@]}" 2>/dev/null | grep -E '\.test\.mjs$'
-    fi
-    if [ "$TIER" = ink ] || [ "$NEED_INK" = 1 ]; then
-      git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/js/*.test.mjs' 2>/dev/null
-      for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do
-        git grep -lF -e "$id" -- 'test/js/*.test.mjs' 2>/dev/null
-      done
-    fi
-    for eng in "${JS_ENGINE[@]+"${JS_ENGINE[@]}"}"; do
-      base="$(basename "$eng")"
-      git grep -lF -e "$base" -- 'test/js/*.test.mjs' 2>/dev/null
-      git grep -lF -e "${eng#public/break_escape/js/}" -- 'test/js/*.test.mjs' 2>/dev/null
-    done
-    for t in "${JS_TESTS_CHANGED[@]+"${JS_TESTS_CHANGED[@]}"}"; do
-      echo "$t"
-    done
-  } | sed '/^$/d' | sort -u
-}
-
-pick_rails_tests() {
-  local id rf base
-  {
-    if [ "$TIER" = scenario ] && [ -f "$ROOT/tools/playtest/scenario-tests.rb" ] && [ "${#SCENARIO_IDS[@]}" -gt 0 ]; then
-      "$PRE_RUBY" "$ROOT/tools/playtest/scenario-tests.rb" "${SCENARIO_IDS[@]}" 2>/dev/null | grep -E '_test\.rb$'
-    fi
-    if [ "$TIER" = ink ] || [ "$NEED_INK" = 1 ]; then
-      git grep -lE '\bink\b|\.ink|/ink/|ink_' -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
-      for id in "${ALL_SCENARIO_IDS[@]+"${ALL_SCENARIO_IDS[@]}"}"; do
-        git grep -lF -e "$id" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
-      done
-    fi
-    for rf in "${RUBY_FILES[@]+"${RUBY_FILES[@]}"}"; do
-      base="$(basename "$rf" .rb)"
-      git grep -lF -e "$base" -- 'test/**/*_test.rb' 'test/*_test.rb' 2>/dev/null
-    done
-  } | sed '/^$/d' | grep -v '^test/dummy/' | sort -u
-}
-
+if [ "$QUICK" != 1 ] && [ "$SEL_NEEDED" = 1 ]; then
+  sel_t0=$SECONDS
+  select_scenario_tests
+  echo "test pick for ${SEL_IDS[*]:-no id}: ${#SEL_TESTS[@]} from scenario-tests.rb and ink names ($((SECONDS - sel_t0)) s); broad pick: ${SEL_BROAD:-no}"
+fi
 # ---- JS tests ----
 if [ "$QUICK" = 1 ]; then
   if printf '%s\n' "${PLAN[@]}" | grep -q '^js-tests\|^rails-tests'; then
@@ -703,7 +985,7 @@ fi
 echo
 echo "check            result  detail"
 echo "---------------  ------  ------"
-for name in trailers foreign-graphs ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
+for name in trailers foreign-graphs route-folders ink-routes validator mapping-drift dungeon-graph test-grep rubocop combat-golden copy-lists js-tests rails-tests; do
   [ -n "${RESULT[$name]:-}" ] || continue
   printf '%-15s  %-6s  %s\n' "$name" "${RESULT[$name]}" "${DETAIL[$name]}"
 done
