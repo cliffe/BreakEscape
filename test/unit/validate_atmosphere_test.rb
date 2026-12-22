@@ -38,6 +38,15 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_empty check_atmosphere('atmosphere' => { 'dust' => true })
   end
 
+  test 'windowRain is a known key, quiet on a window room and warns where no window shows' do
+    on = { 'lighting' => { 'atmosphere' => { 'windowRain' => true } } }
+    assert_empty check_atmosphere('rooms' => { 'a' => room(on.merge('type' => 'room_eh_lodge_office')) })
+    assert_match(/windowRain on room a: its map places no window with pane data/, check_atmosphere('rooms' => { 'a' => room(on.merge('type' => 'room_lodge_vestry')) }).join)
+    assert_match(/windowRain is on for the scenario but no room places a window/, check_atmosphere('atmosphere' => { 'windowRain' => true }, 'rooms' => { 'a' => room }).join)
+    assert_empty check_atmosphere('atmosphere' => { 'windowRain' => true }, 'rooms' => { 'a' => room('type' => 'room_eh_lodge_office') })
+    assert_empty check_atmosphere('atmosphere' => { 'windowRain' => false }, 'rooms' => { 'a' => room })
+  end
+
   test 'the probe marker warns outside a test_ scenario and is quiet inside one' do
     assert_match(/"probe" on the scenario is the test marker/, check_atmosphere({ 'atmosphere' => { 'probe' => true } }, 'm01_first_contact').join)
     assert_match(/"probe" on room a is the test marker/, check_atmosphere('rooms' => { 'a' => room('lighting' => { 'atmosphere' => { 'probe' => true } }) }).join)

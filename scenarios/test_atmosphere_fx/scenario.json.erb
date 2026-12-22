@@ -58,8 +58,18 @@
           { "x": 5.0, "y": 5.0, "color": "#ffd9a0", "radius": 110, "intensity": 0.35 }
         ]
       },
-      "connections": { "east": "crypt" },
+      "connections": { "east": "crypt", "west": "window_office" },
       "npcs": [],
+      "objects": []
+    },
+    "window_office": {
+      "type": "room_eh_lodge_office",
+      "door_sign": "Window office",
+      "lighting": {
+        "mode": "on",
+        "atmosphere": { "windowRain": true }
+      },
+      "connections": { "east": "vestry" },
       "objects": []
     },
     "crypt": {

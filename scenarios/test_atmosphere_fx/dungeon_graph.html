@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">5</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">5 / 4</td></tr>
+      <tr><th>Rooms</th><td class="val">6</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">6 / 5</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -173,16 +173,18 @@
 
   vestry("Vestry (effects on, inherits the scenario)")
   crypt("Crypt (lit, effects tuned for this room)")
+  window_office("Window office")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
 
   vestry --> crypt
+  vestry --> window_office
   crypt --> yard_a
   yard_a --> yard_b
   yard_b --> yard_c
 
-  class vestry,crypt,yard_a,yard_b,yard_c room
+  class vestry,crypt,window_office,yard_a,yard_b,yard_c room
   class node_start start`,
       story:      `flowchart TD
 
@@ -227,18 +229,20 @@
 
   vestry("Vestry (effects on, inherits the scenario)")
   crypt("Crypt (lit, effects tuned for this room)")
+  window_office("Window office")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
   aim_test{{"Check the effects"}}
 
   vestry --> crypt
+  vestry --> window_office
   crypt --> yard_a
   yard_a --> yard_b
   yard_b --> yard_c
   yard_b -.-> aim_test
 
-  class vestry,crypt,yard_a,yard_b,yard_c room
+  class vestry,crypt,window_office,yard_a,yard_b,yard_c room
   class aim_test aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -262,17 +266,19 @@
   node_start --> vestry
 
   vestry("Vestry (effects on, inherits the scenario)")
+  window_office("Window office")
   crypt("Crypt (lit, effects tuned for this room)")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
   yard_c("Yard C (outdoor, atmosphere switched off for this room)")
 
   vestry --> crypt
+  vestry --> window_office
   crypt --> yard_a
   yard_a --> yard_b
   yard_b --> yard_c
 
-  class vestry,crypt,yard_a,yard_b,yard_c room
+  class vestry,window_office,crypt,yard_a,yard_b,yard_c room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -295,6 +301,7 @@
   node_start --> vestry
 
   vestry("Vestry (effects on, inherits the scenario)")
+  window_office("Window office")
   crypt("Crypt (lit, effects tuned for this room)")
   yard_a("Yard A (outdoor, open to Yard B)")
   yard_b("Yard B (outdoor, effects on with its own dust; open to Yard A and Yard C)")
@@ -302,12 +309,13 @@
   rc_crypt_candles_1{"Candles"}
 
   vestry --> crypt
+  vestry --> window_office
   crypt --> yard_a
   yard_a --> yard_b
   yard_b --> yard_c
   crypt --> rc_crypt_candles_1
 
-  class vestry,crypt,yard_a,yard_b,yard_c room
+  class vestry,window_office,crypt,yard_a,yard_b,yard_c room
   class rc_crypt_candles_1 item
   class node_start start`
     };
