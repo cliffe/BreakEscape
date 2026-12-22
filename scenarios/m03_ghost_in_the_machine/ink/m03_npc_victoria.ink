@@ -860,12 +860,13 @@ Victoria Sterling: To the Architect I'm a line item. Sable, Zero Day, this offic
         Victoria Sterling: My associates offered to deal with you. I said I'd do it myself. I still might.
     }
 }
+Victoria Sterling: So decide what you actually want from the next thirty seconds. I have a car downstairs, and you have exactly one move.
+// Last before the menu, so both prices are on screen when the player chooses.
 { offer_open() and not offer_cost_said:
     ~ offer_cost_said = true
     Narrator: Her phone lights up again.
-    Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and you stop one sale. Turn me and you see every sale after it.
+    Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and that sale dies. Turn me and it goes through, but you see every one after it.
 }
-Victoria Sterling: So decide what you actually want from the next thirty seconds. I have a car downstairs, and you have exactly one move.
 -> confrontation_decision
 
 === confrontation_decision ===
@@ -883,7 +884,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 }
 { offer_open() and not offer_cost_said:
     ~ offer_cost_said = true
-    Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and you stop one sale. Turn me and you see every sale after it.
+    Victoria Sterling: That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and that sale dies. Turn me and it goes through, but you see every one after it.
 }
 // PX R5 m2: recruit_declined has just said "Still one move", so it skips "Well?".
 { victoria_decision_reached and not decline_just_said:
@@ -949,7 +950,7 @@ Victoria Sterling: Name it tonight and they patch it by morning. Then my buyers 
         Victoria Sterling: I'll still take their money. They'll find it patched.
         Narrator: She picks up her phone and accepts the buyer's offer in front of you.
     }
-    Narrator: She turns the phone round so you can read the hospital's name.
+    Narrator: She turns the phone round. You photograph the hospital's name for HaX.
     ~ sterling_site_traded = true
     #set_global:sterling_site_traded:true
     ~ sterling_sale_asked = true
@@ -999,7 +1000,12 @@ Narrator: She picks up her phone and accepts the buyer's offer in front of you.
 === confrontation_arrest ===
 #speaker:victoria_sterling
 Narrator: You put yourself between Victoria and the door. She measures the distance, the odds, and lets the bag drop.
-Victoria Sterling: You understand this stops nothing. I'm a desk. They'll have it filled by Monday. #delivery: quietly
+{
+- offer_open():
+    Victoria Sterling: You've stopped one sale, and nothing else. I'm a desk. They'll have it filled by Monday. #delivery: quietly
+- else:
+    Victoria Sterling: You understand this stops nothing. I'm a desk. They'll have it filled by Monday. #delivery: quietly
+}
 Victoria Sterling: The evidence is real. The name is real. And none of it reaches the Architect. Enjoy the paperwork.
 Narrator: Two of ours come up the stairs for her.
 { offer_open():

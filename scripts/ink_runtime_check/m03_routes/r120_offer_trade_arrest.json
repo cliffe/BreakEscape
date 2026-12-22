@@ -4,7 +4,7 @@
 {"talk": "victoria", "picks": ["SAFETYNET. And I've read", "That's the story"], "knot": "nighttime_confrontation"},
 {"said": ["Her phone lies on the table, lit with a buyer's offer.", "That's a buyer for the next hospital, and I'm accepting tonight.", "[choice] That offer. Which hospital?"]},
 {"talk": "victoria", "picks": ["That offer", "The drive puts you away"]},
-{"said": ["I'll still take their money. They'll find it patched.", "accepts the buyer's offer in front of you", "read the hospital's name", "[choice] Go. I've got the hospital and the evidence"]},
+{"said": ["I'll still take their money. They'll find it patched.", "accepts the buyer's offer in front of you", "You photograph the hospital's name", "[choice] Go. I've got the hospital and the evidence"]},
 {"talk": "victoria", "picks": []},
 {"said": ["[choice] Go. I've got the hospital"], "notSaid": ["[choice] Work for us from inside", "[choice] That offer"]},
 {"expect": {"sale_offer_closed": true, "next_site_sold": true, "sterling_site_traded": true}},

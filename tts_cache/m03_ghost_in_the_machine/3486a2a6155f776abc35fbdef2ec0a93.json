@@ -1,7 +1,7 @@
 {
-  "key": "d321a2d4339d5c80a76ee551c9ff3d39",
+  "key": "3486a2a6155f776abc35fbdef2ec0a93",
   "npc": "victoria_sterling",
-  "text": "That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and you stop one sale. Turn me and you see every sale after it.",
+  "text": "That's a buyer for the next hospital, and I'm accepting tonight. Cuff me and that sale dies. Turn me and it goes through, but you see every one after it.",
   "voice": "Despina",
   "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m03_ghost_in_the_machine",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T11:34:54Z"
+  "recorded_at": "2026-12-22T12:30:23Z"
 }
