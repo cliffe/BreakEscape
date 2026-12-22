@@ -287,6 +287,8 @@
     overflow-y: auto;
     overflow-x: auto;
     min-height: 0;
+    /* A row scrolled into view stops below the sticky header, not under it */
+    scroll-padding-top: 28px;
     /* Scroll cue, hard-edged like the rest of the skin: a 4px bar shows at an edge that has
        more rows past it; the local layers cover it once the table is scrolled to that end. */
     background:
