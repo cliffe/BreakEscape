@@ -64,6 +64,41 @@ class ValidateAtmosphereTest < ActiveSupport::TestCase
     assert_empty check_wall_tops('rooms' => { 'a' => room })
   end
 
+  # room_lodge_quay is 640x320 px (20x10 tiles); one east door puts a lane at x 544-640, y 64-96.
+  def wet_room(water, extra = {})
+    { 'rooms' => { 'q' => room({ 'type' => 'room_lodge_quay', 'connections' => { 'east' => 'b' }, 'lighting' => { 'atmosphere' => { 'waterLap' => water } } }.merge(extra)),
+                   'b' => room('connections' => { 'west' => 'q' }) } }
+  end
+
+  test 'waterLap: a clean config is silent, an unknown loop and bad masks warn' do
+    assert_empty check_atmosphere(wet_room('edges' => [{ 'x' => 2, 'y' => 7.75, 'w' => 8, 'side' => 'n' }], 'masks' => [[1, 1, 2, 2]]))
+    assert_match(/edges 0 in room q names loop "foam"/, check_atmosphere(wet_room('edges' => [{ 'x' => 2, 'y' => 7.75, 'w' => 8, 'side' => 'n', 'loop' => 'foam' }])).join)
+    assert_match(/mask \[1, 1, 0, 2\] in room q must be/, check_atmosphere(wet_room('masks' => [[1, 1, 0, 2]])).join)
+  end
+
+  test 'waterLap: a shape partly or wholly outside the room warns separately' do
+    assert_match(/rect 0 in room q is partly outside the 640x320 px room/, check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 8, 'w' => 4, 'h' => 3 }])).join)
+    assert_match(/rect 0 in room q is wholly outside/, check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 12, 'w' => 4, 'h' => 3 }])).join)
+    assert_empty check_atmosphere(wet_room('rects' => [{ 'x' => 2, 'y' => 7, 'w' => 4, 'h' => 3 }]))
+  end
+
+  test 'waterLap: a shape over a door lane warns until a mask covers the overlap' do
+    edge = [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }]
+    assert_match(/edge 0 in room q runs over the east door lane/, check_atmosphere(wet_room('edges' => edge)).join)
+    assert_empty check_atmosphere(wet_room('edges' => edge, 'masks' => [[17, 2, 3, 1]]))
+    assert_match(/east door lane/, check_atmosphere(wet_room('edges' => edge, 'masks' => [[17, 2, 1, 1]])).join)
+  end
+
+  test 'waterLap: a top-level config applies to every room, and an open join has no lane' do
+    top = { 'atmosphere' => { 'waterLap' => { 'edges' => [{ 'x' => 17, 'y' => 2, 'w' => 3, 'side' => 'n' }] } },
+            'rooms' => wet_room({})['rooms'] }
+    assert_match(/in room q runs over the east door lane/, check_atmosphere(top).join)
+    open = { 'outdoor' => { 'openSides' => ['east'] } }
+    top['rooms']['q'].merge!(open)
+    top['rooms']['b'].merge!('outdoor' => { 'openSides' => ['west'] })
+    assert_empty check_atmosphere(top).grep(/door lane/)
+  end
+
   def candle(extra = {})
     {
       'id' => 'wick', 'type' => 'candle', 'snuffable' => { 'by' => 'hostile' },

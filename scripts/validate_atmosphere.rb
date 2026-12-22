@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'json'
+
 # Atmosphere effects (EH2 slice A1; public/break_escape/js/systems/atmosphere/). One entry point,
 # check_atmosphere, called by scripts/validate_scenario.rb. The schema (scenario-schema.json,
 # definitions.atmosphere) errors on a wrong type or an out-of-range value; this file warns about what
@@ -9,10 +11,35 @@
 #   - an `atmosphere` block in the wrong place (on a room instead of in the room's lighting block);
 #   - dust rects that are not [x, y, w, h] with a positive width and height;
 #   - lightning gapS whose first number is above its second;
-#   - the test marker (probe) set by a scenario whose id does not start with test_.
+#   - the test marker (probe) set by a scenario whose id does not start with test_;
+#   - waterLap, per room, on the room's effective config (top level merged with the room's own): a loop name
+#     that is not sea, shore or channel; masks that are not [x, y, w, h] with a positive size; a shape partly or
+#     wholly outside the room (size from the room's tilemap json); a shape over a door lane that no mask clears
+#     (lanes as scripts/check_door_lanes.py; open outdoor joins have no door and are skipped).
 #
 # A scenario with no `atmosphere` anywhere gets no line from this file.
 ATMOSPHERE_KEYS_JS = File.expand_path('../public/break_escape/js/systems/atmosphere/keys.js', __dir__)
+ATMOSPHERE_GAME_JS = File.expand_path('../public/break_escape/js/core/game.js', __dir__)
+ATMOSPHERE_ROOMS_DIR = File.expand_path('../public/break_escape/assets/rooms', __dir__)
+WATER_LOOPS = %w[sea shore channel].freeze
+WATER_EDGE_PX = 16
+WATER_TILE = 32
+WATER_OPP = { 'north' => 'south', 'south' => 'north', 'east' => 'west', 'west' => 'east' }.freeze
+
+# Room pixel size for a room type: the json game.js loads for it, width/height times the tile size. nil if unknown.
+def atmosphere_room_size(type)
+  @atmosphere_room_sizes ||= {}
+  return @atmosphere_room_sizes[type] if @atmosphere_room_sizes.key?(type)
+
+  file = File.read(ATMOSPHERE_GAME_JS)[/tilemapTiledJSON\('#{Regexp.escape(type.to_s)}',\s*'rooms\/([\w.-]+)'/, 1]
+  path = file && File.join(ATMOSPHERE_ROOMS_DIR, file)
+  size = nil
+  if path && File.exist?(path)
+    j = JSON.parse(File.read(path))
+    size = [j['width'] * j['tilewidth'], j['height'] * j['tileheight']] if j['width'] && j['tilewidth']
+  end
+  @atmosphere_room_sizes[type] = size
+end
 
 # The effect ids, read from keys.js so the list cannot drift (a test compares them with the schema).
 def known_atmosphere_keys
@@ -58,8 +85,171 @@ def check_atmosphere(json_data, scenario_id = nil)
       check_block.call(room.dig('lighting', 'atmosphere'), "room #{id}") if room['lighting'].is_a?(Hash)
     end
   end
+  issues.concat(check_water_lap(json_data)) if rooms.is_a?(Hash)
   if vignette_without_lighting?(json_data)
     issues << '⚠️ WARNING: atmosphere vignette is set but the scenario has no lighting block (or lighting.enabled is false); the engine draws no vignette without the lighting system'
+  end
+  issues
+end
+
+# The shapes a waterLap config draws, in room pixels, as [label, { x:, y:, w:, h: }] (as water-lap.js runsFor).
+def water_shapes(cfg)
+  px = ->(t) { (t * WATER_TILE).round }
+  num = ->(v) { v.is_a?(Numeric) }
+  shapes = []
+  Array(cfg['edges']).each_with_index do |e, i|
+    next unless e.is_a?(Hash) && num.call(e['x']) && num.call(e['y']) && num.call(e['w']) && e['w'].positive?
+
+    x = px.call(e['x'])
+    y = px.call(e['y'])
+    w = px.call(e['w'])
+    h = px.call(num.call(e['h']) && e['h'].positive? ? e['h'] : 1)
+    rect = case e['side']
+    when 'n' then { x: x, y: y, w: w, h: WATER_EDGE_PX }
+    when 's' then { x: x, y: y + h - WATER_EDGE_PX, w: w, h: WATER_EDGE_PX }
+    when 'w' then { x: x, y: y, w: WATER_EDGE_PX, h: h }
+    when 'e' then { x: x + w - WATER_EDGE_PX, y: y, w: WATER_EDGE_PX, h: h }
+    end
+    shapes << ["edge #{i}", rect] if rect
+  end
+  Array(cfg['rects']).each_with_index do |r, i|
+    next unless r.is_a?(Hash) && %w[x y w h].all? { |k| num.call(r[k]) } && r['w'].positive? && r['h'].positive?
+
+    shapes << ["rect #{i}", { x: px.call(r['x']), y: px.call(r['y']), w: px.call(r['w']), h: px.call(r['h']) }]
+  end
+  Array(cfg['channels']).each_with_index do |c, i|
+    next unless c.is_a?(Hash) && num.call(c['x']) && num.call(c['y']) && num.call(c['len']) && c['len'].positive? && %w[e w n s].include?(c['dir'])
+
+    rows = num.call(c['rows']) ? c['rows'].round.clamp(1, 24) : 24
+    len = px.call(c['len'])
+    horizontal = %w[e w].include?(c['dir'])
+    shapes << ["channel #{i}", { x: px.call(c['x']), y: px.call(c['y']), w: horizontal ? len : rows, h: horizontal ? rows : len }]
+  end
+  shapes
+end
+
+def water_rect_overlap?(a, b)
+  a[:x] < b[:x] + b[:w] && b[:x] < a[:x] + a[:w] && a[:y] < b[:y] + b[:h] && b[:y] < a[:y] + a[:h]
+end
+
+# `rect` minus every hole, as a list of rects (empty when fully covered).
+def water_subtract(rect, holes)
+  holes.reduce([rect]) do |pieces, h|
+    pieces.flat_map do |p|
+      next [p] unless water_rect_overlap?(p, h)
+
+      y0 = [p[:y], h[:y]].max
+      y1 = [p[:y] + p[:h], h[:y] + h[:h]].min
+      out = []
+      out << { x: p[:x], y: p[:y], w: p[:w], h: h[:y] - p[:y] } if h[:y] > p[:y]
+      out << { x: p[:x], y: h[:y] + h[:h], w: p[:w], h: p[:y] + p[:h] - (h[:y] + h[:h]) } if h[:y] + h[:h] < p[:y] + p[:h]
+      out << { x: p[:x], y: y0, w: h[:x] - p[:x], h: y1 - y0 } if h[:x] > p[:x]
+      out << { x: h[:x] + h[:w], y: y0, w: p[:x] + p[:w] - (h[:x] + h[:w]), h: y1 - y0 } if h[:x] + h[:w] < p[:x] + p[:w]
+      out
+    end
+  end
+end
+
+# True when `side` of room `id` is an outdoor open join (no door): see check_door_alignment.py open_join.
+def water_open_join?(rooms, id, side)
+  ra = rooms[id]
+  to = ra['connections'].is_a?(Hash) ? ra['connections'][side] : nil
+  open_a = ra['outdoor'].is_a?(Hash) ? ra['outdoor']['openSides'] : nil
+  return false if ra['locked'] || !open_a.is_a?(Array) || !open_a.include?(side) || !to.is_a?(String)
+
+  rb = rooms[to]
+  return false unless rb.is_a?(Hash) && !rb['locked']
+
+  open_b = rb['outdoor'].is_a?(Hash) ? rb['outdoor']['openSides'] : nil
+  open_b.is_a?(Array) && open_b.include?(WATER_OPP[side]) && rb['connections'].is_a?(Hash) && rb['connections'][WATER_OPP[side]] == id
+end
+
+# Door lanes of a room as [label, rect], skipping open joins.
+def water_door_lanes(rooms, id, w, h)
+  lanes = []
+  (rooms[id]['connections'] || {}).each do |side, to|
+    next unless WATER_OPP.key?(side) && !to.nil? && !water_open_join?(rooms, id, side)
+
+    n = to.is_a?(Array) ? to.length : 1
+    horizontal_wall = %w[north south].include?(side)
+    centres =
+      if horizontal_wall
+        n == 1 ? [48, w - 48] : (0...n).map { |i| ((48 + ((w - 96).to_f / (n - 1) * i)).floor / WATER_TILE + 0.5) * WATER_TILE }
+      else
+        n == 1 ? [80] : (0...n).map { |i| 80 + ((h - 160).to_f / (n - 1) * i) }
+      end
+    centres.each do |c|
+      c = c.to_i
+      rect = case side
+      when 'north' then { x: c - 16, y: 0, w: 32, h: 128 }
+      when 'south' then { x: c - 16, y: h - 96, w: 32, h: 96 }
+      when 'east' then { x: w - 96, y: c - 16, w: 96, h: 32 }
+      else { x: 0, y: c - 16, w: 96, h: 32 }
+      end
+      lanes << ["#{side} door lane", rect]
+    end
+  end
+  lanes
+end
+
+# waterLap warnings for every room with a config (top-level atmosphere merged with the room's own).
+def check_water_lap(json_data)
+  issues = []
+  rooms = json_data['rooms']
+  hash_at = ->(h, key) { h.is_a?(Hash) ? h[key] : nil }
+  top = hash_at.call(json_data['atmosphere'], 'waterLap')
+  rooms.each do |id, room|
+    next unless room.is_a?(Hash)
+
+    own = hash_at.call(hash_at.call(room['lighting'], 'atmosphere'), 'waterLap')
+    cfg = {}
+    cfg = cfg.merge(top) if top.is_a?(Hash)
+    cfg = cfg.merge(own) if own.is_a?(Hash)
+    next if cfg.empty?
+
+    %w[edges rects channels].each do |list|
+      Array(cfg[list]).each_with_index do |entry, i|
+        loop_name = entry['loop'] if entry.is_a?(Hash)
+        next if loop_name.nil? || WATER_LOOPS.include?(loop_name)
+
+        issues << "⚠️ WARNING: waterLap #{list} #{i} in room #{id} names loop #{loop_name.inspect} (the engine has #{WATER_LOOPS.join(', ')}); it is skipped"
+      end
+    end
+    masks = []
+    Array(cfg['masks']).each do |m|
+      if m.is_a?(Array) && m.length == 4 && m.all?(Numeric) && m[2].positive? && m[3].positive?
+        masks << m.map { |v| (v * WATER_TILE).round }.then { |a| { x: a[0], y: a[1], w: a[2], h: a[3] } }
+      else
+        issues << "⚠️ WARNING: waterLap mask #{m.inspect} in room #{id} must be [x, y, w, h] in tiles with a positive width and height; it is ignored"
+      end
+    end
+
+    size = atmosphere_room_size(room['type'])
+    shapes = water_shapes(cfg)
+    next if shapes.empty?
+
+    if size
+      w, h = size
+      shapes.each do |label, r|
+        inside = r[:x] >= 0 && r[:y] >= 0 && r[:x] + r[:w] <= w && r[:y] + r[:h] <= h
+        next if inside
+
+        wholly_out = r[:x] >= w || r[:y] >= h || r[:x] + r[:w] <= 0 || r[:y] + r[:h] <= 0
+        issues << "⚠️ WARNING: waterLap #{label} in room #{id} is #{wholly_out ? 'wholly outside' : 'partly outside'} the #{w}x#{h} px room; #{wholly_out ? 'nothing is drawn' : 'it is clipped'}"
+      end
+      water_door_lanes(rooms, id, w, h).each do |lane_label, lane|
+        shapes.each do |label, r|
+          next unless water_rect_overlap?(r, lane)
+
+          ix0 = [r[:x], lane[:x]].max
+          iy0 = [r[:y], lane[:y]].max
+          common = { x: ix0, y: iy0, w: [r[:x] + r[:w], lane[:x] + lane[:w]].min - ix0, h: [r[:y] + r[:h], lane[:y] + lane[:h]].min - iy0 }
+          next if water_subtract(common, masks).empty?
+
+          issues << "⚠️ WARNING: waterLap #{label} in room #{id} runs over the #{lane_label} (the engine cuts loaded doors only; add a mask to keep it clear)"
+        end
+      end
+    end
   end
   issues
 end
