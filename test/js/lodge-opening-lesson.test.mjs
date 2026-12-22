@@ -114,8 +114,8 @@ test('mappings: exactly two lesson mappings (who, what) then the 10 hearsay ones
     assert.equal(hearsayMaps.length, 10);
     // The early Deep One fights' three entries were appended after these twelve
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
-    assert.ok(handler.eventMappings.slice(-3).every(early), 'the early-fight entries are last');
-    const tail = handler.eventMappings.slice(-15, -3);
+    assert.ok(handler.eventMappings.slice(-4, -1).every(early), 'the early-fight entries, then the go-below one, are last');
+    const tail = handler.eventMappings.slice(-16, -4);
     assert.deepEqual(tail, [...lessonMaps, ...hearsayMaps], 'appended last, lesson pair first');
     // DL32: no handler mapping reads a cell earn global
     for (const m of handler.eventMappings) {

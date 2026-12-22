@@ -195,6 +195,109 @@ module BreakEscape
       assert_nil game.reload.player_state['deduction']['finale']
     end
 
+    LOST_NOW = lambda do |d, _s|
+      d['stakes']['solvedTaskLost'] = 'verdict'
+      d['verdicts']['reveal'] = 'now'
+    end
+
+    def task_status(game, id)
+      game.reload.player_state.dig('objectivesState', 'tasks', id, 'status')
+    end
+
+    def solved_id
+      scenario.dig('social', 'deduction', 'stakes', 'solvedTask')
+    end
+
+    test 'solvedTaskLost "verdict": knocking out an innocent closes the solved task, a cultist leaves it' do
+      lost = LOST_NOW
+      solved = scenario.dig('social', 'deduction', 'stakes', 'solvedTask')
+
+      innocent = game_for(mutate: lost)
+      accuse_and_ko(innocent, ROSS)
+      assert_equal [solved], call(innocent, :settle, suspect: ROSS)['skippedTasks']
+      assert_equal 'skipped', innocent.reload.player_state.dig('objectivesState', 'tasks', solved, 'status')
+      assert_equal [solved], call(innocent, :settle, suspect: ROSS)['skippedTasks'], 'a lost answer asks again'
+
+      cultist = game_for(mutate: lost)
+      accuse_and_ko(cultist, VALE)
+      assert_nil call(cultist, :settle, suspect: VALE)['skippedTasks']
+      assert_not_equal 'skipped', cultist.reload.player_state.dig('objectivesState', 'tasks', solved, 'status')
+    end
+
+    test 'solvedTaskLost "verdict" with reveal "end": a wrong knockout leaves the solved task open until the end' do
+      game = game_for(mutate: ->(d, _s) { d['stakes']['solvedTaskLost'] = 'verdict' })
+      accuse_and_ko(game, ROSS)
+      assert_nil call(game, :settle, suspect: ROSS)['skippedTasks']
+      assert_not_equal 'skipped', task_status(game, solved_id)
+    end
+
+    test 'the settle on a case read closes the solved task too' do
+      game = game_for(mutate: LOST_NOW)
+      accuse_and_ko(game, ROSS)
+      get scenario_game_url(game), as: :json
+      assert_response :ok
+      assert_equal 'settled', acc(game, ROSS)['state']
+      assert_equal 'skipped', task_status(game, solved_id)
+    end
+
+    test 'go below, every cultist beaten and no innocent touched: the solved task completes once' do
+      game = game_for
+      accuse_and_ko(game, VALE)
+      call(game, :settle, suspect: VALE)
+      call(game, :report_in)
+      body = call(game, :go_below)
+      assert_equal 'all_revealed', body['trigger']
+      assert_equal [solved_id], body['completedTasks']
+      assert_nil body['skippedTasks']
+      assert_not_includes Array(body['serverCompletedTasks']), solved_id, 'the runtime shows it after the opening'
+      assert_equal 'completed', task_status(game, solved_id)
+      done = game.reload.tasks_completed
+      again = call(game, :go_below)
+      assert_equal [solved_id], again['completedTasks'], 'a repeat answers what happened'
+      assert_nil again['skippedTasks']
+      assert_equal done, game.reload.tasks_completed, 'and completes nothing more'
+    end
+
+    test 'go below after one wrong knockout: the solved task is skipped' do
+      game = game_for
+      accuse_and_ko(game, VALE)
+      call(game, :settle, suspect: VALE)
+      accuse_and_ko(game, ROSS)
+      call(game, :settle, suspect: ROSS)
+      assert_not_equal 'skipped', task_status(game, solved_id), 'reveal "end": the settle leaves it'
+      call(game, :report_in)
+      body = call(game, :go_below)
+      assert_equal [solved_id], body['skippedTasks']
+      assert_nil body['completedTasks']
+      assert_equal 'skipped', task_status(game, solved_id)
+      assert_equal [solved_id], call(game, :go_below)['skippedTasks']
+    end
+
+    test 'go below with a cultist still standing, or handed in rather than beaten: the solved task is skipped' do
+      seal = game_for(extra: { 'globalVariables' => { 'pq_seal' => true } })
+      assert_equal [solved_id], call(seal, :go_below)['skippedTasks']
+      assert_equal 'skipped', task_status(seal, solved_id)
+
+      handed = game_for(extra: { 'deduction' => { 'v' => 1, 'earned' => [], 'quests' => [VALE] },
+                                 'globalVariables' => { "pq_#{VALE}_revealed" => true } })
+      call(handed, :report_in)
+      body = call(handed, :go_below)
+      assert_equal 'all_revealed', body['trigger']
+      assert_equal [solved_id], body['skippedTasks']
+    end
+
+    test 'go below while an innocent knockout has not settled yet: it counts as wronged for the solved task' do
+      game = game_for
+      accuse_and_ko(game, VALE)
+      call(game, :settle, suspect: VALE)
+      accuse_and_ko(game, ROSS, age: false)
+      call(game, :report_in)
+      body = call(game, :go_below)
+      assert_equal 'closed', acc(game, ROSS)['state']
+      assert_equal [solved_id], body['skippedTasks']
+      assert_equal 'skipped', task_status(game, solved_id)
+    end
+
     test 'a repeat settle applies nothing more and answers the same effects' do
       game = game_for
       accuse_and_ko(game, ROSS)

@@ -619,7 +619,8 @@
                   "targetKnot": "hub",
                   "waitUntilIdle": true
                 }
-              }
+              },
+              {"eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "skipTask": "lodge_read_profiles"}
           ]
         },
         {
@@ -5049,14 +5050,15 @@ CREDITS
   "music": {
     "events": [
       {"trigger": "game_loaded", "playlist": "eh"},
-      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true"},
+      {"trigger": "game_loaded", "playlist": "eh_threat", "condition": "(globalVars.doom_threshold_rite === true || globalVars.pq_all_revealed === true || globalVars.pq_seal === true || globalVars.pq_last_bell === true || globalVars.pq_wrong_ko_finale === true) && globalVars.deduction_closed !== true && globalVars.lodge_dreamer_down !== true"},
       {"trigger": "doom_threshold:rite", "playlist": "eh_threat", "condition": "window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_all_revealed", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_seal", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_last_bell", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "global_variable_changed:pq_wrong_ko_finale", "playlist": "eh_threat", "condition": "value === true && window.MusicController.getState().playlist !== 'eh_threat'"},
-      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
+      {"trigger": "npc_hostile_state_changed", "playlist": "eh_threat", "condition": "isHostile === true && globalVars.lodge_dreamer_down !== true && window.currentPlayerRoom === 'lodge_undercroft' && window.MusicController.getState().playlist !== 'eh_threat'"},
       {"trigger": "all_hostiles_ko", "playlist": "eh", "condition": "!globalVars.doom_threshold_rite && !globalVars.pq_all_revealed && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && window.MusicController.getState().playlist !== 'eh'"},
+      {"trigger": "global_variable_changed:lodge_dreamer_down", "playlist": "eh", "condition": "value === true && window.MusicController.getState().playlist !== 'eh'"},
       {
         "trigger": "global_variable_changed:lodge_ending",
         "condition": "value === true<% if cp_fed %> && globalVars.lodge_lost !== true<% end %>",
