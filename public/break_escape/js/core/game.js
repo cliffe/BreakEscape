@@ -3206,6 +3206,9 @@ export async function create() {
     }
 
     // Emit game_loaded event to trigger event-based timed conversations/messages
+    // When the world was ready: the screen_shake action (apply-actions.js) drops shakes asked for
+    // before this or just after it, so a mapping that replays on a reload does not shake again.
+    window.gameLoadedAt = Date.now();
     if (window.eventDispatcher) {
         window.eventDispatcher.emit('game_loaded', {
             timestamp: Date.now(),

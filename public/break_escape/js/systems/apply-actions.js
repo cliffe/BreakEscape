@@ -238,6 +238,8 @@ function runtimeCall(fn, type) {
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
  *   play_sound     { sound, volume?, times?, gapMs?, inRooms? } — plays a preloaded sound (systems/sound-manager.js)
  *                    through window.soundManager; cosmetic, nothing saved or synced
+ *   screen_shake   { strength?, durationMs?, inRooms? } — a short camera shake (window.screenEffects.shake);
+ *                    cosmetic, nothing saved or synced; none under prefers-reduced-motion
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
  *   open_rite      { trigger? }  — opens the rite screen (personal quests). trigger: tide (default) | all_revealed | seal | last_bell | wrong_ko | auto; only the `rite` doom threshold of a quests case may hold a tide one, the others sit in a `quests` case's eventMappings (DB22)
@@ -431,6 +433,149 @@ function playSoundAction(action) {
         else playSoundChains.delete(key);
     };
     next();
+}
+
+// screen_shake (see the case in applyActions): a short camera shake through window.screenEffects.shake
+// (systems/screen-effects.js), the one combat uses. Phaser's camera shake moves only the rendered
+// view by an offset it zeroes at the end; the camera's scroll and follow are not touched, so the
+// view is exactly where it was afterwards. A shake started while another runs is ignored by Phaser,
+// so this waits for the running one to end instead of stacking on it.
+// strength is screenEffects' unit (combat: 3 for an NPC hit, 6 for a player hit; about 0.6 px per
+// unit on the 640 px view). Values are clamped at run time; the validator warns outside the range.
+export const SCREEN_SHAKE = Object.freeze({
+    strength: Object.freeze({ min: 1, max: 8, dflt: 4 }),
+    durationMs: Object.freeze({ min: 100, max: 1500, dflt: 500 }),
+    pollMs: 200,        // how often a held shake checks whether it can play
+    settleMs: 500,      // after an overlay closes, the wait before a held shake plays
+    maxWaitMs: 20000,   // a shake held longer than this by an overlay is dropped
+    loadGraceMs: 3000   // shakes asked for before game_loaded or this soon after it are dropped (reload)
+});
+const shakeWarned = new Set();
+let shakePending = null;   // one held shake at a time: { strength, durationMs, inRooms, requestedAt, readyAt, waited, timer, env }
+
+function warnShakeOnce(key, msg) {
+    if (shakeWarned.has(key)) return;
+    shakeWarned.add(key);
+    console.warn(`[applyActions] screen_shake: ${msg}`);
+}
+
+function shakeReducedMotion() {
+    try { return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { return false; }
+}
+
+// Why a shake cannot play now (null when it can): anything over the canvas, a paused scene, or a
+// shake already running. Read the same way as the phone ringer's isPaused (phone-ringer-dom.js).
+function shakeBlockedBy(effects) {
+    if (window.MinigameFramework?.currentMinigame) return 'minigame';   // conversations are minigames too
+    if (window.breakEscapeSessionOverlayShowing) return 'session';
+    const doc = typeof document !== 'undefined' ? document : null;
+    if (doc?.hidden) return 'hidden';
+    if (doc?.querySelector?.('.game-menu-overlay.visible')) return 'menu';
+    if (doc?.querySelector?.('.game-confirm-overlay')) return 'dialog';
+    for (const el of doc?.querySelectorAll?.('[data-blocks-ring]') || []) {
+        const shown = typeof el.getClientRects === 'function' ? el.getClientRects().length > 0 : true;
+        if (el.isConnected && shown) return 'screen';   // title card, Mission Brief, KO, end and credits screens
+    }
+    if (effects?.scene?.scene?.isPaused?.()) return 'paused';
+    if (effects?.camera?.shakeEffect?.isRunning) return 'shaking';
+    return null;
+}
+
+function defaultShakeEnv() {
+    return {
+        now: () => Date.now(),
+        setTimeout: (fn, ms) => setTimeout(fn, ms),
+        clearTimeout: (id) => clearTimeout(id),
+        room: () => window.currentPlayerRoom,
+        loadedAt: () => window.gameLoadedAt,
+        reducedMotion: shakeReducedMotion,
+        effects: () => window.screenEffects,
+        blockedBy: () => shakeBlockedBy(window.screenEffects)
+    };
+}
+
+function shakeInRooms(inRooms, env) {
+    return !inRooms || inRooms.includes(env.room());
+}
+
+/** Drops any held shake (tests, and nothing else needs it: a reload starts a fresh module). */
+export function resetScreenShake() {
+    if (shakePending?.timer != null) {
+        try { shakePending.env.clearTimeout(shakePending.timer); } catch (e) { /* already gone */ }
+    }
+    shakePending = null;
+    shakeWarned.clear();
+}
+
+function tickScreenShake() {
+    const p = shakePending;
+    if (!p) return;
+    p.timer = null;
+    const env = p.env;
+    const now = env.now();
+    const blocker = env.blockedBy();
+    if (blocker) {
+        if (now - p.requestedAt > SCREEN_SHAKE.maxWaitMs) {
+            shakePending = null;
+            console.log(`[applyActions] screen_shake dropped: held over ${SCREEN_SHAKE.maxWaitMs} ms (${blocker})`);
+            return;
+        }
+        if (blocker !== 'shaking') p.waited = true;
+        p.readyAt = null;
+        p.timer = env.setTimeout(tickScreenShake, SCREEN_SHAKE.pollMs);
+        return;
+    }
+    if (p.waited && p.readyAt == null) p.readyAt = now + SCREEN_SHAKE.settleMs;
+    if (p.readyAt != null && now < p.readyAt) {
+        p.timer = env.setTimeout(tickScreenShake, Math.min(SCREEN_SHAKE.pollMs, p.readyAt - now));
+        return;
+    }
+    shakePending = null;
+    if (env.reducedMotion()) return;
+    if (!shakeInRooms(p.inRooms, env)) return;
+    const fx = env.effects();
+    if (!fx || typeof fx.shake !== 'function') { warnShakeOnce('(effects)', 'no screen effects'); return; }
+    try { fx.shake(p.strength, p.durationMs); } catch (e) { console.warn('[applyActions] screen_shake failed:', e); }
+}
+
+/**
+ * screen_shake. Returns what happened, for tests: 'started' (played now), 'held' (waiting for an
+ * overlay or a running shake), 'merged' (folded into the held one), or why nothing will play:
+ * 'reduced', 'loading', 'elsewhere', 'bad'. Never throws.
+ */
+export function screenShakeAction(action, env = defaultShakeEnv()) {
+    const clamp = (k, spec) => {
+        const v = action[k];
+        if (v === undefined || v === null) return spec.dflt;
+        const n = typeof v === 'number' ? v : Number.NaN;
+        if (!Number.isFinite(n)) { warnShakeOnce(`nan:${k}`, `'${k}' is not a number; using ${spec.dflt}`); return spec.dflt; }
+        if (n < spec.min || n > spec.max) warnShakeOnce(`range:${k}`, `'${k}' ${n} is outside ${spec.min} to ${spec.max}; clamped`);
+        return Math.min(spec.max, Math.max(spec.min, n));
+    };
+    let inRooms = null;
+    if (action.inRooms !== undefined && action.inRooms !== null) {
+        if (!Array.isArray(action.inRooms)) { warnShakeOnce('inRooms', "'inRooms' must be an array of room ids; not shaking"); return 'bad'; }
+        inRooms = action.inRooms.slice();
+    }
+    const strength = clamp('strength', SCREEN_SHAKE.strength);
+    const durationMs = Math.round(clamp('durationMs', SCREEN_SHAKE.durationMs));
+    if (env.reducedMotion()) return 'reduced';
+    const loadedAt = env.loadedAt();
+    const now = env.now();
+    if (typeof loadedAt !== 'number' || now - loadedAt < SCREEN_SHAKE.loadGraceMs) return 'loading';
+    if (!shakeInRooms(inRooms, env)) return 'elsewhere';
+    if (shakePending) {
+        // Two disasters at once shake once, at the larger of each value (both already capped).
+        const p = shakePending;
+        p.strength = Math.max(p.strength, strength);
+        p.durationMs = Math.max(p.durationMs, durationMs);
+        p.inRooms = p.inRooms && inRooms ? [...new Set([...p.inRooms, ...inRooms])] : null;
+        p.requestedAt = now;
+        return 'merged';
+    }
+    shakePending = { strength, durationMs, inRooms, requestedAt: now, readyAt: null, waited: false, timer: null, env };
+    tickScreenShake();
+    return shakePending ? 'held' : 'started';
 }
 
 /** True when the clue popup (ui/clue-popup.js, a case that opts in with `cluePopup: true`) shows this clue, so no "Noted" toast does. */
@@ -906,6 +1051,23 @@ export function applyActions(actions, options = {}) {
                     playSoundAction(action);
                 } catch (e) {
                     console.warn('[applyActions] play_sound failed:', e);
+                }
+                break;
+            }
+
+            // A short camera shake for a disaster in the room (a battery bank venting, an alarm), through
+            // window.screenEffects.shake, the one combat uses. Cosmetic: no state, nothing synced.
+            // action: { type: 'screen_shake', strength (1-8, default 4), durationMs (100-1500, default 500),
+            //           inRooms? (room ids) }
+            // None under prefers-reduced-motion. Held while a minigame, conversation, menu, dialog or
+            // full-screen card is open or another shake runs, then played 500 ms after it clears (dropped
+            // after 20 s). Asked for before game_loaded or within 3 s of it (a reload's replays): dropped.
+            // Two held at once play once, at the larger strength and duration. Bad values warn and clamp.
+            case 'screen_shake': {
+                try {
+                    screenShakeAction(action);
+                } catch (e) {
+                    console.warn('[applyActions] screen_shake failed:', e);
                 }
                 break;
             }
