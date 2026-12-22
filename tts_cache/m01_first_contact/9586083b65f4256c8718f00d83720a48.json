@@ -1,0 +1,13 @@
+{
+  "key": "9586083b65f4256c8718f00d83720a48",
+  "npc": "kevin_park",
+  "text": "Patricia, our old manager, was asking the right questions. Then she was gone.",
+  "voice": "Charon",
+  "style": "Enthusiastic, nerdy tech professional. Speak with a consistent Australian accent throughout — do not shift to any other accent. Use a slightly higher-pitched, energetic voice. Slightly anxious and overworked.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T02:05:19Z"
+}
