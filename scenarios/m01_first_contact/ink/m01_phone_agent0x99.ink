@@ -181,7 +181,7 @@ They'll be a while, so finish up in there.
     #exit_conversation
     -> END
 // Only once the archive is read: Maya's tip gives the name, not the plan the report goes on to describe (PX leg 9).
-+ {entropy_reveal_read and not operation_shatter_reported} [Shatter is fake emergency alerts to millions. They expect 42 to 85 people to die.]
++ {entropy_reveal_read and not operation_shatter_reported} [Shatter is fake emergency alerts to millions. They expect people to die.]
     -> report_operation_shatter
 + {contingency_file_read and kevin_choice == "" and not framing_contingency_briefed and not kevin_ko} [Derek's framing Kevin. What do I do?]
     -> framing_evidence_briefing.contingency
