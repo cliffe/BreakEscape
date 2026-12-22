@@ -30,3 +30,12 @@ test('an NPC note carries text and a unique id, and saves whole', () => {
     // window.addNote's de-duplication reads every note's text
     assert.doesNotThrow(() => window.addNote('Plan', 'Another.'));
 });
+
+test('a note with no content is refused, and a number is saved as text', () => {
+    window.gameState = { notes: [] };
+    const bridge = new NPCGameBridge();
+    assert.equal(bridge.addNote('x').success, false);
+    assert.equal(window.gameState.notes.length, 0);
+    bridge.addNote('Bay', 42);
+    assert.equal(window.gameState.notes[0].text, '42');
+});

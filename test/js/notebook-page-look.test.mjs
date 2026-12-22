@@ -242,3 +242,22 @@ test('the notebook CSS: square corners, border images on the sheet and notebook 
     assert.match(section, /680px/);
     assert.match(section, /justify-content: flex-start; padding-left: 0; padding-right: 0;/);
 });
+
+test('turning from an opened note into the notebook is where the next Notepad click opens', () => {
+    const m = openFound();
+    m.navigateToNote(1);
+    assert.equal(title(m), 'Old note');
+    assert.equal(window.notepadStartIndex(), 2);
+    m.navigateToNote(-1);
+    m.navigateToNote(-1);
+    assert.equal(window.notepadStartIndex(), 0);
+});
+
+test('the notebook\'s content area spans the page, and an aged sheet keeps its text off the burnt edge', () => {
+    const css = readFileSync(join(js, '../css/notes.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = (sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(r => r[1].trim().endsWith(sel)).map(r => r[2]);
+    const area = rule('.minigame-container.notes-notebook .notes-minigame-game-container .notes-minigame-content-area')[0];
+    assert.match(area, /left: 0;\s*right: 0;\s*padding: 0 2px 24px calc\(29 \* var\(--np-px\) \+ 4px\);/);
+    const aged = rule('.notes-notebook .notes-minigame-text-box.notes-stuck.notice-aged');
+    assert.ok(aged.length > 0 && aged.every(b => /padding[^;]*20px/.test(b)), aged.join('|'));
+});
