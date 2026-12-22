@@ -427,7 +427,8 @@ test('11. no clue: in every deal, nothing of Eddie\'s is read by a claim, route 
             `${t.id} grants nothing`);
     }
     const others = JSON.stringify({ rooms: Object.fromEntries(Object.entries(s.rooms).map(([k, r]) => [k, {
-        npcs: (r.npcs || []).filter((n) => ![EDDIE_BAR, EDDIE_OUT, DEEP].includes(n.id)),
+        // The handler's text about the father and son (PLAN 11) is the one designed reader of both globals.
+        npcs: (r.npcs || []).filter((n) => ![EDDIE_BAR, EDDIE_OUT, DEEP, 'ded_l_handler'].includes(n.id)),
         objects: (r.objects || []).filter((o) => !theirs.some((t) => t.id === o.id)) }])) });
     assert.ok(!/lodge_eddie_(notice|badge)_read|lodge_tarrant_notice/.test(others), 'no one else reads the notice or badge');
     const caseRoutes = [];
