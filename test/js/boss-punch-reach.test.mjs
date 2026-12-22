@@ -158,7 +158,7 @@ test('game.js: the boss walk never punches or talks on arrival', () => {
 // ---- wake latch helpers ----
 function memStore() {
     const m = new Map();
-    return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, _m: m };
+    return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); }, _m: m };
 }
 
 test('wake latch: keyed by game and room; another game never inherits it', () => {
