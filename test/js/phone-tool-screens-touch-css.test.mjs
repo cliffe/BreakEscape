@@ -49,8 +49,8 @@ function hitArea(css, selector, drawnH, drawnW = Infinity) {
     const area = rule(css, `${selector}::after`);
     assert.match(area, /content:\s*''/, `${selector}::after content`);
     assert.match(area, /position:\s*absolute/, `${selector}::after position`);
-    const top = px(area, 'top') ?? px(area, 'inset');
-    const left = px(area, 'left') ?? px(area, 'inset');
+    const top = px(area, 'top');
+    const left = px(area, 'left');
     assert.ok(drawnH - 2 * top >= 40, `${selector} tap height`);
     assert.ok(drawnW - 2 * left >= 40, `${selector} tap width`);
     assert.match(rule(css, selector), /position:\s*relative/, `${selector} positioned`);
@@ -131,16 +131,14 @@ test('network view: row buttons and the finding alias are 40px (6)', () => {
     assert.match(rule(css, '.network-finding-head'), /align-items:\s*center/);
 });
 
-test('inbox triage: address bar, padlock and Certificate are 40px; the SMS link has a taller hit area only (7)', () => {
-    const css = atLeast40('inbox-triage-minigame.css', ['.tri-browser-bar .tri-address', '.tri-padlock', '.tri-cert-btn']);
-    const link = '.tri-sms-bubble .mail-chip-link';
-    assert.match(rule(css, link), /position:\s*relative/);
-    const area = rule(css, `${link}::after`);
-    assert.match(area, /content:\s*''/);
-    assert.match(area, /position:\s*absolute/);
+test('inbox triage: the address bar is 40px; the SMS link is padded to 40px in its own line (7)', () => {
+    const css = atLeast40('inbox-triage-minigame.css', ['.tri-browser-bar .tri-address']);
+    const link = rule(css, '.tri-sms-bubble .mail-chip-link');
+    assert.match(link, /display:\s*inline-block/);
     // one line of the message is 24px high
-    assert.ok(24 - px(area, 'top') - px(area, 'bottom') >= 40);
-    assert.match(rule(css, '.tri-sms-bubble .mail-highlight'), /z-index:\s*1/);
+    assert.ok(24 + 2 * px(link, 'padding') >= 40);
+    // no overlapping hit area: with links on neighbouring lines a tap could show the other's address
+    assert.ok(!css.includes('::after'));
 });
 
 test('blockchain explorer: row links and the mixer help and working buttons are 40px, rows do not overlap (8)', () => {
