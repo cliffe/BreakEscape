@@ -233,3 +233,52 @@ test('a #491 clock merge is rebuilt too; a closed aim reads "Objective Closed: <
     tick(3000);
     assert.deepEqual(painted(), [['2 updates', '✓ Alpha\n✓ Charlie']]);
 });
+
+// The rebuild is asked again at every later moment a toast can paint, not only at the hold's release
+test('a batch raised with no panel: a member gone stale in the 300 ms before the first paint is left out', async () => {
+    const m = manager();
+    const x = unlockTask('x', 'Read the memo');
+    m.queueTaskUnlockToast(x);
+    m.showTaskCompleteNotification({ taskId: 'a', title: 'Alpha' });
+    await settle();
+    assert.equal(alerts[0].message, '✓ Alpha\nNew Task: Read the memo');
+    assert.deepEqual(painted(), [], 'the first paint waits RECENT_TOAST_MS');
+    x.status = 'completed';
+    tick(N.RECENT_TOAST_MS + 10);
+    assert.deepEqual(painted(), [['Task Complete', '✓ Alpha']]);
+});
+
+test('a batch stamped at a call close: a member gone stale while it waits its turn is left out', async () => {
+    const m = manager();
+    openCall();
+    // the first earned Complete is released first; the rest keep their order behind it
+    window.gameAlert('✓ First', 'success', 'Task Complete', 5000);
+    window.gameAlert('Two', 'info', 'Second', 5000);
+    const x = unlockTask('x', 'Read the memo');
+    m.queueTaskUnlockToast(x);
+    m.showTaskCompleteNotification({ taskId: 'a', title: 'Alpha' });
+    await settle();
+    assert.equal(alerts.length, 3, 'the batch is raised into the hold before X completes');
+    tick(1000);
+    closeAll();
+    tick(1000);
+    assert.deepEqual(painted(), [['Task Complete', '✓ First']], 'released, spaced: the batch is still in the line');
+    x.status = 'completed';
+    tick(12000);
+    assert.deepEqual(painted(), [['Task Complete', '✓ First'], ['Second', 'Two'], ['Task Complete', '✓ Alpha']]);
+});
+
+test('a toast stamped at a call close whose staleIf turns true while it waits its turn is dropped', () => {
+    let stale = false;
+    openCall();
+    window.gameAlert('One', 'info', 'First', 5000);
+    window.gameAlert('Two', 'info', 'Second', 5000);
+    window.gameAlert('Three', 'info', 'Third', 5000, { staleIf: () => stale });
+    tick(1000);
+    closeAll();
+    tick(1000);
+    assert.deepEqual(painted(), [['First', 'One']], 'released, spaced: the third is still in the line');
+    stale = true;
+    tick(12000);
+    assert.deepEqual(painted(), [['First', 'One'], ['Second', 'Two']]);
+});
