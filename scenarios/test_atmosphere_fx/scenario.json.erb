@@ -59,14 +59,53 @@
         ]
       },
       "connections": { "east": "crypt" },
-      "npcs": [],
-      "objects": []
+      "npcs": [
+        {
+          "id": "vestry_walker",
+          "displayName": "Patrolling Guard",
+          "npcType": "person",
+          "position": { "x": 2, "y": 3 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 80,
+              "pauseForPlayer": false,
+              "waypoints": [
+                { "x": 2, "y": 3, "dwellTime": 2000 },
+                { "x": 7, "y": 3, "dwellTime": 2000 }
+              ],
+              "waypointMode": "sequential",
+              "loop": true
+            }
+          }
+        },
+        {
+          "id": "vestry_stander",
+          "displayName": "Standing Clerk",
+          "npcType": "person",
+          "position": { "x": 2, "y": 7 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }
+        }
+      ],
+      "objects": [
+        { "type": "aw_chair_south_slate1", "id": "vestry_chair", "name": "Chair", "takeable": false, "position": { "x": 1, "y": 7 }, "observations": "A plain chair, for judging shadows beside a standing figure." }
+      ]
     },
     "crypt": {
       "type": "room_lodge_culvert",
-      "door_sign": "Crypt (lit, effects tuned for this room)",
+      "door_sign": "Crypt (dark, effects tuned for this room)",
       "lighting": {
-        "mode": "on",
+        "mode": "dark",
         "panels": false,
         "ambient": "#8890a8",
         "glow": [
