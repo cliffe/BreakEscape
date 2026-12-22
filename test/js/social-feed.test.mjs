@@ -3,7 +3,7 @@
 // toast rule, restore on load, and the install's listeners against a stub window.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SocialFeed, cleanPost, cleanFact, installSocialFeed, liveDeps, escapeNoteText, MAX_TRIES, MAX_WAIT_S } from '../../public/break_escape/js/systems/social-feed.js';
+import { SocialFeed, cleanPost, cleanFact, installSocialFeed, liveDeps, escapeNoteText, MAX_TRIES, MAX_WAIT_S, POST_RUN_FRESH_MS } from '../../public/break_escape/js/systems/social-feed.js';
 import { renderNoteMarkdown, noteMatches } from '../../public/break_escape/js/utils/note-markdown.js';
 import { displayDashes } from '../../public/break_escape/js/utils/display-dashes.js';
 
@@ -280,7 +280,7 @@ test('installSocialFeed: listens on npc_used (met social_media only) and npc_use
         await new Promise((r) => setTimeout(r, 0));
         assert.deepEqual(sent, ['jake', 'jake']);
         assert.equal(alerts.length >= 1, true);
-        assert.deepEqual(alerts[0][4], { verbatim: true, untilClose: true });
+        assert.deepEqual(plainOpts(alerts[0][4]), { verbatim: true, untilClose: true, series: 'friendface-post' });
         assert.equal(alerts[0][0], 'Jake <i>B</i> posted on <b>Friendface</b>', 'the raw names, drawn as text (toasts are plain text by default)');
         assert.equal(installSocialFeed(api, null), feed, 'installed once');
     } finally { delete globalThis.window; }
@@ -393,9 +393,9 @@ test('liveDeps.toast: the Open button only when a held phone can show the post; 
     };
     const d = liveDeps({}, w);
     d.toast('Jake posted on Friendface', 'New post', { ...ctx, npcId: 'kim' });
-    assert.deepEqual(alerts[0][4], { verbatim: true, untilClose: true }, 'no target: as before');
+    assert.deepEqual(plainOpts(alerts[0][4]), { verbatim: true, untilClose: true, series: 'friendface-post' }, 'no target: no button');
     d.toast('Jake posted on Friendface', 'New post');
-    assert.deepEqual(alerts[1][4], { verbatim: true, untilClose: true }, 'no context: as before');
+    assert.deepEqual(plainOpts(alerts[1][4]), { verbatim: true, untilClose: true, series: 'friendface-post' }, 'no context: no button');
     d.toast('Jake posted on Friendface', 'New post', ctx);
     const opts = alerts[2][4];
     assert.equal(opts.verbatim, true);
@@ -409,6 +409,60 @@ test('liveDeps.toast: the Open button only when a held phone can show the post; 
     delete w.openFriendfacePost;
     d.toast('Jake posted on Friendface', 'New post', ctx);
     assert.equal(alerts[3][4].action, undefined, 'no window.openFriendfacePost: no button');
+});
+
+// The options without their functions (seriesMore, staleIf), for a deepEqual
+function plainOpts(o) {
+    return Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
+}
+
+test('post toasts: one at a time (series), a fold line that names the site, and no run of old posts in a fight or the finale', () => {
+    const alerts = [];
+    let fight = false;
+    const w = {
+        gameScenario: { social: { osint: { sites: [] } } },
+        gameAlert: (...a) => alerts.push(a),
+        openFriendfacePost: () => {},
+        friendfacePhones: { targetFor: () => ({ phone: {}, start: 'ff.jake' }), openMark: () => 0, openedSince: () => false, runQuiet: () => fight }
+    };
+    const d = liveDeps({}, w);
+    const realNow = Date.now;
+    let now = 1e6;
+    Date.now = () => now;
+    try {
+        d.toast('Jake posted on Lodgebook', 'New post', { npcId: 'jake', postId: 'p1', site: 'ff', person: 'jake' }, 'Lodgebook');
+        const withPhone = alerts[0][4];
+        d.toast('Jake posted on Lodgebook', 'New post', undefined, 'Lodgebook');
+        const bare = alerts[1][4];
+        for (const o of [withPhone, bare]) {
+            assert.equal(o.series, 'friendface-post');
+            assert.deepEqual(o.seriesMore(2), { title: 'New posts', message: '+2 earlier posts on Lodgebook. Open the phone to read them.' });
+            assert.deepEqual(o.seriesMore(1), { title: 'New posts', message: '+1 earlier post on Lodgebook. Open the phone to read it.' });
+            assert.equal(o.staleIf(), false, 'no fight: kept');
+        }
+        fight = true;
+        assert.equal(withPhone.staleIf(), false, 'a fresh post in a fight still shows');
+        now += POST_RUN_FRESH_MS + 1;
+        assert.equal(withPhone.staleIf(), true, 'an old (held or waiting) post drops in a fight');
+        assert.equal(bare.staleIf(), true, 'with no phone too');
+        fight = false;
+        assert.equal(withPhone.staleIf(), false, 'after the fight it would show');
+        delete w.friendfacePhones;
+        d.toast('Jake posted on Lodgebook', 'New post', undefined, 'Lodgebook');
+        now += POST_RUN_FRESH_MS + 1;
+        assert.equal(alerts[2][4].staleIf(), false, 'no phone system: never stale');
+    } finally { Date.now = realNow; }
+});
+
+test('SocialFeed passes the site name as the toast\'s fourth argument', () => {
+    const got = [];
+    const feed = new SocialFeed({
+        send: () => Promise.resolve(null), hasFeed: () => true, emit() {},
+        toast: (...a) => got.push(a), profileShown: () => true, toastsOn: () => true,
+        npcName: () => 'Jake Brooks', siteName: () => 'Lodgebook'
+    });
+    feed.apply('jake', answer(0, 'p1'));
+    assert.equal(got[0][3], 'Lodgebook');
 });
 
 test('SocialFeed passes the toast context as the third argument', () => {

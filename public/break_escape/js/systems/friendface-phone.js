@@ -277,6 +277,20 @@ export function postOpenBlocked(w) {
 }
 
 /**
+ * True while a run of old post toasts must not show (held or waiting copies drop unseen, social-feed.js
+ * staleIf): a fight (playerInFight), a knockout, the ending check, a concluded mission or an ended CA
+ * game. Every post stays in the feed.
+ */
+export function postRunQuiet(w) {
+    try {
+        if (w.playerInFight?.() === true || w.playerIsKnockedOut?.() === true) return true;
+    } catch (e) { /* a broken check never hides a post */ }
+    if (w.document?.getElementById?.('ending-check-overlay')) return true;
+    if (w.objectivesManager?._conclusionHandled === true) return true;
+    return !!(w.endingCheck?.isCa?.() && w.endingCheck.caEnded?.());
+}
+
+/**
  * Install once: window.friendfacePhones, the npc_posted and inventory listeners, the tray badge
  * rule and the window.startFriendfacePhone starter (minigame-registry.js 'phone_friendface').
  */
@@ -298,6 +312,7 @@ export function installFriendfacePhones(api, { registerTrayRule, refreshTray, so
             if (rec && rec.phone !== false) rec.phone = false;
         }
     });
+    phones.runQuiet = () => postRunQuiet(w);
     w.friendfacePhones = phones;
     w.eventDispatcher?.on?.('npc_posted:*', (data) => phones.onPosted(data));
     w.eventDispatcher?.on?.('inventory_changed', () => phones.syncOwners());
@@ -317,13 +332,14 @@ export function installFriendfacePhones(api, { registerTrayRule, refreshTray, so
         refused: (message) => w.gameAlert?.(message, 'warning', 'Phone', 3000)
     };
     w.startFriendfacePhone = (obj) => openFriendfacePhone(obj?.scenarioData || obj, openDeps);
-    const busyAlert = () => w.gameAlert?.(POST_BUSY_TEXT, 'warning', 'Phone', 3000);
+    // A press on the toast is answered at once (immediate): not the over-panel wait of up to 5.5 s
+    const busyAlert = () => w.gameAlert?.(POST_BUSY_TEXT, 'warning', 'Phone', 3000, { immediate: true });
     // The post toast's Open button. The phone is looked up again now (the toast may be old); the
     // badge clears only once the browser opened.
     const openPost = async (ctx) => {
         if (postOpenBlocked(w) === 'quiet') return null;
         const t = phones.targetFor(ctx);
-        if (!t) { openDeps.refused('You do not have that phone.'); return null; }
+        if (!t) { w.gameAlert?.('You do not have that phone.', 'warning', 'Phone', 3000, { immediate: true }); return null; }
         if (postOpenBlocked(w)) { busyAlert(); return null; }
         return openFriendfacePhone(t.phone, {
             ...openDeps,
