@@ -1,7 +1,7 @@
 {
-  "key": "72dd2cdea22d533d2ac3548e75cdf4a0",
-  "npc": "duty_guard_b",
-  "text": "Not this time. The desk's watching us.",
+  "key": "88c99e60cecdecaf52a7862cafff6575",
+  "npc": "hall_guard_b",
+  "text": "You heard him. Desk wants you off this floor.",
   "voice": "Laomedeia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T06:08:19Z"
+  "recorded_at": "2026-12-22T14:11:18Z"
 }
