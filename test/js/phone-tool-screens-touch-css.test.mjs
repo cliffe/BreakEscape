@@ -122,7 +122,10 @@ test('BLE scanner: SAVE has a 40px hit area in its row; panel buttons and PIN fi
     const css = atLeast40('ble-scanner.css',
         ['.ble-clear-target-btn', '.ble-pin-btn', '.ble-pin-input', '.ble-replay-btn']);
     // the list keeps a whole row beside an open target, which is scrolled into view
-    assert.ok(px(rule(css, '.ble-scanner-minigame-game-container > .ble-device-list-container'), 'min-height') >= 180);
+    // (both classes: `.scanner-panel .scan-list-wrap { min-height: 0 }` loads later, so equal weight loses)
+    assert.ok(px(rule(css, '.ble-scanner-minigame-game-container > .ble-device-list-container.scan-list-wrap'), 'min-height') >= 180);
+    assert.match(readFileSync(join(cssDir, '../js/minigames/ble-scanner/ble-scanner-minigame.js'), 'utf8'),
+        /className = 'ble-device-list-container scan-list-wrap'/);
     assert.match(readFileSync(join(cssDir, '../js/minigames/ble-scanner/ble-scanner-minigame.js'), 'utf8'),
         /actionPanelEl\.style\.display = 'block';[^}]*actionPanelEl\.scrollIntoView\?\.\(\{ block: 'nearest' \}\)/);
     assert.match(rule(css, '.ble-save-btn'), /position:\s*relative/);

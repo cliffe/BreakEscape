@@ -509,8 +509,9 @@
     }
 
     /* Room for the header, one whole device row and "More below": with a target open the list
-       used to shrink to nothing and print under the target panel. The frame scrolls instead */
-    .ble-scanner-minigame-game-container > .ble-device-list-container {
+       used to shrink to nothing and print under the target panel. The frame scrolls instead.
+       Both classes, to outrank .scanner-panel .scan-list-wrap in scanner-panel.css, which loads later */
+    .ble-scanner-minigame-game-container > .ble-device-list-container.scan-list-wrap {
         min-height: 190px;
     }
 
