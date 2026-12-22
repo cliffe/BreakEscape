@@ -1,0 +1,18 @@
+{"globals": {"night_confrontation_ready": true, "clone_call_done": true, "victoria_night_started": true, "victoria_decision_reached": true, "next_site_sold": true, "danny_named_sites": false, "danny_fate": "left", "danny_scene_opened": true, "victoria_fate": "", "usb_seen": true},
+"steps":[
+{"note": "MI2 sale choice: keep the drive, then recruit (owner line unchanged). Second leg: keep, then arrest."},
+{"talk": "victoria", "picks": ["That payment", "Keep it"]},
+{"said": ["Then the hospital waits", "[choice] Work for us from inside", "[choice] Go. I've got the evidence. No interview"]},
+{"talk": "victoria", "picks": []},
+{"said": ["[choice] Work for us from inside"], "notSaid": ["[choice] That payment"]},
+{"talk": "victoria", "picks": ["Work for us from inside"]},
+{"expect": {"victoria_fate": "recruited", "sterling_site_traded": false, "sterling_sale_asked": true}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["The next hospital was sold last night. Sterling knows which one. We'll let her tell us when it won't burn her."], "notSaid": ["Sterling named", "could have told us which one"]},
+{"set": {"victoria_fate": "", "victoria_choice_made": false, "sterling_sale_asked": false}},
+{"talk": "victoria", "picks": ["That payment", "Keep it"], "reload": "wipe"},
+{"talk": "victoria", "picks": ["not walking out"]},
+{"expect": {"victoria_fate": "arrested", "sterling_site_traded": false, "sterling_sale_asked": true}},
+{"talk": "debrief", "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "reload": "wipe"},
+{"said": ["we don't know which", "Sterling could have told us which one. Now she won't."], "notSaid": ["Sterling named"]}
+]}
