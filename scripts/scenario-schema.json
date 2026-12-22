@@ -444,6 +444,7 @@
             }
           },
           "showCardHolder": {"type": "boolean", "default": false, "description": "Whether a badge row opened by a copied card names the card's holder."},
+          "markOwnRows": {"type": "boolean", "default": false, "description": "Whether the reader marks a sign-in row the player's own attempt wrote as theirs (a YOU tag); flagging one costs nothing."},
           "maxRows": {"type": "integer", "minimum": 10, "maximum": 150, "default": 50, "description": "This source's cap on stored play rows. The sum over all sources is at most 300 (the validator checks it)."},
           "seedRows": {
             "type": "array",
@@ -1419,7 +1420,7 @@
   },
   "definitions": {
     "wallTop": {
-      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Unknown materials fall back to oak; the validator warns.",
+      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
         { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] },
         { "type": "object", "properties": { "material": { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] }, "tint": { "type": "string" } }, "required": ["material"], "additionalProperties": false }
@@ -1437,6 +1438,7 @@
         "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } } }, "additionalProperties": false } ] },
         "rain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 }, "spray": { "type": "boolean" } }, "additionalProperties": false } ] },
         "lightning": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "gapS": { "type": "array", "items": { "type": "number", "minimum": 8 }, "minItems": 2, "maxItems": 2 }, "strength": { "type": "number", "minimum": 0, "maximum": 0.2 } }, "additionalProperties": false } ] },
+        "windowRain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false } ], "description": "Drops and trickles on the glass of window sprites that have pane data (systems/atmosphere/window-panes.js). Full level only." },
         "roomGrade": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3 }, "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3 } }, "additionalProperties": false } ] },
         "probe": { "type": "boolean", "description": "A test effect (systems/atmosphere/probe.js): one marker per visible room, to prove the lifecycle. Used by test scenarios only." }
       },

@@ -72,7 +72,7 @@ const v = (s, name) => s.variablesState[name];
 // ---------------------------------------------------------------- Gary: cost_check
 
 test('Gary cost_check: asked once the card is requested at influence 25+, right answer is not first', () => {
-    const s = open(JSONS.gary, { locals: { gary_influence: 30 }, path: 'keycard_request' });
+    const s = open(JSONS.gary, { locals: { gary_influence: 30, gary_cabinet_opened: true }, path: 'keycard_request' });
     const r = run(s);
     assert.equal(r.choices.length, 4);
     assert.ok(r.text.some(l => /What did I cost it at/.test(l)));
@@ -82,7 +82,7 @@ test('Gary cost_check: asked once the card is requested at influence 25+, right 
 });
 
 test('Gary cost_check: a reload mid-choice resumes at the same question without replaying it', () => {
-    const s = open(JSONS.gary, { locals: { gary_influence: 30 }, path: 'keycard_request' });
+    const s = open(JSONS.gary, { locals: { gary_influence: 30, gary_cabinet_opened: true }, path: 'keycard_request' });
     const before = run(s);
     const s2 = reload(JSONS.gary, s);
     assert.equal(s2.canContinue, false, 'nothing is left to print on the resumed story');
@@ -95,10 +95,10 @@ test('Gary cost_check: a reload mid-choice resumes at the same question without 
 
 test('Gary cost_check: Esc then a fresh talk asks again; a wrong answer drops the tier', () => {
     // Esc leaves cost_checked unset, so a re-talk that reaches the card question gets the same question
-    const again = open(JSONS.gary, { locals: { gary_influence: 30, cost_checked: false }, path: 'keycard_request' });
+    const again = open(JSONS.gary, { locals: { gary_influence: 30, gary_cabinet_opened: true, cost_checked: false }, path: 'keycard_request' });
     assert.equal(run(again).choices.length, 4, 'asked again after Esc');
 
-    const wrong = open(JSONS.gary, { locals: { gary_influence: 30 }, path: 'keycard_request' });
+    const wrong = open(JSONS.gary, { locals: { gary_influence: 30, gary_cabinet_opened: true }, path: 'keycard_request' });
     run(wrong);
     const r = pick(wrong, 'A hundred and fifty thousand');
     assert.equal(v(wrong, 'cost_checked'), true);
@@ -109,7 +109,7 @@ test('Gary cost_check: Esc then a fresh talk asks again; a wrong answer drops th
 });
 
 test('Gary cost_check: once answered, it is not asked again on the same story', () => {
-    const s = open(JSONS.gary, { locals: { gary_influence: 30 }, path: 'keycard_request' });
+    const s = open(JSONS.gary, { locals: { gary_influence: 30, gary_cabinet_opened: true }, path: 'keycard_request' });
     run(s);
     pick(s, "I don't know the figure");
     assert.equal(v(s, 'cost_checked'), true);
@@ -405,10 +405,10 @@ test('Val found_pass_pretext: a wrong story costs influence and a second story i
 // ---------------------------------------------------------------- R2 m2: page reload, not just in-session restore
 
 test('page reload restarts at start and re-asks Gary cost_check once, not duplicated', () => {
-    const s = open(JSONS.gary, { locals: { gary_influence: 30, met_gary: true }, path: 'keycard_request' });
+    const s = open(JSONS.gary, { locals: { gary_influence: 30, gary_cabinet_opened: true, met_gary: true }, path: 'keycard_request' });
     run(s);
     // the page reloads: only the local variables come back, and the story starts at `start`
-    const s2 = pageReload(JSONS.gary, s, ['gary_influence', 'met_gary', 'cost_checked', 'cost_failed']);
+    const s2 = pageReload(JSONS.gary, s, ['gary_influence', 'gary_cabinet_opened', 'met_gary', 'cost_checked', 'cost_failed']);
     const hub = run(s2);
     assert.ok(hub.text.some(l => /Yeah\?|What now\?|Any joy\?/.test(l)), 'start -> returning -> hub');
     assert.equal(hub.choices.filter(c => c.includes('I need into the server room')).length, 1, 'one card option on the hub');

@@ -21,8 +21,9 @@
  *   window.DoorStyles.resolveDoorStyle / normaliseDoorStyle / doorParts / createAnimations
  *
  * Sloped doors (sd2): the wall cut copies the painter (west) room's column. Below the leaf's bottom slope (x 0-19) it
- * shows the south wall; the cap stripe (cutKeepCols, x 20-31) is kept over the whole canvas, so figures pass under
- * and behind it; above the leaf's top slope nothing is cut, so the north frame stays behind the figure.
+ * shows the south wall (the wedge, over figures); above the leaf's top slope nothing is cut, so the north frame stays
+ * behind the figure. The cap stripe (cutKeepCols, x 20-31) is a separate wall-top strip over the whole shared wall
+ * (slopedWallTopSpan), with the gap of every sloped doorway cleared, so a figure crossing shows its body in the gap.
  */
 
 export const TINT_RE = /^#[0-9a-f]{6}$/i;
@@ -62,6 +63,36 @@ export const DOOR_STYLES = {
     eh_lodge_light_sd2: {
         ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 },
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_light', leaf: 'door_sd2_leaf_light', square: 'door_sd2_square_light', closedFrame: 0, openAnim: 'door_sd2_light_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    // Stone arch lodge doors (owner's Q3 pick, tools/eh_art/make_lodge_stone_door.py): a neutral grey stone arch with an oak,
+    // iron or plank leaf, tinted per room through the doorStyle tint. N/S only; E/W doors stay the flat default.
+    eh_lodge_stone: {
+        ns: { closed: 'door_eh_lodge_stone_ns', sheet: 'door_eh_lodge_stone_ns', openAnim: 'door_eh_lodge_stone_open', topAnim: 'door_eh_lodge_stone_top', staticOpenFrame: 5, staticTopFrame: 4 }
+    },
+    // The stone arch with the barred iron gate leaf (the culvert).
+    eh_lodge_iron: {
+        ns: { closed: 'door_eh_lodge_iron_ns', sheet: 'door_eh_lodge_iron_ns', openAnim: 'door_eh_lodge_iron_open', topAnim: 'door_eh_lodge_iron_top', staticOpenFrame: 5, staticTopFrame: 4 }
+    },
+    // The stone arch with the ship's-hatch plank leaf (two leaves, each swinging to its own jamb).
+    eh_lodge_plank: {
+        ns: { closed: 'door_eh_lodge_plank_ns', sheet: 'door_eh_lodge_plank_ns', openAnim: 'door_eh_lodge_plank_open', topAnim: 'door_eh_lodge_plank_top', staticOpenFrame: 5, staticTopFrame: 4 }
+    },
+    // Stone N/S arch with the sloped side on a stone leaf and stone square (sd2's alpha masks, a test asserts it). Literal
+    // one-line side, as for eh_lodge_sd2 (the Ruby validator reads text).
+    eh_lodge_stone_sd2: {
+        ns: { closed: 'door_eh_lodge_stone_ns', sheet: 'door_eh_lodge_stone_ns', openAnim: 'door_eh_lodge_stone_open', topAnim: 'door_eh_lodge_stone_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_stone', leaf: 'door_sd2_leaf_stone', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_stone_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    // Iron gate N/S arch with the sloped side on an iron leaf and the stone square.
+    eh_lodge_iron_sd2: {
+        ns: { closed: 'door_eh_lodge_iron_ns', sheet: 'door_eh_lodge_iron_ns', openAnim: 'door_eh_lodge_iron_open', topAnim: 'door_eh_lodge_iron_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_iron', leaf: 'door_sd2_leaf_iron', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_iron_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
+    },
+    // Plank hatch N/S arch with the sloped side on the stone-mapped oak leaf, as the stone twin (no plank leaf was made),
+    // and the stone square, so it shares door_sd2_stone_open with eh_lodge_stone_sd2.
+    eh_lodge_plank_sd2: {
+        ns: { closed: 'door_eh_lodge_plank_ns', sheet: 'door_eh_lodge_plank_ns', openAnim: 'door_eh_lodge_plank_open', topAnim: 'door_eh_lodge_plank_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf_stone', leaf: 'door_sd2_leaf_stone', square: 'door_sd2_square_stone', closedFrame: 0, openAnim: 'door_sd2_stone_open', openFrame: 4, cutClearCols: [], cutKeepCols: [[20, 31]] }
     }
 };
 
@@ -125,15 +156,18 @@ export function doorParts(styleSpec, axis) {
 /** Build every catalogue animation. The default names (door_open, door_top, door_side_open) are unchanged. */
 export function createAnimations(scene) {
     const seen = new Set();
+    // A sheet that failed to load makes no animation (its style draws the default door, see doors.js); a scene
+    // without a texture manager (node fakes) builds everything.
+    const loaded = (key) => typeof scene.textures?.exists !== 'function' || scene.textures.exists(key);
     for (const entry of Object.values(DOOR_STYLES)) {
         const ns = entry.ns;
-        if (ns && !seen.has(ns.openAnim)) {
+        if (ns && !seen.has(ns.openAnim) && loaded(ns.sheet)) {
             seen.add(ns.openAnim);
             scene.anims.create({ key: ns.openAnim, frames: scene.anims.generateFrameNumbers(ns.sheet, { start: 0, end: 4 }), frameRate: 8, repeat: 0 });
             scene.anims.create({ key: ns.topAnim, frames: [{ key: ns.sheet, frame: 5 }], frameRate: 1, repeat: 0 });
         }
         const side = entry.side;
-        if (side && !seen.has(side.openAnim)) {
+        if (side && !seen.has(side.openAnim) && loaded(side.sheet)) {
             seen.add(side.openAnim);
             // frames 1-4: frame 0 is the shut door
             scene.anims.create({ key: side.openAnim, frames: scene.anims.generateFrameNumbers(side.sheet, { start: 1, end: side.openFrame }), frameRate: 8, repeat: 0 });
@@ -204,7 +238,55 @@ export function mirrorProfile(profile) {
  */
 export const SLOPED_K_RANGE = { min: -2.5, max: 15.5 };
 export function slopedDoorDepths(doorY) {
-    return { leaf: doorY - 15.55, square: doorY + 27.5, cut: doorY + 27.5 };
+    // The square (and the threshold that replaces it once open) lies on the floor of the gap: under figures, at the leaf's depth
+    return { leaf: doorY - 15.55, square: doorY - 15.55, cut: doorY + 27.5 };
+}
+
+/** Rows of a room's back wall (utils/constants.js VISUAL_TOP_TILES): the band a behind-the-wall fade dims. */
+export const BACK_WALL_PX = 64;
+
+/**
+ * The wall-top strip of a sloped doorway: the cap columns of the shared wall column, drawn over figures along the
+ * whole wall the two rooms share. colX is the column's centre x; pair holds the two rooms and others every other
+ * room, each { x, y, w, h } in world px. The strip covers the rows both rooms cover, except
+ *   - the back-wall band at the top when a third room covers the row just above it (a player can stand behind that
+ *     wall, which then fades: the band stays in the room layers and fades with them), and
+ *   - everything from the top of a room stacked below on the same column (its back wall draws over this wall).
+ * Depth: above every figure whose feet are in the two rooms (bottom + 8), below figures of a room stacked below.
+ * Returns { top, bottom, depth }, or null when nothing is left.
+ */
+export function slopedWallTopSpan(colX, pair, others = []) {
+    const covers = (r, y) => colX >= r.x && colX < r.x + r.w && y >= r.y && y < r.y + r.h;
+    const spanTop = Math.max(pair[0].y, pair[1].y);
+    const spanBottom = Math.min(pair[0].y + pair[0].h, pair[1].y + pair[1].h);
+    let top = spanTop, bottom = spanBottom, below = null;
+    if (others.some(n => covers(n, spanTop - 1))) top = spanTop + BACK_WALL_PX;
+    for (const r of others) {
+        if (colX >= r.x && colX < r.x + r.w && r.y > spanTop && r.y < bottom) { bottom = r.y; below = r; }
+    }
+    if (bottom <= top) return null;
+    const depth = below ? Math.min(spanBottom + 8, below.y + BACK_WALL_PX) : spanBottom + 8;
+    return { top, bottom, depth };
+}
+
+/**
+ * Rects (x, y, w, h) to clear from a 32 x h wall-top strip canvas whose top is world row `top`, once the column is
+ * drawn on it: every column outside keepCols (the strip is the cap only), the square block of every sloped doorway
+ * on the column (the gap, where a crossing figure shows), and, for a flat door on the column, all 32 columns from
+ * SD2_CUT_ROWS_ABOVE above its centre to its bottom edge, so a flat door and the figures crossing it look as before.
+ */
+export function wallTopStripClearRects(top, h, keepCols, slopedYs = [], flatYs = [], block = SD2_SQUARE_BLOCK) {
+    const inPairs = (pairs, x) => Array.isArray(pairs) && pairs.some(c => x >= c[0] && x <= c[1]);
+    const out = [];
+    for (let x = 0; x < 32; x++) if (!inPairs(keepCols, x)) out.push([x, 0, 1, h]);
+    const clip = (x, y0, w, y1) => {
+        const a = Math.max(0, y0 - top), b = Math.min(h, y1 - top);
+        if (b > a) out.push([x, a, w, b - a]);
+    };
+    // The leaf frame's top is the doorway centre - 48 (origin 0.75 of 64 rows)
+    for (const y of slopedYs) clip(block.x0, y - 48 + block.y0, block.x1 - block.x0 + 1, y - 48 + block.y1 + 1);
+    for (const y of flatYs) clip(0, y - SD2_CUT_ROWS_ABOVE, 32, y + 16);
+    return out;
 }
 
 /**
@@ -371,10 +453,54 @@ export function sd2CutKeepCols() {
     return DOOR_STYLES.sd2.side.cutKeepCols || [];
 }
 
+// Keys game.js loads itself (with its own file names and frame sizes), so the catalogue never queues them.
+export const GAME_JS_DOOR_KEYS = new Set([
+    'door_32', 'door_sheet', 'door_side_sheet_32', 'door_sd2_leaf', 'door_sd2_square', 'door_sd2_leaf_light',
+    'door_sd2_square_light', 'door_eh_lodge_ns', 'door_eh_lodge_light_ns'
+]);
+
+/** The files of the catalogue: { key, kind: 'sheet' | 'image' } for every texture key a style names that game.js does not load, once each. */
+export function catalogueTextures() {
+    const out = new Map();
+    for (const entry of Object.values(DOOR_STYLES)) {
+        for (const p of [entry.ns, entry.side]) {
+            if (!p) continue;
+            // `closed` is a still image only on the default door (door_32), loaded by game.js; elsewhere it equals `sheet`
+            for (const key of [p.sheet, p.leaf]) if (key && !GAME_JS_DOOR_KEYS.has(key)) out.set(key, 'sheet');
+            if (p.square && !GAME_JS_DOOR_KEYS.has(p.square)) out.set(p.square, 'image');
+        }
+    }
+    return [...out].map(([key, kind]) => ({ key, kind }));
+}
+
+const queuedDoorKeys = new WeakMap();
+/**
+ * Queue the loads of every catalogue texture that is neither loaded nor already queued (call it from preload, after the
+ * older styles' own loads). Files are tiles/<key>.png; sheets are 32x64 frames, squares plain images. A second call on
+ * the same scene queues nothing. A file that fails to load leaves its style on the default door (doors.js).
+ */
+export function queueDoorStyleLoads(scene) {
+    if (!scene?.load) return [];
+    const done = queuedDoorKeys.get(scene) || new Set();
+    queuedDoorKeys.set(scene, done);
+    const pending = new Set((scene.load.list?.entries || []).map(f => f.key));
+    const queued = [];
+    for (const { key, kind } of catalogueTextures()) {
+        if (done.has(key) || pending.has(key) || scene.textures?.exists?.(key)) continue;
+        done.add(key);
+        if (kind === 'sheet') scene.load.spritesheet(key, `tiles/${key}.png`, { frameWidth: 32, frameHeight: 64 });
+        else scene.load.image(key, `tiles/${key}.png`);
+        queued.push(key);
+    }
+    return queued;
+}
+
 if (typeof window !== 'undefined') {
+    window.queueDoorStyleLoads = queueDoorStyleLoads;
     window.DoorStyles = {
         sd2CutClearCols, sd2CutKeepCols, SD2_CUT_ROWS_ABOVE, SD2_CUT_ART_TOP, SD2_CUT_ROWS, SD2_CUT_ORIGIN_Y, SD2_SQUARE_BLOCK, SD2_NEIGHBOUR_MIN_PX, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
+        slopedWallTopSpan, wallTopStripClearRects, BACK_WALL_PX,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };
 }

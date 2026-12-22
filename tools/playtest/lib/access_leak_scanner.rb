@@ -3839,7 +3839,7 @@ class AccessLeakScanner
 
   LOG_ANSWER_KEYS = %w[rev title rows unchanged success reason].freeze
   LOG_ROW_KEYS = [%w[as detail elapsedMs event id result where], %w[as at detail event id result where]].freeze
-  LOG_STORED_ONLY_KEYS = %w[seq serverMs flagged p last by opsLog opsLogSeq opsLogClockAt opsLogOnce opsLogSaves opsLogFired ev eventRows logSources].freeze
+  LOG_STORED_ONLY_KEYS = %w[seq serverMs flagged p last by opsLog opsLogSeq opsLogClockAt opsLogOnce opsLogSaves opsLogFired ev eventRows logSources me].freeze
 
   # The answer with the IDENTITY cell of each typed SIGN_IN row blanked: it may hold what the player typed,
   # which may be a password, and the player is shown their own text (plan section 11). A successful
@@ -3913,7 +3913,9 @@ class AccessLeakScanner
     Array(body['rows']).each_with_index do |row, i|
       next add.call('log_row', 'log:row_shape', "$.rows[#{i}]") unless row.is_a?(Hash)
 
-      add.call('log_row', 'log:row_keys', "$.rows[#{i}]") unless LOG_ROW_KEYS.include?(row.keys.map(&:to_s).sort)
+      keys = row.keys.map(&:to_s)
+      keys -= ['own'] if row['own'] == true # a markOwnRows source's mark on the player's own sign-in row
+      add.call('log_row', 'log:row_keys', "$.rows[#{i}]") unless LOG_ROW_KEYS.include?(keys.sort)
       cells = %w[event result].map { |k| row[k] } + log_cell_texts(row)
       texts.concat(cells)
       texts << row['detail'] # whole, so a secret holding ", " is not cut in two before the compare
