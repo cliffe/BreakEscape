@@ -600,6 +600,17 @@ export function preload() {
     this.load.image('lodge_idol1', 'objects/lodge_idol1.png');
     this.load.image('lodge_rope_coil1', 'objects/lodge_rope_coil1.png');
     this.load.image('lodge_barrel1', 'objects/lodge_barrel1.png');
+    this.load.image('lodge_desk_lamp1', 'objects/lodge_desk_lamp1.png');
+    this.load.image('lodge_wicker_basket1', 'objects/lodge_wicker_basket1.png');
+    this.load.image('lodge_galoshes1', 'objects/lodge_galoshes1.png');
+    this.load.image('lodge_conger_eel1', 'objects/lodge_conger_eel1.png');
+    this.load.image('lodge_chaise1', 'objects/lodge_chaise1.png');
+    this.load.image('lodge_tarpaulins1', 'objects/lodge_tarpaulins1.png');
+    this.load.image('lodge_cafe_set1', 'objects/lodge_cafe_set1.png');
+    this.load.image('lodge_lost_box1', 'objects/lodge_lost_box1.png');
+    this.load.image('lodge_float_net1', 'objects/lodge_float_net1.png');
+    this.load.image('lodge_bowler_shelf1', 'objects/lodge_bowler_shelf1.png');
+    this.load.image('lodge_weed_garland1', 'objects/lodge_weed_garland1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite

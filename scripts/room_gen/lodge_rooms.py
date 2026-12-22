@@ -1067,7 +1067,7 @@ PROP_LOOKS = {
     # Batch 0 room props
     "lodge_barometer1": "banjo barometer in dark oak, blank dial",
     "lodge_gilt_mirror1": "gilt mirror gone green-black",
-    "lodge_aspidistra1": "aspidistra in a brass pot",
+    "lodge_aspidistra1": "aspidistra in a tarnished pot",
     "lodge_squid_print1": "framed old engraving of a squid",
     "lodge_portrait2": "dim oil painting of an elderly woman in black",
     "lodge_wing_chair1": "worn green wing armchair",
@@ -1081,6 +1081,17 @@ PROP_LOOKS = {
     "lodge_idol1": "small carved octopus idol",
     "lodge_rope_coil1": "coil of tarred rope",
     "lodge_barrel1": "weedy old barrel",
+    "lodge_desk_lamp1": "green-shaded desk lamp",
+    "lodge_wicker_basket1": "small wicker basket",
+    "lodge_galoshes1": "pair of black rubber overshoes",
+    "lodge_conger_eel1": "stuffed conger eel mounted on dark oak",
+    "lodge_chaise1": "faded green velvet chaise longue",
+    "lodge_tarpaulins1": "folded green tarpaulins tied with rope",
+    "lodge_cafe_set1": "iron cafe table and two chairs, peeling green paint",
+    "lodge_lost_box1": "open crate of forgotten gloves, scarves and a hat",
+    "lodge_float_net1": "fishing net hung with green and amber floats",
+    "lodge_bowler_shelf1": "row of dusty bowler hats on oak brackets",
+    "lodge_weed_garland1": "garland of dried seaweed",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
 # (a terrace puzzle object: a prop must not echo it) and never `post` (the tide post).

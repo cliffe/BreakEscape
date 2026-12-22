@@ -1392,7 +1392,8 @@ class Echo(unittest.TestCase):
         self.assertIn("iron pole lantern", look)
         for key, lk in L.PROP_LOOKS.items():
             self.assertNotIn("post", key.split("_"), key)
-            if key != "eh_lodge_reading_table_lamp":    # the one key that keeps "lamp": lighting.js lights it itself
+            # the two keys that keep "lamp": lighting.js lights them itself
+            if key not in ("eh_lodge_reading_table_lamp", "lodge_desk_lamp1"):
                 self.assertNotIn("lamp", key)
             self.assertNotIn("post", lk.lower().split(), key)
 
