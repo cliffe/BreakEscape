@@ -24,6 +24,7 @@ VAR architect_letter_taken = false // Synced scenario global (A8): true once the
 VAR entropy_reveal_read = false
 VAR m01_derek_walk_heard = false // Synced scenario global: Derek's walk-on twin arrived and said his line in the IT room
 
+VAR m01_derek_summoned = false // Synced scenario global: Derek has texted the player to come to the break room
 VAR m01_door_log_wiped = false // Synced scenario global: Derek's walk-on twin wiped the IT station's door log
 VAR doc_it_incident_log = false // Synced scenario global: the player has Kevin's paper IT Incident Log
 
@@ -61,9 +62,10 @@ VAR sudo_flag_submitted = false
 // confront_derek is NOT completed here: opening the confrontation is not the confrontation.
 // Each outcome sets derek_confronted, and the scenario's mapping on that global completes the task.
 
-{m01_derek_walk_heard: I said I'd want to know why you were in my server room. | Still auditing? You've been busy.}
+#set_global:m01_derek_talk_started:true
+{m01_derek_summoned: You came. Good. | {m01_derek_walk_heard: I said I'd want to know why you were in my server room. | Still auditing? You've been busy.}}
 
-I've been watching you, you know. The lockpicking. The server access. The files you've been copying.
+{not m01_derek_summoned: I've been watching you, you know. The lockpicking. The server access. The files you've been copying.}
 
 You're not an IT contractor. And you've found Operation Shatter.
 
@@ -374,7 +376,7 @@ Narrator: You call in SAFETYNET backup. Derek doesn't resist. He's too confident
 
 === arrest_outcome ===
 // R3: the narrator line comes before the tags, so it shows before the close
-Narrator: Backup is minutes out.
+Narrator: Backup is at the front door within minutes. You send Derek out to meet them.
 #set_global:derek_confronted:true
 #give_item:launch-device
 #exit_conversation
@@ -488,7 +490,7 @@ But hear me: ENTROPY doesn't end with me. The Architect planned for this.
 
 === surrender_outcome ===
 // R3: the narrator line comes before the tags, so it shows before the close (B2: a line after #exit_conversation never displayed)
-Narrator: Derek's hands are empty. SAFETYNET backup is called. The launch device is yours.
+Narrator: Derek's hands are empty. The launch device is yours. Backup reaches the front door, and you send him out to them.
 #set_global:derek_confronted:true
 #set_global:derek_surrendered:true
 #give_item:launch-device

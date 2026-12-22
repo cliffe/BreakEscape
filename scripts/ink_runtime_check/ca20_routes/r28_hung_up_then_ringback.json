@@ -1,0 +1,53 @@
+{
+ "globals": {
+  "ca20_in_cafe": true,
+  "ca20_call_owed": true,
+  "ca20_call_pick": "unfinished"
+ },
+ "steps": [
+  {
+   "note": "the player hung up part-way (the scenario mapping sets owed and unfinished): the thread asks for the ring-back"
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "No rush"
+   ]
+  },
+  {
+   "set": {
+    "ca20_in_cafe": false
+   }
+  },
+  {
+   "note": "calling back does not replay the opening lines"
+  },
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "Go on then"
+   ]
+  },
+  {
+   "said": [
+    "Thanks for ringing back",
+    "nobody heard it but me"
+   ],
+   "notSaid": [
+    "Have you got a minute"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "call_back",
+    "ca20_call_owed": false,
+    "ca20_call_ended": true,
+    "ca20_call_code_given": true
+   }
+  }
+ ]
+}
