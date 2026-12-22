@@ -521,9 +521,11 @@ export class LockLabels {
         const t = this.texts();
         if (!p.scene || !p.pins?.length || Object.values(t).some((x) => !x)) return null;
         const cam = p.scene.cameras?.main;
-        const view = cam
+        const onCanvas = cam
             ? { left: cam.scrollX, top: cam.scrollY, right: cam.scrollX + cam.width, bottom: cam.scrollY + cam.height }
             : { left: 0, top: 0, right: 600, bottom: 400 };
+        // A canvas grown for the key panel adds room below y=400 that belongs to the panel
+        const view = { ...onCanvas, bottom: Math.min(onCanvas.bottom, 400) };
         const scale = this.scale();
         const font = layoutFontSize(scale);
         t.spring.setPadding(LABEL_PAD_X, LABEL_PAD_Y, LABEL_PAD_X, LABEL_PAD_Y);
@@ -535,7 +537,7 @@ export class LockLabels {
             return { w: Math.ceil(probe.width), h: Math.ceil(probe.height) };
         };
         const pinXs = p.pins.map((pin) => pin.container.x);
-        const blocked = this.coveredRects(view);
+        const blocked = this.coveredRects(onCanvas);
         const key = [font, view.left, view.top, view.right, view.bottom, pinXs.join(','), blockedSig(blocked)].join('|');
         if (key === this._last) return null;
         this._last = key;

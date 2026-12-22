@@ -231,4 +231,11 @@ for (const wv of ['hall_a', 'hall_b']) {
             assert.equal(s.variablesState[w], start);
         }
     });
+
+    test(`${wv}: Back off is still there on a re-tap after one Back off`, () => {
+        const s = open(wv, { [w]: 1 });
+        const r = run(s);
+        s.ChooseChoiceIndex(r.choices.length - 1);
+        assert.ok(run(s).choices.includes('(Back off.)'));
+    });
 }

@@ -133,7 +133,8 @@ test('R11.3 bark rows: nobody barks the lead-in once a guard has said the desk l
 
 for (const [n, wv] of [[a, 'hall_a'], [b, 'hall_b']]) {
     test(`R11.4 ${wv}: the recalled sight row is last, once only, and takes over from the first-sight row`, () => {
-        const m = n.eventMappings.at(-1);
+        // Guard A has one later row, which clears the gallery scene's room flag
+        const m = n.eventMappings.filter((x) => !x.setGlobal || !('player_in_gallery' in x.setGlobal)).at(-1);
         assert.equal(m.eventPattern, `player_spotted:${n.id}`);
         assert.equal(m.targetKnot, `${wv}_recalled`);
         assert.equal(m.onceOnly, true);
