@@ -1089,7 +1089,7 @@ The first three octets of all systems in the lab will match.
         #influence_increased
     }
 
-* {asked_49} [I'm still stuck on the ports]
++ {asked_49} [I'm still stuck on the ports]
     Scan every port: nmap -p- IP_ADDRESS. Add -T4 to speed it up on the lab network.
 
     Then look closely at any service on an unusual high port.
@@ -1104,7 +1104,7 @@ The first three octets of all systems in the lab will match.
         #influence_increased
     }
 
-* {asked_50} [I'm still stuck on the banners]
++ {asked_50} [I'm still stuck on the banners]
     For a web server, type any character and press Enter to get a response.
 
     A jumble of letters and digits, sometimes ending in "=", is often base64. Look up how the base64 command decodes text.
@@ -1119,10 +1119,10 @@ The first three octets of all systems in the lab will match.
         #influence_increased
     }
 
-* {asked_51} [I'm still stuck on the vulnerability]
++ {asked_51} [I'm still stuck on the vulnerability]
     Scan every port, then look for distcc, a service that shares out compiling work. Your earlier lab showed how to attack it.
 
-* (asked_52) [General troubleshooting advice?]
++ (asked_52) [General troubleshooting advice?]
     If you're not finding expected results, double-check your network range. Use hostname -I on Kali to confirm.
 
     Check the target is running, at the VM terminals in the VM Lab Room.

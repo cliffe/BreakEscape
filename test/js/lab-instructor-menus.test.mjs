@@ -616,3 +616,21 @@ test('encoding lab: DES and AES answers stay on their own questions, with a way 
         assert.ok(texts(story).includes('Tell me about DES') && texts(story).includes('Tell me about AES'));
     }
 });
+
+// Work through every hint, then keep asking: as many parts must still be offered as at the start.
+for (const lab of ['lab_intro_linux', 'lab_encoding_encryption', 'lab_exploitation', 'lab_feeling_blu', 'lab_post_exploitation', 'lab_scanning', 'lab_vulnerabilities', 'lab_vulnerability_analysis']) {
+    test(`${lab}: each hint ladder keeps its last hint`, () => {
+        const story = load(lab);
+        jump(story, 'challenge_tips_menu');
+        const hints = () => texts(story).filter(t => !/^(Back to|That's all)/.test(t));
+        const parts = hints().length;
+        assert.ok(parts > 1, 'a menu of parts');
+        const taken = new Map();
+        for (let step = 0; step < 60; step++) {
+            assert.equal(hints().length, parts, `step ${step}: offered ${JSON.stringify(hints())}`);
+            const next = hints().sort((a, b) => (taken.get(a) || 0) - (taken.get(b) || 0))[0];
+            taken.set(next, (taken.get(next) || 0) + 1);
+            pick(story, next);
+        }
+    });
+}
