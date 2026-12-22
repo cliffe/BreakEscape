@@ -66,7 +66,7 @@ TOOLS_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 APPLY=0
 ONLY=
 usage() {
-  sed -n '2,51p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,/^set -u$/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -190,6 +190,11 @@ load_origin_heads() {
     return 0
   }
   ORIGIN_HEADS=$(printf '%s\n' "$ORIGIN_HEADS" | sed 's|^[^[:space:]]*[[:space:]]*refs/heads/||')
+  # A list without main is not a real answer.
+  grep -Fxq main <<<"$ORIGIN_HEADS" || {
+    say "WARN  git ls-remote origin did not list main; cannot tell which remote branches are already gone"
+    return 0
+  }
   ORIGIN_HEADS_OK=1
 }
 

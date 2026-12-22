@@ -251,6 +251,9 @@ test('a landed branch already deleted on origin is GONE, not a failure, and its 
   // feat goes on origin behind this clone's back; pr379 is a hand-fetched pull request head
   git(t.origin, 'update-ref', '-d', 'refs/heads/feat');
   git(t.repo, 'update-ref', 'refs/remotes/origin/pr379', git(t.repo, 'rev-parse', 'feat'));
+  // live, unlanded branches whose names only contain a gone name don't count as it
+  const unlanded = git(t.origin, 'commit-tree', '-p', 'main', '-m', 'unlanded', 'main^{tree}');
+  for (const b of ['feat-2', 'x/feat']) git(t.origin, 'update-ref', `refs/heads/${b}`, unlanded);
   for (const args of [[], ['--apply']]) {
     const r = run(t, args);
     assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -281,9 +284,31 @@ test('a branch deleted by someone else mid-run is GONE, not a failure', () => {
   assert.match(r.stdout, /GONE .*: feat\n/);
 });
 
+for (const [what, answer] of [['fails', 'exit 1'], ['lists nothing', 'exit 0']]) {
+  test(`when git ls-remote ${what}, the run warns, lists nothing as GONE and still deletes`, () => {
+    const t = build();
+    const bin = join(t.T, 'bin');
+    mkdirSync(bin);
+    const real = sh('bash', ['-c', 'command -v git']).stdout.trim();
+    writeFileSync(join(bin, 'git'), `#!/usr/bin/env bash
+for a in "$@"; do [ "$a" = ls-remote ] && ${answer}; done
+exec "${real}" "$@"
+`);
+    chmodSync(join(bin, 'git'), 0o755);
+    t.env.PATH = `${bin}:${t.env.PATH}`;
+    const r = run(t, ['--apply']);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /WARN {2}git ls-remote origin/);
+    assert.doesNotMatch(r.stdout, /GONE/);
+    assert.ok(!git(t.origin, 'branch', '--list', 'feat'));
+  });
+}
+
 test('--help prints the whole header down to the exit codes', () => {
   const r = sh('bash', [join(tools, 'post-land.sh'), '--help'], { check: false });
   assert.match(r.stdout + r.stderr, /Exit: 0 ok, 1 refused or a check failed, 2 usage/);
+  assert.match(r.stdout, /POST_LAND_GH/);
+  assert.doesNotMatch(r.stdout, /set -u/);
 });
 
 test('removes a worktree whose only untracked file is a node_modules link, not its target', () => {
