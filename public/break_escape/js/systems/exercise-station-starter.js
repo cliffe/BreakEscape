@@ -122,13 +122,14 @@ export function recordCompletion(resolved, result, deps = {}) {
         }
     }
     if (prefix) {
-        write(`${prefix}done`, true, { openChat: false });
-        written.push(`${prefix}done`);
+        // percent first, so a trigger on `done` reads this run's score
         if (typeof result?.percent === 'number' && Number.isFinite(result.percent)) {
             percent = Math.max(result.percent, Number(globals[`${prefix}percent`]) || 0);
             write(`${prefix}percent`, percent, { openChat: false });
             written.push(`${prefix}percent`);
         }
+        write(`${prefix}done`, true, { openChat: false });
+        written.push(`${prefix}done`);
     }
     try { (deps.sync || (() => w.stateSync?.sync?.()))(); } catch (e) { console.warn('[exercise-station] sync failed:', e); }
     emit(completedEventName(scene), {

@@ -644,6 +644,28 @@
   }
 }
 
+/* Touch screens (phone sweep F3): the open panel's X and each aim header take a 44 px high tap,
+   from invisible pseudo-elements, so nothing moves and desktop is unchanged. The folded pill keeps
+   its whole-pill target (its inset: 0 rule is more specific). The aim header's area reaches 8 px
+   into the 12 px gap above it and over the top of its own first task, which takes no taps. */
+@media (pointer: coarse) {
+  .objectives-toggle::before {
+    width: 44px;
+    height: 44px;
+  }
+  .aim-header {
+    position: relative;
+  }
+  .aim-header::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -8px;
+    bottom: -8px;
+  }
+}
+
 /* A hard on/off blink in whole steps (no soft glow) */
 @keyframes objectives-pill-pulse {
   0% { outline: 2px solid #ffd23f; outline-offset: 0; }
