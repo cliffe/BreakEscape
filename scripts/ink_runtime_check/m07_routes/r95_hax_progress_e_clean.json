@@ -1,0 +1,6 @@
+{ "steps": [
+ {"note": "R95 (row 11): after Seattle with the feeders held, the all-flags answer does not say the grid is holding."},
+ {"set": {"grid_saved": true, "countdown_expired": true, "endgame_clear": true, "server_hall_reached": true, "inside_reached": true, "cascade_armed": true, "mercer_fate": "arrested", "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true}},
+ {"talk": "phone", "knot": "hub", "picks": ["Where do I stand?"]},
+ {"said": ["It's done."], "notSaid": ["grid's holding", "Grid's held"]}
+]}

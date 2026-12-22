@@ -156,7 +156,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
 });
 
 test('fix 4: the strike text is one onceOnly mapping on one Ghost record (no data twin)', () => {
-    const strike = GHOST.filter(g => /You read my log/.test(g.sendTimedMessage?.message || '') && !/Ward 3 was next/.test(g.sendTimedMessage.message));
+    const strike = GHOST.filter(g => /You read my log/.test(g.sendTimedMessage?.message || '') && !/Ward 3's pumps were next/.test(g.sendTimedMessage.message));
     assert.equal(strike.length, 1);
     const dealStrike = GHOST.filter(g => /You said yes to my keys\. Saying yes isn.t using them/.test(g.sendTimedMessage?.message || ''));
     assert.equal(dealStrike.length, 1);

@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "R108: password held but Owen KO'd (relayed copy, he never named the reader): the naming keeps the fingerprint line."
+  },
+  {
+   "set": {
+    "server_password_obtained": true,
+    "owen_ko": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hax_named",
+   "picks": []
+  },
+  {
+   "said": [
+    "runs on fingerprints"
+   ],
+   "notSaid": [
+    "just logged his print"
+   ]
+  }
+ ]
+}

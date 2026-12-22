@@ -1,0 +1,48 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "paid_ransom": true,
+  "dr_kim_met": true,
+  "advised_board_refuse": true,
+  "ghost_deal_refused": true,
+  "exposed_hospital": true,
+  "insider_ambushed": true,
+  "insider_confronted": true,
+  "insider_asset_escaped": true
+ },
+ "steps": [
+  {
+   "note": "PX lift claims: paid after advising Refuse, deal refused, exposed, after the press ambush (which sets insider_confronted)."
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Tell me what it cost",
+    "Forty-six people",
+    "Ghost escaped",
+    "What happened to St. Catherine",
+    "Nothing more on that",
+    "That's all I wanted",
+    "best decision",
+    "take them down"
+   ]
+  },
+  {
+   "said": [
+    "You told Dr Kim not to pay, then paid from the console",
+    "One patient in Bay B",
+    "Forty-six didn't",
+    "Reeves told you himself, then walked",
+    "Ghost got both",
+    "spent trust she couldn't spare"
+   ],
+   "notSaid": [
+    "one more thing you should know",
+    "standing at that relay",
+    "on your word",
+    "still in that network",
+    "story ran on your terms"
+   ]
+  }
+ ]
+}

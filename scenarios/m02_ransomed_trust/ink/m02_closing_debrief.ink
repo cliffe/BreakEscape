@@ -297,7 +297,7 @@ Agent HaX: Two in Bay B were critical before any of this started, and one Renal 
     }
 }
 {bed2_fate_settled():
-    Agent HaX: Mrs Hargreaves never recovered from the arrest. The console told you she wouldn't last eight hours on paper.
+    Agent HaX: We lost Mrs Hargreaves. The console told you she wouldn't last eight hours on paper.
 }
 
 * [Those deaths are on the timeline I chose.]
@@ -331,10 +331,13 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 
 {paid_ransom:
     Agent HaX: We followed the payment for six hours, until it went through a swap service that doesn't answer us.
-    Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone. Nothing we hold leads back to them.
+    Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone.
 - else:
     Agent HaX: No payment means no money trail. Ransomware Incorporated paid for that night out of its own pocket.
-    Agent HaX: Ghost is gone. Nothing we hold leads back to them, and the group is still operating.
+    // Free keys: ghost_keys_outcomes has just said Ghost is still in the network.
+    {not ghost_keys_used:
+        Agent HaX: Ghost is gone, and the group is still operating.
+    }
 }
 
 * [Ghost escaped. We failed.]

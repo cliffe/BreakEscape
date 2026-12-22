@@ -472,7 +472,7 @@ test('8: one final phrase per group is present', () => {
     has(src('m02_npc_security_guard'), "nobody in IT's picking up tonight");
     has(src('m02_phone_agent0x99'), 'We take the money out of it.');
     has(ERB, 'Backups found.');
-    has(ERB, 'Back to the server room.');
+    has(ERB, 'The Recovery Console next, in the server room.');
     has(src('m02_closing_debrief'), 'Ghost reports to them too.');
     has(src('m02_npc_gary_whitlock'), 'a backup box nobody can patch');
     has(src('m02_npc_sarah_kim'), 'a safe in the emergency store on Ward 3');
