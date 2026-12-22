@@ -39,9 +39,14 @@ export const isCapKey = (key) => typeof key === 'string' && key.includes('__dc_'
 
 /** Rooms whose rect holds (x, y), the one drawn on top first: N/S larger y first, side smaller x first. */
 export function roomsAt(rects, x, y, axis) {
+    return roomsOver(rects, { left: x, top: y, w: 1, h: 1 }, axis);
+}
+
+/** Rooms whose rect meets rect { left, top, w, h }, in the same top-first order. */
+export function roomsOver(rects, { left, top, w, h }, axis) {
     const out = [];
     for (const [id, r] of Object.entries(rects || {})) {
-        if (r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) out.push({ id, ...r });
+        if (r && r.x < left + w && r.x + r.w > left && r.y < top + h && r.y + r.h > top) out.push({ id, ...r });
     }
     out.sort(axis === 'ns' ? (a, b) => (b.y - a.y) || (a.x - b.x) : (a, b) => (a.x - b.x) || (b.y - a.y));
     return out;
@@ -275,8 +280,10 @@ export function createDoorCaps(deps = {}) {
             behinds.set(ck, v);
             return v;
         };
+        const under = roomsOver(rects, b, b.axis); // once per paint: the pixel loop only walks this list
         const band = (wx, wy, n) => {
-            const top = roomsAt(rects, wx, wy, b.axis)[0];
+            let top = null;
+            for (const r of under) if (wx >= r.x && wx < r.x + r.w && wy >= r.y && wy < r.y + r.h) { top = r; break; }
             if (!top) return null;
             const behind = behindOf(top.id);
             if (!behind) return null;
