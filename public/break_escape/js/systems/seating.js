@@ -154,9 +154,12 @@ const STATIC_SEATS = {
     hospital_chair_north: HOSPITAL_N, hospital_chair_north2: HOSPITAL_N,
     aw_chair_north_charcoal1: HOSPITAL_N, aw_chair_north_slate1: HOSPITAL_N,
     exec_chair_back1: { facing: 'north', seat: [19, 26] },
+    hq_intel_chair_n1: { facing: 'north', seat: [10, 16] },
     exec_chair_black1: { facing: 'south', seat: [16, 33] },
     aw_studio_chair_n1: { facing: 'north', seat: [16, 10] },
     m10_steel_chair1: { facing: 'south', seat: [8, 13] },
+    // same sprite, seen from behind: the m10 core console chair faces Tesseract and the console
+    m10_steel_chair_n1: HOSPITAL_N,
     // side-view sling chairs in receptions: left-1 faces west, right-1 east
     // seat 19 rows down (was 23: the sitter's feet went through the floor; SEATED_SCALE_AUDIT.md)
     'chair-waiting-left-1': { facing: 'west', seat: [24, 19] },
