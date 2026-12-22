@@ -2,7 +2,7 @@
   { "note": "PX row 11 m-a: guard B at two warnings has no Back off to offer, so her warn line does not ask for one. Below two it still does." },
   { "set": { "hall_team_present": false, "hall_b_warnings": 2 } },
   { "talk": "guard", "knot": "hall_b", "picks": ["I'm not stopping."] },
-  { "said": ["I said get away from those consoles.", "No more chances."], "notSaid": ["Last chance. Back off.", "(Back off.)"] },
+  { "said": ["I've warned you twice. Leave.", "No more chances."], "notSaid": ["Last chance. Back off.", "(Back off.)"] },
   { "set": { "hall_b_warnings": 0, "hall_b_engaged": false } },
   { "talk": "guard", "knot": "hall_b", "picks": ["I'm not stopping."] },
   { "said": ["Last chance. Back off.", "(Back off.)"], "notSaid": ["No more chances."] }

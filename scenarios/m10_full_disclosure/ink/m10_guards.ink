@@ -195,8 +195,8 @@ Guard: Whoa. Hands where I can see them.
 // the fight. Blind fix R1: hall_a counts Back offs in hall_a_warnings (a VAR,
 // so a reload keeps the escalation); once it is above 0 a repeatable sight
 // mapping reopens him at hall_a_final: a last warning with a hands-up way out
-// while hall_a_warnings is below 2, the fight after that. That keeps "I won't
-// say it again" true. PX R6 m3: Back off also latches
+// while hall_a_warnings is below 2, the fight after that. That keeps the last
+// warning true. PX R6 m3: Back off also latches
 // hall_a_backed_off, and the reopen waits for it, so standing where you backed
 // off is not a new sighting. MI1: it clears after about 15 s, on leaving
 // server_hall, or on touching a console on the row (mappings in the scenario).

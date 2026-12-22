@@ -151,10 +151,11 @@ test('the console line offers kill or trace only while it can still do either', 
     };
     assert.match(line({}), /^Locked/);
     assert.match(line({ flag2_submitted: true }), /kill it, or trace it/);
-    for (const spent of [{ head_start_killed: 'zero_day' }, { head_start_killed: 'ghost' }, { head_start_killed: 'trace' }, { head_start_out: 'both' }]) {
+    for (const spent of [{ head_start_killed: 'zero_day' }, { head_start_killed: 'ghost' }, { head_start_killed: 'trace' }, { head_start_out: 'both' }, { head_start_out: 'zero_day' }, { head_start_out: 'none' }]) {
         const closed = line({ flag2_submitted: true, ...spent });
         const open = line({ flag2_submitted: true, backdoor_channel_live: true, ...spent });
         assert.doesNotMatch(closed, /kill|trace|backdoor/, JSON.stringify(spent));
+        assert.doesNotMatch(closed, /shares/, 'never says both went');
         assert.doesNotMatch(open, /kill|trace/, JSON.stringify(spent));
         assert.match(open, /backdoor's queue is still open/, JSON.stringify(spent));
         assert.equal(line({ flag2_submitted: true, backdoor_channel_live: true, backdoor_closed: true, ...spent }), closed);
