@@ -593,6 +593,160 @@ def recorder():
     c.save(OBJ, "hq_recorder1")
 
 
+def ops_feed_panel():
+    """The ops floor's second wall screen, left of the status wall and in the same bezel:
+    four live camera feeds (2x2), each a dim corridor or doorway in teal-grey with a
+    red REC dot, no text. Smaller than the status wall, so the status wall stays the focus."""
+    w, h = 44, 28
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, h - 1, (26, 26, 32))
+    c.rect(1, 1, w - 2, h - 2, SCREEN_BG)
+    feed = (34, 58, 66)
+    feed_light = (64, 98, 104)
+    feed_dark = (22, 36, 44)
+    cells = [(2, 2), (23, 2), (2, 15), (23, 15)]
+    for i, (x0, y0) in enumerate(cells):
+        x1, y1 = x0 + 18, y0 + 10
+        c.rect(x0, y0, x1, y1, feed)
+        if i == 0:      # a corridor: floor wedge to a far door
+            for k in range(5):
+                c.hline(x0 + 4 - k, x1 - 4 + k, y0 + 6 + k, feed_dark)
+            c.rect(x0 + 8, y0 + 2, x0 + 10, y0 + 6, feed_light)
+        elif i == 1:    # a doorway with a lit frame
+            c.rect(x0 + 6, y0 + 2, x0 + 12, y1, feed_dark)
+            c.frame(x0 + 6, y0 + 2, x0 + 12, y1, feed_light)
+        elif i == 2:    # a car park: bays and a parked car
+            for x in range(x0 + 2, x1, 5):
+                for y in range(y0 + 6, y1 + 1):
+                    c.px(x, y, feed_light)
+            c.rect(x0 + 8, y0 + 7, x0 + 11, y0 + 9, feed_dark)
+        else:           # a server aisle: two rack rows
+            c.rect(x0 + 2, y0 + 2, x0 + 6, y1 - 1, feed_dark)
+            c.rect(x1 - 6, y0 + 2, x1 - 2, y1 - 1, feed_dark)
+            for y in range(y0 + 3, y1 - 1, 2):
+                c.px(x0 + 4, y, GREEN)
+                c.px(x1 - 4, y, (64, 140, 90))
+        c.px(x1 - 1, y0 + 1, RED)       # REC dot
+    for y in range(1, h - 1):           # the bezel seam between columns, as on the status wall
+        c.px(21, y, (40, 40, 48))
+    c.save(OBJ, "hq_ops_feed1")
+
+
+def ops_clocks():
+    """The ops floor's world clocks, 36 px wide (hce_world_clocks1 is 44 and other missions use
+    it): London, New York, Tokyo, the same faces and times, so the back wall between the two
+    possible N doorways can hold clocks, camera feeds and status wall without overlapping."""
+    w, h = 36, 19
+    c = Canvas(w, h)
+    c.rect(0, 0, w - 1, h - 1, (12, 16, 32))
+    c.rect(1, 1, w - 2, h - 2, make_hce_props.NAVY_MID)
+    # 23:40 in London, 18:40 New York, 07:40 Tokyo
+    make_hce_props.clock_face(c, 6, 7, (-1, -1), (-1, 0))
+    make_hce_props.clock_face(c, 18, 7, (1, 1), (-1, 0))
+    make_hce_props.clock_face(c, 29, 7, (1, 0), (-1, 0))
+    for x, city in ((1, "LDN"), (15, "NY"), (24, "TKY")):
+        c.text(x, 13, city, (200, 206, 220))
+    c.save(OBJ, "hq_ops_clocks1")
+
+
+def evidence_pinboard():
+    """Phantom's own hunt on the intel room's back wall, left of the console: a cork board
+    with pinned photos (a building, a parked car, a doorway, one figure seen from behind:
+    nobody's face), index cards and sticky notes scribbled with lines, no letters, and
+    red string from pin to pin. It says "investigation", never who."""
+    w, h = 46, 30
+    c = Canvas(w, h)
+    frame_dark, frame = (74, 52, 34), (112, 80, 52)
+    cork, cork_dark, cork_light = (170, 124, 78), (146, 102, 62), (192, 148, 98)
+    c.rect(0, 0, w - 1, h - 1, frame_dark)
+    c.frame(1, 1, w - 2, h - 2, frame)
+    c.rect(2, 2, w - 3, h - 3, cork)
+    for y in range(2, h - 2):                       # cork grain, fixed pattern
+        for x in range(2, w - 2):
+            v = (x * 7 + y * 13 + (x * y) % 5) % 11
+            if v == 0:
+                c.px(x, y, cork_dark)
+            elif v == 5:
+                c.px(x, y, cork_light)
+    c.hline(1, w - 2, h - 2, frame_dark)            # bottom lip shadow
+
+    photo_bg, photo_edge = (232, 230, 222), (150, 148, 142)
+
+    def photo(x0, y0, pw, ph):
+        c.rect(x0, y0, x0 + pw - 1, y0 + ph - 1, photo_bg)
+        c.hline(x0, x0 + pw - 1, y0 + ph - 1, photo_edge)
+        c.rect(x0 + 1, y0 + 1, x0 + pw - 2, y0 + ph - 3, (64, 70, 80))
+        return x0 + 1, y0 + 1, x0 + pw - 2, y0 + ph - 3
+
+    # a building at night: grey block, a few lit windows
+    ax0, ay0, ax1, ay1 = photo(4, 4, 10, 10)
+    c.rect(ax0 + 1, ay0 + 1, ax1 - 1, ay1, (98, 104, 116))
+    for (x, y) in ((ax0 + 2, ay0 + 2), (ax0 + 5, ay0 + 2), (ax0 + 2, ay0 + 5), (ax0 + 6, ay0 + 5)):
+        c.px(x, y, (226, 200, 120))
+    # a parked car under a street light
+    bx0, by0, bx1, by1 = photo(31, 3, 11, 9)
+    c.rect(bx0, by1 - 1, bx1, by1, (44, 46, 52))
+    c.rect(bx0 + 2, by1 - 3, bx1 - 1, by1 - 1, (120, 40, 44))
+    c.rect(bx0 + 4, by1 - 4, bx1 - 3, by1 - 3, (120, 40, 44))
+    c.px(bx0 + 3, by1, (20, 20, 24))
+    c.px(bx1 - 2, by1, (20, 20, 24))
+    c.px(bx0, by0, (226, 200, 120))
+    # a doorway, half open, light spilling
+    dx0, dy0, dx1, dy1 = photo(4, 17, 9, 10)
+    c.rect(dx0 + 2, dy0 + 1, dx0 + 5, dy1, (30, 32, 38))
+    c.rect(dx0 + 4, dy0 + 1, dx0 + 5, dy1, (200, 184, 130))
+    # one figure walking away, seen from behind: a coat shape, no face
+    fx0, fy0, fx1, fy1 = photo(33, 16, 10, 11)
+    c.rect(fx0, fy1 - 1, fx1, fy1, (82, 86, 96))
+    c.rect(fx0 + 3, fy0 + 1, fx0 + 4, fy0 + 2, (34, 34, 40))        # head, back of
+    c.rect(fx0 + 2, fy0 + 3, fx0 + 5, fy1 - 2, (34, 34, 40))        # coat
+    c.px(fx0 + 2, fy1 - 1, (34, 34, 40))
+    c.px(fx0 + 5, fy1 - 1, (34, 34, 40))
+
+    # index cards and sticky notes, scribbled lines only (no letters)
+    scrib = (90, 92, 104)
+
+    def card(x0, y0, cw, ch, col, lines):
+        c.rect(x0, y0, x0 + cw - 1, y0 + ch - 1, col)
+        c.hline(x0, x0 + cw - 1, y0 + ch - 1, (max(col[0] - 50, 0), max(col[1] - 50, 0), max(col[2] - 50, 0)))
+        for k in range(lines):
+            y = y0 + 2 + k * 2
+            if y >= y0 + ch - 2:
+                break
+            x_end = x0 + cw - 2 - ((k * 3) % 4)
+            for x in range(x0 + 1, x_end):
+                if (x + k) % 5 != 0:                 # broken pen line, reads as handwriting
+                    c.px(x, y, scrib)
+
+    card(17, 5, 11, 7, PAPER, 3)                     # index card, top middle
+    card(17, 18, 12, 8, PAPER, 3)                    # index card, bottom middle
+    card(15, 13, 5, 4, (236, 214, 96), 1)            # yellow sticky
+    card(26, 12, 5, 5, (236, 214, 96), 1)            # yellow sticky
+    card(41, 13, 3, 3, (240, 150, 170), 0)           # pink flag
+
+    # red string, pin to pin, and the pins on top
+    string = (196, 40, 44)
+    pins = [(9, 5), (36, 4), (8, 18), (37, 17), (22, 6), (23, 19)]
+    for a, b in ((0, 4), (4, 1), (0, 5), (5, 3), (2, 5), (1, 3), (4, 5)):
+        line(c, *pins[a], *pins[b], string)
+    for i, (x, y) in enumerate(pins):
+        c.px(x, y, (230, 70, 70) if i % 2 == 0 else (80, 140, 220))
+        c.px(x, y + 1, (40, 30, 30))
+    c.save(OBJ, "hq_evidence_pinboard1")
+
+
+def chair_derivations():
+    """The two S1 chair variants that are copies of PixelLab art, rebuilt from their sources
+    so a redraw of hq_task_chair_e1 or hq_task_chair_n1 cannot leave them behind:
+    hq_task_chair_w1 is the east-facing chair mirrored, and hq_intel_chair_n1 is a pixel copy
+    of hq_task_chair_n1 (a separate texture, because seating.js keys seats by texture and the
+    ops floor's n1 must stay decor). Needs the two source PNGs to exist."""
+    from PIL import Image, ImageOps
+    ImageOps.mirror(Image.open(OBJ / "hq_task_chair_e1.png")).save(OBJ / "hq_task_chair_w1.png")
+    Image.open(OBJ / "hq_task_chair_n1.png").copy().save(OBJ / "hq_intel_chair_n1.png")
+    print("wrote hq_task_chair_w1.png, hq_intel_chair_n1.png")
+
+
 PROPS = {
     "logo": logo_sign, "logo_small": logo_small, "memorial": memorial, "flowers": flowers,
     "alert": alert_screen, "ops_board": ops_board, "tactical": tactical_board,
@@ -614,6 +768,7 @@ PROPS = {
                         locker("hq_locker_c1", "0X88", "tag")],
     "badge_printer": badge_printer, "bin": confidential_bin, "postit": postit, "pad": legal_pad,
     "signs": sign_set,
+    "ops_feed": ops_feed_panel, "ops_clocks": ops_clocks, "pinboard": evidence_pinboard, "chairs": chair_derivations,
     "desk_safe": desk_safe, "notebook": notebook, "recorder": recorder,
 }
 
