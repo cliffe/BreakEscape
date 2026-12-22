@@ -118,10 +118,33 @@ export function feetOf(sprite, out) {
 }
 
 /**
+ * Take the hand off the canvas when `sprite` has just stopped being a target and is why the hand is showing. Phaser
+ * 3.60 cannot do it: InputManager.resetCursor does nothing once `input.cursor` is undefined, so the hand would stick.
+ * Call after the state change, with the mouse anywhere; returns true when the cursor was reset. If another hand-cursor
+ * object is also under the mouse the hand stays, and goes when the mouse leaves this sprite (Phaser's topOnly list
+ * does not hold the lower object, so nothing else would clear it). `_over` is the plugin's own per-pointer list.
+ */
+export function releaseHandCursor(sprite) {
+    const plugin = sprite?.scene?.input;
+    const manager = plugin?.manager;
+    const canvas = manager?.canvas;
+    const pointer = manager?.mousePointer;
+    if (!canvas || !pointer || sprite.input?.cursor || canvas.style.cursor !== 'pointer') return false;
+    if (!plugin._over?.[pointer.id]?.includes(sprite)) return false;
+    const reset = () => { canvas.style.cursor = manager.defaultCursor; };
+    if (plugin.hitTestPointer(pointer).some(o => o !== sprite && o.input?.enabled && o.input.cursor)) {
+        sprite.once('pointerout', reset);
+        return false;
+    }
+    reset();
+    return true;
+}
+
+/**
  * The candle-snuff controller. Every outside dependency comes through `deps`, so the tests drive it without a browser:
  *   getScenario(), getRooms() (window.rooms), getGlobals(), writeGlobal(name, value),
  *   isHostile(npcId), isNPCKO(npcId), isWalking(npcId), isPlayerKO(), getPlayer() -> feet { x, y } or null,
- *   playSound(key, opts), preload(keys), on(event, fn), off(event, fn)
+ *   playSound(key, opts), preload(keys), on(event, fn), off(event, fn), releaseCursor(sprite)
  */
 export function createCandleSnuff(deps) {
     let scenarioSeen;                  // the scenario `idsByRoom` was built for
@@ -169,9 +192,10 @@ export function createCandleSnuff(deps) {
         return !deps.isWalking(id);
     }
 
-    function relight(id) {
+    function relight(id, sprite) {
         if (!isSnuffed(id)) return false;
         deps.writeGlobal(globalName(id), false);
+        if (sprite) deps.releaseCursor?.(sprite);
         return true;
     }
 
@@ -189,7 +213,7 @@ export function createCandleSnuff(deps) {
             if (s.scenarioData.snuffable.relight === 'never' || !isSnuffed(objectId)) return;
             const p = deps.getPlayer();
             if (p && !nearFootprint(s, p.x, p.y, RELIGHT_REACH)) return;
-            relight(objectId);
+            relight(objectId, s);
             deps.playSound(RELIGHT_SOUND.key, { volume: RELIGHT_SOUND.volume });
             return;
         }
@@ -204,8 +228,8 @@ export function createCandleSnuff(deps) {
         const rooms = deps.getRooms();
         for (const roomId of Object.keys(idsByRoom)) {
             for (const id of idsByRoom[roomId]) {
-                const opts = rooms?.[roomId]?.objects?.[id]?.scenarioData?.snuffable;
-                if (opts?.relightOnRespawn !== false) relight(id);
+                const sprite = rooms?.[roomId]?.objects?.[id];
+                if (sprite?.scenarioData?.snuffable?.relightOnRespawn !== false) relight(id, sprite);
             }
         }
     }
@@ -336,6 +360,7 @@ export function browserDeps(w = window) {
                 if (!sc.load.isLoading()) sc.load.start();
             });
         },
+        releaseCursor: releaseHandCursor,
         on: (ev, fn) => w.eventDispatcher?.on?.(ev, fn),
         off: (ev, fn) => w.eventDispatcher?.off?.(ev, fn),
     };

@@ -8,6 +8,7 @@ import {
     SNUFF_MARGIN, FOOTPRINT_H, TICK_EVERY_MS,
 } from '../../public/break_escape/js/systems/candle-snuff.js';
 import { createRegistry } from '../../public/break_escape/js/systems/atmosphere/registry.js';
+import { bindCandleTarget } from '../../public/break_escape/js/utils/inert-object.js';
 
 const candleObj = (id, extra = {}) => ({
     // referenced: true as the room endpoint serves it (the candle's own lighting.emitters key names its id)
@@ -296,6 +297,77 @@ test('player_ko relights every snuffed candle unless relightOnRespawn is false',
     assert.equal(w.globals.c2_snuffed, undefined, 'a lit candle gets no write');
     assert.equal(w.globals.c3_snuffed, true);
     assert.equal(w.writes.length, 1);
+});
+
+// ---- the hand cursor after a relight ----
+// Phaser 3.60's input plugin as releaseHandCursor sees it: the canvas, the mouse pointer, the over list and a hit test.
+function handWorld({ over = true, others = [], candles = ['c1'], bound = true } = {}) {
+    const w = world({ candles });
+    const canvas = { style: { cursor: 'pointer' } };
+    const sprite = w.rooms.crypt.objects.c1;
+    sprite.input = { enabled: true, cursor: 'pointer' };
+    if (bound) bindCandleTarget(sprite, sprite.scenarioData, () => w.globals);
+    const listeners = {};
+    sprite.once = (ev, fn) => { listeners[ev] = fn; };
+    const under = over ? [sprite, ...others] : others;
+    sprite.scene = { input: {
+        manager: { canvas, defaultCursor: 'default', mousePointer: { id: 0 } },
+        _over: { 0: over ? [sprite] : [] },
+        hitTestPointer: () => under,
+    } };
+    // the real dep, so the wiring from relight to the canvas is what is tested
+    w.ctl = createCandleSnuff({
+        getScenario: () => w.scenario, getRooms: () => w.rooms, getGlobals: () => w.globals,
+        writeGlobal: (name, value) => { w.globals[name] = value; },
+        isHostile: () => false, isNPCKO: () => false, isWalking: () => false, isPlayerKO: () => false,
+        getPlayer: () => w.player, playSound: () => {}, preload: () => null,
+        releaseCursor: browserDeps({}).releaseCursor,
+        on: (ev, fn) => w.listeners.set(ev, fn), off: () => {},
+    });
+    w.tick();
+    w.globals.c1_snuffed = true;
+    return { w, canvas, sprite, listeners, tap: () => w.listeners.get('object_interacted')({ objectId: 'c1', roomId: 'crypt' }) };
+}
+
+test('relight by tap with the mouse over the candle puts the canvas cursor back to default', () => {
+    const h = handWorld();
+    h.tap();
+    assert.equal(h.w.globals.c1_snuffed, false);
+    assert.equal(h.canvas.style.cursor, 'default');
+});
+
+test('relight by player KO with the mouse over the candle does the same', () => {
+    const h = handWorld();
+    h.w.listeners.get('player_ko')();
+    assert.equal(h.canvas.style.cursor, 'default');
+});
+
+test('relight with the mouse elsewhere leaves the cursor alone', () => {
+    const elsewhere = { input: { enabled: true, cursor: 'pointer' } };
+    const h = handWorld({ over: false, others: [elsewhere] });
+    h.tap();
+    assert.equal(h.canvas.style.cursor, 'pointer');
+    assert.equal(h.listeners.pointerout, undefined);
+});
+
+test('another hand-cursor object under the mouse keeps the hand until the mouse leaves the candle', () => {
+    const h = handWorld({ others: [{ input: { enabled: true, cursor: 'pointer' } }] });
+    h.tap();
+    assert.equal(h.canvas.style.cursor, 'pointer');
+    h.listeners.pointerout();
+    assert.equal(h.canvas.style.cursor, 'default');
+});
+
+test('an object under the mouse with no hand (a lit candle, decor) does not keep it', () => {
+    const h = handWorld({ others: [{ input: { enabled: true, cursor: undefined } }] });
+    h.tap();
+    assert.equal(h.canvas.style.cursor, 'default');
+});
+
+test('a candle that stays a target once lit (it has something else to do) keeps its hand', () => {
+    const h = handWorld({ bound: false });
+    h.tap();
+    assert.equal(h.canvas.style.cursor, 'pointer');
 });
 
 test('attach once: listeners and the live _out preload happen on the first ticks only; detach removes them', () => {
