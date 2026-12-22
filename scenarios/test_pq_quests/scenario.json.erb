@@ -62,6 +62,7 @@
     "pq_ded_pq_nkem_refused": "",
     "pq_ded_pq_handler_taken": false,
     "pq_ross_talked": false,
+    "se_intel_pq_hs_vale_w": false,
     "se_intel_pq_vale_w": false,
     "se_intel_pq_vale_o": false,
     "se_intel_pq_vale_b": false,
@@ -612,6 +613,19 @@
       }
     ],
     "intelFacts": {
+      "pq_hs_vale_w": {
+        "_why": "Hearsay test: Nkem's heard_vale knot says it (#grant_fact). The deal rewrites text, label and clue; the bootstrap withholds it until the claim earns it.",
+        "text": "Ife says Vale was in the vestry at the bell.",
+        "label": "Ife says: Vale was in the vestry",
+        "subject": "ded_pq_vale",
+        "source": "ded_pq_nkem",
+        "hearsay": {
+          "suspect": "ded_pq_vale",
+          "clue": "w_mark",
+          "slot": "W",
+          "source": "ded_pq_nkem"
+        }
+      },
       "pq_vale_w": {
         "text": "Vale: vestry reader at the bell.",
         "label": "Vale: vestry reader at the bell",

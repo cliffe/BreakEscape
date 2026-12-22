@@ -7,6 +7,7 @@ VAR pq_ded_pq_nkem_revealed = false
 VAR pq_ded_pq_nkem_seen = false
 VAR pq_ded_pq_nkem_taken = false
 VAR pq_ded_pq_nkem_refused = ""
+VAR se_intel_pq_hs_vale_w = false // Synced scenario global (hearsay test knot)
 
 === start ===
 Ife Nkem: Evening. I need the door trace from the archive log. #set_global:pq_ded_pq_nkem_taken:true
@@ -15,10 +16,17 @@ Ife Nkem: Evening. I need the door trace from the archive log. #set_global:pq_de
 === topics ===
 + [Not yet.] -> topics
 + [Anything to tell me?] -> nothing
++ {not se_intel_pq_hs_vale_w} [Heard anything about Ada Vale?] -> heard_vale
 + [I have what you asked for.] -> hand_over
 
 === nothing ===
 Ife Nkem: Not tonight.
+-> END
+
+=== heard_vale ===
+Ife Nkem: Only what someone told me about Ada and the bell. I didn't see it myself. #grant_fact:pq_hs_vale_w
+~ se_intel_pq_hs_vale_w = true
+Narrator: Hearsay. Noted, unconfirmed.
 -> END
 
 === hand_over ===
