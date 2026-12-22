@@ -60,6 +60,7 @@ VAR ghost_contacted_player = false
 VAR mission_complete = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
 VAR relay_closed = false // Synced scenario global: the relay is closed and the ending is under way
+VAR log_pointer_moot = false // Synced scenario global: the player has been told that Ghost's log and the lockbox come next
 VAR relay_pointer_moot = false // Synced scenario global: the player has been told, or has seen, that the relay is the last step
 VAR cover_burned = false
 VAR cover_restored = false
@@ -932,6 +933,7 @@ This is what ENTROPY looks like in every cell we've uncovered. They want paying,
 // The relay refuses until flags 2 and 4 are in, so what is left starts there.
 {not flag_ghost_log_submitted:
     Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    #set_global:log_pointer_moot:true
     -> support_hub
 }
 {not flag_proftpd_submitted:
@@ -1103,6 +1105,7 @@ That's the last decision tonight.
 }
 {ransom_decision_made and not flag_ghost_log_submitted:
     Ghost's operational log. Its code opens the lockbox in the rack. Then the boardroom's comms relay, and that's the last step.
+    #set_global:log_pointer_moot:true
     -> support_hub
 }
 {ransom_decision_made:

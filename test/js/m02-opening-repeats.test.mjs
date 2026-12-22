@@ -71,3 +71,21 @@ test('the ransom note task is optional, so the HUD does not hold on to it past G
     const at = src.indexOf('"taskId": "decode_ransomware_note"');
     assert.match(src.slice(at, src.indexOf('}', at)), /"optional": true/);
 });
+
+// Live run 6a: lines that were out of date once the restore was running.
+test('Reeves asks for the wards back only until the recovery decision', () => {
+    for (const [decided, want, not] of [[false, /Do get those wards back/, /coming back/], [true, /The wards are coming back, I hear/, /Do get those wards/]]) {
+        const st = story('m02_npc_asset.json');
+        st.variablesState.ransom_decision_made = decided;
+        st.ChoosePathString('cover_hub');
+        run(st);
+        const said = pick(st, 'Nothing for now.');
+        assert.match(said, want);
+        assert.doesNotMatch(said, not);
+    }
+});
+
+test("HaX's first ward text is not sent once the recovery decision is made", () => {
+    const at = src.indexOf('Those are the patients at risk');
+    assert.match(src.slice(at - 300, at), /!globalVars\.ransom_decision_made/);
+});

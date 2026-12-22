@@ -268,7 +268,7 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     }
     // S5-52: silent once the relay is opened or the pointer was answered in the phone/press ink. The lockbox-first
     // text is silent once the box is open (the relay refuses before that, so it can't have been opened).
-    assert.deepEqual(pointer.map(p => p.sendTimedMessage.skipIfGlobal).sort(), ['flag_ghost_log_submitted', 'relay_pointer_moot']);
+    assert.deepEqual(pointer.map(p => p.sendTimedMessage.skipIfGlobal).sort(), ['log_pointer_moot', 'relay_pointer_moot']);
     const phoneInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_phone_agent0x99.ink'), 'utf8');
     const pressInk = readFileSync(join(root, 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink'), 'utf8');
     assert.match(phoneInk, /#set_global:relay_pointer_moot:true/);

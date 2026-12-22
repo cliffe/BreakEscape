@@ -375,7 +375,7 @@ Gary Whitlock's warnings become public.
 {insider_asset_exposed:
     The inside man's name goes out with them.
 }
-Sent in your name.
+It goes out in your name.
 ->->
 
 === do_upload ===

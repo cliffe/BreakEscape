@@ -211,6 +211,13 @@ test('paid, flag 4 submitted after the decision: the pointer once, the badge tex
     assert.equal(s.got.filter((q) => BADGE_TEXT.test(q.message)).length, 1, show(s));
 });
 
+test('paid, the player asks HaX what is next: her answer replaces the lockbox pointer', () => {
+    const s = play('paid', 'unknown', { hook: (x) => { if (x.now() === 30_000) x.set('log_pointer_moot', true); } });
+    assert.equal(boardroom(s).length, 0, show(s));
+    const ink = readFileSync(join(DIR, 'ink/m02_phone_agent0x99.ink'), 'utf8');
+    assert.equal(ink.split('#set_global:log_pointer_moot:true').length - 1, 2, 'both answers set it');
+});
+
 test('decision between the pump reset and its badge text: the badge text lands before the nudge', () => {
     const s = sim({ flag_proftpd_submitted: true, ...BADGE.unread });
     s.set('bed2_pump_reset', true);
