@@ -609,3 +609,50 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 
 /* a clue toast's icon is the art at 2x (the img's width/height); a phone shows it at 1x (--clue-art-px is set on the img by notifications.js) */
 body.hud-compact .notification .notification-icon { width: var(--clue-art-px); height: var(--clue-art-px); }
+
+/* ── Notice paper on the gameDisplay popup (options.className from interactions.js) ──────
+   A written or posted object's text (readDisplay, observationDisplay "gameDisplay") shows on a
+   pinned sheet: the 9-slice from tools/draw_notice_paper.py at 2x, the brass pin top centre,
+   dark ink; colours in notes.css. Same popup, same X (its 44px target, .game-modal-close::after),
+   Escape and focus. Outranks the theme's frame ([data-ui-theme] .game-confirm-dialog). */
+html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged) {
+    border: 2px solid transparent;
+    border-image-source: var(--notice-art);
+    border-image-slice: 16 fill;
+    border-image-width: 32px;
+    border-image-repeat: repeat;
+    background: none;
+    box-shadow: none;
+    padding: 44px 24px 20px 28px;
+    color: var(--notice-ink);
+    image-rendering: pixelated;
+    --pixel-scroll-track: var(--notice-track);
+    --pixel-scroll-thumb: var(--notice-thumb);
+    --pixel-scroll-edge: var(--notice-edge);
+    --pixel-scroll-hover: var(--notice-rule);
+}
+html .game-confirm-dialog.game-display-dialog:is(.notice-paper, .notice-aged)::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: calc(50% - 9px);
+    width: 18px;
+    height: 18px;
+    background: var(--notice-pin) 0 0 / 18px 18px no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 1;
+}
+html .game-display-dialog:is(.notice-paper, .notice-aged) .game-display-title {
+    color: var(--notice-rule);
+    text-shadow: none;
+    border-bottom-color: var(--notice-line);
+}
+html .game-display-dialog:is(.notice-paper, .notice-aged) .game-display-body {
+    color: var(--notice-ink);
+}
+/* The X: 14px in from the sheet's corner, so it sits on the paper and not on the rim */
+html .game-display-dialog:is(.notice-paper, .notice-aged) .game-modal-close {
+    top: 8px;
+    right: 8px;
+}

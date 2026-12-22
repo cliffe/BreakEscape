@@ -3,6 +3,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { renderNoteMarkdown, noteMatches } from '../../utils/note-markdown.js';
 import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
 import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
+import { noteNoticeStyle, noticeClass } from '../../systems/notice-style.js';
 
 // Observations are plain text: scenario data, the player's own typing, or a line another
 // minigame wrote ("Postit note found in <container name>"). They go in as text, never markup.
@@ -154,6 +155,12 @@ export class NotesMinigame extends MinigameScene {
 
         // The Mission Brief popup holds a phone ring until it closes (phone-ringer-dom isPaused)
         if (this.params?.missionBrief === true) this.container?.setAttribute?.('data-blocks-ring', '');
+
+        // The page's look (css/notes.css): a pinned sheet of paper ('paper', the default, or
+        // 'aged'), or the classic spiral notepad. The item's noticeStyle beats the scenario's.
+        this.noticeStyle = noteNoticeStyle(this.item?.scenarioData, window.gameScenario);
+        const noticeCls = noticeClass(this.noticeStyle);
+        if (noticeCls) this.container?.classList?.add?.(noticeCls);
 
         console.log("Notes minigame initializing");
         

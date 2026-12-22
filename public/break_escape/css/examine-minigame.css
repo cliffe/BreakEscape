@@ -112,3 +112,69 @@
         font-size: 16px;
     }
 }
+
+/* ── Notice paper (noticeStyle, js/systems/notice-style.js) ──────────────────────────────
+   A written or posted object (a notice, poster, sign, letter) shows its card as a pinned
+   sheet: the 9-slice from tools/draw_notice_paper.py at 2x, the brass pin top centre, dark ink.
+   examine-minigame.js puts .notice-paper or .notice-aged on .examine-panel; the colours are
+   set in notes.css. The card stops scrolling as a whole: the panel scrolls inside the sheet,
+   under a 44px top margin that holds the pin and the X, so the pin and the torn top edge stay
+   put and no text passes under the X. Other objects keep the theme's card above. */
+.examine-minigame .minigame-game-container:has(> .examine-panel:is(.notice-paper, .notice-aged)) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-image-source: var(--notice-art);
+    border-image-slice: 16 fill;
+    border-image-width: 32px;
+    border-image-repeat: repeat;
+    background: none;
+    box-shadow: none;
+    padding: 42px 12px 18px 16px;
+    image-rendering: pixelated;
+}
+
+.examine-minigame .minigame-game-container:has(> .examine-panel:is(.notice-paper, .notice-aged))::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: calc(50% - 9px);
+    width: 18px;
+    height: 18px;
+    background: var(--notice-pin) 0 0 / 18px 18px no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.examine-panel:is(.notice-paper, .notice-aged) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 12px 4px;
+    scrollbar-color: var(--notice-thumb) var(--notice-track);
+}
+.examine-panel:is(.notice-paper, .notice-aged)::before { display: none; }
+
+html .examine-panel:is(.notice-paper, .notice-aged) .examine-image-box {
+    background: var(--notice-raised);
+    border: 2px solid var(--notice-line);
+}
+html .examine-panel:is(.notice-paper, .notice-aged) .examine-name {
+    color: var(--notice-rule);
+    text-shadow: none;
+}
+html .examine-panel:is(.notice-paper, .notice-aged) .examine-observations {
+    color: var(--notice-ink);
+}
+html .examine-panel:is(.notice-paper, .notice-aged) .examine-text {
+    color: var(--notice-ink);
+    background: var(--notice-raised);
+    border: 2px solid var(--notice-line);
+}
+
+@media (max-width: 600px) {
+    .examine-panel:is(.notice-paper, .notice-aged) { padding: 0 6px 4px; }
+}

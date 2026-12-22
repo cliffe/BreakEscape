@@ -7,12 +7,13 @@ letters, signs) show their text on a sheet of paper in the style of the porch no
 whole-number scale; the pin is its own image so slicing never stretches it.
 
 Outputs (public/break_escape/assets/mini-games/):
-  notice_aged.png   tan sheet, torn and burnt edges          64x64, slice 8
-  notice_paper.png  plain off-white sheet, nearly straight   64x64, slice 8
+  notice_aged.png   tan sheet, burnt corners, torn edges, two larger tears   128x128, slice 16
+  notice_paper.png  plain off-white sheet, straight edge, one dog-eared corner   128x128, slice 16
   notice_pin.png    brass drawing pin, with its hard shadow   9x9
 
-Every edge and the centre repeat with a period of TILE pixels, so border-image-repeat: repeat
-shows them at an exact multiple of the art. No writing is drawn: the real text goes on top.
+The edges and the centre repeat with a period of TILE pixels (border-image-repeat: repeat) and are
+nearly flat, so text sits on them and no repeat shows; the burns, tears and the dog-ear live in
+the corner slices, which are drawn once. No writing is drawn: the real text goes on top.
 Deterministic (fixed seeds), so a re-run gives the same bytes.
 
 Usage: python3 tools/draw_notice_paper.py [--out DIR] [--preview SCALE]
@@ -23,8 +24,8 @@ import random
 
 from PIL import Image
 
-SLICE = 8          # corner size (CSS border-image-slice)
-TILE = 48          # period of the edges and the centre
+SLICE = 16         # corner size (CSS border-image-slice); the corners hold the burns and tears
+TILE = 96          # period of the edges and the centre: long, so a repeat is not seen
 SIZE = SLICE * 2 + TILE
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,47 +34,50 @@ OUT = os.path.join(ROOT, 'public', 'break_escape', 'assets', 'mini-games')
 LOOKS = {
     'aged': {
         'seed': 7,
-        'base': (226, 199, 150),
-        'light': (236, 214, 171),
-        'speckle': (207, 174, 120),
-        'stain': (221, 193, 143),
-        'edge': (92, 56, 30),       # burnt rim
-        'edge2': (168, 122, 69),    # scorched band inside the rim
-        'edge2_rate': 0.55,
+        'base': (229, 205, 160),
+        'mark': (219, 193, 146),      # faint, sparse marks behind the text
+        'mark_rate': 0.006,
+        # from the rim inwards: charred, burnt, scorched, browned, then the base
+        'levels': [(52, 30, 16), (94, 56, 29), (140, 92, 50), (178, 132, 82), (205, 172, 120), (218, 190, 141)],
+        'depth_scale': 1.35,          # how fast the burn fades from the rim
+        'noise': 1.3,                 # ragged boundary between burn levels
+        'corner_burn': 10.0,          # extra burn reaching in from each corner
+        'corner_radius': 15,
         'shadow': (24, 14, 8, 170),
-        'tear': [0, 1, 2, 3],       # how deep the tear bites, in pixels
-        'tear_weights': [3, 4, 3, 2],
-        'stains': 4,
-        'change_rate': 0.6,
-        'light_rate': 0.07,
-        'speckle_rate': 0.05,
-        'corner_cut': 3,
+        'tear': [0, 1, 2],            # gentle rag along the long edges
+        'tear_weights': [5, 4, 1],
+        'change_rate': 0.45,
+        'corner_cut': 4,
+        # larger tears, all in corner slices so they never repeat: (side, start, length, depth)
+        # start counts along the side from its top or left end, in art pixels
+        'tears': [('left', SLICE + TILE + 1, 12, 8), ('bottom', SLICE + TILE + 2, 9, 6)],
+        'dog_ear': 0,
     },
     'paper': {
         'seed': 11,
-        'base': (242, 238, 227),
-        'light': (248, 246, 239),
-        'speckle': (228, 222, 206),
-        'stain': (236, 231, 218),
-        'edge': (176, 168, 150),
-        'edge2': (226, 220, 205),
-        'edge2_rate': 0.25,
+        'base': (244, 241, 232),
+        'mark': (236, 232, 221),
+        'mark_rate': 0.003,
+        'levels': [(150, 144, 130), (228, 223, 210)],
+        'depth_scale': 1.0,
+        'noise': 0.0,
+        'corner_burn': 0.0,
+        'corner_radius': 0,
         'shadow': (10, 10, 14, 150),
-        'tear': [0, 1],
-        'tear_weights': [6, 1],
-        'stains': 0,
-        'change_rate': 0.12,
-        'light_rate': 0.05,
-        'speckle_rate': 0.025,
+        'tear': [0],
+        'tear_weights': [1],
+        'change_rate': 0.0,
         'corner_cut': 1,
+        'tears': [],
+        'dog_ear': 9,                 # one corner folded over, bottom right
+        'flap': (226, 221, 207),
     },
 }
 
 
 def periodic_profile(rng, look):
-    """Tear depth for one side: TILE values, read with (pos - SLICE) mod TILE, so it repeats.
-    Neighbouring values differ by at most one pixel, wrap included, so the edge stays ragged
-    without single-pixel spikes."""
+    """Rag depth for one side: TILE values, read with (pos - SLICE) mod TILE, so it repeats.
+    Neighbouring values differ by at most one pixel, wrap included."""
     while True:
         vals = [rng.choices(look['tear'], look['tear_weights'])[0]]
         for _ in range(TILE - 1):
@@ -88,70 +92,112 @@ def periodic_profile(rng, look):
             return vals
 
 
-def texture(rng, look):
-    """TILE x TILE paper surface, repeating in both directions."""
-    tex = [[look['base'] for _ in range(TILE)] for _ in range(TILE)]
-    for _ in range(look['stains']):
-        cx, cy = rng.randrange(TILE), rng.randrange(TILE)
-        r = rng.choice([4, 5, 6])
-        for y in range(TILE):
-            for x in range(TILE):
-                dx = min(abs(x - cx), TILE - abs(x - cx))
-                dy = min(abs(y - cy), TILE - abs(y - cy))
-                if dx * dx + dy * dy <= r * r:
-                    tex[y][x] = look['stain']
-    for y in range(TILE):
-        for x in range(TILE):
-            roll = rng.random()
-            if roll < look['light_rate']:
-                tex[y][x] = look['light']
-            elif roll < look['light_rate'] + look['speckle_rate']:
-                tex[y][x] = look['speckle']
-    return tex
+def tear_bite(side, start, length, depth):
+    """Pixels removed by one stepped tear: deepest in the middle, square steps to the ends."""
+    out = set()
+    last = SIZE - 2  # the last column and row are the shadow
+    for i in range(length):
+        edge_dist = min(i, length - 1 - i)
+        d = min(depth, 1 + edge_dist * 2)
+        for k in range(d):
+            pos = start + i
+            if side == 'left':
+                out.add((k, pos))
+            elif side == 'right':
+                out.add((last - k, pos))
+            elif side == 'top':
+                out.add((pos, k))
+            else:
+                out.add((pos, last - k))
+    return out
 
 
 def draw_sheet(name):
     look = LOOKS[name]
     rng = random.Random(look['seed'])
     sides = {s: periodic_profile(rng, look) for s in ('top', 'bottom', 'left', 'right')}
-    tex = texture(rng, look)
     idx = lambda p: (p - SLICE) % TILE
     last = SIZE - 1
-    shadow_pad = 1  # the hard shadow takes the last column and row
+    far = last - 1  # the hard shadow takes the last column and row
+    bites = set()
+    for t in look['tears']:
+        bites |= tear_bite(*t)
+    ear = look['dog_ear']
 
-    def paper(x, y):
-        if not (0 <= x < SIZE and 0 <= y < SIZE):
+    def sheet(x, y):
+        if not (0 <= x <= far and 0 <= y <= far):
+            return False
+        if (x, y) in bites:
             return False
         if y < sides['top'][idx(x)] or x < sides['left'][idx(y)]:
             return False
-        if y > last - shadow_pad - sides['bottom'][idx(x)]:
+        if y > far - sides['bottom'][idx(x)] or x > far - sides['right'][idx(y)]:
             return False
-        if x > last - shadow_pad - sides['right'][idx(y)]:
-            return False
-        # chamfered corners (drawn steps, not a CSS radius)
         cut = look['corner_cut']
-        far = last - shadow_pad
         for cx, cy in ((0, 0), (far, 0), (0, far), (far, far)):
             if abs(x - cx) + abs(y - cy) < cut:
                 return False
+        if ear and (far - x) + (far - y) < ear:
+            return False  # folded away
         return True
 
+    # distance from the nearest gap in the sheet, for the burn and the rim
+    depth = {}
+    frontier = []
+    for y in range(SIZE):
+        for x in range(SIZE):
+            if sheet(x, y) and any(not sheet(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                depth[(x, y)] = 0
+                frontier.append((x, y))
+    d = 0
+    while frontier and d < 10:
+        d += 1
+        nxt = []
+        for (x, y) in frontier:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = (x + dx, y + dy)
+                if q not in depth and sheet(*q):
+                    depth[q] = d
+                    nxt.append(q)
+        frontier = nxt
+
+    levels = look['levels']
     img = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
     px = img.load()
     for y in range(SIZE):
         for x in range(SIZE):
-            if paper(x, y):
-                rim = any(not paper(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-                near = any(not paper(x + dx, y + dy) for dx in (-2, -1, 0, 1, 2) for dy in (-2, -1, 0, 1, 2)
-                           if abs(dx) + abs(dy) <= 2)
-                if rim:
-                    px[x, y] = look['edge'] + (255,)
-                elif near and rng.random() < look['edge2_rate']:
-                    px[x, y] = look['edge2'] + (255,)
+            if sheet(x, y):
+                dd = depth.get((x, y), 99)
+                lvl = dd * look['depth_scale']
+                if look['corner_radius']:
+                    r = min(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for cx, cy in ((0, 0), (far, 0), (0, far), (far, far)))
+                    lvl -= look['corner_burn'] * max(0.0, 1 - r / look['corner_radius'])
+                if dd > 0:
+                    lvl += (rng.random() - 0.5) * look['noise']
+                lvl = 0 if dd == 0 else max(1 if look['noise'] else 0, int(lvl))
+                if lvl < len(levels):
+                    col = levels[lvl]
+                elif rng.random() < look['mark_rate']:
+                    col = look['mark']
                 else:
-                    px[x, y] = tex[idx(y)][idx(x)] + (255,)
-            elif paper(x - 1, y - 1):
+                    col = look['base']
+                px[x, y] = col + (255,)
+            elif sheet(x - 1, y - 1):
                 px[x, y] = look['shadow']
+    if ear:
+        # the folded flap: the cut-off corner mirrored over the fold line, its back a shade darker
+        for y in range(SIZE):
+            for x in range(SIZE):
+                a, b = far - x, far - y
+                if 0 <= a <= ear and 0 <= b <= ear and a + b >= ear:
+                    rim = a + b == ear or a == ear or b == ear or a == 0 or b == 0
+                    px[x, y] = (levels[0] if rim else look['flap']) + (255,)
+        # hard shadow under the flap's diagonal, on the cut-away corner
+        for y in range(SIZE):
+            for x in range(SIZE):
+                a, b = far - x, far - y
+                if a >= 0 and b >= 0 and a + b == ear - 1 and px[x, y][3] == 0:
+                    px[x, y] = look['shadow']
     return img
 
 
