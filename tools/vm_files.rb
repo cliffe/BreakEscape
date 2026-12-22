@@ -12,7 +12,10 @@
 # Flags, passwords and keys are always masked. There is no unmask option, --grep
 # matches masked text only, and XML is never quoted in errors.
 # Edits are limited to m02, m03, m06, m08, m09 and m10 under
-# scenarios/break_escape/safetynet/. Secret values cannot be edited.
+# scenarios/break_escape/safetynet/. Secret values and datastore values cannot
+# be edited. set and set-path report only the id, value number and word counts.
+# Text you write that matches a secret is masked when read back, so reading back
+# an edited value can confirm a guess. Do not use it that way.
 #
 # Exit codes: 0 ok, 1 no match, 2 misuse, 3 refused, 4 not on the edit
 # allowlist (or read-only), 5 edit check failed (file restored).
@@ -161,18 +164,25 @@ module VmFiles
       ['KEY', /-----BEGIN [^-\n]*-----.*?(?:-----END [^-\n]*-----|\z)/m],
       ['KEY', /\$(?:1|5|6|y|2[aby])\$[^\s"':]+/],
       ['FLAG', /\w+\{[^}]*\}/],
-      ['SECRET?', /\b(?:pass(?:word|code|phrase)s?|pwd|pin(?:[ -]code)?|code|key)\b
-                   (?:\s+is\b\s*:?|\s*[:=])\s*\K[^\s\[]\S*/xi],
+      # "password was X", "the password for gary is X", "pw: X", "login a / X".
+      # A slash only counts with space round it, so paths are left alone.
+      ['SECRET?', %r{\b(?:pass(?:word|code|phrase|wd)?s?|pwd?|pin(?:[ -]code)?|code|key|log-?in|cred(?:ential)?s?)\b
+                     (?:[ \t]+[\w'.@-]+){0,3}?
+                     (?:\s+(?:is|was|are)\b\s*:?|\s*[:=]|\s+/(?=\s))
+                     \s*\K[^\s\[]\S*(?:\s+/\s+[^\s\[]\S*)?}xi],
+      ['SECRET?', /\b(?:passwd|pw)[ \t]+\K[^\s\[]\S*/i],
+      ['SECRET?', /\b(?:pin(?:[ -]code)?|code)[ \t]*\#?[ \t]*\K\d{3}\b/i],
       ['T', /\b\d{1,2}:\d{2}\b/],
       ['N', /\d{4,}/],
       ['B', /\b\h{16,}\b/]
     ].freeze
     B64 = %r{[A-Za-z0-9+/=]{16,}}
+    # In a path, a slash separates names, so it ends a base64 run.
+    PATH_B64 = /[A-Za-z0-9+=]{16,}/
 
     def initialize
       @raw = Set.new
       @stripped = Set.new
-      @short = false
     end
 
     def add_secret(value)
@@ -184,15 +194,21 @@ module VmFiles
       items.uniq.reject(&:empty?).each { |item| add_one(item) }
     end
 
-    def spans(text)
+    def spans(text, path: false)
       found = PATTERNS.flat_map { |label, re| matches(text, re).map { |a, b| [a, b, label] } }
-      matches(text, B64).each do |a, b|
+      matches(text, path ? PATH_B64 : B64).each do |a, b|
         run = text[a...b]
         found << [a, b, 'B'] if run.match?(/\d|[+=]/) || (run.match?(/[A-Z]/) && run.match?(/[a-z]/))
       end
       found.concat(secret_spans(text))
       merge(found)
     end
+
+    def mask(text, numbered: false, path: false)
+      render(text, spans(text, path: path), numbered: numbered)
+    end
+
+    private
 
     def secret_spans(text)
       found = []
@@ -212,10 +228,6 @@ module VmFiles
       found
     end
 
-    def mask(text, numbered: false)
-      render(text, spans(text), numbered: numbered)
-    end
-
     def render(text, spans, numbered: false)
       out = +''
       pos = 0
@@ -225,8 +237,6 @@ module VmFiles
       end
       out << text[pos..].to_s
     end
-
-    private
 
     def matches(text, regex)
       text.to_enum(:scan, regex).map { Regexp.last_match.offset(0) }
@@ -294,7 +304,7 @@ module VmFiles
   # A classification: :text, :json, :secret or :hidden, with the input name.
   Ctx = Struct.new(:type, :name)
 
-  Part = Struct.new(:type, :label, :ctx, :raw)
+  Part = Struct.new(:type, :label, :ctx, :raw, :stored)
   Item = Struct.new(:id, :system, :owner, :into, :index, :node, :parts, :module_name, :kind, :chain,
                     :comments, :path, :pair, :paired)
 
@@ -511,6 +521,7 @@ module VmFiles
       parts = []
       chain = []
       collect_parts(node, ctx, parts, chain)
+      parts.each { |p| p.stored = true } if owner == 'datastore'
       @items << Item.new(nil, sys, owner, into, index, node, parts, name, nil, chain.join(' > '),
                          comments_for(input), nil, nil, false)
     end
@@ -675,7 +686,7 @@ module VmFiles
 
           pair_group(strings, names, name_intos.first)
         end
-        group.each { |i| i.path ||= "#{directory(i)}/#{rendered_name(i)}" if FILENAME_INPUTS.include?(i.into) }
+        group.each { |i| i.path ||= full_path(i, rendered_name(i)) if FILENAME_INPUTS.include?(i.into) }
         group.each { |i| i.path ||= MESSAGE_MODULES[i.module_name] || '-' }
       end
     end
@@ -691,7 +702,7 @@ module VmFiles
         name = pair ? rendered_name(pair) : defaults[n]
         item.pair = pair
         pair.paired = true if pair
-        item.path = name ? "#{directory(item)}/#{name}" : 'cannot tell (pairing)'
+        item.path = name ? full_path(item, name) : 'cannot tell (pairing)'
       end
     end
 
@@ -708,12 +719,14 @@ module VmFiles
       end
     end
 
-    def rendered_name(item)
-      item.parts.map { |p| p.type == :value ? mask_path(value_text(p)) : p.label }.join
+    # Masked in one go: a secret may contain a slash or run across parts.
+    def full_path(item, name)
+      @masker.mask("#{directory(item)}/#{name}", path: true)
     end
 
-    def mask_path(text)
-      text.strip.split('/', -1).map { |seg| @masker.mask(seg) }.join('/')
+    # Unmasked: only full_path may print it.
+    def rendered_name(item)
+      item.parts.map { |p| p.type == :value ? value_text(p).strip : p.label }.join
     end
 
     def value_text(part)
@@ -725,7 +738,7 @@ module VmFiles
     end
 
     def directory(item)
-      return "/home/#{safe(item.owner.delete_prefix('acct:'))}" if item.owner.start_with?('acct:')
+      return "/home/#{item.owner.delete_prefix('acct:').gsub(%r{[\s/]}, '_')}" if item.owner.start_with?('acct:')
 
       pre = item.into.include?('pre_leak') || item.into.include?('history')
       template = BASE_DIRS[item.module_name]&.[](pre ? 1 : 0)
@@ -736,24 +749,24 @@ module VmFiles
               .gsub('%r') { module_input(item, 'repo_name') || '<repo>' }
     end
 
-    # A literal value the module was given, else its metadata default, masked.
+    # A literal value the module was given, else its metadata default. Unmasked.
     def module_input(item, into)
       own = @items.find { |i| i.system == item.system && i.owner == item.owner && i.into == into }
       if own
         part = own.parts.first
         return part.label unless part.type == :value
 
-        # Shown in paths only (rules 5 and 6 apply); not editable as a value.
-        return mask_path(part.ctx.type == :secret ? value_text(part) : part.raw.full)
+        # Shown in paths only; not editable as a value.
+        return (part.ctx.type == :secret ? value_text(part) : part.raw.full).strip
       end
 
       text = defaults_for(item.module_name, into).find { |d| d[0] == 'value' && !d[1].empty? }
-      text && mask_path(text[1])
+      text && text[1]
     end
 
     def default_names(item, into)
       defaults_for(item.module_name, into).map do |name, text|
-        name == 'value' ? (mask_path(text) unless text.empty?) : '(generated name)'
+        name == 'value' ? (text unless text.empty?) : '(generated name)'
       end
     end
 
@@ -808,7 +821,7 @@ module VmFiles
     end
 
     def editable?(part)
-      return false unless part.type == :value && part.ctx.type == :text && part.raw.editable
+      return false unless part.type == :value && !part.stored && part.ctx.type == :text && part.raw.editable
 
       !part.raw.text.strip.start_with?('{', '[')
     end
@@ -912,8 +925,8 @@ module VmFiles
       raise Refused.new('this file is read-only', 4)
     end
 
-    # Returns [new source, expected decoded value, new literal segments].
-    def plan(raw, text)
+    # Returns [new source, expected decoded value].
+    def plan(raw, text, path:)
       old = raw.text
       spans = @scenario.masker.spans(old)
       raise Refused, 'this value contains [M text; edit it by hand' if old.include?('[M')
@@ -927,7 +940,9 @@ module VmFiles
         raise Refused, 'every [Mn] placeholder must appear exactly once, and no other [M text'
       end
 
-      splice(raw, pieces, spans, literals)
+      new_src, expected, restored = splice(raw, pieces, spans)
+      check_still_hidden!(expected, restored, path)
+      [new_src, expected]
     end
 
     def apply!(raw, new_src, expected)
@@ -942,17 +957,29 @@ module VmFiles
 
     private
 
-    def splice(raw, pieces, spans, literals)
+    # Many masks depend on the words round them, so moving a [Mn] can expose it.
+    # Text starting { or [ is shown as JSON, which loses that context too.
+    def check_still_hidden!(expected, restored, path)
+      now = @scenario.masker.spans(expected, path: path)
+      hidden = restored.all? { |x, y| now.any? { |a, b, _| a <= x && y <= b } }
+      return if hidden && !expected.strip.start_with?('{', '[')
+
+      raise Refused, 'this edit would leave hidden text unmasked; keep the words round each [Mn]'
+    end
+
+    def splice(raw, pieces, spans)
       source = @scenario.src[raw.start...raw.stop]
       decoded, offsets = Lexer.decode(source, cdata: raw.cdata)
       raise Refused, 'cannot map this value; edit it by hand' unless decoded == raw.text
 
       encoded = +''
       expected = +''
+      restored = []
       pieces.each do |piece|
         if (n = piece[/\A\[M(\d+)\]\z/, 1])
           a, b = spans[n.to_i - 1]
           encoded << source[offsets[a][0]...offsets[b - 1][1]]
+          restored << [expected.length, expected.length + b - a]
           expected << decoded[a...b]
         else
           encoded << encode(piece, raw.cdata)
@@ -962,7 +989,7 @@ module VmFiles
       raise Refused, 'a CDATA value cannot contain ]]>' if raw.cdata && encoded.include?(']]>')
 
       new_src = @scenario.src[0...raw.start] + encoded + @scenario.src[raw.stop..]
-      [new_src, expected, literals]
+      [new_src, expected, restored]
     end
 
     def encode(text, cdata)
@@ -1020,7 +1047,8 @@ module VmFiles
   # Command line.
   class Cli
     USAGE = 'Usage: vm_files.rb list|show|set|set-path FILE.xml [ID] [NEWNAME] ' \
-            '[--system NAME] [--kind KIND] [--grep RE] [--body] [--from PATH|-]'
+            "[--system NAME] [--kind KIND] [--grep RE] [--body] [--from PATH|-]\n" \
+            'Reading back an edited value can confirm a guess at a secret; do not use set that way.'
 
     def initialize(out, err, input)
       @out = out
@@ -1126,7 +1154,7 @@ module VmFiles
       text = @opts[:from] == '-' ? @input.read : read_from(@opts[:from])
       return usage unless text
 
-      replace(scenario, view, part, text.dup.force_encoding('UTF-8'))
+      replace(scenario, view, item, part, text.dup.force_encoding('UTF-8'))
     end
 
     def read_from(path)
@@ -1139,39 +1167,32 @@ module VmFiles
       raise Refused, 'set-path needs a filename id' unless FILENAME_INPUTS.include?(item.into)
 
       name = name.dup.force_encoding('UTF-8')
-      bad = !name.valid_encoding? || name.strip.empty? || name.match?(/[\x00-\x1F]/) || name.split('/').include?('..')
-      return usage if bad
+      return usage if !name.valid_encoding? || name.strip.empty? || name.match?(/[\x00-\x1F]/)
 
-      replace(scenario, view, part, name)
+      replace(scenario, view, item, part, name)
     end
 
-    def replace(scenario, view, part, text)
+    # Prints no content: the old text, masked or not, never appears here.
+    def replace(scenario, view, item, part, text)
       raise Refused, 'this value cannot be edited here (secret, generated, datastore or JSON)' \
         unless part && view.editable?(part)
       raise Refused, 'the new text is not valid UTF-8' unless text.valid_encoding?
 
       editor = Editor.new(scenario, view)
-      new_src, expected, literals = editor.plan(part.raw, text)
-      masker = scenario.masker
-      planted = literals.any? { |l| !masker.secret_spans(l).empty? }
-      before = masker.mask(part.raw.text)
+      path = FILENAME_INPUTS.include?(item.into) || item.into == 'repo_name'
+      new_src, expected = editor.plan(part.raw, text, path: path)
+      check_relative!(expected) if FILENAME_INPUTS.include?(item.into)
+      before = view.part_text(part, numbered: true).split.size
       editor.apply!(part.raw, new_src, expected)
-      @out.puts diff(before, masker.mask(expected))
-      @err.puts 'vm_files: warning: the new text contains a secret used elsewhere in this file' if planted
+      number = item.parts.select { |p| p.type == :value }.index { |p| p.equal?(part) }
+      @out.puts "changed #{item.id} value #{number}: #{before} -> #{text.split.size} words"
       0
     end
 
-    def diff(before, after)
-      a = before.lines(chomp: true)
-      b = after.lines(chomp: true)
-      head = 0
-      head += 1 while head < a.size && head < b.size && a[head] == b[head]
-      tail = 0
-      tail += 1 while tail < a.size - head && tail < b.size - head && a[-1 - tail] == b[-1 - tail]
-      return 'no visible change (a change inside a masked span does not show)' if before == after
+    def check_relative!(name)
+      return unless name.strip.start_with?('/', '~') || name.strip.split('/').include?('..')
 
-      ["@@ line #{head + 1} @@", *a[head...(a.size - tail)].map { |l| "-#{l}" },
-       *b[head...(b.size - tail)].map { |l| "+#{l}" }].join("\n")
+      raise Refused, 'a filename must be relative, with no ".."'
     end
   end
 

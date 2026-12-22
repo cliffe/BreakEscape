@@ -326,15 +326,73 @@ class VmFilesTest < Minitest::Test
     end
   end
 
-  def test_set_path_and_planted_secret_warning
+  def variant(name, from, to)
+    write("scenarios/break_escape/safetynet/m02_#{name}.xml", fixture.sub(from, to))
+  end
+
+  def test_set_reports_only_counts
     status, out, = vm('set-path', @xml, "#{BOX}/leaked_filenames[0]", 'journal')
     assert_equal 0, status
-    assert_includes out, '+journal'
+    assert_equal "changed #{BOX}/leaked_filenames[0] value 0: 1 -> 1 words\n", out
     assert_equal fixture.sub('<value>diary<', '<value>journal<'), File.binread(@xml)
     status, out, err = set("#{BOX}/strings_to_leak[1]", "now #{PW}")
     assert_equal 0, status
-    assert_includes err, 'warning'
-    assert_no_secret out + err
+    assert_equal "changed #{BOX}/strings_to_leak[1] value 0: 3 -> 2 words\n", out
+    assert_empty err
+  end
+
+  def test_set_refuses_to_move_a_hidden_span_out_of_its_mask
+    file = variant('move', 'backup of alice', 'the password is Zebracorn at 12:30')
+    before = File.binread(file)
+    id = "#{BOX}/strings_to_leak[1]"
+    assert_equal 'the password is [M1] at [M2]', show(id, '--body', file: file)
+    ['use [M1] to log in at [M2]', 'the password is [M1] door 1[M2]', 'x[M1] at [M2]',
+     '{"a": "the password is [M1] at [M2]"}'].each do |text|
+      status, out, err = set(id, text, file: file)
+      assert_equal 3, status, text
+      refute_includes out + err, 'Zebracorn'
+      assert_equal before, File.binread(file)
+    end
+    assert_equal 0, set(id, 'at [M2] the password was [M1]', file: file)[0]
+    refute_includes show(id, file: file) + list(file: file), 'Zebracorn'
+  end
+
+  def test_a_secret_with_a_slash_is_masked_in_paths
+    slashed = 'FakeSl/ash_P4t'
+    body = fixture.sub(SHIFT, slashed).sub("list_#{PW}", "notes_#{slashed}")
+    file = write('scenarios/break_escape/safetynet/m02_slash.xml', body)
+    out = list(file: file) + ids(file: file).map { |id| show(id, file: file) }.join
+    assert_includes out, '/home/alice/notes_[SECRET]'
+    refute_match(/fakesl|ash_p4t/i, out)
+  end
+
+  def test_prose_passwords_are_masked
+    masker = VmFiles::Masker.new
+    ['password was Zq', 'pw: Zq', 'pw Zq', 'passwd Zq', 'Login gary / Zq', 'login a / Zq', 'password: gary / Zq',
+     'the password for gary is Zq', 'creds gary:Zq', 'credentials = Zq'].each do |line|
+      refute_includes masker.mask(line), 'Zq', line
+    end
+    refute_includes masker.mask('PIN 123'), '123'
+    assert_equal '/home/pw/notes', masker.mask('/home/pw/notes', path: true)
+  end
+
+  def test_set_path_refuses_absolute_and_parent_names
+    ['/etc/cron.d/evil', '~/evil', '../evil', 'a/../../evil'].each do |name|
+      assert_equal 3, vm('set-path', @xml, "#{BOX}/leaked_filenames[0]", name)[0], name
+    end
+    assert_equal 3, set("#{BOX}/leaked_filenames[0]", '/etc/evil')[0]
+    assert_equal fixture, File.binread(@xml)
+  end
+
+  def test_datastore_values_are_read_only
+    add = '<input into_datastore="greeting"><value>Hello there</value></input>' \
+          '<utility module_path=".*/after_login_message">' \
+          '<input into="strings_to_leak"><datastore>greeting</datastore></input></utility>'
+    file = variant('store', '</system>', "#{add}</system>")
+    before = File.binread(file)
+    assert_includes show('box/datastore/greeting[0]', file: file), 'read-only'
+    assert_equal 3, set('box/datastore/greeting[0]', 'Changed', file: file)[0]
+    assert_equal before, File.binread(file)
   end
 
   def test_bytes_outside_the_value_are_unchanged
