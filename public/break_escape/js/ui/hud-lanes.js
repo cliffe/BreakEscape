@@ -889,6 +889,37 @@ function measureDialog(doc) {
   return open ? { titles, texts, xs } : null;
 }
 
+const CLIP_MIN_HEIGHT = 44;   // a clipped toast keeps room for its close X
+
+// Above a popup only warnings and errors show (notifications.css hides the rest)
+const isLoud = (t) => t.classList.contains('warning') || t.classList.contains('error');
+
+/**
+ * No place takes a toast whole clear of the popup's controls: the free space, among the widths and
+ * sides toastSpot tries, that shows the most of it. Null when there is none worth showing. Pure.
+ */
+function clipSpot({ vw, vh, lane, z, heightAt, hard }) {
+  const m = TOAST_SPOT_MARGIN;
+  const laneW = Math.round(lane.width);
+  const widths = [laneW, ...TOAST_SPOT_WIDTHS.map(w => Math.round(w * z)).filter(w => w < laneW)];
+  let best = null;
+  for (const width of widths) {
+    for (const x of [lane.left + lane.width - width, (vw - width) / 2, SIDE_GUTTER]) {
+      const left = Math.round(x);
+      if (left < 0 || left + width > vw) continue;
+      const inColumn = hard.filter(b => left < b.right + m && b.left < left + width + m).sort((a, b) => a.top - b.top);
+      let top = TOAST_SPOT_EDGE;
+      for (const b of [...inColumn, { top: vh - TOAST_SPOT_EDGE + m, bottom: vh }]) {
+        const room = Math.floor(Math.min(b.top - m, vh - TOAST_SPOT_EDGE) - top);
+        const seen = Math.min(room, heightAt(width));
+        if (seen >= CLIP_MIN_HEIGHT && (!best || seen > best.height)) best = { name: 'clipped', side: 'clipped', left, top: Math.round(top), width, height: seen };
+        top = Math.max(top, Math.ceil(b.bottom + m));
+      }
+    }
+  }
+  return best;
+}
+
 const WAIT_PILL_ID = 'phone-ring-waiting-pill';
 
 /**
@@ -1170,7 +1201,7 @@ function clearShortHold(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = null, dockTop = null, clueH = 0, dialog = null) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -1228,14 +1259,16 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       const ph = phoneH(w);
       return ph ? tp + (list.length ? gapOf(list[list.length - 1]) : 0) + ph : tp;
     };
-    const mg = panelOpen ? measure() : null;
+    // A confirm or read-only popup covers any panel: its boxes decide, and nothing waits on or
+    // supersedes for want of room in the dimmed panel
+    const mg = panelOpen && !dialog ? measure() : null;
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
     // The countdown stays readable over an open panel wherever it sits (moved, or at its CSS home
     // when that already clears the panel, backlog 56): a toast that leaves the lane must not land on it.
     const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
       controls: mg.controls, canvases: mg.canvases, banner, timer: timerBox } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
-    const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen,
+    const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen: panelOpen && !dialog,
       spotFor: (list) => !!toastSpot({ ...spotArgs, heightAt: heightFor(list.map(x => x.el)), clearOnly: true }) });
     // Two warnings shown over the panel with no clear place for both (a panel opened over
     // them): the older goes once it has been up 1.5 s, the warning rule of plan 2.5
@@ -1256,24 +1289,66 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     const blockEls = all.filter(t => shownEls.includes(t) || stacked.has(t));
     let res = { away: false, spot: null };
     let placed = false;
-    // A confirm or read-only popup: the block shows above it (notifications.css), so it goes clear of
-    // the dialog, whatever panel lies dimmed underneath. The phone texts stay under the popup.
-    const dialog = blockEls.length ? measureDialog(doc) : null;
-    if (dialog) {
-      const toastsOnly = (w) => toastsPart(blockEls, w);
-      const spot = toastSpot({ vw: win.innerWidth, vh: win.innerHeight, lane: n, z, heightAt: toastsOnly, ...dialog,
-        banner, timer: timerBox, current: prev.away ? prev.spot : null });
-      if (spot && spot.name !== 'lane') {
+    let shortHeld = false;
+    for (const t of all) {
+      if (t.dataset.hudClipped) { delete t.dataset.hudClipped; t.style.maxHeight = ''; t.style.boxSizing = ''; }
+    }
+    // A confirm or read-only popup: warnings and errors show above it (notifications.css), so the
+    // block goes clear of its buttons, inputs and X. When they do not all fit, the newest that does
+    // shows and the others wait, countdowns paused, as on a short viewport.
+    const loud = dialog ? all.filter(t => isLoud(t) && !t._toast?.closing && !t.classList.contains('toast-pending')) : [];
+    if (loud.length) {
+      for (const t of loud) {
+        // One aside for a finished-task line comes back: under a popup only this branch holds them
+        if (t.classList.contains('hud-lane-yield') && !t.classList.contains(SHORT_HELD)) {
+          t.classList.remove('hud-lane-yield');
+          try { t._onLaneYield?.(false); } catch (e) { /* the toast closed meanwhile */ }
+        }
+      }
+      const hard = [...dialog.xs, ...(banner ? [banner] : []), ...(timerBox ? [timerBox] : [])];
+      const vw = win.innerWidth;
+      const vh = win.innerHeight;
+      const placeFor = (list) => {
+        const heightAt = (w) => toastsPart(list, w);
+        const spot = toastSpot({ vw, vh, lane: n, z, heightAt, ...dialog, banner, timer: timerBox, current: prev.away ? prev.spot : null });
+        if (!spot) return null;
+        const h = heightAt(spot.width);
+        const onScreen = spot.left >= 0 && spot.top >= 0 && spot.left + spot.width <= vw && spot.top + h <= vh;
+        return onScreen && !hard.some(overlaps(spot.left, spot.top, spot.width, h, TOAST_SPOT_MARGIN)) ? spot : null;
+      };
+      const newestFirst = [...loud].sort((a, b) => (b._toast?.shownAt || 0) - (a._toast?.shownAt || 0));
+      let show = loud;
+      let spot = placeFor(show);
+      for (const t of newestFirst) {
+        if (spot) break;
+        show = [t];
+        spot = placeFor(show);
+      }
+      let clipped = null;
+      if (!spot) {
+        const newest = newestFirst[0];
+        spot = clipSpot({ vw, vh, lane: n, z, heightAt: (w) => toastsPart([newest], w), hard });
+        show = spot ? [newest] : [];
+        clipped = spot ? newest : null;
+      }
+      for (const t of loud) { if (show.includes(t)) releaseToast(t); else holdToast(t); }
+      shortHeld = true;
+      setClass(new Set(show));
+      if (spot) {
         setPx(el, 'top', spot.top);
         setPx(el, 'left', spot.left);
         setPx(el, 'width', spot.width);
-        if (spot.maxHeight != null) setPx(el, 'maxHeight', spot.maxHeight); else el.style.maxHeight = 'none';
-        if (phoneEl) { setPx(phoneEl, 'top', n.top); setPx(phoneEl, 'left', n.left); setPx(phoneEl, 'width', n.width); }
-        setClass(new Set(blockEls));
+        el.style.maxHeight = 'none';
+        if (clipped) {
+          // The toast's own frame clips (.notification has overflow: hidden)
+          clipped.dataset.hudClipped = '1';
+          clipped.style.boxSizing = 'border-box';
+          clipped.style.maxHeight = `${Math.floor(spot.height / z)}px`;
+        }
         const atLane = Math.round(spot.left) === Math.round(n.left) && Math.round(spot.top) === Math.round(n.top) && Math.round(spot.width) === Math.round(n.width);
         res = { away: !atLane, spot };
         placed = true;
-      } else res.spot = spot;
+      }
     } else if (panelOpen && (blockEls.length || texts.length)) {
       const spot = toastSpot({ ...spotArgs, heightAt: heightFor(blockEls), current: prev.away ? prev.spot : null });
       if (spot && spot.name !== 'lane') {
@@ -1303,7 +1378,6 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
     // Held toasts count with the shown ones, or the block would fit again once they are held and flap.
     const heldEls = all.filter(t => t.classList.contains(SHORT_HELD) && !t._toast?.closing);
     const cand = all.filter(t => shownEls.includes(t) || heldEls.includes(t));
-    let shortHeld = false;
     if (!placed && !dialog && !panelOpen && cand.length && Number.isFinite(dockTop)) {
       const bottom = Math.round(dockTop - LANE_GAP);
       const heightAtBlock = heightFor(cand);
@@ -1350,7 +1424,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerBox = n
       }
     }
     if (!shortHeld) clearShortHold(el);
-    if (!placed) { toLane([el, phoneEl]); setClass(new Set()); }
+    if (!placed) { toLane([el, phoneEl]); if (!loud.length) setClass(new Set()); }
     answerAll(answers);
     return res;
   } catch (e) {
@@ -1525,7 +1599,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     el.classList.toggle('hud-lane-yield', hide);
     try { el._onLaneYield?.(hide); } catch (e) { /* the toast closed meanwhile */ }
   };
-  if (toastEls.some(priority)) {
+  // Under a confirm or read-only popup placeNotifyBlock alone holds and releases them
+  const dialog = toastsEl?.querySelector('.notification') ? measureDialog(doc) : null;
+  if (dialog) { /* nothing steps aside here */ } else if (toastEls.some(priority)) {
     let tH = toastH;
     for (const el of toastEls) {
       if (tH <= lanes.notify.maxHeight) break;
@@ -1640,7 +1716,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.dataset.lane = 'message';
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, panelOpen ? timerBox : null);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0);
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }

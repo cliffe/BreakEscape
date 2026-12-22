@@ -21,6 +21,12 @@ body:has(.game-confirm-overlay:not(.ending-check-overlay)) #notification-contain
     z-index: 3001;
 }
 
+/* Only warnings and errors show above the popup. The rest are hidden, not dismissed: their timers
+   are held (notifications.js) and they come back when it closes. */
+body:has(.game-confirm-overlay:not(.ending-check-overlay)) #notification-container .notification:not(.warning):not(.error) {
+    display: none !important;
+}
+
 /* The phone (400px, centred) keeps warnings such as "You're being hit!" on top. Its width
    is set inline by ui/hud-lanes.js (applyLanes keeps the lane right of the phone, m06 F3;
    placeNotifyBlock moves the block off the phone's controls). */

@@ -1682,6 +1682,8 @@ function renderNotification(message, type, title, duration, seen = false, option
         if (duration > 0) startCountdown(notification, duration);
         armErrorFloor(notification);
     }
+    // An info or success toast raised over a popup is hidden (notifications.css): its time waits
+    if (HOLDABLE_TYPES.has(type) && modalDialogOpen()) setHold(notification, '_modalHeld', true);
     announceToast(type, spokenText(notification, title, message, plainText, verbatim), { low: options?.low === true, verbatim });
     refreshHover();
 
@@ -1689,6 +1691,10 @@ function renderNotification(message, type, title, duration, seen = false, option
     // would cancel the click on Enter and submit the PIN. Click is added last (some test
     // stubs keep only the last listener) and takes no event.
     const closeBtn = notification.querySelector('.notification-close');
+    // Over a popup, a press on the X or the action must not take focus off the popup's buttons
+    // (a tap sends mousedown too)
+    const keepDialogFocus = (e) => { if (modalDialogOpen()) e?.preventDefault?.(); };
+    closeBtn.addEventListener('mousedown', keepDialogFocus);
     closeBtn.addEventListener('keydown', (e) => {
         if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
     });
@@ -1704,6 +1710,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     const actionBtn = action ? notification.querySelector('.notification-action') : null;
     if (actionBtn) {
         actionBtn.textContent = action.label;
+        actionBtn.addEventListener('mousedown', keepDialogFocus);
         actionBtn.addEventListener('keydown', (e) => {
             if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
         });
@@ -1839,6 +1846,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.setAttribute('aria-hidden', 'true');
             overlay.style.display = 'none';
             try { modalDialogClosed(); } catch (e) { /* a hold fault must never break the call */ }
+            relayoutLanes();   // a class change the lanes' observer does not see
             return true;
         };
         overlay._gameDisplayRestore = () => {
@@ -1850,6 +1858,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.classList.add('game-confirm-overlay');
             unregister = register();
             try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
+            relayoutLanes();
             try { closeBtn.focus(); } catch (e) { /* best effort */ }
             return true;
         };
