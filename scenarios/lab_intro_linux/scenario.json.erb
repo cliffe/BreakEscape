@@ -179,7 +179,7 @@
               "name": "Linux Command Card",
               "takeable": true,
               "readable": true,
-              "text": "LINUX COMMAND CARD\nWords in capitals are what you fill in.\n\nWHERE AM I?\npwd - show the directory you are in\nls -la - list all files, with details and hidden files\ncd DIR - go into a directory\ncd .. - go up one level\ncd - go to your home directory\n\nFILES\nmkdir DIR - make a directory\ntouch FILE - make an empty file\ncp FROM TO - copy a file (cp -r for a directory)\nmv OLD NEW - move or rename\ncat FILE - print a file\nless FILE - scroll through a file (/ searches, q quits)\necho \"TEXT\" - print some text\n\nHELP\nman COMMAND - the manual page (q quits)\nman -k WORD - search the manual pages\nCOMMAND --help - short help\n\nVI EDITOR\nvi FILE - open a file\ni - start typing (insert mode)\nEsc - stop typing (normal mode)\n:wq - save and quit\n:q! - quit without saving\n\nPIPES: send one command's output into the next\ncat /etc/passwd | grep /home/\nps aux | grep ssh\nls | wc -l\n\nREDIRECTION\nCOMMAND > FILE - save output to a file (replaces it)\nCOMMAND >> FILE - add output to the end of a file\nCOMMAND < FILE - read input from a file\nCOMMAND 2> FILE - save error messages\nCOMMAND > FILE 2>&1 - save output and errors\n\nTEXT TOOLS (use after a |)\ngrep WORD - keep lines that contain WORD\nsort - sort lines (-n numbers, -r reverse)\nuniq -c - count repeated lines (sort first)\nhead -20 / tail -20 - first or last 20 lines\nwc -l - count lines\n\nNETWORKING\nip a s (or ifconfig) - show your network interfaces and IP address\nhostname -I - show just your IP address\nssh USER@HOST - remote shell (type exit to leave)\nssh -X USER@HOST - remote shell that can show graphical programs\n\nPASSWORD TESTING (only on systems you have permission to test)\nhydra -l USER -P WORDLIST HOST ssh\n\nKEYBOARD\nTab - complete a name\nUp arrow - repeat an earlier command\nCtrl+C - stop a running command",
+              "text": "LINUX COMMAND CARD\nWords in capitals are what you fill in.\n\nWHERE AM I?\npwd - show the directory you are in\nls -la - list all files, with details and hidden files\ncd DIR - go into a directory\ncd .. - go up one level\ncd - go to your home directory\n\nFILES\nmkdir DIR - make a directory\ntouch FILE - make an empty file\ncp FROM TO - copy a file (cp -r for a directory)\nmv OLD NEW - move or rename\ncat FILE - print a file\nless FILE - scroll through a file (/ searches, q quits)\necho \"TEXT\" - print some text\n\nHELP\nman COMMAND - the manual page (q quits)\nman -k WORD - search the manual pages (apropos WORD does the same)\ninfo COMMAND - longer documentation for some commands\ntldr COMMAND - short examples, if installed\nCOMMAND --help - short help\n\nVI EDITOR\nvi FILE - open a file\ni - start typing (insert mode)\nEsc - stop typing (normal mode)\n:wq - save and quit\n:q! - quit without saving\n\nPIPES: send one command's output into the next\ncat /etc/passwd | grep /home/\nps aux | grep ssh\nls | wc -l\nnetstat -an | grep ESTABLISHED\n\nREDIRECTION\nCOMMAND > FILE - save output to a file (replaces it)\nCOMMAND >> FILE - add output to the end of a file\nCOMMAND < FILE - read input from a file\nCOMMAND 2> FILE - save error messages\nCOMMAND > FILE 2>&1 - save output and errors\n\nTEXT TOOLS (use after a |)\ngrep WORD - keep lines that contain WORD\nsort - sort lines (-n numbers, -r reverse)\nuniq -c - count repeated lines (sort first)\nhead -20 / tail -20 - first or last 20 lines\nwc -l - count lines\n\nNETWORKING\nip a s (or ifconfig) - show your network interfaces and IP address\nhostname -I - show just your IP address\nssh USER@HOST - remote shell (type exit to leave)\nssh -X USER@HOST - remote shell that can show graphical programs\n\nPASSWORD TESTING (only on systems you have permission to test)\nhydra -l USER -P WORDLIST HOST ssh\n\nKEYBOARD\nTab - complete a name\nUp arrow - repeat an earlier command\nCtrl+C - stop a running command",
               "observations": "Every command from the instructor's lessons, on one card."
             }
           ]
@@ -200,7 +200,7 @@
           "name": "Lab Welcome Guide",
           "takeable": true,
           "readable": true,
-          "text": "Welcome to the Linux Fundamentals and Security Lab!\n\nOBJECTIVES:\n1. Pick up the Lab Sheet Workstation and open it from your inventory\n2. Start the VMs at the two VM terminals in this room\n3. Work through the lab sheet exercises on the VMs\n4. Type each flag you find into the Lab Flag Submission Terminal in this room\n5. (Optional) Learn lockpicking skills in the practice room\n\nThe technical instructor is available if you need guidance. Your objectives list always shows the next step.\n\nGood luck!",
+          "text": "Welcome to the Linux Fundamentals and Security Lab!\n\nOBJECTIVES:\n1. Pick up the Lab Sheet Workstation and open it from your inventory\n2. Start the VMs at the two VM terminals in this room\n3. Work through the lab sheet exercises on the VMs\n4. Type each flag you find into the Flag Submission Terminal in this room\n5. (Optional) Learn lockpicking skills in the practice room\n\nThe technical instructor is available if you need guidance. Your objectives list always shows the next step.\n\nGood luck!",
           "observations": "A guide to the lab structure and objectives"
         },
         {
@@ -237,7 +237,7 @@
           "type": "flag-station",
           "id": "flag_station_lab",
           "position": { "x": 8.09, "y": 3.53, "elevation": 30 },
-          "name": "Lab Flag Submission Terminal",
+          "name": "Flag Submission Terminal",
           "takeable": false,
           "observations": "Submit flags captured from the desktop system here",
           "acceptsVms": ["desktop"],
@@ -263,7 +263,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Launch both VMs:\n   - Kali VM Terminal: Your attacker machine with penetration testing tools\n   - Desktop VM Terminal: The vulnerable target system\n\n2. Your objectives:\n   - From Kali: Use Hydra to brute force SSH credentials on the desktop system\n   - From Desktop: Navigate the Linux filesystem and find flags\n   - Escalate privileges using sudo\n   - Capture flags from the desktop system\n\n3. Submit flags at the Flag Submission Terminal\n\nFlags to capture from desktop:\n- flag{ssh_brute_force_success} - After successfully brute forcing SSH\n- flag{privilege_escalation_success} - After privilege escalation\n\nRemember what the instructor taught you!",
+          "text": "VM Lab Practice Instructions:\n\n1. Start both VMs at the VM terminals in this room:\n   - Kali VM Terminal: your attacker machine\n   - Desktop VM Terminal: your target\n\n2. Work through the lab sheet on the VMs. It leads you to the flags.\n\n3. Type each flag into the Flag Submission Terminal in this room.\n\nStuck? Ask the technical instructor for a hint.",
           "observations": "Instructions for the VM lab exercises"
         }
       ]

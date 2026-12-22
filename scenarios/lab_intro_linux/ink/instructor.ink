@@ -79,7 +79,7 @@ Two: start the VMs at the two VM terminals. Kali is your attacker machine. The D
 
 Three: the lab sheet leads you to flags. A flag is a secret code word hidden on the Desktop VM. Type each one into the Flag Submission Terminal in this room.
 
-Your objectives list always shows the next step. Ask me about any topic whenever you like.
+Your objectives list always shows the next step. Ask me about any topic whenever you like, or ask for a hint if you get stuck.
 
 -> linux_training_hub
 
@@ -115,7 +115,7 @@ What would you like to cover?
     -> hydra_intro
 + [Give me a command reference card]
     -> commands_reference
-+ {ssh_discussed or hydra_discussed} [Tips for the hands-on challenges]
++ [I'd like a hint]
     -> challenge_tips
 + {vm_lab_flags_done and has_key} [Can I have the key to the lockpicking room?]
     -> collect_lockpicking_key
@@ -1084,7 +1084,7 @@ The skills you're learning are powerful. Use them responsibly. With authorizatio
     -> end_session
 
 // ===========================================
-// CHALLENGE TIPS
+// HINTS (a nudge first, more only on request)
 // ===========================================
 
 === challenge_tips ===
@@ -1093,20 +1093,55 @@ The skills you're learning are powerful. Use them responsibly. With authorizatio
     # influence_increased
 }
 
-Practical tips for the hands-on challenges:
+Which part are you stuck on? I'll start with a nudge. Ask again if you need more.
 
-For SSH practice, verify fingerprints before accepting, try both regular SSH and the -X flag for X forwarding, use "exit" or Ctrl-D to disconnect, and check the "who" command to see who else is connected.
+-> challenge_tips_menu
 
-For Hydra attacks, start with small, targeted wordlists from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Use -t 4 for reasonable parallel connections. Be patient—online attacks are slow. Watch for successful login messages and remember to actually SSH in once you crack credentials.
+=== challenge_tips_menu ===
+* (hint_cmd_1) [A command isn't doing what I expect]
+    Ask the command itself. COMMAND --help gives a short summary, and man COMMAND gives the full manual.
+    ~ instructor_rapport += 5
+    # influence_increased
 
-For finding flags, navigate to user home directories, use "cat" to read files, remember "sudo" lets you act as root if you have permission, and check file permissions with "ls -la".
+* (hint_cmd_2) {hint_cmd_1} [I'm still stuck on a command]
+    Check the spelling and the capitals: Linux cares about both. Tab finishes names for you, and the up arrow brings back your last command so you can fix it.
 
-General advice: use Tab completion to save typing, use the up arrow to recall previous commands, check man pages if stuck, and take notes on what works.
+* (hint_ssh_1) [Connecting with SSH]
+    You need two things: the Desktop VM's address, and a username on it. Which command shows a machine's address?
+    ~ instructor_rapport += 5
+    # influence_increased
+
+* (hint_ssh_2) {hint_ssh_1} [I'm still stuck connecting with SSH]
+    On the Desktop VM, ip a s shows its address. Then on Kali type ssh, the username, an @, and that address.
+
+    Type exit to leave again.
+
+* (hint_hydra_1) [Cracking a password with Hydra]
+    Hydra needs a username, a list of passwords, and the target's address. Which of those are you missing?
+    ~ instructor_rapport += 5
+    # influence_increased
+
+* (hint_hydra_2) {hint_hydra_1} [I'm still stuck with Hydra]
+    Start with a short list from /usr/share/wordlists/seclists/Passwords/Common-Credentials/. Keep it to about -t 4 and be patient: every guess is a real login attempt.
+
+* (hint_hydra_3) {hint_hydra_2} [I'm still stuck with Hydra]
+    Read Hydra's output for a line with "login:" and "password:". Hydra only finds the password. You still have to SSH in with it.
+
+* (hint_flags_1) [Finding the flags]
+    Once you're logged in, look where users keep their own files.
+    ~ instructor_rapport += 5
+    # influence_increased
+
+* (hint_flags_2) {hint_flags_1} [I'm still stuck finding the flags]
+    Look in the home directories under /home. ls -la shows hidden files too, and cat prints a file.
+
+    Permission denied? sudo runs a command as root, if your account is allowed to use it.
 
 + [Back to main menu]
     -> linux_training_hub
 + [That's all for now]
     -> end_session
+- -> challenge_tips_menu
 
 // ===========================================
 // READY FOR PRACTICE
@@ -1118,12 +1153,10 @@ General advice: use Tab completion to save typing, use the up arrow to recall pr
     # influence_increased
 }
 
-Excellent. You've covered the fundamentals.
-
 {command_line_skills_discussed and piping_discussed and redirection_discussed and ssh_discussed and hydra_discussed:
-    You've reviewed all the core material. You should be well-prepared for the practical exercises.
+    Good. You've covered all the core material, so you're well prepared.
 - else:
-    You might want to review the topics you haven't covered yet, but you've got enough to start.
+    Good. You can start now. Come back for any topic, or a hint, whenever you need one.
 }
 
 Remember: the best way to learn Linux is by doing. Read the challenges, try commands, make mistakes, figure out fixes. That's how you build real competence.
@@ -1141,8 +1174,6 @@ The lab environment is yours to experiment in. Break things. It's a safe space f
 {instructor_rapport >= 50:
     You've asked great questions and engaged deeply with the material. That's exactly the right approach. You're going to do well.
 }
-
-Good luck, Agent. You've got this.
 
 -> end_session
 
@@ -1173,7 +1204,7 @@ Good luck, Agent. You've got this.
 
 Excellent work! You've successfully completed all the VM lab exercises and captured all the flags. That demonstrates real competence with Linux security fundamentals.
 
-You've shown you can navigate Linux systems effectively, use SSH for remote access, perform security testing with tools like Hydra, and escalate privileges when needed. These are essential skills for field operations.
+You've shown you can find your way around a Linux system, use SSH for remote access, and test passwords with Hydra. These are essential skills for field operations.
 
 I have an optional challenge for you, if you're interested. There's a lockpicking practice room. It's completely optional, but it's a useful field skill to learn.
 

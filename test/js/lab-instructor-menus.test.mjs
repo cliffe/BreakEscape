@@ -342,7 +342,7 @@ const FIRST_VISIT = {
     'lab_feeling_blu guided_mode_hub': { choices: 32, points: 160 },
     'lab_feeling_blu ctf_mode_hub': { choices: 32, points: 160 },
     'lab_malware_metasploit malware_hub': { choices: 37, points: 306 },
-    'lab_intro_linux linux_training_hub': { choices: 45, points: 418 },
+    'lab_intro_linux linux_training_hub': { choices: 49, points: 438 },
 };
 
 for (const lab of SWEPT) {
