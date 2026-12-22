@@ -269,7 +269,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "── RECOVERED ──", "style": "section-header" },
           { "text": "SEALED PSYCH EVALUATION: Taken from the Director's safe. The warning was in writing a year ago.", "style": "entry", "condition": "globalVars.found_nightshade_profile" },
           { "text": "'DEEP STATE' RECRUITMENT BRIEF: Recovered from his locker", "style": "entry", "condition": "globalVars.found_deep_state_manual" },
-          { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied && globalVars.clearout_outcome !== 'let'" },
+          { "text": "GO-BAG: Packed nine days ago. Never used.", "style": "entry", "condition": "globalVars.go_bag_lining_known && !globalVars.nightshade_tidied && globalVars.clearout_outcome === ''" },
           { "text": "GO-BAG: Emptied once he knew", "style": "warning", "condition": "globalVars.found_go_bag && globalVars.nightshade_tidied" },
           { "text": "GO-BAG: Put back on the shelf. He sent one message on the way out.", "style": "entry", "condition": "globalVars.clearout_outcome === 'stopped'" },
           { "text": "GO-BAG: Emptied in front of you. You let him.", "style": "warning", "condition": "globalVars.clearout_outcome === 'let'" },
@@ -2979,20 +2979,20 @@ CREDITS
           "eventMappings": [
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
-          "observations": "HaX is in the corner with a coffee she has not touched. She has trained, deployed and grieved alongside all three of your suspects. One of them did this. She keeps doing the arithmetic and hating the answer."
+          "observations": "HaX is in the corner with a coffee she has not touched. She has trained, deployed and grieved alongside all three of your suspects."
         },
         <%# PX lift: the clear-out at locker 0x47. The player who follows him gets one
     choice; walking away from the chat counts as letting him finish. %>
 <% maps = []
    met = "globalVars.ns_move === 'locker' && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true"
    staying = "globalVars.ns_next !== 'done'"
-   chat = { delayMs: 800, whenPerceivable: true, conversationMode: "person-chat", targetKnot: "start", background: "assets/backgrounds/rooms/m08_break_room_blended.png" }
+   # The chat waits until he is at the locker (npc_arrived, below), then a moment more, so the player sees him there first.
+   chat = { delayMs: 1500, whenPerceivable: true, conversationMode: "person-chat", targetKnot: "start", background: "assets/backgrounds/rooms/m08_break_room_blended.png" }
    # ns_move moves when he has left (npc_left, at the end), never while he is walking out.
    leaving = "globalVars.ns_move !== 'done' && #{staying}"
    maps << { eventPattern: "global_variable_changed:ns_move", condition: "value === 'locker' && #{staying}", walkIn: { from: "cryptography_lab" } }
-   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker' && #{staying}", walkIn: { from: "cryptography_lab" } }
+   maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'locker' && #{staying}", walkIn: { from: "cryptography_lab", arriveIfPresent: true } }
    maps << { eventPattern: "room_entered:break_room", condition: "#{met} && #{staying} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
-   maps << { eventPattern: "room_entered:break_room", condition: "#{met} && #{staying} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''" }.merge(chat)
    maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome === '' && #{leaving}", setGlobal: { ns_next: "done", clearout_outcome: "let" }, walkOut: { to: "cryptography_lab" },
              actions: [{ type: "hint", title: "Locker 0x47", message: "Nightshade empties the holdall into his coat and walks out." }] }
    maps << { eventPattern: "conversation_closed:nightshade_clearout", condition: "globalVars.clearout_outcome !== '' && #{leaving}", setGlobal: { ns_next: "done" }, walkOut: { to: "cryptography_lab" } }
@@ -3003,7 +3003,7 @@ CREDITS
    # Fix round 1, appended.
    maps << { eventPattern: "room_entered:break_room", condition: "globalVars.ns_move === 'done' && globalVars.nightshade_ko !== true && globalVars.nightshade_hostile !== true", cooldown: 0, setVisible: false }
    maps << { eventPattern: "npc_left:nightshade_clearout", condition: "globalVars.ns_move === 'locker' && globalVars.ns_next === 'done'", cooldown: 0, setGlobal: { ns_move: "done" } }
-   # He reaches the locker with the player already in the break room.
+   # He reaches the locker with the player in the break room, or is there already (arriveIfPresent).
    arrived = "#{met} && #{staying} && globalVars.ns_in_break_room === true"
    maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met !== true", setGlobal: { clearout_met: true } }
    maps << { eventPattern: "npc_arrived:nightshade_clearout", condition: "#{arrived} && globalVars.clearout_met === true && globalVars.clearout_outcome === ''" }.merge(chat)
@@ -3032,7 +3032,7 @@ CREDITS
           "eventMappings": [
             <%= maps.map(&:to_json).join(",\n            ") %>
           ],
-          "observations": "Nightshade is at locker 0x47 with the door open."
+          "observations": "Nightshade, at locker 0x47."
         },
         {
           "id": "background_agent",

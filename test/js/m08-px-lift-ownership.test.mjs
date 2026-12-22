@@ -215,13 +215,14 @@ test('ownership backstops: a reload mid walk-out, or a KO, still ends the phase'
 });
 
 // Plays the move to the clear-out, the player arriving in the break room before or after him.
-function atLocker() {
+function atLocker(arrives = true) {
     const w = started();
     w.enter('main_lobby');
     w.emit('npc_arrived:nightshade_lobby');
     w.tick(5000);
     w.emit('npc_left:nightshade_lobby');
     assert.equal(w.g.ns_move, 'locker');
+    if (arrives) w.emit('npc_arrived:nightshade_clearout', { npcId: 'nightshade_clearout' }); // the player still in the lobby
     return w;
 }
 
@@ -237,9 +238,27 @@ test('the locker chat opens whichever of the two gets there first', { skip }, ()
     late.tick(2000);
     assert.deepEqual(late.chats, []);
     late.set('ns_move', 'locker');
+    late.tick(3000);
+    assert.deepEqual(late.chats, [], 'not while he is still walking in');
     late.emit('npc_arrived:nightshade_clearout');
+    assert.deepEqual(late.chats, [], 'he is seen at the locker first');
     late.tick(2000);
     assert.deepEqual(late.chats, ['nightshade_clearout']);
+});
+
+test('a player who gets to the break room during his walk-in sees him reach the locker before the chat', { skip }, () => {
+    const w = atLocker(false);
+    w.enter('break_room');
+    w.tick(5000);
+    assert.deepEqual(w.chats, []);
+    w.emit('npc_arrived:nightshade_clearout');
+    w.tick(2000);
+    assert.deepEqual(w.chats, ['nightshade_clearout']);
+    // A reload cut the walk-in short: he is restored at the locker and the chat still opens.
+    const b = world({}, atLocker(false).save());
+    b.enter('break_room');
+    b.tick(2000);
+    assert.deepEqual(b.chats, ['nightshade_clearout']);
 });
 
 test('clear-out closed without choosing: the cost is said, and done waits for him to leave (m2, L1)', { skip }, () => {
