@@ -469,6 +469,25 @@
                 "detail": {"x-id-map": false, "type": "object", "maxProperties": 4, "description": "Under the event's own detail rules."}
               }
             }
+          },
+          "eventRows": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Authored rows written at runtime by a log_row action (PLAN_V). Same fields as a seed row without `at`: the server stamps the game time. One row goes into this source only, once per id, never merges, and is kept when the log is full. `as` is an NPC id only. Never put a code, password or answer in one (the validator checks text against declared secrets).",
+            "items": {
+              "type": "object",
+              "required": ["id", "event", "result"],
+              "additionalProperties": false,
+              "patternProperties": {"^_": {}},
+              "properties": {
+                "id": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "Unique in the source. The log_row action's `row`."},
+                "event": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,39}$", "description": "A registered event the source takes (the validator checks that)."},
+                "as": {"type": "string", "maxLength": 40, "description": "An NPC id (the validator checks that)."},
+                "where": {"type": "object", "required": ["kind", "id"], "additionalProperties": false, "properties": {"kind": {"type": "string"}, "id": {"type": "string"}}},
+                "result": {"type": "string", "pattern": "^[a-z]{2,16}$"},
+                "detail": {"x-id-map": false, "type": "object", "maxProperties": 4, "description": "Under the event's own detail rules."}
+              }
+            }
           }
         }
       }
@@ -1810,14 +1829,16 @@
           "required": ["type", "facts"]
         } }
       ],
-      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"] },
+      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "logSource": ["log_row"], "row": ["log_row"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"] },
       "properties": {
         "source": {"type": "string", "description": "doom_add: a source id declared in doom.sources."},
+        "logSource": {"type": "string", "description": "log_row: a source id declared in logSources."},
+        "row": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "log_row: an eventRows id of that source. The server writes it once; a repeat does nothing."},
         "syncSoon": {"type": "boolean", "description": "set_global (opt-in): true also asks the browser's state sync to run soon (stateSync.requestSoon), so the server holds the value before the next step reads it. Adds no state; absent, the periodic sync saves it as always."},
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "play_sound", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "play_sound", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "log_row", "start_patrol", "resume_patrol", "open_rite"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -6727,6 +6748,10 @@
           "type": "boolean",
           "description": "false: this NPC's sprite sheet is never offered as a player avatar (AvatarUnlocks). Atlases with a large frameSize/feetY (dagon, deep_one) are refused regardless, because the player body is built for 80px."
         },
+        "hiddenIf": {
+          "type": "string",
+          "description": "A condition on the globals, in the eventMapping grammar ('globalVars.x', '!globalVars.x', 'globalVars.x === 'a'', terms joined by &&, no '||', parentheses or '=='). Read once, when the NPC registers (its room loads, or loads again after a reload, against the restored globals); if it holds, the sprite is created hidden. A global that changes later does nothing while the room is loaded. Use it for the old record of an NPC who has moved to another room. Put the way back in the condition ('globalVars.moved === true && !globalVars.back'), not in a setVisible true mapping, which only fires while the room is loaded. A setVisible already recorded for the NPC wins over it. walkOut on an NPC hiddenIf hid does nothing and emits no npc_left."
+        },
         "ttsChatter": {
           "type": "boolean",
           "description": "Only matters for an NPC with behavior.initiallyHidden. TTS voicing (TtsLineExtractor) counts a hidden NPC's chatter clips as requested only when the scenario can reveal the NPC, which it detects from setVisible and walkIn mappings and from reveal_hostiles. true: count the chatter clips anyway. false: leave them out. Use it only where that detection is wrong. No effect on a visible NPC."
@@ -7121,7 +7146,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound: play only while the player stands in one of these rooms."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "npcs": {"type": "array", "items": {"type": "string"}, "description": "reveal_hostiles: the NPC ids shown as hostile (apply-actions.js reads action.npcs)"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "sound": {"type": "string", "minLength": 1, "description": "play_sound: a sound key in SoundManager's soundNames list (systems/sound-manager.js), e.g. klaxon."}, "volume": {"type": "number", "description": "play_sound: 0 to 1 (default 0.8); out of range is clamped, and the validator warns."}, "times": {"type": "number", "description": "play_sound: how many plays, 1 to 5 (default 1)."}, "gapMs": {"type": "number", "description": "play_sound: ms to wait after each play ends, 0 to 5000 (default 300)."}, "inRooms": {"type": "array", "items": {"type": "string"}, "description": "play_sound: play only while the player stands in one of these rooms."}, "logSource": {"type": "string", "minLength": 1, "description": "log_row: the declared logSources id the row belongs to."}, "row": {"type": "string", "pattern": "^e[0-9]{1,3}$", "description": "log_row: the id of one of that source's eventRows."}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
