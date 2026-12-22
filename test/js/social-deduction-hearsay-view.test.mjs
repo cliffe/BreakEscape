@@ -1,6 +1,6 @@
 // View test for the hearsay pencils on the icon board and the lie lines in the debrief (mistakes-cost plan slice B, review m2):
 // the real icon view and debrief view in jsdom, on the test_mistakes_cost_info scenario. The pencils carry data-state and a
-// visible state word; the debrief draws a heading over its lie lines; counted and false-about-the-guilty items read right.
+// visible state word; the debrief draws a heading over its lie lines; counts alone settle nothing and false-about-the-guilty items read right.
 // Run with: bin/test-js test/js/social-deduction-hearsay-view.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -102,15 +102,16 @@ test('the board draws a pencil per held item under its suspect, with data-state 
     assert.equal(p.find((x) => x.fact === H_TRUE).owner, 'mci_ada');
 });
 
-test('struck by a cell, struck by count, and inked read as WRONG / CONFIRMED words on the node', async () => {
+test('struck and inked by a cell read as WRONG / CONFIRMED words; a count alone leaves the claim unconfirmed', async () => {
     let r = await open({ social: social(), globals: g(H_TRUE, H_FALSE, 'mci_ben_where', 'mci_ada_sign_1') });
     let p = pencils(r.scene);
     assert.deepEqual([p.find((x) => x.fact === H_FALSE).state, p.find((x) => x.fact === H_FALSE).word], ['struck', 'Wrong']);
     assert.deepEqual([p.find((x) => x.fact === H_TRUE).state, p.find((x) => x.fact === H_TRUE).word], ['inked', 'Confirmed']);
-    // by count: Ada's register takes the only in_hall, so Ben's hall item is struck with none of his own cells held
+    // never by count: Ada's register takes the only in_hall, but Ben's hall item stays pencilled until a tile of his own
+    // is held (hearsay deal, 346786841a)
     r = await open({ social: social(), globals: g(H_FALSE, 'mci_ada_where') });
     p = pencils(r.scene);
-    assert.equal(p.find((x) => x.fact === H_FALSE).state, 'struck');
+    assert.deepEqual([p.find((x) => x.fact === H_FALSE).state, p.find((x) => x.fact === H_FALSE).word], ['pencil', 'Unconfirmed']);
 });
 
 test('a false item about the guilty suspect and a true item about the innocent one read by the same rule', () => {
