@@ -1,0 +1,13 @@
+{
+  "key": "872d664b4c9db13b260e85a9e1d9a5f5",
+  "npc": "farah_guard",
+  "text": "Hall's gone quiet. That was you, wasn't it.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T07:36:09Z"
+}

@@ -128,7 +128,7 @@ Narrator: She goes out through the lock without looking back at him.
 }
 // Row 11: outside the chain, so it plays on every route that set the flag (the setter is a mapping on agent_0x99).
 {zd_counter_trace:
-    Dr Adrian Tesseract: Zero Day traced you at that console. They know your face now.
+    Dr Adrian Tesseract: Zero Day traced you at that console. They know it was you.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. When you've finished on my terminal, its count begins. #delivery: polite only as a threat; no warmth, no amusement; every word measured and final

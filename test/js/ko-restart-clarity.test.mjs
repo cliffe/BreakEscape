@@ -24,7 +24,8 @@ const copy = (rel) => {
 };
 ['ui/game-over-screen.js', 'ui/session-restart-confirm.js', 'systems/player-health.js',
  'systems/player-damage-interrupt.js', 'events/combat-events.js', 'config/combat-config.js',
- 'utils/desktop-app.js', 'core/respawn-checkpoint.js', 'core/resume-spawn.js'].forEach(copy);
+ 'utils/desktop-app.js', 'core/respawn-checkpoint.js', 'core/resume-spawn.js',
+ 'systems/npc-chase-leash.js'].forEach(copy);
 
 const dom = new JSDOM('<!doctype html><body></body>');
 const emitted = [];
