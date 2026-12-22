@@ -13,7 +13,7 @@ import PhoneChatConversation from './phone-chat-conversation.js';
 import PhoneChatHistory from './phone-chat-history.js';
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from '../person-chat/person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice, holdChoicesWhileAsking } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice, holdChoicesWhileAsking, guardChoiceTaps } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
 import { choiceIndexFromKey, menuShouldLapse, isKeepOpenTag, isHomeStubMenu } from './phone-chat-choices.js';
@@ -359,6 +359,8 @@ export class PhoneChatMinigame extends MinigameScene {
             });
         }
         
+        guardChoiceTaps(this, this.ui.elements.choicesContainer, '.choice-button');
+
         // Choice button clicks
         this.addEventListener(this.ui.elements.choicesContainer, 'click', (e) => {
             const choiceButton = e.target.closest('.choice-button');
@@ -447,6 +449,13 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         
+        // The next menu takes the focus after a keyboard pick, so a held Enter would click through it
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')
+            && event.target?.closest?.('.choice-button')) {
+            event.preventDefault();
+            return;
+        }
+
         switch(event.key) {
             case 'Escape': {
                 // A forced call (disableClose) ignores Esc, as person-chat does
@@ -475,6 +484,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 const choiceIndex = choiceIndexFromKey(event.key, choices.length);
                 if (choiceIndex >= 0) {
                     event.preventDefault();
+                    if (event.repeat) break;   // a held key is one pick, not one from every menu that follows
                     this._chooseOnce(choiceIndex);
                 }
                 break;
