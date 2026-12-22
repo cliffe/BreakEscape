@@ -163,3 +163,42 @@ test('MCI L: drawing a struck hearsay writes no flag from the view', async () =>
     assert.equal(rt.calls.filter((c) => c[0] === 'markHearsayStruck').length, 0);
     assert.equal(gl.ded_hs_struck, undefined);
 });
+
+// A dealt card's `said`: the tile shows only the words, so a true and a false rumour differ in nothing else.
+test('a rumour with said shows the words and the source, with no icon and no star', async () => {
+    const withSaid = (says, said) => social((x) => {
+        Object.assign(x.intelFacts[H_FALSE].hearsay, { said, says });
+    });
+    const tile = async (s, extra = []) => {
+        const { scene } = await open({ social: s, globals: g(H_FALSE, ...extra) });
+        return scene.container.querySelector(`.ded-hs[data-fact="${H_FALSE}"]`);
+    };
+    let el = await tile(withSaid('mark', 'Went past <b>the</b> desk'));
+    const span = el.querySelector('.ded-hs-said');
+    assert.equal(span.textContent, 'Went past <b>the</b> desk');
+    assert.equal(span.children.length, 0, 'text, never markup');
+    assert.equal(el.querySelector('img, .ded-ic, .ded-hs-icon, .ded-hs-short'), null);
+    assert.equal(el.querySelector('.ded-hs-cap').textContent, 'Heard from Ada Quill');
+    assert.equal(el.querySelector('.ded-hs-word').textContent, 'Unconfirmed');
+    assert.equal(el.getAttribute('title'), 'Heard from Ada Quill: "Went past <b>the</b> desk" (Unconfirmed)');
+    assert.equal(el.getAttribute('aria-label'), el.getAttribute('title'));
+    // the evidence arrives: the state still settles
+    el = await tile(withSaid('mark', 'Went past the desk'), ['mci_ben_where', 'mci_ada_sign_1']);
+    assert.equal(el.querySelector('.ded-hs-word').textContent, 'Wrong');
+    // without said: the old look
+    el = await tile(social());
+    assert.equal(el.querySelector('.ded-hs-said'), null);
+    assert.ok(el.querySelector('.ded-hs-icon, .ded-hs-short'));
+});
+
+test('before evidence, a true and a false rumour with said differ only in the words', async () => {
+    const html = async (says, clue, said) => {
+        const s = social((x) => { Object.assign(x.intelFacts[H_FALSE].hearsay, { said, says, clue }); });
+        const { scene } = await open({ social: s, globals: g(H_FALSE) });
+        return scene.container.querySelector(`.ded-hs[data-fact="${H_FALSE}"]`).outerHTML.split(said).join('SAID');
+    };
+    const hs = scen.social.intelFacts[H_FALSE].hearsay;
+    const other = Object.keys(scen.social.deduction.clues).find((c) => c !== hs.clue && scen.social.deduction.clues[c].slot === hs.slot);
+    assert.ok(other, 'a second clue in the slot');
+    assert.equal(await html('mark', hs.clue, 'Words one'), await html('clean', other, 'Words two'));
+});

@@ -126,10 +126,13 @@ export function hearsayView(ded, intel, S, people, held, ctx) {
         const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
         const heard = fillString(S.hearsayHeard, { source: sourceName });
         const text = typeof fact.text === 'string' ? fact.text : '';
+        // only what was said (a dealt card's `said`): the tile shows it in place of any evidence icon
+        const said = typeof fact.hearsay?.said === 'string' ? fact.hearsay.said.trim() : '';
         (out[item.suspect] = out[item.suspect] || []).push({
             fact: item.fact, clue: item.clue, slot: item.slot, source: item.source, sourceName, ...(item.says ? { says: item.says } : {}),
             label: fact.label || (ded.clues[item.clue] || {}).label || '', text, state, stateWord, heard,
-            aria: `${heard}: ${text} ${stateWord}.`.replace(/\s+/g, ' ')
+            ...(said ? { said } : {}),
+            aria: (said ? `${heard}: "${said}" (${stateWord})` : `${heard}: ${text} ${stateWord}.`).replace(/\s+/g, ' ')
         });
     }
     return out;
