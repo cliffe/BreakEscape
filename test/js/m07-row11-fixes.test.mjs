@@ -60,8 +60,8 @@ test('shut-window row: truth table', { skip }, () => {
   assert.ok(!on(shut().condition, { ...windowState, projection_revised: false }));
 });
 
-test('the two new rows are the last two on HaX', { skip }, () => {
-  assert.deepEqual(rows().slice(-2), [shut(), twin()]);
+test('the two Q4 rows sit just before the seven cut rows on HaX', { skip }, () => {
+  assert.deepEqual(rows().slice(-9, -7), [shut(), twin()]);
 });
 
 // The real mapping code: rows registered in list order, the real dispatcher, the real timed-text delivery.
