@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mkdtempSync, mkdirSync, writeFileSync, copyFileSync, chmodSync, symlinkSync,
-  existsSync, statSync, utimesSync, rmSync, realpathSync, readdirSync, lstatSync, readFileSync, appendFileSync, mkdtempSync as mkdt,
+  existsSync, statSync, utimesSync, rmSync, realpathSync, readdirSync, lstatSync, readFileSync, appendFileSync, mkdtempSync as mkdt, readlinkSync,
 } from 'node:fs';
 import { spawnSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -35,6 +35,14 @@ function age(p, seconds) {
     utimesSync(q, t, t);
   };
   walk(p);
+}
+const gitDir = (wt) => git(wt, 'rev-parse', '--absolute-git-dir');
+const reflog = (wt) => join(gitDir(wt), 'logs', 'HEAD');
+// Rewrite the time in every reflog entry: idle time comes from there, not mtime.
+function stamp(wt, seconds) {
+  const t = Math.floor(Date.now() / 1000 - seconds);
+  const f = reflog(wt);
+  writeFileSync(f, readFileSync(f, 'utf8').replace(/> \d+ ([+-]\d{4})/g, `> ${t} $1`));
 }
 function mk(p, seconds, content = 'x') {
   mkdirSync(p, { recursive: true });
@@ -68,12 +76,16 @@ function build() {
   writeFileSync(join(ext, 'wt-ahead', 'new'), 'n');
   git(join(ext, 'wt-ahead'), 'add', 'new');
   git(join(ext, 'wt-ahead'), 'commit', '-q', '-m', 'ahead');
+  // The others stand for landed work: a commit of their own that is in main.
+  for (const n of ['wt-landed', 'wt-kept', 'wt-linked', 'wt-fresh']) {
+    git(join(ext, n), 'commit', '-q', '--allow-empty', '-m', n);
+    git(repo, 'merge', '-q', '--no-edit', n);
+  }
   // Only wt-linked is reached through a symlink; the link dir is also a link dir.
   mkdirSync(join(T, 'links'));
   symlinkSync(join(ext, 'wt-linked'), join(T, 'links', 'wt-linked'));
   for (const n of ['wt-landed', 'wt-kept', 'wt-ahead', 'wt-linked']) {
-    const gd = git(join(ext, n), 'rev-parse', '--absolute-git-dir');
-    age(join(gd, 'logs', 'HEAD'), 5 * 3600);
+    stamp(join(ext, n), 5 * 3600);
   }
   // Test logs: one big and idle, one small, in the checkout.
   const log = join(repo, 'test', 'dummy', 'log');
@@ -242,7 +254,7 @@ test('with no settings file only <checkout>/.claude/worktrees is considered and 
 test('numeric settings that are not whole numbers stop the run before anything is listed', (ctx) => {
   const t = build();
   ctx.after(() => rmSync(t.T, { recursive: true, force: true }));
-  const keys = ['CLEAN_WT_MIN_AGE_HOURS', 'CLEAN_LOG_MAX_MB', 'CLEAN_LOG_IDLE_MIN', 'CLEAN_LOG_KEEP_MB', 'CLEAN_TRAIN_DAYS',
+  const keys = ['CLEAN_WT_MIN_AGE_HOURS', 'CLEAN_WT_NEW_MIN_AGE_HOURS', 'CLEAN_LOG_MAX_MB', 'CLEAN_LOG_IDLE_MIN', 'CLEAN_LOG_KEEP_MB', 'CLEAN_TRAIN_DAYS',
     'CLEAN_TRAIN_KEEP_NEWEST', 'CLEAN_SCRATCH_DAYS', 'CLEAN_TMPDIR_DAYS', 'CLEAN_LOW_PCT'];
   for (const k of keys) {
     for (const bad of ['x', '', '2d', 'a[$(touch ' + t.T + '/pwned)]']) {
@@ -339,7 +351,7 @@ test('CLEAN_TALLY_FILE from outside is ignored', (ctx) => {
 test('non-ASCII digits are refused as numbers, whatever the locale', (ctx) => {
   const t = build();
   ctx.after(() => rmSync(t.T, { recursive: true, force: true }));
-  const keys = ['CLEAN_WT_MIN_AGE_HOURS', 'CLEAN_LOG_MAX_MB', 'CLEAN_LOG_IDLE_MIN', 'CLEAN_LOG_KEEP_MB', 'CLEAN_TRAIN_DAYS',
+  const keys = ['CLEAN_WT_MIN_AGE_HOURS', 'CLEAN_WT_NEW_MIN_AGE_HOURS', 'CLEAN_LOG_MAX_MB', 'CLEAN_LOG_IDLE_MIN', 'CLEAN_LOG_KEEP_MB', 'CLEAN_TRAIN_DAYS',
     'CLEAN_TRAIN_KEEP_NEWEST', 'CLEAN_SCRATCH_DAYS', 'CLEAN_TMPDIR_DAYS', 'CLEAN_LOW_PCT'];
   for (const k of keys) {
     for (const bad of ['１', '³', '٣', '1１']) {
@@ -563,4 +575,153 @@ test('CLEAN_SYSTMP_ROOTS: only /tmp or /var/tmp; tmpdirs there takes own mktemp 
   assert.equal(ap.status, 0, ap.stdout + ap.stderr);
   assert.ok(!existsSync(old), ap.stdout);
   for (const p of [claude, fresh, open]) assert.ok(existsSync(p), `${p} removed:\n${ap.stdout}`);
+});
+
+// A worktree of the fixture repo under ext/, idle for `hours`. `landed` gives it a
+// commit of its own that is in main; `detach` makes a detached checkout.
+function addWt(t, name, { hours = 5, landed = true, detach = false, dir = t.ext } = {}) {
+  const p = join(dir, name);
+  git(t.repo, 'worktree', 'add', '-q', ...(detach ? ['--detach', p] : [p, '-b', name]));
+  if (landed) {
+    git(p, 'commit', '-q', '--allow-empty', '-m', name);
+    git(t.repo, 'merge', '-q', '--no-edit', git(p, 'rev-parse', 'HEAD'));
+  }
+  stamp(p, hours * 3600);
+  return p;
+}
+function fixture(ctx) {
+  const t = build();
+  ctx.after(() => rmSync(t.T, { recursive: true, force: true }));
+  t.env.CLEAN_WORKTREE_GLOBS = `${t.ext}/*`;
+  return t;
+}
+const wtClean = (t, ...args) => run(t, 'wt-clean.sh', args).stdout;
+
+test('idle time is the time in the last reflog entry, not the file mtime', (ctx) => {
+  const t = fixture(ctx);
+  const oldEntry = addWt(t, 'old-entry');
+  const newEntry = addWt(t, 'new-entry', { hours: 0.1 });
+  const now = Date.now() / 1000;
+  utimesSync(reflog(oldEntry), now, now);
+  utimesSync(reflog(newEntry), now - 9 * DAY, now - 9 * DAY);
+  const out = wtClean(t);
+  assert.match(out, /WOULD old-entry /);
+  assert.match(out, /SKIP  new-entry \(touched [5-7] min ago\)/);
+  wtClean(t, '--apply');
+  assert.ok(!existsSync(oldEntry));
+  assert.ok(existsSync(newEntry));
+});
+
+test('no usable reflog time: missing, empty, unparsable and future-dated logs are skipped', (ctx) => {
+  const t = fixture(ctx);
+  const made = Object.fromEntries(['no-log', 'empty-log', 'bad-log', 'future-log'].map((n) => [n, addWt(t, n)]));
+  rmSync(reflog(made['no-log']));
+  writeFileSync(reflog(made['empty-log']), '');
+  appendFileSync(reflog(made['bad-log']), 'garbage\n');
+  stamp(made['future-log'], -3600);
+  // An old mtime must not rescue any of them.
+  for (const n of ['empty-log', 'bad-log', 'future-log']) utimesSync(reflog(made[n]), 1e9, 1e9);
+  const out = wtClean(t, '--apply');
+  for (const [n, p] of Object.entries(made)) {
+    assert.match(out, new RegExp(`SKIP  ${n} \\(no usable reflog time\\)`), out);
+    assert.ok(existsSync(p), n);
+  }
+});
+
+test('a worktree with no commits of its own needs the longer idle time, detached or not', (ctx) => {
+  const t = fixture(ctx);
+  const young = [addWt(t, 'cut-2h', { landed: false, hours: 2 }), addWt(t, 'det-2h', { landed: false, detach: true, hours: 2 })];
+  const old = [addWt(t, 'cut-25h', { landed: false, hours: 25 }), addWt(t, 'det-25h', { landed: false, detach: true, hours: 25 })];
+  const worked = addWt(t, 'worked-2h', { hours: 2 });
+  const out = wtClean(t, '--apply');
+  for (const n of ['cut-2h', 'det-2h']) assert.match(out, new RegExp(`SKIP  ${n} \\(no commits of its own yet, touched 1[12]\\d min ago\\)`), out);
+  for (const p of young) assert.ok(existsSync(p), p);
+  for (const p of [...old, worked]) assert.ok(!existsSync(p), `${p}\n${out}`);
+  // The setting is honoured.
+  const env = { ...t.env, CLEAN_WT_NEW_MIN_AGE_HOURS: '1' };
+  assert.match(sh(join(t.repo, 'tools', 'wt-clean.sh'), [], { env }).stdout, /WOULD cut-2h /);
+});
+
+test('node_modules and .bundle symlinks: the worktree goes, the targets survive', (ctx) => {
+  const t = fixture(ctx);
+  const wt = addWt(t, 'linked-deps');
+  const shared = join(t.T, 'shared');
+  mk(join(shared, 'nm', 'pkg'));
+  mk(join(shared, 'bundle'));
+  symlinkSync(join(shared, 'nm'), join(wt, 'node_modules'));
+  symlinkSync(join(shared, 'bundle'), join(wt, '.bundle'));
+  assert.match(wtClean(t), /WOULD linked-deps /);
+  assert.ok(lstatSync(join(wt, 'node_modules')).isSymbolicLink(), 'dry run leaves the link');
+  assert.match(wtClean(t, '--apply'), /REMOVED linked-deps /);
+  assert.ok(!existsSync(wt));
+  assert.equal(readFileSync(join(shared, 'nm', 'pkg', 'f'), 'utf8'), 'x');
+  assert.equal(readFileSync(join(shared, 'bundle', 'f'), 'utf8'), 'x');
+});
+
+test('a real untracked node_modules or .bundle folder is skipped, dry run and apply', (ctx) => {
+  const t = fixture(ctx);
+  const made = { node_modules: addWt(t, 'real-nm'), '.bundle': addWt(t, 'real-bundle') };
+  for (const [d, p] of Object.entries(made)) mk(join(p, d, 'pkg'));
+  for (const args of [[], ['--apply']]) {
+    const out = wtClean(t, ...args);
+    assert.match(out, /SKIP  real-nm \(real node_modules folder, remove by hand\)/);
+    assert.match(out, /SKIP  real-bundle \(real \.bundle folder, remove by hand\)/);
+    for (const [d, p] of Object.entries(made)) assert.equal(readFileSync(join(p, d, 'pkg', 'f'), 'utf8'), 'x');
+  }
+});
+
+test('plain remove refusing shows FAIL, keeps the worktree and its link, and carries on', (ctx) => {
+  const t = fixture(ctx);
+  const locked = addWt(t, 'a-locked');
+  const later = addWt(t, 'z-later');
+  mk(join(t.T, 'shared-nm'));
+  symlinkSync(join(t.T, 'shared-nm'), join(locked, 'node_modules'));
+  git(t.repo, 'worktree', 'lock', locked);
+  const out = wtClean(t, '--apply');
+  assert.match(out, /FAIL  a-locked \(fatal: .*locked/);
+  assert.ok(existsSync(locked));
+  assert.ok(lstatSync(join(locked, 'node_modules')).isSymbolicLink(), 'link put back');
+  assert.equal(readlinkSync(join(locked, 'node_modules')), join(t.T, 'shared-nm'));
+  assert.ok(existsSync(join(t.T, 'shared-nm', 'f')));
+  assert.ok(!existsSync(later), out);
+  assert.ok(out.indexOf('FAIL  a-locked') < out.indexOf('REMOVED z-later'), 'z-later handled after the failure');
+});
+
+test('status.showUntrackedFiles=no does not hide untracked work', (ctx) => {
+  const t = fixture(ctx);
+  const wt = addWt(t, 'hidden-work');
+  writeFileSync(join(wt, 'notes'), 'keep\n');
+  git(t.repo, 'config', 'status.showUntrackedFiles', 'no');
+  assert.match(wtClean(t, '--apply'), /SKIP  hidden-work \(uncommitted changes\)/);
+  assert.ok(existsSync(join(wt, 'notes')));
+});
+
+test('sibling worktrees are considered only when the globs name them (the example line)', (ctx) => {
+  const t = fixture(ctx);
+  delete t.env.CLEAN_WORKTREE_GLOBS;
+  delete t.env.CLEAN_CONF;
+  const sibs = ['p-1', 'BreakEscape-x', 'other-y'].map((n) => addWt(t, n, { dir: t.T }));
+  assert.doesNotMatch(wtClean(t), /p-1|BreakEscape-x|other-y/);
+  const line = readFileSync(join(tools, 'clean.conf.example'), 'utf8').split('\n')
+    .find((l) => /^#CLEAN_WORKTREE_GLOBS=.*BreakEscape-\*/.test(l));
+  assert.ok(line, 'example line present');
+  const conf = join(t.T, 'sib.conf');
+  writeFileSync(conf, `${line.slice(1)}\n`);
+  t.env.CLEAN_CONF = conf;
+  const out = wtClean(t);
+  assert.match(out, /WOULD p-1 /);
+  assert.match(out, /WOULD BreakEscape-x /);
+  assert.doesNotMatch(out, /other-y/);
+  for (const p of sibs) assert.ok(existsSync(p));
+});
+
+test('CLEAN_WT_NEW_MIN_AGE_HOURS=0 is refused', (ctx) => {
+  const t = fixture(ctx);
+  const r = run2(t, 'wt-clean.sh', [], { CLEAN_WT_NEW_MIN_AGE_HOURS: '0' });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /CLEAN_WT_NEW_MIN_AGE_HOURS=0/);
+});
+
+test('wt-clean never forces a worktree removal', () => {
+  assert.doesNotMatch(readFileSync(join(tools, 'wt-clean.sh'), 'utf8'), /worktree\s+remove\s+(--force|-f)\b/);
 });

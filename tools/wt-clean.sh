@@ -5,14 +5,26 @@
 # machine's settings (tools/clean-lib.sh; tools/clean.conf.example): with no
 # settings file, worktrees under <checkout>/.claude/worktrees, keeping
 # p-9-2-h and p-train36-live.
-# A worktree goes only if: its HEAD is in main, it has no changes other than
-# untracked node_modules/.bundle, its HEAD has not moved for CLEAN_WT_MIN_AGE_HOURS
-# (3 by default; git status rewrites index, so index mtime is useless), no server
+# A worktree goes only if: its HEAD is in main, it has no changes other than an
+# untracked node_modules/.bundle symlink, it has been idle long enough, no server
 # pid file (tmp/pids) or live pid file (test/dummy/tmp/pids, tools/playtest) or
 # process (working directory or open file) is in it, no fresh tmp/in-use marker
 # (touch it to say a session will come back), and it isn't on the keep list.
 # It is also skipped if git-ignored files other than build and test clutter are
 # present (for example tmp/pixellab art), so nothing worth keeping is lost.
+# Idle time is the timestamp written in the last entry of the worktree's
+# logs/HEAD, not the file's mtime: a repo-wide git gc rewrites that file in every
+# worktree. (git status rewrites index, so index mtime is useless too.) No usable
+# timestamp (missing, empty, unparsable or in the future) means SKIP.
+# The limit is CLEAN_WT_MIN_AGE_HOURS (1 by default). HEAD being in main does not
+# show that work finished, since a branch just cut from main looks the same: a
+# worktree (detached too) whose logs/HEAD has no commit, merge, cherry-pick,
+# rebase or pull entry needs CLEAN_WT_NEW_MIN_AGE_HOURS (24 by default).
+# Removal is a plain `git worktree remove`, never forced. It refuses untracked
+# files, so under --apply, after every check has passed, a node_modules or .bundle
+# symlink is unlinked first (never its target), and put back if the removal is
+# refused (FAIL, with git's message). A real untracked node_modules or .bundle
+# folder is skipped, to be removed by hand.
 # A worktree reached through a symlink (a glob in CLEAN_WORKTREE_GLOBS, or a link
 # in CLEAN_SYMLINK_DIRS) is matched by its real path, and the link left dangling
 # by the removal is removed too (the link only).
@@ -24,7 +36,6 @@ SAFE='^(\.bundle/|node_modules|log/|tmp/(cache|pids|sockets|storage)/|tmp/(resta
 case "${1:-}" in --apply) CLEAN_APPLY=1;; ""|--dry-run) ;; *) echo "usage: $0 [--apply]" >&2; exit 2;; esac
 cd "$CHECKOUT" || exit 1
 now=$(date +%s)
-min_age=$(( CLEAN_WT_MIN_AGE_HOURS * 3600 ))
 clean_read_cwds
 
 # Candidate worktrees: the real path of every glob match (a match may be a symlink).
@@ -63,9 +74,11 @@ while read -r wt; do
   if [ "$wt" = / ] || [ "$wt" = "$CLEAN_HOME" ]; then echo "SKIP  $n (protected path)"; continue; fi
   head=$(git -C "$wt" rev-parse HEAD 2>/dev/null) || { echo "SKIP  $n (no HEAD)"; continue; }
   if ! git merge-base --is-ancestor "$head" "$CLEAN_MAIN_BRANCH"; then echo "SKIP  $n (not in $CLEAN_MAIN_BRANCH)"; continue; fi
-  st=$(git -C "$wt" status --porcelain) || { echo "SKIP  $n (git status failed)"; continue; }
-  dirty=$(grep -vE '^\?\? (node_modules|\.bundle/?)$' <<<"$st")
+  # --untracked-files: a status.showUntrackedFiles=no setting must not hide work.
+  st=$(git -C "$wt" status --porcelain --untracked-files=normal) || { echo "SKIP  $n (git status failed)"; continue; }
+  dirty=$(grep -vE '^\?\? (node_modules|\.bundle)/?$' <<<"$st")
   if [ -n "$dirty" ]; then echo "SKIP  $n (uncommitted changes)"; continue; fi
+  untracked=$st
   if ls "$wt"/tmp/pids/*.pid >/dev/null 2>&1; then echo "SKIP  $n (server pid file)"; continue; fi
   live=
   for pf in "$wt"/test/dummy/tmp/pids/*.pid "$wt"/tools/playtest/*.pid; do clean_pid_alive "$pf" && live=$pf; done
@@ -73,21 +86,51 @@ while read -r wt; do
   if clean_busy "$wt"; then echo "SKIP  $n (a process is working in it)"; continue; fi
   if clean_in_use "$wt"; then echo "SKIP  $n (in-use marker tmp/in-use is fresh)"; continue; fi
   gd=$(git -C "$wt" rev-parse --absolute-git-dir)
-  age=$(( now - $(stat -c %Y "$gd/logs/HEAD" 2>/dev/null || echo "$now") ))
-  if [ $age -lt $min_age ]; then echo "SKIP  $n (touched $((age/60)) min ago)"; continue; fi
+  # The time in the last reflog entry: "<old> <new> <who> <seconds> <zone>\t<message>".
+  last=$(tail -n 1 -- "$gd/logs/HEAD" 2>/dev/null)
+  last=${last%%$'\t'*}
+  if ! [[ $last =~ \>\ ([0-9]{1,12})\ [+-][0-9]{4}$ ]] || [ $(( 10#${BASH_REMATCH[1]} )) -gt "$now" ]; then
+    echo "SKIP  $n (no usable reflog time)"; continue
+  fi
+  age=$(( now - 10#${BASH_REMATCH[1]} ))
+  if grep -qE $'^[^\t]*\t(commit|merge|cherry-pick|rebase|pull)' "$gd/logs/HEAD"; then
+    min_age=$(( CLEAN_WT_MIN_AGE_HOURS * 3600 )); why=
+  else
+    min_age=$(( CLEAN_WT_NEW_MIN_AGE_HOURS * 3600 )); why='no commits of its own yet, '
+  fi
+  if [ $age -lt $min_age ]; then echo "SKIP  $n (${why}touched $((age/60)) min ago)"; continue; fi
   st=$(git -C "$wt" status --porcelain --ignored -uall 2>/dev/null) || { echo "SKIP  $n (git status failed)"; continue; }
   keep=$(sed -n 's/^!! //p' <<<"$st" | grep -vE "$SAFE" | head -1)
   if [ -n "$keep" ]; then echo "SKIP  $n (ignored file worth keeping: $keep)"; continue; fi
+  real=
+  for x in node_modules .bundle; do
+    grep -qxF "?? $x/" <<<"$untracked" && { real=$x; break; }
+  done
+  if [ -n "$real" ]; then echo "SKIP  $n (real $real folder, remove by hand)"; continue; fi
   kb=$(clean_kb "$wt"); vol=$(clean_vol "$wt")
   if [ "$CLEAN_APPLY" = 1 ]; then
-    if git worktree remove --force "$wt" 2>/dev/null; then
+    # Plain remove refuses untracked files, so take the untracked links away first.
+    unlinked=()
+    for x in node_modules .bundle; do
+      [ -L "$wt/$x" ] || continue
+      git -C "$wt" ls-files --error-unmatch -- "$x" >/dev/null 2>&1 && continue
+      target=$(readlink -- "$wt/$x") && rm -f -- "$wt/$x" && unlinked+=("$x" "$target")
+    done
+    if err=$(git -c status.showUntrackedFiles=normal worktree remove "$wt" 2>&1); then
       echo "REMOVED $n  $(clean_h "$kb")  $wt"; clean_tally "$vol" "$kb"
       set -f
       for l in $links; do
         if [ -L "$l" ] && [ ! -e "$l" ]; then rm -f -- "$l" && echo "UNLINKED  $l (dangling link to $n)"; fi
       done
       set +f
-    else echo "FAIL  $n"; fi
+    else
+      echo "FAIL  $n (${err//$'\n'/ })"
+      for ((i = 0; i < ${#unlinked[@]}; i += 2)); do
+        p=$wt/${unlinked[i]}
+        [ -e "$p" ] || [ -L "$p" ] || ln -s -- "${unlinked[i+1]}" "$p" ||
+          echo "FAIL  $n (could not put back $p -> ${unlinked[i+1]})"
+      done
+    fi
   else
     echo "WOULD $n  $(clean_h "$kb")  $wt"; clean_tally "$vol" "$kb"
     set -f; for l in $links; do echo "WOULD unlink $l (link to $n)"; done; set +f
