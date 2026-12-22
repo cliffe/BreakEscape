@@ -29,6 +29,7 @@ import { personChatBackgroundFor } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs, hasSkipStopTag } from './dialogue-pacing.js';
 import { isSessionOverlayShowing, onSessionOverlayClosed, whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { displayDashes } from '../../utils/display-dashes.js';
+import { getDisplaySettings, textAdvanceMode } from '../../ui/display-settings.js';
 
 /** The one end-of-conversation prompt, for every path that ends a chat (touch first, keyboard second). */
 export const END_PROMPT = 'Tap Close or press Space.';
@@ -107,7 +108,7 @@ export class PersonChatMinigame extends MinigameScene {
         this.isConversationActive = false;
         this.currentSpeaker = null; // Track current speaker ID ('player' or NPC id)
         this.lastResult = null; // Store last continue() result for choice handling
-        this.isClickThroughMode = false; // If true, player must click to advance between dialogue lines (starts in AUTO mode)
+        this.isClickThroughMode = false; // Tap to continue (display setting textAdvance): a line waits for a press (setTextAdvanceMode)
         this.pendingContinueCallback = null; // Callback waiting for player click in click-through mode
         this._lineSeq = 0; // One per line shown by displayDialogueBlocksSequentially
         this._awaitingAdvanceSeq = null; // The line that is shown but not yet scheduled to advance
@@ -544,27 +545,39 @@ export class PersonChatMinigame extends MinigameScene {
     }
 
     /**
-     * Toggle between automatic timing and click-through mode
+     * Auto or tap to continue (the display setting textAdvance). Read when the conversation starts and
+     * followed while it is open. Tap mode holds each line that is left for the player to read until a
+     * press; everything else (a minigame opening, a queued flush, the close after an exit) stays timed.
+     * A switch mid-line neither skips nor repeats it: to tap, the line's timer is cancelled and the line
+     * stays; to auto, the held line's own delay starts from now.
+     * @param {string} mode - 'auto' or 'tap'; anything else is 'auto'
      */
-    toggleClickThroughMode() {
-        this.isClickThroughMode = !this.isClickThroughMode;
-        
-        if (this.isClickThroughMode) {
-            console.log('📋 Switched to CLICK-THROUGH mode');
-            this.ui.elements.continueButton.textContent = 'Continue';
-            // Cancel any pending automatic advances (timer only, keep the callback!)
+    setTextAdvanceMode(mode) {
+        const tap = textAdvanceMode(mode) === 'tap';
+        if (this.ui && !this._conversationOverAt) this.ui.setContinueLabel(tap ? 'Continue' : 'Skip');
+        if (this.ui) this.ui.advanceLabel = tap ? 'Continue' : 'Skip';
+        if (tap === this.isClickThroughMode) return;
+        this.isClickThroughMode = tap;
+        const pending = this.pendingContinueCallback;
+        if (this._cleanedUp || typeof pending !== 'function' || !this._waitsForTap(pending)) return;
+        if (tap) {
+            // Keep the callback: the next press runs it
             if (this.autoAdvanceTimer) {
                 clearTimeout(this.autoAdvanceTimer);
                 this.autoAdvanceTimer = null;
             }
-        } else {
-            console.log('📋 Switched to AUTOMATIC mode');
-            this.ui.elements.continueButton.textContent = 'Auto';
-            // Resume automatic advancement
-            this.showCurrentDialogue();
+            this._releaseOverlayHold?.();
+            this._releaseOverlayHold = null;
+        } else if (!this.autoAdvanceTimer && !this._releaseOverlayHold) {
+            this._armAutoAdvance(pending, pending._advanceDelay ?? DIALOGUE_AUTO_ADVANCE_DELAY);
         }
     }
-    
+
+    /** A step that leaves a line on screen for the player to read: in tap mode it waits for a press. */
+    _waitsForTap(callback) {
+        return callback?.isLineAdvance === true || callback?.waitsForTap === true;
+    }
+
     /**
      * Schedule the next dialogue advancement, respecting click-through mode
      * @param {Function} callback - Function to call to advance dialogue
@@ -594,42 +607,58 @@ export class PersonChatMinigame extends MinigameScene {
             return;
         }
 
-        if (this.isClickThroughMode) {
-            // In click-through mode, wait for button click to execute callback
-            console.log(`⏱️ scheduleDialogueAdvance: Stored callback for click-through mode`);
-        } else {
-            // In automatic mode, schedule execution after delay
-            console.log(`⏱️ scheduleDialogueAdvance: Will auto-advance after ${delay}ms`);
-            // Clear any existing timeout
+        // Kept for a switch from tap back to auto while this step is held (setTextAdvanceMode)
+        callback._advanceDelay = delay;
+
+        if (this.isClickThroughMode && this._waitsForTap(callback)) {
+            // Tap to continue: the line stays until a press (handleContinueButtonClick runs the callback)
             if (this.autoAdvanceTimer) {
                 clearTimeout(this.autoAdvanceTimer);
+                this.autoAdvanceTimer = null;
             }
             this._releaseOverlayHold?.();
             this._releaseOverlayHold = null;
-            // Held while the session-resume overlay is up (a reload mid-cutscene): the line
-            // stays on screen, and its full delay starts when Resume closes the overlay.
-            const arm = () => {
-                this.autoAdvanceTimer = setTimeout(() => {
-                    this.autoAdvanceTimer = null;
-                    if (isSessionOverlayShowing()) { hold(); return; }
-                    if (this.pendingContinueCallback && typeof this.pendingContinueCallback === 'function') {
-                        const pending = this.pendingContinueCallback;
-                        this.pendingContinueCallback = null;
-                        pending();
-                    }
-                }, delay);
-            };
-            const hold = () => {
-                this._releaseOverlayHold = onSessionOverlayClosed(() => {
-                    this._releaseOverlayHold = null;
-                    // Skipped if the line was moved on meanwhile (a jump, choices, cleanup)
-                    if (this.pendingContinueCallback === callback && !this.isClickThroughMode) arm();
-                });
-            };
-            if (isSessionOverlayShowing()) hold(); else arm();
+            console.log(`⏱️ scheduleDialogueAdvance: holding the line for a press (tap to continue)`);
+        } else {
+            console.log(`⏱️ scheduleDialogueAdvance: Will auto-advance after ${delay}ms`);
+            this._armAutoAdvance(callback, delay);
         }
     }
-    
+
+    /**
+     * Run `callback` after `delay` unless something else moves the line on first. Held while the
+     * session-resume overlay is up (a reload mid-cutscene): the line stays on screen, and its full
+     * delay starts when Resume closes the overlay.
+     */
+    _armAutoAdvance(callback, delay) {
+        // Clear any existing timeout
+        if (this.autoAdvanceTimer) {
+            clearTimeout(this.autoAdvanceTimer);
+        }
+        this._releaseOverlayHold?.();
+        this._releaseOverlayHold = null;
+        const arm = () => {
+            this.autoAdvanceTimer = setTimeout(() => {
+                this.autoAdvanceTimer = null;
+                if (isSessionOverlayShowing()) { hold(); return; }
+                if (this.pendingContinueCallback && typeof this.pendingContinueCallback === 'function') {
+                    const pending = this.pendingContinueCallback;
+                    this.pendingContinueCallback = null;
+                    pending();
+                }
+            }, delay);
+        };
+        const hold = () => {
+            this._releaseOverlayHold = onSessionOverlayClosed(() => {
+                this._releaseOverlayHold = null;
+                // Skipped if the line was moved on meanwhile (a jump, choices, cleanup), or is
+                // now held for a press (switched to tap to continue under the overlay)
+                if (this.pendingContinueCallback === callback && !(this.isClickThroughMode && this._waitsForTap(callback))) arm();
+            });
+        };
+        if (isSessionOverlayShowing()) hold(); else arm();
+    }
+
     /**
      * Start the minigame
      * Initializes conversation flow
@@ -648,6 +677,13 @@ export class PersonChatMinigame extends MinigameScene {
         // panel hidden until the first display decides, so a spent re-talk shows no empty
         // panel before it closes (engine-sweep F, m01 Derek after a lost fight).
         this._holdPanelForFirstDisplay();
+
+        // Auto or tap to continue: the player's display setting, followed while the chat is open
+        // (the base class removes the listener on cleanup)
+        this.setTextAdvanceMode(getDisplaySettings().textAdvance);
+        this.addEventListener(window, 'be:display-settings-changed', (e) => {
+            this.setTextAdvanceMode((e?.detail || getDisplaySettings()).textAdvance);
+        });
 
         // Start conversation with Ink
         this.startConversation();
@@ -2654,12 +2690,14 @@ export class PersonChatMinigame extends MinigameScene {
                 // No choices but can continue - auto-advance after delay
                 const holdMs = readingTimeMs(result.text);
                 console.log(`⏳ Auto-continuing in ${holdMs / 1000} seconds...`);
-                this.scheduleDialogueAdvance(() => this.showCurrentDialogue(), holdMs);
+                const next = () => this.showCurrentDialogue();
+                next.waitsForTap = !!(result.text && result.text.trim()); // a line is up: tap mode holds it
+                this.scheduleDialogueAdvance(next, holdMs);
             } else {
                 // No choices and can't continue - check if there's more content
                 // Try to continue anyway (for linear scripted conversations)
                 console.log('⏸️ No more choices, attempting to continue for next line...');
-                this.scheduleDialogueAdvance(() => this._continueAfterVerdict(() => {
+                const next = () => this._continueAfterVerdict(() => {
                     const nextLine = this.conversation.continue();
                     if (nextLine.text && nextLine.text.trim()) {
                         // There's more dialogue to show
@@ -2681,7 +2719,9 @@ export class PersonChatMinigame extends MinigameScene {
                         }
                         this.showConversationOverMessage(END_PROMPT);
                     }
-                }), readingTimeMs(result.text));
+                });
+                next.waitsForTap = !!(result.text && result.text.trim()); // a line is up: tap mode holds it
+                this.scheduleDialogueAdvance(next, readingTimeMs(result.text));
             }
         } catch (error) {
             console.error('❌ Error displaying dialogue:', error);
