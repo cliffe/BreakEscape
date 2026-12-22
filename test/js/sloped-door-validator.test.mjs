@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -75,20 +75,29 @@ test('a wall with two doors placed at different heights warns (rule 2)', { skip 
     assert.ok(out.length >= 1 && out.every(s => /different heights/.test(s)), out.join('\n'));
 });
 
-test('a flipped tile in the owner map warns (rule 6); a missing door-cell tile warns (rule 5)', { skip }, () => {
-    const flipped = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers[0].data[0] = 5 + 2147483648; }) }), pair());
+// The engine decides rules 5 and 6 from the painter room (a, the west room: its map, its last column, the row of
+// the door in its own frame), the same as doors.js slopedDecisionFor. The owner's (b) map does not enter.
+test('a flipped tile in the painter map warns (rule 6); a missing door-cell tile warns (rule 5)', { skip }, () => {
+    const flipped = check(fakeRepo({ w11: mapJson(11, j => { j.layers[0].data[0] = 5 + 2147483648; }), w10: mapJson(10) }), pair());
     assert.equal(flipped.length, 1);
     assert.match(flipped[0], /flipped tile/);
-    // the door cell of the owner (b): column 0, row 2
-    const bare = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers[0].data[2 * 10] = 0; }) }), pair());
+    // the door cell of the painter (a): its last column (10), row 2
+    const bare = check(fakeRepo({ w11: mapJson(11, j => { j.layers[0].data[2 * 11 + 10] = 0; }), w10: mapJson(10) }), pair());
     assert.equal(bare.length, 1);
-    assert.match(bare[0], /no visible tile at the door cell/);
+    assert.match(bare[0], /the painter room has no visible tile at the door cell/);
+});
+
+test('the owner map alone does not matter: a flipped tile or a bare door cell there stays clean, as in the engine', { skip }, () => {
+    const flipped = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers[0].data[0] = 5 + 2147483648; }) }), pair());
+    assert.deepEqual(flipped, []);
+    const bare = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers[0].data[2 * 10] = 0; }) }), pair());
+    assert.deepEqual(bare, []);
 });
 
 test('a scenario with the sloped pair named per door (doors[] entry) is checked too', { skip }, () => {
     const sc = pair(); delete sc.doorStyle;
     sc.rooms.b.doors = [{ connectedRoom: 'a', direction: 'west', doorStyle: 'sd2' }];
-    const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers[0].data[2 * 10] = 0; }) }), sc);
+    const out = check(fakeRepo({ w11: mapJson(11, j => { j.layers[0].data[2 * 11 + 10] = 0; }), w10: mapJson(10) }), sc);
     assert.equal(out.length, 1);
 });
 
@@ -109,10 +118,10 @@ test('a locked room, or a locked or gated door entry, no longer warns: the anima
     assert.deepEqual(check(repo, pair()), [], 'an open pair stays clean');
 });
 
-test('a group layer, or a tileset of another tile size, in the owner map warns (rule 6)', { skip }, () => {
-    const group = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers.push({ type: 'group', name: 'g', layers: [] }); }) }), pair());
+test('a group layer, or a tileset of another tile size, in the painter map warns (rule 6)', { skip }, () => {
+    const group = check(fakeRepo({ w11: mapJson(11, j => { j.layers.push({ type: 'group', name: 'g', layers: [] }); }), w10: mapJson(10) }), pair());
     assert.equal(group.length, 1); assert.match(group[0], /group layer/);
-    const size = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.tilesets[0].tilewidth = 16; j.tilesets[0].tileheight = 16; }) }), pair());
+    const size = check(fakeRepo({ w11: mapJson(11, j => { j.tilesets[0].tilewidth = 16; j.tilesets[0].tileheight = 16; }), w10: mapJson(10) }), pair());
     assert.equal(size.length, 1); assert.match(size[0], /tileset .* is 16x16, the map is 32x32/);
 });
 
@@ -137,6 +146,24 @@ test('rule 4 counts the doors on both rooms of the column (b west doors too), as
     assert.ok(out.some(w => /door a–b .*another sloped door on the same wall is 40 px away/.test(w)), out.join('\n'));
     const far = prelude.replace("'c' => 120", "'c' => 240");
     assert.ok(!check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc, far).some(w => /another sloped door/.test(w)), 'far apart is fine');
+});
+
+// Rule 4 is 140 px (the JS SD2_NEIGHBOUR_MIN_PX = SD2_CUT_ROWS_ABOVE - 4): 139 warns, 140 does not
+test('rule 4 is 140 px in the validator too: 139 apart warns, 140 does not', { skip }, () => {
+    const sc = pair();
+    sc.rooms.c = { type: 'w11', connections: { east: 'b' } };
+    const withC = (dy) => `def geom_side_door_ys(rooms, id, dir, positions, dims)
+        return { 'b' => 80 } if id == 'a' && dir == 'east'
+        return { 'a' => 80, 'c' => ${80 + dy} } if id == 'b' && dir == 'west'
+        {}
+      end`;
+    const repo = () => fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
+    const near = check(repo(), sc, withC(139));
+    assert.ok(near.some(w => /another sloped door on the same wall is 139 px away \(140 needed\)/.test(w)), near.join('\n'));
+    assert.ok(!check(repo(), sc, withC(140)).some(w => /another sloped door/.test(w)), '140 apart is fine');
+    const js = readFileSync(join(root, 'public/break_escape/js/systems/door-styles.js'), 'utf8');
+    assert.match(js, /SD2_NEIGHBOUR_MIN_PX = SD2_CUT_ROWS_ABOVE - 4/);
+    assert.match(js, /SD2_CUT_ROWS_ABOVE = 144/);
 });
 
 // ---- Eldritch Hacker lodge styles (slice E1): the validator reads the sloped ids from the catalogue ----

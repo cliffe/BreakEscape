@@ -32,7 +32,7 @@ put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clear
 put('systems/player-combat.js', 'export function attacksDisabled() { return false; }\n');
 put('systems/player-health.js', 'export function markRespawn() { return false; }\n');
 put('ui/display-settings.js',
-    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [];\n' +
+    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], DEFAULTS = {};\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');
 copy('core/respawn-checkpoint.js');
 copy('core/resume-spawn.js');

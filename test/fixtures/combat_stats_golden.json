@@ -5051,6 +5051,11 @@
     "una"
    ]
   },
+  "test_atmosphere_fx": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_away_timing": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6412,6 +6417,11 @@
    "defaultNpcs": []
   },
   "test_lighting_atmosphere": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_locked_safe_task": {
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []

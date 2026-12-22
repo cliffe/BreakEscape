@@ -158,12 +158,18 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.equal(r7[0].onceOnly, true);
     assert.deepEqual(r7[0].actions, [{ type: 'reveal_hostiles', npcs: ['relay_hunter'] }]);
     // R8 (PX P04e): the kit text twins on minigame_ended, one text in all (shared kit_text_sent).
-    const r8 = after.slice(47);
+    const r8 = after.slice(47, 49);
     assert.equal(r8.length, 2);
     assert.ok(r8.every(m => /^m04 R8/.test(m._comment || '') && m.eventPattern === 'minigame_ended' && m.onceOnly === true));
     assert.ok(r8.every(m => m.setGlobal.kit_text_sent === true && /kit_text_sent !== true/.test(m.condition)));
     assert.ok(r8.every(m => /fingerprint_kit_found === true/.test(m.condition) && /vance_print_lifted !== true/.test(m.condition)));
     assert.match(r8[0].condition, /attack_mechanism_known !== true/);
+    // MI2 VM wording (22 Dec): the page-source nudge for the web flag, once, while flag 1 is unsubmitted.
+    const vm = after.slice(49);
+    assert.equal(vm.length, 1);
+    assert.equal(vm[0].eventPattern, 'global_variable_changed:server_room_reached');
+    assert.match(vm[0].condition, /flag_network_scan_submitted !== true/);
+    assert.equal(vm[0].sendTimedMessage.skipIfGlobal, 'flag_network_scan_submitted');
     assert.match(r8[1].condition, /attack_mechanism_known === true/);
     assert.ok(/Hurry\.$/.test(r8[1].sendTimedMessage.message) && !/Hurry/.test(r8[0].sendTimedMessage.message));
     assert.ok(r2.every(m => /^m04 PX R2 /.test(m._comment || '')));
