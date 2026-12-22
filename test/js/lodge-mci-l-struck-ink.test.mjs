@@ -51,7 +51,7 @@ test('another member after the line was told: no repeat', () => {
 const BEATS = {
     burned: ['They would tell you nothing more tonight, and their friends would hear why.', (s) => ({ [`ded_l_${s}_burned`]: true, [`ded_l_${s}_cold`]: true })],
     cold: ['They had stopped helping you. Whatever else they knew, you would have to find another way.', (s) => ({ [`ded_l_${s}_cold`]: true })],
-    cascade: ['Word had got round. A friend of theirs was cooler with you too.', (s) => ({ [`ded_l_${s}_cascade_heard`]: true })],
+    cascade: ['Word had got round. Their friends were cooler with you now.', (s) => ({ [`ded_l_${s}_cascade_heard`]: true })],
     thaw: ['A small kindness. They warmed to you a little.', (s) => ({ [`ded_l_${s}_recovered`]: true })]
 };
 const count = (text, needle) => text.split(needle).length - 1;
