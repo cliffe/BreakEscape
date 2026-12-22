@@ -611,3 +611,14 @@
   #bond-vis-overlay .bv-controls .bv-mode-group { flex: 0 0 100%; }
   #bond-vis-overlay .bv-controls .bv-btn { padding: 8px 6px; }
 }
+
+/* Touch phones (phone sweep F12): Exit mission takes a 40px tap, the visualiser, pause and auto
+   buttons 36px. Real heights, as neighbours leave no room for a larger invisible area. */
+@media (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 600px) {
+  #bond-vis-overlay .bv-close-btn { min-height: 40px; }
+  #bond-vis-overlay .bv-controls .bv-btn { min-height: 36px; }
+}
+/* Held upright: the music title takes its own line, so it shows in full */
+@media (pointer: coarse) and (max-width: 600px) {
+  #bond-vis-overlay .bv-track-info { flex: 1 0 100%; white-space: normal; }
+}
