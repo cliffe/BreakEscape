@@ -111,6 +111,34 @@ test('item 6: the "More below" cue shows while content is below the fold and goe
     assert.doesNotMatch(r, /radius|gradient/);
 });
 
+test('the cue ignores a few px of padding and shows once most of a text line is hidden', () => {
+    const g = Object.create(DustingMinigame.prototype);
+    const more = { hidden: false }, panel = { scrollHeight: 203, clientHeight: 200, scrollTop: 0 };
+    Object.assign(g, { more, panel, _tight: true });
+    g._updateMore();
+    assert.equal(more.hidden, true, '3 px (the dust step at 667x375)');
+    panel.scrollHeight = 216;
+    g._updateMore();
+    assert.equal(more.hidden, false, 'a 16 px line');
+});
+
+test('tight step tabs put the tick on its own line, and examine keeps its choices on one 16 px row', () => {
+    assert.match(rule('.dusting-short.dusting-tight .dusting-steps li.done::after'), /display: block/);
+    assert.match(rule('.dusting-short.dusting-tight[data-step="examine"] .dusting-foot .dusting-btn'), /font-size: 16px/);
+    assert.match(rule('.dusting-short.dusting-tight[data-step="examine"] .dusting-more'), /margin-bottom: var\(--d-foot-h/, 'the cue sits above the pinned choices');
+});
+
+test('720 px desktop: art at its own size and the dust instruction read aloud only, never in short landscape', () => {
+    const i = css.indexOf('@media (min-width: 761px) and (max-height: 860px)');
+    assert.ok(i >= 0);
+    const block = css.slice(i, css.indexOf('\n}', i));
+    assert.match(block, /not\(\.dusting-short\) \.dusting-jar \[data-slot\] canvas \{ width: 32px !important; height: 56px/);
+    assert.match(block, /not\(\.dusting-short\) \.dusting-tool \[data-slot\] canvas \{ width: 32px !important; height: 64px/);
+    assert.match(block, /not\(\.dusting-short\) \.dusting-tool \{ min-height: 72px/, 'the button follows the 64 px art');
+    assert.match(block, /\[data-step="dust"\] \.dusting-panel > \.dusting-instr \{[^}]*clip: rect/);
+    assert.doesNotMatch(block, /\n    \.dusting-short/);
+});
+
 test('item 7: a new stage starts with the panel and every outer scroller at the top', () => {
     const body = { scrollTop: 0 };
     const panel = { scrollTop: 0, innerHTML: '', querySelectorAll: () => [], querySelector: () => null };

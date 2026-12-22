@@ -1,0 +1,76 @@
+{
+  "scenario_id": "test_wall_tops",
+  "scenario_name": "Wall Tops Test",
+  "scenario_brief": "Technical test for painted wall tops per room (stone, oak, plank, a tint) beside one plain room.",
+  "endGoal": "Walk the six rooms and compare the wall tops.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "foyer",
+  "doorStyle": "default",
+
+  "player": { "id": "player", "displayName": "Agent 0x00", "spriteSheet": "female_hacker_hood_v2" },
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test", "title": "Compare wall tops", "description": "Visit the last room.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "reach_taproom", "title": "Reach the taproom", "type": "enter_room", "targetRoom": "taproom", "status": "active" } ]
+    }
+  ],
+
+  "rooms": {
+    "foyer": {
+      "type": "room_eh_lodge_foyer",
+      "door_sign": "Foyer (stone)",
+      "wallTop": "stone",
+      "connections": { "north": "vestry", "east": "cloakroom", "south": "library" },
+      "npcs": [],
+      "objects": []
+    },
+    "vestry": {
+      "type": "room_eh_lodge_vestry",
+      "door_sign": "Vestry (tinted stone)",
+      "wallTop": { "material": "stone", "tint": "#8a9a96" },
+      "connections": { "south": "foyer" },
+      "npcs": [],
+      "objects": []
+    },
+    "cloakroom": {
+      "type": "room_eh_lodge_cloakroom",
+      "door_sign": "Cloakroom (plain)",
+      "connections": { "west": "foyer" },
+      "npcs": [],
+      "objects": []
+    },
+    "hall": {
+      "type": "room_eh_lodge_hall",
+      "door_sign": "Hall (oak)",
+      "wallTop": "oak",
+      "connections": { "east": "library" },
+      "doors": [
+        { "connectedRoom": "library", "direction": "east", "doorStyle": "eh_lodge_sd2" }
+      ],
+      "npcs": [],
+      "objects": []
+    },
+    "library": {
+      "type": "room_eh_lodge_library",
+      "door_sign": "Library (plank)",
+      "wallTop": "plank",
+      "connections": { "north": "foyer", "west": "hall", "east": "taproom" },
+      "doors": [
+        { "connectedRoom": "hall", "direction": "west", "doorStyle": "eh_lodge_sd2" }
+      ],
+      "npcs": [],
+      "objects": []
+    },
+    "taproom": {
+      "type": "room_eh_lodge_taproom",
+      "door_sign": "Taproom (stone)",
+      "wallTop": "stone",
+      "connections": { "west": "library" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}
