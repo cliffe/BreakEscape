@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "5567419f883730827c1025887b97eeebd46f00e98f101ffd813713a63287dd14",
+      "sourceHash": "9c77e34d1208401f3397851177997716a8d05103e4c8f944591d93a2f502cf41",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5062,7 +5062,7 @@
         "51. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:69) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "52. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "53. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "54. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 62) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_npc_kevin.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "54. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 63) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_npc_kevin.ink also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "55. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:12': VAR final_choice is assigned in this ink (line 283, 286, 289) and is also scenario global 'final_choice', which /rooms/reception_area/npcs[2]/eventMappings[65]/setGlobal also sets. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",

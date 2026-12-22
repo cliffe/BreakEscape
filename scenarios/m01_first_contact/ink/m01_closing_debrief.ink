@@ -34,6 +34,7 @@ VAR entropy_reveal_read = false   // Did player read the ENTROPY Network Archite
 // Launch choice tracking
 VAR player_aborted_attack = false
 VAR player_launched_attack = false
+VAR m01_door_log_wiped = false
 
 // NPC casualty tracking
 VAR kevin_ko = false              // Did player KO Kevin?
@@ -164,6 +165,13 @@ Agent HaX: The way you got there matters. You got onto their operative's account
     Agent HaX: That chain is what will convict him.
 - else:
     Agent HaX: That's the chain that stopped this.
+}
+
+{not player_launched_attack and m01_door_log_wiped and not doc_it_incident_log:
+    Agent HaX: He wiped the door log before we copied it. Those night entries are gone from the system.
+}
+{not player_launched_attack and m01_door_log_wiped and doc_it_incident_log:
+    Agent HaX: He wiped the door log, but Kevin's paper log kept it.
 }
 
 {found_casualty_projections && found_target_database:

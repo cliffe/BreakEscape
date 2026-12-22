@@ -1,0 +1,19 @@
+{
+"globals": {"player_aborted_attack": true, "found_casualty_projections": true, "found_target_database": true,
+            "final_choice": "arrest", "derek_confronted": true, "m01_door_log_wiped": true},
+"steps": [
+  {"note": "R73 PX lift S5: the door log was wiped and there is no paper copy, so the debrief says the night entries are gone."},
+  {"talk": "debrief", "picks": ["That's what matters"]},
+  {"said": ["He wiped the door log before we copied it. Those night entries are gone from the system."],
+   "notSaid": ["but Kevin's paper log kept it"]},
+  {"note": "Same wipe, but the player holds Kevin's paper IT Incident Log."},
+  {"set": {"doc_it_incident_log": true}},
+  {"talk": "debrief", "picks": ["That's what matters"], "reload": "wipe"},
+  {"said": ["He wiped the door log, but Kevin's paper log kept it."],
+   "notSaid": ["Those night entries are gone from the system."]},
+  {"note": "No wipe: silent."},
+  {"set": {"m01_door_log_wiped": false}},
+  {"talk": "debrief", "picks": ["That's what matters"], "reload": "wipe"},
+  {"notSaid": ["He wiped the door log"]}
+]
+}
