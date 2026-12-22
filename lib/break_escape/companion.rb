@@ -49,6 +49,26 @@ module BreakEscape
     OUTBOX_SEQ_PREFIX = /\A\{"seq":(\d+)/.freeze
     SECTION_ID = /\A(aim|task|room|section):[A-Za-z0-9_-]{1,80}\z/
 
+    # Slice 3: story beats the page reports (POST beat), each with the id fields it may carry,
+    # required first. Ids only: no text, no title, no value ever rides on a beat.
+    BEATS = {
+      'room_entered' => [%w[room], []],
+      'conversation_start' => [%w[npc], %w[room]],
+      'conversation_end' => [%w[npc], %w[room]],
+      'aim_complete' => [%w[aim], %w[room]],
+      'task_complete' => [%w[task], %w[aim room]],
+      'minigame_open' => [%w[minigame], %w[room]],
+      'minigame_close' => [%w[minigame], %w[room]],
+      'mission_end' => [[], %w[aim room]]
+    }.freeze
+    BEAT_ID = /\A[A-Za-z0-9_][A-Za-z0-9_.:-]{0,63}\z/
+    BEAT_BODY_MAX = 1024
+    BEAT_PER_MINUTE = 60
+    # The owner's choice for the guide's own questions: on, quiet (held until asked), off (none,
+    # and no beats are written). Kept in settings.json; status reports it.
+    PROACTIVE = %w[on quiet off].freeze
+    SETTING_PER_MINUTE = 20
+
     PNG_HEAD = "\x89PNG\r\n\x1A\n".b.freeze
     PNG_TAIL = "IEND\xAEB`\x82".b.freeze
     JPEG_HEAD = "\xFF\xD8\xFF".b.freeze
@@ -522,6 +542,80 @@ module BreakEscape
           seq = append_jsonl(dir.join('inbox.jsonl'), line)
           { n: n, seq: seq }
         end
+      end
+
+      # --- beats and the proactive setting (slice 3) ---
+
+      # The inbox fields for a beat body, or nil when it is not exactly one known event with its
+      # id fields: unknown keys, a missing required id, a non-string or odd-shaped id all fail.
+      def clean_beat(body)
+        return nil unless body.is_a?(Hash) && body['event'].is_a?(String)
+
+        required, optional = BEATS[body['event']]
+        return nil unless required
+
+        keys = body.keys - ['event']
+        return nil unless (required - keys).empty? && (keys - required - optional).empty?
+        return nil unless keys.all? { |k| body[k].is_a?(String) && body[k].match?(BEAT_ID) }
+
+        line = { 'event' => body['event'] }
+        keys.each { |k| line[k] = body[k] }
+        line['first'] = true if body['event'] == 'room_entered'
+        line
+      end
+
+      # Appends a beat (already masked) to the inbox. Returns its seq, or nil when the owner has
+      # turned the guide's questions off (nothing is written then).
+      def save_beat(game, line)
+        dir = session_dir(game)
+        with_lock(dir) do
+          return nil if proactive_in(dir) == 'off'
+          raise Full, 'folder' if tree_size(dir) + 1024 > FOLDER_MAX
+
+          write_meta(dir, game) unless File.exist?(dir.join('meta.json').to_s)
+          append_jsonl(dir.join('inbox.jsonl'), { 'kind' => 'event', 'driver' => 'owner' }.merge(line))
+        end
+      end
+
+      # The owner's setting for the guide's questions: "on" unless settings.json says otherwise.
+      # Creates nothing.
+      def proactive(game)
+        dir = existing_session_dir(game)
+        dir ? proactive_in(dir) : 'on'
+      rescue Refused
+        'on'
+      end
+
+      def proactive_in(dir)
+        raw = File.open(dir.join('settings.json').to_s, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |f|
+          f.stat.file? ? f.read(1024) : nil
+        end
+        value = JSON.parse(raw.to_s)['proactive'] if raw
+        PROACTIVE.include?(value) ? value : 'on'
+      rescue SystemCallError, JSON::ParserError, TypeError, NoMethodError
+        'on'
+      end
+
+      # Saves the setting (one of PROACTIVE) and tells the guide with an inbox line. Returns the seq.
+      def save_proactive(game, value)
+        raise ArgumentError, 'value' unless PROACTIVE.include?(value)
+
+        dir = session_dir(game)
+        with_lock(dir) do
+          write_meta(dir, game) unless File.exist?(dir.join('meta.json').to_s)
+          replace_file(dir, 'settings.json', "#{json_line({ 'proactive' => value })}\n")
+          append_jsonl(dir.join('inbox.jsonl'), { 'kind' => 'setting', 'driver' => 'owner', 'proactive' => value })
+        end
+      end
+
+      # Writes name in dir through a temporary file and a rename, so a reader sees the old or the
+      # new file whole. Neither name is followed if it is a symlink. Call under the folder lock.
+      def replace_file(dir, name, bytes)
+        tmp = dir.join(".#{name}.new")
+        File.open(tmp.to_s, File::WRONLY | File::CREAT | File::TRUNC | File::NOFOLLOW, 0o600) { |f| f.write(bytes) }
+        File.rename(tmp.to_s, dir.join(name).to_s)
+      rescue Errno::ELOOP
+        raise Refused, 'symlink'
       end
 
       # The inbox line for an item: 1 KB at most (review S6). The full context stays in the item.

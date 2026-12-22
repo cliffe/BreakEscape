@@ -80,14 +80,59 @@ module BreakEscape
       render_error('folder_refused', :conflict)
     end
 
+    # POST companion/beat: { event, <id fields> } (Companion::BEATS). A story beat for the guide:
+    # ids only, checked and masked, then one inbox line. Nothing is written while the owner has
+    # the guide's questions off (204). Small bodies only.
+    def beat
+      return render_error('too_large', :payload_too_large) if request.content_length.to_i > Companion::BEAT_BODY_MAX
+
+      body = checked_body
+      return unless body
+
+      line = Companion.clean_beat(body)
+      return render_error('bad_beat', :unprocessable_entity) unless line
+      return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id, bucket: :beat, limit: Companion::BEAT_PER_MINUTE)
+
+      seq = Companion.save_beat(@game, Companion::Masker.for_game(@game).mask(line))
+      return head(:no_content) unless seq
+
+      render json: { ok: true, seq: seq }, status: :created
+    rescue Companion::Full
+      render_error('folder_full', :insufficient_storage)
+    rescue Companion::Refused
+      render_error('folder_refused', :conflict)
+    end
+
+    # POST companion/setting: { proactive: "on" | "quiet" | "off" }. The owner's choice for the
+    # guide's own questions, saved in settings.json and sent to the inbox so the guide knows.
+    def setting
+      return render_error('too_large', :payload_too_large) if request.content_length.to_i > Companion::BEAT_BODY_MAX
+
+      body = checked_body
+      return unless body
+
+      value = body['proactive']
+      return render_error('bad_setting', :unprocessable_entity) unless body.keys == ['proactive'] && Companion::PROACTIVE.include?(value)
+      return render_error('rate', :too_many_requests) unless Companion.rate_ok?(@game.id, bucket: :setting, limit: Companion::SETTING_PER_MINUTE)
+
+      seq = Companion.save_proactive(@game, value)
+      render json: { ok: true, seq: seq, proactive: value }, status: :created
+    rescue Companion::Full
+      render_error('folder_full', :insufficient_storage)
+    rescue Companion::Refused
+      render_error('folder_refused', :conflict)
+    end
+
     # GET companion/status. listening: a guide touched guide.alive in the last 35 s; guide_age:
     # whole seconds since then (null with no heartbeat file). last_seq is the inbox's,
     # outbox_seq the guide outbox's (where a freshly loaded page starts reading).
-    # Slice 4 adds the control epoch.
+    # proactive is the owner's setting for the guide's questions (slice 3). Slice 4 adds the
+    # control epoch.
     def status
       age = Companion.guide_age(@game)
       render json: { listening: !age.nil? && age <= Companion::HEARTBEAT_MAX_AGE, epoch: 0,
-                     last_seq: Companion.last_seq(@game), guide_age: age, outbox_seq: Companion.outbox_seq(@game) }
+                     last_seq: Companion.last_seq(@game), guide_age: age, outbox_seq: Companion.outbox_seq(@game),
+                     proactive: Companion.proactive(@game) }
     rescue Companion::Refused
       render_error('folder_refused', :conflict)
     end
