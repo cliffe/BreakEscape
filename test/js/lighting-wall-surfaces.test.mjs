@@ -199,7 +199,11 @@ test('cached: a second call with the same rooms and door cells returns the same 
 test('capColor: CAP_K of its own ambient; lifts toward a brighter neighbour, never down, never past the brighter floor', () => {
     const lit = 0xc4cad8, dark = 0x101424;
     assert.equal(capColor(lit), capColor(lit, dark), 'a lit room\'s cap is not pulled down by a dark neighbour');
-    assert.ok(lumaOf(capColor(dark, lit)) > lumaOf(capColor(dark)), 'a dark room\'s cap lifts toward a lit neighbour');
+    assert.ok(lumaOf(capColor(dark, lit)) > lumaOf(capColor(dark)), 'a lit room (level 1) lifts toward a brighter neighbour');
+    assert.equal(capColor(dark, lit, 1), capColor(dark, lit), 'level 1 is the full lift');
+    assert.equal(capColor(dark, lit, 0), capColor(dark), 'a switched-off room\'s cap does not lift');
+    const half = capColor(dark, lit, 0.5);
+    assert.ok(lumaOf(half) > lumaOf(capColor(dark)) && lumaOf(half) < lumaOf(capColor(dark, lit)), 'switching on: the lift follows the level');
     for (const [own, nb] of [[lit, dark], [dark, lit], [lit, lit], [dark, dark], [0x804020, 0x2040a0]]) {
         const c = capColor(own, nb);
         for (const s of [16, 8, 0]) assert.ok(((c >> s) & 255) <= Math.max((own >> s) & 255, (nb >> s) & 255), `channel ${s} of ${c.toString(16)} not past the brighter floor`);
@@ -283,14 +287,30 @@ test('the wall-mounted lamp on the face still lights it: no cap or fill after it
     assert.deepEqual(after, [], 'nothing covers the face pool');
 });
 
-test('cap colours: a lit room\'s caps are CAP_K of its ambient; a dark room\'s column cap lifts toward the lit east room', () => {
+test('cap colours: a lit room\'s caps are CAP_K of its ambient; a half-lit room\'s column cap lifts toward the lit east room', () => {
     let { log } = redraw({ aLevel: 1, bLevel: 1 });
     for (const e of log.filter(isCap)) assert.equal(e.tint, capColor(0xc4cad8, 0xc4cad8));
-    ({ log } = redraw({ aLevel: 0, bLevel: 1 }));
+    let sys;
+    ({ log, sys } = redraw({ aLevel: 0.5, bLevel: 1 }));
     const col = log.filter(isCap).find(e => e.x === 342 && e.y <= 100 && e.y + e.h > 100);
     assert.ok(col, 'a\'s column cap');
-    assert.equal(col.tint, capColor(0x101424, 0xc4cad8));
-    assert.ok(lumaOf(col.tint) > lumaOf(capColor(0x101424)));
+    const own = sys.rooms.get('a').drawAmbient;
+    assert.equal(col.tint, capColor(own, 0xc4cad8, 0.5));
+    assert.ok(lumaOf(col.tint) > lumaOf(capColor(own)));
+});
+
+test('a dark room beside lit rooms: every wall top is CAP_K of its own ambient (no light frame); the lit rooms\' caps are as before', () => {
+    // m01 server room: dark a, lit b past its east column, lit n over its back wall. Before, the back cap and the
+    // column cap lifted toward the lit rooms while a side with no neighbour stayed dark: a light frame on two sides.
+    const { log, sys } = redraw({ aLevel: 0, bLevel: 1, north: 1 });
+    const amb = (id) => sys.rooms.get(id).drawAmbient;
+    const inA = (e) => e.x >= 0 && e.x + e.w <= 352 && e.y >= 0 && e.y + e.h <= 320;
+    const capsA = log.filter(e => isCap(e) && inA(e));
+    assert.ok(capsA.some(e => at(e, 100, 6)) && capsA.some(e => at(e, 347, 100)) && capsA.some(e => at(e, 347, 6)), 'back cap, column cap and corner drawn');
+    for (const e of capsA) assert.equal(e.tint, capColor(amb('a')), `a's cap at ${e.x},${e.y} is its own colour`);
+    const capsB = log.filter(e => isCap(e) && !inA(e) && e.x >= 352);
+    assert.ok(capsB.length > 0);
+    for (const e of capsB) assert.equal(e.tint, capColor(amb('b'), null), 'b (lit) is not pulled down: CAP_K of its own');
 });
 
 test('door shade: only a shut door, W visible and darker than the door fill; tint takes the cell half way to W\'s ambient, so the leaf stays findable', () => {
@@ -656,14 +676,14 @@ test('a corner\'s two neighbours do not depend on room load order (R3 M1: wide n
 });
 
 test('the corner is drawn at the darker of its two cap colours (lit north room, dark east room)', () => {
-    // a and b dark, n (over a's back wall) lit: a's east corner (342..352, 0..12) would lift toward n; the
-    // column below lifts toward b only. The corner must take the darker, the column's colour.
-    const { log, sys } = redraw({ aLevel: 0, bLevel: 0, north: 1 });
+    // a half lit (switching on), b dark, n (over a's back wall) lit: a's east corner (342..352, 0..12) would lift
+    // toward n; the column below lifts toward b only. The corner must take the darker, the column's colour.
+    const { log, sys } = redraw({ aLevel: 0.5, bLevel: 0, north: 1 });
     const caps = (x, y) => log.filter(e => isCap(e) && at(e, x, y));
     const corner = caps(347, 6).pop(), column = caps(347, 100).pop();
     assert.ok(corner && column);
     const amb = (id) => sys.rooms.get(id).drawAmbient;
-    const lifted = capColor(amb('a'), amb('n'));
+    const lifted = capColor(amb('a'), amb('n'), 0.5);
     assert.ok(lumaOf(lifted) > lumaOf(column.tint) + 0.02, 'the north lift is brighter than the column (else the test proves nothing)');
     assert.equal(corner.tint, minColor(lifted, capColor(amb('a'), amb('b'))));
     assert.ok(lumaOf(corner.tint) < lumaOf(lifted), 'not the north lift');
@@ -834,12 +854,13 @@ test('south corners drawn: no step where the colours match; where they differ th
     const t = [caps(log, 347, 280).pop(), caps(log, 347, 314).pop(), caps(log, 200, 314).pop(), caps(log, 6, 314).pop(), caps(log, 6, 280).pop()];
     assert.ok(t.every(Boolean), 'column, corner, strip, west corner, west column all capped');
     assert.equal(new Set(t.map(e => e.tint)).size, 1, 'one colour round the bottom of a');
-    // a dark, b lit: a's east column lifts toward b, the strip does not; the corner is the darker (the strip's)
+    // a half lit (switching on), b lit: a's east column lifts toward b, the strip does not; the corner is the
+    // darker (the strip's). A dark a lifts nowhere (the dark-room test above).
     let sys;
-    ({ log, sys } = redraw({ aLevel: 0, bLevel: 1 }));
+    ({ log, sys } = redraw({ aLevel: 0.5, bLevel: 1 }));
     const amb = (id) => sys.rooms.get(id).drawAmbient;
     const column = caps(log, 347, 280).pop(), corner = caps(log, 347, 314).pop(), strip = caps(log, 200, 314).pop();
-    assert.equal(column.tint, capColor(amb('a'), amb('b')));
+    assert.equal(column.tint, capColor(amb('a'), amb('b'), 0.5));
     assert.equal(strip.tint, capColor(amb('a')));
     assert.equal(corner.tint, minColor(column.tint, strip.tint));
     assert.equal(corner.tint, strip.tint, 'the darker one');
