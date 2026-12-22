@@ -207,9 +207,10 @@ test('the palette ignores transparent and white samples', () => {
     assert.deepEqual(b, a);
 });
 
-test('isBuilt: stone only; stubs and unknown materials leave the sheet alone (null), without throwing', () => {
-    assert.equal(isBuilt('stone'), true);
-    for (const m of MATERIALS.filter(m => m !== 'stone')) {
+test('isBuilt: stone, oak, plank; stubs and unknown materials leave the sheet alone (null), without throwing', () => {
+    const built = ['stone', 'oak', 'plank'];
+    for (const m of built) assert.equal(isBuilt(m), true, m);
+    for (const m of MATERIALS.filter(m => !built.includes(m))) {
         assert.equal(isBuilt(m), false, m);
         assert.equal(paintBand(sheet, W, H, m), null, m);
         assert.equal(paletteFor(m, sheet, W, H, detectBand(sheet, W, H)), null, m);
@@ -218,16 +219,63 @@ test('isBuilt: stone only; stubs and unknown materials leave the sheet alone (nu
     assert.equal(paintBand(sheet, W, H, 'glass'), null);
 });
 
+// ---- Wood (oak, plank) ----
+
+for (const m of ['oak', 'plank']) {
+    test(`${m}: deterministic, seed changes it, input untouched`, () => {
+        const before = new Uint8ClampedArray(sheet);
+        const a = paintBand(sheet, W, H, m, { seed: 3 });
+        assert.deepEqual(a, paintBand(sheet, W, H, m, { seed: 3 }));
+        assert.notDeepEqual(a, paintBand(sheet, W, H, m, { seed: 4 }));
+        assert.deepEqual(sheet, before);
+    });
+
+    test(`${m}: every near-white band pixel painted from the palette only, nothing else changes`, () => {
+        const band = detectBand(sheet, W, H);
+        const pal = paletteFor(m, sheet, W, H, band);
+        const allowed = new Set(Object.values(pal).map(c => c.join(',') + ',255'));
+        assert.equal(allowed.size, 5, 'five wood tones');
+        for (const c of Object.values(pal)) assert.ok(Math.min(...c) < 240, `${m} tone ${c} is not near-white`);
+        const out = paintBand(sheet, W, H, m, { seed: 9 });
+        const seen = new Set();
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            const i = (y * W + x) * 4;
+            if (inBand(band, x, y)) { const k = key(out, i); assert.ok(allowed.has(k), `${k} at ${x},${y}`); seen.add(k); }
+            else assert.equal(key(out, i), key(sheet, i), `unchanged at ${x},${y}`);
+        }
+        assert.ok(seen.size >= 4, `${m} uses ${seen.size} tones`);
+    });
+
+    test(`${m}: a door gap and transparent pixels in the band stay as they were`, () => {
+        const d = new Uint8ClampedArray(sheet);
+        fill(d, 90, 2, 113, 9, [30, 30, 30]);
+        fill(d, 20, 0, 35, 9, [0, 0, 0], 0);
+        const out = paintBand(d, W, H, m);
+        for (let y = 2; y <= 9; y++) for (let x = 90; x <= 113; x++) assert.equal(key(out, (y * W + x) * 4), '30,30,30,255');
+        for (let y = 0; y <= 9; y++) for (let x = 20; x <= 35; x++) assert.equal(key(out, (y * W + x) * 4), '0,0,0,0');
+    });
+
+    test(`${m}: the palette multiplies cleanly (a passed palette is used as given)`, () => {
+        const band = detectBand(sheet, W, H);
+        const pal = paletteFor(m, sheet, W, H, band);
+        const half = Object.fromEntries(Object.entries(pal).map(([k, c]) => [k, c.map(v => v >> 1)]));
+        const out = paintBand(sheet, W, H, m, { palette: half, seed: 1 });
+        const allowed = new Set(Object.values(half).map(c => c.join(',') + ',255'));
+        assert.ok(allowed.has(key(out, (5 * W + 60) * 4)));
+        assert.notDeepEqual(paletteFor(m, sheet, W, H, band), half, 'paletteFor returns a fresh copy');
+    });
+}
+
 // ---- Real sheets ----
 
 const roomsDir = join(here, '../../public/break_escape/assets/tiles/rooms');
 const load = (name) => decodePng(join(roomsDir, name + '.png'));
 
 // Paints a real sheet and counts what changed.
-function measure(name) {
+function measure(name, material = 'stone') {
     const { width: w, height: h, data } = load(name);
     const band = detectBand(data, w, h);
-    const out = paintBand(data, w, h, 'stone');
+    const out = paintBand(data, w, h, material);
     const r = { w, h, data, band, out, changed: 0, transparentTouched: 0, changedOutsideBand: 0, changedNotWhite: 0, whiteInPainted: 0, whiteElsewhere: 0 };
     if (!out) return r;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -283,12 +331,17 @@ test('real sheet room_lodge_undercroft_e: open left, the other three sides paint
 test('every lodge room sheet: transparent pixels untouched, only near-white pixels change, no white inside a painted side', () => {
     const names = readdirSync(roomsDir).filter(f => /^room_(eh_)?lodge_.*\.png$/.test(f)).map(f => f.replace(/\.png$/, ''));
     assert.ok(names.length >= 25, `${names.length} sheets`);
-    for (const n of names) {
-        const r = measure(n);
-        assert.ok(r.out, `${n}: something is painted`);
-        assert.equal(r.transparentTouched, 0, `${n}: transparent touched`);
-        assert.equal(r.changedNotWhite, 0, `${n}: non-white changed`);
-        assert.equal(r.changedOutsideBand, 0, `${n}: changed outside the band`);
-        assert.equal(r.whiteInPainted, 0, `${n}: white left in a painted side`);
+    for (const m of ['stone', 'oak', 'plank']) for (const n of names) {
+        const r = measure(n, m);
+        assert.ok(r.out, `${m} ${n}: something is painted`);
+        assert.equal(r.transparentTouched, 0, `${m} ${n}: transparent touched`);
+        assert.equal(r.changedNotWhite, 0, `${m} ${n}: non-white changed`);
+        assert.equal(r.changedOutsideBand, 0, `${m} ${n}: changed outside the band`);
+        assert.equal(r.whiteInPainted, 0, `${m} ${n}: white left in a painted side`);
     }
+});
+
+test('real sheet room_eh_lodge_undercroft: oak and plank change the same pixels as stone', () => {
+    const s = measure('room_eh_lodge_undercroft');
+    for (const m of ['oak', 'plank']) assert.equal(measure('room_eh_lodge_undercroft', m).changed, s.changed, m);
 });

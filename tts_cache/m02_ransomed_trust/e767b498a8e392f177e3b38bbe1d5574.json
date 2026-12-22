@@ -1,0 +1,21 @@
+{
+  "key": "e767b498a8e392f177e3b38bbe1d5574",
+  "npc": "ghost",
+  "text": "For this, you can see me.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:00:33Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e767b498a8e392f177e3b38bbe1d5574.mp3",
+    "clean_md5": "0686bd0c28b574c446ff83d42aa17ea4",
+    "baked_md5": "175981829f8a2559d80fb3eb8262a07a",
+    "baked": "2026-12-22"
+  }
+}

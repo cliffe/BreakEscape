@@ -1,0 +1,13 @@
+{
+  "key": "c9956882c81f74297c427e82fd4cf481",
+  "npc": "narrator",
+  "text": "He's closer to it than you are.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:02:09Z"
+}
