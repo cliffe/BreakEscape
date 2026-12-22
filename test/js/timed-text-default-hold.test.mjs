@@ -565,3 +565,30 @@ test('R1 m1: a scripted queue that never drains still releases after a chat', ()
   w.run(2);
   assert.deepEqual(w.rows(), ['A']);
 });
+
+test('R1 m4: a waitUntilIdle text with maxWaitMs waits out a longer chat, then the settle', () => {
+  const w = world();
+  chat();
+  w.send('A', 1, { waitUntilIdle: true, maxWaitMs: 30000 });
+  w.run(60);
+  assert.deepEqual(w.rows(), []);
+  close();
+  w.run(2);
+  assert.deepEqual(w.rows(), []);
+  w.run(1);
+  assert.deepEqual(w.rows(), ['A']);
+});
+
+test('R1 m4: holdTimedTextsWhileTalking changes nothing while the default hold is on', () => {
+  const [plain, keyed] = [{}, { holdTimedTextsWhileTalking: true }].map((scenario) => {
+    const w = world({ scenario });
+    const seen = [];
+    const step = (n) => { w.run(n); seen.push(w.rows().join()); };
+    chat(); w.send('A', 1); step(200);
+    close(); step(2); step(1);
+    lock(); w.send('B', 1); step(100); step(25);
+    return seen;
+  });
+  assert.deepEqual(keyed, plain);
+  assert.deepEqual(plain, ['', '', 'A', 'A', 'A,B']);
+});
