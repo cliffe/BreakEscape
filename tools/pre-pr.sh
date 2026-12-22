@@ -294,7 +294,8 @@ done
 if [ "${#VALIDATOR_IDS[@]}" -gt 0 ]; then mapfile -t VALIDATOR_IDS < <(printf '%s\n' "${VALIDATOR_IDS[@]}" | sort -u); fi
 
 # ---- ink route scope, decided file by file ----
-# A file that no route can load adds nothing. A scenario file keys its scenario id (plus the ink file's
+# A file that no route can load adds nothing. A scenario file asks for routes (bar the generated graph and
+# mission.json) and keys its scenario id (plus the ink file's
 # stem, as train-check.sh does), and also every scenario whose source names that scenario's folder (shared
 # ink). A route file runs its own *_routes folder. Shared ink (scenarios/ink, kits, any scenarios/ folder
 # with no scenario.json.erb of its own), route helpers, the runner, the engine and any path not listed
@@ -336,9 +337,34 @@ route_dep() {
 }
 
 # A changed *_routes folder with no route.js, or no route left, would run nothing and still pass.
-# FAIL while its scenario exists, or when which scenario it covers cannot be told.
+# FAIL while its scenario exists, or when which scenario it covers cannot be told. A whole folder moved
+# (a rename, to git) into one folder that runs is a note.
 FOLDER_FAIL=(); FOLDER_NOTE=()
 declare -A FOLDER_DEAD
+# Prints the other *_routes folder that git's rename detection says took the route.js and every route
+# .json that folder $1 had at the merge base, if that folder runs and nothing is left behind.
+moved_to() {
+  local root=scripts/ink_runtime_check d="scripts/ink_runtime_check/$1" st src dst p base to="" x js=0 json=0
+  local -A dest
+  for p in "$d"/route.js "$d"/*.json; do [ -e "$p" ] && return 1; done
+  while IFS= read -r -d '' st && IFS= read -r -d '' src; do
+    [[ "$st" == R* ]] || continue
+    IFS= read -r -d '' dst && dest["$src"]="$dst"
+  done < <(git diff -z -M -l0 --name-status "$MERGE_BASE" -- "$root" 2>/dev/null)
+  while IFS= read -r -d '' p; do
+    base="${p##*/}"
+    [[ "$base" == route.js || "$base" == [!.]*.json ]] || continue
+    dst="${dest["$p"]:-}"
+    [[ "$dst" =~ ^$root/([A-Za-z0-9][A-Za-z0-9_.-]*_routes)/([^/]+)$ ]] || return 1
+    x="${BASH_REMATCH[1]}"; [ -z "$to" ] && to="$x"
+    [ "$x" = "$to" ] || return 1
+    if [ "$base" = route.js ]; then [ "${BASH_REMATCH[2]}" = route.js ] || return 1; js=1
+    else [[ "${BASH_REMATCH[2]}" == [!.]*.json ]] || return 1; json=1; fi
+  done < <(git ls-tree -z --name-only "$MERGE_BASE" "$d/" 2>/dev/null)
+  [ "$js$json" = 11 ] && [ -f "$root/$to/route.js" ] || return 1
+  for p in "$root/$to"/*.json; do [ -f "$p" ] && { echo "$to"; return 0; }; done
+  return 1
+}
 dead_folder() { # $1 folder name: 0 = runs nothing (judged once)
   local d="scripts/ink_runtime_check/$1" stem="${1%_routes}" r g named=() live=()
   [ -n "${FOLDER_DEAD[$1]:-}" ] && return "${FOLDER_DEAD[$1]}"
@@ -346,6 +372,10 @@ dead_folder() { # $1 folder name: 0 = runs nothing (judged once)
     for r in "$d"/*.json; do [ -f "$r" ] && { FOLDER_DEAD[$1]=1; return 1; }; done
   fi
   FOLDER_DEAD[$1]=0
+  if g="$(moved_to "$1")"; then
+    FOLDER_NOTE+=("$d moved to scripts/ink_runtime_check/$g")
+    return 0
+  fi
   mapfile -t named < <(
     {
       git grep -ohE 'scenarios/[A-Za-z0-9_]+' "$MERGE_BASE" -- "$d" 2>/dev/null
@@ -390,6 +420,13 @@ for f in "${CHANGED[@]+"${CHANGED[@]}"}"; do
     route_all "route helper $f"; NEED_ROUTES=1
   elif [[ "$f" =~ ^scenarios/([^/]+)/ ]]; then
     rid="${BASH_REMATCH[1]}"
+    # Any file here may be read by a route or by the scenario's render (m10's credits_sections.json), so it
+    # asks for routes. Not the generated dungeon_graph.* or mission.json: lib/break_escape/scenario_binding.rb,
+    # the route.js and route .json files and the scenario.json.erb reads name neither (mission.json: comments).
+    case "${f##*/}" in
+      dungeon_graph.json|dungeon_graph.html|dungeon_graph.md|mission.json) ;;
+      *) NEED_ROUTES=1; ASKED=1 ;;
+    esac
     if [ "$rid" = ink ] || [ ! -f "scenarios/$rid/scenario.json.erb" ]; then
       route_all "shared ink or no scenario of its own: $f"; continue
     fi
