@@ -734,6 +734,23 @@ export function objectStandPoint(obj, player, deps) {
     return best || target;
 }
 
+const TIGHT_ARRIVAL_PX = 2;
+
+/**
+ * movePlayerToPoint's options for a walk to an object's stand point. objectStandPoint takes a point up to 4px
+ * inside reach, but a walk ends anywhere within `threshold` (8px) of its target, so from one side the feet could
+ * stop just out of reach ("Can't reach it from here", the m01 conference planner tapped from its right). When the
+ * point has less margin than that, the walk ends within TIGHT_ARRIVAL_PX of it, as a talk walk does.
+ *
+ * @param {{x:number,y:number}} stand - the feet target
+ * @param {function({x:number,y:number}, number): boolean} inReachWith - in reach from the point with this margin
+ * @param {number} threshold - ARRIVAL_THRESHOLD
+ * @returns {{avoidNpcs: true, arrival?: number}}
+ */
+export function objectWalkOpts(stand, inReachWith, threshold) {
+    return inReachWith(stand, threshold + 1) ? { avoidNpcs: true } : { avoidNpcs: true, arrival: TIGHT_ARRIVAL_PX };
+}
+
 export const PENDING_TAP_USE_MS = 10000;
 const STOPPED_SHORT_MS = 400;   // not moving this long, and out of reach: he stopped short
 const BLOCKED_MS = 1000;        // on a path but the feet have not moved this long: blocked
