@@ -1,0 +1,13 @@
+{
+  "key": "274ebe3adf7a813630d0055d7544ab75",
+  "npc": "tunnel_guard",
+  "text": "Desk says somebody was on the hall console, and now the hall's gone quiet. That was you.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T07:51:31Z"
+}
