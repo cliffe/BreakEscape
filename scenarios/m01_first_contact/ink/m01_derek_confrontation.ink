@@ -42,8 +42,8 @@ VAR sudo_flag_submitted = false
 
 === start ===
 // One-shot: once the confrontation is over, re-talk ends at once ("End of conversation").
-// In-session restartOnRetalk:false does this; after a reload the engine restarts here
-// (the server keeps no story position), so the synced global guards the replay.
+// A reload or Respawn restores the saved story position, or restarts here when there is none,
+// so the synced global guards the replay.
 {derek_confronted:
     -> END
 }
@@ -112,12 +112,11 @@ You're not an IT contractor. And you've found Operation Shatter.
     Did I? Then there's nothing to say I was ever in there.
     -> openers
 
-// A KO Respawn while the send bar is still filling.
+// A KO Respawn while the send bar is still filling. The position is restored afterwards, so end
+// on -> start (not END): the next talk re-reads the globals. Tags stay on the line, or they slip.
 === still_sending ===
-We're past talking. #delivery: hard, impatient
-#hostile
-#exit_conversation
--> END
+We're past talking. #delivery: hard, impatient #hostile #exit_conversation
+-> start
 
 // ================================================
 // INSUFFICIENT EVIDENCE - PLAYER NEEDS VM FLAGS
@@ -354,12 +353,16 @@ If you want a fight, you'll get one. But you won't stop ENTROPY. You'll just pro
     Then I'm sending it now. I only need a minute. #delivery: cold and quick, a hand on the device
 }
 
-Come on then!
+Come on then! #set_global:derek_fight_triggered:true
 
-#set_global:derek_fight_triggered:true
-#exit_conversation
+-> fight_close
 
--> END
+// person-chat closes on a follow-on step tagged #exit_conversation without showing its text, so the
+// tag can't go on "Come on then!". This line is never shown (same words and note: no new clip).
+// -> start, as in still_sending, so a Respawn's next talk doesn't find the chat spent.
+=== fight_close ===
+We're past talking. #delivery: hard, impatient #exit_conversation
+-> start
 
 === fight_outcome ===
 #event:hostile_npc_defeated:derek
