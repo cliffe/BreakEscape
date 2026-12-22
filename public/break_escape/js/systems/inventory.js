@@ -10,6 +10,7 @@ import { setHudLabel, clearHudLabel } from '../ui/info-label.js';
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
 import { markObjectConsumed } from './consumables.js';
 import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
+import { foundNotePictureKey } from './found-note-sprite.js';
 
 // The img is only as big as its sprite (the phone is 22x44 px), but the slot is 64px: a click
 // on the slot beside the img is forwarded to the img's own click handler, with the pointer
@@ -923,9 +924,11 @@ export function processInitialInventoryItems() {
 // and wins over the type, as it does when the room draws the object (rooms.js):
 // with the type alone a reload turned a "usb" with sprite "charging_cable" into a
 // missing usb.png.
+// A found note drawn with notes5 shows its loose sheet (found-note-sprite.js); the Notepad keeps notes5.
 export function inventoryImageKey(itemData) {
     const named = itemData?.sprite;
-    return (typeof named === 'string' && named) ? named : itemData?.type;
+    const key = (typeof named === 'string' && named) ? named : itemData?.type;
+    return foundNotePictureKey(key, itemData, globalThis.window?.gameScenario);
 }
 
 // Image key of an item going into the tray. The scenario's "sprite" names its picture
@@ -936,6 +939,9 @@ export function inventoryImageKey(itemData) {
 const STAND_IN_TEXTURES = new Set(['__DEFAULT', '__MISSING', 'dropped_item']);
 export function trayImageKey(sprite) {
     const data = sprite?.scenarioData;
+    return foundNotePictureKey(rawTrayImageKey(sprite, data), data, globalThis.window?.gameScenario);
+}
+function rawTrayImageKey(sprite, data) {
     const named = data?.sprite;
     if (typeof named === 'string' && named) return named;
     const tex = sprite?.texture?.key;

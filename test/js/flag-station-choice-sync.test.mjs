@@ -2,6 +2,7 @@
 // (stateSync.sync), after its globals are set, instead of waiting for the 30 s timer or
 // pagehide. A crash or hard close straight after the choice used to lose it.
 // Run with: node --test test/js/flag-station-choice-sync.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import { reapAfterTests } from './helpers/leftover-timers.mjs';
 reapAfterTests();

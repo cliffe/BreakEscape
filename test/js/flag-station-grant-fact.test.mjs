@@ -1,6 +1,7 @@
 // S7 unit 06: a grant_fact flag reward handed to the flag station's processRewardEvents reaches
 // grantFact (through the real applyActions). No flag-station code changes.
 // Run with: node test/js/flag-station-grant-fact.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
