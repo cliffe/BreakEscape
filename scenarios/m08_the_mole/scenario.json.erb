@@ -681,7 +681,17 @@ CREDITS
               "condition": "value === true && globalVars.found_badge_audit === true",
               "onceOnly": true,
               "completeTask": "read_the_archives"
-            }
+            },
+<%# Retired: the old reload backstop. closing_debrief now reopens itself. Condition
+    never true; kept in place so saved-game indices hold. %>
+<% rooms_all = %w[main_lobby director_office operations_floor intel_analysis server_room security_archives cryptography_lab interrogation_room break_room] %>
+<% rooms_all.each_with_index do |r, i| %>
+            {
+              "eventPattern": "room_entered:<%= r %>",
+              "condition": "false",
+              "onceOnly": true
+            }<%= i < rooms_all.size - 1 ? ',' : '' %>
+<% end %>
           ]
         },
         {
