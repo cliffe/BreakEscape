@@ -214,6 +214,7 @@ for (const step of route.steps) {
       if ((e.m.onceOnly) && e.fired) continue;
       if (!evalCond(e.m.condition, {})) continue;
       if (e.m.setVisible !== undefined || e.m.needs || e.m.walkIn) continue; // office-life NPC visibility/needs mappings are not story backstops
+      if (e.m.setGlobal && Object.keys(e.m.setGlobal).join() === 'in_main_corridor' && !e.m.targetKnot && !e.m.sendTimedMessage && !e.m.emit) continue; // only records where the player is
       const c = e.m._comment || '';
       firing.push(/hear-the-debrief/.test(c) ? 'hear' : /reload backstop/.test(c) ? 're-emit' : e.m.targetKnot === 'on_owen_ko_office_card' ? 'office-card' : (e.m.targetKnot || c.slice(0, 30)));
     }
