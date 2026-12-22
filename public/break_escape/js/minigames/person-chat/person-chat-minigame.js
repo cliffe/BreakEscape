@@ -569,7 +569,8 @@ export class PersonChatMinigame extends MinigameScene {
             this._releaseOverlayHold?.();
             this._releaseOverlayHold = null;
         } else if (!this.autoAdvanceTimer && !this._releaseOverlayHold) {
-            this._armAutoAdvance(pending, pending._advanceDelay ?? DIALOGUE_AUTO_ADVANCE_DELAY);
+            // Schedule the held line again, now in auto mode: its own delay runs from here
+            this.scheduleDialogueAdvance(pending, pending._advanceDelay ?? DIALOGUE_AUTO_ADVANCE_DELAY);
         }
     }
 
@@ -609,8 +610,11 @@ export class PersonChatMinigame extends MinigameScene {
 
         // Kept for a switch from tap back to auto while this step is held (setTextAdvanceMode)
         callback._advanceDelay = delay;
+        // A line left for the player to read (see _waitsForTap; inline, as tests lift this method alone)
+        const holdForTap = () => this.isClickThroughMode
+            && (callback?.isLineAdvance === true || callback?.waitsForTap === true);
 
-        if (this.isClickThroughMode && this._waitsForTap(callback)) {
+        if (holdForTap()) {
             // Tap to continue: the line stays until a press (handleContinueButtonClick runs the callback)
             if (this.autoAdvanceTimer) {
                 clearTimeout(this.autoAdvanceTimer);
@@ -620,43 +624,37 @@ export class PersonChatMinigame extends MinigameScene {
             this._releaseOverlayHold = null;
             console.log(`⏱️ scheduleDialogueAdvance: holding the line for a press (tap to continue)`);
         } else {
+            // In automatic mode, and for every step that is not a line to read, schedule execution after delay
             console.log(`⏱️ scheduleDialogueAdvance: Will auto-advance after ${delay}ms`);
-            this._armAutoAdvance(callback, delay);
+            // Clear any existing timeout
+            if (this.autoAdvanceTimer) {
+                clearTimeout(this.autoAdvanceTimer);
+            }
+            this._releaseOverlayHold?.();
+            this._releaseOverlayHold = null;
+            // Held while the session-resume overlay is up (a reload mid-cutscene): the line
+            // stays on screen, and its full delay starts when Resume closes the overlay.
+            const arm = () => {
+                this.autoAdvanceTimer = setTimeout(() => {
+                    this.autoAdvanceTimer = null;
+                    if (isSessionOverlayShowing()) { hold(); return; }
+                    if (this.pendingContinueCallback && typeof this.pendingContinueCallback === 'function') {
+                        const pending = this.pendingContinueCallback;
+                        this.pendingContinueCallback = null;
+                        pending();
+                    }
+                }, delay);
+            };
+            const hold = () => {
+                this._releaseOverlayHold = onSessionOverlayClosed(() => {
+                    this._releaseOverlayHold = null;
+                    // Skipped if the line was moved on meanwhile (a jump, choices, cleanup), or is
+                    // now held for a press (switched to tap to continue under the overlay)
+                    if (this.pendingContinueCallback === callback && !holdForTap()) arm();
+                });
+            };
+            if (isSessionOverlayShowing()) hold(); else arm();
         }
-    }
-
-    /**
-     * Run `callback` after `delay` unless something else moves the line on first. Held while the
-     * session-resume overlay is up (a reload mid-cutscene): the line stays on screen, and its full
-     * delay starts when Resume closes the overlay.
-     */
-    _armAutoAdvance(callback, delay) {
-        // Clear any existing timeout
-        if (this.autoAdvanceTimer) {
-            clearTimeout(this.autoAdvanceTimer);
-        }
-        this._releaseOverlayHold?.();
-        this._releaseOverlayHold = null;
-        const arm = () => {
-            this.autoAdvanceTimer = setTimeout(() => {
-                this.autoAdvanceTimer = null;
-                if (isSessionOverlayShowing()) { hold(); return; }
-                if (this.pendingContinueCallback && typeof this.pendingContinueCallback === 'function') {
-                    const pending = this.pendingContinueCallback;
-                    this.pendingContinueCallback = null;
-                    pending();
-                }
-            }, delay);
-        };
-        const hold = () => {
-            this._releaseOverlayHold = onSessionOverlayClosed(() => {
-                this._releaseOverlayHold = null;
-                // Skipped if the line was moved on meanwhile (a jump, choices, cleanup), or is
-                // now held for a press (switched to tap to continue under the overlay)
-                if (this.pendingContinueCallback === callback && !(this.isClickThroughMode && this._waitsForTap(callback))) arm();
-            });
-        };
-        if (isSessionOverlayShowing()) hold(); else arm();
     }
 
     /**

@@ -327,10 +327,13 @@ test('tap mode: a minigame after a line opens on its timer once the line is pres
 test('tap mode: a text-less minigame step and a text-less exit run on their timers', withTimers(async () => {
     world();
     const l = launcher();
-    const a = await chat(inkFrom(['-> start', '=== start ===', '#trigger_minigame:keypad', '* [Done] -> END']), 'start', 'ta_bare_launch');
+    const a = await chat(inkFrom(THREE_THEN_CHOICE), 'start', 'ta_bare_launch');
     a.mg.setTextAdvanceMode('tap');
-    a.mg.showCurrentDialogue();
+    // A step that is only the launch tag (displayAccumulatedDialogue's text-less branch)
+    l.pending = true;
+    a.mg.displayAccumulatedDialogue({ text: '', tags: ['trigger_minigame:keypad'], choices: [], canContinue: false });
     await drain();
+    assert.equal(l.flushed, 0);
     await tick(400);
     assert.equal(l.flushed, 1, 'opened with no press');
 
@@ -432,4 +435,32 @@ test('tap mode: Skip all still runs to a stop line, which then waits for a press
     c.mg.skipToNextChoice();
     await drain();
     assert.deepEqual(c.choicesShown, [2], 'Skip all reaches the choice in tap mode too');
+}));
+
+test('the session-resume overlay still holds a line: switched to auto under it, the delay starts at Resume', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom(THREE_THEN_CHOICE), 'start', 'ta_overlay');
+    t.mg.setTextAdvanceMode('tap');
+    t.mg.showCurrentDialogue();
+    await drain();
+    await tick(300);
+    window.breakEscapeSessionOverlayShowing = true;
+    try {
+        t.mg.setTextAdvanceMode('auto');
+        await tick(30000);
+        assert.match(last(t), /First line\./, 'nothing moves under the overlay');
+        // Back to tap under the overlay, then auto again: still one wait, not two
+        t.mg.setTextAdvanceMode('tap');
+        t.mg.setTextAdvanceMode('auto');
+    } finally {
+        window.breakEscapeSessionOverlayShowing = false;
+    }
+    window.dispatchEvent(new window.Event('break-escape:session-overlay-closed'));
+    await drain();
+    const d1 = delayFor('Dana Price: First line.');
+    await tick(d1 - 100);
+    assert.match(last(t), /First line\./, 'the full delay runs from Resume');
+    await tick(150);
+    assert.match(last(t), /Second line\./);
+    assert.equal(count(t, /Second line\./), 1, 'moved on once');
 }));
