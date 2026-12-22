@@ -15,8 +15,8 @@
 
 /** Same shape as the server's BEAT_ID. */
 export const BEAT_ID = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,63}$/;
-/** Ring entries read per tick: more than a tick's worth of events. */
-export const PEEK_N = 200;
+/** Ring entries read per tick: the whole ring (test-bridge/log.js MAX_ENTRIES), so a burst loses nothing. */
+export const PEEK_N = 500;
 /** Client cap, under the server's 60 a minute. */
 export const BEATS_PER_MINUTE = 40;
 

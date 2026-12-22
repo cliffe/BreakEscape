@@ -96,6 +96,8 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const settingButtons = SETTINGS.map(([v, label, what]) => el(doc, 'button', { type: 'button', className: 'be-companion-setting', 'data-setting': v, 'aria-pressed': v === 'on' ? 'true' : 'false', title: what }, label));
     proactiveRow.append(proactiveLabel, ...settingButtons);
     const heldButton = el(doc, 'button', { type: 'button', className: 'be-companion-held', hidden: '' }, '');
+    // Says the waiting count to a screen reader. Always in the page: a region that appears with its text is often missed
+    const heldSay = el(doc, 'span', { className: 'be-companion-held-say', 'aria-live': 'polite' }, '');
     const chips = el(doc, 'div', { className: 'be-companion-chips', role: 'group', 'aria-label': 'Kind' });
     const chipButtons = CHIPS.map(([k, label]) => {
         const b = el(doc, 'button', { type: 'button', className: 'be-companion-chip', 'data-kind': k, 'aria-pressed': 'false' }, label);
@@ -108,7 +110,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
     const save = el(doc, 'button', { type: 'button', className: 'be-companion-save' }, 'Save');
     actions.append(save);
     const result = el(doc, 'p', { className: 'be-companion-result', role: 'status', 'aria-live': 'polite' }, '');
-    if (withChat) root.append(header, status, proactiveRow, chatList, heldButton, thinking, modes, chips, field, hint, actions, result);
+    if (withChat) root.append(header, status, proactiveRow, chatList, heldButton, heldSay, thinking, modes, chips, field, hint, actions, result);
     else root.append(header, status, chips, field, hint, actions, result);
 
     const narrow = () => !!win?.matchMedia?.('(max-width: 600px)')?.matches;
@@ -187,7 +189,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
         const modeStops = withChat ? [askMode, fbMode] : [];
         const settingStops = withChat ? [...settingButtons, ...(heldButton.hidden ? [] : [heldButton])] : [];
         const chipStops = chips.hidden ? [] : chipButtons;
-        const stops = strip ? [more, close] : [close, ...settingStops, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
+        const stops = strip ? [more, close, ...(heldButton.hidden ? [] : [heldButton])] : [close, ...settingStops, ...modeStops, ...chipStops, field, save].filter(n => !n.disabled);
         const at = stops.indexOf(doc.activeElement);
         const next = at < 0 ? (back ? stops.length - 1 : 0) : (at + (back ? -1 : 1) + stops.length) % stops.length;
         stops[next].focus();
@@ -364,6 +366,7 @@ export function createPanel({ doc = globalThis.document, win = globalThis.window
             const k = Math.max(0, Math.floor(Number(n) || 0));
             heldButton.hidden = k === 0;
             heldButton.textContent = k === 0 ? '' : 'Questions waiting (' + k + ')';
+            if (heldSay.textContent !== heldButton.textContent) heldSay.textContent = heldButton.textContent;
         },
         get proactive() { return settingButtons.find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.setting || 'on'; },
         get heldButton() { return heldButton; },

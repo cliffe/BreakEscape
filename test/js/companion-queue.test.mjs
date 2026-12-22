@@ -240,7 +240,7 @@ const SETTING = '/g/1/companion/setting';
 
 function fakeServer({ proactive = 'on' } = {}) {
     const server = {
-        lines: [], said: [], settings: [], proactive, settingFail: null,
+        lines: [], said: [], settings: [], beats: [], proactive, settingFail: null,
         top() { return this.lines.length ? this.lines.at(-1).seq : 0; },
         line(kind, text) { this.lines.push({ seq: this.top() + 1, kind, text, t: new Date().toISOString() }); },
         async fetch(url, opts = {}) {
@@ -264,7 +264,7 @@ function fakeServer({ proactive = 'on' } = {}) {
                 server.proactive = body.proactive;
                 return reply(201, { ok: true, seq: 1, proactive: body.proactive });
             }
-            if (path === BEAT) return reply(201, { ok: true, seq: 1 });
+            if (path === BEAT) { server.beats.push(JSON.parse(opts.body)); return reply(201, { ok: true, seq: 1 }); }
             server.said.push(JSON.parse(opts.body));
             return reply(201, { ok: true, n: server.said.length, seq: 1, listening: true, text: server.said.at(-1).text });
         }
@@ -354,6 +354,10 @@ test('page: Off saves the setting, drops waiting questions and stops beats; repl
     const server = fakeServer();
     const p = await load(server);
     const tts = speaking(p.win);
+    const ring = [];
+    p.win.__test = { peekLog: () => ring.slice() };
+    const enter = (roomId) => ring.push({ seq: ring.length + 1, kind: 'event', event: 'room_entered', data: { roomId, firstVisit: true } });
+    const rooms = () => server.beats.filter(b => b.event === 'room_entered').map(b => b.room);
     server.line('ask', 'a question');
     await p.clock.advance(1000);
     assert.deepEqual(p.chat(), [], 'waits for the voice');
@@ -367,6 +371,13 @@ test('page: Off saves the setting, drops waiting questions and stops beats; repl
     server.line('say', 'a reply');
     await p.clock.advance(2000);
     assert.deepEqual(p.chat(), ['Guide: a reply']);
+    enter('lobby');
+    await p.clock.advance(2000);
+    assert.deepEqual(rooms(), [], 'no beat while Off');
+    await p.tap('on');
+    enter('store');
+    await p.clock.advance(2000);
+    assert.deepEqual(rooms(), ['store'], 'beats again after On, and the stub does reach the server');
     p.c.shutDown();
 });
 
@@ -470,6 +481,57 @@ test('page: Tab reaches the setting buttons and the waiting button', async () =>
         seen.add(p.win.document.activeElement);
     }
     for (const b of [...p.c.panel.settingButtons, p.c.panel.heldButton]) assert.ok(seen.has(b), b.textContent);
+    p.c.shutDown();
+});
+
+test('page: a choice made in another tab arrives with the 30 s status read', async () => {
+    const server = fakeServer();
+    const p = await load(server);
+    server.proactive = 'quiet';
+    await p.clock.advance(30000);
+    assert.deepEqual(p.pressed(), ['quiet']);
+    server.line('ask', 'held here too');
+    await p.clock.advance(5000);
+    assert.equal(p.held(), 'Questions waiting (1)');
+    assert.equal(p.c.panel.root.querySelector('.be-companion-held-say').textContent, 'Questions waiting (1)');
+    p.c.shutDown();
+});
+
+test('page: a status reply read before a tap does not undo it', async () => {
+    const server = fakeServer({ proactive: 'quiet' });
+    const real = server.fetch.bind(server);
+    let release;
+    server.fetch = async (url, opts) => {
+        const r = await real(url, opts);
+        if (url.split('?')[0] === STATUS) {
+            const body = await r.json();
+            await new Promise(done => { release = done; });
+            return { ...r, json: async () => body };
+        }
+        return r;
+    };
+    const p = await load(server);
+    await p.tap('off');
+    release();
+    await p.clock.advance(0);
+    assert.deepEqual(p.pressed(), ['off']);
+    p.c.shutDown();
+});
+
+test('page: the phone strip keeps the waiting button in its Tab stops', async () => {
+    const server = fakeServer({ proactive: 'quiet' });
+    const p = await load(server);
+    server.line('ask', 'q');
+    await p.clock.advance(1000);
+    p.panel.open();
+    p.c.panel.root.classList.add('be-companion--strip');
+    p.c.panel.root.querySelector('.be-companion-more').focus();
+    const seen = new Set();
+    for (let i = 0; i < 4; i++) {
+        p.win.document.activeElement.dispatchEvent(new p.win.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        seen.add(p.win.document.activeElement);
+    }
+    assert.ok(seen.has(p.c.panel.heldButton));
     p.c.shutDown();
 });
 

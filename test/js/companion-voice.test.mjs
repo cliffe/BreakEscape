@@ -3,18 +3,42 @@
 // Run with: node test/js/companion-voice.test.mjs   (or bin/test-js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { anyVoicePlaying } from '../../public/break_escape/js/companion/context.js';
 
 /** A TTSManager stand-in: isPlaying() returns its flag, as systems/tts-manager.js does. */
 const tts = (playing, audio = { paused: false, ended: false }) => ({ playing, audio, isPlaying() { return this.playing; } });
 
-/** The bark system's own test, copied from systems/npc-barks.js _voicePlaying. */
+const engine = (file) => readFileSync(new URL('../../public/break_escape/js/' + file, import.meta.url), 'utf8');
+
+/** systems/npc-barks.js _voicePlaying itself, taken from the source so the mock cannot drift from it. */
+const voicePlaying = (() => {
+    const m = engine('systems/npc-barks.js').match(/\n  _voicePlaying\(mgr\) \{\n([\s\S]*?)\n  \}\n/);
+    assert.ok(m, 'npc-barks.js no longer has _voicePlaying(mgr)');
+    return new Function('mgr', m[1]);
+})();
+
 function barks(...managers) {
-    return {
-        ttsManagers: new Map(managers.map((m, i) => ['npc' + i, m])),
-        _voicePlaying(mgr) { const a = mgr && mgr.audio; return !!(a && mgr.playing !== false && !a.paused && !a.ended); }
-    };
+    return { ttsManagers: new Map(managers.map((m, i) => ['npc' + i, m])), _voicePlaying: voicePlaying };
 }
+
+test('the engine still uses the names the mocks and anyVoicePlaying use', () => {
+    const names = [
+        ['minigames/index.js', /window\.MinigameFramework = MinigameFramework;/],
+        ['minigames/framework/minigame-manager.js', /this\.currentMinigame = new MinigameClass\(/],
+        ['minigames/person-chat/person-chat-minigame.js', /this\.ttsManager = new TTSManager\(/],
+        ['minigames/phone-chat/phone-chat-minigame.js', /this\.ui = new PhoneChatUI\(/],
+        ['minigames/phone-chat/phone-chat-ui.js', /this\.ttsManager = new TTSManager\(/],
+        ['minigames/phone-chat/phone-chat-minigame.js', /this\._callVoice = new PhoneCallVoice\(new TTSManager\(\)\)/],
+        ['minigames/phone-chat/phone-call-voice.js', /this\.tts = tts;/],
+        ['main.js', /window\.barkSystem = new NPCBarkSystem\(/],
+        ['systems/npc-barks.js', /this\.ttsManagers = new Map\(\)/],
+        ['systems/npc-barks.js', /this\.ttsManagers\.set\(npcId, new TTSManager\(\)\)/],
+        ['systems/tts-manager.js', /isPlaying\(\) \{\s*return this\.playing;\s*\}/],
+        ['systems/tts-manager.js', /this\.audio = /]
+    ];
+    for (const [file, pattern] of names) assert.match(engine(file), pattern, file);
+});
 
 test('anyVoicePlaying: silent game, no game at all', () => {
     assert.equal(anyVoicePlaying({}), false);

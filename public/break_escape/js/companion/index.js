@@ -159,12 +159,24 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         quiet: 'Guide questions wait until you tap them.',
         off: 'Guide questions off. The guide is not told what happens.'
     };
+    let settingPosts = 0;
+    // The status reply, less its setting when a save overlapped the request: it may hold the old value
+    async function readStatus() {
+        const seq = settingSeq;
+        const busy = settingPosts > 0;
+        const s = await transport.status();
+        if (!s || (!busy && seq === settingSeq)) return s;
+        const { proactive: old, ...rest } = s;
+        return rest;
+    }
     async function changeSetting(v) {
         if (!chat || stopped) return;
         const before = proactive;
         const mine = ++settingSeq;
         applySetting(v);
-        const r = await transport.sendSetting(proactive);
+        settingPosts++;
+        let r;
+        try { r = await transport.sendSetting(proactive); } finally { settingPosts--; }
         if (mine !== settingSeq) return;
         if (r.status === 404) { offAfterPoll(); return; }
         if (r.ok) {
@@ -248,13 +260,19 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
 
     // With chat, the outbox poll carries the heartbeat age; without it, status every 30 s
     const statusTimer = chat ? null : win.setInterval(async () => setListening(await transport.status()), STATUS_POLL_MS);
+    // With chat, status is still read every 30 s for the setting, which another tab may have changed
+    const settingTimer = chat ? win.setInterval(async () => {
+        const s = await readStatus();
+        if (stopped || !s || !('proactive' in s)) return;
+        if (proactiveOf(s.proactive) !== proactive) applySetting(s.proactive);
+    }, STATUS_POLL_MS) : null;
     // With chat, polling needs the status reply's outbox_seq to know where to start, so a failed
     // first status is asked again, with the poller's back-off
     let statusRetry = null;
     let statusFailures = 0;
     let stopped = false;
     function firstStatus() {
-        transport.status().then((s) => {
+        readStatus().then((s) => {
             if (stopped) return;
             if (transport.off) {
                 if (!panel.field.value.trim()) { shutDown(); return; }
@@ -279,6 +297,7 @@ export function startCompanion({ doc = document, win = window, tag = null, fetch
         if (statusRetry !== null) win.clearTimeout(statusRetry);
         win.clearInterval(dialogueTimer);
         if (statusTimer !== null) win.clearInterval(statusTimer);
+        if (settingTimer !== null) win.clearInterval(settingTimer);
         poller?.stop();
         queue?.stop();
         stopWaiting();

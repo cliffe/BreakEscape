@@ -14,6 +14,7 @@
 # digit runs masked. Uncommitted and untracked files count as changes.
 require 'json'
 require 'open3'
+require 'securerandom'
 require 'time'
 require_relative 'digest'
 
@@ -26,6 +27,7 @@ module CompanionChanged
   COMMIT = /\A[0-9a-f]{7,40}\z/
   SCENARIO_FILE = /(\A|\/)scenario\.json(\.erb)?\z/
   KNOT = /\A\s*={2,}\s*(?:function\s+)?(\w+)/
+  INK_STRING = /\A\s*(?:VAR|CONST)\s+\w+\s*=\s*"([^"]*)"/
   HUNK = /\A@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/
   TOKEN = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[{}\[\]:,]/
   # Object keys that only group things: not worth naming on their own.
@@ -82,9 +84,15 @@ module CompanionChanged
       next unless id.match?(GAME_ID) && id != current.to_s
 
       meta = meta_for(root, id)
-      { 'commit' => meta['commit'], 'played_at' => meta['started_at'].to_s } if usable?(meta) && meta['scenario'] == name
+      play_of(meta) if usable?(meta) && meta['scenario'] == name
     end
     metas.max_by { |m| m['played_at'] }
+  end
+
+  def play_of(meta)
+    play = { 'commit' => meta['commit'], 'played_at' => meta['started_at'].to_s }
+    play['dirty'] = true if meta['dirty'] == true
+    play
   end
 
   # A symlinked session folder or meta.json is skipped.
@@ -107,15 +115,26 @@ module CompanionChanged
       raise Refused, 'meta.json has no scenario and commit'
     end
 
-    all = history(root)
-    all[name] = { 'commit' => meta['commit'], 'played_at' => meta['started_at'].to_s, 'game_id' => id.to_i }
-    write_history(root, all)
+    with_history_lock(root) do
+      all = history(root)
+      all[name] = play_of(meta).merge('game_id' => id.to_i)
+      write_history(root, all)
+    end
     name
+  end
+
+  # Two plays recorded at once must not lose one.
+  def with_history_lock(root)
+    path = File.join(root, *SESSIONS, '.history.lock')
+    File.open(path, File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |f|
+      f.flock(File::LOCK_EX)
+      yield
+    end
   end
 
   def write_history(root, all)
     dir = File.join(root, *SESSIONS)
-    tmp = File.join(dir, ".#{HISTORY}.#{Process.pid}")
+    tmp = File.join(dir, ".#{HISTORY}.#{SecureRandom.hex(8)}")
     File.open(tmp, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, 0o600) do |f|
       f.write("#{JSON.pretty_generate(all)}\n")
     end
@@ -225,18 +244,33 @@ module CompanionChanged
 
   # --- secrets ---
 
-  # Secret values and ERB header values of the scenario's files, now and at the
-  # commit. Held in memory only.
+  # Secret values and ERB header values of the scenario's files, and the string
+  # values of changed ink files' VARs, now and at the commit. Held in memory only.
+  # A secret written only in ink prose is not caught.
   def blocklist(root, commit, folder, paths)
     scenario = paths.grep(SCENARIO_FILE) |
                %w[scenario.json.erb scenario.json].map { |f| "#{folder}/#{f}" }
-    scenario.each_with_object(Set.new) do |path, set|
+    set = scenario.each_with_object(Set.new) do |path, set|
       now = CompanionDigest.plain_file(root, *path.split('/'))
       [now && CompanionDigest.read(now), git(root, 'show', "#{commit}:#{path}")].compact.each do |text|
         lines = text.lines
         set.merge(ScenarioGrep.header_blocklist(lines, ScenarioGrep.hidden_lines(lines, path.end_with?('.erb'))))
         set.merge(ScenarioGrep.secret_values(lines))
         set.merge(CompanionDigest.secret_values(lines).map(&:downcase))
+      end
+    end
+    set.merge(ink_strings(root, commit, paths.grep(/\.ink\z/)))
+  end
+
+  def ink_strings(root, commit, paths)
+    paths.flat_map do |path|
+      now = begin
+        CompanionDigest.plain_file(root, *path.split('/'))
+      rescue CompanionDigest::Refused
+        nil
+      end
+      [now && CompanionDigest.read(now), git(root, 'show', "#{commit}:#{path}")].compact.flat_map do |text|
+        text.lines.filter_map { |line| line[INK_STRING, 1]&.downcase }
       end
     end
   end
@@ -268,7 +302,9 @@ module CompanionChanged
     files = changed_files(root, commit, folder)
     return [head, "Nothing in #{folder} has changed since."] if subjects.empty? && files.empty?
 
-    [head, *describe(root, commit, folder, subjects, files)]
+    head = [head]
+    head << 'The last play had uncommitted changes, so some of this may not be new.' if last['dirty'] == true
+    [*head, *describe(root, commit, folder, subjects, files)]
   end
 
   def describe(root, commit, folder, subjects, files)
