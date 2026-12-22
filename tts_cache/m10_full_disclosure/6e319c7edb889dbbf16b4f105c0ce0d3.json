@@ -1,7 +1,7 @@
 {
-  "key": "4cd94ef0eb08358cff456de5e1e69b72",
+  "key": "6e319c7edb889dbbf16b4f105c0ce0d3",
   "npc": "hall_guard_a",
-  "text": "You heard her. Desk wants you off this floor.",
+  "text": "You heard her. Off this floor.",
   "voice": "Sadachbia",
   "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
   "language": "en-US",
@@ -9,5 +9,5 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-22",
-  "recorded_at": "2026-12-22T14:11:15Z"
+  "recorded_at": "2026-12-22T20:01:04Z"
 }
