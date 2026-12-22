@@ -106,6 +106,19 @@
 }
 #phone-ring-layer .incoming-call-waiting .incoming-call-status { font-size: 24px; color: #ffffff; line-height: 32px; }
 
+/* A phone held sideways: the ringing card is one slim row at the very top, so it covers less of the room
+   under it (it can stay up until answered), and Answer and Decline sit side by side at a full 44px tap
+   size. 304px is twice the music and menu buttons' corner, which the card stays clear of. The hold and
+   waiting pills keep their own look. */
+@media (max-height: 500px) and (min-width: 600px) {
+  #phone-ring-layer:not(.under-tutorial):has(.incoming-call:not(.incoming-call-hold)) { top: 4px; }
+  #phone-ring-layer:has(.incoming-call:not(.incoming-call-hold)) { width: clamp(336px, calc(100vw - 304px), 440px); }
+  #phone-ring-layer .incoming-call:not(.incoming-call-hold) { padding: 6px 8px; gap: 8px; }
+  #phone-ring-layer .incoming-call:not(.incoming-call-hold) .incoming-call-avatar { flex-basis: 40px; width: 40px; height: 40px; }
+  #phone-ring-layer .incoming-call:not(.incoming-call-hold) .incoming-call-buttons { flex-direction: row; flex-shrink: 0; gap: 8px; }
+  #phone-ring-layer .incoming-call:not(.incoming-call-hold) button { min-width: 76px; min-height: 44px; padding: 6px 8px; font-size: 16px; }
+}
+
 /* A call ringing inside the player's own phone (plan 2.4, row 10): a full-screen panel over the
    phone's content, in the phone's own colours. Not inside #phone-ring-layer. */
 .phone-incoming-call {
