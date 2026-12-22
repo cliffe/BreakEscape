@@ -163,7 +163,7 @@ module BreakEscape
     test 'routes drawn, then the process is not development: every request is 404' do
       companion_on do
         claim!
-        assert_equal 7, companion_routes.size
+        assert_equal 8, companion_routes.size
         @dev = false
         get "#{base}/status"
         assert_response :not_found
@@ -184,8 +184,9 @@ module BreakEscape
         assert_not_includes response.headers['Set-Cookie'].to_s, TOKEN, 'the cookie never holds the token'
 
         get "#{base}/status"
-        assert_equal({ 'listening' => false, 'epoch' => 0, 'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0,
-                       'proactive' => 'on' }, json_ok!)
+        assert_equal({ 'listening' => false, 'epoch' => 0, 'holder' => 'owner', 'handover' => nil, 'goal' => nil,
+                       'last_seq' => 0, 'guide_age' => nil, 'outbox_seq' => 0, 'proactive' => 'on' }, json_ok!)
+        assert_not File.exist?(@root.join("tmp/handover/companion/sessions/#{@game.id}/control.json").to_s), 'reading creates nothing'
 
         post_feedback({ kind: 'bug', text: 'door did nothing', context: { room: 'lobby' },
                         picture: "data:image/png;base64,#{Base64.strict_encode64(PNG)}" })
@@ -992,6 +993,7 @@ module BreakEscape
         assert_includes tag, %(data-outbox-url="/break_escape/games/#{@game.id}/companion/outbox")
         assert_includes tag, %(data-beat-url="/break_escape/games/#{@game.id}/companion/beat")
         assert_includes tag, %(data-setting-url="/break_escape/games/#{@game.id}/companion/setting")
+        assert_includes tag, %(data-control-url="/break_escape/games/#{@game.id}/companion/control")
         assert_equal 1, response.body.scan('js/companion/').size, 'only the tag names js/companion/'
       end
     end
