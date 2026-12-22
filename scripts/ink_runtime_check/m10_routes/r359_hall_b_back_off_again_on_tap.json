@@ -1,0 +1,7 @@
+{ "steps": [
+  { "note": "Guard B after one Back off: a tap still offers Back off, with the last-warning reply." },
+  { "set": { "hall_team_present": false, "hall_b_warnings": 1 } },
+  { "talk": "guard", "knot": "hall_b", "picks": ["I'm not stopping.", "Back off"] },
+  { "said": ["I said get away from those consoles.", "Last chance. Back off.", "That's twice. Next time you don't get up."] },
+  { "expect": { "hall_b_warnings": 2, "hall_b_engaged": false, "hall_b_backed_off": true } }
+] }

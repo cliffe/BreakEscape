@@ -1334,7 +1334,13 @@ export function initializeRooms(gameInstance) {
         const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
         return seamDepthBias(window.roomDimensions?.[id]?.widthTiles, pos?.x);
     };
-    
+    // A room's tile-layer depths (floor ... other), for the sloped doorway's open threshold
+    window.roomLayerDepthsFor = (id) => {
+        const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
+        const w = window.roomDimensions?.[id]?.widthTiles;
+        return pos && w ? roomLayerDepths(w, pos) : null;
+    };
+
     // Initialize the new system modules
     initializeDoors(gameInstance, rooms);
     initializeObjectPhysics(gameInstance, rooms);
@@ -2524,7 +2530,7 @@ export function createRoom(roomId, roomData, position) {
         
         regularTilesets.forEach(tileset => {
             console.log(`Attempting to add tileset: ${tileset.name}`);
-            const loadedTileset = map.addTilesetImage(tileset.name, window.WallTops?.textureFor?.(roomId, tileset.name) ?? tileset.name);
+            const loadedTileset = map.addTilesetImage(tileset.name, window.WallTops?.textureFor?.(roomId, tileset.name, gameRef) ?? tileset.name);
             if (loadedTileset) {
                 tilesets.push(loadedTileset);
                 console.log(`Added regular tileset: ${tileset.name}`);
