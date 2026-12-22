@@ -23,15 +23,20 @@ function mgr() {
     return new ObjectivesManager({ on() {}, emit() {} });
 }
 
-test('completionText replaces the title in the Task Complete toast', () => {
+// P (R3 M2): a desktop objective toast waits one microtask for the rest of its run; a lone one is unchanged.
+const batchFlush = () => Promise.resolve();
+
+test('completionText replaces the title in the Task Complete toast', async () => {
     const m = mgr();
     m.showTaskCompleteNotification({ title: 'When the kiosk sends you: do the long thing', completionText: 'Ross\'s desk is clear.' });
+    await batchFlush();
     assert.deepEqual(toasts, [{ message: '✓ Ross\'s desk is clear.', type: 'success', title: 'Task Complete' }]);
 });
 
-test('without completionText the title is shown as before', () => {
+test('without completionText the title is shown as before', async () => {
     const m = mgr();
     m.showTaskCompleteNotification({ title: 'Plain title' });
+    await batchFlush();
     assert.deepEqual(toasts, [{ message: '✓ Plain title', type: 'success', title: 'Task Complete' }]);
 });
 

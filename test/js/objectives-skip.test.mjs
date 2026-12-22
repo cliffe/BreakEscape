@@ -172,6 +172,11 @@ function withToastSpies(fn) {
         }
     };
 }
+// A lone toast, or one line of a batch: objective updates raised in one run show as one toast
+// (P plan section 2), with one chime for the batch.
+const closedShown = (aim) => alertCalls.some((c) => (c.title === 'Objective Closed' && c.msg === aim)
+    || String(c.msg).split('\n').includes(`Objective Closed: ${aim}`));
+const trophyShown = () => alertCalls.some((c) => c.title === 'Objective Complete!' || /^🏆 /m.test(String(c.msg)));
 async function closeIsolateWithSkip(m) {
     await m.completeTask('ravi_signoff');
     await m.completeTask('confirm_panel');
@@ -184,7 +189,7 @@ test('(a) opted-in scenario, required task skipped: "Objective Closed", no troph
     window.gameScenario = { closedToastOnSkip: true };
     await closeIsolateWithSkip(manager());
     assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), `no complete toast: ${JSON.stringify(alerts)}`);
-    assert.ok(alerts.some((a) => /^Objective Closed: Authorise Network Isolation$/.test(a)), JSON.stringify(alerts));
+    assert.ok(closedShown('Authorise Network Isolation'), JSON.stringify(alerts));
     assert.equal(sounds.length, 2, 'only the two task completions chime, the aim adds none');
     assert.ok(alertCalls.every((c) => !/🏆/.test(c.msg)), 'no trophy line');
 }));
@@ -196,8 +201,8 @@ test('(a2) opted-in scenario, every task completed: still the trophy toast and s
     await m.completeTask('david_signoff');
     await m.completeTask('confirm_panel');
     for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
-    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
-    assert.equal(sounds.length, 4, 'three task chimes plus the aim chime');
+    assert.ok(trophyShown(), JSON.stringify(alerts));
+    assert.equal(sounds.length, 3, 'two task chimes, then one for the last task batched with its aim');
 }));
 
 test('(b) opted-in scenario, only an OPTIONAL task skipped: "Objective Complete!"', withToastSpies(async () => {
@@ -213,9 +218,9 @@ test('(b) opted-in scenario, only an OPTIONAL task skipped: "Objective Complete!
     await m.skipTask('side_b');
     for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('opt').status, 'completed');
-    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
+    assert.ok(trophyShown(), JSON.stringify(alerts));
     assert.ok(!alerts.some((a) => /Objective Closed/.test(a)), JSON.stringify(alerts));
-    assert.equal(sounds.length, 2, 'one task chime plus the aim chime');
+    assert.equal(sounds.length, 1, 'the task and its aim are one batch: one chime');
 }));
 
 test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a skip: "Objective Closed"', withToastSpies(async () => {
@@ -237,7 +242,7 @@ test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a 
 test('(c) scenario without the opt-in, required task skipped: "Objective Complete!"', withToastSpies(async () => {
     window.gameScenario = {};
     await closeIsolateWithSkip(manager());
-    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
+    assert.ok(trophyShown(), JSON.stringify(alerts));
     assert.ok(!alerts.some((a) => /Objective Closed/.test(a)), JSON.stringify(alerts));
     assert.equal(sounds.length, 3, 'two task chimes plus the aim chime');
 }));
