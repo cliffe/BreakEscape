@@ -204,3 +204,46 @@ test('at most BEATS_PER_MINUTE are sent in a minute', () => {
     w.tick();
     assert.equal(sent.at(-1).room, 'later');
 });
+
+test('a room visited before a reload is not a first visit after it, per game', () => {
+    const kept = new Map();
+    const storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+    const load = (key) => {
+        const g = game();
+        g.win.sessionStorage = storage;
+        const sent = [];
+        const w = createBeatWatcher({ win: g.win, key, send: (b) => sent.push(b), enabled: () => true });
+        return { g, w, sent };
+    };
+    const enter = (p, roomId) => { p.g.win.currentPlayerRoom = roomId; p.g.emit('room_entered', { roomId, firstVisit: true }); p.w.tick(); };
+
+    const a = load('g1');
+    a.g.emit('room_entered', { roomId: 'hall', firstVisit: true });   // before the first tick
+    a.w.tick();
+    enter(a, 'office');
+    assert.deepEqual(a.sent.map(b => b.room), ['office']);
+
+    const b = load('g1');
+    b.w.tick();
+    for (const r of ['lobby', 'hall', 'office']) enter(b, r);
+    assert.deepEqual(b.sent, []);
+    enter(b, 'vault');
+    assert.deepEqual(b.sent.map(x => x.room), ['vault']);
+
+    const other = load('g2');
+    other.w.tick();
+    enter(other, 'office');
+    assert.equal(other.sent.length, 1, 'another game keeps its own rooms');
+});
+
+test('blocked storage still sends each first visit once', () => {
+    const g = game();
+    Object.defineProperty(g.win, 'sessionStorage', { get() { throw new Error('blocked'); } });
+    const { w, sent } = watcher(g);
+    w.tick();
+    g.emit('room_entered', { roomId: 'office', firstVisit: true });
+    w.tick();
+    g.emit('room_entered', { roomId: 'office', firstVisit: true });
+    w.tick();
+    assert.equal(sent.length, 1);
+});

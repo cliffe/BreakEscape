@@ -1,0 +1,22 @@
+{
+  "ops": {
+    "moveToNear": { "id": "id" },
+    "enterRoom":  { "room": "id" },
+    "interact":   { "id": "id" },
+    "walk":       { "dir": "dir", "ms": "walk_ms" },
+    "pressKey":   { "key": "key" },
+    "wait":       { "for": "wait_for", "ms?": "wait_ms" }
+  },
+  "id_pattern": "[A-Za-z0-9_.:-]{1,80}",
+  "dirs": ["up", "down", "left", "right"],
+  "keys": ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "e"],
+  "walk_ms": [60, 1500],
+  "wait_for": ["movement", "minigame", "dialogue"],
+  "wait_ms": [60, 10000],
+  "max_steps": 12,
+  "note_max": 200,
+  "goal_types": ["next_conversation"],
+  "paces": { "watch": 900 },
+  "take_back_why": ["key", "tap", "button", "other-tab", "reload", "pagehide"],
+  "hand_back_why": ["goal", "ringing", "minigame", "fight", "ending", "choice", "step-failed", "stuck", "queue-empty", "hidden"]
+}
