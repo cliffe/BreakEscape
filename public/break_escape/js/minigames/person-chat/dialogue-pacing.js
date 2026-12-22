@@ -41,3 +41,20 @@ export function advanceDelayMs(text, audioDurationMs) {
     }
     return readingTimeMs(text);
 }
+
+/**
+ * Tags that end a Skip all (person-chat skipToNextChoice): the step that carries one hands
+ * something over, opens something, or changes who the player is dealing with, so its line is
+ * shown, voiced and paced as if the player had reached it one press at a time.
+ */
+export const SKIP_STOP_TAGS = Object.freeze([
+    'give_item', 'give_npc_inventory_items', 'trigger_minigame', 'clone_keycard',
+    'transition_to_person_chat', 'ending_check', 'verdict', 'verdict_close', 'hostile',
+    'remove_npc', 'exit_conversation'
+]);
+
+/** True when one of these ink tags ends a Skip all. */
+export function hasSkipStopTag(tags) {
+    if (!Array.isArray(tags)) return false;
+    return tags.some((t) => SKIP_STOP_TAGS.includes(String(t ?? '').split(':')[0].trim().toLowerCase()));
+}

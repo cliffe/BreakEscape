@@ -26,7 +26,7 @@ import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlaye
 import { safeEvaluateCondition } from '../../systems/npc-manager.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
-import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
+import { advanceDelayMs, readingTimeMs, hasSkipStopTag } from './dialogue-pacing.js';
 import { isSessionOverlayShowing, onSessionOverlayClosed, whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 
@@ -115,6 +115,7 @@ export class PersonChatMinigame extends MinigameScene {
         this._lineShownAt = 0; // When that line went up: a press this soon after is for the line before it
         this._skipWake = null; // Resolves the line's voice wait when a Skip is queued against it
         this._conversationOverAt = 0; // When the final "Conversation ended" line went up (0 = not up)
+        this._skipBlock = false; // Skip all: lines go by unvoiced until the next choice or stop (skipToNextChoice)
         this.isProcessingDialogue = false; // PHASE 0: State locking to prevent race conditions during dialogue advancement
         this.pendingKnotJump = null; // Knot to jump to after current dialogue sequence completes
         this.isResumedConversation = false; // Saved story state restored this session (a reopen)
@@ -340,6 +341,10 @@ export class PersonChatMinigame extends MinigameScene {
                 // When choices are showing, choose(n). When only continue is
                 // showing, continue(). Both are key dispatches.
                 canContinue: continueVisible && choices.length === 0,
+                // Skip all (Shift+Space, or the button beside Skip): on to the next choice
+                canSkipAll: continueVisible && choices.length === 0 && !!this.ui?.elements?.skipAllButton
+                    && this.ui.elements.skipAllButton.style.display !== 'none',
+                skippingBlock: !!this._skipBlock,
                 awaitingChoice: choices.length > 0,
                 ended: !!this.conversation?.storyEnded
             },
@@ -378,7 +383,9 @@ export class PersonChatMinigame extends MinigameScene {
                     if (this.ttsManager) this.ttsManager.stop();
                     return;
                 }
-                this.handleContinueButtonClick();
+                // Shift+Space skips the whole reply to the next choice; plain Space is one line
+                if (e.shiftKey) this.skipToNextChoice();
+                else this.handleContinueButtonClick();
                 return;
             }
             
@@ -421,6 +428,15 @@ export class PersonChatMinigame extends MinigameScene {
                 e.preventDefault();
                 e.stopPropagation();
                 this.handleContinueButtonClick();
+            });
+        }
+
+        // Skip all: to the next choice (or stop point) in one press
+        if (this.ui.elements.skipAllButton) {
+            this.addEventListener(this.ui.elements.skipAllButton, 'click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this.skipToNextChoice();
             });
         }
 
@@ -475,6 +491,33 @@ export class PersonChatMinigame extends MinigameScene {
         // tap, or a press landing as the auto-advance fired): it must not skip a line unseen
         if (Date.now() - this._lineShownAt < LINE_PRESS_GUARD_MS) return;
 
+        // A plain Skip is one line: it ends a Skip all that is still running
+        this._skipBlock = false;
+        this._advanceNow();
+    }
+
+    /**
+     * Skip all: show the rest of the reply without voicing it, as far as the next choice, the end
+     * of the conversation, or a line that hands something over or opens something (SKIP_STOP_TAGS),
+     * which is shown and voiced as if reached by hand. Every tag on the skipped lines still runs, in
+     * order (displayAccumulatedDialogue). Never acts on choices. Anything but a plain line advance
+     * (a minigame about to open, the exit close) is left to an ordinary Skip.
+     */
+    skipToNextChoice() {
+        if (!this.gameState?.isActive || this._cleanedUp) return;
+        if (this.ui.getChoiceButtons().length > 0) return;
+        // The final line: the plain button closes, Skip all does nothing
+        if (this._conversationOverAt && !this.pendingContinueCallback) return;
+        if (Date.now() - this._lineShownAt < LINE_PRESS_GUARD_MS) return;
+        const onLine = this.pendingContinueCallback?.isLineAdvance === true
+            || (this._awaitingAdvanceSeq != null && this._awaitingAdvanceSeq === this._lineSeq);
+        if (!onLine) { this.handleContinueButtonClick(); return; }
+        this._skipBlock = true;
+        this._advanceNow();
+    }
+
+    /** Cut the voice, cancel the timer and run (or queue) the current line's advance. */
+    _advanceNow() {
         // Stop TTS for the current line
         if (this.ttsManager) this.ttsManager.stop();
 
@@ -533,6 +576,10 @@ export class PersonChatMinigame extends MinigameScene {
             && this._awaitingAdvanceSeq === this._lineSeq;
         this._skipQueuedFor = null;
         this._awaitingAdvanceSeq = null;
+
+        // Anything scheduled here is a stop for Skip all (the skip's own line advances never come
+        // through here), except the queued press that started it
+        if (!skipNow) this._skipBlock = false;
 
         // Always store the callback function itself
         this.pendingContinueCallback = callback;
@@ -1561,6 +1608,7 @@ export class PersonChatMinigame extends MinigameScene {
      * @param {Array} choices
      */
     _showChoices(choices) {
+        this._skipBlock = false;
         this.ui.showChoices(choices);
         this._choiceRestReached();
     }
@@ -2010,6 +2058,9 @@ export class PersonChatMinigame extends MinigameScene {
         this.isProcessingDialogue = true;
         // Remembered only for a call that is not ignored, with its tags (reopen echo test)
         rememberShownText(this.npcId, result?.text, result?.tags);
+        // Skip all stops on a step that hands something over or opens something: its lines are
+        // shown, voiced and paced as if reached by hand
+        if (this._skipBlock && hasSkipStopTag(result?.tags)) this._skipBlock = false;
         
         try {
             // Process any game action tags (give_item, unlock_door, exit_conversation, etc.) FIRST
@@ -2457,6 +2508,23 @@ export class PersonChatMinigame extends MinigameScene {
         // Auto-advance delay: TTS audio duration if there is audio, else a reading-time
         // estimate for the line (set again below once TTS has answered).
         let advanceDelay = readingTimeMs(line);
+        const advance = () => {
+            this.displayDialogueBlocksSequentially(blocks, originalResult, blockIndex, lineIndex + 1, newAccumulatedText);
+        };
+        advance.isLineAdvance = true; // Skip all may run it (skipToNextChoice)
+
+        if (this._skipBlock) {
+            // Skip all: the line is shown (and in the record) but not voiced; the next one follows
+            // in a microtask, after displayAccumulatedDialogue has released its lock
+            this._awaitingAdvanceSeq = null;
+            this.pendingContinueCallback = advance;
+            Promise.resolve().then(() => {
+                if (this._cleanedUp || this._lineSeq !== mySeq || this.pendingContinueCallback !== advance) return;
+                if (this._skipBlock) { this.pendingContinueCallback = null; advance(); }
+                else this.scheduleDialogueAdvance(advance, advanceDelay);
+            });
+            return;
+        }
 
         // Play TTS for NPC speakers (not player, not system)
         if (this.ttsManager && block.speaker && block.speaker !== 'player' && block.speaker !== 'system') {
@@ -2532,9 +2600,7 @@ export class PersonChatMinigame extends MinigameScene {
         }
 
         // Display next line after delay
-        this.scheduleDialogueAdvance(() => {
-            this.displayDialogueBlocksSequentially(blocks, originalResult, blockIndex, lineIndex + 1, newAccumulatedText);
-        }, advanceDelay);
+        this.scheduleDialogueAdvance(advance, advanceDelay);
     }
     
     /**
@@ -2630,6 +2696,7 @@ export class PersonChatMinigame extends MinigameScene {
      * @param {string} message - Text to show
      */
     showConversationOverMessage(message) {
+        this._skipBlock = false;
         // A pretext call finalises here: outcome, debrief, session closed (06 §6).
         // The "press ESC" line is for an ordinary conversation, and so is the 2 s
         // auto-close below: a finished pretext must never reach either (the card may still
@@ -2728,6 +2795,7 @@ export class PersonChatMinigame extends MinigameScene {
             // A choice's reply still waiting to show would be dropped by the clears below:
             // apply its state tags first (see _deferReply)
             this._flushPendingReply();
+            this._skipBlock = false;
 
             // Clear any pending callbacks since we're changing the story
             if (this.autoAdvanceTimer) {
@@ -2765,6 +2833,7 @@ export class PersonChatMinigame extends MinigameScene {
         this._releaseOverlayHold = null;
         if (this._panelHoldTimer) { clearTimeout(this._panelHoldTimer); this._panelHoldTimer = null; }
         this._cleanedUp = true;
+        this._skipBlock = false;
         // Closed under its own ending question: answer it "Keep going", or a later "End the mission
         // now" commits an ending whose choice this chat can no longer take (as phone chat's cleanup).
         if (this._endingAsking) {
