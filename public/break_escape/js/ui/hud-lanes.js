@@ -1545,7 +1545,16 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const captionEl = doc.getElementById('hud-info-label');
   const speechEl = doc.getElementById('npc-speech-container');
   const contentOf = (el) => (el ? el.scrollHeight * zoomOf(el) : 0);
-  const capOf = (el) => (el && el.classList.contains('visible') ? heightOf(el) : 0);
+  // The caption's own height, not the box the lane clipped it to on the last pass: measured
+  // clipped, a caption squeezed once stayed squeezed (phone sweep F2: a 10 px strip under the
+  // open objectives sideways). Its frame (border) counts; scrollHeight leaves it out.
+  const capOf = (el) => {
+    if (!el || !el.classList.contains('visible')) return 0;
+    const shown = heightOf(el);
+    if (!shown) return 0;
+    const frame = Math.max(0, (el.offsetHeight || 0) - (el.clientHeight || 0));
+    return Math.max(shown, ((el.scrollHeight || 0) + frame) * zoomOf(el));
+  };
   const sum = (hs) => hs.filter(h => h > 0).reduce((a, h) => a + h + LANE_GAP, 0);
   // A member that has stepped aside counts at the height it had when it last showed. Classes
   // are only written when they change, so placing the lanes never sets off another placing.
@@ -1596,6 +1605,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   // block's answer is still the old one, and a hidden text's countdown would be paused
   const phoneStays = awayPhone || overMg;
   const y = laneYields({ caption: cap.h, speech: speechH, toasts: toastH, phone: phoneStays ? [] : textH, phoneExtra: phoneStays ? 0 : clearAllH }, budget);
+  // A caption taller than the whole message lane steps aside too, alone or not: readable or not
+  // shown, never a sliver (phone sweep F2). It comes back when the lane has room again.
+  if (!y.caption && cap.h > 0 && cap.h > lanes.message.maxHeight) y.caption = true;
   if (captionEl && y.caption !== cap.was) captionEl.classList.toggle('hud-lane-yield', y.caption);
   // Hidden texts are the oldest y.phoneHidden (empty heights are not counted by laneYields)
   let toHide = y.phoneHidden;

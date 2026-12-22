@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
+import { autoPixelScale } from '../../public/break_escape/js/utils/pixel-scale.js';
 
 for (const k of ['log', 'info', 'debug']) console[k] = () => {};
 
@@ -280,8 +281,8 @@ test('a HUD size change or a resize across a zoom step moves the gutter cover an
     Object.defineProperty(game, 'clientHeight', { configurable: true, get: () => view[1] });
     window.game = { scale: { width: 0, height: 0, resize() {}, setZoom() {} }, canvas: document.createElement('canvas') };
     window.updateTrayOverflow = inv.updateTrayOverflow;
-    const apply = new Function('getDisplaySettings', 'BASE_WIDTH', 'BASE_HEIGHT', 'window', 'document', 'console',
-        `${src} return applyPixelPerfectScale;`)(() => ({ zoomStep: 0, hudStep }), 640, 480, window, document, console);
+    const apply = new Function('getDisplaySettings', 'autoPixelScale', 'window', 'document', 'console',
+        `${src} return applyPixelPerfectScale;`)(() => ({ zoomStep: 0, hudStep }), autoPixelScale, window, document, console);
 
     const c = layStrip({ slots: 9 });
     define(c, { offsetWidth: 624, clientWidth: 556 });

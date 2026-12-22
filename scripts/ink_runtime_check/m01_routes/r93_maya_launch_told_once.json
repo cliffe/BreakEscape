@@ -1,0 +1,7 @@
+{
+ "steps": [
+  {"note": "R93 (E-M1, E-M2): 'What message?' names the tip, so the reveal does not say it again; after 'When does it launch?' the launch date is not asked twice."},
+  {"talk": "maya", "picks": ["You seem nervous", "What message?", "I'm from SAFETYNET", "Tell me everything", "When does it launch", "What should I do first"]},
+  {"said": ["The tip. To SAFETYNET.", "Sunday. 6 AM.", "Derek notices who goes where"], "notSaid": ["I'm the one who contacted you", "[choice] How long have we got?"]}
+ ]
+}
