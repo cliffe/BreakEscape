@@ -13,15 +13,49 @@
   },
   "objectives": [
     {
-      "aimId": "complete_vm_lab",
-      "title": "Complete VM Lab Exercises",
-      "description": "Capture all flags from the web server",
+      "aimId": "lab_get_started",
+      "title": "Get started",
+      "description": "Meet the coordinator, open the lab sheet and start the VMs",
       "status": "active",
       "order": 0,
       "tasks": [
         {
+          "taskId": "talk_to_instructor",
+          "title": "Talk to the CTF Challenge Coordinator",
+          "type": "npc_conversation",
+          "targetNPC": "ctf_challenge_coordinator",
+          "status": "active",
+          "scored": false
+        },
+        {
+          "taskId": "open_lab_sheet",
+          "title": "Pick up the Lab Sheet Workstation, then open it from your inventory",
+          "type": "collect_items",
+          "targetItemIds": ["lab_workstation"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "scored": false
+        },
+        {
+          "taskId": "start_vm",
+          "title": "Start the VMs at the VM terminals in the VM Lab Room (through the north door)",
+          "type": "custom",
+          "status": "active",
+          "scored": false
+        }
+      ]
+    },
+    {
+      "aimId": "complete_vm_lab",
+      "title": "Complete VM Lab Exercises",
+      "description": "Capture all flags from the web server",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
           "taskId": "submit_all_flags",
-          "title": "Submit all required flags from web server",
+          "title": "Find the flags (secret code words) on the Web Server and enter them at the Flag Submission Terminal in the VM Lab Room",
           "type": "submit_flags",
           "targetFlags": ["web_server-flag1", "web_server-flag2", "web_server-flag3", "web_server-flag4", "web_server-flag5", "web_server-flag6"],
           "targetCount": 6,
@@ -63,6 +97,7 @@
           },
           "storyPath": "scenarios/lab_feeling_blu/ink/instructor.json",
           "currentKnot": "start",
+          "taskOnKO": "talk_to_instructor",
           "timedConversation": {
             "delay": 5000,
             "targetKnot": "intro_timed"
@@ -74,9 +109,31 @@
               "conversationMode": "person-chat",
               "autoTrigger": true,
               "cooldown": 0
+            },
+            {
+              "eventPattern": "vm_launched",
+              "completeTask": "start_vm"
+            },
+            {
+              "eventPattern": "flag_submitted",
+              "completeTask": "start_vm"
+            },
+            {
+              "eventPattern": "objective_aim_completed:complete_vm_lab",
+              "skipTask": ["talk_to_instructor", "open_lab_sheet", "start_vm"]
             }
           ],
-          "itemsHeld": []
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "feeling_blu_commands_card",
+              "name": "Feeling Blu Command Card",
+              "takeable": true,
+              "readable": true,
+              "text": "FEELING BLU COMMAND CARD\nWords in capitals are what you fill in.\n\nSCANNING (Kali)\nnmap -sV -p- HOST - every port, with service versions\ndirb http://HOST - finds hidden files and directories on a website\nnikto -h http://HOST - checks a website for known problems\n\nMETASPLOIT\nmsfconsole - start Metasploit\nsearch NAME - find modules for some software\ninfo MODULE - what a module does and what it needs\nuse MODULE - pick a module\nshow options - what you still need to set\nset OPTION VALUE - set one option\nexploit - run it\n\nMETERPRETER\ngetuid - who you are\nsysinfo - about the system\npwd, ls, cd DIR, cat FILE - move around and read files\nshell - drop to a Linux shell (Ctrl-C to come back)\n\nLINUX SHELL\nwhoami - your user name\nid - your user ID and groups\nsu USER - switch to another user (needs their password)\nsudo -l - what you may run as root\npython3 -c 'import pty; pty.spawn(\"/bin/bash\")' - a proper terminal, which sudo needs",
+              "observations": "Every command from the coordinator's lessons, on one card."
+            }
+          ]
         }
       ],
       "objects": [
@@ -94,7 +151,7 @@
           "name": "Lab Welcome Guide",
           "takeable": true,
           "readable": true,
-          "text": "Welcome to the Feeling Blu CTF Challenge!\n\nOBJECTIVES:\n1. Use the Lab Sheet Workstation to access detailed lab instructions\n2. Complete the lab sheet exercises\n3. Launch the VMs and practice CTF techniques\n4. Capture all flags from the web server\n\nThe CTF Challenge Coordinator is available if you need guidance.\n\nGood luck!",
+          "text": "Welcome to the Feeling Blu CTF Challenge!\n\nOBJECTIVES:\n1. Pick up the Lab Sheet Workstation and open it from your inventory\n2. Go through the north door to the VM Lab Room and start the VMs at the terminals there\n3. Find the flags on the web server, guided by the lab sheet or on your own\n4. Type each flag you find into the Lab Flag Submission Terminal in the VM Lab Room\n\nThe CTF Challenge Coordinator can teach each stage, or give you a hint when you're stuck.\n\nGood luck!",
           "observations": "A guide to the lab structure and objectives"
         },
         {
@@ -102,7 +159,7 @@
           "name": "VM Lab Instructions",
           "takeable": true,
           "readable": true,
-          "text": "VM Lab Practice Instructions:\n\n1. Launch the VMs in the VM Lab Room:\n   - Kali VM Terminal: Your attacker machine with Nmap, Dirb, Nikto, Metasploit, and OWASP ZAP\n   - Web Server Terminal: Target for exploitation\n\n2. Your objectives:\n   - Use Nmap, Dirb, and Nikto for reconnaissance\n   - Identify and exploit Bludit CMS vulnerabilities\n   - Use Metasploit to gain initial access\n   - Perform post-exploitation and hunt for flags\n   - Escalate privileges to root using sudo vulnerabilities\n   - Decrypt encrypted files to find additional flags\n\n3. Submit flags at the Flag Submission Terminal in the VM Lab Room\n\nThere are 6 flags to capture from web_server:\n- One you can find on the website before you log in\n- Two you can reach once you have a foothold on the server\n- Three that need privilege escalation, one of them inside an encrypted zip file\n\nSubmit them in any order.\n\nRemember what the coordinator taught you about CTF techniques!",
+          "text": "VM Lab Practice Instructions:\n\n1. Start the VMs at the terminals in the VM Lab Room (through the north door):\n   - Kali VM Terminal: your attacker machine, with Nmap, Dirb, Nikto, Metasploit and OWASP ZAP\n   - Web Server Terminal: the target\n\n2. On Kali, attack the web server from first scan to root, and hunt for flags as you go.\n\n3. There are 6 flags on the web server. Type each one into the Lab Flag Submission Terminal in the VM Lab Room, in any order.\n\nStuck? Ask the coordinator for a hint.",
           "observations": "Instructions for the VM lab exercises"
         }
       ]

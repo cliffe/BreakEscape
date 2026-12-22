@@ -12,6 +12,9 @@ VAR instructor_rapport = 0
 // Global variables (synced from scenario.json.erb)
 VAR player_name = "Agent 0x00"
 
+// NPC item inventory variables
+VAR has_notes = false
+
 // ===========================================
 // ENTRY POINT
 // ===========================================
@@ -19,6 +22,7 @@ VAR player_name = "Agent 0x00"
 === start ===
 ~ instructor_rapport = 0
 
+#complete_task:talk_to_instructor
 Welcome back. What would you like to discuss?
 
 -> crypto_hub
@@ -30,23 +34,22 @@ Welcome back. What would you like to discuss?
 === intro_timed ===
 ~ instructor_rapport = 0
 
+#complete_task:talk_to_instructor
 Welcome to Cryptography Fundamentals. I'm your Crypto Instructor for this session.
 
-Today we're covering encoding and encryption - two concepts that sound similar but serve very different purposes.
+Today you'll learn how encoding differs from encryption, how to read Base64 and hex, and how to encrypt files with OpenSSL and GPG.
 
-You'll learn about encoding schemes like Base64 and hexadecimal, symmetric encryption with AES and DES, and asymmetric cryptography with GPG.
+Three steps.
 
-These skills are essential for any security professional. Let me explain how this lab works. You'll find three key resources here:
+One: pick up the Lab Sheet Workstation here and open it from your inventory. It has the written instructions and exercises.
 
-First, there's a Lab Sheet Workstation in this room. This gives you access to detailed written instructions and exercises that complement our conversation. Use it to follow along with the material.
+Two: go through the north door to the VM Lab Room and start the Desktop VM at the Desktop Terminal. All the challenges are on it.
 
-Second, in the VM lab room to the north, you'll find terminals to launch virtual machines. You'll work with a desktop system for hands-on practice with encoding and encryption challenges.
+Three: the lab sheet leads you to flags. A flag is a secret code word hidden on the Desktop VM.
 
-Finally, there's a Flag Submission Terminal where you'll submit flags you capture during the exercises. These flags demonstrate that you've successfully completed the challenges.
+Type each flag into the Flag Submission Terminal in the VM Lab Room.
 
-You can talk to me anytime to explore cryptography concepts, get tips, or ask questions about the material. I'm here to help guide your learning.
-
-Ready to get started? Feel free to ask me about any topic, or head to the lab sheet workstation and VM room when you're ready to begin the practical exercises.
+Your objectives list always shows the next step. Ask me about any topic whenever you like.
 
 -> crypto_hub
 
@@ -75,7 +78,7 @@ What would you like to explore?
     -> openssl_tools
 + [GPG key management]
     -> gpg_intro
-+ [Show me the commands reference]
++ [Give me a command reference card]
     -> commands_reference
 + [I'm ready for the practical challenges]
     -> ready_for_practice
@@ -104,7 +107,7 @@ Think of it this way: encoding is like translating a book to a different languag
 -> encoding_vs_encryption_menu
 
 === encoding_vs_encryption_menu ===
-+ (asked_1) [Why use encoding if it's not secure?]
+* (asked_1) [Why use encoding if it's not secure?]
     { asked_1 == 1:
         ~ instructor_rapport += 8
         #influence_increased
@@ -113,16 +116,18 @@ Think of it this way: encoding is like translating a book to a different languag
     Compatibility and efficiency. Base64, for instance, lets you safely transmit binary data over text-only protocols like email. Hexadecimal makes binary data human-readable for debugging.
 
     Encoding solves technical problems. Encryption solves security problems. Different tools for different jobs.
-+ [Can you give examples of each?]
+* [Can you give examples of each?]
     You: What are common examples of encoding and encryption?
     Encoding: Base64, hexadecimal, ASCII, URL encoding. Used for data representation.
 
-    Encryption: AES, RSA, DES. Used for data protection.
+    Encryption: AES, RSA, and the old DES. Used for data protection.
 
-    If you find Base64 data, don't assume it's encrypted - it's just encoded. Trivial to reverse.
-+ [Got it]
-    You: Clear distinction.
+    If you find Base64, decode it first. Readable text means it was only encoded. Random-looking bytes usually mean encrypted data that was put into Base64 so it could be copied, and you'll need a key.
++ [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> encoding_vs_encryption_menu
 
 // ===========================================
@@ -144,7 +149,7 @@ All the same data, just different representations.
 -> character_encoding_menu
 
 === character_encoding_menu ===
-+ (asked_2) [Why multiple representations?]
+* (asked_2) [Why multiple representations?]
     { asked_2 == 1:
         ~ instructor_rapport += 8
         #influence_increased
@@ -153,20 +158,25 @@ All the same data, just different representations.
     Context. Humans read decimal. Computers process binary. Hex is compact for humans to read binary - two hex digits per byte.
 
     Choose the representation that fits your needs. Debugging network traffic? Hex. Mathematical operations? Decimal. Actual processing? Binary.
-+ [Tell me about Unicode]
+* [Tell me about Unicode]
     You: How does Unicode fit in?
     ASCII is 7-bit, covers English characters. Unicode extends this to support every language, emoji, symbols.
 
     UTF-8 is the dominant Unicode encoding - backward-compatible with ASCII, supports international characters efficiently.
 
     Most modern systems use UTF-8 by default.
-+ [Show me practical commands]
+* [Show me practical commands]
     You: What commands convert between these formats?
-    `xxd` is your friend. Try: `echo hello!` piped to `xxd` for hex output, `echo hello!` piped to `xxd -b` for binary, `echo 68656c6c6f21` piped to `xxd -r -p` to convert hex back to text.
+    xxd is your friend. Send text into it and you get the hex. Add -b and you get binary instead.
 
-    Python's also excellent: `"hello!".encode().hex()` gets you hex.
+    "xxd -r -p" goes the other way: hex in, text out.
+
+    The exact commands are on the command reference card. Ask me for it from the main menu.
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> character_encoding_menu
 
 // ===========================================
@@ -181,14 +191,14 @@ All the same data, just different representations.
 
 Two encoding schemes you'll encounter constantly: hexadecimal and Base64.
 
-Hexadecimal: Base-16. Uses 0-9 and a-f. Two hex characters per byte. Compact, human-readable representation of binary data.
+Hexadecimal: Base-16. Uses only 0-9 and a-f. Two hex characters per byte. Compact, human-readable representation of binary data.
 
-Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for transmitting binary data. Four characters represent three bytes.
+Base64: Uses A-Z, a-z, 0-9, + and /. Every four characters carry three bytes. When the input isn't a multiple of three bytes long, one or two = signs pad the end.
 
 -> hex_and_base64_menu
 
 === hex_and_base64_menu ===
-+ (asked_3) [When do I use Base64 vs hex?]
+* (asked_3) [When do I use Base64 vs hex?]
     { asked_3 == 1:
         ~ instructor_rapport += 10
         #influence_increased
@@ -198,25 +208,28 @@ Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for
 
     Hex when human readability and debugging matter. Easier to spot patterns, map directly to bytes.
 
-    In CTFs and forensics? You'll see both constantly. Learn to recognize them on sight.
-+ [Show me Base64 commands]
+    In CTFs and forensics? You'll see both constantly. Learn to recognise them on sight.
+* [Show me Base64 commands]
     You: Walk me through Base64 encoding.
-    Simple: `echo "text"` piped to `base64` encodes. `echo "encoded"` piped to `base64 -d` decodes.
+    Send text into base64 and it comes out encoded. "base64 -d" decodes it again.
 
-    Try this chain: `echo "Valhalla"` piped to `base64` piped to `xxd -p` piped to `xxd -r -p` piped to `base64 -d`
+    Try a round trip: encode "Valhalla" to Base64, turn that into hex with "xxd -p", back again with "xxd -r -p", then decode with "base64 -d".
 
-    You're encoding to Base64, converting to hex, converting back, decoding Base64. Should get "Valhalla" back. Demonstrates reversibility.
-+ [How do I recognize Base64?]
+    You get "Valhalla" back. Nothing was lost, because encoding is always reversible. The exact commands are on the command reference card.
+* [How do I recognise Base64?]
     You: How can I identify Base64 when I see it?
-    Look for: alphanumeric characters, sometimes with + and /, often ending in = or ==.
+    Only A-Z, a-z, 0-9, + and /. The length is a multiple of four.
 
-    Length is always multiple of 4 (due to padding).
+    One or two = signs at the very end are a strong hint. They're only there when the input length isn't a multiple of three, so plenty of Base64 has no = at all.
 
-    Classic tell: mix of uppercase, lowercase, and numbers, ending in equals signs.
+    Example: "Valhalla" on its own encodes to VmFsaGFsbGE= with one = on the end. Add the newline that echo puts after it and you get VmFsaGFsbGEK, with none.
 
-    Example: `VmFsaGFsbGEK` - that's Base64.
+    Hex is easier: only 0-9 and a-f, two characters for every byte.
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> hex_and_base64_menu
 
 // ===========================================
@@ -231,7 +244,7 @@ Base64: Uses A-Z, a-z, 0-9, +, /, and = for padding. More efficient than hex for
 
 Symmetric encryption - the same key encrypts and decrypts. Fast, efficient, but has a key distribution problem.
 
-Two main algorithms you'll use: DES and AES.
+Two algorithms you'll meet: DES, the old standard, which is broken, and AES, the one to use.
 
 -> symmetric_menu
 
@@ -243,7 +256,7 @@ Two main algorithms you'll use: DES and AES.
 + [Tell me about AES]
     You: What's AES?
     -> aes_explanation
-+ (asked_4) [What's the key distribution problem?]
+* (asked_4) [What's the key distribution problem?]
     { asked_4 == 1:
         ~ instructor_rapport += 10
         #influence_increased
@@ -257,6 +270,9 @@ Two main algorithms you'll use: DES and AES.
     -> symmetric_menu
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 
 === des_explanation ===
 { des_explanation == 1:
@@ -264,19 +280,19 @@ Two main algorithms you'll use: DES and AES.
     #influence_increased
 }
 
-DES - Data Encryption Standard. Developed by IBM in the 1970s, based on Feistel ciphers.
+DES - Data Encryption Standard. Developed by IBM in the 1970s, built on a Feistel network.
 
-56-bit key size. Small by modern standards - brute-forceable in reasonable time with modern hardware.
+Its key is only 56 bits. That was broken by brute force in the late 1990s.
 
-Historical importance, but don't use it for real security anymore. Superseded by AES.
+Never use single DES for real data. Use AES. You'll still meet DES in old files and old systems.
 
-OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
+OpenSSL 3 won't even run DES unless you add "-provider legacy -provider default" to the command. The second part keeps the normal algorithms loaded.
 
 -> des_explanation_menu
 
 === des_explanation_menu ===
 
-+ (asked_5) [Why is 56-bit insufficient?]
+* (asked_5) [Why is 56-bit insufficient?]
     { asked_5 == 1:
         ~ instructor_rapport += 8
         #influence_increased
@@ -284,20 +300,25 @@ OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
     You: Why is 56 bits too small?
     2^56 possible keys - about 72 quadrillion. Sounds large, but modern systems can test millions or billions of keys per second.
 
-    DES was cracked in less than 24 hours in 1999. Hardware has only improved since then.
+    In 1998 a purpose-built machine found a DES key in about two days. In 1999 it took under 24 hours. Hardware has only improved since then.
 
     Compare to AES-256: 2^256 keys. Astronomically larger. Not brute-forceable with current or foreseeable technology.
-+ [Show me the decryption command]
+* [Show me the decryption command]
     You: How do I decrypt DES-encrypted data?
-    `openssl enc -des-cbc -d -in file.enc -out decrypted.txt`
+    Use the same command you encrypted with, plus -d for decrypt. You'll be asked for the password.
 
-    The `-d` flag specifies decryption. You'll be prompted for the password.
+    Keep the same options. If the file was encrypted with -pbkdf2, decrypt with -pbkdf2 too, or it fails with "bad decrypt".
 
-    Note: password and key aren't quite the same. The password is hashed with PBKDF2 to derive the actual encryption key.
+    That's because the password isn't the key. With -pbkdf2, OpenSSL runs the password through PBKDF2 to make the key, and both ends must make it the same way.
+
+    The exact commands are on the command reference card.
 + [Back to symmetric encryption]
     -> symmetric_menu
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> des_explanation_menu
 
 === aes_explanation ===
@@ -316,7 +337,7 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
 
 === aes_explanation_menu ===
 
-+ (asked_6) [How much stronger is AES than DES?]
+* (asked_6) [How much stronger is AES than DES?]
     { asked_6 == 1:
         ~ instructor_rapport += 10
         #influence_increased
@@ -324,21 +345,19 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     You: Quantify the security improvement over DES.
     DES: 2^56 keyspace. AES-128: 2^128. AES-256: 2^256.
 
-    AES-128 has 2^72 times more keys than DES. AES-256 has 2^200 times more keys than AES-128.
+    AES-128 has 2^72 times more keys than DES. AES-256 has 2^128 times more keys than AES-128.
 
     To put it in perspective: if you could test a trillion trillion keys per second, AES-256 would still take longer than the age of the universe to brute force.
 
     Practical attacks on AES focus on implementation flaws, side channels, or compromising the key - not brute forcing.
-+ [Show me AES commands]
+* [Show me AES commands]
     You: Walk me through AES encryption.
-    Encrypt: `openssl enc -aes-256-cbc -pbkdf2 -in file.txt -out file.enc`
+    "openssl enc" with -aes-256-cbc encrypts a file. Add -pbkdf2 so your password is turned into a key properly.
 
-    Decrypt: `openssl enc -aes-256-cbc -d -in file.enc -out file.txt`
+    To decrypt, run the same command with -d added. Keep -pbkdf2.
 
-    You can use -aes-128-cbc, -aes-192-cbc, or -aes-256-cbc depending on key size.
-
-    CBC mode is Cipher Block Chaining. ECB mode also available but has security weaknesses - avoid for real use.
-+ (asked_7) [What's CBC mode?]
+    You can use -aes-128-cbc, -aes-192-cbc, or -aes-256-cbc depending on key size. The exact commands are on the command reference card.
+* (asked_7) [What's CBC mode?]
     { asked_7 == 1:
         ~ instructor_rapport += 8
         #influence_increased
@@ -348,13 +367,16 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
 
     This means identical plaintext blocks produce different ciphertext - hides patterns.
 
-    ECB (Electronic Codebook) encrypts each block independently - same input always produces same output. Leaks pattern information.
+    ECB (Electronic Codebook) encrypts each block independently - same input always produces same output. Leaks pattern information. Never use ECB for real data.
 
-    Always use CBC or more modern modes like GCM. Never use ECB for real data.
+    Modern systems prefer GCM, which also spots tampering. "openssl enc" can't do GCM, so this lab uses CBC.
 + [Back to symmetric encryption]
     -> symmetric_menu
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> aes_explanation_menu
 
 // ===========================================
@@ -378,7 +400,7 @@ Solves the key distribution problem. You can publish your public key openly - do
 -> public_key_crypto_menu
 
 === public_key_crypto_menu ===
-+ (asked_8) [How does this actually work?]
+* (asked_8) [How does this actually work?]
     { asked_8 == 1:
         ~ instructor_rapport += 10
         #influence_increased
@@ -386,12 +408,12 @@ Solves the key distribution problem. You can publish your public key openly - do
     You: What's the underlying mechanism?
     Mathematics - specifically, functions that are easy to compute in one direction but extremely hard to reverse without special information.
 
-    RSA uses factoring large prime numbers. Easy to multiply two huge primes, nearly impossible to factor the result back without knowing the primes.
+    RSA relies on factoring. Multiplying two huge primes is easy. Splitting the result back into those two primes is practically impossible.
 
-    Your private key contains the primes. Your public key contains their product. Encryption uses the product, decryption needs the primes.
+    Your public key contains the product. Your private key is worked out from the two primes. Encryption uses the product, decryption needs the private key.
 
     Full math is beyond this course, but that's the essence. One-way mathematical trap doors.
-+ (asked_9) [What's the downside?]
+* (asked_9) [What's the downside?]
     { asked_9 == 1:
         ~ instructor_rapport += 8
         #influence_increased
@@ -401,20 +423,21 @@ Solves the key distribution problem. You can publish your public key openly - do
 
     Typical use: asymmetric crypto to exchange a symmetric key, then symmetric crypto for actual data.
 
-    TLS/SSL does exactly this - RSA or ECDH to agree on a session key, then AES to encrypt the connection.
+    TLS does exactly this - RSA or ECDH to agree on a session key, then AES to encrypt the connection.
 
     Hybrid approach gets security of asymmetric with performance of symmetric.
 + [Tell me about GPG]
     You: How does GPG fit into this?
-    GPG - GNU Privacy Guard. Open source implementation of PGP (Pretty Good Privacy).
+    GPG - GNU Privacy Guard. A free implementation of OpenPGP, the standard behind PGP (Pretty Good Privacy).
 
     Provides public-key crypto for email encryption, file encryption, digital signatures.
-
-    Industry standard for email security and file protection.
 
     -> gpg_intro
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> public_key_crypto_menu
 
 // ===========================================
@@ -436,43 +459,38 @@ Can do: key generation, encryption, decryption, hashing, certificate management,
 -> openssl_tools_menu
 
 === openssl_tools_menu ===
-+ [Show me useful commands]
+* [Show me useful commands]
     You: What are the most useful OpenSSL commands?
-    List available ciphers: `openssl list -cipher-algorithms`
+    It can list every cipher it knows, hash a file with SHA-256, encrypt and decrypt files, read a certificate, test a TLS connection to a server, and make random bytes.
 
-    Generate hash: `echo "data"` piped to `openssl dgst -sha256`
-
-    Encrypt file: `openssl enc -aes-256-cbc -in file -out file.enc`
-
-    Check certificate: `openssl x509 -in cert.pem -text -noout`
-
-    Test SSL connection: `openssl s_client -connect example.com:443`
-
-    Generate random bytes: `openssl rand -hex 32`
-+ (asked_10) [Tell me about the 2014 vulnerability]
+    Each one is a single command. The exact commands are on the command reference card.
+* (asked_10) [Tell me about the 2014 vulnerability]
     { asked_10 == 1:
         ~ instructor_rapport += 15
         #influence_increased
     }
-    You: You mentioned a major OpenSSL vulnerability in 2014?
+    You: I heard OpenSSL had a big bug in 2014?
     Heartbleed. CVE-2014-0160. One of the most significant security flaws in internet history.
 
     Bug in OpenSSL's implementation of TLS heartbeat extension. Allowed attackers to read server memory - including private keys, passwords, session tokens.
 
-    Affected two-thirds of web servers. Required widespread patching and certificate replacement.
+    About one in six secure web servers were open to it when it was announced. Required widespread patching and certificate replacement.
 
     Important lesson: even cryptographic implementations can have bugs. The algorithms (AES, RSA) were fine - the implementation was flawed.
 
     This is why: keep software updated, use well-audited libraries, implement defense in depth.
-+ [How do I check OpenSSL version?]
+* [How do I check OpenSSL version?]
     You: How do I know what version I'm running?
-    `openssl version -a` shows version and build details.
+    "openssl version -a" shows version and build details.
 
-    Post-Heartbleed, you want OpenSSL 1.0.1g or later, or 1.0.2 series.
+    Heartbleed was fixed in 1.0.1g. Everything before 3.0 is now out of support, so you want a 3.x version.
 
-    Most modern systems use OpenSSL 1.1.1 or 3.x now.
+    3.x is also why DES needs the legacy provider.
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> openssl_tools_menu
 
 // ===========================================
@@ -492,32 +510,30 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
 -> gpg_intro_menu
 
 === gpg_intro_menu ===
-+ [Walk me through key generation]
+* [Walk me through key generation]
     You: How do I create GPG keys?
-    `gpg --gen-key` starts the process. You'll provide name, email, passphrase.
+    "gpg --gen-key" starts the process. You'll provide name, email, passphrase.
 
     This creates a key pair. Public key you share, private key you protect.
 
     The passphrase protects your private key - don't forget it! Without it, your private key is useless.
-+ [How do I share my public key?]
+* [How do I share my public key?]
     You: How do others get my public key?
-    Export it: `gpg --export -a "Your Name" > public.key`
+    Export it with "gpg --export -a" and your name, saved into a file.
 
-    This creates ASCII-armored public key file. Share it via email, website, key server.
+    The -a makes an ASCII-armoured file: plain text you can paste into an email or a web page.
 
-    Recipients import it: `gpg --import public.key`
-
-    Now they can encrypt messages only you can read.
-+ [Encrypting and decrypting]
+    Recipients import it with "gpg --import". Now they can encrypt messages only you can read.
+* [Encrypting and decrypting]
     You: Show me the encryption workflow.
-    Encrypt: `gpg -e -r "Recipient Name" file.txt` creates file.txt.gpg
+    Encrypt with "gpg -e -r" and the recipient's name. You get a new file ending in .gpg.
 
-    Decrypt: `gpg -d file.txt.gpg > decrypted.txt`
+    Decrypt with "gpg -d".
 
     Recipient's public key must be in your keyring to encrypt for them.
 
     Your private key must be available to decrypt messages to you.
-+ (asked_11) [What about digital signatures?]
+* (asked_11) [What about digital signatures?]
     { asked_11 == 1:
         ~ instructor_rapport += 10
         #influence_increased
@@ -525,15 +541,16 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
     You: How do signatures work?
     Signatures prove a message came from you and wasn't modified.
 
-    Sign: `gpg -s file.txt` - creates file.txt.gpg with signature
-
-    Verify: `gpg --verify file.txt.gpg` - confirms signature and shows signer
+    "gpg -s" signs a file. "gpg --verify" checks the signature and shows who signed it.
 
     Uses your private key to sign, others use your public key to verify. Reverse of encryption.
 
-    Provides authenticity and integrity - critical for software distribution, secure communications.
+    Provides authenticity and integrity - critical for software distribution, secure communications. Every GPG command is on the command reference card.
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 - -> gpg_intro_menu
 
 // ===========================================
@@ -541,36 +558,19 @@ Core concepts: key pairs (public and private), encryption, decryption, signing, 
 // ===========================================
 
 === commands_reference ===
-Quick reference for the commands we've covered:
-
-Encoding:
-- Hex: `echo "text"` piped to `xxd -p` (encode), `echo "hex"` piped to `xxd -r -p` (decode)
-- Base64: `echo "text"` piped to `base64` (encode), `echo "b64"` piped to `base64 -d` (decode)
-- View as binary: `xxd -b file`
-
-Symmetric Encryption (OpenSSL):
-- AES encrypt: `openssl enc -aes-256-cbc -pbkdf2 -in file -out file.enc`
-- AES decrypt: `openssl enc -aes-256-cbc -d -in file.enc -out file.txt`
-- DES encrypt: `openssl enc -des-cbc -pbkdf2 -in file -out file.enc`
-- List ciphers: `openssl list -cipher-algorithms`
-
-Public Key Crypto (GPG):
-- Generate keys: `gpg --gen-key`
-- List keys: `gpg --list-keys`
-- Export public: `gpg --export -a "Name" > public.key`
-- Import key: `gpg --import key.asc`
-- Encrypt: `gpg -e -r "Recipient" file`
-- Decrypt: `gpg -d file.gpg`
-- Sign: `gpg -s file`
-- Verify: `gpg --verify file.gpg`
-
-Useful OpenSSL:
-- Hash: `openssl dgst -sha256 file`
-- Random data: `openssl rand -hex 32`
-- Version: `openssl version`
+{has_notes:
+    #give_item:notes:encoding_commands_card
+    Here's a command reference card. It has every command from these lessons.
+    It's in your notepad now. Open it whenever you need it.
+- else:
+    You already have the command card. It's in your notepad.
+}
 
 + [Back to main menu]
     -> crypto_hub
++ [That's all for now]
+    #exit_conversation
+    -> crypto_menu
 
 // ===========================================
 // READY FOR PRACTICE
@@ -583,11 +583,13 @@ In your VM's home directory, you'll find CTF challenges testing these skills: De
 
 Practical tips:
 
-Recognize encoding schemes on sight: Base64 ends in =, hex is 0-9 and a-f, binary is only 0 and 1.
+Recognise encodings on sight. Hex is only 0-9 and a-f. Binary is only 0 and 1. Base64 is letters, digits, + and /, in a length that's a multiple of four. An = or two at the end is a strong hint, but plenty of Base64 has none.
 
 Try obvious passwords first: "password", "admin", "123456". Weak keys are common.
 
-Check file headers: `file` command identifies file types even if extension is wrong. Encoded/encrypted data looks like random bytes.
+Check file types: the file command reads a file's contents to name its type, even when the extension is wrong.
+
+Encoded data is still readable characters. Encrypted data is random bytes, though it's often shown as Base64 or hex so it can be copied.
 
 Use CyberChef for quick analysis: Web tool that chains encoding/decoding operations. Great for CTFs.
 

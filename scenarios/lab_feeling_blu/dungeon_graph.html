@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
+      <tr><th>Total tasks</th><td class="val">4</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 4</td></tr>
       <tr><th>VM flag challenges</th><td class="val">1</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">2</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">4 / 2</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
 
@@ -171,7 +171,7 @@
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit all required flags from web server"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Web Server and enter them at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
@@ -200,10 +200,11 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
 
-  class aim_complete_vm_lab aim`,
+  class aim_lab_get_started,aim_complete_vm_lab aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -224,10 +225,11 @@
   node_start(("▶"))
   node_start --> instruction_room
 
-  vmch_submit_all_flags["Submit all required flags from web server"]
+  vmch_submit_all_flags["Find the flags (secret code words) on the Web Server and enter them at the Flag Submission Terminal in the VM Lab Room"]
   vmfl_submit_all_flags{"All Flags Flag"}
   instruction_room("Instruction Room")
   vm_lab_room("Vm Lab Room")
+  aim_lab_get_started{{"Get started"}}
   aim_complete_vm_lab{{"Complete VM Lab Exercises"}}
 
   vmch_submit_all_flags --> vmfl_submit_all_flags
@@ -237,7 +239,7 @@
   class vmch_submit_all_flags vm
   class vmfl_submit_all_flags flag
   class instruction_room,vm_lab_room room
-  class aim_complete_vm_lab aim
+  class aim_lab_get_started,aim_complete_vm_lab aim
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -292,21 +294,23 @@
   rc_obj2_2{"Lab Welcome Guide"}
   rc_obj3_3{"VM Lab Instructions"}
   rc_npc_ctf_challenge_coordinator_4("CTF Challenge Coordinator")
-  rc_vm_launcher_kali_5{"Kali VM Terminal"}
-  rc_vm_launcher_web_server_6{"Web Server Terminal"}
-  rc_flag_station_lab_7{"Lab Flag Submission Terminal"}
+  rc_feeling_blu_commands_card_5{"Feeling Blu Command Card"}
+  rc_vm_launcher_kali_6{"Kali VM Terminal"}
+  rc_vm_launcher_web_server_7{"Web Server Terminal"}
+  rc_flag_station_lab_8{"Lab Flag Submission Terminal"}
 
   instruction_room --> vm_lab_room
   instruction_room --> rc_lab_workstation_1
   instruction_room --> rc_obj2_2
   instruction_room --> rc_obj3_3
   instruction_room --> rc_npc_ctf_challenge_coordinator_4
-  vm_lab_room --> rc_vm_launcher_kali_5
-  vm_lab_room --> rc_vm_launcher_web_server_6
-  vm_lab_room --> rc_flag_station_lab_7
+  rc_npc_ctf_challenge_coordinator_4 --> rc_feeling_blu_commands_card_5
+  vm_lab_room --> rc_vm_launcher_kali_6
+  vm_lab_room --> rc_vm_launcher_web_server_7
+  vm_lab_room --> rc_flag_station_lab_8
 
   class instruction_room,vm_lab_room room
-  class rc_lab_workstation_1,rc_obj2_2,rc_obj3_3,rc_vm_launcher_kali_5,rc_vm_launcher_web_server_6,rc_flag_station_lab_7 item
+  class rc_lab_workstation_1,rc_obj2_2,rc_obj3_3,rc_feeling_blu_commands_card_5,rc_vm_launcher_kali_6,rc_vm_launcher_web_server_7,rc_flag_station_lab_8 item
   class rc_npc_ctf_challenge_coordinator_4 npc
   class node_start start`
     };

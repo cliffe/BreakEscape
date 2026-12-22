@@ -241,12 +241,13 @@ test('feeling blu: "That\'s all for now" keeps a CTF player on the CTF menu', ()
 test('feeling blu: the web tools submenu goes back to whichever menu it came from', () => {
     const story = ctf();
     pick(story, 'Tell me about the web security tools');
-    pick(story, 'Back to the challenge menu');
+    pick(story, 'Back to main menu');
     assert.ok(texts(story).includes('What tools should I start with?'));
     pick(story, 'I want to switch to guided mode');
-    pick(story, 'Tell me about web security tools first');
-    pick(story, 'Back to the challenge menu');
-    assert.ok(texts(story).includes('Show me the complete solution'));
+    pick(story, 'Scanning and web tools');
+    pick(story, 'Dirb, Nikto and OWASP ZAP');
+    pick(story, 'Back to main menu');
+    assert.ok(texts(story).includes('Scanning and web tools'));
 });
 
 test('feeling blu: 300 random walks of 60 choices never run out', () => walks((rand) => {
@@ -266,14 +267,14 @@ const instructor = (lab, hubs, entry = 'start', before) => ({
 const SWEPT = [
     instructor('lab_malware_metasploit', ['malware_hub', 'malware_hub_menu']),
     instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
-    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu']),
-    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu']),
+    instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu', 'scanning_topics', 'exploit_topics', 'armitage_topics']),
+    instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu', 'foothold_topics', 'escalation_topics', 'meterpreter_topics']),
     instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
     instructor('lab_vulnerabilities', ['vulnerability_hub', 'vulnerability_menu']),
     instructor('lab_vulnerability_analysis', ['vuln_scan_hub', 'vuln_scan_menu']),
     instructor('lab_encoding_encryption', ['crypto_hub', 'crypto_menu']),
-    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu'], 'choose_path', 'Guided mode - walk me through the techniques'),
-    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
+    instructor('lab_feeling_blu', ['guided_mode_hub', 'ctf_mode_hub', 'guided_mode_menu', 'ctf_mode_menu', 'recon_topics', 'exploit_topics', 'after_topics'], 'choose_path', 'Guided mode - walk me through the techniques'),
+    instructor('lab_feeling_blu', ['ctf_mode_hub', 'guided_mode_hub', 'ctf_mode_menu', 'guided_mode_menu', 'recon_topics', 'exploit_topics', 'after_topics'], 'choose_path', 'Pure CTF mode - minimal guidance, maximum challenge'),
     locksmith('lab_intro_linux'),
     locksmith('lab_vulnerabilities'),
 ];
@@ -332,14 +333,14 @@ function menus(lab) {
 // Per instructor: how many (menu, choice) pairs pay a reward when taken on the shortest fresh route to
 // that menu, and the score points those choices pay in total. A gate that never opens lowers both.
 const FIRST_VISIT = {
-    'lab_exploitation exploitation_hub': { choices: 58, points: 296 },
-    'lab_post_exploitation post_exploit_hub': { choices: 59, points: 301 },
+    'lab_exploitation exploitation_hub': { choices: 50, points: 270 },
+    'lab_post_exploitation post_exploit_hub': { choices: 51, points: 275 },
     'lab_scanning scanning_hub': { choices: 62, points: 335 },
     'lab_vulnerabilities vulnerability_hub': { choices: 59, points: 301 },
     'lab_vulnerability_analysis vuln_scan_hub': { choices: 32, points: 180 },
     'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
-    'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
-    'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
+    'lab_feeling_blu guided_mode_hub': { choices: 32, points: 160 },
+    'lab_feeling_blu ctf_mode_hub': { choices: 32, points: 160 },
     'lab_malware_metasploit malware_hub': { choices: 37, points: 306 },
     'lab_intro_linux linux_training_hub': { choices: 45, points: 418 },
 };
@@ -546,7 +547,8 @@ test('encoding lab: DES and AES answers stay on their own questions, with a way 
         pick(story, ask);
         const own = texts(story);
         pick(story, question);
-        assert.deepEqual(texts(story), own);
+        // Answered questions are once only
+        assert.deepEqual(texts(story), own.filter(t => t !== question));
         pick(story, 'Back to symmetric encryption');
         assert.ok(texts(story).includes('Tell me about DES') && texts(story).includes('Tell me about AES'));
     }
