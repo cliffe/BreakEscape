@@ -222,8 +222,10 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 {
 - advised_board_refuse:
     Agent HaX: You told Dr Kim not to pay, then paid from the console. Monitoring was back inside the hour.
-- dr_kim_met:
+- advised_board_pay:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
+- advised_board_time:
+    Agent HaX: Dr Kim bought you time, and you paid before she could use it. Monitoring was back inside the hour.
 - else:
     Agent HaX: Dr Kim paid on your call from the console. Monitoring was back inside the hour.
 }
@@ -549,12 +551,19 @@ Agent HaX: He's not wrong. He usually isn't. #delivery: quietly
 #speaker:agent_0x99
 ~ asked_about_the_call = true
 
-Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
+// R4 t12 (UB9): Reeves told the player about the call to his face, so after the confrontation HaX skips the retell.
+{not insider_confronted:
+    Agent HaX: One sentence on an internal telephone, and it nearly cost you the operation. No exploit, no weapon.
 
-Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
+    Agent HaX: He made one call, and you spent the rest of the night earning people's trust back.
+}
 
 {insider_method_confirmed:
-    Agent HaX: And ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
+    Agent HaX: ENTROPY's own handling notes had it written down. "Do not obstruct physically. Remove their standing." They knew exactly what they had in Reeves.
+- else:
+    {insider_confronted:
+        Agent HaX: That was Reeves. One phone call, and the whole building turned on you.
+    }
 }
 
 * [It worked because there was no system left to correct the record in.]
@@ -681,7 +690,11 @@ Agent HaX: Forty-three trusts had the incident record that morning. Six found th
 {ghost_deal_accepted and paid_ransom:
     Agent HaX: You took Ghost's offer, then paid them anyway. Ghost got the money and the example.
 }
-{ghost_deal_refused:
+{ghost_deal_refused and paid_ransom:
+    // R4 m4: owns the cost on the paid route (Ghost was paid and the board papers still went out).
+    Agent HaX: Ghost offered you the keys to publish this. You refused, then paid and published it anyway. Ghost got both. The trusts got the warning. That was worth more.
+}
+{ghost_deal_refused and not paid_ransom:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
 }
 
@@ -916,7 +929,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
         Agent HaX: And you kept your word to Kim. You said you'd get the keys without paying, and you did.
     }
 }
-{advised_board_time:
+{advised_board_time and not paid_ransom:
     Agent HaX: You told Kim the decision wasn't yours to make and asked her for time instead. She went into that room and bought it.
 }
 {advised_board_pay and paid_ransom:
@@ -928,7 +941,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 - else:
     {ghost_keys_used:
         {exposed_hospital:
-            Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys and kept your word, and Ghost still has a way in.
+            Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys and kept your word.
         - else:
             Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys, then broke the promise they cost.
         }
@@ -947,7 +960,8 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     - else:
         {ghost_keys_used:
             {exposed_hospital:
-                Agent HaX: You paid ENTROPY nothing, had the wards back inside the hour, and kept your promise to Ghost. Ghost is still in that network. All of those are true at once.
+                Agent HaX: You paid ENTROPY nothing and had the wards back inside the hour. You sent the evidence you told Ghost you would, and that costs the hospital its good name.
+                Agent HaX: All of those are true at once.
             - else:
                 Agent HaX: You paid nothing and had the wards back inside the hour, then broke your word to Ghost. Now Ghost is in that network with a grievance.
             }

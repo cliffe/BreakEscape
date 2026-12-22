@@ -339,13 +339,14 @@ test('the cut image: origin from the constants, bounds door.y - ROWS_ABOVE to do
     assert.ok(scene.images.indexOf(parts.cut) < scene.images.indexOf(parts.square), 'the square wins the depth tie');
 });
 
-test('cutClearCols is empty and cutKeepCols is [[20,31]] on the three sloped styles; no other style has either; sd2 is never drawn flipped', () => {
-    for (const name of ['sd2', 'eh_lodge_sd2', 'eh_lodge_light_sd2']) {
+test('cutClearCols is empty and cutKeepCols is [[20,31]] on the six sloped styles; no other style has either; sd2 is never drawn flipped', () => {
+    const SLOPED = ['sd2', 'eh_lodge_sd2', 'eh_lodge_light_sd2', 'eh_lodge_stone_sd2', 'eh_lodge_iron_sd2', 'eh_lodge_plank_sd2'];
+    for (const name of SLOPED) {
         assert.deepEqual(ds.DOOR_STYLES[name].side.cutClearCols, [], name);
         assert.deepEqual(ds.DOOR_STYLES[name].side.cutKeepCols, [[20, 31]], name);
     }
     for (const [name, st] of Object.entries(ds.DOOR_STYLES)) {
-        if (name === 'sd2' || name === 'eh_lodge_sd2' || name === 'eh_lodge_light_sd2') continue;
+        if (SLOPED.includes(name)) continue;
         assert.equal(st.side?.cutClearCols, undefined, `${name} has no cutClearCols`);
         assert.equal(st.side?.cutKeepCols, undefined, `${name} has no cutKeepCols`);
     }
@@ -1311,4 +1312,20 @@ test('m2: on the real sloped_c and lodge bar maps the cut draws the room layer (
         }
         assert.ok(wallsLayer.data.some((g, i) => g && i % json.width === col), `${name}: the walls layer does paint the column (and is left out)`);
     }
+});
+
+test('a flat catalogue style whose sheet failed to load draws the default door (doorStyle default, no missing-texture box); a loaded one keeps its style', () => {
+    ds.DOOR_STYLES.t_flat_missing = { side: { kind: 'flat', sheet: 't_flat_sheet', closedFrame: 0, openAnim: 't_flat_open', openFrame: 4 } };
+    const savedWarn = console.warn; console.warn = () => {};
+    try {
+        for (const [present, want] of [[false, 'default'], [true, 't_flat_missing']]) {
+            const w = buildWorld(PAIR, [], 't_flat_missing');
+            w.scene.textures.exists = (k) => present || k !== 't_flat_sheet';
+            w.add('a'); w.add('b');
+            const s = sides('a');
+            assert.ok(s.length > 0);
+            assert.ok(s.every(d => d.doorProperties.doorStyle.style === want), `sheet present=${present}: ${s.map(d => d.doorProperties.doorStyle.style)}`);
+            if (!present) assert.ok(s.every(d => d.texture?.key !== 't_flat_sheet'), 'never the missing sheet');
+        }
+    } finally { console.warn = savedWarn; delete ds.DOOR_STYLES.t_flat_missing; }
 });
