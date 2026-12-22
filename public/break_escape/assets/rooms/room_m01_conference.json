@@ -115,7 +115,7 @@
                  "visible":true,
                  "width":24,
                  "x":70,
-                 "y":48
+                 "y":54
                 }, 
                 {
                  "gid":1611,
@@ -2855,7 +2855,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":772,
+         "tilecount":773,
          "tileheight":124,
          "tiles":[
                 {
@@ -7405,7 +7405,7 @@
                 {
                  "id":782,
                  "image":"..\/objects\/m01_vdm_sign1.png",
-                 "imageheight":35,
+                 "imageheight":37,
                  "imagewidth":96
                 }, 
                 {
@@ -7566,6 +7566,12 @@
                  "image":"..\/objects\/m01_conf_clock1.png",
                  "imageheight":12,
                  "imagewidth":12
+                }, 
+                {
+                 "id":827,
+                 "image":"..\/objects\/fire_alarm_point2.png",
+                 "imageheight":20,
+                 "imagewidth":16
                 }],
          "tilewidth":252
         }],

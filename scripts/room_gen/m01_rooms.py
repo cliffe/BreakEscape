@@ -276,7 +276,7 @@ def room_m01_conference():
     r = G._Uni()
     # back wall, west to east: planner by the door, whiteboard, the pitch screen
     # centred over the table, the clock
-    r.item("notes7", 70.0, 48.0)                                  # x 70-94, y 18-48
+    r.item("notes7", 70.0, 54.0)                                  # x 70-94, y 24-54 (level with the screen; higher is out of tap reach)
     r.item("m01_conf_whiteboard1", 100.0, 52.0)                   # x 100-144
     r.item("m01_conf_screen1", 146.0, 54.0)                       # x 146-218, centre 182
     r.item("m01_conf_clock1", 230.0, 34.0)                        # x 230-242
