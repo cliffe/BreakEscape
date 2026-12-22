@@ -39,7 +39,9 @@ test('from any spot off the line near a shared door, the walk lines up before th
         // Every leg that reaches into the wall column (x > 311, body right edge past the face) runs on the line
         let from = { x, y };
         for (const p of out) {
-            if (p.x > 311.5 || from.x > 311.5) assert.ok(Math.abs(p.y - 80) <= 6 && Math.abs(from.y - 80) <= 6 || (from.x <= 311.5 && p.x <= 311.5),
+            // feet between x 311 and 361 mean the body overlaps the wall column (x 320..352)
+            const inColumn = Math.max(from.x, p.x) > 311.5 && Math.min(from.x, p.x) < 360.5;
+            if (inColumn) assert.ok(Math.abs(p.y - 80) <= 6 && Math.abs(from.y - 80) <= 6,
                 `${x},${y}: leg (${from.x},${from.y})->(${p.x},${p.y}) crosses the frame off the gap`);
             from = p;
         }
