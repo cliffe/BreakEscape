@@ -3147,6 +3147,29 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 - **`"timerHud": { "maxClocks": 2 }` (top level) shows two clocks.** The default, 1, shows the first pending visible timer in list order, as it always did. With 2 the HUD shows the two soonest pending visible timers (soonest first), and timers with the same `label` collapse to one clock. Reader: `ui/scenario-timer.js`.
 - **Gate HaX timed messages near scripted conversations.** A timed message can open a phone chat over a conversation in progress.
 
+#### Progress bar: an enemy preparing something
+
+A timer with `progressBar` draws a bar instead of a clock. The bar fills while the NPC works, and the player can slow it or stop it by fighting.
+
+```json
+{ "id": "send", "label": "SENDING", "startOnGlobal": "send_started", "cancelOnGlobal": "send_blocked",
+  "delayMs": 60000,
+  "progressBar": { "npc": "courier", "pauseOnHitMs": 4000, "firstPauseGlobal": "send_first_pause" },
+  "condition": "!globalVars.send_blocked",
+  "setGlobal": { "message_sent": true },
+  "actions": [] }
+```
+
+- `delayMs` is the total working time. When the bar is full the timer runs its own `setGlobal` and `actions`; `condition` is read then.
+- A landed punch on `npc` stops the fill for `pauseOnHitMs`. Another hit restarts the pause. A miss, or a hit on an NPC who is immune to knockout, does not pause it.
+- `firstPauseGlobal` (optional) is set the first time a hit pauses the bar.
+- Knocking the NPC out removes the bar for good. A `cancelOnGlobal` set on the frame the bar fills also wins.
+- The bar holds while the player is busy (as `waitUntilIdle` reads it), in any minigame, on the Mission Brief, knocked out, or the tab is hidden.
+- A reload keeps the filled time. The pause left on the last hit is not saved.
+- Give it a `startOnGlobal`, or it starts filling as the game loads. The clock keys (`showCountdown`, `countdownHours`, `holdToasts`, `waitUntilIdle`, `idleForMs`, `idleMaxWaitMs`, `fireWhileKnockedOut`, `holdWhileForced`) do nothing on a bar.
+
+Readers: `ui/progress-bar-timers.js`, `ui/scenario-timer-dispatcher.js` (`_updateBar`, `_barHeld`, `_onPlayerHit`).
+
 ### Ink
 
 - **Never end an NPC conversation in `DONE` or `END`.** Re-talking an ended story shows "(End of conversation)". Every exit is `#exit_conversation` on its own line, then `-> hub` (or `-> after_choice`).
