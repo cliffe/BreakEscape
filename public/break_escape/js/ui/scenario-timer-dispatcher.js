@@ -60,6 +60,11 @@ class ScenarioTimerDispatcher {
     // Item 12 (CA kit follow-ups): when a page-load overlay (the session-resume dialog, the title screen) came up
     // over the running game; null while none is. Timers wait under it, and its length is taken off at its close.
     this._overlayFrom = this._loadOverlayUp() ? now : null;
+    // Timers that came due while the player was down (knocked out, or Respawn under way), or were restored by a
+    // reload already overdue: they fire once the player is up, the Mission Brief has closed and the player is not
+    // busy (update()). Memory only, never saved or synced: a held timer is not fired, so exportState saves it as
+    // started and the reload restores it overdue, which puts it back here.
+    this._heldForKo = new Set();
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -125,6 +130,7 @@ class ScenarioTimerDispatcher {
           }
         }
         this._timerStartTimes.set(timer.id, startedAt);
+        if (saved && typeof startedAt === 'number' && now - startedAt >= timer.delayMs) this._heldForKo.add(timer.id);
 
         if (!alreadySet) {
           const eventName = `global_variable_changed:${timer.startOnGlobal}`;
@@ -138,6 +144,9 @@ class ScenarioTimerDispatcher {
           window.eventDispatcher?.on(eventName, handler);
           this._eventSubs.push({ event: eventName, handler });
         }
+      } else if (saved && now - this.startTime >= timer.delayMs) {
+        // A plain timer restored already overdue (a reload, not a new game)
+        this._heldForKo.add(timer.id);
       }
 
       if (timer.cancelOnGlobal) {
@@ -247,6 +256,7 @@ class ScenarioTimerDispatcher {
    */
   _cancelTimer(timer, reason) {
     this._cancelledTimers.add(timer.id);
+    this._heldForKo?.delete(timer.id);
     window.scenarioTimerUI?.markFired(timer.id);
     console.log(`🚫 Timer ${timer.id} cancelled (${reason})`);
   }
@@ -293,6 +303,13 @@ class ScenarioTimerDispatcher {
       // stored, so a reload resumes it from the same wall-clock arithmetic) until the
       // first frame the player is not busy.
       if (elapsedMs >= timer.delayMs) {
+        // Knocked out, or Respawn under way: the clock keeps counting (00:00 on the HUD and the KO card) but the
+        // beat waits, so its setGlobal, actions and the mappings they set off play where the player can see them.
+        // `fireWhileKnockedOut: true` opts out (a timer that must end the run under the card).
+        if (!timer.fireWhileKnockedOut && this._playerDown()) { this._heldForKo.add(timer.id); continue; }
+        // Held by a knockout, or restored overdue: also wait out the Mission Brief and anything that keeps the
+        // player busy, as waitUntilIdle does, so the beat is not buried under them after a reload.
+        if (this._heldForKo.has(timer.id) && (window.missionBriefPending === true || this._playerBusy())) continue;
         const idleFor = Number(timer.idleForMs) > 0 ? Number(timer.idleForMs) : 0;
         if ((timer.waitUntilIdle || idleFor) && this._playerBusy()) continue;
         // `idleForMs`: once due it also waits until the player has been idle that long since the last
@@ -373,6 +390,18 @@ class ScenarioTimerDispatcher {
       const startedAt = this._timerStartTimes.get(timer.id);
       if (typeof startedAt === 'number') this._timerStartTimes.set(timer.id, startedAt + dt);
     }
+  }
+
+  /**
+   * True while the player is down: knocked out (the hold starts with the knockout hit, a second before the card
+   * shows) or Respawn under way (HP already reset, page not reloaded yet). Same test as npc-manager.js _koHold.
+   * @private
+   */
+  _playerDown() {
+    try {
+      if (window.breakEscapeRespawning === true) return true;
+      return window.playerIsKnockedOut?.() === true;
+    } catch (error) { return false; }
   }
 
   /**
@@ -465,6 +494,7 @@ class ScenarioTimerDispatcher {
    */
   _fireTimer(timer) {
     console.log(`🔥 Timer fired: ${timer.id} (delayMs: ${timer.delayMs})`);
+    this._heldForKo?.delete(timer.id);
 
     // Evaluate timer condition if present
     if (timer.condition) {
