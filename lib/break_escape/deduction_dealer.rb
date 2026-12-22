@@ -476,7 +476,7 @@ module BreakEscape
       end
     end
 
-    # { card id => { 'text' =>, 'truth' =>, 'says' =>, 'clue' =>, 'markClue' =>, 'saysGlobal' =>, 'debriefText' => } }: a
+    # { card id => { 'text' =>, 'said' =>, 'truth' =>, 'says' =>, 'clue' =>, 'markClue' =>, 'saysGlobal' =>, 'debriefText' => } }: a
     # true card states the cell's real value, a false one the opposite. `says` is the stance the card speaks ('mark' or
     # 'clean'); GET /ink sends it as the card's `saysGlobal` ink VAR once the source NPC is met (EarnedFacts
     # #hearsay_stances_for), so the ink speaks the matching line. A false card keeps its debriefText for the final report.
@@ -488,7 +488,8 @@ module BreakEscape
         real = cell_state(deal, from['subject'], from['slot'])
         says = truth ? real : (real == :mark ? :clean : :mark)
         text = (c['text'] || {})[says.to_s]
-        [c['id'], { 'text' => text, 'truth' => truth, 'says' => says.to_s, 'clue' => says_clue(m, deal, from, says),
+        said = c['said'].is_a?(Hash) ? c['said'][says.to_s] : nil
+        [c['id'], { 'text' => text, 'said' => said, 'truth' => truth, 'says' => says.to_s, 'clue' => says_clue(m, deal, from, says),
                     'markClue' => template_clue(m, from['slot'], :mark), 'saysGlobal' => c['saysGlobal'],
                     'debriefText' => truth ? nil : c['debriefText'] }]
       end

@@ -137,6 +137,25 @@ module BreakEscape
       end
     end
 
+    test 'a card with said writes the dealt one to the fact and its label; without said the fact carries none' do
+      data = scenario
+      card = data['social']['deduction']['roleSets']['hearsay'].find { |c| c['id'] == HEARSAY }
+      card['said'] = { 'mark' => 'Said the mark thing', 'clean' => 'Said the clean thing' }
+      data['social']['intelFacts'][HEARSAY]['hearsay']['said'] = 'authored'
+      deal = D.deal(data, seed: 1)
+      cards = D.render_hearsay(data, deal)
+      says = cards[HEARSAY]['says']
+      Game.new(scenario_data: data).send(:rewrite_dealt_hearsay!, data, cards)
+      fact = data['social']['intelFacts'][HEARSAY]
+      assert_equal card['said'][says], fact['hearsay']['said']
+      assert_equal "Priya says: #{card['said'][says]}", fact['label']
+
+      card.delete('said')
+      Game.new(scenario_data: data).send(:rewrite_dealt_hearsay!, data, D.render_hearsay(data, deal))
+      refute fact['hearsay'].key?('said')
+      refute_includes fact['label'], 'Said the'
+    end
+
     test 'a hearsay card gives text and a clue for either side' do
       cards = (1..80).map { |s| D.render_hearsay(scenario, D.deal(scenario, seed: s))[HEARSAY] }
       true_ones, false_ones = cards.partition { |c| c['truth'] }
@@ -274,6 +293,9 @@ module BreakEscape
           assert_equal card['says'], hs['says']
           assert_equal card['markClue'], hs['markClue']
           assert_equal card['clue'], hs['clue']
+          said = deduction_of(game).dig('roleSets', 'hearsay').find { |c| c['id'] == id }['said'].fetch(card['says'])
+          assert_equal said, hs['said'], "#{id}: the dealt stance's said"
+          assert data.dig('social', 'intelFacts', id, 'label').end_with?(said), "#{id}: the label repeats what was said"
           by_card[id][card['says']] << [hs['clue'], hs['markClue'], data.dig('social', 'intelFacts', id, 'label')]
           truths[id] << card['truth']
         end
@@ -295,7 +317,7 @@ module BreakEscape
         assert fact, "#{id} ships once earned"
         refute fact.key?('debriefText'), "#{id}: no debrief line before the reveal"
         refute fact.key?('truth'), id
-        assert_equal [], fact['hearsay'].keys - %w[suspect clue slot source says markClue], "#{id}: no other hearsay field"
+        assert_equal [], fact['hearsay'].keys - %w[suspect clue slot source says markClue said], "#{id}: no other hearsay field"
       end
     end
   end

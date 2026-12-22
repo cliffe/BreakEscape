@@ -59,7 +59,10 @@ module BreakEscape
     test 'no dealt text value appears anywhere in the bootstrap' do
       rendered = authored
       texts = rendered.dig('social', 'deduction', 'roleSets', 'texts')
-      values = texts.flat_map { |t| [t['mark'], *t['clean'].values] }.uniq
+      # hearsay: what either stance of any card says (`said`) is told only by its NPC
+      said = rendered.dig('social', 'deduction', 'roleSets', 'hearsay').flat_map { |c| c.fetch('said').values_at('mark', 'clean') }
+      assert_equal 20, said.size
+      values = (texts.flat_map { |t| [t['mark'], *t['clean'].values] } + said).uniq
       (1..40).each do |seed|
         json, = bootstrap_for(rendered, seed)
         values.each { |v| assert_not json.include?(JSON.generate(v)[1..-2]), "a dealt text is in the bootstrap: #{v[0, 40]}" }
