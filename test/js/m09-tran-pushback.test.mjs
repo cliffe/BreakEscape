@@ -35,7 +35,7 @@ const hax = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99');
 const trackers = hax.eventMappings.filter(m => m.setGlobal && 'player_in_server_closet' in m.setGlobal);
 
 const WARNING = "That's my uplink. Touch it and we've got a problem.";
-const OLD = "You pulled my line. I'm ringing the Bozeman number.";
+const OLD = "You pulled my line. There goes my whole night.";
 
 function setup(globals = {}) {
   const G = window.gameState.globalVariables = { ...scenario.globalVariables, tran_outcome: 'left', ...globals };
@@ -163,7 +163,7 @@ test('warned, then hostile some other way, then the pull: the old bark once, no 
   t.pull();
   t.pull();
   t.enter('server_closet');
-  assert.deepEqual(t.shown, [OLD]);
+  assert.deepEqual(t.shown, ['You pulled my line. I warned you.']);
   assert.equal(t.chats.length, 0);
 });
 

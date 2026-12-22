@@ -28,6 +28,10 @@
       "conditionalActions"
     ]
   },
+  "flag-station": {
+    "required": [],
+    "optional": []
+  },
   "sis_config_panel": {
     "required": [
       "rows"

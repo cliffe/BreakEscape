@@ -5,7 +5,7 @@
 { "set": { "tran_alerted": true, "beta_wipe_started": true, "beta_uplink_cut": true } },
 { "enter": "open_stacks" },
 { "said": ["[opens archive_guard @start"] },
-{ "talk": "guard" },
+{ "talk": "guard", "picks": ["I'm not going anywhere"] },
 { "expect": { "archive_guard_warned": true } },
 { "hostileCount": { "archive_guard": 1 } }
 ]

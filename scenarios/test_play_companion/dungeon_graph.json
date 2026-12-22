@@ -1,0 +1,75 @@
+{
+  "scenario": "test_play_companion",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "door_store_room",
+      "label": "Store room<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store_room",
+      "label": "Store room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "front_office",
+      "label": "Front office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "guard_room",
+      "label": "Guard room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "far_office",
+      "label": "Back office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store_room",
+      "to": "store_room",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "lobby",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "guard_room",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "kitchen",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "far_office",
+      "soft": false
+    }
+  ]
+}

@@ -75,7 +75,7 @@ test('m4: tomb_beta_guide_offered is set behind its gates and the hub row reads 
   assert.equal(evalCond(keypad.condition, { value: true }, { flag1_read_heard: true }), true);
   assert.equal(evalCond(flag.condition, { value: true }, { salvage_keypad_seen: false }), false, 'coded line first: waits for the keypad');
   assert.equal(evalCond(flag.condition, { value: true }, { salvage_keypad_seen: true }), true);
-  assert.ok(hubInk.includes('tomb_beta_guide_offered and not tomb_beta_guide_hint_given] [Tomb Beta') || hubInk.includes('{tomb_beta_guide_offered and not tomb_beta_guide_hint_given} [Tomb Beta'));
+  assert.ok(hubInk.includes('{tomb_beta_guide_offered and not tomb_beta_guide_hint_given and not flag3_submitted} [Tomb Beta'));
 });
 
 test('B1: the exit debounce reads cage_reentered, and the re-entry helpers are appended after it', () => {
