@@ -1,0 +1,117 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true,
+  "server_hall_reached": true,
+  "scada_door_reached": true,
+  "vm_terminal_used": true,
+  "flag1_submitted": true
+ },
+ "steps": [
+  {
+   "note": "R101 (row 11): the backup is cut and the feeders are lost, so the relay is dark. 'Where do I stand?' names the panel before and after the abort, on a second ask too, and goes back to the normal line after the reclose."
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "advance": 2
+  },
+  {
+   "expect": {
+    "backup_cut": true,
+    "breakers_lost": true,
+    "relay_powered": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Where do I stand?",
+    "I'll check back in"
+   ]
+  },
+  {
+   "said": [
+    "The relay's dead until the feeders are closed."
+   ],
+   "notSaid": [
+    "There's more on their host than the share."
+   ]
+  },
+  {
+   "set": {
+    "grid_saved": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Where do I stand?",
+    "I'll check back in"
+   ]
+  },
+  {
+   "said": [
+    "The abort's in, but the relay's dead until the feeders are closed."
+   ],
+   "notSaid": [
+    "Some of what you took off their host"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Where do I stand?",
+    "I'll check back in"
+   ]
+  },
+  {
+   "said": [
+    "The abort's in, but the relay's dead until the feeders are closed."
+   ],
+   "notSaid": [
+    "Nothing new."
+   ]
+  },
+  {
+   "set": {
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "advance": 1
+  },
+  {
+   "expect": {
+    "relay_powered": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Where do I stand?",
+    "I'll check back in"
+   ]
+  },
+  {
+   "said": [
+    "Nothing new."
+   ],
+   "notSaid": [
+    "The relay's dead"
+   ]
+  }
+ ]
+}

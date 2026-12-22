@@ -11,6 +11,7 @@ import { displayDashes } from '../../utils/display-dashes.js';
 import { flagRefusalLine, flagRejectReason, flagHistoryHtml } from '../../utils/flag-wording.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
+import { foundNotePictureKey } from '../../systems/found-note-sprite.js';
 
 export class FlagStationMinigame extends MinigameScene {
     // The X sits inside the themed frame, not on its border (critique A26, A30)
@@ -1088,7 +1089,9 @@ export class FlagStationMinigame extends MinigameScene {
     // the "[ITEM]" text glyph. Only a plain asset key is used in the path; anything else
     // gets no icon. The picture falls back to the type's image, then is removed.
     static rewardItemKey(item) {
-        const key = (typeof item?.sprite === 'string' && item.sprite) ? item.sprite : item?.type;
+        const raw = (typeof item?.sprite === 'string' && item.sprite) ? item.sprite : item?.type;
+        // A found note drawn with notes5 shows its loose sheet, as in the tray (found-note-sprite.js)
+        const key = foundNotePictureKey(raw, item, globalThis.window?.gameScenario);
         return (typeof key === 'string' && /^[A-Za-z0-9_-]+$/.test(key)) ? key : '';
     }
 
