@@ -1405,6 +1405,17 @@
             "type": "boolean",
             "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           },
+          "waitForScreens": {
+            "type": "boolean",
+            "description": "Only with waitUntilIdle: true. When due, the timer also holds while ANY minigame window is open and not closing (a lock, keypad, container, reader such as a text file or mail client), not only the chats, notes, VM and modals waitUntilIdle reads, and fires once it closes (after settleMs). Knockout holds as for every timer. Memory only: a reload re-reads it."
+          },
+          "settleMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 0,
+            "description": "Only with waitForScreens: true. A beat after the last screen closes before the timer fires (clamped to 0-10000 ms). A timer due with no screen opened since the page loaded fires at once."
+          },
           "fireWhileKnockedOut": {
             "type": "boolean",
             "default": false,
@@ -7225,6 +7236,7 @@
                 "to": {"oneOf": [{"type": "string", "description": "A connected room id, or \"offscreen\""}, {"type": "object", "required": ["room", "x", "y"], "properties": {"room": {"type": "string"}, "x": {"type": "number"}, "y": {"type": "number"}}, "additionalProperties": false}]},
                 "speed": { "type": "number", "exclusiveMinimum": 0 },
                 "timeoutMs": { "type": "number", "exclusiveMinimum": 0 },
+                "openDoor": {"type": "boolean", "description": "Opt-in. When `to` names a room (or a tile in a room) the player has not opened yet behind an unlocked, ungated door, the NPC runs the door's handshake itself (as a walk-in does), walks to the door, opens it and walks on. A door locked for the player, a gate or a refused handshake: the walk behaves as without the key (fade in place for a tile; a refused handshake on an unlocked door walks to the doorway and fades there)."},
                 "endInView": {"oneOf": [{"type": "boolean", "enum": [true]}, {"type": "string"}], "description": "With `to` a tile: the walk ends on that tile even on camera (npc_left how \"handover\"), for a mapping that shows another record of the same character there. A condition string is read on arrival; when it does not hold, the NPC walks on out of view."}
               },
               "additionalProperties": false

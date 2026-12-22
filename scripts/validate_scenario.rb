@@ -4442,7 +4442,7 @@ end
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
 WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
-WALK_OUT_KEYS = %w[to speed timeoutMs endInView].freeze
+WALK_OUT_KEYS = %w[to speed timeoutMs endInView openDoor].freeze
 
 def walk_event_mappings(npc)
   maps = npc['eventMappings']
@@ -4555,6 +4555,14 @@ def check_npc_walk(json_data, repo_root = nil)
           end
           if cfg.key?('timeoutMs') && (!cfg['timeoutMs'].is_a?(Numeric) || cfg['timeoutMs'] <= 0)
             issues << "❌ ERROR: '#{fp}/timeoutMs' must be a positive number (milliseconds)."
+          end
+
+          if field == 'walkOut' && cfg.key?('openDoor')
+            issues << "❌ ERROR: '#{fp}/openDoor' must be true or false." unless [true, false].include?(cfg['openDoor'])
+            to_room = (cfg['to'].is_a?(String) && cfg['to'] != 'offscreen') || cfg['to'].is_a?(Hash)
+            if cfg['openDoor'] == true && !to_room
+              issues << "❌ ERROR: '#{fp}/openDoor' needs 'to' as a room id or {room, x, y}: it opens the door to that room."
+            end
           end
 
           if field == 'walkOut' && cfg.key?('endInView')
@@ -8954,6 +8962,21 @@ def check_engine_limits(json_data)
   # evaluator in scenario-timer.js / conditional-text.js (no '||', no parens).
   Array(json_data['timers']).each_with_index do |t, i|
     next unless t.is_a?(Hash)
+    if t.key?('waitForScreens')
+      if ![true, false].include?(t['waitForScreens'])
+        issues << "❌ ERROR: 'timers[#{i}]' waitForScreens must be true or false."
+      elsif t['waitForScreens'] == true && t['waitUntilIdle'] != true
+        issues << "❌ ERROR: 'timers[#{i}]' has waitForScreens without waitUntilIdle: true. It is only read with " \
+                  'waitUntilIdle; add it or remove waitForScreens.'
+      end
+    end
+    if t.key?('settleMs')
+      if !t['settleMs'].is_a?(Integer) || t['settleMs'].negative? || t['settleMs'] > 10_000
+        issues << "❌ ERROR: 'timers[#{i}]' settleMs must be a whole number of milliseconds from 0 to 10000."
+      elsif t['waitForScreens'] != true
+        issues << "❌ ERROR: 'timers[#{i}]' has settleMs without waitForScreens: true. It is only read with waitForScreens."
+      end
+    end
     if (bad = unsupported_condition_syntax(t['condition'], allow_includes: false))
       issues << "❌ ERROR: 'timers[#{i}]' condition \"#{t['condition']}\" uses #{bad}. scenario-timer.js " \
                 "_evaluateCondition supports only '&&'-joined terms (globalVars.x, !globalVars.x, ===, !==, >, <, >=, <=); " \
