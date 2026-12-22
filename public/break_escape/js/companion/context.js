@@ -7,7 +7,7 @@
  * the allowlist below (review S1). Every other minigame gives just { id, title }.
  * Event log entries keep their event name and a few id fields, never `data` (review S2).
  */
-import { maskText, maskFlags } from './redact.js';
+import { maskText, stripUrlQueries } from './redact.js';
 
 /** Minigames whose visible text may be kept (masked). A keypad, password or flag screen never is. */
 export const TEXT_ALLOW = new Set(['person-chat', 'phone-chat', 'notes', 'text-file', 'container']);
@@ -50,7 +50,7 @@ export function noteDialogue(dialogue) {
     if (!dialogue || typeof dialogue.text !== 'string' || !dialogue.text.trim()) return;
     const npc = str(dialogue.npcId, 64);
     if (npc !== conversation.npc) { conversation.npc = npc; conversation.lines = []; }
-    const line = { speaker: maskFlags(str(dialogue.speaker, 64)), text: maskFlags(dialogue.text.slice(0, 400)) };
+    const line = { speaker: maskText(dialogue.speaker, 64), text: maskText(dialogue.text, 400) };
     const last = conversation.lines[conversation.lines.length - 1];
     if (last && last.text === line.text && last.speaker === line.speaker) return;
     conversation.lines.push(line);
@@ -66,7 +66,7 @@ function conversationContext(dialogue) {
     if (dialogue) noteDialogue(dialogue);
     if (!dialogue && !conversation.lines.length) return null;
     const choices = Array.isArray(dialogue?.choices)
-        ? dialogue.choices.slice(0, 8).map(c => maskFlags(str(c?.text, 200))) : [];
+        ? dialogue.choices.slice(0, 8).map(c => maskText(c?.text, 200)) : [];
     return { npc: conversation.npc, lines: conversation.lines.map(l => ({ ...l })), choices };
 }
 
@@ -105,14 +105,14 @@ function nearestContext(nearby) {
 }
 
 /**
- * Keeps the last console errors (masked, 200 chars each). Wraps console.error once and
+ * Keeps the last console errors (URL queries cut, masked, 200 chars each). Wraps console.error once and
  * listens for uncaught errors. Returns false if already installed.
  */
 export function installErrorRing(win = globalThis) {
     if (!win || win.__beCompanionErrors) return false;
     win.__beCompanionErrors = true;
     const push = (msg) => {
-        errors.push(maskText(String(msg), 200));
+        errors.push(maskText(stripUrlQueries(String(msg)), 200));
         if (errors.length > ERRORS_KEPT) errors.shift();
     };
     const con = win.console;

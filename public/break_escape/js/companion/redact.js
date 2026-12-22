@@ -87,13 +87,18 @@ export function scrub(node, secrets, shape = false, { codes = false } = {}) {
     return walk(node);
 }
 
-/** Free text from a minigame or a console error: flag shapes and digit runs masked, then cut. */
+/** URLs (absolute or from the root) lose their query and fragment: either may carry a token. */
+export function stripUrlQueries(str) {
+    return str.replace(/((?:\b[a-z][a-z0-9+.-]*:\/\/|\/)[^\s"'<>?#]*)[?#][^\s"'<>)]*/gi, '$1');
+}
+
+/** Chat and minigame text, and console errors: flag shapes and digit runs masked, then cut. */
 export function maskText(str, max = 600) {
     if (typeof str !== 'string') return null;
     return scrubString(str, null, { shape: true, codes: true }).slice(0, max);
 }
 
-/** Text the player said or wrote (dialogue, their own feedback): flag shapes only. */
+/** Flag shapes only. */
 export function maskFlags(str) {
     return typeof str === 'string' ? str.replace(FLAG_SHAPE_ALL, MARK) : str;
 }

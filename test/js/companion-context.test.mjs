@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { stripUrlQueries } from '../../public/break_escape/js/companion/redact.js';
 import {
     buildContext, minigameContext, beatEvents, installErrorRing, resetConversation, noteDialogue,
     pictureAllowed, fitContext, TEXT_ALLOW
@@ -125,14 +126,14 @@ test('events: beats only, name and id fields, never data', () => {
     assert.equal(beatEvents(many)[19].roomId, 'r49');
 });
 
-test('conversation: last 6 lines kept across polls, choices on screen, flags masked, years kept', () => {
+test('conversation: last 6 lines kept across polls, choices on screen, flags and digit runs masked', () => {
     resetConversation();
     for (let i = 1; i <= 8; i++) noteDialogue({ npcId: 'receptionist', speaker: 'Ama', text: 'Line ' + i });
     noteDialogue({ npcId: 'receptionist', speaker: 'Ama', text: 'Line 8' }); // the same line polled twice
     const dialogue = { npcId: 'receptionist', speaker: 'Ama', text: 'Since 1998, flag{made_up}', choices: [{ text: 'Ask about the door' }] };
     const ctx = buildContext(fakeGame({ minigameId: 'person-chat', title: 'Ama', text: 'chat text', dialogue }));
     assert.equal(ctx.conversation.npc, 'receptionist');
-    assert.deepEqual(ctx.conversation.lines.map(l => l.text), ['Line 4', 'Line 5', 'Line 6', 'Line 7', 'Line 8', 'Since 1998, [masked]']);
+    assert.deepEqual(ctx.conversation.lines.map(l => l.text), ['Line 4', 'Line 5', 'Line 6', 'Line 7', 'Line 8', 'Since [code], [masked]']);
     assert.deepEqual(ctx.conversation.choices, ['Ask about the door']);
     // A new NPC starts a new list
     noteDialogue({ npcId: 'guard', speaker: 'Guard', text: 'Halt' });
@@ -177,4 +178,24 @@ test('fitContext drops the bulky parts first and stays under the cap', () => {
     assert.equal(out.room, 'r');
     assert.equal(out.trimmed, true);
     assert.equal(fitContext({ room: 'r' }, 8000).trimmed, undefined);
+});
+
+test('chat text masks codes as well as flags: lines, speaker and choices', () => {
+    resetConversation();
+    const dialogue = { npcId: 'guard', speaker: 'Guard 90210', text: 'The code is 55555', choices: [{ text: 'Try 77777' }] };
+    const ctx = buildContext(fakeGame({ minigameId: 'person-chat', dialogue }));
+    assert.deepEqual(ctx.conversation.lines, [{ speaker: 'Guard [code]', text: 'The code is [code]' }]);
+    assert.deepEqual(ctx.conversation.choices, ['Try [code]']);
+});
+
+test('URLs in error text lose their query and fragment', () => {
+    assert.equal(stripUrlQueries('GET https://vm.example/console?ticket=abc&x=1 failed'), 'GET https://vm.example/console failed');
+    assert.equal(stripUrlQueries('load /assets/a.png?sig=zz#frag (404)'), 'load /assets/a.png (404)');
+    assert.equal(stripUrlQueries("at 'wss://h.example/s#key' then"), "at 'wss://h.example/s' then");
+    assert.equal(stripUrlQueries('what? item #3 of /x/y'), 'what? item #3 of /x/y');
+    const listeners = {};
+    installErrorRing({ console: { error() {} }, addEventListener: (type, f) => { listeners[type] = f; } });
+    listeners.error({ message: 'fetch https://h.example/a?token=madeupvalue failed' });
+    const last = buildContext({ __test: null }).errors.at(-1);
+    assert.equal(last, 'fetch https://h.example/a failed');
 });
