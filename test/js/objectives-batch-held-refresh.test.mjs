@@ -292,8 +292,8 @@ test('a toast stamped at a call close whose staleIf turns true while it waits it
 });
 
 // PI1 batch glimpse (m09 "Same hand"): a batch painted after its 300 ms deferral and covered by a
-// panel 313 to 414 ms after it was raised had been on screen for under 0.12 s, but its age counted
-// from the raise, so the panel dismissed it and two updates were lost. A batch of more than one
+// panel 313 to 414 ms after it was raised had been on screen 313 and 414 ms in the live runs, but its age
+// counted from the raise, so the panel dismissed it and two updates were lost. A batch of more than one
 // update covered within TOAST_MIN_READ_MS of its paint goes back into the hold and shows once more.
 const twoUpdates = (m, x) => {
     if (x) m.queueTaskUnlockToast(x);
@@ -457,6 +457,31 @@ test('batch glimpse: 1.6 s in clear view either side of a modal counts as read',
     closeAll();
     tick(20000);
     assert.equal(appended.length, 1, 'never painted again');
+});
+
+test('batch glimpse: a repeated modal call keeps the first pause start', async () => {
+    await paintBatch();
+    tick(200);
+    openModal();
+    tick(2000);
+    openModal();
+    tick(2000);
+    closeModal();
+    tick(1000);   // 1.2 s in clear view; a restarted pause would make it 3.2 s
+    assert.equal(coverWithCall(), 1, 'pulled back');
+});
+
+test('batch glimpse: the same batch raised again after a modal starts its reading time afresh', async () => {
+    await paintBatch();
+    tick(200);
+    openModal();
+    tick(3000);
+    closeModal();
+    twoUpdates(manager());
+    await settle();
+    tick(N.RECENT_TOAST_MS + 1600);   // 1.6 s from the repaint; a kept pause would hide it
+    assert.equal(appended.length, 1, 'the toast on screen is reused');
+    assert.equal(coverWithCall(), 0, 'read by now');
 });
 
 test('a held batch of three folds as three earlier updates', async (t) => {
