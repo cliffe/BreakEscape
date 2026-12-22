@@ -31,10 +31,23 @@ export const WRITTEN_WORDS = Object.freeze(new Set([
     'notice', 'noticeboard', 'bulletin', 'poster', 'postit', 'placard', 'flyer', 'leaflet',
     'sign', 'signs', 'signage', 'doorcard', 'card',
     'letter', 'letters', 'memo', 'memos', 'envelope', 'printout', 'printouts', 'receipt',
-    'label', 'labels', 'tag', 'sticker',
+    'label', 'labels', 'sticker',
     'whiteboard', 'chalkboard', 'corkboard', 'pinboard', 'cork', 'rota', 'timetable', 'schedule',
     'note', 'notes', 'paper', 'papers', 'document', 'documents', 'form', 'certificate',
     'newspaper', 'calendar', 'map', 'chart', 'clipboard', 'evac', 'menu', 'ticket', 'checklist'
+]));
+
+// A name holding one of these is a device or a solid thing, whatever else it says (a PC whose
+// texture is pc1_locked_note, a paper tray, a leaflet holder, a chart screen).
+export const SOLID_WORDS = Object.freeze(new Set([
+    'pc', 'laptop', 'workstation', 'terminal', 'screen', 'screens', 'monitor', 'phone', 'tablet',
+    'kiosk', 'reader', 'server', 'helpdesk', 'keycard', 'rfid', 'cloner', 'tray', 'holder', 'shredder'
+]));
+
+// "card" alone is a printed card (a QR card, a guest Wi-Fi card, a technique card); with one of
+// these beside it, it is a plastic or electronic one.
+export const PLASTIC_CARD_WORDS = Object.freeze(new Set([
+    'access', 'id', 'bank', 'credit', 'debit', 'sim', 'sd', 'key', 'smart', 'memory', 'swipe'
 ]));
 
 /** The value as a known style, or null. Case and spaces are forgiven ("Aged " is aged). */
@@ -53,7 +66,12 @@ export function nameWords(name) {
 
 /** Whether an object is something written or posted, from its type and texture. */
 export function isWrittenObject(type, texture) {
-    return [type, texture].some(n => nameWords(n).some(w => WRITTEN_WORDS.has(w)));
+    const names = [nameWords(type), nameWords(texture)];
+    if (names.some(words => words.some(w => SOLID_WORDS.has(w)))) return false;
+    return names.some(words => {
+        const plastic = words.some(w => PLASTIC_CARD_WORDS.has(w));
+        return words.some(w => WRITTEN_WORDS.has(w) && !(plastic && w === 'card'));
+    });
 }
 
 const classic = (style) => style === 'notepad' || style === 'panel';
