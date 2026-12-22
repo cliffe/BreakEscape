@@ -1,0 +1,13 @@
+{
+  "key": "864702b2d25c9487b7f62068803a26cd",
+  "npc": "victoria_sterling",
+  "text": "A seller who stops selling gets noticed. You don't want me noticed.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T11:35:09Z"
+}

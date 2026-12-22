@@ -139,6 +139,8 @@ export function initializeSpritePreview(sprites, selectedSprite, containerIdOver
     scale: {
       mode: Phaser.Scale.NONE
     },
+    // Only a picture: left on, Phaser swallows a swipe that starts on it and the sheet does not scroll.
+    input: { touch: false },
     scene: [PreviewScene]
   };
 

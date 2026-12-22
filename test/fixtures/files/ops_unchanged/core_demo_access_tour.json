@@ -4509,7 +4509,19 @@
             "door_sign": "Meeting room",
             "connections": {
               "west": "reception"
-            }
+            },
+            "slotGaps": [
+              {
+                "type": "pc",
+                "sprite": "network_dropbox",
+                "at": 1
+              },
+              {
+                "type": "usb",
+                "sprite": "icon_deviceB",
+                "at": 2
+              }
+            ]
           }
         }
       },
