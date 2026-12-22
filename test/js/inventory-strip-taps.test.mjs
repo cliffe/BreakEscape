@@ -264,6 +264,58 @@ test('a health style or theme switch places the band again', () => {
     assert.equal(px(c, '--tray-row-left'), 218);
 });
 
+test('a HUD size change or a resize across a zoom step moves the gutter cover and the "more" cue with the strip', () => {
+    // main.js's own applyPixelPerfectScale, run against the real tray
+    const main = readFileSync(join(js, 'main.js'), 'utf8');
+    const src = main.match(/const applyPixelPerfectScale = \(\) => \{[\s\S]*?\n    \};/)?.[0];
+    assert.ok(src, 'applyPixelPerfectScale not found in main.js');
+    const root = document.documentElement.style;
+    const zoom = () => parseFloat(root.getPropertyValue('--hud-zoom')) || 1;
+    const game = document.createElement('div');
+    game.id = 'game-container';
+    document.body.appendChild(game);
+    let view = [2560, 1440];
+    let hudStep = 0;
+    Object.defineProperty(game, 'clientWidth', { configurable: true, get: () => view[0] });
+    Object.defineProperty(game, 'clientHeight', { configurable: true, get: () => view[1] });
+    window.game = { scale: { width: 0, height: 0, resize() {}, setZoom() {} }, canvas: document.createElement('canvas') };
+    window.updateTrayOverflow = inv.updateTrayOverflow;
+    const apply = new Function('getDisplaySettings', 'BASE_WIDTH', 'BASE_HEIGHT', 'window', 'document', 'console',
+        `${src} return applyPixelPerfectScale;`)(() => ({ zoomStep: 0, hudStep }), 640, 480, window, document, console);
+
+    const c = layStrip({ slots: 9 });
+    define(c, { offsetWidth: 624, clientWidth: 556 });
+    c.getBoundingClientRect = () => {
+        const z = zoom();
+        return { left: 0, right: 624 * z, top: view[1] - 108 * z, bottom: view[1], width: 624 * z, height: 108 * z };
+    };
+    const check = (z, why) => {
+        assert.equal(zoom(), z, why);
+        const g = document.getElementById('inventory-gutter');
+        assert.deepEqual([g.style.left, g.style.top, g.style.width, g.style.height],
+            [`${556 * z}px`, `${view[1] - 92 * z}px`, `${68 * z}px`, `${92 * z}px`], `gutter cover: ${why}`);
+        const more = document.getElementById('inventory-more');
+        assert.equal(more.style.left, `${624 * z}px`, `cue: ${why}`);
+        assert.equal(more.style.top, `${Math.round(view[1] - 108 * z)}px`, `cue: ${why}`);
+    };
+    apply();
+    check(1.5, 'at 2560x1440');
+    hudStep = -1;
+    apply();
+    check(1, 'HUD size one step down');
+    hudStep = 0;
+    view = [1920, 1080];
+    apply();
+    check(1, 'a smaller window');
+    view = [2560, 1440];
+    apply();
+    check(1.5, 'and back across the step');
+    delete window.updateTrayOverflow;
+    delete window.game;
+    game.remove();
+    root.removeProperty('--hud-zoom');
+});
+
 test('a mouse over a full tray\'s classic scrollbar lets it be dragged; touch and the rest of the strip do not', () => {
     assert.equal(inv.pointOnTrayScrollbar({ left: 0, right: 624, bottom: 390 }, 14, 300, 380), true);
     assert.equal(inv.pointOnTrayScrollbar({ left: 0, right: 624, bottom: 390 }, 14, 300, 370), false);
