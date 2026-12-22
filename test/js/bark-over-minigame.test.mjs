@@ -356,9 +356,13 @@ test('EH1 quiet: a line that goes to its speaker\'s bubble is said as usual', as
 
 test('EH1 quiet: a card already in the slot queue when the moment starts is held, not drawn', async () => {
     const sys = quietSystem(150);
-    await sys._renderBark(payload({ message: 'Queued before the lamp went.' }));
+    let settled = null;
+    const p = payload({ message: 'Queued before the lamp went.', dueReaction: { settled: false, settle(r) { this.settled = true; settled = r; } } });
+    sys.barkQueue.push(p);
+    await sys._processBarkQueue();
     assert.equal(cardTexts().length, 0);
     assert.equal(sys.deferredBarkQueue.length, 1);
+    assert.equal(settled, null, 'its reaction is not settled while it is held');
     await sleep(300);
     assert.ok(cardTexts().some(t => /Queued before/.test(t)));
 });

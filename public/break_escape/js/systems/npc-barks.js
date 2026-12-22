@@ -958,7 +958,20 @@ export default class NPCBarkSystem {
     
     this.isProcessingQueue = true;
     const payload = this.barkQueue.shift();
-    
+
+    // EH1: a card that waited in this queue until a scenario quiet moment began is held until the
+    // moment ends (before any render, so no reaction tracker starts for it)
+    if (this._scenarioQuiet() && !this._panelDefer(payload)
+        && (payload.forceToast || this._routeFor(payload, null) !== 'bubble')) {
+      payload.heldAt = Date.now();
+      this.deferredBarkQueue.push(payload);
+      if (payload._overVoiceDone) { payload._overVoiceDone(Promise.resolve(false)); payload._overVoiceDone = null; }
+      this._watchDialogHold();
+      this.isProcessingQueue = false;
+      if (this.barkQueue.length > 0) this._processBarkQueue();
+      return;
+    }
+
     try {
       const n = this._nextRender(payload);
       const started = this._renderBark(payload);
@@ -1023,13 +1036,6 @@ export default class NPCBarkSystem {
     if (card && this._staleCard(payload)) {
       console.debug('[barks] dropped at render, stale card:', text);
       this._dropHeld(payload, 'stale card');
-      return null;
-    }
-    // A card that waited in the slot queue until a scenario quiet moment began: held until it ends
-    if (card && this._scenarioQuiet() && !this._panelDefer(payload)) {
-      payload.heldAt = Date.now();
-      this.deferredBarkQueue.push(payload);
-      this._watchDialogHold();
       return null;
     }
     this._lifeEnd(payload, 'shown');   // past every drop check: the line is being shown
