@@ -444,6 +444,7 @@
             }
           },
           "showCardHolder": {"type": "boolean", "default": false, "description": "Whether a badge row opened by a copied card names the card's holder."},
+          "markOwnRows": {"type": "boolean", "default": false, "description": "Whether the reader marks a sign-in row the player's own attempt wrote as theirs (a YOU tag); flagging one costs nothing."},
           "maxRows": {"type": "integer", "minimum": 10, "maximum": 150, "default": 50, "description": "This source's cap on stored play rows. The sum over all sources is at most 300 (the validator checks it)."},
           "seedRows": {
             "type": "array",
@@ -1419,7 +1420,7 @@
   },
   "definitions": {
     "wallTop": {
-      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Unknown materials fall back to oak; the validator warns.",
+      "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
         { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] },
         { "type": "object", "properties": { "material": { "type": "string", "enum": ["stone", "brick", "oak", "plank", "plaster", "rock", "iron"] }, "tint": { "type": "string" } }, "required": ["material"], "additionalProperties": false }
@@ -1434,9 +1435,10 @@
         "ditherFalloff": { "type": "boolean" },
         "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
         "dust": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "rects": { "$ref": "#/definitions/lightingRects" }, "count": { "type": "integer", "minimum": 4, "maximum": 24 } }, "additionalProperties": false } ] },
-        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } } }, "additionalProperties": false } ] },
+        "waterLap": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "edges": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "side": { "type": "string", "enum": ["n", "s", "e", "w"] }, "loop": { "$ref": "#/definitions/waterLoop" } }, "required": ["x", "y", "w", "side"], "additionalProperties": false } }, "rects": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 }, "loop": { "$ref": "#/definitions/waterLoop" }, "shape": { "type": "string", "enum": ["ellipse"] }, "tint": { "$ref": "#/definitions/hexColour" } }, "required": ["x", "y", "w", "h"], "additionalProperties": false } }, "channels": { "type": "array", "maxItems": 8, "items": { "type": "object", "properties": { "x": { "type": "number" }, "y": { "type": "number" }, "len": { "type": "number", "exclusiveMinimum": 0 }, "dir": { "type": "string", "enum": ["e", "w", "n", "s"] }, "rows": { "type": "integer", "minimum": 1, "maximum": 64 }, "loop": { "$ref": "#/definitions/waterLoop" }, "tint": { "$ref": "#/definitions/hexColour" } }, "required": ["x", "y", "len", "dir"], "additionalProperties": false } }, "masks": { "type": "array", "maxItems": 16, "items": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 } }, "tint": { "$ref": "#/definitions/hexColour" } }, "additionalProperties": false } ] },
         "rain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 }, "spray": { "type": "boolean" } }, "additionalProperties": false } ] },
         "lightning": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "gapS": { "type": "array", "items": { "type": "number", "minimum": 8 }, "minItems": 2, "maxItems": 2 }, "strength": { "type": "number", "minimum": 0, "maximum": 0.2 } }, "additionalProperties": false } ] },
+        "windowRain": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "intensity": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false } ], "description": "Drops and trickles on the glass of window sprites that have pane data (systems/atmosphere/window-panes.js). Full level only." },
         "roomGrade": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3 }, "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3 } }, "additionalProperties": false } ] },
         "probe": { "type": "boolean", "description": "A test effect (systems/atmosphere/probe.js): one marker per visible room, to prove the lifecycle. Used by test scenarios only." }
       },
@@ -1712,6 +1714,15 @@
           "description": "A toast that folds several entries: default \"{title} by {amount}\" (title is the rise or fall title)."
         }
       }
+    },
+    "waterLoop": {
+      "description": "A waterLap loop sheet (systems/atmosphere/water-lap.js LOOPS): sea (64x64 open water), shore (64x16 lap strip), channel (64x24 flow) or font (one 100x32 px ellipse rect, the lodge font). Edges default to shore, rects to sea, channels to channel.",
+      "type": "string",
+      "enum": ["sea", "shore", "channel", "font"]
+    },
+    "hexColour": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
     },
     "lightingRects": {
       "type": "array",
@@ -5931,6 +5942,7 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
+        "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
@@ -6664,6 +6676,7 @@
                     "enabled": { "type": "boolean", "description": "Default true; false turns the challenge off" },
                     "cooldown": { "type": "number", "minimum": 0, "description": "Milliseconds before this NPC can challenge again (default 10000)" },
                     "entryGrace": { "type": "number", "minimum": 0, "description": "Milliseconds after the player enters this NPC's room during which no challenge fires, even if he is already in the cone. A sighting that holds when the grace ends still fires. Default 0 (challenge at once)." },
+                    "chatStartsCooldown": { "type": "boolean", "description": "A chat the player opened with this NPC starts the challenge cooldown when it closes, even if he has not challenged yet. Default false." },
                     "resumeEvent": { "type": "string", "description": "Event emitted once on the next page load when a reload cut off a chat this sighting opened (the choice on screen was lost). Replaces a fresh sighting for that NPC and starts his cooldown from the load; map it to a knot that re-offers what was open. Unset: no event, only the cooldown." },
                     "event": { "type": "string", "description": "Event name to emit (default player_spotted:<npcId>)" },
                     "rooms": { "type": "array", "items": { "type": "string" }, "description": "Only while the player is in one of these rooms (the NPC must be in the player's room as well)" },

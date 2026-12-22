@@ -1,0 +1,13 @@
+{
+  "key": "038d0823236cda50b88a7715243c9ccc",
+  "npc": "night_security_supervisor",
+  "text": "No. He waited to be listened to. In a day or two they'll sack him for it.",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T05:01:54Z"
+}

@@ -7,7 +7,7 @@
  },
  "steps": [
   {
-   "note": "R60 (S6): the clock runs out first; a late reclose is allowed but the loss stays in the credits and HaX text."
+   "note": "R60 (S6): the clock runs out first; a late reclose is allowed but the loss stays in the credits, HaX text and debrief, credited as reclosed by the player."
   },
   {
    "set": {
@@ -48,10 +48,51 @@
   },
   {
    "creditsSaid": [
-    "dark for two hours"
+    "A dozen substations south of the city went dark before you reclosed them."
    ],
    "creditsNotSaid": [
-    "You reclosed the breakers Mercer opened."
+    "You reclosed the breakers Mercer opened.",
+    "before crews reclosed them"
+   ]
+  },
+  {
+   "note": "Proof B5: after a late reclose Netherton says the player closed the feeders, in both grid outcomes."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "backup_cut": false
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "the_win",
+   "picks": []
+  },
+  {
+   "said": [
+    "Twelve south of the city went dark before you closed the feeders."
+   ],
+   "notSaid": [
+    "reclose them by hand"
+   ]
+  },
+  {
+   "set": {
+    "countdown_expired": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "the_people",
+   "picks": []
+  },
+  {
+   "said": [
+    "Twelve substations south of the city went dark before you closed the feeders."
+   ],
+   "notSaid": [
+    "reclose them by hand"
    ]
   }
  ]

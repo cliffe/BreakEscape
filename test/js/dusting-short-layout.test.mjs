@@ -20,7 +20,7 @@ globalThis.window = { gameState: { globalVariables: {} }, innerWidth: 1280, inne
 globalThis.document = { getElementById: () => null, createElement: el, head: { appendChild() {} }, body: { appendChild() {} } };
 globalThis.Image = class {};
 const mod = await import(pathToFileURL(join(root, 'js/minigames/dusting/dusting-game.js')).href);
-const { DustingMinigame, SHORT_LANDSCAPE_MAX_H, FEATHER_SUGGESTION, foggyCoach } = mod;
+const { DustingMinigame, SHORT_LANDSCAPE_MAX_H, FEATHER_SUGGESTION, foggyCoach, stagePrompt } = mod;
 
 const rule = sel => {
     const i = css.indexOf(sel + ' {');
@@ -83,7 +83,7 @@ test('short landscape compare: the frame scrolls as a whole so the cards sit und
 test('desktop compare screen is tightened so its foot fits 1280x720, scoped to the compare step only', () => {
     const i = css.indexOf('@media (min-width: 761px)');
     assert.ok(i > 0);
-    const blk = css.slice(i);
+    const blk = css.slice(i, css.indexOf('\n}', i));
     assert.match(blk, /\[data-step="compare"\] \.dusting-stage-note \{ font-size: 16px/);
     assert.match(blk, /\[data-step="compare"\] \.dusting-options label \{ min-height: 32px/);
     assert.doesNotMatch(blk.replace(/\[data-step="compare"\][^{]*\{[^}]*\}/g, ''), /\.dusting-(root|forensic|options)[^{]*\{[^}]*\}/);
@@ -99,7 +99,7 @@ test('the dust and lift panels wrap their meters and buttons in .dusting-actions
 test('short landscape is a two-column grid, canvas left and controls right', () => {
     const r = rule('.dusting-short');
     assert.match(r, /display: grid/);
-    assert.match(r, /grid-template-columns: auto minmax\(0, 1fr\)/);
+    assert.match(r, /grid-template-columns: minmax\(180px, auto\) minmax\(0, 1fr\)/);
     assert.match(rule('.dusting-short .dusting-main'), /display: contents/);
     assert.match(rule('.dusting-short .dusting-stage'), /grid-column: 1/);
     assert.match(rule('.dusting-short .dusting-panel'), /grid-column: 2/);
@@ -162,10 +162,10 @@ test('short/long labels: visible short text sits inside the accessible name (hid
     const lift = g._htmlLift();
     assert.doesNotMatch(dust + lift, /dusting-btn[^>]*aria-label/);
     // long words (.dusting-lx) show in long mode only; short mode appends the detail (.dusting-ls) after the visible text
-    assert.match(dust, /Puff<span class="dusting-lx"> off excess<\/span> \(T\)<span class="dusting-ls">, puff off excess<\/span>/);
-    assert.match(dust, /Fine<span class="dusting-lx"> brush<\/span> \(F\)<span class="dusting-ls">, fine brush<\/span>/);
-    assert.match(dust, /<span class="dusting-lx">Change <\/span><span class="dusting-lv" data-long="powder" data-short="Powder">powder<\/span> \(C\)/);
-    assert.match(lift, /<span class="dusting-lx">Peel and <\/span><span class="dusting-lv" data-long="mount" data-short="Mount">mount<\/span> \(P\)/);
+    assert.match(dust, /Puff<span class="dusting-lx"> off excess<\/span><span class="dusting-keyhint"> \(T\)<\/span><span class="dusting-ls">, puff off excess<\/span>/);
+    assert.match(dust, /Fine<span class="dusting-lx"> brush<\/span><span class="dusting-keyhint"> \(F\)<\/span><span class="dusting-ls">, fine brush<\/span>/);
+    assert.match(dust, /<span class="dusting-lx">Change <\/span><span class="dusting-lv" data-long="powder" data-short="Powder">powder<\/span><span class="dusting-keyhint"> \(C\)<\/span>/);
+    assert.match(lift, /<span class="dusting-lx">Peel and <\/span><span class="dusting-lv" data-long="mount" data-short="Mount">mount<\/span><span class="dusting-keyhint"> \(P\)<\/span>/);
     assert.match(lift, /Back<span class="dusting-lx"> to dusting<\/span><span class="dusting-ls">, back to dusting<\/span>/);
     // full text as the title
     assert.match(dust, /title="Puff off excess \(T\)"/);
@@ -238,24 +238,28 @@ test('the locked Lift label reads "Lift (45%)" visibly and "Lift (needs 45% cove
     assert.equal(names(els.lbl.innerHTML, true).accessible, 'Lift (L)');
 });
 
-test('compact tool cards: one line, no icon, 28 px against the room above the strip at 667x375', () => {
+test('compact tool cards: one line, no icon, 40 px tall, paid for by the one-line Clarity meter', () => {
     const tool = rule('.dusting-short .dusting-tools .dusting-tool');
-    assert.match(tool, /min-height: 28px/);
+    assert.match(tool, /min-height: 40px/);
     assert.match(tool, /white-space: nowrap/);
     assert.match(rule('.dusting-short .dusting-tools'), /flex-wrap: nowrap/);
     assert.match(css, /\.dusting-short \.dusting-tools \.dusting-tool \[data-slot\][^{]*\{ display: none/);
     assert.match(rule('.dusting-short .dusting-panel'), /--d-pin-h: 44px/);
     assert.match(rule('.dusting-short .dusting-panel'), /--d-strip-h: calc\(var\(--d-pin-h\) \+ 36px\)/);
-    const strip = 44 + 36;
-    assert.ok(28 <= 114 - strip, 'card fits the 34 px of room at 667x375');
-    assert.ok(76 > 114 - strip);
+    // 12 px taller tools against a Clarity meter that dropped its own 16 px label line: the feedback line keeps its room
+    const clar = rule('.dusting-short .dusting-actions .dusting-meter:nth-child(2)');
+    assert.match(clar, /display: flex/);
+    assert.match(rule('.dusting-short .dusting-actions .dusting-meter:nth-child(2) .dusting-bar'), /flex: 1 1 auto/);
+    assert.ok(40 - 28 <= 16);
+    // Lift, Puff and Powder: 44 px row less 2 px above and below
+    assert.match(rule('.dusting-short .dusting-actions .dusting-btn'), /min-height: 40px/);
+    assert.match(rule('.dusting-short .dusting-actions .dusting-buttons'), /padding: 2px 0/);
 });
 
-test('844x390: tools end above the strip for a two-line instruction (20 + 16n + 4 + 28 <= 174 - 80)', () => {
+test('844x390: tools end above the strip for a two-line instruction (16n + 4 + 40 <= 174 - 80)', () => {
     const P = 174, strip = 80;
-    const bottom = n => 20 + 16 * n + 4 + 28;
+    const bottom = n => 16 * n + 4 + 40;   // the heading is not drawn on this step
     assert.ok(bottom(2) <= P - strip, `two lines ${bottom(2)}`);
-    assert.ok(bottom(3) > P - strip, 'three lines would still overlap, hence the shorter short-mode text');
     const r = css.slice(css.indexOf('.dusting-short[data-step="dust"] .dusting-panel > p'));
     assert.match(r.slice(0, r.indexOf('}')), /font-size: 16px; line-height: 16px/);
     assert.match(css, /\.dusting-short \.dusting-lo, \.dusting-root:not\(\.dusting-short\) \.dusting-so \{ display: none/);
@@ -264,6 +268,40 @@ test('844x390: tools end above the strip for a two-line instruction (20 + 16n + 
     const d = g._htmlDust();
     const so = d.match(/<span class="dusting-so">([^<]*)<\/span>/)[1];
     assert.ok(so.length * 8 <= 2 * 473, `short text ${so.length} chars wraps to two lines at 473 px`);
+    // The stage prompt takes the instruction's place in the panel (the instruction is hidden in short mode), so the budget
+    // above is spent on the prompt's real text: the same two 16 px lines, in both pointer wordings.
+    for (const touch of [false, true]) {
+        const t = stagePrompt('dust', { touch, short: true });
+        assert.ok(t.length * 8 <= 2 * 473, `dust prompt (${touch ? 'touch' : 'desktop'}) ${t.length} chars wraps to two lines at 473 px`);
+    }
+    // The same at 667x375, where the panel is the 303 px button row wide: minus the prompt's 2 px border and 6 + 6 px padding,
+    // greedy word wrap at 8 px a character, 16 px a line, 4 px margin below.
+    const wrap = (text, px) => {
+        const cap = Math.floor(px / 8); let lines = 1, used = 0;
+        for (const word of text.split(' ')) {
+            if (used && used + 1 + word.length > cap) { lines++; used = word.length; } else used += (used ? 1 : 0) + word.length;
+        }
+        return lines;
+    };
+    for (const touch of [false, true]) {
+        const t = stagePrompt('dust', { touch, short: true });
+        const lines = wrap(t, 303 - 2 - 12);
+        assert.ok(lines <= 2, `dust prompt (${touch ? 'touch' : 'desktop'}) wraps to ${lines} lines at 667x375`);
+        assert.ok(lines * 16 + 4 <= 36, `dust prompt height ${lines * 16 + 4} px fits the two-line budget`);
+    }
+    const pr = rule('.dusting-short .dusting-panel > .dusting-prompt');
+    assert.match(pr, /line-height: 16px/);
+    assert.match(pr, /margin: 0 0 4px/);
+    assert.match(pr, /padding: 0 6px/);
+    assert.match(pr, /border-width: 0 0 0 2px/);
+});
+
+test('the stage prompt adds no grid row in short landscape: it sits in the panel in place of the instruction line', () => {
+    assert.equal(rule('.dusting-short').match(/grid-template-rows: ([^;]*);/)[1], 'auto minmax(0, 1fr) auto auto auto');
+    assert.match(css, /\.dusting-short \.dusting-panel > :is\(\.dusting-instr, \.dusting-goal\) \{ display: none/);
+    assert.doesNotMatch(css, /\.dusting-short \.dusting-prompt[^{]*\{[^}]*grid-row/);
+    // on the dust step, once brushing starts the prompt gives way with the instruction, freeing the feedback room above the strip
+    assert.match(css, /\[data-brushed\] \.dusting-panel > \.dusting-prompt,/);
 });
 
 test('the panel scrolls with scroll-padding-bottom equal to the strip height', () => {
@@ -603,4 +641,51 @@ test('390x844 and 844x390 pick the layouts the footer rules target (portrait lon
     assert.ok(l.short === true, 'landscape is short, so the examine footer rule applies');
     const d = layoutAt(1280, 720, 'examine');
     assert.ok(d.short === false, 'desktop is not short');
+});
+
+// ---- phones held sideways: title width, sticky prompt, forensic note ----
+
+test('the short title never widens the canvas column: 16 px h2, object name on its own clipped line', () => {
+    assert.match(rule('.dusting-short .dusting-title'), /width: 0; min-width: 100%; box-sizing: border-box/);
+    assert.match(rule('.dusting-short .dusting-title h2'), /font-size: 16px; line-height: 24px/);
+    const o = rule('.dusting-short .dusting-object');
+    assert.match(o, /display: block; font-size: 16px/);
+    assert.match(o, /white-space: nowrap; overflow: hidden; text-overflow: ellipsis/);
+    assert.ok('Fingerprint kit'.length * 16 <= 260, 'one line in the 260 px canvas column');
+    assert.ok(css.indexOf('.dusting-short .dusting-title h2 {') > css.indexOf('.dusting-title h2 {'), 'after the base h2 rule');
+});
+
+test('the short prompt is sticky and opaque, and both scrollers pad for two lines of it', () => {
+    const p = rule('.dusting-short .dusting-panel > .dusting-prompt');
+    assert.match(p, /position: sticky; top: 0; z-index: 4; background: var\(--d-bg\)/);
+    assert.match(rule('.dusting-short .dusting-panel'), /scroll-padding-top: 36px/);
+    assert.match(rule('.dusting-short[data-step="compare"]'), /scroll-padding-top: 36px/);
+    // the brushed rule still wins: more specific, and it takes the prompt out of flow
+    assert.match(css, /\.dusting-short\[data-step="dust"\]\[data-brushed\] \.dusting-panel > \.dusting-prompt,/);
+});
+
+test('short status is hidden only while it repeats the step, on examine, find and powder; jars are at 1x', () => {
+    const i = css.indexOf('.dusting-short:is([data-step="examine"], [data-step="find"], [data-step="powder"]) .dusting-status.dusting-repeat {');
+    assert.ok(i > 0);
+    assert.match(css.slice(i, css.indexOf('}', i)), VISHIDE);
+    assert.match(rule('.dusting-short .dusting-jar [data-slot] canvas'), /width: 32px !important; height: 56px !important/);
+    const flags = new Set();
+    const g = Object.create(DustingMinigame.prototype);
+    Object.assign(g, { step: 'find', statusEl: { textContent: '', classList: { toggle: (c, on) => (on ? flags.add(c) : flags.delete(c)) } } });
+    g.announce('Step 1, find the print. Sweep the torch across the surface and mark the patch of curved ridges.');
+    assert.ok(flags.has('dusting-repeat'));
+    g.announce('Faint ridges catch the light here.');
+    assert.ok(!flags.has('dusting-repeat'), 'the near cue has no other visible copy');
+});
+
+test('touch drops key letters from coach and announcements; a mouse keeps them', () => {
+    const g = Object.create(DustingMinigame.prototype);
+    Object.assign(g, { statusEl: { textContent: '' }, step: 'dust', _pointerType: 'touch' });
+    g.announce(FEATHER_SUGGESTION);
+    assert.equal(g.statusEl.textContent, FEATHER_SUGGESTION.replace(' (B)', ''));
+    assert.doesNotMatch(g.statusEl.textContent, /\(B\)/);
+    g._pointerType = 'mouse';
+    g.announce(FEATHER_SUGGESTION);
+    assert.equal(g.statusEl.textContent, FEATHER_SUGGESTION);
+    assert.match(css, /\.dusting-touch \.dusting-keyhint, \.dusting-touch \[data-keys\] \{ display: none; \}/);
 });

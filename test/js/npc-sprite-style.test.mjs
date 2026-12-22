@@ -96,6 +96,21 @@ test('the flicker is a short two-dip burst, at most two flashes every 2.5 s', ()
   assert.ok(nextFlickerGap(1) <= 7000);
 });
 
+test('a glow is handed to keepPostFxSized so it follows a renderer resize; no glow, no call', () => {
+  const calls = [];
+  window.keepPostFxSized = (obj, fx) => { calls.push([obj, fx]); return true; };
+  try {
+    const sp = fakeSprite();
+    const state = applySpriteStyle(fakeScene(), sp, ATHENA, { reducedMotion: true });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], sp);
+    assert.equal(calls[0][1], state.glowFx);
+    applySpriteStyle(fakeScene(), fakeSprite(), { alpha: 0.8 }, { reducedMotion: true });
+    applySpriteStyle(fakeScene(), fakeSprite({ webgl: false }), ATHENA, { reducedMotion: true });
+    assert.equal(calls.length, 1);
+  } finally { delete window.keepPostFxSized; }
+});
+
 test('the style multiplies the engine alpha and follows its changes (hide, reveal, fades)', () => {
   const scene = fakeScene();
   const sp = fakeSprite();

@@ -58,15 +58,64 @@
           { "x": 5.0, "y": 5.0, "color": "#ffd9a0", "radius": 110, "intensity": 0.35 }
         ]
       },
-      "connections": { "east": "crypt" },
-      "npcs": [],
+      "connections": { "east": "crypt", "west": "window_office" },
+      "npcs": [
+        {
+          "id": "vestry_walker",
+          "displayName": "Patrolling Guard",
+          "npcType": "person",
+          "position": { "x": 2, "y": 3 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 80,
+              "pauseForPlayer": false,
+              "waypoints": [
+                { "x": 2, "y": 3, "dwellTime": 2000 },
+                { "x": 7, "y": 3, "dwellTime": 2000 }
+              ],
+              "waypointMode": "sequential",
+              "loop": true
+            }
+          }
+        },
+        {
+          "id": "vestry_stander",
+          "displayName": "Standing Clerk",
+          "npcType": "person",
+          "position": { "x": 2, "y": 7 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_npc_patrol_override/ink/test_nurse.ink.json",
+          "currentKnot": "patrol_idle",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }
+        }
+      ],
+      "objects": [
+        { "type": "aw_chair_south_slate1", "id": "vestry_chair", "name": "Chair", "takeable": false, "position": { "x": 1, "y": 7 }, "observations": "A plain chair, for judging shadows beside a standing figure." }
+      ]
+    },
+    "window_office": {
+      "type": "room_eh_lodge_office",
+      "door_sign": "Window office",
+      "lighting": {
+        "mode": "on",
+        "atmosphere": { "windowRain": true }
+      },
+      "connections": { "east": "vestry" },
       "objects": []
     },
     "crypt": {
       "type": "room_lodge_culvert",
-      "door_sign": "Crypt (lit, effects tuned for this room)",
+      "door_sign": "Crypt (dark, effects tuned for this room)",
       "lighting": {
-        "mode": "on",
+        "mode": "dark",
         "panels": false,
         "ambient": "#8890a8",
         "glow": [
@@ -75,7 +124,7 @@
         "emitters": {
           "spooky-candles": [ { "color": "#ffcc66", "radius": 40, "intensity": 0.6, "effect": "fire", "flames": 3, "above": true } ]
         },
-        "atmosphere": { "fogParallax": { "layers": 3 }, "dust": { "count": 20 }, "roomGrade": { "saturation": -0.3, "contrast": 0.1 } }
+        "fog": { "color": "#9ab8d8", "alpha": 0.2, "speed": 5, "direction": 10, "rects": [[2, 2, 6, 4]] }, "atmosphere": { "fogParallax": { "layers": 3 }, "dust": { "count": 20 }, "roomGrade": { "saturation": -0.3, "contrast": 0.1 }, "waterLap": { "channels": [ { "x": 1.25, "y": 5.0625, "len": 7.25, "dir": "e", "rows": 16 } ], "masks": [ [4.6875, 5, 0.625, 1] ] } }
       },
       "connections": { "west": "vestry", "east": "yard_a" },
       "npcs": [],

@@ -270,7 +270,7 @@
       "body": {
         "room_id": "conference_room",
         "room": {
-          "type": "room_meeting",
+          "type": "room_m01_conference",
           "locked": false,
           "objects": [
             {
@@ -308,15 +308,29 @@
                 }
               ],
               "takeable": false,
-              "observations": "A paper recycling bin beside the conference table"
+              "observations": "A paper recycling bin beside the refreshment cabinet"
             }
           ],
           "lighting": {
             "mode": "motion",
             "emitters": {
-              "office-misc-lamp": [
+              "m01_conf_table1": [
                 {
-                  "intensity": 0.6
+                  "above": true,
+                  "color": "#60d278",
+                  "effect": "breathe",
+                  "radius": 6,
+                  "offsetY": -8,
+                  "intensity": 0.8
+                }
+              ],
+              "m01_conf_screen1": [
+                {
+                  "color": "#ffe6dc",
+                  "effect": "screen",
+                  "radius": 56,
+                  "offsetY": 6,
+                  "intensity": 0.5
                 }
               ]
             }
@@ -335,7 +349,7 @@
         "room_id": "derek_office",
         "room": {
           "npcs": [],
-          "type": "small_office_room1_1x1gu",
+          "type": "room_m01_derek",
           "locked": true,
           "keyPins": [
             35,
@@ -468,7 +482,7 @@
               ],
               "lockType": "pin",
               "takeable": false,
-              "observations": "A small personal safe tucked under the desk, 4-digit PIN",
+              "observations": "A small personal safe against the back wall, 4-digit PIN",
               "pinLength": 4,
               "referenced": true
             },
@@ -534,7 +548,25 @@
             }
           ],
           "lighting": {
-            "mode": "on"
+            "mode": "motion",
+            "lights": [
+              {
+                "x": 2.1,
+                "y": 3.2,
+                "color": "#ffd29a",
+                "radius": 88,
+                "intensity": 1.0
+              }
+            ],
+            "panels": false,
+            "ambient": "#b9b2a9",
+            "emitters": {
+              "m01_brass_lamp": [
+                {
+                  "intensity": 0.65
+                }
+              ]
+            }
           },
           "lockType": "key",
           "door_sign": "Derek Lawson, Operations",
@@ -713,11 +745,167 @@
                     "m01_player_in_it_room": false
                   },
                   "eventPattern": "room_entered"
+                },
+                {
+                  "bark": "He's just wiped the server room door log. My flagged entries, the lot. Right in front of me.",
+                  "delayMs": 600,
+                  "onceOnly": true,
+                  "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room === true",
+                  "eventPattern": "global_variable_changed:m01_derek_walk_done",
+                  "whenPerceivable": true
                 }
               ],
               "globalVarOnKO": "kevin_ko",
               "spriteVisemes": "assets/characters/kevin_park_visemes.png",
               "spriteGestures": "assets/characters/kevin_park_gestures.png"
+            },
+            {
+              "id": "derek_lawson_walkon",
+              "voice": {
+                "name": "Algieba",
+                "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
+                "language": "en-GB"
+              },
+              "gender": "male",
+              "npcType": "person",
+              "behavior": {
+                "initiallyHidden": true
+              },
+              "position": {
+                "x": 2,
+                "y": 3
+              },
+              "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
+              "displayName": "Derek Lawson",
+              "spriteSheet": "derek_lawson",
+              "spriteConfig": {
+                "idleFrameRate": 6,
+                "walkFrameRate": 10
+              },
+              "eventMappings": [
+                {
+                  "delayMs": 600,
+                  "onceOnly": true,
+                  "condition": "false",
+                  "setGlobal": {
+                    "m01_derek_walk_seen": true
+                  },
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "delayMs": 5400,
+                  "walkOut": {
+                    "to": "main_office_area"
+                  },
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_seen === true",
+                  "eventPattern": "npc_arrived:derek_lawson_walkon"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "game_loaded"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "false",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "onceOnly": true,
+                  "setGlobal": {
+                    "m01_break_room_visited": true
+                  },
+                  "eventPattern": "room_entered:break_room"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "false",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "door_opened"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "false",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:main_office_area"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_seen === true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "eventPattern": "npc_left:derek_lawson_walkon"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "data.roomId !== 'it_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "room_entered"
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "globalVars.m01_derek_walk_seen === true",
+                  "setGlobal": {
+                    "m01_door_log_wiped": true,
+                    "m01_derek_walk_heard": true
+                  },
+                  "eventPattern": "npc_arrived:derek_lawson_walkon"
+                },
+                {
+                  "bark": "You've been in my server room. I'll want to know why.",
+                  "walkIn": {
+                    "to": {
+                      "x": 6,
+                      "y": 3
+                    },
+                    "from": "main_office_area"
+                  },
+                  "delayMs": 600,
+                  "onceOnly": true,
+                  "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.m01_derek_walk_done",
+                  "setGlobal": {
+                    "m01_derek_walk_seen": true
+                  },
+                  "eventPattern": "room_entered:it_room"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
+                  "setGlobal": {
+                    "m01_derek_walk_done": true
+                  },
+                  "setVisible": false,
+                  "eventPattern": "room_entered:it_room"
+                },
+                {
+                  "cooldown": 0,
+                  "onceOnly": false,
+                  "condition": "globalVars.m01_derek_walk_done === true",
+                  "setVisible": false,
+                  "eventPattern": "room_entered:it_room"
+                }
+              ]
             }
           ],
           "type": "room_it",
@@ -737,7 +925,19 @@
                   "type": "text_file",
                   "readable": true,
                   "takeable": false,
-                  "observations": "Kevin's log of Derek's unauthorised server access"
+                  "observations": "Kevin's log of Derek's unauthorised server access",
+                  "textVariants": [
+                    {
+                      "value": "SERVER ROOM DOOR LOG\n\nEntries: 0\n\nExport deleted.",
+                      "condition": "globalVars.m01_door_log_wiped === true"
+                    }
+                  ],
+                  "observationVariants": [
+                    {
+                      "value": "The door log, wiped.",
+                      "condition": "globalVars.m01_door_log_wiped === true"
+                    }
+                  ]
                 }
               ],
               "takeable": false,
@@ -745,7 +945,13 @@
                 "name": "Kevin Park",
                 "character": "kevin_park"
               },
-              "observations": "Network monitoring displays showing server activity"
+              "observations": "Network monitoring displays showing server activity",
+              "observationVariants": [
+                {
+                  "value": "The door log screen reads: Entries: 0.",
+                  "condition": "globalVars.m01_door_log_wiped === true"
+                }
+              ]
             },
             {
               "id": "it_room_notes2_1",
@@ -1070,12 +1276,12 @@
                 "facePlayerDistance": 48
               },
               "position": {
-                "x": 7.1,
-                "y": 6.6
+                "x": 7.81,
+                "y": 4.89
               },
               "needsHome": {
-                "x": 7.1,
-                "y": 6.6,
+                "x": 7.81,
+                "y": 4.89,
                 "room": "main_office_area",
                 "facing": "north"
               },
@@ -1146,130 +1352,9 @@
               ],
               "globalVarOnKO": "graham_ko",
               "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
-            },
-            {
-              "id": "derek_lawson_walkon",
-              "voice": {
-                "name": "Algieba",
-                "style": "Confident, slightly menacing corporate executive in his late forties. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a deep, authoritative voice at a measured pace.",
-                "language": "en-GB"
-              },
-              "gender": "male",
-              "npcType": "person",
-              "behavior": {
-                "initiallyHidden": true
-              },
-              "position": {
-                "x": 8,
-                "y": 3
-              },
-              "storyPath": "scenarios/m01_first_contact/ink/m01_derek_walkon.json",
-              "displayName": "Derek Lawson",
-              "spriteSheet": "derek_lawson",
-              "spriteConfig": {
-                "idleFrameRate": 6,
-                "walkFrameRate": 10
-              },
-              "eventMappings": [
-                {
-                  "bark": "You've been in my server room. I'll want to know why.",
-                  "walkIn": {
-                    "to": {
-                      "x": 1,
-                      "y": 3
-                    },
-                    "from": "hallway_east"
-                  },
-                  "delayMs": 600,
-                  "onceOnly": true,
-                  "condition": "globalVars.server_room_entered === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_walk_done && !globalVars.m01_break_room_visited",
-                  "setGlobal": {
-                    "m01_derek_walk_seen": true
-                  },
-                  "eventPattern": "room_entered:main_office_area"
-                },
-                {
-                  "delayMs": 5400,
-                  "walkOut": {
-                    "to": "hallway_east"
-                  },
-                  "onceOnly": true,
-                  "condition": "globalVars.m01_derek_walk_seen === true",
-                  "eventPattern": "npc_arrived:derek_lawson_walkon"
-                },
-                {
-                  "cooldown": 0,
-                  "onceOnly": false,
-                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
-                  "setGlobal": {
-                    "m01_derek_walk_done": true
-                  },
-                  "setVisible": false,
-                  "eventPattern": "game_loaded"
-                },
-                {
-                  "cooldown": 0,
-                  "onceOnly": false,
-                  "condition": "globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
-                  "setGlobal": {
-                    "m01_derek_walk_done": true
-                  },
-                  "setVisible": false,
-                  "eventPattern": "room_entered:main_office_area"
-                },
-                {
-                  "onceOnly": true,
-                  "setGlobal": {
-                    "m01_break_room_visited": true
-                  },
-                  "eventPattern": "room_entered:break_room"
-                },
-                {
-                  "onceOnly": true,
-                  "condition": "data.connectedRoom === 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
-                  "setGlobal": {
-                    "m01_derek_walk_done": true
-                  },
-                  "setVisible": false,
-                  "eventPattern": "door_opened"
-                },
-                {
-                  "cooldown": 0,
-                  "onceOnly": false,
-                  "condition": "globalVars.m01_derek_walk_done === true",
-                  "setVisible": false,
-                  "eventPattern": "room_entered:main_office_area"
-                },
-                {
-                  "onceOnly": true,
-                  "condition": "globalVars.m01_derek_walk_seen === true",
-                  "setGlobal": {
-                    "m01_derek_walk_done": true
-                  },
-                  "eventPattern": "npc_left:derek_lawson_walkon"
-                },
-                {
-                  "cooldown": 0,
-                  "onceOnly": false,
-                  "condition": "data.roomId !== 'main_office_area' && data.roomId !== 'break_room' && globalVars.m01_derek_walk_seen === true && globalVars.m01_derek_walk_done !== true",
-                  "setGlobal": {
-                    "m01_derek_walk_done": true
-                  },
-                  "setVisible": false,
-                  "eventPattern": "room_entered"
-                },
-                {
-                  "onceOnly": true,
-                  "condition": "globalVars.m01_derek_walk_seen === true",
-                  "setGlobal": {
-                    "m01_derek_walk_heard": true
-                  },
-                  "eventPattern": "npc_arrived:derek_lawson_walkon"
-                }
-              ]
             }
           ],
-          "type": "room_office",
+          "type": "room_m01_office",
           "locked": true,
           "keyPins": [
             45,
@@ -1285,7 +1370,7 @@
               "offWhen": "m01_staff_alarmed",
               "position": {
                 "x": 5.4,
-                "y": 8.2
+                "y": 6.5
               },
               "takeable": false,
               "affordance": {
@@ -1314,7 +1399,7 @@
               "takeable": false,
               "affordance": {
                 "useFrom": {
-                  "dx": 0.16,
+                  "dx": 0.66,
                   "dy": 1.15
                 },
                 "restores": 40,
@@ -1391,25 +1476,25 @@
             },
             {
               "id": "main_office_area_chalkboard_4",
-              "name": "Office Chalkboard",
+              "name": "Campaign Screen",
               "type": "chalkboard",
               "position": {
                 "x": 6.49,
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders."
+              "observations": "A wall screen cycling through campaign schedules and meeting reminders."
             },
             {
               "id": "main_office_area_chalkboard_5",
-              "name": "Office Chalkboard",
+              "name": "Office Whiteboard",
               "type": "chalkboard",
               "position": {
                 "x": 2.29,
                 "y": 0.4
               },
               "takeable": false,
-              "observations": "A shared chalkboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
+              "observations": "A shared whiteboard covered in campaign schedules and meeting reminders. At the bottom in faded marker: 'Office safe, think election year. Karen, please stop asking.'"
             },
             {
               "id": "main_office_area_bookcase_6",
@@ -1446,11 +1531,25 @@
             "mode": "motion",
             "ambient": "#e4e8ee",
             "emitters": {
+              "m01_ring_light": {
+                "color": "#fff2dc",
+                "effect": null,
+                "radius": 36,
+                "offsetY": -12,
+                "intensity": 0.6
+              },
               "office-misc-lamp": [
                 {
                   "intensity": 0.6
                 }
               ],
+              "m01_editing_screen": {
+                "color": "#9fd4ff",
+                "effect": "screen",
+                "radius": 44,
+                "offsetY": 0,
+                "intensity": 0.65
+              },
               "main_office_area_office-misc-lamp3_90": [
                 {
                   "radius": 48,
@@ -2583,7 +2682,7 @@
                   "eventPattern": "global_variable_changed:m01_floor_cleared",
                   "sendTimedMessage": {
                     "delay": 5000,
-                    "message": "Derek's pulled the server room door logs, then sent his colleagues home. He knows someone's been in his systems. Keep moving."
+                    "message": "Derek's sent his colleagues home. He wants the floor empty. Keep moving."
                   }
                 },
                 {
@@ -2699,7 +2798,7 @@
                 {
                   "delayMs": 7000,
                   "onceOnly": true,
-                  "condition": "value === true && !globalVars.m01_floor_cleared",
+                  "condition": "false",
                   "eventPattern": "global_variable_changed:m01_derek_walk_seen",
                   "sendTimedMessage": {
                     "message": "Derek's just pulled the server room door logs. He knows someone's been in his systems. Keep moving."
@@ -2739,6 +2838,24 @@
                   "eventPattern": "global_variable_changed:entropy_reveal_read",
                   "sendTimedMessage": {
                     "message": "That's the full picture. The Architect is real, and Derek was one node. Call me for the debrief."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko === true",
+                  "eventPattern": "global_variable_changed:m01_derek_walk_done",
+                  "sendTimedMessage": {
+                    "delay": 3000,
+                    "message": "Derek's just wiped the server room door log."
+                  }
+                },
+                {
+                  "onceOnly": true,
+                  "condition": "value === true && data.oldValue !== true && globalVars.m01_door_log_wiped === true && globalVars.kevin_ko !== true && globalVars.m01_player_in_it_room !== true",
+                  "eventPattern": "global_variable_changed:m01_derek_walk_done",
+                  "sendTimedMessage": {
+                    "delay": 3000,
+                    "message": "Derek's just wiped the server room door log."
                   }
                 }
               ],
@@ -2795,7 +2912,7 @@
               "spriteVisemes": "assets/characters/agent_hax_visemes.png"
             }
           ],
-          "type": "room_reception",
+          "type": "room_m01_reception",
           "objects": [
             {
               "id": "reception_desk_phone",
@@ -2837,7 +2954,66 @@
             }
           ],
           "lighting": {
+            "lights": [
+              {
+                "x": 5.2,
+                "y": 3.4,
+                "color": "#ffe2b8",
+                "radius": 64,
+                "intensity": 0.75
+              },
+              {
+                "x": 5.0,
+                "y": 7.5,
+                "color": "#ffd29a",
+                "radius": 66,
+                "intensity": 1.0
+              }
+            ],
+            "panels": false,
+            "ambient": "#b9b2a9",
             "emitters": {
+              "cctv_camera": [
+                {
+                  "above": true,
+                  "color": "#ff2414",
+                  "radius": 4,
+                  "offsetX": -6,
+                  "offsetY": -1,
+                  "intensity": 1.0
+                }
+              ],
+              "m01_vdm_sign": [
+                {
+                  "color": "#fff0dc",
+                  "radius": 40,
+                  "offsetY": 15,
+                  "intensity": 0.8
+                }
+              ],
+              "coffee_station": [
+                {
+                  "color": "#ffb060",
+                  "radius": 20,
+                  "offsetY": -6,
+                  "intensity": 0.8
+                }
+              ],
+              "m01_signin_stand": [
+                {
+                  "color": "#9fd4ff",
+                  "effect": "screen",
+                  "radius": 34,
+                  "offsetY": -11,
+                  "intensity": 0.8
+                }
+              ],
+              "office-misc-lamp4": [
+                {
+                  "radius": 56,
+                  "intensity": 0.75
+                }
+              ],
               "reception_desk_phone": [
                 {
                   "above": true,
@@ -3359,7 +3535,19 @@
             "type": "text_file",
             "readable": true,
             "takeable": false,
-            "observations": "Kevin's log of Derek's unauthorised server access"
+            "observations": "Kevin's log of Derek's unauthorised server access",
+            "textVariants": [
+              {
+                "value": "SERVER ROOM DOOR LOG\n\nEntries: 0\n\nExport deleted.",
+                "condition": "globalVars.m01_door_log_wiped === true"
+              }
+            ],
+            "observationVariants": [
+              {
+                "value": "The door log, wiped.",
+                "condition": "globalVars.m01_door_log_wiped === true"
+              }
+            ]
           }
         ]
       }

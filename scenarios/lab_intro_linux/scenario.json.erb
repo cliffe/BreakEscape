@@ -10,7 +10,8 @@
     "ssh_flag_submitted": false,
     "privilege_flag_submitted": false,
     "lockpicking_key_received": false,
-    "lockpicks_received": false
+    "lockpicks_received": false,
+    "vm_lab_flags_done": false
   },
   "objectives": [
     {
@@ -110,6 +111,10 @@
               "conversationMode": "person-chat",
               "autoTrigger": true,
               "cooldown": 0
+            },
+            {
+              "eventPattern": "objective_aim_completed:complete_vm_lab",
+              "setGlobal": { "vm_lab_flags_done": true }
             }
           ],
           "itemsHeld": [

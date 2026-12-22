@@ -36,8 +36,8 @@ export function asReplay(originAt, raise) {
     try { return raise(); } finally { replayOf = before; }
 }
 let holdTimer = null;
-// True when a toast was queued while a person-chat or phone-chat was open, so the
-// close release can let a Complete skip the waiting line (m2). Other panels leave it false.
+// True when a toast was queued while a chat was open (chatOpen), or a spaced release was cut short
+// by a panel, so the release spaces the queue out (releaseSpaced). Other panels leave it false.
 let heldDuringChat = false;
 
 export function shouldHoldNotification(type, panelOpen) {
@@ -46,14 +46,42 @@ export function shouldHoldNotification(type, panelOpen) {
 
 // Person-chat (and a child screen that returns to one) keep HUD toasts queued until
 // the conversation closes. A line flush used to dump them over the open chat (m02:
-// "Note Added" for kim_statement during Sarah Kim). Phone-chat keeps the E5 per-line
-// flush: a "Task Complete" shows with the line that earns it (m09 F10). No extra
-// import: this module is loaded as a data: URL by many tests.
+// "Note Added" for kim_statement during Sarah Kim). Kept for old tests: the engine now
+// asks chatOpen() below. No extra import: this module is loaded as a data: URL by many tests.
 export function conversationHoldsToasts(win = (typeof window !== 'undefined' ? window : {})) {
     const m = win.MinigameFramework?.currentMinigame;
     if (!m || m._ending) return false;
     if (m._sceneType === 'person-chat') return true;
     return m.params?.returnTo?.sceneType === 'person-chat';
+}
+
+/**
+ * True while the player is reading a conversation: a person-chat, a phone call or thread (the
+ * phone not on its contact list), or a child screen that returns to either. Toasts wait while it
+ * is open and show spaced once it closes. This reverses m09 F10: a phone call used to flush held
+ * toasts after every line (E5), and in m09 that painted every task toast of the identity call and
+ * the threads after it over the text being read. A task with "toastDuringCall": true still shows
+ * its Task Complete over a call or thread (showsDuringCall). Notes is left out on purpose: it is a
+ * panel, so toasts wait there anyway, and it has no lines to read.
+ */
+export function chatOpen(win = (typeof window !== 'undefined' ? window : {})) {
+    const m = win.MinigameFramework?.currentMinigame;
+    if (!m || m._ending) return false;
+    if (m._sceneType === 'person-chat') return true;
+    if (m._sceneType === 'phone-chat') return !phoneListShowing(win);
+    const back = m.params?.returnTo?.sceneType;
+    return back === 'person-chat' || back === 'phone-chat';
+}
+
+/**
+ * options.toastDuringCall (a task's "toastDuringCall": true): its toast paints at once over an open
+ * phone call or thread, as overChat does, so the tick shows with the line that earned it. Over a
+ * person-chat, any other minigame or a modal dialog it is held like any other toast.
+ */
+export function showsDuringCall(options, win = (typeof window !== 'undefined' ? window : {})) {
+    if (!options || options.toastDuringCall !== true || modalDialogOpen()) return false;
+    const m = win.MinigameFramework?.currentMinigame;
+    return !!m && !m._ending && m._sceneType === 'phone-chat' && !phoneListShowing(win);
 }
 
 /**
@@ -214,6 +242,13 @@ function setModalHold(on) {
     if (!container) return;
     container.querySelectorAll('.notification').forEach((el) => {
         if (!el._toast || el._toast.closing || !HOLDABLE_TYPES.has(el._toast.type)) return;
+        // time paused under the dialog is not reading time (glimpsedBatch); safe to call twice
+        const t = el._toast;
+        if (on) t.modalPausedAt ??= Date.now();
+        else if (typeof t.modalPausedAt === 'number') {
+            t.modalPausedMs = (t.modalPausedMs || 0) + Math.max(0, Date.now() - t.modalPausedAt);
+            t.modalPausedAt = null;
+        }
         setHold(el, '_modalHeld', on);
     });
 }
@@ -258,12 +293,33 @@ export function dropStaleHeldNotifications(queue = heldNotifications) {
     let dropped = 0;
     for (let i = queue.length - 1; i >= 0; i--) {
         const stale = queue[i][5]?.staleIf;
-        if (typeof stale !== 'function') continue;
         let gone = false;
-        try { gone = stale() === true; } catch (e) { gone = false; }
-        if (gone) { queue.splice(i, 1); dropped++; }
+        if (typeof stale === 'function') {
+            try { gone = stale() === true; } catch (e) { gone = false; }
+        }
+        if (gone || !refreshToastText(queue[i])) { queue.splice(i, 1); dropped++; }
     }
     return dropped;
+}
+
+/**
+ * options.refresh: a function a toast built from several parts may carry (an objectives batch). Asked
+ * when a held or waiting toast is about to show, it returns { title, message } as they read now, or
+ * null when nothing is left to say, so a toast held through a call never shows a part that went stale
+ * meanwhile. Rewrites the entry's message and title in place; false means drop it. A throwing refresh
+ * keeps the toast as it was.
+ */
+export function refreshToastText(args) {
+    const refresh = args?.[5]?.refresh;
+    if (typeof refresh !== 'function') return true;
+    let now;
+    try { now = refresh(); } catch (e) { return true; }
+    if (now === null) return false;
+    if (typeof now?.message === 'string') args[0] = now.message;
+    if (typeof now?.title === 'string') args[2] = now.title;
+    // how many updates it holds now (a batch that shrank to one reads, and is held, as a single toast)
+    if (typeof now?.count === 'number' && args[5]) args[5].batchCount = now.count;
+    return true;
 }
 
 /**
@@ -381,7 +437,7 @@ export function collapseHeldNotifications(entries) {
     if (toFold <= 0) return entries.slice();
     const chosen = foldable.slice().sort((x, y) => (foldRank(x.e) - foldRank(y.e)) || (x.i - y.i)).slice(0, toFold);
     const gone = new Set(chosen.map((c) => c.i));
-    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount > 0 ? c.e[5].foldCount : 1), 0);
+    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount || c.e[5]?.batchCount || 1), 0);
     const kept = entries.filter((e, i) => !gone.has(i));
     const text = folded === 1 ? '+1 earlier update (see Objectives)' : `+${folded} earlier updates (see Objectives)`;
     // raised now, as old as the newest toast it folds: one old toast must not age a fold of fresh news
@@ -405,11 +461,11 @@ function releaseHeldNotifications() {
     if (anyPanelOpen() || panelExpected()) return;
     clearInterval(holdTimer);
     holdTimer = null;
-    // A chat close uses the same Complete-skips-the-line path as a phone line flush.
+    // A chat close: the earned Complete first, the rest TOAST_STAGGER_MS apart (releaseSpaced).
     // Other panels keep the waiting line, so four Task Completes still come out two at a time.
     if (heldDuringChat) {
         heldDuringChat = false;
-        flushHeldEntries(heldNotifications, renderNotification);
+        releaseSpaced(heldNotifications);
         return;
     }
     dropAgedFeedback(heldNotifications);
@@ -418,10 +474,8 @@ function releaseHeldNotifications() {
 
 /**
  * Release a held queue now: drop what is stale or aged, fold a long queue, and render the rest in order.
- * The queue is emptied. releaseHeldNotifications() does this once no panel is open; a phone-chat
- * calls it through flushHeldNotifications() each time a line is shown, so a toast raised by that
- * line (a "Task Complete" tag on a phone call) arrives with the line instead of when the chat
- * closes (E5).
+ * The queue is emptied. releaseHeldNotifications() does this once no panel is open, for a queue held
+ * by anything but a chat (a chat close goes through releaseSpaced).
  * @returns {number} how many toasts were rendered
  */
 export function flushHeldEntries(queue, render, now = Date.now()) {
@@ -429,56 +483,73 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
     dropStaleHeldNotifications(queue);
     dropAgedFeedback(queue, now);
     const list = collapseHeldNotifications(queue.splice(0));
-    // A completion released with its line must not wait behind the two toasts that line also raised
-    // (Mission Updated, Objective Updated): it skips the waiting line, as action feedback does.
-    list.forEach((args) => {
-        const done = args[1] === 'success' && /\bComplete\b/.test(args[2] || '') && args[5]?.immediate !== true;
-        render(...(done ? [args[0], args[1], args[2], args[3], args[4], { ...(args[5] || {}), immediate: true }, ...args.slice(6)] : args));
+    list.forEach((args) => render(...args));
+    return list.length;
+}
+
+// A held success toast the player earned: options.completes (an objectives batch with a completion
+// in it) or a "...Complete" title
+function isEarnedComplete(args) {
+    return args[1] === 'success' && (args[5]?.completes === true || /\bComplete\b/.test(args[2] || ''));
+}
+
+/**
+ * Release a queue held over a chat (chatOpen), once it has closed. A replay's 15 s age restarts now:
+ * a long call must not kill a glimpse it pulled back as it opened. Then stale, aged and folded toasts
+ * go as in flushHeldEntries. The first earned Complete (isEarnedComplete) shows first, now, with
+ * `immediate`; the rest keep their order and join the waiting line TOAST_STAGGER_MS apart (notBefore),
+ * so each can be read before the next slides in.
+ * @returns {number} how many toasts were rendered or lined up
+ */
+export function releaseSpaced(queue = heldNotifications, render = renderNotification, now = Date.now()) {
+    if (!queue.length) return 0;
+    queue.forEach((q) => {
+        if (q[4] === true && q.keepOrigin !== true && !isReplayKept(q[1], q[5])) q[5] = { ...(q[5] || {}), originAt: now };
+    });
+    dropStaleHeldNotifications(queue);
+    dropAgedFeedback(queue, now);
+    const list = collapseHeldNotifications(queue.splice(0));
+    const first = list.findIndex(isEarnedComplete);
+    if (first > 0) list.unshift(...list.splice(first, 1));
+    list.forEach((args, k) => {
+        if (k === 0) {
+            const opts = first >= 0 && args[5]?.immediate !== true ? { ...(args[5] || {}), immediate: true } : args[5];
+            render(args[0], args[1], args[2], args[3], args[4], opts);
+            return;
+        }
+        if (isQueuedDuplicate(waitingToasts, args[0], args[1], args[2], args[5])) return;
+        const entry = [args[0], args[1], args[2], args[3], args[4], args[5]];
+        entry.notBefore = now + k * TOAST_STAGGER_MS;
+        if (typeof args.heldAt === 'number') entry.heldAt = args.heldAt;
+        addWaiting(entry);
     });
     return list.length;
 }
 
-function keptThroughLineFlush(args) {
-    return args[5]?.untilClose === true || args[5]?.hint === true;
-}
-
 /**
- * Show the held toasts now, except untilClose and hint toasts while a phone-chat is open: those
- * wait for the close. While a person-chat is open this does nothing: the queue stays, and
- * releaseHeldNotifications() shows it in order once the chat has closed.
- * Phone-chat still flushes per line (E5), even though the call is an open panel.
+ * A line flush (phone-chat, after each line). While a chat is open (chatOpen) it does nothing: the
+ * queue waits for the close, so no toast paints over the text being read. With a panel open or
+ * expected it also does nothing, and the hold poll releases later. Otherwise (the phone closing,
+ * say) it releases now: spaced when the queue was held over a chat, else as flushHeldEntries.
  * The hold itself stays for later toasts either way.
  */
 export function flushHeldNotifications() {
-    // Person-chat holds until close. Phone-chat is a panel too, but its line flush
-    // must still run, so the guard is the person-chat check alone.
-    if (conversationHoldsToasts()) return 0;
-    // A toast marked untilClose (the "<name> posted" cue) is not for the middle of a call: it stays
-    // queued with its heldAt, and releaseHeldNotifications() shows it once the chat has closed.
-    // A hint (options.hint: a trigger's "Intelligence Received" or handler report) is news from
-    // elsewhere, not the result of the line just read, so it waits for the close too (EH proof2 m1:
-    // the Handler's bar report landed over an open phone chat). A warning hint is not held at all.
-    const kept = chatPanelOpen() ? heldNotifications.filter(keptThroughLineFlush) : [];
-    if (kept.length) kept.forEach((args) => heldNotifications.splice(heldNotifications.indexOf(args), 1));
-    const n = flushHeldEntries(heldNotifications, renderNotification);
-    heldNotifications.push(...kept);
-    heldDuringChat = kept.length > 0;
-    return n;
+    if (chatOpen()) return 0;
+    if (anyPanelOpen() || panelExpected()) return 0;
+    if (heldDuringChat) {
+        heldDuringChat = false;
+        return releaseSpaced(heldNotifications);
+    }
+    return flushHeldEntries(heldNotifications, renderNotification);
 }
 if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
 
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
 // their 15 s restarts (harmless)
-function chatPanelOpen(win = (typeof window !== 'undefined' ? window : {})) {
-    if (conversationHoldsToasts(win)) return true;
-    const m = win.MinigameFramework?.currentMinigame;
-    return !!(m && !m._ending && m._sceneType === 'phone-chat') && !phoneListShowing(win);
-}
-
 function pushHeld(entry, heldAt = Date.now()) {
     entry.heldAt = heldAt;
     heldNotifications.push(entry);
-    if (chatPanelOpen()) heldDuringChat = true;
+    if (chatOpen()) heldDuringChat = true;
 }
 
 // A toast raised just before a minigame opens (the task that completes on an unlock,
@@ -499,13 +570,29 @@ function pushHeld(entry, heldAt = Date.now()) {
 // toast slid in, the phone opened 0.3 to 0.7 s later, the toast vanished and came back when
 // the phone closed). A toast that has been up for 0.3 s has finished sliding in and its title
 // has been read, so one that old is dismissed when a panel opens, never replayed. Only a toast
-// the panel covered before it could be read is shown again.
+// the panel covered before it could be read is shown again. A batch of several updates has a longer
+// window from its paint (glimpsedBatch, below).
 export const RECENT_TOAST_MS = 300;
 
+// A batch of more than one update (options.batchCount, objectives-manager.js) is held to a longer
+// window, TOAST_MIN_READ_MS of time in view since its paint: several lines take longer to read than
+// a title. In m09 "Same hand" the batch had been on screen 313 and 414 ms when the identity call
+// opened, and counted from the raise it was dismissed as read: two updates gone at once. Time paused
+// under a modal dialog is not time in view, and a toast already closing is left alone
+// (holdRecentNotifications). A single toast keeps the 300 ms rule from the raise, and a replay (seen)
+// is never pulled again. batchWindowMs 0 turns this off (a modal, which pauses toasts in place).
+function glimpsedBatch(e, now, batchWindowMs) {
+    if (!(e.batchCount > 1) || typeof e.shownAt !== 'number') return false;
+    const paused = (e.modalPausedMs || 0)
+        + (typeof e.modalPausedAt === 'number' ? Math.max(0, now - e.modalPausedAt) : 0);
+    return now - e.shownAt - paused < batchWindowMs;
+}
+
 /** Shown info/success toasts not to hold again: dismissed when a panel opens. */
-export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
+export function pickStaleHoldable(entries, now, windowMs = RECENT_TOAST_MS, batchWindowMs = TOAST_MIN_READ_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type)
-        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs)));
+        && (e.seen === true || (typeof e.shownAt === 'number' && now - toastAgeBase(e) >= windowMs
+            && !glimpsedBatch(e, now, batchWindowMs))));
 }
 
 // A toast painted after its deferral counts its age from when it was raised: the deferral already
@@ -516,9 +603,9 @@ function toastAgeBase(e) {
 }
 
 /** Which shown toasts to pull back when a panel opens. entries: [{ type, shownAt, seen? }] */
-export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS) {
+export function pickRecentHoldable(entries, now, windowMs = RECENT_TOAST_MS, batchWindowMs = TOAST_MIN_READ_MS) {
     return entries.filter((e) => e && HOLDABLE_TYPES.has(e.type) && e.seen !== true
-        && typeof e.shownAt === 'number' && now - toastAgeBase(e) < windowMs);
+        && typeof e.shownAt === 'number' && (now - toastAgeBase(e) < windowMs || glimpsedBatch(e, now, batchWindowMs)));
 }
 
 /**
@@ -552,12 +639,16 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     const container = document.getElementById('notification-container');
     if (!container) return holdDeferred();
     const shown = [...container.querySelectorAll('.notification')]
-        .filter((el) => el._toast && !el._toast.pulled)
+        .filter((el) => el._toast && !el._toast.pulled && !el._toast.closing)
         .map((el) => ({ el, ...el._toast }));
-    // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
-    // moment later neither pulls it back nor dismisses it
-    const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, low, originAt }) => {
+    // A toast raised over a chat (options.overChat) or over a call (options.toastDuringCall) is meant
+    // to be read there: a screen opening a moment later neither pulls it back nor dismisses it
+    const readHere = (e) => e.overChat !== true && e.toastDuringCall !== true;
+    // A modal dialog pauses older toasts in place rather than dismissing them, so a batch it covers
+    // stays on screen and carries on after; only the 300 ms glimpse rule applies there
+    const batchWindowMs = dismissStale ? TOAST_MIN_READ_MS : 0;
+    const pulled = pickRecentHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere);
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, refresh, kind, itemId, foldCount, hint, keep, overEpisode, untilClose, toastDuringCall, low, originAt }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -571,8 +662,10 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
             ...(overEpisode === true ? { overEpisode } : {}),
             ...(untilClose === true ? { untilClose } : {}),
+            ...(toastDuringCall === true ? { toastDuringCall } : {}),
             ...(action ? { action } : {}),
             ...(typeof staleIf === 'function' ? { staleIf } : {}),
+            ...(typeof refresh === 'function' ? { refresh } : {}),
             ...(typeof originAt === 'number' ? { originAt } : {}),
         }]);
     });
@@ -582,13 +675,17 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // Toasts still deferred were never painted: they go in behind, and show once after the close
     const moved = holdDeferred();
     if (pulled.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
-    if (dismissStale) pickStaleHoldable(shown, now).filter((e) => e.overChat !== true).forEach(({ el }) => {
+    if (dismissStale) pickStaleHoldable(shown, now, RECENT_TOAST_MS, batchWindowMs).filter(readHere).forEach(({ el }) => {
         el._toast.pulled = true;
         removeNotification(el);
     });
     return pulled.length + moved;
 }
-if (typeof window !== 'undefined') window.holdRecentNotifications = holdRecentNotifications;
+if (typeof window !== 'undefined') {
+    window.holdRecentNotifications = holdRecentNotifications;
+    // objectives-manager asks this (window.chatOpen?.()) to show a toastDuringCall task at once; no import there
+    window.chatOpen = chatOpen;
+}
 
 // An error never flashes: a timed error toast lasts at least this long, whatever its caller
 // asked (PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md 7; the riser refusal read as gone too soon).
@@ -633,13 +730,13 @@ export function showNotification(message, type = 'info', title = '', duration = 
     const seen = replayOf !== null;
     if (seen) options = { ...options, originAt: replayOf.originAt };
     else if (typeof options?.originAt !== 'number') options = { ...options, originAt: Date.now() };
-    const overChat = showsOverChat(options);
+    // overChat, or a toastDuringCall toast over an open call or thread: painted now, no deferral
+    const overChat = showsOverChat(options) || showsDuringCall(options);
     const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
     // type 'objective' (NPCGameBridge.setObjective) is not in HOLDABLE_TYPES, so it used to
-    // paint over an open person-chat. Hold it only while a person-chat is open; elsewhere
-    // it still shows at once, as before. Phone-chat keeps E5: the line flush shows held
-    // info and success, and an objective toast is not held.
-    const holdForChat = !overChat && conversationHoldsToasts() && type === 'objective';
+    // paint over an open chat. Hold it while any chat is open (chatOpen: a person-chat, a phone
+    // call or thread); elsewhere it still shows at once, as before.
+    const holdForChat = !overChat && chatOpen() && type === 'objective';
     if (shouldHoldNotification(type, panelOpen) || holdForChat || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
@@ -706,7 +803,7 @@ function paintDeferred(args) {
     const i = deferredToasts.indexOf(args);
     if (i < 0) return;
     deferredToasts.splice(i, 1);
-    if (typeof document === 'undefined' || toastIsStale(args[5])) return;
+    if (typeof document === 'undefined' || toastIsStale(args[5]) || !refreshToastText(args)) return;
     const options = args[5];
     const panelOpen = (anyPanelOpen() && !showsOverEpisode(options)) || panelExpected();
     if (shouldHoldNotification(args[1], panelOpen)) {
@@ -715,7 +812,7 @@ function paintDeferred(args) {
         holdForPanel([args]);
         return;
     }
-    args.element = renderNotification(args[0], args[1], args[2], args[3], args[4] === true, options);
+    args.element = renderNotification(args[0], args[1], args[2], args[3], args[4] === true, options, false, false, args);
     if (args.element?._toast) args.element._toast.raisedAt = args.raisedAt;
 }
 
@@ -1216,7 +1313,9 @@ let lastOverLimitAt = 0;
 // Put a toast in the waiting line. Only the head of the line has a timer (armHead), so a
 // burst goes over the limit one toast at a time instead of all at once at 4 s (code
 // review R2 m1: six toasts raised together put six on screen at 4.1 s).
-function addWaiting(args) {
+function addWaiting(args, handle = null) {
+    // handle: the deferred toast's handle, so the toast that shows later is linked back to it
+    if (handle) args.handle = handle;
     args.waitingSince = Date.now();
     waitingToasts.push(args);
     dropLowPriorityWaiting();
@@ -1353,12 +1452,19 @@ export function pickImmediateOverflow(entries, cap = IMMEDIATE_STACK_CAP) {
 }
 
 // Arm the wait limit on the head of the line: due MAX_TOAST_WAIT_MS after it joined, and no
-// sooner than TOAST_STAGGER_MS after the last toast shown over the limit.
+// sooner than TOAST_STAGGER_MS after the last toast shown over the limit. A head stamped by a
+// spaced release (notBefore, see releaseSpaced) is due at its stamp instead.
 function armHead(now = Date.now()) {
     const head = waitingToasts[0];
     if (!head || head.waitTimer) return;
-    const due = Math.max(head.waitingSince + MAX_TOAST_WAIT_MS, lastOverLimitAt + TOAST_STAGGER_MS);
+    const due = typeof head.notBefore === 'number' ? head.notBefore
+        : Math.max(head.waitingSince + MAX_TOAST_WAIT_MS, lastOverLimitAt + TOAST_STAGGER_MS);
     head.waitTimer = setTimeout(headDue, Math.max(0, due - now));
+}
+
+// A stamped toast (notBefore) whose time has not come yet
+function notYet(args, now = Date.now()) {
+    return typeof args?.notBefore === 'number' && args.notBefore > now;
 }
 
 // The head has waited its limit. It shows over the limit unless a toast is already over it,
@@ -1368,6 +1474,10 @@ function headDue() {
     const head = waitingToasts[0];
     if (!head) return;
     head.waitTimer = null;
+    if (notYet(head)) {
+        head.waitTimer = setTimeout(headDue, head.notBefore - Date.now());
+        return;
+    }
     const container = typeof document === 'undefined' ? null : document.getElementById('notification-container');
     const shown = shownToasts(container).length;
     if (shown > maxShownToasts()) {
@@ -1392,20 +1502,34 @@ function takeWaiting() {
 function showWaitingToast(args, overLimit) {
     clearTimeout(args.waitTimer);
     args.waitTimer = null;
-    // a replay that waited in the line past the age limit is stale news: drop it
-    if (dropAgedFeedback([args])) return true;
+    // a replay that waited in the line past the age limit is stale news: drop it, and so is a
+    // toast gone stale or (a batch) with nothing left in it since it joined the line
+    if (dropAgedFeedback([args]) || toastIsStale(args[5]) || !refreshToastText(args)) return true;
     if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected())) {
-        holdForPanel([args]);
+        // The rest of the line goes into the hold behind it, in order, and loses its stamps
+        // (holdForPanel copies the entries): the next close spaces them afresh
+        holdForPanel([args, ...takeWaiting()]);
         return true;
     }
-    return !!renderNotification(args[0], args[1], args[2], args[3], args[4], args[5], overLimit, true);
+    const el = renderNotification(args[0], args[1], args[2], args[3], args[4], args[5], overLimit, true, args.handle || null);
+    // objectives-manager reads the handle's element to time the read; link the late paint back to it
+    if (el && args.handle) args.handle.element = el;
+    return !!el;
 }
 
 // Into the held queue (shown when the panel closes), skipping copies already there.
 function holdForPanel(list) {
     list.forEach((args) => {
+        // Part of a spaced release cut short (a panel or a thread opened): released spaced again
+        const stamped = typeof args.notBefore === 'number';
+        if (stamped) heldDuringChat = true;
         if (!isQueuedDuplicate(heldNotifications, args[0], args[1], args[2], args[5])) {
-            pushHeld([args[0], args[1], args[2], args[3], args[4], args[5]], args.heldAt);
+            const entry = [args[0], args[1], args[2], args[3], args[4], args[5]];
+            // A replay whose age already restarted at the chat close that stamped it: held now by
+            // anything but a chat (notes, say), it keeps that age, so it still drops 15 s on. A thread
+            // opened from the list is a chat, and restarts it again at its own close (plan: Replay age).
+            if (stamped && args[4] === true && !chatOpen()) entry.keepOrigin = true;
+            pushHeld(entry, args.heldAt);
         } else if (args[4] !== true) {
             // a fresh raise of a toast whose replay is already held: it is the news now
             heldNotifications.forEach((q) => {
@@ -1425,12 +1549,14 @@ function showNextWaiting() {
     if (typeof document === 'undefined') return;
     const container = document.getElementById('notification-container');
     while (waitingToasts.length && shownToasts(container).length < maxShownToasts()) {
+        // A stamped head waits for its time (armHead sets the timer for it)
+        if (notYet(waitingToasts[0])) break;
         if (!showWaitingToast(waitingToasts.shift(), false)) break;
     }
     armHead();
 }
 
-function renderNotification(message, type, title, duration, seen = false, options = {}, overLimit = false, waited = false) {
+function renderNotification(message, type, title, duration, seen = false, options = {}, overLimit = false, waited = false, handle = null) {
     const low = isLowPriorityToast(type, title, options);
     const plainText = options?.html !== true;
     const verbatim = plainText && options?.verbatim === true;
@@ -1449,6 +1575,9 @@ function renderNotification(message, type, title, duration, seen = false, option
     const same = findShownDuplicate(notificationContainer, message, type, title, options);
     if (same && (duration > 0) === (same._toast.duration > 0)) {
         same._toast.shownAt = Date.now();
+        // the reading time starts again with it
+        same._toast.modalPausedMs = 0;
+        if (typeof same._toast.modalPausedAt === 'number') same._toast.modalPausedAt = Date.now();
         // An error seen again keeps its 5 s floor from now; the lanes answer again with it
         armErrorFloor(same);
         relayoutLanes();
@@ -1476,7 +1605,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         && options?.immediate !== true
         && shownToasts(notificationContainer).length >= maxShownToasts()) {
         if (!isQueuedDuplicate(waitingToasts, message, type, title, options)) {
-            addWaiting([message, type, title, duration, seen, options]);
+            addWaiting([message, type, title, duration, seen, options], handle);
         }
         return null;
     }
@@ -1551,12 +1680,14 @@ function renderNotification(message, type, title, duration, seen = false, option
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
+        refresh: typeof options?.refresh === 'function' ? options.refresh : null,
         kind: options?.kind === 'feedback' ? 'feedback' : null,
         itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
-        untilClose: options?.untilClose === true,
+        untilClose: options?.untilClose === true, toastDuringCall: options?.toastDuringCall === true,
         originAt: typeof options?.originAt === 'number' ? options.originAt : Date.now(),
-        foldCount: options?.foldCount > 0 ? options.foldCount : null };
+        foldCount: options?.foldCount > 0 ? options.foldCount : null,
+        batchCount: options?.batchCount > 1 ? options.batchCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
     notification._onLaneYield = laneYieldHandler(notification);
@@ -1595,6 +1726,10 @@ function renderNotification(message, type, title, duration, seen = false, option
     // would cancel the click on Enter and submit the PIN. Click is added last (some test
     // stubs keep only the last listener) and takes no event.
     const closeBtn = notification.querySelector('.notification-close');
+    // Over a popup, a press on the X or the action must not take focus off the popup's buttons
+    // (a tap sends mousedown too)
+    const keepDialogFocus = (e) => { if (modalDialogOpen()) e?.preventDefault?.(); };
+    closeBtn.addEventListener('mousedown', keepDialogFocus);
     closeBtn.addEventListener('keydown', (e) => {
         if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
     });
@@ -1610,6 +1745,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     const actionBtn = action ? notification.querySelector('.notification-action') : null;
     if (actionBtn) {
         actionBtn.textContent = action.label;
+        actionBtn.addEventListener('mousedown', keepDialogFocus);
         actionBtn.addEventListener('keydown', (e) => {
             if (e?.key === 'Enter' || e?.key === ' ') e?.stopPropagation?.();
         });
@@ -1745,6 +1881,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.setAttribute('aria-hidden', 'true');
             overlay.style.display = 'none';
             try { modalDialogClosed(); } catch (e) { /* a hold fault must never break the call */ }
+            relayoutLanes();   // a class change the lanes' observer does not see
             return true;
         };
         overlay._gameDisplayRestore = () => {
@@ -1756,6 +1893,7 @@ export function gameDisplay(message, title = '', options = {}) {
             overlay.classList.add('game-confirm-overlay');
             unregister = register();
             try { modalDialogOpened(); } catch (e) { /* a hold fault must never break the dialog */ }
+            relayoutLanes();
             try { closeBtn.focus(); } catch (e) { /* best effort */ }
             return true;
         };

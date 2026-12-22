@@ -19,7 +19,8 @@
 /**
  * Distance of the near and far points from the opening's centre.
  * E/W: the opening is both rooms' wall columns (64px deep, centred on the
- * boundary), so 44 = 32 + 12 puts the 18px-wide body 3px clear of it.
+ * boundary), so 44 = 32 + 12 puts the 18px-wide body 3px clear of it. A
+ * `shared` side door's opening is one column, 32px deep.
  * N/S: the opening is the two-tile doorway (64px deep), so 42 = 32 + 10 puts
  * the 10px-tall body 5px clear of it.
  */
@@ -41,7 +42,8 @@ export function canonicalDoorway(door) {
     const { x, y, direction, shared } = door;
     // A shared doorway stands in one wall column that belongs to both rooms (an 11/16/21 wide sheet's
     // last column): its centre is the door's own x, so the two rooms' doors give the same doorway.
-    if (shared && (direction === 'east' || direction === 'west')) return { axis: 'x', cx: x, cy: y };
+    // `shared` is kept on the doorway: its opening is one wall column deep (openHalf), not two.
+    if (shared && (direction === 'east' || direction === 'west')) return { axis: 'x', cx: x, cy: y, shared: true };
     if (direction === 'east') return { axis: 'x', cx: x + 16, cy: y };
     if (direction === 'west') return { axis: 'x', cx: x - 16, cy: y };
     if (direction === 'north' || direction === 'south') return { axis: 'y', cx: x, cy: y };
@@ -80,6 +82,12 @@ export function crossingPoints(doorway, sign) {
  * cell or two off the centre line.
  */
 const FOOT_ALONG = 40;
+/** Half the depth of the walls an opening cuts: both rooms' wall columns (32), or one shared column (16). */
+export function openHalf(d) { return d.shared ? 16 : 32; }
+/** The feet are lined up on an opening when the body fits its gap with 1 px to spare (gap half 12 E/W, 16 N/S, minus body half). */
+const LINED_UP = { x: 12 - 5 - 1, y: 16 - 9 - 1 };
+/** A line-up pin keeps the body at least this far from the wall face before the opening (half body 9 plus 1). */
+const LINE_UP_CLEAR = 10;
 const FOOT_ACROSS = 24;
 function inOpening(p, d) {
     const along = d.axis === 'x' ? Math.abs(p.x - d.cx) : Math.abs(p.y - d.cy);
@@ -124,6 +132,19 @@ export function insertDoorwayWaypoints(start, path, doorways) {
             const along = d.axis === 'x' ? 'x' : 'y';
             const [near, centre, far] = crossingPoints(d, sign);
             if ((near[along] - start[along]) * sign > 0) out.push(near);
+            else if (d.axis === 'x') {
+                // Side doors only. Already closer to the opening than the near pin, but off its centre line: a shared side door's wall
+                // face is only 16 px from the line, so feet up to 19 px past the near pin still stand in the room. Going
+                // straight for the centre pin from there drove the body into the corner of the frame and the bar, where
+                // it wedged (EH1 side door stick, eh_lodge vestry). Line up first, square to the opening, without
+                // stepping back more than to LINE_UP_CLEAR off the wall face.
+                const dist = (d.cx - start.x) * sign;
+                const half = openHalf(d);
+                if (dist > half && Math.abs(start.y - near.y) > LINED_UP.x) {
+                    const k = Math.min(Math.abs(near.x - centre.x), Math.max(dist, half + LINE_UP_CLEAR));
+                    out.push({ ...near, x: centre.x - sign * k });
+                }
+            }
             if ((centre[along] - start[along]) * sign > 0) out.push(centre);
             if (goalInside) {
                 out.push(all[j - 1]); // the destination itself, inside the opening
@@ -262,6 +283,28 @@ export function walkNoProgressArrived({ arrival, threshold, closing, moreWaypoin
 }
 
 /**
+ * The arrival radius for the point being walked to now. A tight arrival is for the end of the walk only: at 30 fps
+ * or less the feet can hop back and forth over a 2px circle for ever, and only the final target has the
+ * no-progress stop, so a corner or doorway waypoint keeps the normal radius (and its own tight-turn rules).
+ */
+export function arrivalRadiusNow({ arrival, threshold, moreWaypoints }) {
+    return moreWaypoints ? threshold : arrival;
+}
+
+/**
+ * True when a tight arrival may put the feet exactly on the target as the walk ends: the last few px are less than
+ * one frame's step, and a stand point can have as little as 1px of reach to spare. Never when the body is against
+ * a wall, furniture or a person, which is what stopped it short, and never across anything in between or onto someone
+ * who has stepped into the spot (`lineClear`: the contact flags only cover the last physics step).
+ *
+ * @param {{arrival:number, threshold:number, distSq:number, blocked:?object, touching:?object, lineClear:function():boolean}} o
+ */
+export function finishTightArrival({ arrival, threshold, distSq, blocked, touching, lineClear }) {
+    return arrival < threshold && distSq < threshold * threshold && !!blocked?.none && !!touching?.none
+        && !!lineClear?.();
+}
+
+/**
  * Door catch: a player pushing into the wall a little to one side of an open doorway slides
  * along the wall onto the opening's centre line, so the push carries on through it. Without
  * it, steering at a side door's sprite centre put the 10px feet box under the 24px gap and
@@ -329,7 +372,8 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt
         if (!hit && d !== latch) continue;
         // At the wall itself: distance of the line ahead, in the push direction
         const ahead = (ew ? d.cx - body.x : d.cy - body.y) * Math.sign(vAlong);
-        const contact = ew ? dc.x : (vAlong < 0 ? dc.up : dc.down);
+        // A shared side door's wall face is 16 px from the line, not 32 (one wall column)
+        const contact = ew ? dc.x - 32 + openHalf(d) : (vAlong < 0 ? dc.up : dc.down);
         if (Math.abs(ahead - contact) > DOOR_CONTACT_TOL) continue;
         const across = ew ? d.cy - body.y : d.cx - body.x;
         const half = ew ? body.halfH : body.halfW;
@@ -352,3 +396,75 @@ export function doorCatchVelocity(body, vel, blocked, doorways, latch = null, dt
     const across = Math.sign(best.across) * Math.min(mag, Math.abs(best.across) / Math.max(dt, 1 / 240));
     return best.ew ? { x: 0, y: across, doorway: best.d } : { x: across, y: 0, doorway: best.d };
 }
+
+/**
+ * A person standing in the only gap (an open doorway, BL1). The player's search avoids people, so with
+ * the gap taken it found nothing and the walk fell back to a straight line at a cell past the door,
+ * which from an angle ran into the wall beside it and stopped with no word. routeThroughPeople searches
+ * once more without avoiding people: the route goes through the gap and the walk nudges the person
+ * aside, as a straight walk at them already does. It refuses (callback(null), so the old fallback runs):
+ *  - when the goal itself is in a person's berth (a stand point beside someone: the old fallback owns it);
+ *  - when the route runs through (body plus one cell each side) anyone the player cannot shove today
+ *    (an immovable or unpushable body, or a hostile, per `holdsGround`): the route must not lead into a
+ *    guard. A seated or fixed person beside the doorway, clear of the route, does not refuse it;
+ *  - when the route crosses an open doorway whose gate bars the player (`barsDoorway(doorway)`, the
+ *    door-gates blocksPlayer rule, passed in by player.js): the gate's own answer is the only one.
+ * `people` (the list handed back, and the goal check above) use the berth, which matches
+ * npc-pathfinding.js _npcBerthBoxes (two cells each side, one above and below).
+ * pm: the pathfinding manager (real findWorldPath). sprites: every NPC sprite.
+ * callback(path, people): people are the sprites the route passes.
+ */
+export function routeThroughPeople(pm, from, to, sprites, holdsGround, callback, barsDoorway = null) {
+    const g = pm?.worldGridBounds;
+    if (!g || typeof pm.findWorldPath !== 'function') { callback(null, []); return; }
+    if (pm.isPlayerAvoidedCell?.(to.x, to.y, from.x, from.y)) { callback(null, []); return; }
+    const live = (sprites || []).filter(s => s?.body && s.body.enable !== false && s.visible !== false && s.active !== false);
+    if (!live.length) { callback(null, []); return; }
+    pm.findWorldPath(from.x, from.y, to.x, to.y, (path) => {
+        if (!(path?.length > 0)) { callback(null, []); return; }
+        const people = live.filter(s => path.some(p => inBerth(s.body, p, g)));
+        if (live.some(s => holdsGround(s) && path.some(p => inBerth(s.body, p, g, 1)))) { callback(null, people); return; }
+        if (barsDoorway && (pm.openDoorways || []).some(d => path.some(p => inOpening(p, d)) && barsDoorway(d))) { callback(null, people); return; }
+        callback(path, people);
+    }, false);
+}
+
+// cellsX: cells each side of the body along x (2 is the berth; the holds-ground refusal uses 1)
+function inBerth(body, p, { minX, minY, step }, cellsX = 2) {
+    const cx = Math.floor((p.x - minX) / step), cy = Math.floor((p.y - minY) / step);
+    return cx >= Math.floor((body.left - minX) / step) - cellsX && cx <= Math.floor((body.right - minX - 1) / step) + cellsX
+        && cy >= Math.floor((body.top - minY) / step) - 1 && cy <= Math.floor((body.bottom - minY - 1) / step) + 1;
+}
+
+/**
+ * Whether a person's body is against the player's (within `margin` px on both axes) and lies ahead: on
+ * the side the walk was heading when it stopped. `heading` is that direction ({x, y}; the walk's last
+ * velocity or the way to its target, captured before the walk is stopped). Someone behind or alongside
+ * is not the reason (a desk stop with a colleague seated beside). On a diagonal walk a person ahead on
+ * either axis counts. Without a heading any contact counts, as before.
+ * sprites: every NPC sprite; down(sprite): knocked out (a body on the floor is not "someone" in the
+ * way, as game.js npcBesidePlayer has it).
+ */
+export function personAgainst(playerBody, sprites, down = () => false, margin = 3, heading = null) {
+    if (!playerBody) return false;
+    const len = heading ? Math.hypot(heading.x, heading.y) : 0;
+    const aheadX = len > 0 && Math.abs(heading.x) >= 0.3 * len ? Math.sign(heading.x) : 0;
+    const aheadY = len > 0 && Math.abs(heading.y) >= 0.3 * len ? Math.sign(heading.y) : 0;
+    return (sprites || []).some(s => {
+        const b = s?.body;
+        if (!b || b.enable === false || s.visible === false || s.active === false || down(s)) return false;
+        const touching = playerBody.left < b.right + margin && playerBody.right > b.left - margin
+            && playerBody.top < b.bottom + margin && playerBody.bottom > b.top - margin;
+        if (!touching) return false;
+        if (!len) return true;
+        return (aheadX > 0 && b.left >= playerBody.right - margin) || (aheadX < 0 && b.right <= playerBody.left + margin)
+            || (aheadY > 0 && b.top >= playerBody.bottom - margin) || (aheadY < 0 && b.bottom <= playerBody.top + margin);
+    });
+}
+
+/** No progress for this long (wall time) on a route through people ends the walk: someone holds the gap. */
+export const THROUGH_PEOPLE_STALL_MS = 1000;
+/** A nudge that moves the body at a sixth of walking speed or more is still working (a long push dips below a quarter, R1 m5). */
+export const THROUGH_PEOPLE_STALL_SHARE = 1 / 6;
+/** More than this between two samples of the stall watch means the walk was not updated (a dialog, KO, seating): the history starts again. */
+export const THROUGH_PEOPLE_GAP_MS = 250;
