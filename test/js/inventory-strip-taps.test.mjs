@@ -155,7 +155,7 @@ test('trayRowBand: the slot row from the group\'s edge to the last slot\'s margi
     assert.deepEqual([tight.top, tight.height], [0, 71]);
     // A full tray: the whole visible width, down to the strip's bottom
     const full = [0, 1, 2, 3, 4, 5, 6].map(i => ({ left: 290 + i * 72, top: SLOT_TOP, width: 68, height: SLOT_H, marginRight: 2 }));
-    const over = { slots: full, overflow: true, clientWidth: 500, clientHeight: 108, paddingRight: 20 };
+    const over = { slots: full, overflow: true, groupRight: 252, clientWidth: 500, clientHeight: 108, paddingRight: 20 };
     assert.deepEqual(inv.trayRowBand({ ...over, scrollLeft: 144 }), { left: 144, top: SLOT_TOP - 4, width: 500, height: 92 });
     // and never past the content's end (last slot's margin plus the padding), so scrollWidth cannot grow
     const end = inv.trayRowBand({ ...over, scrollLeft: 400 });

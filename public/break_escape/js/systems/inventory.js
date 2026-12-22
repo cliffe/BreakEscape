@@ -344,7 +344,7 @@ function trayPlaceRowBand(container) {
     const band = trayRowBand({
         slots, overflow,
         scrollLeft: container.scrollLeft || 0,
-        groupRight: overflow ? 0 : trayGroupRight(container),
+        groupRight: trayGroupRight(container),
         clientWidth: container.clientWidth,
         clientHeight: container.clientHeight || Infinity,
         paddingRight: parseFloat(getComputedStyle(container).paddingRight) || 0,
