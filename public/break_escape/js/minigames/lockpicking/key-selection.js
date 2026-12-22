@@ -86,11 +86,18 @@ export class KeySelection {
             return this.createKeySelectionUI(keys, correctKeyId);
         }
         
-        // Use inventory keys and randomize their order
-        const shuffledKeys = [...validKeys];
-        this.parent.gameUtil.shuffleArray(shuffledKeys);
-        
-        return this.createKeySelectionUI(shuffledKeys, correctKeyId);
+        return this.createKeySelectionUI(this.inShownOrder(validKeys), correctKeyId);
+    }
+
+    // The keys in a random order that is kept while this lock is open: a wrong try or a mode switch
+    // puts each key back where it was, so the player can tell which ones they have tried. The order
+    // is kept as positions, because a mode switch passes copies of the same list.
+    inShownOrder(keys) {
+        if (this._keyOrder?.length !== keys.length) {
+            this._keyOrder = keys.map((_, i) => i);
+            this.parent.gameUtil.shuffleArray(this._keyOrder);
+        }
+        return this._keyOrder.map(i => keys[i]);
     }
 
     createKeysForChallenge(correctKeyId = 'challenge_key') {
@@ -225,8 +232,9 @@ export class KeySelection {
         // A cropped canvas (phone or short window) shows only world y offset..offset+340: lift the
         // panel so its labels and arrows end inside the crop (4px clear of the bottom edge)
         const panelY = KeySelection.panelY(this.parent._portraitCameraOffset, containerHeight);
-        const keySelectionContainer = scene.add.container(0, panelY);
-        keySelectionContainer.panelHeight = containerHeight;   // the refit repositions it with this
+        const keySelectionContainer = scene.add.container(KeySelection.panelX(this.parent._portraitCameraOffset, containerWidth), panelY);
+        keySelectionContainer.panelHeight = containerHeight;   // the refit repositions it with these
+        keySelectionContainer.panelWidth = containerWidth;
         keySelectionContainer.setDepth(1000); // High z-index to appear above everything
         
         // Add background - interactive to block clicks from reaching underlying scene objects
@@ -403,13 +411,13 @@ export class KeySelection {
             nextText.setVisible(false); // Initially hidden
             keySelectionContainer.add(nextText);
             
-            // Page indicator - centered below all keys
-            pageIndicator = scene.add.text(containerWidth / 2, containerHeight - 20, `1/${totalPages}`, {
-                fontSize: '12px',
-                fill: '#888888',
+            // Page indicator - in the title row, clear of the key names
+            pageIndicator = scene.add.text(containerWidth - padding, 27, `1/${totalPages}`, {
+                fontSize: '18px',
+                fill: '#d8d8d8',
                 fontFamily: 'VT323'
             });
-            pageIndicator.setOrigin(0.5, 0.5);
+            pageIndicator.setOrigin(1, 0.5);
             keySelectionContainer.add(pageIndicator);
         }
         
@@ -419,6 +427,12 @@ export class KeySelection {
         this.parent.keySelectionContainer = keySelectionContainer;
         this.parent._fitKeyPanel?.();
         this.parent._scrollKeyPanelIntoView?.();
+    }
+
+    // World x of the panel: centred under the 600px lock, or the left edge inside a cropped canvas,
+    // which shows only x 0..580 in landscape.
+    static panelX(crop, containerWidth = 500) {
+        return crop ? 0 : Math.max(0, Math.round((600 - containerWidth) / 2));
     }
 
     // World y of the panel: 358 on a canvas grown to hold it (8px under the lock picture, which

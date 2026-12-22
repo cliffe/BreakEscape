@@ -41,6 +41,7 @@ function thing(extra = {}) {
         }
     });
     self.setPosition = (x, y) => { self.x = x; self.y = y; return self; };
+    self.setX = (x) => { self.x = x; return self; };
     self.setY = (y) => { self.y = y; return self; };
     self.add = (c) => { self.list.push(c); return self; };
     self.destroy = () => {};
@@ -109,9 +110,15 @@ for (const keys of [2, 4]) {
             const t = open(w, h, keys, { full: { w: w - 20, h: full }, compact: { w: w - 20, h: compact } });
             assert.equal(t.scale.zoom, zoom, `${w}x${h}: zoom`);
             below(t, `${w}x${h}`);
+            const { panel } = rects(t);
+            assert.equal(panel.x, (600 - panel.w) / 2, `${w}x${h}: centred under the lock`);
             roomHolds(t, t.p._itemSection.classList.contains('lockpicking-compact') ? t.rooms.compact : t.rooms.full, `${w}x${h}`);
             const texts = t.p.keySelectionContainer.list.map((i) => i.text);
             assert.equal(texts.includes('1/2'), keys > 3, 'page indicator only when paged');
+            if (keys > 3) {
+                const counter = t.p.keySelectionContainer.list.find((i) => i.text === '1/2');
+                assert.ok(counter.y < 40, `page counter in the title row, not on the key names (y ${counter.y})`);
+            }
         }
     });
 
@@ -119,6 +126,7 @@ for (const keys of [2, 4]) {
         for (const [w, h, y] of [[844, 390, 206], [667, 375, 206], [390, 844, 196]]) {
             const t = open(w, h, keys);
             assert.equal(rects(t).panel.y, y, `${w}x${h}`);
+            assert.equal(rects(t).panel.x, 0, `${w}x${h}: left edge, inside the crop`);
             assert.equal(t.scale.height, 340, `${w}x${h}: canvas not grown`);
         }
     });
@@ -168,6 +176,7 @@ test('resize tall to short and back: the refit moves the panel both ways', () =>
         const r = rects(t);
         assert.equal(r.panel.y, sh === 640 ? 230 : sh === 390 ? 206 : 196, `${sw}x${sh}`);
         assert.ok(r.panel.y + r.panel.h <= r.view.bottom, `${sw}x${sh}: not cropped`);
+        assert.equal(r.panel.x, sh === 640 ? 10 : 0, `${sw}x${sh}: x follows the crop`);
         window.innerWidth = 1400; window.innerHeight = 1000;
         Object.assign(rooms, { full: { w: 1380, h: 650 }, compact: { w: 1380, h: 770 } });
         t.p._refitLock();
@@ -213,4 +222,22 @@ test('1920x1080, where the compact strip buys the lock 2x: key mode keeps the pi
     assert.deepEqual(look(), [400, 2, true], 'picking');
     tools.switchToKeyMode();
     assert.deepEqual(look(), [400, 2, true], 'keys again');
+});
+
+test('the keys keep their places after a wrong try and after a mode switch', () => {
+    const { t, tools } = wired({ full: { w: 1900, h: 1100 }, compact: { w: 1900, h: 1180 } });
+    const { p } = t;
+    const keys = ['a', 'b', 'c'].map((id) => ({ id, cuts: [1, 2, 3, 4] }));
+    const shown = [];
+    let shuffles = 0;
+    p.gameUtil.shuffleArray = (list) => { shuffles++; list.reverse(); };
+    p.availableKeys = null;
+    p.keySelection.createKeySelectionUI = (list) => shown.push(list.map((k) => k.id).join(''));
+    p.startWithKeySelection(keys, 'a');
+    p.startWithKeySelection(p.originalInventoryKeys, 'a');   // wrong try
+    tools.switchToPickMode();
+    tools.switchToKeyMode();
+    p.startWithKeySelection(p.originalInventoryKeys, 'a');
+    assert.deepEqual(shown, ['cba', 'cba', 'cba', 'cba']);
+    assert.equal(shuffles, 1, 'shuffled once, when the lock opened');
 });

@@ -692,6 +692,7 @@ export class LockpickingMinigamePhaser extends MinigameScene {
     _placeKeyPanel() {
         const c = this.keySelectionContainer;
         if (!c || typeof c.setY !== 'function') return;
+        c.setX?.(KeySelection.panelX(this._portraitCameraOffset, c.panelWidth || 500));
         c.setY(KeySelection.panelY(this._portraitCameraOffset, c.panelHeight || 160, this._lockCanvasH === LOCK_TALL_H));
     }
 
