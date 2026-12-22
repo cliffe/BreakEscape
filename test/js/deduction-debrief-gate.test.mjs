@@ -95,9 +95,11 @@ function setup({ kase, globals = {}, deduction = HOLD, opts = {}, launch = 'boar
     };
     const stub = createRouteStub({ suspects: FX.social.deduction.suspects, cells: FX.cells, case: kase, reveal: scenario.deductionReveal });
     const log = [];
+    const knobs = { failFinish: false };
     const api = { async post(endpoint, body) {
         const route = endpoint.split('/').pop();
         log.push({ route, body: clone(body) });
+        if (route === 'finish' && knobs.failFinish) { const err = new Error('stub down'); err.status = 500; throw err; }
         const { status, body: json } = stub.handle(route, body);
         if (status >= 200 && status < 300) return json;
         const err = new Error('stub'); err.status = status; err.body = json; throw err;
@@ -126,7 +128,7 @@ function setup({ kase, globals = {}, deduction = HOLD, opts = {}, launch = 'boar
         mgr._handleEventMapping('closing_debrief', 'minigame_completed', mapping, { minigameName: 'IntelBoardMinigame', success: true });
         return rt.finishDebrief();
     }
-    return { rt, mgr, g, fw, runs, launches, log, dispatcher, enterRoom, closeBoard, roomEntry, boardClose };
+    return { rt, mgr, g, fw, runs, launches, log, dispatcher, enterRoom, closeBoard, roomEntry, boardClose, knobs, stub };
 }
 
 // m08's own debrief openers, from the rendered scenario (conditions are used, never printed)
@@ -217,10 +219,95 @@ for (const [route, go] of Object.entries(ROUTES)) {
             assert.equal(t.asked, 1, 'asked once');
             assert.deepEqual(t.runs, ['start_debrief_cutscene']);
             assert.equal(t.launches.length, boards, 'no extra board on a finished case');
+            assert.equal(EC_API.hasHeld(), false, 'nothing was held on a first-time End now');
             done(t);
         });
     }
 }
+
+/** "Keep going" on the first Finish, then the player opens the case file and finishes it again. */
+async function keptThenFinishAgain(route) {
+    const t = withOptional();
+    const { fin } = await ROUTES[route](t);
+    t.answer('keep');
+    await fin;
+    await wait(40);
+    assert.equal(EC_API.hasHeld(), true, 'held after Keep going');
+    t.again = () => {
+        t.fw.currentMinigame = { mode: 'deduction', showView() {} };
+        return t.closeBoard(m08Openers().boardClose);
+    };
+    return t;
+}
+
+for (const route of Object.keys(ROUTES)) {
+    test(`m08 ${route}, Keep going then End now on a second Finish: the held ending runs once, no further question`, { skip: !hasRuby }, async () => {
+        const t = await keptThenFinishAgain(route);
+        const fin = t.again();
+        t.answer('end');
+        assert.deepEqual(await fin, { ok: true, settled: true });
+        await wait(100);
+        assert.deepEqual(t.runs, ['start_debrief_cutscene']);
+        assert.equal(t.asked, 2, 'one question per Finish press, none after End now');
+        assert.equal(t.open(), false);
+        assert.equal(EC_API.hasHeld(), false);
+        done(t);
+    });
+}
+
+for (const [how, breakIt] of [['errors', (t) => { t.knobs.failFinish = true; }], ['is refused', (t) => { t.g.fate_decided = false; }]]) {
+    test(`m08: a second Finish that ${how} releases no held ending`, { skip: !hasRuby }, async () => {
+        const t = await keptThenFinishAgain('boardClose');
+        breakIt(t);
+        const fin = t.again();
+        if (t.open()) t.answer('end');
+        assert.equal((await fin).ok, false);
+        await wait(100);
+        assert.deepEqual(t.runs, []);
+        assert.equal(EC_API.hasHeld(), true, 'still held');
+        done(t);
+    });
+}
+
+/** A Finish that never returns must not leave the test hanging. */
+const settles = (p, ms = 500) => Promise.race([p, wait(ms).then(() => 'still pending')]);
+const assertStopped = (t, out, said) => {
+    assert.deepEqual(out, { ok: false, reason: 'request' });
+    assert.equal(window.player.disableMovement, false, 'the player is not held');
+    assert.equal(t.rt.case.finished, false);
+    assert.ok(said.includes('The case file could not be closed yet. Open the case file to try again.'));
+};
+
+test('a state sync that hangs ends Finish within the limit; its late answer finishes nothing', async () => {
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { finishLimitMs: 40 } });
+    let release;
+    window.stateSync.syncConfirmed = () => new Promise((r) => { release = r; });
+    const said = [];
+    window.gameAlert = (m) => said.push(m);
+    assertStopped(t, await settles(t.rt.finishDebrief()), said);
+    await wait(40);
+    assert.equal(t.launches.length, 1, 'the case file comes back');
+    release(true);
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 0, 'no finish sent behind the player\'s back');
+    assert.equal(t.rt.case.finished, false);
+    t.rt.uninstall();
+});
+
+test('a finish request that hangs is aborted at the limit', async () => {
+    let stub;
+    const loadApiClient = async () => ({ ApiClient: { post(endpoint, body, { signal } = {}) {
+        const route = endpoint.split('/').pop();
+        if (route !== 'finish') return Promise.resolve(stub.handle(route, body).body);
+        return new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)));
+    } } });
+    const t = setup({ kase: { ...lockedIn }, globals: { fate_decided: true }, opts: { api: null, loadApiClient, finishLimitMs: 40 } });
+    stub = t.stub;
+    const said = [];
+    window.gameAlert = (m) => said.push(m);
+    assertStopped(t, await settles(t.rt.finishDebrief()), said);
+    t.rt.uninstall();
+});
 
 test('a launch already waiting when Finish starts puts up no board', async () => {
     for (const which of ['keep', 'end']) {
