@@ -442,3 +442,34 @@ test('Full path pools its records: no closures; wash frame names built once per 
     assert.equal(a, 'c3_40');
     assert.equal(a, b);
 });
+
+test('Full: a floor light inside a held MULTIPLY\'s circle waits with it (main\'s MULTIPLY-then-ADD order)', () => {
+    // a ransom screen 26 px below the face base: its red tint (r 48) reaches the face, so it waits for the refill;
+    // a blue monitor stamped later on the floor inside that circle must still go on after the red, as on main
+    const red = emitter(150, 80, 20, 20, { ransom: true, floorTint: 1, color: 0xff3030 });
+    const blue = emitter(170, 120, 20, 20, { color: 0x4080ff });
+    const { log } = redraw({ aLevel: 1, bLevel: 1, emitters: [red, blue] });
+    const tint = log.findIndex(lightAt(MULTIPLY, 160, 90));
+    const add = log.findIndex(lightAt(ADD, 180, 130));
+    assert.ok(tint > lastFace(log), 'the red tint is held for the refill');
+    assert.ok(add > tint, `the blue ADD after the red MULTIPLY (${add} > ${tint})`);
+    // Reduced: main's order with no deferral
+    const rl = redraw({ aLevel: 1, bLevel: 1, emitters: [red, blue], effects: 'reduced' }).log;
+    assert.ok(rl.findIndex(lightAt(MULTIPLY, 160, 90)) < rl.findIndex(lightAt(ADD, 180, 130)), 'Reduced: red MULTIPLY then blue ADD');
+});
+
+test('no wall top is painted under an object hung on it; the rest of the cap stays', () => {
+    // stacked pair: a's east column cap is x 342..352; a robe (10 x 40) hangs on it at y 150..190
+    const rs = spec(LAYOUTS['stacked pair']);
+    rs.b.objects = { robe: { active: true, x: 342, y: 150, displayWidth: 10, displayHeight: 40, originX: 0, originY: 0 } };
+    const a = surfaces(rs, 'a');
+    assert.equal(inside(a.cap, 347, 170).length, 0, 'no cap under the robe');
+    assert.equal(inside(a.cap, 347, 100).length, 1, 'cap above it');
+    assert.equal(inside(a.cap, 347, 250).length, 1, 'cap below it');
+    assert.equal(inside(a.face, 330, 170).length, 1, 'the face beside it is unchanged');
+    // an object that does not touch any cap changes nothing
+    const rs2 = spec(LAYOUTS['stacked pair']);
+    rs2.a.objects = { desk: { active: true, x: 100, y: 150, displayWidth: 40, displayHeight: 30, originX: 0, originY: 0 } };
+    const p = surfaces(rs2, 'a');
+    assert.equal(area(p.cap), area(surfaces(spec(LAYOUTS['stacked pair']), 'a').cap));
+});
