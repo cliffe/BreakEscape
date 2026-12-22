@@ -17,3 +17,17 @@ Freesound's original downloads need a login, so every file was made from the pub
 | `phone_ringtone` | `phone_ringtone.mp3` | original | none (synthesised) | n/a | Original work, no third-party source or licence question | Phone calls A8, 2026-11-12. Generated with ffmpeg `aevalsrc` (`sin` at 880 Hz and 1175 Hz alternating every 0.1 s, a 0.3 second-harmonic, two sine-shaped 0.8 s bursts in a 3 s cycle), 250 Hz high-pass, 6 kHz low-pass, gain to about -15.4 LUFS, peak -8 dBFS, mono 44.1 kHz MP3 128 kbps, 3.03 s. The cycle ends in silence so the loop seam does not click. Played looped through the sound manager's notification volume while an incoming call rings. |
 
 Loops were checked numerically at the seam (sample step across the join against the rest of the file). The seam is still to be checked by ear in the browser, as the plan says.
+
+## Lodge loops (Eldritch Hacker)
+
+Five ambience loops for the lodge, OGG Vorbis 44.1 kHz stereo, built by `tools/lodge_ambience.py` (seeded, reproducible). They are fetched on demand: only a scenario whose rooms name them downloads them (`LAZY_LOOPS` in `sound-manager.js`). Loudness is -27 to -33 LUFS, no clipped samples; seams were checked numerically, not by ear.
+
+| Key | File | Source | Licence | What was done |
+|---|---|---|---|---|
+| `eh_sea_shore` | `eh_sea_shore.ogg` | synthesised | Original work | 24 s, filtered noise swells, -27.2 LUFS |
+| `eh_sea_waves` | `eh_sea_waves.ogg` | synthesised | Original work | 18 s, slower and heavier swells, -27.2 LUFS |
+| `eh_drips` | `eh_drips.ogg` | synthesised | Original work | 20 s, sparse drips with a damp room tail, -29.2 LUFS |
+| `eh_bar_murmur` | `eh_bar_murmur.ogg` | PixelLab `create_sound_effect` (owner's PixelLab account, game use) plus synthesised clinks | Generated for the project | 6 s clip low-passed twice at 900 Hz, re-cut from shuffled 1.5 s grains so no words survive, 18 s, -29.1 LUFS |
+| `eh_house_tone` | `eh_house_tone.ogg` | synthesised | Original work | 20 s low house hum, -33.1 LUFS |
+
+Lodge music reuses existing tracks (no new music): playlist `eh` is the five PeaceFolk tracks, `eh_threat` is CutScene Shadow Code 1 then Shadow Code 0, and the credits name Shadow Code 2 from the `end` playlist.

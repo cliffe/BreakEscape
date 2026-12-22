@@ -28,11 +28,18 @@ const ink = createRequire(import.meta.url)(join(root, 'public/break_escape/asset
 const storyJson = JSON.parse(readFileSync(join(root, 'scenarios/m10_full_disclosure/ink/m10_ghost_phone.json'), 'utf8').replace(/^﻿/, ''));
 
 // The state the phone saves with the story resting on `knot`'s choices
-function savedAt(knot, setup = {}) {
+// `pick` (optional): text of a choice to take at the knot's first menu, then play on to the rest point.
+function savedAt(knot, setup = {}, pick = null) {
     const story = new ink.Story(JSON.stringify(storyJson));
     for (const [k, v] of Object.entries(setup)) story.variablesState[k] = v;
     story.ChoosePathString(knot);
     while (story.canContinue) story.Continue();
+    if (pick) {
+        const i = story.currentChoices.findIndex((c) => c.text.includes(pick));
+        assert.ok(i >= 0, `no choice "${pick}" at ${knot}`);
+        story.ChooseChoiceIndex(i);
+        while (story.canContinue) story.Continue();
+    }
     return story.state.ToJson();
 }
 
@@ -40,9 +47,23 @@ test('a story resting on ghost_after (the first call ended) is a finished call',
     assert.equal(savedCallPositionFinished(savedAt('ghost_after'), storyJson), true);
 });
 
-test('the call closers (Got it. / Understood.) only hang up, so they are finished too', () => {
-    assert.equal(savedCallPositionFinished(savedAt('ghost_close_got'), storyJson), true);
-    assert.equal(savedCallPositionFinished(savedAt('ghost_close_und'), storyJson), true);
+test('the trimmed call endings rest on ghost_after with only the hang-up left: no one-option closer', () => {
+    // Ghost's last line is followed by #exit_conversation and ghost_after; the old "Got it." / "Understood." knots are gone.
+    for (const old of ['ghost_close_got', 'ghost_close_und']) {
+        assert.throws(() => savedAt(old), undefined, `${old} should no longer exist`);
+    }
+    for (const [knot, pick] of [['hook_lands', null], ['ghost_hold', "Open it. I'll take your help."]]) {
+        const s = new ink.Story(JSON.stringify(storyJson));
+        s.ChoosePathString(knot);
+        while (s.canContinue) s.Continue();
+        let tags = [];
+        if (pick) { s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => c.text.includes(pick))); while (s.canContinue) { s.Continue(); tags = tags.concat(s.currentTags); } }
+        else tags = s.currentTags;
+        assert.ok(tags.includes('exit_conversation'), `${knot}: the exit tag fires on the way to the rest point`);
+        assert.equal(s.currentChoices.length, 1, `${knot}: exactly one choice (the hang-up) remains`);
+        assert.match(s.currentChoices[0].text, /handset down/i);
+        assert.equal(savedCallPositionFinished(savedAt(knot, {}, pick), storyJson), true, `${knot} rests finished`);
+    }
 });
 
 test('a story left on the second call menu is an unanswered question, so it is restored', () => {
