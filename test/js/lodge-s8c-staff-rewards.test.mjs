@@ -151,13 +151,13 @@ test('the hand-in lines say what each reward gives', () => {
     assert.match(play('steward', 'gwen_hand_over', { pq_ded_l_steward_ready: true }), /cloakroom door working again/);
 });
 
-test('Wrona: his tablet case and duffel sit clear of his frame, so a tap on his body is a tap on him', () => {
+test('Wrona: his duffel sits clear of his frame, so a tap on his body is a tap on him (his tablet case is out on the terrace, EH early fights)', () => {
     const bar = sc.rooms.lodge_bar;
     const w = bar.npcs.find((n) => n.id === 'ded_l_wrona').position;
     // frame 80 x 80 px, feet 9 px above its bottom (lodge_rooms.py: Wrona frame x 5.9 after the S8c move)
     const frame = { x0: w.x * 32 - 40, x1: w.x * 32 + 40, y0: w.y * 32 - 71, y1: w.y * 32 + 9 };
     const size = (sprite) => { const b = fs.readFileSync(join(root, `public/break_escape/assets/objects/${sprite}.png`)); return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
-    for (const id of ['wrona_tablet_case', 'lodge_wrona_duffel']) {
+    for (const id of ['lodge_wrona_duffel']) {
         const o = bar.objects.find((x) => x.id === id);
         const s = size(o.sprite);
         const rect = { x0: o.position.x * 32, x1: o.position.x * 32 + s.w, y0: o.position.y * 32, y1: o.position.y * 32 + s.h };
