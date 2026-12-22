@@ -20,7 +20,10 @@
 # import '...'), as a lazy import() there is the game's, not a route's (test/js/run-ink-routes.test.mjs
 # checks this by loading the modules). Read from the files each time, never a kept list.
 # Exit 1 when it cannot tell (a form it cannot read, or nothing found): the caller must assume the most.
+# A run of routes queues by itself: it re-runs through tools/heavy-slot.sh (beside this script) in the tests
+# pool, unless HEAVY_SLOT_HELD or CI is set or HEAVY_SLOT_SKIP=1. --list, --deps and usage errors never queue.
 set -uo pipefail
+SELF="$0"; ARGS=("$@")
 if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then ROOT_ARG="$1"; shift; else ROOT_ARG="$(dirname "$0")/.."; fi
 USAGE="usage: tools/run-ink-routes.sh [repo-root] [--list] [--deps] [--folder NAME_routes]... [--only KEY...]"
 ONLY=0; KEYS=(); LIST=0; DEPS=0; FOLDERS=()
@@ -39,6 +42,12 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 ROOT="$(cd "$ROOT_ARG" && pwd)" || exit 2
+SLOT="$(dirname "$SELF")/heavy-slot.sh"
+if [ "$LIST" = 0 ] && [ "$DEPS" = 0 ] && [ -z "${HEAVY_SLOT_HELD:-}" ] && [ "${HEAVY_SLOT_SKIP:-}" != 1 ] \
+   && [ -z "${CI:-}" ] && [ -z "${RUN_INK_ROUTES_QUEUED:-}" ] && [ -f "$SLOT" ]; then
+  # Once only, whatever heavy-slot.sh does: a runner that kept queueing itself would fork without end.
+  RUN_INK_ROUTES_QUEUED=1 exec bash "$SLOT" --label run-ink-routes bash "$SELF" "${ARGS[@]+"${ARGS[@]}"}"
+fi
 cd "$ROOT" || exit 2
 if [ "$DEPS" = 1 ]; then
   exec node - <<'JS'
