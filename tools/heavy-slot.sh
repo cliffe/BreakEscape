@@ -184,25 +184,32 @@ MANY_FILES=20       # this many files named, or more, counts as the full suite (
 is_file() {
   [[ "$1" != -* && "$1" != *[*?=]* ]] && [[ "$1" == */* || "$1" =~ \.(rb|js|mjs)(:[0-9]+)?$ ]] && [ ! -d "$1" ]
 }
-# Sets GUESS to the need of one command, given as words; empty for a command not known here. Words that only
-# lead into the command (env, VAR=value, bash, timeout 60, then) are looked past.
+# 0 for a word that only leads into the command: env, VAR=value, bash, timeout, then.
+is_leader() {
+  case "$1" in
+    env|bash|sh|time|timeout|nice|ionice|nohup|setsid|stdbuf|flock|xargs|exec|command|bundle|if|then|else|do|while|until|!|\{) return 0 ;;
+  esac
+  [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]
+}
+# Sets GUESS to the need of one command, given as words; empty for a command not known here. After a leader the
+# words are searched for a known command, whatever the leader's own options are: a figure too high only waits,
+# one too low is what runs the PC out of memory.
 guess_words() {
   local base files=0 w
   GUESS=""
-  while [ $# -gt 0 ]; do
-    case "$1" in
-      env|bash|sh|time|nice|nohup|exec|command|if|then|else|do|while|until|!|\(|\{) shift ;;
-      timeout)
-        shift
-        while [[ "${1:-}" == -* ]]; do if [[ "$1" =~ ^-[ks]$ ]] && [ $# -gt 1 ]; then shift; fi; shift; done
-        [ $# -eq 0 ] || shift ;;
-      *) [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || break; shift ;;
-    esac
-  done
+  if [ $# -gt 0 ] && is_leader "${1##*/}"; then
+    while [ $# -gt 0 ]; do
+      case "${1##*/}" in run-ink-routes.sh|pre-pr.sh|test-js|rails|rake) break ;; esac
+      shift
+    done
+  fi
   [ $# -gt 0 ] || return 0
   base="${1##*/}"
   shift
-  if [ "$base" = rails ]; then [ "${1:-}" = test ] || return 0; shift; fi
+  if [ "$base" = rails ] || [ "$base" = rake ]; then
+    case "${1:-}" in t|test|test:*) shift ;; *) return 0 ;; esac
+    base=rails
+  fi
   for w in "$@"; do ! is_file "$w" || files=$((files + 1)); done
   [ "$files" -lt "$MANY_FILES" ] || files=0
   case "$base" in
@@ -213,8 +220,8 @@ guess_words() {
   esac
 }
 # Sets GUESS from shell text (bash -c "..." or a script): the largest need of the known commands in it, a rough
-# read that splits at line ends and ; & |. Comments, quotes and redirections are dropped first, so that
-# "bin/test-js > /tmp/out" names no file.
+# read that splits at line ends, ; & |, brackets and backquotes. Comments, quotes and redirections are dropped
+# first, so that "bin/test-js > /tmp/out" names no file.
 guess_text() {
   local line best="" words
   while IFS= read -r line; do
@@ -222,7 +229,7 @@ guess_text() {
     [ "${#words[@]}" -gt 0 ] || continue
     guess_words "${words[@]}"
     [ -z "$GUESS" ] || [ "${best:-0}" -ge "$GUESS" ] || best="$GUESS"
-  done < <(printf '%s\n' "$1" | sed -E "s/(^|[[:space:]])#.*//; s/[\"'()]//g; s/[0-9&]*>+&?[[:space:]]*[^[:space:];&|]*//g" | tr ';&|' '\n\n\n')
+  done < <(printf '%s\n' "$1" | sed -E "s/(^|[[:space:]])#.*//; s/[\"']//g; s/[0-9&]*[<>]+&?[[:space:]]*[^[:space:];&|()]*//g" | tr ';&|()`' '[\n*]')
   GUESS="$best"
 }
 # Sets GUESS, the need of the command to run. A script that is not known by name is read for known commands.
@@ -234,7 +241,7 @@ guess_need() {
   while [ "$i" -lt "${#CMD[@]}" ]; do
     w="${CMD[$i]}"
     i=$((i + 1))
-    if [[ "${CMD[0]##*/}" =~ ^(bash|sh|env|timeout)$ || "${CMD[0]}" == *=* ]] && [[ "$w" =~ ^-[a-z]*c$ ]]; then
+    if is_leader "${CMD[0]##*/}" && [[ "$w" =~ ^-[a-z]*c$ ]]; then
       guess_text "${CMD[$i]:-}"
       break
     fi
