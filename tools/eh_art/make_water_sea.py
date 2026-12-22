@@ -9,14 +9,15 @@ from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the c
   python3 tools/eh_art/make_water_sea.py snap  <dir> <name> [--ramp sea|shore]
   python3 tools/eh_art/make_water_sea.py fix   <dir> <name> <frame> [--dy -2]
   python3 tools/eh_art/make_water_sea.py sheet <dir> <name> <out.png> [--h 64] [--roll R]
-  python3 tools/eh_art/make_water_sea.py scatter <sheet_64.png> <out.png>
+  python3 tools/eh_art/make_water_sea.py scatter <sheet_64.png> <out.png> [--rng N]
 Shipped (sea_surface_256x128.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
   sea:   keys s11L --life 11; chain s11L a "<action>" --seed 4101 (action text not recorded); wrap s11L a; snap s11L a;
          frames copied to s11L/ship; fix s11L ship 13 --dy -2 (the -1/-3 hitch at frames 12-14); sheet s11L ship sea_surface_64.png;
          scatter sea_surface_64.png sea_surface_256x128.png (no PixelLab call)
   shore: shore-keys sh1 --rng 3; chain sh1 a "<action>" --rx 4 --ry 1 --pad-h 32 --seed 2101 (action, rx and pad-h not
          recorded: the raw frames are 256x32); wrap sh1 a --h 16 --ywrap 0; snap sh1 a --ramp shore;
-         sheet sh1 a shore_lap.png --h 16 --roll 1 (the full wash lands a frame after a sea crest reaches tile row 0)
+         sheet sh1 a shore_lap.png --h 16 --roll 1 (set against the older 64 px sea, whose crests
+         reached the kerb together; kept, though crests are now scattered)
   Engine (water-lap.js): LOOPS.sea is 256x128; the shore keeps 6 fps, staggered, so its wash travels along the kerb
   (in step along the whole kerb it blinked).
 Tried and not shipped (22 Dec): style 4 (long thin crests) on a brick lattice (--brick, drift 2 px north and 2 px
