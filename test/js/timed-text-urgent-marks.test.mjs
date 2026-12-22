@@ -88,7 +88,7 @@ function rendered(name) {
     if (!cache.has(name)) {
         const script = `require 'json'
           require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
-          STDOUT.write BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios', name, 'scenario.json.erb'))}, encoding: 'UTF-8'))`;
+          STDOUT.write JSON.generate(JSON.parse(BreakEscape::ScenarioBinding.render(File.read(${JSON.stringify(join(root, 'scenarios', name, 'scenario.json.erb'))}, encoding: 'UTF-8'))))`;
         const r = rubySync(['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
         assert.equal(r.status, 0, r.stderr);
         cache.set(name, JSON.parse(r.stdout));
