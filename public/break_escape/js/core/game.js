@@ -611,6 +611,7 @@ export function preload() {
     this.load.image('m01_paper_tray1', 'objects/m01_paper_tray1.png');
     this.load.image('m01_heart_poster1', 'objects/m01_heart_poster1.png');
     this.load.image('m01_play_poster1', 'objects/m01_play_poster1.png');
+    this.load.image('notes8', 'objects/notes8.png');
     this.load.image('pnw_reclose_pedestal1', 'objects/pnw_reclose_pedestal1.png');
     this.load.image('lodge_uc_chains1', 'objects/lodge_uc_chains1.png');
     this.load.image('lodge_uc_niche1', 'objects/lodge_uc_niche1.png');

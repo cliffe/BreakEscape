@@ -116,18 +116,6 @@
                  "width":26,
                  "x":40,
                  "y":100
-                }, 
-                {
-                 "gid":1601,
-                 "height":26,
-                 "id":12,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":22,
-                 "x":42,
-                 "y":152
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -213,16 +201,16 @@
                  "y":107
                 }, 
                 {
-                 "gid":212,
-                 "height":11,
+                 "gid":1602,
+                 "height":13,
                  "id":11,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":14,
-                 "x":46,
-                 "y":58
+                 "width":12,
+                 "x":47,
+                 "y":57
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -265,7 +253,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":13,
+ "nextobjectid":12,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -2776,7 +2764,7 @@
          "margin":0,
          "name":"objects\/hospital_extras",
          "spacing":0,
-         "tilecount":754,
+         "tilecount":755,
          "tileheight":124,
          "tiles":[
                 {
@@ -7452,6 +7440,12 @@
                  "image":"..\/objects\/m01_visitor_chair1.png",
                  "imageheight":26,
                  "imagewidth":22
+                }, 
+                {
+                 "id":801,
+                 "image":"..\/objects\/notes8.png",
+                 "imageheight":13,
+                 "imagewidth":12
                 }],
          "tilewidth":252
         }],

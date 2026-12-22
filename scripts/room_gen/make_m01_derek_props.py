@@ -11,6 +11,7 @@ out of place. Nothing here gives a puzzle answer away or shows Derek's guilt.
                           panel, a thin coral inlay and a drawer pedestal on the right.
   m01_credenza1           56x26 low walnut and charcoal sideboard for the back wall.
   m01_exec_chair1         26x34 high-backed charcoal leather chair, seen from the front.
+  notes8                  12x13 desk calendar (takes a scenario "notes" slot).
   m01_art_print1          40x24 framed abstract print (wall): a coral disc over charcoal
                           and oak bands, no text.
   filing_cabinet_locked3  29x60 graphite four-drawer cabinet with a keypad and a red
@@ -24,7 +25,10 @@ out of place. Nothing here gives a puzzle answer away or shows Derek's guilt.
                           shows it under the desk (see RUG below).
 
 Drawn pixel by pixel at native size, palette and helpers from make_m01_props.py.
-Nothing is rescaled. Register the props with register_object.py (tile ids 793+).
+Nothing is rescaled. m01_visitor_chair1 (22x26, back view) is registered for other rooms; Derek's does not
+place it (its spot lies under hallway_east's back wall).
+
+Register the props with register_object.py (tile ids 793+).
 
 Usage: python3 scripts/room_gen/make_m01_derek_props.py
 """
@@ -291,6 +295,25 @@ def visitor_chair():
     c.save(OBJ, "m01_visitor_chair1")
 
 
+def calendar():
+    """12x13 desk calendar: two wire rings, a red month band and a grid of days."""
+    w, h = 12, 13
+    c = Canvas(w, h)
+    c.rect(0, 2, w - 1, h - 1, OUTLINE)
+    c.rect(1, 3, w - 2, h - 2, WHITE)
+    c.rect(1, 3, w - 2, 5, LED_RED)
+    for x in (3, w - 4):                                       # rings
+        vline(c, x, 0, 3, STEEL)
+        c.px(x, 0, STEEL_LIGHT)
+    for y in (7, 9):
+        for x in (2, 4, 6, 8):
+            c.px(x, y, GRAPHITE)
+            c.px(x + 1, y, WHITE_MID)
+    c.px(6, 9, LED_RED)                                        # a ringed date
+    c.px(7, 9, LED_RED)
+    c.save(OBJ, "notes8")
+
+
 def exec_chair():
     w, h = 26, 34
     c = Canvas(w, h)
@@ -413,8 +436,9 @@ DEREK_WALLS = dict(T.M01_WALLS, back=(214, 205, 190), side=(176, 168, 155))
 FLOOR_TONE = 0.92
 # Rug, in room pixels. The 5x6 template shows sheet cells (row r, col c) for c < 4 at
 # the same place for rows 0-4, so a rug inside x 32-127, y 64-159 is painted at the
-# same coordinates on the 320x320 sheet.
-RUG = (38, 84, 109, 152)
+# same coordinates on the 320x320 sheet. It ends at y 125 (with its shadow): from y 128
+# down, hallway_east's back wall draws over this room.
+RUG = (36, 80, 112, 124)
 RUG_COL = (62, 64, 70)
 
 
@@ -464,6 +488,7 @@ def main():
     exec_chair()
     brass_lamp()
     visitor_chair()
+    calendar()
     art_print()
     filing_cabinet()
     safe()

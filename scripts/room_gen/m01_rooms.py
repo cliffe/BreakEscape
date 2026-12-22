@@ -133,18 +133,18 @@ def room_m01_derek():
     room_gen/make_m01_derek_props.py: the reception's walls a shade dimmer, the shared
     pale oak floor a shade darker, a charcoal rug under the desk. Same company, but
     tidier and better furnished: a walnut credenza on the back wall under a framed
-    print, an executive desk facing the door with Derek's empty leather chair behind it
-    and a visitor's chair in front. The cabinet and safe stand together against the back
+    print, and an executive desk facing the door with Derek's empty leather chair behind it. The cabinet and safe stand together against the back
     wall on the right, where the old map had them and a searcher sees them from the door.
 
     Template geometry as small_office_room1_1x1gu (walls, door layer); the room layer
     takes the template's cells from the m01 sheet, as room_hospital_waiting_1x1gu does.
-    Floor x 32-127, y 64-159. The one door is south, at x 96-128 (aligned with
+    Floor x 32-127, y 64-159, but from y 128 down hallway_east's back wall draws over the
+    room, so nothing the player should see goes below that. The one door is south, at x 96-128 (aligned with
     hallway_east's second north door); the east column x 102-130 stays open from that
     door up to the cabinet, and the desk's collision (bottom quarter, y 119-128) leaves the
     strip behind it free, so the player stands in front of the safe at y 76-90.
     Slots m01 claims: pc5 (Derek's Computer), notes1 and notes2 (the two encoded notes)
-    on the desk, notes3 (calendar) on the credenza, safe6 (personal safe),
+    on the desk, notes8 (calendar) on the credenza, safe6 (personal safe),
     filing_cabinet_locked3 (as-type:filing_cabinet_locked).
     """
     r = G._Uni()
@@ -164,9 +164,7 @@ def room_m01_derek():
     _cond(r, "notes2", 51.0, 107.0, ct)                           # Encoded Note (2)
     # the calendar on the credenza: after the desk notes, because rooms.js gives a room's
     # "notes" objects the notes slots in layer order (note 1, note 2, then the calendar)
-    _cond(r, "notes3", 46.0, 58.0, ct)                            # Derek's Calendar
-    # a visitor's chair pulled up to the desk front, left of the PC's approach
-    r.item("m01_visitor_chair1", 42.0, 152.0)                     # y 126-152
+    _cond(r, "notes8", 47.0, 57.0, ct)                            # Derek's Calendar, x 47-58
     tmpl = G.TEMPLATES["5x6"]
     room = G.build_room(
         name="room_m01_derek", template_key="5x6",

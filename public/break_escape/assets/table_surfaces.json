@@ -218,7 +218,12 @@
   "servers",
   "servers3",
   "undercounter_fridge1",
-  "lodge_gb_bench1"
+  "lodge_gb_bench1",
+  "m01_conf_side_table1",
+  "m01_conf_table1",
+  "m01_credenza1",
+  "m01_exec_desk1",
+  "m01_reception_counter1"
  ],
  "pending": [
   "aes_console1",
