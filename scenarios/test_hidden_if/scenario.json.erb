@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_hidden_if",
   "scenario_name": "Test: NPC hiddenIf",
-  "scenario_brief": "TEST: NPC hiddenIf\n\nTwo colleagues sit in the annex (east door). Each has hiddenIf: \"globalVars.moved === true\", so once the move switch in the hall has been flipped they are not there when the annex loads, not even for a frame.\n1. Go into the annex first: Sam and Ana are both there.\n2. Back in the hall, flip the move switch, then go to the annex: Sam is gone and Ana is gone. Reload and look again: still gone.\n3. Flip the recall switch (the annex must have been loaded this visit, so walk in and out first): Ana comes back (her setVisible true mapping beats hiddenIf, and a reload keeps her). Sam stays gone.\n4. Reset by starting a new game, flip the recall switch before the move switch and visit the annex: both are still there.",
+  "scenario_brief": "TEST: NPC hiddenIf\n\nSam and Ana sit in the annex (east door). Each has a hiddenIf condition that is read once, when the NPC registers (the annex loads for the first time, or loads again after a reload). A switch flipped later does not change an NPC who is already standing there.\n1. Fresh game, annex not visited yet. In the hall flip the move switch, then walk into the annex: Sam and Ana are both missing, with no flash of either. Reload: still missing.\n2. Fresh game again, this time visit the annex first: Sam and Ana are both there. Back in the hall flip the move switch and walk back in: they are still there (the condition was read when they registered). Reload and enter the annex: both gone.\n3. Ana's condition also has !recalled. With the move switch flipped, flip the recall switch before the annex first loads (or before a reload): Ana is there, Sam is not. The way back is part of the condition, not a separate show event.",
   "endGoal": "Demo only: flip the switches and look in the annex.",
   "startRoom": "hall",
   "startPosition": { "x": 5, "y": 6 },
@@ -82,22 +82,14 @@
         {
           "id": "ana",
           "displayName": "Ana Costa",
-          "_comment": "hiddenIf plus a setVisible true mapping: the recorded setVisible wins over hiddenIf, also after a reload.",
+          "_comment": "The way back is in the condition (moved and not recalled), so it works even if recall is flipped while the annex is unloaded.",
           "npcType": "person",
           "position": { "x": 6, "y": 5 },
           "spriteSheet": "female_office_worker",
           "storyPath": "scenarios/ink/generic-npc.json",
           "currentKnot": "start",
-          "hiddenIf": "globalVars.moved === true",
-          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
-          "eventMappings": [
-            {
-              "eventPattern": "global_variable_changed:recalled",
-              "condition": "value === true",
-              "fireOnlyWhenLoaded": true,
-              "setVisible": true
-            }
-          ]
+          "hiddenIf": "globalVars.moved === true && !globalVars.recalled",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 }
         }
       ]
     }

@@ -8939,16 +8939,15 @@ def action_condition_problem(condition)
   nil
 end
 
-# Every action list the engine runs through applyActions: timers[].actions,
-# triggerOnInteract, onInteract.actions, confirm_action onConfirm, the ESD minigame's
-# completionActions and conditionalActions[].actions, and flagRewards. An entry of a
-# conditionalActions list is not an action (its own `condition` belongs to the
-# minigame), so only the entries of the keys above are read.
 # An NPC's optional `hiddenIf` (npc-manager.js registerNPC): a condition in the eventMapping
-# grammar, read when the NPC registers; if it holds the sprite is created hidden. The evaluator
-# takes '&&' only, no parentheses, and a term it cannot read does not hold (so the NPC would
-# always show). A global it names that globalVariables does not declare is never set, so it
-# never holds either. A setVisible already recorded for the NPC wins over it.
+# grammar, read once when the NPC registers; if it holds the sprite is created hidden. The
+# evaluator takes '&&' only, no parentheses, and a term it cannot read does not hold (so the NPC
+# would always show, or under a leading '!' always be hidden). A global it names that
+# globalVariables does not declare is never set, so that term never changes. A setVisible true
+# (or walkIn) mapping on a global_variable_changed trigger is the wrong way to bring the NPC
+# back: it only fires while the NPC's room is loaded, so put the return in the condition.
+HIDDEN_IF_TERM = /\A(!\s*)*(true|false|globalVars(\.\w+)+(\.includes\((['"])[^'"]*\5\)|\s*(===|!==|>=|<=|>|<)\s*\S.*)?)\z/.freeze
+
 def check_npc_hidden_if(json_data)
   issues = []
   declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'].keys.map(&:to_s) : []
@@ -8959,8 +8958,10 @@ def check_npc_hidden_if(json_data)
   lists << ['npcs', json_data['npcs']] << ['phoneNPCs', json_data['phoneNPCs']]
   lists.each do |base, list|
     next unless list.is_a?(Array)
+
     list.each_with_index do |npc, i|
       next unless npc.is_a?(Hash) && npc.key?('hiddenIf')
+
       where = "'#{base}[#{i}]' (#{npc['id']}) hiddenIf"
       cond = npc['hiddenIf']
       if !cond.is_a?(String) || cond.strip.empty?
@@ -8973,19 +8974,35 @@ def check_npc_hidden_if(json_data)
       end
       cond.split('&&').each do |term|
         t = term.strip
-        unless t.match?(/\A(!\s*)*(true|false|globalVars(\.\w+)+(\.includes\((['"])[^'"]*\5\))?(\s*(===|!==|>=|<=|>|<)\s*\S.*)?)\z/)
-          issues << "⚠️ WARNING: #{where} has the term \"#{t}\", which the condition evaluator may not read"
-        end
+        next if t.match?(HIDDEN_IF_TERM)
+
+        issues << "❌ ERROR: #{where} has the term \"#{t}\", which the condition evaluator cannot read (it reads true, false, " \
+                  "globalVars.x, !globalVars.x, globalVars.x.includes('a') or globalVars.x with === !== >= <= > < and a value), " \
+                  "so the term would be fixed and the NPC always shown or always hidden"
       end
       cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |g|
         next if declared.include?(g)
-        issues << "⚠️ WARNING: #{where} reads global '#{g}', which is not in globalVariables, so it is never set and the NPC is never hidden by it"
+
+        issues << "⚠️ WARNING: #{where} reads global '#{g}', which is not in globalVariables, so it is never set and its term never changes"
+      end
+      Array(npc['eventMappings']).each_with_index do |m, mi|
+        next unless m.is_a?(Hash) && m['eventPattern'].to_s.start_with?('global_variable_changed:')
+        next unless m['setVisible'] == true || m['walkIn']
+
+        issues << "⚠️ WARNING: #{where} and eventMappings[#{mi}] (#{m['eventPattern']}) bring the NPC back with an event. " \
+                  "That mapping only fires while the NPC's room is loaded, so a change made earlier is missed and hiddenIf " \
+                  "hides the NPC again on the next load. Put the return in the condition instead (e.g. 'globalVars.moved === true && !globalVars.back')"
       end
     end
   end
   issues
 end
 
+# Every action list the engine runs through applyActions: timers[].actions,
+# triggerOnInteract, onInteract.actions, confirm_action onConfirm, the ESD minigame's
+# completionActions and conditionalActions[].actions, and flagRewards. An entry of a
+# conditionalActions list is not an action (its own `condition` belongs to the
+# minigame), so only the entries of the keys above are read.
 def check_action_conditions(json_data)
   issues = []
   declared = (json_data['globalVariables'] || {}).keys

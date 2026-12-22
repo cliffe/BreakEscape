@@ -4,11 +4,10 @@
 
 TEST: NPC hiddenIf
 
-Two colleagues sit in the annex (east door). Each has hiddenIf: "globalVars.moved === true", so once the move switch in the hall has been flipped they are not there when the annex loads, not even for a frame.
-1. Go into the annex first: Sam and Ana are both there.
-2. Back in the hall, flip the move switch, then go to the annex: Sam is gone and Ana is gone. Reload and look again: still gone.
-3. Flip the recall switch (the annex must have been loaded this visit, so walk in and out first): Ana comes back (her setVisible true mapping beats hiddenIf, and a reload keeps her). Sam stays gone.
-4. Reset by starting a new game, flip the recall switch before the move switch and visit the annex: both are still there.
+Sam and Ana sit in the annex (east door). Each has a hiddenIf condition that is read once, when the NPC registers (the annex loads for the first time, or loads again after a reload). A switch flipped later does not change an NPC who is already standing there.
+1. Fresh game, annex not visited yet. In the hall flip the move switch, then walk into the annex: Sam and Ana are both missing, with no flash of either. Reload: still missing.
+2. Fresh game again, this time visit the annex first: Sam and Ana are both there. Back in the hall flip the move switch and walk back in: they are still there (the condition was read when they registered). Reload and enter the annex: both gone.
+3. Ana's condition also has !recalled. With the move switch flipped, flip the recall switch before the annex first loads (or before a reload): Ana is there, Sam is not. The way back is part of the condition, not a separate show event.
 
 ## Scenario Statistics
 

@@ -104,3 +104,15 @@ test('reload: globals restored first, so hiddenIf holds against the saved state'
     early.restoreNpcVisibility({});
     assert.equal(early.registerNPC(rec()).isVisible, undefined);
 });
+
+test('a return folded into the condition (moved and not back) works with no event', () => {
+    const cond = 'globalVars.moved === true && !globalVars.back';
+    assert.equal(manager({ moved: true, back: false }).registerNPC(rec({ hiddenIf: cond })).isVisible, false);
+    assert.equal(manager({ moved: true, back: true }).registerNPC(rec({ hiddenIf: cond })).isVisible, undefined);
+    assert.equal(manager({ moved: false, back: false }).registerNPC(rec({ hiddenIf: cond })).isVisible, undefined);
+    // read once: a change after registering does not show or hide a registered NPC
+    const m = manager({ moved: false, back: false });
+    m.registerNPC(rec({ hiddenIf: cond }));
+    window.gameState.globalVariables.moved = true;
+    assert.equal(m.getNPC('ns_bench').isVisible, undefined);
+});

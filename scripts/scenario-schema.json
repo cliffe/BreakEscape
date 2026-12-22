@@ -6692,7 +6692,7 @@
         },
         "hiddenIf": {
           "type": "string",
-          "description": "A condition on the globals, in the eventMapping grammar ('globalVars.x', '!globalVars.x', 'globalVars.x === 'a'', terms joined by &&, no '||' or parentheses). When it holds as the NPC registers (its room loads, or after a reload against the restored globals), the sprite is created hidden. Use it for a second record of an NPC that has moved to another room, so the old copy never shows. A setVisible already recorded for the NPC (this session or saved) wins over it, so a later setVisible true still reveals the NPC. Unlike behavior.initiallyHidden it depends on a global and is not hostile-aware."
+          "description": "A condition on the globals, in the eventMapping grammar ('globalVars.x', '!globalVars.x', 'globalVars.x === 'a'', terms joined by &&, no '||', parentheses or '=='). Read once, when the NPC registers (its room loads, or loads again after a reload, against the restored globals); if it holds, the sprite is created hidden. A global that changes later does nothing while the room is loaded. Use it for the old record of an NPC who has moved to another room. Put the way back in the condition ('globalVars.moved === true && !globalVars.back'), not in a setVisible true mapping, which only fires while the room is loaded. A setVisible already recorded for the NPC wins over it. walkOut on an NPC hiddenIf hid does nothing and emits no npc_left."
         },
         "ttsChatter": {
           "type": "boolean",
