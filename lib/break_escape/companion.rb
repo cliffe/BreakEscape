@@ -652,11 +652,12 @@ module BreakEscape
       end
 
       # Applies a checked control request (clean_control; the caller masks a hand-back step's
-      # reason). Returns [:ok, state] or [:stale, state]. Only hand_over creates the session
-      # folder. Two requests at once queue on the folder lock, so exactly one holder results.
+      # reason). Returns [:ok, state] or [:stale, state]. Only hand_over, and a take_back at
+      # epoch 0 (it may have overtaken the first hand_over), create the session folder. Two requests at once queue on the folder lock, so exactly one holder results.
       def control!(game, req, now: Time.now.to_f)
         action = req['action']
-        dir = action == 'hand_over' ? session_dir(game) : existing_session_dir(game)
+        creates = action == 'hand_over' || (action == 'take_back' && req['epoch'] == 0)
+        dir = creates ? session_dir(game) : existing_session_dir(game)
         return [action == 'hand_back' ? :stale : :ok, owner_state(0, nil, nil)] unless dir
 
         with_lock(dir) do
@@ -681,7 +682,9 @@ module BreakEscape
           return [:ok, to_owner!(dir, epoch, req['why'], now)]
         end
         state = lapse!(dir, state, now)
-        return [:ok, state] if state['holder'] == 'owner'
+        # At the epoch the owner holds, a hand_over sent with it may still be on its way: move the
+        # epoch on so it arrives stale. A repeat no longer matches, so nothing more happens.
+        return [:ok, state] if state['holder'] == 'owner' && req['epoch'] != state['epoch']
         return [:ok, state] if req['why'] == 'reload' && now - state['seen'].to_f <= LAPSE_SECONDS
 
         [:ok, to_owner!(dir, state['epoch'], req['why'], now)]
