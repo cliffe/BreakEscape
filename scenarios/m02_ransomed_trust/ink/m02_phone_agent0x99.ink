@@ -658,7 +658,7 @@ Confirm the port's open, test a sensible username against a focused wordlist wit
 
 Privilege escalation guide uploaded.
 
-Enumerate with sudo -l first, then take the smallest step that reaches the files you need. Read with sudo cat where you can.
+Gary's login won't take you to root. Look for another weak service on that server, then read only the files you need.
 
 + [Understood]
     Least intrusive path that works. Don't kick down doors you can walk through.
@@ -829,7 +829,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     }
 }
 
-Ignore the casualty figures on Ghost's machine. The Hospital Recovery Console in the server room prints expected deaths for every route.
+Ignore the casualty figures in Ghost's paper manifesto. The Hospital Recovery Console in the server room prints expected deaths for every route.
 
 They're estimates, and tonight they're the best figures anyone has.
 

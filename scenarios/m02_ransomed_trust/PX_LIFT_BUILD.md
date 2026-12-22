@@ -13,3 +13,25 @@ The claims table is in STORY_FACTS.md (section 6, "Debrief claims"). New fixture
 Seen while mapping, not failed:
 - `final_reflection`:966 (keys used, promise broken, "still not sure") says "Now Ghost is in that network with a grievance" after :252 already said Ghost is still in it.
 - The plan's cell "expose after the named ambush with no confrontation" cannot happen: the ambush sets `insider_confronted`, and it only fires for an unidentified Reeves. r106 covers ambush plus exposed.
+
+## Slice 2b: three VM-review wording fixes (text only)
+
+HaX has a TTS voice, so the three HaX lines (V3 twice, V4) need new clips. None were generated. The V5 task description is not spoken.
+
+**V3**, `ink/m02_phone_agent0x99.ink`, `request_privesc_guide`
+- Old: "Enumerate with sudo -l first, then take the smallest step that reaches the files you need. Read with sudo cat where you can."
+- New: "Gary's login won't take you to root. Look for another weak service on that server, then read only the files you need."
+
+**V3**, `scenario.json.erb`, HaX text on `submit_ssh_flag`
+- Old: "SSH foothold confirmed. Not root yet. Three guides for the next stretch: vulnerability analysis, ProFTPD exploitation, and privilege escalation. Ask for whichever you need."
+- New: "SSH foothold confirmed. Not root yet, and Gary's account won't get you there: look for another weak service on that server. Field guides if you want them."
+
+**V4**, `ink/m02_phone_agent0x99.ink`
+- Old: "Ignore the casualty figures on Ghost's machine. ..."
+- New: "Ignore the casualty figures in Ghost's paper manifesto. ..."
+
+**V5**, `scenario.json.erb`, `trace_the_sale` description
+- Old: "Somebody sold Ghost this hospital. Find the proof on Ghost's own server."
+- New: "Somebody sold Ghost this hospital. Find the proof on the hospital's backup server."
+
+Not changed: the privilege escalation field guide is still offered, and its description still reads "Enumerating sudo rights and moving into the user or root context that can reach restricted files", though Gary has no sudo.

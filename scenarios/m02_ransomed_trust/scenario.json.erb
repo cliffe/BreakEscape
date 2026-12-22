@@ -653,7 +653,7 @@ ops_escrow_bed4 = [
     {
       "aimId": "trace_the_sale",
       "title": "Who Sold Ghost This Hospital",
-      "description": "Somebody sold Ghost this hospital. Find the proof on Ghost's own server.",
+      "description": "Somebody sold Ghost this hospital. Find the proof on the hospital's backup server.",
       "status": "locked",
       "order": 8,
       "tasks": [
@@ -1211,7 +1211,7 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "setGlobal": { "flag_ssh_submitted": true, "vulnerability_guide_offered": true, "exploitation_guide_offered": true, "privesc_guide_offered": true, "escrow_safe_known": true },
               "unlockTask": ["submit_proftpd_flag", "submit_ghost_log_flag"],
-              "sendTimedMessage": { "delay": 1800, "message": "SSH foothold confirmed. Not root yet. Three guides for the next stretch: vulnerability analysis, ProFTPD exploitation, and privilege escalation. Ask for whichever you need." }
+              "sendTimedMessage": { "delay": 1800, "message": "SSH foothold confirmed. Not root yet, and Gary's account won't get you there: look for another weak service on that server. Field guides if you want them." }
             },
             {
               <%# Was chained through global_variable_changed:flag_ghost_log_submitted purely to
