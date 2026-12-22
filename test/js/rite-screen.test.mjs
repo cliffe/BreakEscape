@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
 
 const dom = new JSDOM('<!doctype html><body></body>');
 globalThis.document = dom.window.document;
@@ -333,9 +334,19 @@ test('a feet gauge puts the cause and drift lines in feet; a change that rounds 
   const causes = [{ amount: -16, reason: 'You helped', count: 2 }, { amount: 25, reason: 'Wrong one', count: 1 }, { amount: 0.5, reason: 'A nudge', count: 1 }];
   const at = (display) => riteView({ trigger: 'seal', data: { level: 23, max: 100, drift: 4, causes }, tiers, display });
   const ft = (n) => readout(feet, n, 100);
-  assert.deepEqual(at(feet).causes.map((c) => c.line), [`-${ft(16)} (2 times) You helped`, `+${ft(25)} Wrong one`, '+a little: A nudge']);
+  assert.deepEqual(at(feet).causes.map((c) => c.line), [`-${ft(16)} (2 times) You helped`, `+${ft(25)} Wrong one`, 'a little higher: A nudge']);
   assert.equal(at(feet).driftLine, `+${ft(4)} ${RITE_STRINGS.drift}`);
   const plain = at(undefined);
   assert.deepEqual(plain.causes.map((c) => c.line), ['-16 (2 times) You helped', '+25 Wrong one', '+0.5 A nudge']);
   assert.equal(plain.driftLine, `+4 ${RITE_STRINGS.drift}`);
+});
+
+test('GO BELOW and its note stay pinned at the foot of the card', () => {
+  const handle = open('tide');
+  const pinned = doc.querySelector('.rite-card > .rite-buttons');
+  assert.ok(pinned.querySelector('.rite-go') && pinned.querySelector('.rite-note'));
+  assert.equal(pinned.querySelector('.rite-restart'), null, 'Restart is not pinned beside it');
+  handle.close();
+  const css = readFileSync(new URL('../../public/break_escape/css/hud.css', import.meta.url), 'utf8');
+  assert.match(css, /\.rite-buttons \{[^}]*position: sticky; bottom: -14px;[^}]*background: #14141f;/);
 });

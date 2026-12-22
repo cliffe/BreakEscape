@@ -417,6 +417,8 @@ export const QUESTS_STRINGS = Object.freeze({
     becauseNone: 'Nothing makes it harder yet.',
     wrongedOne: '1 innocent knocked out',
     wrongedMany: '<n> innocents knocked out',
+    lostOne: '1 fight lost',
+    lostMany: '<n> fights lost',
     helpedOne: '1 cultist helped',
     helpedMany: '<n> cultists helped'
 });
@@ -436,11 +438,11 @@ export function tierFor(level, tiers) {
 }
 
 /**
- * The "Below now" lines: { tier, tierLine, because }. `wronged` and `helped` are counts of the player's own settled
+ * The "Below now" lines: { tier, tierLine, because }. `wronged`, `lost` (lost fights that raised the tide) and `helped` are counts of the player's own settled
  * acts (an innocent knocked out, a cultist helped by hand-in); both are public the moment they happen. Null when the
  * case authors no tiers, so a scenario without them shows nothing.
  */
-export function belowNowView({ level, tiers, wronged = 0, helped = 0 } = {}) {
+export function belowNowView({ level, tiers, wronged = 0, helped = 0, lost = 0 } = {}) {
     const t = tierFor(level, tiers);
     if (t === null) return null;
     const Q = QUESTS_STRINGS;
@@ -449,7 +451,9 @@ export function belowNowView({ level, tiers, wronged = 0, helped = 0 } = {}) {
     const parts = [];
     const w = Math.max(0, Math.floor(Number(wronged) || 0));
     const hp = Math.max(0, Math.floor(Number(helped) || 0));
+    const lf = Math.max(0, Math.floor(Number(lost) || 0));
     if (w) parts.push(w === 1 ? Q.wrongedOne : fillString(Q.wrongedMany, { n: w }));
+    if (lf) parts.push(lf === 1 ? Q.lostOne : fillString(Q.lostMany, { n: lf }));
     if (hp) parts.push(hp === 1 ? Q.helpedOne : fillString(Q.helpedMany, { n: hp }));
     return { tier, tierIndex: idx, tierLine: fillString(Q.belowNow, { tier }), because: parts.length ? fillString(Q.because, { parts: parts.join(', ') }) : Q.becauseNone };
 }

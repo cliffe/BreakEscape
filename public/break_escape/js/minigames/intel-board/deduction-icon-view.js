@@ -547,6 +547,23 @@ function contentWidth(host) {
 }
 export function fitBoard(wrap) {
     if (!wrap) return;
+    sizeBoard(wrap);
+    placeLegend(wrap);
+}
+// A phone board opens on the suspects: the casebook legend goes inside the key sheet (the sticky bar opens it), and back
+// above the board when there is room. One node is moved, so the legend is never drawn twice.
+function placeLegend(wrap) {
+    const legend = wrap.querySelector('.ded-legend');
+    const key = wrap.querySelector(':scope > .ded-key');
+    const body = key && key.querySelector(':scope > .ded-key-body');
+    if (!legend || !body) return;
+    if (wrap.classList.contains('ded-narrow')) {
+        if (legend.parentElement !== body) body.insertBefore(legend, body.querySelector(':scope > .ded-key-close'));
+    } else if (legend.parentElement !== wrap) {
+        wrap.insertBefore(legend, key.nextSibling);
+    }
+}
+function sizeBoard(wrap) {
     wrap.classList.remove('ded-narrow', 'ded-2x');
     if (typeof document !== 'undefined' && document.body && document.body.classList.contains('hud-compact')) { wrap.classList.add('ded-narrow'); return; }
     const host = wrap.parentElement;

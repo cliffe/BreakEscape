@@ -135,6 +135,9 @@ test('Below now: tier by tide, reasons from settled wrongs and revealed hand-ins
     assert.equal(t(60, { wronged: 1, helped: 1 }).tierLine, 'Below now: WAKING');
     assert.equal(t(60, { wronged: 1, helped: 1 }).because, 'Harder because: 1 innocent knocked out, 1 cultist helped');
     assert.equal(t(60).because, Q.becauseNone);
+    assert.equal(t(60, { lost: 1 }).because, 'Harder because: 1 fight lost');
+    assert.equal(t(60, { wronged: 1, lost: 2, helped: 1 }).because, 'Harder because: 1 innocent knocked out, 2 fights lost, 1 cultist helped');
+    assert.equal(t(60, { lost: undefined }).because, Q.becauseNone);
     assert.equal(STR.belowNowView({ level: 60, wronged: 0, helped: 0 }), null); // no tiers authored, no line
     // a fifth tier or other marks change nothing: the tiers come from config, not from counting tide marks
     assert.equal(STR.belowNowView({ level: 90, tiers: [{ at: 0, label: 'Calm' }, { at: 80, label: 'Storm' }] }).tier, 'STORM');

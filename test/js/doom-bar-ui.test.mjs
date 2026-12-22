@@ -351,6 +351,8 @@ test('the card: label, readout, description, marks with passed state, last three
   const t = card.textContent;
   for (const s of ['Tide', '2 ft', 'The tide is rising.', 'The stairs flood', 'Passed', 'Figures gather', 'Reason 4', 'Reason 3', 'Reason 2']) assert.ok(t.includes(s), s);
   assert.ok(!t.includes('Reason 1'));
+  assert.ok(!/[+−]\d+ Reason/.test(t), 'recent changes are in the gauge\'s unit, never raw points');
+  assert.ok(t.includes('+a little Reason 4'), 'a change that rounds to no feet reads as a little');
   r.doc.dispatchEvent(new r.win.KeyboardEvent('keydown', { key: 'Escape' }));
   assert.ok(!card.classList.contains('doom-card--on')); assert.equal(bar.getAttribute('aria-expanded'), 'false');
   bar.click(); bar.click();
