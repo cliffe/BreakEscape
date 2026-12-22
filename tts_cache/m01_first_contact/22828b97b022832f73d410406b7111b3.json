@@ -1,13 +1,13 @@
 {
-  "key": "c0996a44a73cfb8a32e1e7374888c962",
+  "key": "22828b97b022832f73d410406b7111b3",
   "npc": "narrator",
-  "text": "Backup is minutes out.",
+  "text": "Backup is at the front door within minutes. You send Derek out to meet them.",
   "voice": "Algenib",
   "style": "Cinematic noir detective voice over narrator.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m01_first_contact",
   "source": "generate",
-  "generated": "2026-12-20",
-  "recorded_at": "2026-12-20T06:48:56Z"
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:58:46Z"
 }

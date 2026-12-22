@@ -1,6 +1,6 @@
 // m01 lift 2 slice E. E25: the floor-clear global (and so Graham's line, both walk-outs and the
 // reload hide rows) follows Fatima's line, not the mapping firing. E24: a reload during Derek's walk
-// forgets the line the player lost and lets HaX report the wipe. Real NPCManager, the scenario's own rows.
+// keeps the line the player heard and lets HaX report the wipe. Real NPCManager, the scenario's own rows.
 // Run with: node test/js/m01-say-once-e.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -158,9 +158,9 @@ function reload(globals) {
 }
 const midWalk = { m01_derek_walk_seen: true, m01_player_in_it_room: true, kevin_ko: false };
 
-test('E24: reload after he reached the screen: the line is forgotten and HaX reports the wipe', () => {
+test('E24: reload after he reached the screen: the line stays heard and HaX reports the wipe', () => {
     const r = reload({ ...midWalk, m01_derek_walk_heard: true, m01_door_log_wiped: true });
-    assert.equal(gv().m01_derek_walk_heard, false);
+    assert.equal(gv().m01_derek_walk_heard, true);
     assert.equal(gv().m01_derek_walk_done, true);
     assert.equal(r.order.at(-1), 'm01_derek_walk_done', 'the wipe rows hear walk_done only once presence is cleared');
     assert.deepEqual(r.texts, ["Derek's just wiped the server room door log."]);
@@ -172,6 +172,12 @@ test('E24: reload before he arrived: no wipe, no text', () => {
     assert.deepEqual(r.texts, []);
 });
 
+test('reload after his line: neither game_loaded row touches "heard", so Derek does not greet a stranger', () => {
+    for (const marker of ['Lift 2 E24: a reload during', 'A5 (a) reload: a reload mid-walk']) {
+        assert.deepEqual(Object.keys(row(marker).setGlobal), ['m01_player_in_it_room'], marker);
+    }
+});
+
 test('E24: a finished walk is left alone on reload, and a walk-out in play does not clear "heard"', () => {
     reload({ ...midWalk, m01_derek_walk_done: true, m01_derek_walk_heard: true, m01_door_log_wiped: true });
     assert.equal(gv().m01_derek_walk_heard, true);
@@ -179,3 +185,34 @@ test('E24: a finished walk is left alone on reload, and a walk-out in play does 
         assert.deepEqual(Object.keys(row(marker).setGlobal), ['m01_derek_walk_done']);
     }
 });
+
+for (const [route, marker, event, globals] of [
+    ['arrest', 'A9 (c) arrest: he walks himself out', 'global_variable_changed:derek_confronted', { final_choice: 'arrest' }],
+    ['surrender', 'R2-U7 surrender: he walks himself out', 'global_variable_changed:derek_surrendered', {}],
+]) {
+    test(`${route}: Derek walks out after the chat closes, saying nothing`, async () => {
+        const mapping = { ...row(marker), delayMs: 1 };
+        const w = world(globals);
+        const walked = [];
+        window.npcBehaviorManager = {
+            getBehavior: () => ({ roomId: 'break_room', sprite: { x: 0, y: 0 } }),
+            walkNPCOut: (id, o) => walked.push([id, o.to]),
+            setNPCVisible: () => {}
+        };
+        const npc = { id: 'derek_lawson', npcType: 'person', displayName: 'Derek', roomId: 'break_room', eventMappings: [mapping] };
+        w.m.npcs.set(npc.id, npc);
+        window.currentPlayerRoom = window.lastPlayerRoom = 'break_room';
+        const barks = [];
+        w.sys.showBark = (o) => barks.push(o);
+        w.m._setupEventMappings(npc.id, [mapping]);
+        window.MinigameFramework = { currentMinigame: {} };   // the confrontation is still open
+        w.disp.emit(event, { name: event.split(':')[1], value: true });
+        await sleep(20);
+        assert.deepEqual(walked, [], 'waits for the chat to close');
+        window.MinigameFramework = { currentMinigame: null };
+        await sleep(1200);
+        assert.deepEqual(walked, [['derek_lawson', 'main_office_area']]);
+        assert.deepEqual(barks, []);
+        assert.ok(!document.body.textContent.includes('see myself out'));
+    });
+}

@@ -59,3 +59,21 @@ test('Kevin was removed: no ignore inferred even with the file read', () => {
     assert.doesNotMatch(text, IGNORE_BEAT);
     assert.equal(s.variablesState.kevin_choice, '');
 });
+
+const LOG_LINE = "Agent HaX: The paper log you took shows Derek's badge in the server room at 2 AM. That should have him cleared within the hour.";
+const HOURS_LINE = "Agent HaX: He'll be questioned for hours before he's cleared.";
+
+for (const took of [true, false]) {
+    test(`arrest of Kevin, paper log ${took ? 'taken' : 'not taken'}: the matching line, and the owning-up reply`, () => {
+        const s = new Story(json);
+        s.variablesState.doc_it_incident_log = took;
+        s.ChoosePathString('kevin_arrest_details');
+        const text = s.ContinueMaximally();
+        assert.equal(text.includes(LOG_LINE), took, text);
+        assert.equal(text.includes(HOURS_LINE), !took, text);
+        s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /I saw the files/.test(c.text)));
+        const reply = s.ContinueMaximally();
+        assert.match(reply, /I know\. You'd read what Derek had planned for him\./);
+        assert.doesNotMatch(reply, /computer logs/);
+    });
+}

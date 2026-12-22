@@ -474,7 +474,7 @@ You're in a fight. Close this and deal with Hollis.
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
 // Row 11: flags still to submit and the relay dark. Before the two "submit the rest" rows.
 - grid_saved and not relay_powered:
-    The abort's in, but the relay's dead until the feeders are closed. The panel's on the pedestal in the SCADA room, north of the server hall.
+    The abort's in, but the relay's dead until the feeders are closed. The panel's on the SCADA room pedestal, north of the server hall.
     Close them, then put the rest of what you took through the relay.
 - grid_saved and debrief_requested:
     {breakers_lost and not countdown_expired:

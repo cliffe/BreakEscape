@@ -17,8 +17,10 @@ const js = join(here, '../../public/break_escape/js');
 const mission = join(here, '../../scenarios/m07_architects_gambit');
 const dir = mkdtempSync(join(tmpdir(), 'm07relay-'));
 writeFileSync(join(dir, 'forced-minigame-guard.mjs'), readFileSync(join(js, 'systems/forced-minigame-guard.js'), 'utf8'));
+writeFileSync(join(dir, 'notice-style.mjs'), readFileSync(join(js, 'systems/notice-style.js'), 'utf8'));
 writeFileSync(join(dir, 'examine.mjs'), readFileSync(join(js, 'systems/examine.js'), 'utf8')
-    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'"));
+    .replace("'./forced-minigame-guard.js'", "'./forced-minigame-guard.mjs'")
+    .replace("'./notice-style.js'", "'./notice-style.mjs'"));
 const examineUrl = pathToFileURL(join(dir, 'examine.mjs')).href;
 
 // Load interactions.js with its imports stubbed, recording what each path does.
