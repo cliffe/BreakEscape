@@ -1,0 +1,7 @@
+{
+  "display_name": "Atmosphere Effects Test",
+  "description": "Technical test for the atmosphere effect framework: per-room toggles, the player's Settings and the test marker.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
