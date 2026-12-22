@@ -35,9 +35,9 @@ Build: retire erb:2050-2054 in place (`"condition": "false"`, `_comment` saying 
 
 Now: a fight knock-out opens Derek's fight_outcome chat, where the narrator says backup arrives and the launch device lies where he fell (derek:335). About 2 s later, over that chat, HaX texts "Derek's down. He dropped the launch device: pick it up. Backup's on the way." (erb:1314-1317).
 
-Build: retire that row in place (`"condition": "false"`, eventPattern kept). Append two rows last on agent_0x99 with the same eventPattern (`npc_ko:derek_lawson`), onceOnly and condition, each keeping `setGlobal m01_derek_ko: true` (other rows read it):
-- add `&& globalVars.derek_fight_triggered === true`, waitUntilIdle true: `Good work. Pick up that device before anyone else does.`
-- add `&& globalVars.derek_fight_triggered !== true`: the old text unchanged. There the device and backup are news. No Derek bark.
+Build: retire that row in place (`"condition": "false"`, eventPattern kept). Append two rows last on agent_0x99 with the same eventPattern (`npc_ko:derek_lawson`), onceOnly and condition, each keeping `setGlobal m01_derek_ko: true` (other rows read it) and each with its own `sendTimedMessage` with delay 2000:
+- add `&& globalVars.derek_fight_triggered === true`, `waitUntilIdle: true` inside sendTimedMessage: `Good work. Pick up that device before anyone else does.`
+- add `&& globalVars.derek_fight_triggered !== true`: no waitUntilIdle, the old text unchanged. There the device and backup are news. No Derek bark.
 
 The other knock-out row (erb:1318-1321, archive not yet read) stays. Voicing: [builder: confirm whether HaX texts are voiced].
 
@@ -78,10 +78,26 @@ In derek:start:
 
 Build:
 - Globals m01_derek_summoned and m01_derek_talk_started (both false) beside m01_door_log_wiped (erb:2884); `VAR m01_derek_summoned = false` in derek ink.
-- Contact: copy m04's robert_vance_phone (m04 erb:1679-1715: id, displayName, npcType "phone", voice, storyPath, avatar, phoneId "player_phone", currentKnot, eventMappings) and its entry in the phone's npcIds (m04 erb:605). Here: id derek_lawson_phone, displayName "Derek Lawson (mobile)", avatar derek_lawson_headshot.png, storyPath a one-knot ink/m01_phone_derek.ink with the line and no reply, or one "[Ignore]" exit. Add the id to erb:551. The distinct displayName matters: a phone NPC would otherwise capture the confrontation's "Derek Lawson:" lines.
-- The send sits on the new contact's own eventMappings (it sends from the mapping's NPC, npc-manager.js:2978-2993): eventPattern `conversation_closed:agent_0x99` (the shape of m04 erb:1706-1715), condition `globalVars.operation_shatter_reported === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true`, onceOnly, setGlobal `m01_derek_summoned: true`, sendTimedMessage with delay 4000 and skipIfGlobal "derek_confronted".
+- Contact: copy the shape of m04's robert_vance_phone (m04 erb:1679-1715: id, displayName, npcType "phone", voice, storyPath, avatar, phoneId "player_phone", currentKnot, eventMappings). Here: id derek_lawson_phone, displayName "Derek Lawson (mobile)", avatar derek_lawson_headshot.png, storyPath the compiled ink/m01_phone_derek.json. Declare it in the room `npcs` list that holds agent_0x99 (reception_area now; the room is due a rename). The distinct displayName matters: a phone NPC would otherwise capture the confrontation's "Derek Lawson:" lines.
+- Leave derek_lawson_phone out of the phone's npcIds (erb:551 unchanged): phone-chat-ui.js:851-863 then lists the contact only once it has history, so nothing shows before the text.
+- Its ink is a stub with no NPC line, only `+ [(Close.)] #exit_conversation -> start` (as m04_phone_robert_vance.ink), so the words come only from the timed message and show once.
+- Run the validator as soon as the contact is in, in case it objects to a phone contact outside npcIds.
+- The send sits on the new contact's own eventMappings (it sends from the mapping's NPC, npc-manager.js:2978-2993): eventPattern `conversation_closed:agent_0x99` (the shape of m04 erb:1706-1715), condition `globalVars.operation_shatter_reported === true && !globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.m01_derek_ko && !globalVars.player_aborted_attack && !globalVars.player_launched_attack && globalVars.m01_player_in_break_room !== true && globalVars.m01_derek_talk_started !== true`, onceOnly, setGlobal `m01_derek_summoned: true`, sendTimedMessage with delay 1000 and skipIfGlobal "m01_derek_talk_started".
+- Short delay and that skip because the setGlobal runs when HaX's thread closes and skipIfGlobal is read at delivery, so the text should beat the player to Derek and never arrive mid-talk.
 
-Routes: report before Derek and the device is the main route. No text after a confrontation, fight or knock-out, after the device was used first, or once the talk has started. A report closed while in the break room sends nothing; a later close of HaX's thread elsewhere can. Voicing: 1 Derek clip.
+A gap of 1 to 2 s remains (the delivery check ticks once a second) in which "You came. Good." could play without the text. It is longer if another timed text arrived in the previous 4.5 s, or if MS2 holds this one behind a lock. The flag cannot be set on delivery: a delivered timed message sets no global and fires no event (npc-manager.js, _deliverTimedMessage). An engine field for that would close the gap; not planned, as a new feature with its own tests for a case this small.
+
+When the summons is not sent:
+
+| Case | Guard |
+|---|---|
+| Already confronted or fought | `!derek_confronted`, `!derek_fight_triggered` |
+| Derek knocked out | `!m01_derek_ko` |
+| Standing in the break room when HaX's thread closes (a later close elsewhere can send it) | `m01_player_in_break_room !== true` |
+| Talk already started | `m01_derek_talk_started !== true`, and skipIfGlobal at delivery |
+| Device used to launch or abort first | `!player_launched_attack`, `!player_aborted_attack` |
+
+A player who talked to Derek early without enough evidence still gets the text. That is intended: the insufficient_evidence knot (derek:92-120) has him brush them off ("I'm kind of busy. Maybe check back later?"), so the summons is a change of tune. Voicing: 1 Derek clip.
 
 ### With MS2
 
@@ -100,21 +116,32 @@ MS2's change "ordinary phone texts wait while a conversation, lock or puzzle is 
 
 ## 4. Build slices
 
-Order: A, B and C do not depend on O1. D and E are built only on a yes.
+Order: A, B and C are complete without D and E, and do not depend on O1. C4's lines and ink routes do not mention m01_derek_summoned; the routes with it true belong to slice E. D and E are built only on a yes.
 
 | Slice | Files | Tests to grep and update | Clips | Live proof |
 |---|---|---|---|---|
 | A: C1 | erb (kevin_park) | test/js/m01-r3-latches.test.mjs (finds Kevin's rows by first-occurrence text), m01-r4-minors.test.mjs, fixtures/ops_unchanged/validator_and_graph.json, test/fixtures/deduction_t5/m01_first_contact.*.json (re-record m01 only; rooms.json holds the old line) | Kevin +2, retire 1 | Each line, with the log unread and read; Kevin knocked out |
-| B: C3 | erb (agent_0x99) | test/, scripts/ink_runtime_check/m01_routes for "Derek's down"; test/js/m01-r5-derek-ko.test.mjs | 0-1 | Fight knock-out: text after the chat closes; unprovoked: old text |
+| B: C3 | erb (agent_0x99) | test/, scripts/ink_runtime_check/m01_routes for "Derek's down"; test/js/m01-r5-derek-ko.test.mjs; new node test running both new rows' conditions against derek_fight_triggered true and false | 0-1 | Fight knock-out: text after the chat closes; unprovoked: old text |
 | C: C4 | derek ink | m01-r5-derek-ko.test.mjs (:35, :52, :63), m01-derek-stale-hub.test.mjs, person-chat-seeded-restart.test.mjs | Derek +2 | Wiped with paper; wiped without, then another opener |
 | D: C2 probe | a test scenario only | new unit test for a second phone sender | 0 | Second sender's text arrives; HaX thread unchanged |
-| E: C2 | erb (contact, mapping, globals), m01_phone_derek.ink, derek ink | the three tests under C | Derek +1 | Report, get the text, walk to the break room by tap, hear the opener; confront first, no text |
+| E: C2 | erb (contact, mapping, globals), m01_phone_derek.ink, derek ink | the three tests under C; new node test running the send condition against each excluding global | Derek +1 | See below |
 
-Ink routes to add (scripts/ink_runtime_check/m01_routes): wiped with paper; wiped without paper then another opener; with slice E, both again with m01_derek_summoned true.
+Slice E live proof:
+- At game start: no "Derek Lawson (mobile)" contact and no badge.
+- Report, get the text, open the thread (the line shows once), walk to the break room by tap, hear the new opener.
+- Close HaX's thread beside the break room door and walk straight in: the text must be on the phone before Derek's opener.
+- Confront first: no text.
+
+Ink routes to add (scripts/ink_runtime_check/m01_routes): in slice C, wiped with paper; wiped without paper then another opener; m01_door_log_wiped false, expecting neither wipe choice. In slice E, the first two again with m01_derek_summoned true.
 
 Every slice: compile ink, run tools/run-ink-routes.sh, validator 0 ERROR, `tools/check_mapping_index_drift.rb main scenarios/m01_first_contact/scenario.json.erb`, npc-dialog-review on new lines before voicing, STORY_FACTS updated in the same commit. Commit before each test run.
 
-Owed checks (no build), in one proof session: the opening live (row 2); Maya's two questions plus decode after the guide plus a non-launch debrief (row 1); the wipe on the station, brisk and thorough routes by camera (rows 4, 5); the surrender leg, HaX's text against Derek's exit (row C); Keep-going screen; arrest then open HaX's thread.
+Owed checks (no build), in one proof session. PX runs these three in its m01 leg to settle rows 1, 2 and 5:
+- Row 1: ask Maya both room questions, ask HaX to decode after taking the guide, then play a non-launch, non-fight debrief through "Who is The Architect?". Look for any fact or sentence heard twice (the examine popup plus toast is MS2's). None: 4. Any: 3.
+- Row 2: a cold new game to the first free step. Look for stacked popups, repeated lines and taps that show nothing new; record the seconds. None of the three: 4. Any: 3.
+- Row 5: the thorough route (every room first, then leave the server room), by camera. Look for Derek walking in, speaking and leaving on screen before the confrontation, with no snag between servers3 and desk1. All seen: 4. Off camera, stuck or only heard: 3.
+
+Also owed: the wipe on the station, brisk and thorough routes (row 4); the surrender leg, HaX's text against Derek's exit (row C); Keep-going screen; arrest then open HaX's thread.
 
 ## 5. Owner questions
 
