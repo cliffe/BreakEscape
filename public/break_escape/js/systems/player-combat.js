@@ -814,7 +814,8 @@ export class PlayerCombat {
     // fresh hit lands on that suspect only. While a fight is on (a hostile NPC in the swing, or one standing
     // within punchRange + 160 px with no wall between: a landed punch knocks the foe well past punch reach)
     // a stray calm suspect is a slip, not a decision: they are dropped from the swing (no confirm, damage,
-    // hostility or event) and the rest of it lands. A hostile held asleep or koImmune is no fight.
+    // hostility or event) and the rest of it lands. A hostile held asleep, koImmune, or walking
+    // home after giving up its chase is no fight.
     // No deduction runtime (no case), no gate: unchanged (§4.10).
     const ded = window.deductionRuntime;
     if (hits.length && ded && typeof ded.fightGate === 'function') {
@@ -826,7 +827,8 @@ export class PlayerCombat {
         }
       }
       let gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
-      const unfightable = (id) => window.npcHostileSystem.isNPCWakeHeld?.(id) || window.npcHostileSystem.isNPCKOImmune?.(id);
+      const unfightable = (id) => window.npcHostileSystem.isNPCWakeHeld?.(id) || window.npcHostileSystem.isNPCKOImmune?.(id)
+        || window.npcBehaviorManager?.getBehavior?.(id)?._gaveUpChase === true;
       if (gated.length && (hits.some(h => h.isHostile) || this.nearestHostile(punchRange + 160, unfightable))) {
         for (const h of gated) hits.splice(hits.indexOf(h), 1);
         gated = [];

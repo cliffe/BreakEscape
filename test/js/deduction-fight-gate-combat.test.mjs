@@ -302,6 +302,16 @@ test('a hostile held asleep is no fight: the confirm opens', () => {
     try { assert.deepEqual(besideFoe(60), ['ded_q']); }
     finally { delete window.npcBehaviorManager.isWakeHeld; }
 });
+test('a hostile that gave up its chase is no fight; one still chasing is', () => {
+    const real = window.npcBehaviorManager.getBehavior;
+    let gaveUp = true;
+    window.npcBehaviorManager.getBehavior = (id) => (id === 'foe_q' ? { _gaveUpChase: gaveUp } : real?.call(window.npcBehaviorManager, id));
+    try {
+        assert.deepEqual(besideFoe(100), ['ded_q']);
+        gaveUp = false;
+        assert.deepEqual(besideFoe(100), []);
+    } finally { window.npcBehaviorManager.getBehavior = real; }
+});
 test('a koImmune hostile is no fight: the confirm opens', () => {
     assert.deepEqual(besideFoe(60, { koImmune: true }), ['ded_q']);
 });
