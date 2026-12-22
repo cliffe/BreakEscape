@@ -268,6 +268,7 @@ VAR core_greeted = false
 VAR flag4_heard = false
 VAR case_heard = false
 VAR wren_entering = false
+// wren_stopped: retired, never set. Kept because route seeds name it.
 VAR wren_stopped = false
 VAR quintero_enters_core = false
 VAR six_done = false

@@ -4638,7 +4638,7 @@ not_tethered = '!globalVars.nightshade_tethered'
     "core": {
       "type": "room_m10_core",
       "chatBackground": "assets/backgrounds/rooms/m10_core_blended.png",
-      "lighting": {"mode": "on", "ambient": "#aeb2bc", "panels": false, "lights": [{"x": 2.3, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}, {"x": 6.9, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}], "emitters": {"m10_caged_lamp": {"color": "#ece8dc", "radius": 12, "intensity": 0.7, "above": true, "offsetY": 4}, "m10_key_console": {"color": "#8fb0d0", "radius": 18, "intensity": 0.45, "effect": "screen", "above": true, "offsetX": -10, "offsetY": -10}, "m10_wall_screen": {"color": "#a0c0e0", "radius": 24, "intensity": 0.4, "effect": "screen", "above": true}, "m10_readout": {"color": "#ffb040", "radius": 10, "intensity": 0.5, "above": true}, "vm-launcher": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}, "safetynet_flag_terminal": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}}},
+      "lighting": {"mode": "on", "ambient": "#aeb2bc", "panels": false, "lights": [{"x": 2.3, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}, {"x": 6.9, "y": 2.6, "color": "#ece8dc", "radius": 80, "intensity": 0.5}], "emitters": {"m10_caged_lamp": {"color": "#ece8dc", "radius": 12, "intensity": 0.7, "above": true, "offsetY": 4}, "m10_key_console": {"color": "#8fb0d0", "radius": 18, "intensity": 0.45, "effect": "screen", "above": true, "offsetX": -10, "offsetY": -10}, "m10_wall_screen": {"color": "#a0c0e0", "radius": 24, "intensity": 0.4, "effect": "screen", "above": true}, "m10_readout": {"color": "#ffb040", "radius": 10, "intensity": 0.5, "above": true}, "vm-launcher": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}, "safetynet_flag_terminal": {"color": "#9fd4ff", "radius": 18, "intensity": 0.4, "effect": "screen", "above": true}, "m10_beacon_red": [{"condition": "globalVars.wren_at_core === true && globalVars.wren_entering === true && globalVars.ending === ''", "color": "#ff3020", "radius": 14, "intensity": 0.6, "above": true}, {"condition": "globalVars.wren_entering === true && globalVars.ending === ''", "color": "#ff3020", "radius": 14, "intensity": 0.6, "above": true}]}},
       "door_sign": "Outer Lock",
       "locked": true,
       "lockType": "pin",
@@ -4719,7 +4719,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             <%= after_end_json.('core') %>
             { "eventPattern": "global_variable_changed:wren_entering", "condition": "value === true && !globalVars.wren_at_core && !globalVars.closing_done", "setVisible": true },
-            { "eventPattern": "global_variable_changed:wren_stopped", "condition": "value === true", "setVisible": false },
+            { "eventPattern": "global_variable_changed:wren_stopped", "condition": "false", "setVisible": false },
             { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true", "setVisible": false, "delayMs": 500 },
             { "eventPattern": "player_ko", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down", "setGlobal": { "wren_fight_lost": true } },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down && !globalVars.wren_fight_lost", "actions": [ { "type": "reveal_hostiles", "npcs": ["kowalczyk_core"] } ] },
