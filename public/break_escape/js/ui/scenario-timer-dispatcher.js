@@ -65,6 +65,15 @@ class ScenarioTimerDispatcher {
     // busy (update()). Memory only, never saved or synced: a held timer is not fired, so exportState saves it as
     // started and the reload restores it overdue, which puts it back here.
     this._heldForKo = new Set();
+    // Timers with "progressBar" (an NPC preparing something): their fill is accumulated time, kept by the
+    // ProgressBarTimers class passed in (ui/progress-bar-timers.js, by core/game.js through forGame). A save
+    // stores the filled time as the timer's `started` entry, so it comes back here.
+    this._bars = typeof opts.ProgressBars === 'function'
+      ? new opts.ProgressBars(this.timers, (opts.saved?.started && typeof opts.saved.started === 'object') ? opts.saved.started : {})
+      : null;
+    if (!this._bars && this.timers.some(t => t?.progressBar)) {
+      console.warn('⚠️ progressBar timers need ProgressBarTimers (forGame); they stay dormant');
+    }
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -130,7 +139,8 @@ class ScenarioTimerDispatcher {
           }
         }
         this._timerStartTimes.set(timer.id, startedAt);
-        if (saved && !timer.fireWhileKnockedOut && typeof startedAt === 'number' && now - startedAt >= timer.delayMs) this._heldForKo.add(timer.id);
+        // A bar is held by its own rules every frame (update), so it never needs the overdue hold
+        if (saved && !this._isBar(timer) && !timer.fireWhileKnockedOut && typeof startedAt === 'number' && now - startedAt >= timer.delayMs) this._heldForKo.add(timer.id);
 
         if (!alreadySet) {
           const eventName = `global_variable_changed:${timer.startOnGlobal}`;
@@ -144,7 +154,7 @@ class ScenarioTimerDispatcher {
           window.eventDispatcher?.on(eventName, handler);
           this._eventSubs.push({ event: eventName, handler });
         }
-      } else if (saved && !timer.fireWhileKnockedOut && now - this.startTime >= timer.delayMs) {
+      } else if (saved && !this._isBar(timer) && !timer.fireWhileKnockedOut && now - this.startTime >= timer.delayMs) {
         // A plain timer restored already overdue (a reload, not a new game)
         this._heldForKo.add(timer.id);
       }
@@ -162,6 +172,13 @@ class ScenarioTimerDispatcher {
       }
     }
 
+    // A landed player hit on a bar's NPC pauses that bar (player-combat.js applyDamage emits it)
+    if (this._bars?.size) {
+      const handler = (payload) => this._onPlayerHit(payload);
+      window.eventDispatcher?.on(ScenarioTimerDispatcher.PLAYER_HIT_EVENT, handler);
+      this._eventSubs.push({ event: ScenarioTimerDispatcher.PLAYER_HIT_EVENT, handler });
+    }
+
     console.log(`⏱️ ScenarioTimerDispatcher initialized with ${this.timers.length} timer(s)`);
   }
 
@@ -175,12 +192,13 @@ class ScenarioTimerDispatcher {
    * dispatcher's own elapsed time had drifted behind the clock's. With no clock it resumes
    * from its own saved elapsed time.
    */
-  static forGame(scenario, gameClock, saved = null, clockSavedElapsedMs = undefined) {
+  static forGame(scenario, gameClock, saved = null, clockSavedElapsedMs = undefined, ProgressBars = undefined) {
     const clockStart = gameClock?.startTime;
     const hasClock = Number.isFinite(clockStart);
     return new ScenarioTimerDispatcher(scenario, {
       startTime: hasClock ? clockStart : undefined,
       saved,
+      ProgressBars,
       // The clock's saved elapsed only means something on the clock's timeline: with no
       // clock the dispatcher counts from its own saved elapsed, so the two must not mix.
       clockSavedElapsedMs: hasClock ? clockSavedElapsedMs : undefined
@@ -246,6 +264,12 @@ class ScenarioTimerDispatcher {
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number' && !this.isDone(id)) started[id] = Math.max(0, now - startedAt);
     }
+    // A bar saves its filled time instead (it only grows, as the server's kept maximum expects). The remaining hit
+    // pause is not saved: the server keeps only these keys, and a reload loses at most one pause.
+    for (const timer of this.timers) {
+      if (!this._isBar(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) continue;
+      started[timer.id] = Math.round(this._bars.filledMs(timer.id));
+    }
     // Never lower than an earlier save: a pause moves startTime forward (shiftTimers)
     this._exportedMs = Math.max(this._exportedMs || 0, now - this.startTime, 0);
     return {
@@ -294,6 +318,7 @@ class ScenarioTimerDispatcher {
       if (this.firedTimers.has(timer.id)) continue;
       if (this._cancelledTimers.has(timer.id)) continue;
       if (this._inFlight.has(timer.id)) continue;
+      if (timer.progressBar) continue; // run below, after every other timer
 
       // Determine elapsed time: per-timer for startOnGlobal timers, global otherwise
       let elapsedMs;
@@ -309,6 +334,11 @@ class ScenarioTimerDispatcher {
       // stored, so a reload resumes it from the same wall-clock arithmetic) until the
       // first frame the player is not busy.
       if (elapsedMs >= timer.delayMs) {
+        // A cancel global that is set wins at zero, even when it was stored with no change event
+        if (timer.cancelOnGlobal && window.gameState?.globalVariables?.[timer.cancelOnGlobal]) {
+          this._cancelTimer(timer, `cancelOnGlobal: ${timer.cancelOnGlobal}`);
+          continue;
+        }
         // Knocked out, or Respawn under way: the clock keeps counting (00:00 on the HUD and the KO card) but the
         // beat waits, so its setGlobal, actions and the mappings they set off play where the player can see them.
         // `fireWhileKnockedOut: true` opts out (a timer that must end the run under the card).
@@ -340,6 +370,112 @@ class ScenarioTimerDispatcher {
         this._fireTimer(timer);
       }
     }
+    // Bars last: a cancel global set by another timer on this frame beats a bar filling on it, whatever the order
+    for (const timer of this.timers) {
+      if (timer.progressBar && !this.isDone(timer.id) && !this._inFlight.has(timer.id)) this._updateBar(timer, currentTimeMs);
+    }
+  }
+
+  /** True for a timer this dispatcher runs as a progress bar. @private */
+  _isBar(timer) {
+    return !!timer && !!this._bars?.has(timer.id);
+  }
+
+  /** True while the NPC a bar watches is knocked out (a restored KO included). @private */
+  _barNpcDown(timer) {
+    const npcId = timer.progressBar?.npc;
+    try { return typeof npcId === 'string' && window.npcHostileSystem?.isNPCKO?.(npcId) === true; } catch (e) { return false; }
+  }
+
+  /**
+   * True while a bar's fill stands still: the player is busy (_playerBusy: chat, phone, notes, modal, VM view),
+   * in any other open minigame, under the Mission Brief or the tutorial prompt, knocked out or respawning, or the
+   * tab is hidden.
+   * (A page-load overlay stops update() altogether, and a paused game runs no frames.)
+   */
+  _barHeld() {
+    if (window.missionBriefPending === true || this._playerDown() || this._playerBusy()) return true;
+    if (typeof document !== 'undefined' && document.hidden === true) return true;
+    // The "take the tutorial?" prompt is a plain overlay, not on the modal stack (systems/tutorial-manager.js)
+    if (typeof document !== 'undefined' && document.querySelector?.('.tutorial-prompt-overlay')) return true;
+    try {
+      const cur = window.MinigameFramework?.currentMinigame;
+      if (cur && !cur._ending) return true;
+    } catch (error) { /* read as none open */ }
+    return false;
+  }
+
+  /**
+   * One frame of a progress-bar timer. A knocked-out NPC ends it for good; a full bar fires through the normal
+   * path, unless its cancelOnGlobal is already set (the knockout or the cancel wins a same-frame race).
+   * @private
+   */
+  _updateBar(timer, currentTimeMs) {
+    if (!this._bars) return;
+    if (this.getTimerStartTime(timer) === null) return; // dormant
+    if (this._barNpcDown(timer)) { this._cancelTimer(timer, `progressBar NPC ${timer.progressBar.npc} knocked out`); return; }
+    if (!this._bars.tick(timer, currentTimeMs, this._barHeld())) return;
+    if (this._barHeld()) return;
+    if (timer.cancelOnGlobal && window.gameState?.globalVariables?.[timer.cancelOnGlobal]) {
+      this._cancelTimer(timer, `cancelOnGlobal: ${timer.cancelOnGlobal}`);
+      return;
+    }
+    this._fireTimer(timer);
+  }
+
+  /**
+   * A landed player hit (CombatEvents.NPC_HIT_BY_PLAYER): every running bar watching that NPC pauses for its
+   * pauseOnHitMs (restarted, not added), and the first time sets its firstPauseGlobal, if it has one.
+   * @private
+   */
+  _onPlayerHit(payload) {
+    const npcId = payload?.npcId;
+    if (!npcId || !this._bars) return;
+    for (const timer of this.timers) {
+      if (!this._isBar(timer) || timer.progressBar.npc !== npcId) continue;
+      if (this.isDone(timer.id) || this._inFlight.has(timer.id) || this.getTimerStartTime(timer) === null) continue;
+      if (this._barNpcDown(timer)) continue; // the knockout hit ends the bar instead
+      this._bars.pause(timer);
+      const g = timer.progressBar.firstPauseGlobal;
+      if (typeof g === 'string' && g && !window.gameState?.globalVariables?.[g]) this._executeSetGlobal({ [g]: true });
+    }
+  }
+
+  /**
+   * The running bars for the HUD (ui/scenario-timer.js): started, not done, not settling, NPC up.
+   * @returns {{ id: string, label: string, fraction: number, paused: boolean }[]}
+   */
+  progressBarsView() {
+    const out = [];
+    if (!this._bars) return out;
+    for (const timer of this.timers) {
+      if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
+      if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
+      const v = this._bars.view(timer);
+      const reveal = timer.progressBar.revealText;
+      if (v) out.push({ id: timer.id, label: timer.label || '', fraction: v.fraction, paused: v.paused,
+        ...(typeof reveal === 'string' && reveal ? { revealText: reveal } : {}) });
+    }
+    return out;
+  }
+
+  /**
+   * Test bridge (systems/test-bridge/scenario-clock.js): fill every running bar by `ms`, as that much play with
+   * the player standing still would. A held bar does not move, as in play.
+   */
+  advanceProgressBars(ms) {
+    if (!this._bars || !(ms > 0) || this._barHeld()) return;
+    for (const timer of this.timers) {
+      if (!this._isBar(timer) || this.isDone(timer.id) || this._inFlight.has(timer.id)) continue;
+      if (this.getTimerStartTime(timer) === null || this._barNpcDown(timer)) continue;
+      this._bars.advance(timer, ms);
+    }
+  }
+
+  /** Unheld time until a running bar is full (fill left plus pause left), or null when it is not running. */
+  progressBarRemainingMs(timer) {
+    if (!this._isBar(timer) || this.isDone(timer.id) || this.getTimerStartTime(timer) === null) return null;
+    return this._bars.remainingMs(timer);
   }
 
   /**
@@ -709,6 +845,9 @@ class ScenarioTimerDispatcher {
 
 // Quiet spell a capped (`idleMaxWaitMs`) timer needs after the player was last busy, at most (see update()).
 ScenarioTimerDispatcher.CAP_GRACE_MS = 30000;
+// A player hit that landed on an NPC (CombatEvents.NPC_HIT_BY_PLAYER, events/combat-events.js; spelt out here
+// because the node harnesses inline this file and cannot resolve a new import)
+ScenarioTimerDispatcher.PLAYER_HIT_EVENT = 'npc_hit_by_player';
 
 // ES6 named export
 export { ScenarioTimerDispatcher };

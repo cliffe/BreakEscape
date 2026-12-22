@@ -370,3 +370,43 @@ test('an idleForMs timer past two caps still waits out a quiet spell after the l
     assert.deepEqual(jump(29000, g).fired, []);
     assert.deepEqual(jump(1000, g).fired, ['nudge']);
 });
+
+const bar = { id: 'upload', startOnGlobal: 'go', delayMs: 30000, progressBar: { npc: 'boss', pauseOnHitMs: 4000 }, setGlobal: { uploaded: true } };
+const startBarGame = async (timers) => {
+    const { ProgressBarTimers } = await import(join(js, 'ui/progress-bar-timers.js'));
+    const g = game(timers);
+    g.dispatcher = quiet(() => ScenarioTimerDispatcher.forGame({ timers }, g.gameClock, null, undefined, ProgressBarTimers));
+    window.scenarioTimerDispatcher = g.dispatcher;
+    return g;
+};
+
+test('a jump fills progress bars, pays off a hit pause first and fires the bar once', async () => {
+    window.gameState.globalVariables = {};
+    // The starter is due 10 s in: the bar counts only the rest of the jump
+    const g = await startBarGame([bar, { id: 'starter', delayMs: 10000, setGlobal: { go: true } }]);
+    jump(25000, g);
+    assert.equal(g.dispatcher.progressBarRemainingMs(bar), 15000);
+    quiet(() => window.eventDispatcher.emit('npc_hit_by_player', { npcId: 'boss' }));
+    const short = jump(18000, g);
+    assert.deepEqual(short.fired, []);
+    assert.deepEqual(short.waiting, []);
+    assert.equal(g.dispatcher.progressBarRemainingMs(bar), 1000);
+    assert.deepEqual(jump(60000, g).fired, ['upload']);
+    assert.equal(log.filter(l => l === 'set:uploaded').length, 1);
+});
+
+test('a jump leaves a held bar where it is, and a timer due mid-jump can cancel a bar', async () => {
+    window.gameState.globalVariables = { go: true };
+    let g = await startBarGame([bar]);
+    openScene = 'person-chat';
+    const held = jump(90000, g);
+    assert.deepEqual(held.fired, []);
+    assert.equal(g.dispatcher.progressBarRemainingMs(bar), 30000);
+    openScene = null;
+    window.gameState.globalVariables = { go: true };
+    const timers = [{ ...bar, cancelOnGlobal: 'stopped' }, { id: 'stopper', delayMs: 30000, setGlobal: { stopped: true } }];
+    g = await startBarGame(timers);
+    const r = jump(60000, g);
+    assert.deepEqual(r.fired, ['stopper'], 'both due at 30 s: the cancel wins');
+    assert.deepEqual(r.cancelled, ['upload']);
+});
