@@ -117,6 +117,7 @@ VAR privesc_guide_offered = false
 VAR privesc_guide_hint_given = false
 VAR rfid_guide_offered = false
 VAR rfid_guide_hint_given = false
+VAR fingerprint_guide_hint_given = false // The kit is in the start bag, so vault_reader_seen is the offer
 
 // Hub topic retirement flags
 VAR recruitment_method_discussed = false
@@ -299,7 +300,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 
 // ---- Field guides, one choice. Exposure-gated: offered by an eventMapping
 // ---- when the player meets the obstacle, handed over here on request.
-+ {(bludit_guide_offered and not bludit_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (rfid_guide_offered and not rfid_guide_hint_given)} [Send me a field guide.]
++ {(bludit_guide_offered and not bludit_guide_hint_given) or (lockpicking_guide_offered and not lockpicking_guide_hint_given) or (recon_guide_offered and not recon_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (rfid_guide_offered and not rfid_guide_hint_given) or (vault_reader_seen and not fingerprint_guide_hint_given)} [Send me a field guide.]
     -> field_guides
 
 // ---- Always available: the fallback that stops this hub ever running dry.
@@ -317,6 +318,8 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
     -> request_rfid_guide
 + {lockpicking_guide_offered and not lockpicking_guide_hint_given} [The lockpicking guide.]
     -> request_lockpicking_guide
++ {vault_reader_seen and not fingerprint_guide_hint_given} [The fingerprint guide.]
+    -> request_fingerprint_guide
 + {recon_guide_offered and not recon_guide_hint_given} [The network mapping guide.]
     -> request_recon_guide
 + {bludit_guide_offered and not bludit_guide_hint_given} [The Bludit guide.]
@@ -1096,6 +1099,15 @@ Light tension, find the binding pin, set it, repeat. Don't force it.
 + [Thanks.]
     Quiet hands. It'll give.
     -> support_hub
+
+=== request_fingerprint_guide ===
+#speaker:agent_0x99
+~ fingerprint_guide_hint_given = true
+#give_item:lab-workstation:safetynet_field_guide_fingerprints
+
+On its way. Dust lightly, and press out every bubble before you peel the tape.
+
+-> support_hub
 
 === request_privesc_guide ===
 #speaker:agent_0x99
