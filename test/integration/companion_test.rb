@@ -127,12 +127,14 @@ module BreakEscape
       BreakEscape::Engine.routes.routes.map { |r| r.path.spec.to_s }.grep(/companion/)
     end
 
+    # Set on the engine's own controller: once another test has set the flag there, a change on
+    # ActionController::Base is no longer inherited.
     def with_csrf
-      old = ActionController::Base.allow_forgery_protection
-      ActionController::Base.allow_forgery_protection = true
+      old = BreakEscape::ApplicationController.allow_forgery_protection
+      BreakEscape::ApplicationController.allow_forgery_protection = true
       yield
     ensure
-      ActionController::Base.allow_forgery_protection = old
+      BreakEscape::ApplicationController.allow_forgery_protection = old
     end
 
     # --- routes ---
