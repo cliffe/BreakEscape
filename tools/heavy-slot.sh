@@ -73,8 +73,9 @@ if [ -z "$DIR" ]; then
   common="$(git rev-parse --git-common-dir 2>/dev/null)" && DIR="$(cd "$common" 2>/dev/null && pwd)/be-heavy-slots"
 fi
 if ! command -v flock >/dev/null || [ -z "$DIR" ] || ! mkdir -p "$DIR" 2>/dev/null || [ ! -w "$DIR" ]; then
-  say "no queue here (needs flock and a writable git directory); running $LABEL straight away"
-  [ "$STATUS" = 1 ] && exit 0
+  none="no queue here (needs flock and a writable git directory)"
+  if [ "$STATUS" = 1 ]; then say "$none"; exit 0; fi
+  say "$none; running $LABEL straight away"
   run "$@"
 fi
 
@@ -94,6 +95,10 @@ fi
 started=$SECONDS
 told=0
 while :; do
+  if [ -n "$WHILE_PID" ] && ! kill -0 "$WHILE_PID" 2>/dev/null; then
+    say "$LABEL not run: process $WHILE_PID has gone"
+    exit 75
+  fi
   for ((i = 1; i <= COUNT; i++)); do
     if try_slot "$i"; then
       echo "$LABEL, pid $$, $PWD, since $(date +%H:%M)" > "$DIR/slot.$i"
@@ -103,10 +108,6 @@ while :; do
     fi
     exec 9>&-
   done
-  if [ -n "$WHILE_PID" ] && ! kill -0 "$WHILE_PID" 2>/dev/null; then
-    say "$LABEL not run: process $WHILE_PID has gone"
-    exit 75
-  fi
   if [ $((SECONDS - started)) -ge "$MAX_WAIT" ]; then
     say "no slot after $MAX_WAIT s; running $LABEL anyway"
     run "$@"

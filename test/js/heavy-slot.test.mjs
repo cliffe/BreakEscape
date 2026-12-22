@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { trainEnv } from './helpers/train-env.mjs';
 
@@ -17,7 +17,7 @@ let root;
 let n = 0;
 const started = [];
 const freshDir = () => { const d = join(root, `d${n += 1}`); mkdirSync(d); return d; };
-const env = (dir, extra = {}) => ({ ...trainEnv(), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', ...extra });
+const env = (dir, extra = {}) => ({ ...trainEnv(), HEAVY_SLOT_DIR: join(dir, 'slots'), HEAVY_SLOT_POLL: '1', HEAVY_SLOT_MAX_WAIT: '45', ...extra });
 
 // Start a command in a slot; .err collects this script's lines, .done resolves with the exit code.
 function start(dir, args, extra = {}) {
@@ -36,17 +36,16 @@ async function until(what, fn, ms = 20000) {
         await new Promise((r) => setTimeout(r, 25));
     }
 }
-// A command that marks <name>.on, then runs until <name>.go exists.
+// A command that marks <name>.on, then runs until <name>.go exists. It also ends when its folder has gone, so
+// a failed test leaves no loop behind to hold node's pipes open (that would hang the whole run).
 const job = (dir, name) => ['--label', name, 'bash', '-c',
-    `echo $$ > ${name}.pid; touch ${name}.on; while [ ! -e ${name}.go ]; do sleep 0.05; done`];
+    `echo $$ > ${name}.pid; touch ${name}.on; while [ ! -e ${name}.go ] && [ -e '${dir}/${name}.on' ]; do sleep 0.05; done`];
 const on = (dir, name) => existsSync(join(dir, `${name}.on`));
 const go = (dir, name) => writeFileSync(join(dir, `${name}.go`), '');
 
 before(() => { root = realpathSync(mkdtempSync(join(tmpdir(), 'heavy-slot-'))); });
 after(() => {
     for (const p of started) if (p.exitCode === null && p.signalCode === null) p.kill('SIGKILL');
-    // Let every job loop end, whatever a failed test left behind.
-    for (const d of readdirSync(root)) for (const j of ['a', 'b', 'c']) writeFileSync(join(root, d, `${j}.go`), '');
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
 
@@ -78,7 +77,9 @@ test('a third run waits, says so once, and starts when a slot frees', opts, asyn
     await new Promise((r) => setTimeout(r, 2500));
     assert.equal(on(dir, 'c'), false, 'c must not run while both slots are held');
     assert.equal(c.err.trim().split('\n').length, 1, c.err);
-    assert.match(c.err, /\[a, pid \d+.*\[b, pid \d+/);
+    // a and b race for slot 1, so either may be named first.
+    assert.match(c.err, /\[a, pid \d+/);
+    assert.match(c.err, /\[b, pid \d+/);
     go(dir, 'a');
     assert.equal(await a.done, 0);
     await until('c runs', () => on(dir, 'c'));
@@ -135,6 +136,14 @@ test('--while-pid: a waiter whose caller has gone gives up without running', opt
     await a.done;
 });
 
+test('--while-pid: a caller that has gone is noticed even when a slot is free', opts, async () => {
+    const dir = freshDir();
+    const gone = spawnSync('bash', ['-c', 'echo $$'], { encoding: 'utf8' }).stdout.trim();
+    const b = start(dir, ['--while-pid', gone, ...job(dir, 'b')]);
+    assert.equal(await b.done, 75);
+    assert.equal(on(dir, 'b'), false);
+});
+
 test('HEAVY_SLOT_SKIP=1, a nested call and the longest wait all run while the slot is held', opts, async () => {
     const dir = freshDir();
     const one = { HEAVY_SLOT_COUNT: '1' };
@@ -184,7 +193,7 @@ test('two worktrees of one repository share the slots', opts, async () => {
         p.done = new Promise((res) => p.on('close', res));
         return p;
     };
-    const a = inTree('main', ['--label', 'a', 'bash', '-c', 'touch ../a.on; while [ ! -e ../a.go ]; do sleep 0.05; done']);
+    const a = inTree('main', ['--label', 'a', 'bash', '-c', `touch ../a.on; while [ ! -e ../a.go ] && [ -e '${dir}/a.on' ]; do sleep 0.05; done`]);
     await until('a runs', () => on(dir, 'a'));
     const b = inTree('wt', ['--label', 'b', 'true']);
     await until('b waits', () => /b waits/.test(b.err));
@@ -203,4 +212,7 @@ test('without flock it runs straight away and says so', opts, () => {
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout, 'ran\n');
     assert.match(r.stderr, /no queue here/);
+    const s = spawnSync(join(bin, 'bash'), [SCRIPT, '--status'], { env: env(dir, { PATH: bin }), encoding: 'utf8', cwd: dir });
+    assert.equal(s.status, 0);
+    assert.doesNotMatch(s.stderr, /running/);
 });

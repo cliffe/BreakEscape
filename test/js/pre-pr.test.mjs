@@ -296,6 +296,22 @@ test('Ruby change runs rubocop', () => {
     assert.match(r.stdout, /rubocop\s+PASS/);
 });
 
+test('pre-pr gives the queue its own process id, so a killed pre-pr leaves no waiter behind', () => {
+    const repo = makeRepo();
+    // A stand-in queue: note the arguments, and whether the process id given is the caller.
+    stub(repo, 'tools/heavy-slot.sh', `#!/usr/bin/env bash
+while [ "$1" != --while-pid ]; do shift; done
+[ "$2" = "$PPID" ] && touch "$(dirname "$0")/../caller.ok"
+exit 0
+`);
+    stub(repo, 'bin/test-js', '#!/usr/bin/env bash\nexit 0\n');
+    put(repo, 'test/js/alpha.test.mjs', '// alpha\n');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'js test');
+    run(repo, []);
+    assert.equal(existsSync(join(repo, 'caller.ok')), true);
+});
+
 test('ink routes, JS tests and Rails tests each run inside a heavy-test slot; --no-queue skips it', () => {
     const repo = makeRepo();
     // Each stub notes the slot it runs in and fails with its own status, to show the status comes through.
