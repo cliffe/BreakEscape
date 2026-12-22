@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking, guardChoiceTaps } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
@@ -416,6 +416,7 @@ export class PersonChatMinigame extends MinigameScene {
                 if (!isNaN(numKey) && numKey >= 1 && numKey <= 9 && numKey <= visibleChoiceButtons.length) {
                     e.preventDefault();
                     e.stopPropagation();
+                    if (e.repeat) return;   // a held key is one pick, not one from every menu that follows
 
                     // numKey is 1-based, but choice index is 0-based
                     const choiceIndex = numKey - 1;
@@ -429,6 +430,8 @@ export class PersonChatMinigame extends MinigameScene {
      * Set up event listeners for UI interactions
      */
     setupEventListeners() {
+        guardChoiceTaps(this, this.ui.elements.choicesContainer, '.person-chat-choice-button');
+
         // Choice button clicks
         this.addEventListener(this.ui.elements.choicesContainer, 'click', (e) => {
             const choiceButton = e.target.closest('.person-chat-choice-button');
