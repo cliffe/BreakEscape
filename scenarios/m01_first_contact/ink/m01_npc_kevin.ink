@@ -156,7 +156,7 @@ Kevin Park: Now she's gone and nobody will tell me why.
 + [What was she investigating?]
     ~ warned_about_derek = true
     Kevin Park: I don't know exactly. Something about Derek's "external partners."
-        -> offer_tools
+    -> offer_tools
 + [Let's focus on the audit]
     Kevin Park: Right. Sorry. Let me get you set up.
     -> offer_tools
