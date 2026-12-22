@@ -38,10 +38,10 @@ const { default: behaviorModule } = await silently(() => import(pathToFileURL(jo
 const { NPCBehavior } = behaviorModule;
 
 // ---- punch-reach.js ----
-// A 48x48 body centred on (200, 200); the punch origin sits 31 px below the sprite (atlas punchOrigin)
-const body = { left: 176, right: 224, top: 176, bottom: 224 };
+// A 24x24 body centred on (200, 200). The engine samples the 4 corners and the centre (bodyOverlapsCone), not edges.
+const body = { left: 188, right: 212, top: 188, bottom: 212 };
 const aim = { x: 200, y: 200 };
-const geom = { originD: { x: 0, y: 31 }, aim, body, range: 32, halfAngleDeg: 40 };
+const geom = { originD: { x: 0, y: 0 }, aim, body, range: 32, halfAngleDeg: 40 };
 
 test('snapDirection matches fight-styles directionToward for every octant', () => {
     for (let a = 0; a < 360; a += 7) {
@@ -52,36 +52,41 @@ test('snapDirection matches fight-styles directionToward for every octant', () =
 });
 
 test('punchLandsFrom: from just left of the body the punch lands; from far off it does not', () => {
-    // sprite at (150, 169): origin (150, 200), 26 px from the body's left edge, facing right
-    assert.equal(PR.punchLandsFrom({ x: 150, y: 169 }, geom), true);
-    assert.equal(PR.punchLandsFrom({ x: 100, y: 169 }, geom), false);
+    // origin (165, 200) faces right; the top-left corner is 25.9 px away at -27.5 degrees
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 200 }, geom), true);
+    assert.equal(PR.punchLandsFrom({ x: 100, y: 200 }, geom), false);
+});
+
+test('punchLandsFrom: the punch origin offset (feet below the sprite) is used', () => {
+    // sprite (165, 169), origin 31 px lower at (165, 200); the auto-face is down-right from the sprite
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 169 }, { ...geom, originD: { x: 0, y: 31 } }), true);
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 120 }, { ...geom, originD: { x: 0, y: 31 } }), false);
 });
 
 test('punchLandsFrom: an origin inside the body always lands', () => {
-    assert.equal(PR.punchLandsFrom({ x: 200, y: 170 }, geom), true);
+    assert.equal(PR.punchLandsFrom({ x: 200, y: 200 }, geom), true);
 });
 
 test('punchLandsFrom: slack takes px off the range', () => {
-    // origin (150, 200): the nearest sample (left edge, centre row) is 26 px away
-    assert.equal(PR.punchLandsFrom({ x: 150, y: 169 }, { ...geom, slack: 4 }), true);
-    assert.equal(PR.punchLandsFrom({ x: 150, y: 169 }, { ...geom, slack: 8 }), false);
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 200 }, { ...geom, slack: 4 }), true);
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 200 }, { ...geom, slack: 8 }), false);
 });
 
 test('punchLandsFrom: the cone faces the aim point, as the auto-face does', () => {
-    // Below the body, origin (200, 250): 26 px from the bottom edge, facing up at the aim
-    assert.equal(PR.punchLandsFrom({ x: 200, y: 219 }, geom), true);
+    // Below the body: faces up at the aim, the bottom-left corner is 25.9 px away inside the cone
+    assert.equal(PR.punchLandsFrom({ x: 200, y: 235 }, geom), true);
     // The same spot with the aim far to the right: the punch faces right and misses the body above
-    assert.equal(PR.punchLandsFrom({ x: 200, y: 219 }, { ...geom, aim: { x: 400, y: 219 } }), false);
+    assert.equal(PR.punchLandsFrom({ x: 200, y: 235 }, { ...geom, aim: { x: 400, y: 235 } }), false);
 });
 
 test('punchLandsFrom: missing inputs never land', () => {
     assert.equal(PR.punchLandsFrom(null, geom), false);
-    assert.equal(PR.punchLandsFrom({ x: 150, y: 169 }, { ...geom, body: null }), false);
-    assert.equal(PR.punchLandsFrom({ x: 150, y: 169 }, { ...geom, range: 0 }), false);
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 200 }, { ...geom, body: null }), false);
+    assert.equal(PR.punchLandsFrom({ x: 165, y: 200 }, { ...geom, range: 0 }), false);
 });
 
 test('punchSearchRadius: punch range plus half the body diagonal', () => {
-    assert.equal(Math.round(PR.punchSearchRadius(body, 32)), Math.round(32 + Math.hypot(48, 48) / 2));
+    assert.equal(Math.round(PR.punchSearchRadius(body, 32)), Math.round(32 + Math.hypot(24, 24) / 2));
     assert.equal(PR.punchSearchRadius(null, 32), 32);
 });
 
