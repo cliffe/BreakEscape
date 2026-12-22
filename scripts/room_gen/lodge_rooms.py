@@ -765,6 +765,10 @@ HALL_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 71, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 231, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_portrait", "x": 193, "y_top": 12, "layer": "items", "base": 0},
+    # B2: the sigil banner hangs over the lectern (x 106-126, bottom y 51, just above the lectern slot at y 51.2), east
+    # of the N door corner (x 32-64); a second past master (lodge_portrait2) between the E lantern and the NE door corner.
+    {"key": "lodge_sigil_banner1", "x": 106, "y_top": 13, "layer": "items", "base": 0},
+    {"key": "lodge_portrait2", "x": 253, "y_top": 13, "layer": "items", "base": 0},
 ]
 
 # Bar props (A9; tools/eh_art/make_bar_office_cloak_props.py, all scripted). The counter, back shelf and the three round
