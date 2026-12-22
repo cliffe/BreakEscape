@@ -1,4 +1,5 @@
-// m09 gate minors m1/m3: count "Task Complete" toasts for a task with a DOM observer.
+// m09 gate minors m1/m3: count "Task Complete" toasts for a task with a DOM observer. A tick batched
+// with other updates from the same run shows under an "N updates" title, so those count too.
 // usage: node m09fix-toast.mjs <mode> <gameId> <port> <outDir>
 //   mode "talk"  : game seeded at the cage with nightshade_file_held; talk Sorensen down (sorensen_fate talked)
 //   mode "ko"    : same seed; knock Sorensen out (debugKO), the npc_ko mapping sets sorensen_fate ko
@@ -23,7 +24,7 @@ await page.addInitScript(() => {
       for (const m of ms) for (const n of m.addedNodes) {
         if (n.nodeType !== 1) continue;
         const nodes = [n, ...n.querySelectorAll('*')];
-        for (const x of nodes) if (/notification/.test(x.className || '') && /Task Complete|Stop Sorensen|vendor notice/.test(x.textContent || '') && !x.__seen && x.children.length) {
+        for (const x of nodes) if (/notification/.test(x.className || '') && /Task Complete|\d+ updates[\s\S]*✓ |Stop Sorensen|vendor notice/.test(x.textContent || '') && !x.__seen && x.children.length) {
           x.__seen = true; window.__toasts.push({ t: Date.now() - start, text: x.textContent.trim().replace(/\s+/g, ' ').slice(0, 120) });
         }
       }
