@@ -86,6 +86,7 @@ BreakEscape::Engine.routes.draw do
       get 'objectives'                                      # Get current objective state
       get 'capture_secrets'   # SE: authored secret for each earned credential capture (stripped from the bootstrap)
       post 'log_read'         # Personal quests (slice 2): records a served log source in logsRead, after repeating log_rows' checks
+      post 'log_row'          # Ops log event rows (PLAN_V): writes one authored eventRow of a declared source, once
       get 'log_rows'          # Ops log reader (OPS_LOG_ROWS_PLAN.md section 6): the rows of an ops_log_terminal's source
       get 'found_mail'        # SE: seeded mail of a found account, served once the account is found (stripped from the bootstrap)
       get 'keyring'           # Credential keyring (CREDENTIAL_KEYRING_PLAN.md K1): the player's earned credentials, computed server-side

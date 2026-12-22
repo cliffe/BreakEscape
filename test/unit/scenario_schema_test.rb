@@ -225,7 +225,8 @@ class ScenarioSchemaWalkTest < Minitest::Test
     'sis01_healthcare: rooms/it_security_office/objects/1/scenarioData/minigameData/completionActions/0 (type set_global)',
     'sis01_healthcare: rooms/it_security_office/objects/1/scenarioData/minigameData/progressActions/0 (type set_global)',
     'sis01_healthcare: rooms/it_security_office/objects/1/scenarioData/minigameData/progressActions/1 (type set_global)',
-    'test_clone_left_card: rooms/office/objects/2/onOwnerNoticesMissing/0 (type set_global)'
+    'test_clone_left_card: rooms/office/objects/2/onOwnerNoticesMissing/0 (type set_global)',
+    'test_ops_event_rows: rooms/lobby/objects/2/actions/0/do/0 (type set_global)'
   ].sort.freeze
 
   def test_corpus_has_no_setglobal_map_under_nil
