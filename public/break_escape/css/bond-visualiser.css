@@ -247,7 +247,7 @@
 }
 
 /* Narrow or short windows: the mission name drops to the small pixel size */
-@media (max-width: 700px), (max-height: 500px) {
+@media (max-width: 600px), (max-height: 500px) {
   #bond-vis-overlay .bv-title-block h1 { font-size: 8px; }
 }
 
