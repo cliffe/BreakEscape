@@ -7,9 +7,11 @@ import { join, dirname } from 'node:path';
 
 const jsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../public/break_escape/js');
 // A relative specifier ending in one of these, however many ./ and ../ lead it.
-const HELPERS = ['utils/phaser-alive.js', 'utils/note-read-on-open.js', 'utils/parse-literal.js'];
+const HELPERS = ['utils/phaser-alive.js', 'utils/note-read-on-open.js', 'utils/parse-literal.js', 'systems/found-note-sprite.js'];
 // Sibling imports from a utils/ file ('./parse-literal.js') lose the utils/ prefix.
 const UTILS_SIBLINGS = ['parse-literal.js'];
+// Sibling imports from a systems/ file ('./found-note-sprite.js', from inventory.js, item-drop.js).
+const SYSTEMS_SIBLINGS = ['found-note-sprite.js'];
 
 export async function resolve(specifier, context, nextResolve) {
     try {
@@ -19,6 +21,9 @@ export async function resolve(specifier, context, nextResolve) {
             const rest = specifier.replace(/^(?:\.{1,2}\/)+/, '');
             if (specifier.startsWith('./') && UTILS_SIBLINGS.includes(rest)) {
                 return { url: pathToFileURL(join(jsRoot, 'utils', rest)).href, shortCircuit: true };
+            }
+            if (specifier.startsWith('./') && SYSTEMS_SIBLINGS.includes(rest)) {
+                return { url: pathToFileURL(join(jsRoot, 'systems', rest)).href, shortCircuit: true };
             }
             if (HELPERS.includes(rest)) return { url: pathToFileURL(join(jsRoot, rest)).href, shortCircuit: true };
         }
