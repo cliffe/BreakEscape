@@ -88,6 +88,7 @@ import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, 
 import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
+import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -2484,6 +2485,10 @@ export async function create() {
     // core/rooms.js syncs each room as its sprites are made.
     installPostitMarks(this);
 
+    // The punch hint when an NPC turns hostile, once, after any chat closes
+    try { window._removeCombatHintOnHostile?.(); } catch (e) { /* replaced below */ }
+    window._removeCombatHintOnHostile = installCombatHintOnHostile();
+
     // Initialize combat systems
     COMBAT_CONFIG.validate();
     // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
@@ -2531,6 +2536,7 @@ export async function create() {
     }
     window.npcHealthBars = new NPCHealthBars(this);
     installBossBar(window);
+    window.npcInfluencePips?.destroy?.();   // a scene restart: the old one stops listening
     window.npcInfluencePips = new NPCInfluencePips(this);
     window.gameOverScreen = new GameOverScreen();
     
@@ -3067,11 +3073,14 @@ export async function create() {
         const doorwayThrough = window.player
             ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
             : null;
+        // A person who still holds the way once the walk gives up gets the same words an object tap
+        // has (tapWalkBlocked); player.js says it only when a person is against him (BL1).
+        const sayPersonInWay = () => window.gameAlert?.("Someone's in the way.", 'info', '', 2500, { low: true });
         if (doorwayThrough) {
-            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y, { onPersonBlocks: sayPersonInWay });
             return;
         }
-        movePlayerToPoint(worldX, worldY);
+        movePlayerToPoint(worldX, worldY, { onPersonBlocks: sayPersonInWay });
         startHoldWalk();
     });
 
@@ -3107,6 +3116,8 @@ export async function create() {
         window.soundManager = soundManager;
     }
     console.log('🔊 Sound Manager initialized');
+    // Lodge loops download only when this scenario's rooms name them (no-op for other missions)
+    window.soundManager.loadLoopsForRooms?.(window.gameScenario?.rooms, window.gameScenario?.startRoom);
     
     // Show introduction
     introduceScenario();

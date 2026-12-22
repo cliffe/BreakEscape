@@ -1196,7 +1196,7 @@
   <image source="../objects/qdc_lab_desk1.png" width="58" height="43"/>
  </tile>
  <tile id="408">
-  <image source="../objects/qdc_filing_steel1.png" width="29" height="60"/>
+  <image source="../objects/qdc_filing_steel1.png" width="29" height="47"/>
  </tile>
  <tile id="409">
   <image source="../objects/filing_cabinet_locked2.png" width="29" height="60"/>

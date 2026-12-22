@@ -37,7 +37,8 @@ printf '| Stage | Game | Passed | Expected | Result |\n|---|---|---|---|---|\n' 
 
 stage() { # n
   local name="sc7-age-$1"
-  timeout 900 "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$GAME" --headless true \
+  # 15 min of this limit is the longest wait for a browser slot
+  timeout 1800 "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$GAME" --headless true \
     --log "$OUT/$name.log" < "$DIR/bridge-$name.jsonl" > "$OUT/$name.out" 2> "$OUT/$name.err"
   "$NODE" tools/playtest/se/check-bridge.mjs --expect "$DIR/bridge-$name.jsonl" "$OUT/$name.log" > "$OUT/$name.check" 2>&1
   local rc=$?

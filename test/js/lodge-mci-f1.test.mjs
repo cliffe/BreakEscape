@@ -79,7 +79,7 @@ test('at or above the price the request is free: no push, no cost', () => {
 });
 
 test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never the old online cells', () => {
-    const want = { quayle: ['lodge_hs_quayle_oduya_own_name'], hargreaves: ['lodge_hs_hargreaves_menon_deepone', 'lodge_hs_hargreaves_menon_codex'] };
+    const want = { quayle: ['lodge_hs_quayle_oduya_own_name'], hargreaves: ['lodge_hs_hargreaves_menon_codex'] };
     for (const s of DONE) {
         const r = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
         for (const id of want[s]) { assert.equal(r.v(`se_intel_${id}`), true, id); }
@@ -89,7 +89,7 @@ test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never t
 
 const LABELS = {
     quayle: { show: "What's in your cuff pocket?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
-    hargreaves: { show: 'What have you got in that folder?', gossip: 'Who runs the forum?', ask: 'What do you make of the other members?' },
+    hargreaves: { show: 'What have you got in that folder?', gossip: 'Seen anyone with the Codex?', ask: 'What do you make of the other members?' },
 };
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
@@ -145,7 +145,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v(`ded_l_${s}_influence`), -10, `${s} ${k}`);
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         assert.ok(r.text.includes('It worked, but it cost you some goodwill'), `${s} ${k}: cost note`);
-        const grant = r.text.search(/#grant_fact|Narrator: She (turns out|tips out)|Mei Lin Hargreaves: (Ravi's DeepOne|I asked Ravi who moderates)|I post as myself/);
+        const grant = r.text.search(/#grant_fact|Narrator: She (turns out|tips out)|Mei Lin Hargreaves: (Ravi's DeepOne|I saw Ravi at the library copier)|I post as myself/);
         assert.ok(grant >= 0 && grant < r.text.indexOf('It worked, but it cost you'), `${s} ${k}: information first`);
     }
 });
