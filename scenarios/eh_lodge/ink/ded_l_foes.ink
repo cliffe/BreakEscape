@@ -50,40 +50,45 @@ Father Dagon: ...I am here. #exit_conversation
 
 === fed ===
 Father Dagon in full flood: ...every one of you... mine... #set_global:lodge_fed_chat_open:true
-Narrator: By then Dagon had fed on every mistake of the night:
-{ lodge_fed:
+{ lodge_fed and fed_list_has_items():
+    Narrator: By then Dagon had fed on every mistake of the night:
     {
     - pq_ded_l_quayle_wronged:
         Narrator: Professor Harriet Quayle, struck for nothing.
     - pq_ded_l_quayle_revealed:
-        Narrator: Professor Harriet Quayle, helped along.
+        Narrator: Professor Harriet Quayle, whose errand you ran.
     }
     {
     - pq_ded_l_menon_wronged:
         Narrator: Ravi Menon, struck for nothing.
     - pq_ded_l_menon_revealed:
-        Narrator: Ravi Menon, helped along.
+        Narrator: Ravi Menon, whose errand you ran.
     }
     {
     - pq_ded_l_oduya_wronged:
         Narrator: Delphine Oduya, struck for nothing.
     - pq_ded_l_oduya_revealed:
-        Narrator: Delphine Oduya, helped along.
+        Narrator: Delphine Oduya, whose errand you ran.
     }
     {
     - pq_ded_l_wrona_wronged:
         Narrator: Tomasz Wrona, struck for nothing.
     - pq_ded_l_wrona_revealed:
-        Narrator: Tomasz Wrona, helped along.
+        Narrator: Tomasz Wrona, whose errand you ran.
     }
     {
     - pq_ded_l_hargreaves_wronged:
         Narrator: Mei Lin Hargreaves, struck for nothing.
     - pq_ded_l_hargreaves_revealed:
-        Narrator: Mei Lin Hargreaves, helped along.
+        Narrator: Mei Lin Hargreaves, whose errand you ran.
     }
+- else:
+    Narrator: The tide came in while the board was still open.
 }
 Handler: It's fed. That's it, then. Get out before the sea comes up those stairs.
 #set_global:lodge_lost:true
 #exit_conversation
 -> DONE
+
+=== function fed_list_has_items() ===
+~ return pq_ded_l_quayle_wronged or pq_ded_l_quayle_revealed or pq_ded_l_menon_wronged or pq_ded_l_menon_revealed or pq_ded_l_oduya_wronged or pq_ded_l_oduya_revealed or pq_ded_l_wrona_wronged or pq_ded_l_wrona_revealed or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_revealed
