@@ -248,6 +248,30 @@
     }
 }
 
+/* A small phone on its side (667x375, 568x320): the frame takes the full height of its container,
+   the title uses the reading face so it fits one or two lines, and the note about what is missing
+   has a row of its own above the buttons, where it wraps to two lines instead of five. */
+@media (max-height: 400px) {
+    .pretext-prep {
+        max-height: 100%;
+    }
+    .pretext-title {
+        font-family: inherit;
+        font-size: 18px;
+        line-height: 22px;
+    }
+    .pretext-bar {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 4px 10px;
+    }
+    .pretext-gate {
+        order: -1;
+        flex: 1 0 100%;
+        line-height: 20px;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .pretext-prep,
     .pretext-prep * {
