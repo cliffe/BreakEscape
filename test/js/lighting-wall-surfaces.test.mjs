@@ -1,7 +1,9 @@
 // Wall surfaces (systems/lighting.js wallSurfaces, wallRegions, capColor, drawDoorShades). Reduced design
 // (tmp/handover/eh-art/work/walllight/DESIGN.md): the room fill is unchanged and pools still run up the wall
 // face; only the wall tops (caps) are painted over after the door spill, and a shut shared door in a darker
-// west room's wall is shaded to that wall's level.
+// west room's wall is shaded to that wall's level. At the Full effects level the back-wall faces are also
+// refilled after the floor lights, each pool crossing a face's base washes up it, and lights on the back wall go
+// on after the refill; Reduced and Off keep the pools up the face.
 // Run with: node test/js/lighting-wall-surfaces.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -31,7 +33,7 @@ writeFileSync(join(dir, 'lighting.mjs'), readFileSync(join(js, 'systems/lighting
     .replace("'../utils/constants.js'", "'./constants.mjs'").replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./npc-sprite-style.js'", "'./npc-sprite-style.mjs'").replace("'./room-hearing.js'", "'./room-hearing.mjs'")
     .replace("'./workstation-state.js'", "'./workstation-state.mjs'").replace("'./npc-los.js'", "'./npc-los.mjs'"));
-const { LightingSystem, wallRegions, capColor, shadeTint } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
+const { LightingSystem, wallRegions, capColor, shadeTint, faceWashes, washAlpha, poolFalloff } = await import(pathToFileURL(join(dir, 'lighting.mjs')).href);
 
 const room = (x, y, w, h) => ({ position: { x, y }, map: { width: w, height: h, widthInPixels: w * T, heightInPixels: h * T }, doorSprites: [] });
 const spec = (s) => Object.fromEntries(Object.entries(s).map(([id, [x, y, w, h]]) => [id, room(x, y, w, h)]));
@@ -168,7 +170,7 @@ test('capColor: CAP_K of its own ambient; lifts toward a brighter neighbour, nev
 
 // ---- a redraw: caps last, shades only where they should be -------------------------------------------------
 const ADD = 1, MULTIPLY = 2, RESX = 0.5, BLOCK = 16, OX = -64, OY = -64;
-function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false }) {
+function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = false, floorPool = false, effects = undefined }) {
     const rs = spec(LAYOUTS['stacked pair']);
     const dp = (id, from, direction) => ({ doorProperties: { roomId: id, connectedRoom: from, direction, worldX: 336, worldY: 160, shared: true, open } });
     rs.b.doorSprites.push(dp('b', 'a', 'west'));
@@ -177,7 +179,7 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     const rt = {
         x: 0, y: 0, width: 2000, height: 1000, displayWidth: 4000, displayHeight: 4000,
         setPosition() {}, clear() {}, beginDraw() {}, endDraw() {},
-        stamp(key, frame, x, y, o) { log.push({ key, x: x / RESX + OX, y: y / RESX + OY, w: (o.scaleX ?? 0) * BLOCK / RESX, h: (o.scaleY ?? 0) * BLOCK / RESX, blend: o.blendMode, tint: o.tint, scale: o.scale }); return rt; },
+        stamp(key, frame, x, y, o) { log.push({ key, frame, x: x / RESX + OX, y: y / RESX + OY, w: (o.scaleX ?? 0) * BLOCK / RESX, h: (o.scaleY ?? 0) * BLOCK / RESX, blend: o.blendMode, tint: o.tint, scale: o.scale, sx: o.scaleX, sy: o.scaleY, alpha: o.alpha }); return rt; },
     };
     const sys = Object.create(LightingSystem.prototype);
     sys.scene = { cameras: { main: { worldView: { x: 0, y: 0, right: 1000, bottom: 340 } } } };
@@ -185,7 +187,9 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     sys.stripCmds = []; sys.stripCmdCount = 0; sys.stripNorth = new Set(); sys.stripSegments = []; sys.stripDebug = { at: 0, segments: [] };
     const mk = (id, level, lights) => ({ roomId: id, level, on: level > 0, panels: [], emitters: [], panelAdd: 0, glowLitFade: 0, darkAmbient: 0x101424, litAmbient: 0xc4cad8, panelColor: 0xffffff, extraLights: lights });
     // a: a lamp on its back wall face (wall-mounted) and a pool on the cap row; b: a floor lamp
-    sys.rooms = new Map([['a', mk('a', aLevel, [{ x: 100, y: 40, radius: 40, color: 0xffffff, intensity: 1 }, ...(extraWall ? [{ x: 200, y: 6, radius: 30, color: 0xffffff, intensity: 1 }] : [])])], ['b', mk('b', bLevel, [{ x: 500, y: 200, radius: 40, color: 0xffffff, intensity: 1 }])]]);
+    sys.rooms = new Map([['a', mk('a', aLevel, [{ x: 100, y: 40, radius: 40, color: 0xffffff, intensity: 1 }, ...(extraWall ? [{ x: 200, y: 6, radius: 30, color: 0xffffff, intensity: 1 }] : []),
+        ...(floorPool ? [{ x: 200, y: 80, radius: 40, color: 0xffffff, intensity: 1 }] : [])])], ['b', mk('b', bLevel, [{ x: 500, y: 200, radius: 40, color: 0xffffff, intensity: 1 }])]]);
+    window.atmosphere = effects ? { effectiveLevel: () => effects } : undefined;
     for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'stampNpcGlows', 'updateAtmosphere', 'stampNpcTorches']) sys[m] = () => {};
     sys.roomLevel = (s) => s.level;
     sys.collectFigures = () => [];
@@ -194,6 +198,7 @@ function redraw({ aLevel, bLevel, open = false, live = ['a', 'b'], extraWall = f
     window.roomDormancy = { isDormant: (id) => dormant.includes(id) };
     sys.update(1000);
     window.roomDormancy = undefined;
+    window.atmosphere = undefined;
     return { log: log.slice(1), sys };
 }
 const isCap = (e) => e.key === 'be_light_shade' && e.blend === undefined;
@@ -252,4 +257,82 @@ test('the room fill is unchanged: same block stamps as drawnAreas, door cell fil
     assert.ok(log.indexOf(cell[0]) < log.findIndex(e => e.blend === ADD));
     const pieces = ['a', 'b'].reduce((n, id) => n + sys.wallSurfaces(id, new Set(['a', 'b']), sys.sharedDoorCells([...sys.rooms.values()], (s) => s.drawAmbient)).fill.length, 0);
     assert.equal(fills.length, pieces + 1, 'one block per drawnAreas piece plus the door cell');
+});
+
+// ---- Full effects level: face refill, washes, wall lights after; Reduced and Off unchanged ---------------------
+const isFace = (e) => e.key === 'be_light_face';
+const isWash = (e) => e.key === 'be_light_wash' || e.key === 'be_light_wash_flat';
+// A wash stamps a frame of columns c0..c1 (named c<c0>_<c1>) of a 64x64 texture: its size from that, not BLOCK.
+const sizeOf = (e) => {
+    if (!isWash(e)) return e;
+    const [c0, c1] = e.frame.slice(1).split('_').map(Number);
+    return { ...e, w: (e.sx * (c1 - c0)) / RESX, h: (e.sy * 64) / RESX };
+};
+const at = (e, x, y) => { const r = sizeOf(e); return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; };
+
+test('faceWashes: the chord at the base, clipped to the piece, alpha the pool at the base; none from above or out of reach', () => {
+    const face = { side: 'north', x: 12, y: 12, w: 300, h: 52, base: 64 };
+    const [w] = faceWashes([{ x: 100, y: 80, radius: 40, alpha: 1, color: 0xffffff }], [face]);
+    const c = Math.sqrt(40 * 40 - 16 * 16);
+    assert.ok(Math.abs(w.x - (100 - c)) < 1e-9 && Math.abs(w.w - 2 * c) < 1e-9, 'chord width at the base');
+    assert.deepEqual([w.y, w.h, w.c0, w.c1], [12, 52, 0, 64]);
+    assert.ok(Math.abs(w.alpha - poolFalloff(16 / 40)) < 1e-12);
+    const [cl] = faceWashes([{ x: 20, y: 80, radius: 40, alpha: 2, color: 1 }], [face]);
+    assert.equal(cl.x, 12, 'clipped to the piece');
+    assert.ok(cl.c0 > 0 && cl.c1 === 64, 'and the texture columns with it');
+    assert.ok(Math.abs(cl.alpha - poolFalloff(16 / 40)) < 1e-12, 'alpha capped at 1 like the pool stamp');
+    assert.deepEqual(faceWashes([{ x: 100, y: 40, radius: 40, alpha: 1 }], [face]), [], 'a light on the wall: no wash');
+    assert.deepEqual(faceWashes([{ x: 100, y: 110, radius: 40, alpha: 1 }], [face]), [], 'out of reach of the base');
+    assert.deepEqual(faceWashes([{ x: 100, y: 80, radius: 40, alpha: 1 }], [{ ...face, side: 'west' }]), [], 'side faces keep the pool');
+    assert.deepEqual(faceWashes([{ x: 500, y: 80, radius: 40, alpha: 1 }], [face]), [], 'past the piece');
+});
+
+test('washAlpha: the pool profile across; flat in a lit room, fading to WASH_TOP at the top in a dark one', () => {
+    assert.equal(washAlpha(0, 1, false), 1);
+    assert.equal(washAlpha(0, 0, true), 1);
+    assert.ok(Math.abs(washAlpha(0, 0, false) - 0.5) < 1e-12);
+    assert.ok(Math.abs(washAlpha(0.5, 1, true) - poolFalloff(0.5)) < 1e-12);
+    assert.equal(washAlpha(1, 1, true), 0);
+});
+
+test('Full: a floor pool is cut at the face (refill in the room ambient) and washes up it; the wall lamp goes on after', () => {
+    for (const [aLevel, key] of [[0, 'be_light_wash'], [1, 'be_light_wash_flat']]) {
+        const { log, sys } = redraw({ aLevel, bLevel: 1, floorPool: true });
+        const pool = log.findIndex(e => e.blend === ADD && Math.abs(e.x - 200) < 1 && Math.abs(e.y - 80) < 1);
+        const fill = log.findIndex(e => isFace(e) && at(e, 200, 40));
+        const wash = log.findIndex(e => isWash(e) && at(e, 200, 40));
+        const lamp = log.findIndex(e => e.blend === ADD && Math.abs(e.x - 100) < 1 && Math.abs(e.y - 40) < 1);
+        assert.ok(pool >= 0 && pool < fill && fill < wash && wash < lamp, `${aLevel}: pool ${pool} < refill ${fill} < wash ${wash} < wall lamp ${lamp}`);
+        assert.equal(log[fill].tint, sys.rooms.get('a').drawAmbient, 'refill in the room ambient: the face never drops below it');
+        assert.equal(log[fill].blend, undefined);
+        assert.equal(log[wash].key, key);
+        assert.equal(log[wash].blend, ADD, 'washes only add');
+        const wr = sizeOf(log[wash]);
+        assert.deepEqual([wr.y, Math.round(wr.h * 1e6) / 1e6], [12, 52], 'the face rows only, not the cap');
+        assert.ok(Math.abs(log[wash].alpha - (aLevel ? 1 : 0.6) * poolFalloff(16 / 40)) < 1e-9, 'the pool\'s own alpha (0.6 while off) at the base');
+        assert.ok(log.slice(lamp + 1).every(e => !(isFace(e) && at(e, 100, 40))), 'nothing covers the wall lamp');
+    }
+});
+
+test('Reduced and Off: no face pass; Full draws the same stamps plus the face pass (order aside)', () => {
+    const sig = (e) => `${e.key}|${e.x.toFixed(2)}|${e.y.toFixed(2)}|${e.w.toFixed(2)}|${e.h.toFixed(2)}|${e.blend}|${e.tint}|${e.scale}`;
+    for (const [aLevel, bLevel] of [[0, 1], [1, 0], [1, 1], [0, 0]]) {
+        const full = redraw({ aLevel, bLevel, floorPool: true, extraWall: true }).log;
+        assert.ok(full.some(isFace) && full.some(isWash), 'Full has the face pass');
+        for (const effects of ['reduced', 'off']) {
+            const red = redraw({ aLevel, bLevel, floorPool: true, extraWall: true, effects }).log;
+            assert.equal(red.filter(e => isFace(e) || isWash(e)).length, 0, `${effects}: no face pass`);
+            assert.deepEqual(full.filter(e => !isFace(e) && !isWash(e)).map(sig).sort(), red.map(sig).sort(), `${effects} ${aLevel}/${bLevel}`);
+        }
+        assert.deepEqual(redraw({ aLevel, bLevel, floorPool: true, extraWall: true, effects: 'full' }).log.map(sig), full.map(sig), 'no atmosphere system reads as Full');
+    }
+});
+
+test('Full keeps the #507 fill and the caps: same block stamps, caps still last', () => {
+    const full = redraw({ aLevel: 0, bLevel: 1, floorPool: true });
+    const red = redraw({ aLevel: 0, bLevel: 1, floorPool: true, effects: 'reduced' });
+    const blocks = (l) => l.log.filter(e => e.key === 'be_light_block').length;
+    assert.equal(blocks(full), blocks(red));
+    const lastAdd = full.log.slice(0, -1).map((e, i) => [e, i]).filter(([e]) => e.blend === ADD).pop()[1];
+    assert.ok(full.log.findIndex(isCap) > lastAdd);
 });
