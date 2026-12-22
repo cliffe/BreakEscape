@@ -199,6 +199,11 @@ Everything after that is joining up the cells' money.
 + {h_ko() and n1() < 4} [About the fund. I'm ready to decide.]
     -> on_satoshi_ko
 
+// Direct, high up, until sent: the general guide choice below is capped and can drop off,
+// which would hide the guide from a player who has just failed the case reader.
++ {h_fpguide()} [Send me the fingerprint guide.]
+    -> request_fingerprint_guide
+
 // Story beats, latest first, each retired once the story has moved past it
 + {h_net() and n2() < 4} [The whole estate is mapped. Where does that leave us?]
     ~ reacted_network = true
@@ -510,7 +515,9 @@ Try the other way first.
 === function h_word ===
 ~ return (irina_ko or irina_taken or irina_struck) && not found_password_lists && has_text_file
 === function h_guide ===
-~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given) or (signing_case_tried && not fingerprint_guide_hint_given)
+~ return (druid_guide_offered && not druid_guide_hint_given) or (privesc_guide_offered && not privesc_guide_hint_given) or (cracking_guide_offered && not cracking_guide_hint_given) or (recon_guide_offered && not recon_guide_hint_given) or (rfid_guide_offered && not rfid_guide_hint_given) or (lockpick_guide_offered && not lockpick_guide_hint_given) or (signing_case_tried && signing_record_found && not fingerprint_guide_hint_given)
+=== function h_fpguide ===
+~ return h_case() && not fingerprint_guide_hint_given
 === function h_safe ===
 ~ return found_architects_fund && not architect_identity_found && not executive_safe_opened
 === function h_money ===
@@ -528,6 +535,9 @@ Try the other way first.
 === function n2 ===
 ~ temp n = n1()
 {h_ko():
+    ~ n += 1
+}
+{h_fpguide():
     ~ n += 1
 }
 ~ return n
