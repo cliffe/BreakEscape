@@ -4674,7 +4674,14 @@ CREDITS
 <%= member_credits %>
           { "text": "Your handler: Dagon's gone back down. I'll file him under weather.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
           { "text": "Your handler: He's gone back down, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
-          { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
+          { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" },
+          { "section": "WHAT YOU USED", "lines": [
+            { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
+            { "text": "You guessed a phone code from what its owner had posted in public. Birthdays, even a cat's, are the first thing anyone tries.", "condition": "globalVars.lodge_se_pin" },
+            { "text": "You lifted a print off a glass and a reader let you in on it. A reader that also asks for a code would have kept you out.", "condition": "globalVars.lodge_vestry_print" },
+            { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
+          ] },
+          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -4701,6 +4708,13 @@ CREDITS
           { "text": "LOST", "style": "subtitle" },
           { "text": "" },
 <%= member_credits.sub(/,\z/, '') %>
+          ,{ "section": "WHAT YOU USED", "lines": [
+            { "text": "You opened a member's bag while they were busy elsewhere. A bag that goes where its owner goes keeps its secrets.", "condition": "globalVars.lodge_se_bag" },
+            { "text": "You guessed a phone code from what its owner had posted in public. Birthdays, even a cat's, are the first thing anyone tries.", "condition": "globalVars.lodge_se_pin" },
+            { "text": "You lifted a print off a glass and a reader let you in on it. A reader that also asks for a code would have kept you out.", "condition": "globalVars.lodge_vestry_print" },
+            { "text": "You copied a door card from a pocket you never touched. Cards that answer any reader in range want a shielded wallet.", "condition": "globalVars.lodge_siobhan_clone_done" }
+          ] },
+          { "text": "Gwen Pryce: has her cloak hatch back. Her desk PC is still signed in on the counter.", "style": "entry", "condition": "globalVars.pq_ded_l_steward_handed" }
         ]
       }<% end %>
     ]
@@ -8406,6 +8420,8 @@ CREDITS
     "lodge_door_log_done": false,
     "lodge_door_log_tried": false,
     "lodge_siobhan_clone_done": false,
+    "lodge_se_bag": false,
+    "lodge_se_pin": false,
      "lodge_siobhan_push_owed": false,
      "lodge_card_copier_held": true,
     "siobhan_trick_done": false,
@@ -10163,6 +10179,12 @@ CREDITS
       "_why": "MCI G (plan 4.2): getting into Siobhan's PC (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
       "actions": [ { "type": "influence", "npc": "ded_l_secretary", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true, "doing": "unlocking her PC" } ]
     },
+    { "id": "t_lodge_se_bag_menon", "on": "item_unlocked", "where": { "itemId": "lodge_menon_bag" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_oduya", "on": "item_unlocked", "where": { "itemId": "lodge_oduya_briefcase" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_wrona", "on": "item_unlocked", "where": { "itemId": "lodge_wrona_duffel" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_quayle", "on": "item_unlocked", "where": { "itemId": "lodge_quayle_handbag" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_bag_hargreaves", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_tote" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_bag", "value": true } ] },
+    { "id": "t_lodge_se_pin", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_phone" }, "once": true, "actions": [ { "type": "set_global", "key": "lodge_se_pin", "value": true } ] },
     {
       "id": "t_lodge_taught_laptop",
       "on": "object_interacted",
