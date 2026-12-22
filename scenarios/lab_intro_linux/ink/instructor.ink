@@ -280,6 +280,10 @@ Pro tip: pressing Tab autocompletes filenames and commands. Type a few letters, 
     -> navigation_commands_menu
 + [Back to the command-line topics]
     -> command_line_followup
++ [Back to main menu]
+    -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === command_line_followup ===
 + {not navigation_commands} [Show me the navigation commands]
@@ -333,6 +337,10 @@ echo - prints text. "echo 'hello world'" displays text. Useful for testing and s
     -> file_manipulation_menu
 + [Back to the command-line topics]
     -> command_line_followup
++ [Back to main menu]
+    -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 === man_pages ===
 ~ man_pages_discussed = true
@@ -375,6 +383,10 @@ Many tools also have online documentation, but man pages are always available, e
     -> man_pages_menu
 + [Back to the command-line topics]
     -> command_line_followup
++ [Back to main menu]
+    -> linux_training_hub
++ [That's all for now]
+    -> end_session
 
 // ===========================================
 // VI EDITOR
@@ -1161,21 +1173,7 @@ Which part are you stuck on? I'll start with a nudge. Ask again if you need more
     Good. You can start now. Come back for any topic, or a hint, whenever you need one.
 }
 
-Remember: the best way to learn Linux is by doing. Read the challenges, try commands, make mistakes, figure out fixes. That's how you build real competence.
-
-Practical objectives:
-1. Practice basic command-line navigation and file manipulation
-2. Edit files with vi
-3. Use piping and redirection
-4. SSH between systems
-5. Use Hydra to crack weak SSH credentials
-6. Capture flags from compromised accounts
-
-The lab environment is yours to experiment in. Break things. It's a safe space for learning.
-
-{instructor_rapport >= 50:
-    You've asked great questions and engaged deeply with the material. That's exactly the right approach. You're going to do well.
-}
+Work through the lab sheet in order: files and vi first, then pipes, then SSH and Hydra. The flags are in the accounts you get into. The machines are yours to break.
 
 -> end_session
 
