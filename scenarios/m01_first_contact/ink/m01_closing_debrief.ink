@@ -778,7 +778,7 @@ Agent HaX: His defence team is spinning the excessive force angle. You have fiel
         Agent HaX: Agreed. Operation Shatter stopped, lives saved.
     }
     -> mission_end
-+ [He planned to kill 42 to 85 people. No sympathy.]
++ [He planned to kill people. No sympathy.]
     {player_launched_attack:
         Agent HaX: None deserved. Derek's done.
     - else:
