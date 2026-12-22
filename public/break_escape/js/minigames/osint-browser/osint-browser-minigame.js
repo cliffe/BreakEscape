@@ -1039,7 +1039,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 const newlyReady = res.readiness?.newlyReady || [];
                 if (newlyReady.length) {
                     window.gameAlert?.(readyToastText(newlyReady, this.params.social ? { social: this.params.social } : null),
-                        'success', readyToastTitle(this.params.social ? { social: this.params.social } : null), 6000);
+                        'success', readyToastTitle(this.params.social ? { social: this.params.social } : null), 6000, { hint: true });
                 }
             } else if (isHeld(this.globals, fact)) {
                 outcome = 'already';
