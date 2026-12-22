@@ -283,7 +283,8 @@ class ScenarioTimerUI {
         else r.track.removeAttribute?.('aria-valuetext');
       }
       if (r.reveal) {
-        // By code point; spaces stay and each hidden character is a dot, so the line keeps its width
+        // Spaces stay and each hidden character is a dot. The text is plain ASCII (at most 28 characters) in a
+        // monospaced pixel font, so the masked line is as wide as the full one
         const chars = Array.from(bar.revealText);
         const n = Math.floor(bar.fraction * chars.length);
         const shown = chars.map((c, i) => (i < n || c === ' ' ? c : '.')).join('');

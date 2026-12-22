@@ -23,7 +23,7 @@ def check_progress_bar(json_data)
 end
 
 # The most revealText characters: one line under the label in an 8px pixel font.
-PROGRESS_BAR_REVEAL_MAX = 32
+PROGRESS_BAR_REVEAL_MAX = 28
 
 # firstPauseGlobal and revealText. No message quotes revealText: it may be the flag it must not be.
 def progress_bar_global_and_text_issues(timer, where, json_data)
@@ -45,6 +45,8 @@ def progress_bar_global_and_text_issues(timer, where, json_data)
   field = "'#{where}/progressBar/revealText'"
   if !text.is_a?(String) || text.strip.empty? || text.length > PROGRESS_BAR_REVEAL_MAX
     issues << "❌ ERROR: #{field} must be a non-empty string of at most #{PROGRESS_BAR_REVEAL_MAX} characters."
+  elsif !text.match?(/\A[ -~]+\z/)
+    issues << "❌ ERROR: #{field} must be printable ASCII (space to ~) only."
   elsif text.downcase.include?('flag{') || progress_bar_flag_values(json_data).include?(text.strip.downcase)
     issues << "❌ ERROR: #{field} holds a VM flag. It reaches the browser from the start, so it must be a prop."
   end
