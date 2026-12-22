@@ -1,0 +1,13 @@
+{
+  "key": "e55dd4891c0045e3bc8359743f7eb9b5",
+  "npc": "narrator",
+  "text": "Derek's hands are empty. The launch device is yours. Backup reaches the front door, and you send him out to them.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m01_first_contact",
+  "source": "generate",
+  "generated": "2026-12-22",
+  "recorded_at": "2026-12-22T12:58:50Z"
+}
