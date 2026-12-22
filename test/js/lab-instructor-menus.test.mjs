@@ -264,6 +264,8 @@ const instructor = (lab, hubs, entry = 'start', before) => ({
     name: `${lab} ${hubs[0]}`, hubs, make: () => inkStory(lab, 'instructor'), entry, before,
 });
 const SWEPT = [
+    instructor('lab_malware_metasploit', ['malware_hub', 'malware_hub_menu']),
+    instructor('lab_intro_linux', ['linux_training_hub', 'linux_training_hub_menu']),
     instructor('lab_exploitation', ['exploitation_hub', 'exploitation_menu']),
     instructor('lab_post_exploitation', ['post_exploit_hub', 'post_exploit_menu']),
     instructor('lab_scanning', ['scanning_hub', 'scanning_menu']),
@@ -276,6 +278,8 @@ const SWEPT = [
     locksmith('lab_vulnerabilities'),
 ];
 const EXIT = /^That's (all|I need)/;
+// Choices that go back a level, by the labels these labs use
+const BACK = /^(Back\b|Got |Understood$|Makes sense$|Sounds powerful$|Clear walkthrough$|I've got the concept$|I'm ready to try it$|I'll learn the basics$|Thanks$)/;
 
 function open(lab) {
     const story = lab.make();
@@ -336,6 +340,8 @@ const FIRST_VISIT = {
     'lab_encoding_encryption crypto_hub': { choices: 21, points: 155 },
     'lab_feeling_blu guided_mode_hub': { choices: 31, points: 180 },
     'lab_feeling_blu ctf_mode_hub': { choices: 31, points: 180 },
+    'lab_malware_metasploit malware_hub': { choices: 37, points: 306 },
+    'lab_intro_linux linux_training_hub': { choices: 43, points: 410 },
 };
 
 for (const lab of SWEPT) {
@@ -345,7 +351,9 @@ for (const lab of SWEPT) {
         for (const hasPick of lab.locks ? [true, false] : [true]) {
             const given = new Map();
             const count = (tags, step) => {
-                for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t))) {
+                // Malware re-sends its task tag on every "ready"; the server ignores the repeat
+                const resent = lab.name.startsWith('lab_malware') ? 'complete_task:complete_instruction_task' : '';
+                for (const t of tags.filter(t => /^(give_item|complete_task|unlock_task)/.test(t) && t !== resent)) {
                     given.set(t, (given.get(t) || 0) + 1);
                     assert.equal(given.get(t), 1, `step ${step}: ${t} again`);
                 }
@@ -415,9 +423,13 @@ for (const lab of SWEPT) {
         for (const state of states) {
             story.state.LoadJson(state);
             if (atHub(lab, story)) continue;
-            const i = texts(story).findIndex(t => /^(Back |Got it$)/.test(t));
-            assert.ok(i >= 0, `no way back from ${JSON.stringify(texts(story))}`);
-            choose(story, i);
+            // A sub-topic may step back to its parent first, so allow a few levels
+            for (let hop = 0; hop < 3 && !atHub(lab, story); hop++) {
+                const main = texts(story).indexOf('Back to main menu');
+                const i = main >= 0 ? main : texts(story).findIndex(t => BACK.test(t));
+                assert.ok(i >= 0, `no way back from ${JSON.stringify(texts(story))}`);
+                choose(story, i);
+            }
             assert.ok(atHub(lab, story), `Back led to ${JSON.stringify(texts(story))}`);
         }
     });
@@ -470,7 +482,10 @@ test('encoding lab: both exits say nothing after the goodbye, and the menu is st
 });
 
 // The only words spoken on closing a chat from the main menu
-const FAREWELL = { 'lab_vulnerabilities vulnerability_hub': ['See you in the field, Agent.'] };
+const FAREWELL = {
+    'lab_vulnerabilities vulnerability_hub': ['See you in the field, Agent.'],
+    'lab_intro_linux linux_training_hub': ['See you in the field, Agent.'],
+};
 // Choices that move to another topic's menu on purpose
 const LINKS = new Set([
     'Tell me about DES', 'Tell me about AES', 'Tell me about GPG', 'Tell me about the sudo vulnerability',
@@ -478,8 +493,11 @@ const LINKS = new Set([
     'Tell me about reverse shells instead', 'What kinds of payloads are there?', 'Tell me more about msfconsole',
     'What about NAT and public IP addresses?', "What's a bind shell?", "What's a reverse shell?",
     'Tell me more about the causes',
+    'What are the main types?', 'Tell me about payloads', 'Walk me through creating a Trojan', 'What about detection?',
+    'Explain signature-based detection', 'Explain anomaly-based detection', 'Explain encoding', 'Explain template injection',
+    'Show me the navigation commands', 'How do I work with files?', 'How do I get help when stuck?',
+    'I want to see the full command reference', 'Show me file manipulation commands', "Let's talk about attacking SSH",
 ]);
-const WAY_BACK = /^(Back\b|Got it)/;
 
 for (const lab of SWEPT.filter(l => !l.locks)) {
     test(`${lab.name}: a goodbye is the last thing said`, () => {
@@ -495,7 +513,8 @@ for (const lab of SWEPT.filter(l => !l.locks)) {
                 if (!tags.includes('exit_conversation')) return;
                 closed++;
                 for (const l of lines) assert.ok(!prompts.has(l), `"${text}": menu prompt after the goodbye`);
-                if (EXIT.test(text)) assert.deepEqual(lines, FAREWELL[lab.name] || [], `"${text}"`);
+                // Linux puts a line of praise in front of its farewell once rapport is high
+                if (EXIT.test(text)) assert.deepEqual(lines.map(l => l.replace(/^You've demonstrated.*?(?=See you)/, '')), FAREWELL[lab.name] || [], `"${text}"`);
                 assert.ok(story.currentChoices.length, `"${text}": nothing to resume on`);
             });
         }
@@ -506,11 +525,10 @@ for (const lab of SWEPT.filter(l => !l.locks)) {
         const { story, states } = menus(lab);
         for (const state of states) {
             story.state.LoadJson(state);
-            // DES and AES answers go back to the symmetric menu, one level up
-            if (atHub(lab, story) || /^(des|aes)_explanation$/.test(knotOf(story))) continue;
+            if (atHub(lab, story)) continue;
             const knot = knotOf(story);
             texts(story).forEach((text, i) => {
-                if (WAY_BACK.test(text) || LINKS.has(text)) return;
+                if (BACK.test(text) || LINKS.has(text)) return;
                 story.state.LoadJson(state);
                 const { tags } = choose(story, i);
                 if (tags.includes('exit_conversation')) return;
@@ -519,3 +537,17 @@ for (const lab of SWEPT.filter(l => !l.locks)) {
         }
     });
 }
+
+test('encoding lab: DES and AES answers stay on their own questions, with a way to the symmetric menu', () => {
+    for (const [ask, question] of [['Tell me about DES', 'Why is 56-bit insufficient?'], ['Tell me about AES', "What's CBC mode?"]]) {
+        const story = inkStory('lab_encoding_encryption', 'instructor');
+        jump(story, 'crypto_hub');
+        pick(story, 'Symmetric key encryption');
+        pick(story, ask);
+        const own = texts(story);
+        pick(story, question);
+        assert.deepEqual(texts(story), own);
+        pick(story, 'Back to symmetric encryption');
+        assert.ok(texts(story).includes('Tell me about DES') && texts(story).includes('Tell me about AES'));
+    }
+});

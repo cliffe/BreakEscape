@@ -272,6 +272,10 @@ Historical importance, but don't use it for real security anymore. Superseded by
 
 OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
 
+-> des_explanation_menu
+
+=== des_explanation_menu ===
+
 + (asked_5) [Why is 56-bit insufficient?]
     { asked_5 == 1:
         ~ instructor_rapport += 8
@@ -290,9 +294,11 @@ OpenSSL command: `openssl enc -des-cbc -pbkdf2 -in file.txt -out file.enc`
     The `-d` flag specifies decryption. You'll be prompted for the password.
 
     Note: password and key aren't quite the same. The password is hashed with PBKDF2 to derive the actual encryption key.
++ [Back to symmetric encryption]
+    -> symmetric_menu
 + [Back to main menu]
     -> crypto_hub
-- -> symmetric_menu
+- -> des_explanation_menu
 
 === aes_explanation ===
 { aes_explanation == 1:
@@ -305,6 +311,10 @@ AES - Advanced Encryption Standard. The modern symmetric encryption standard.
 128-bit block cipher. Key sizes: 128, 192, or 256 bits. Uses substitution-permutation network - combination of substitution, permutation, mixing, and key addition.
 
 Fast, secure, widely supported. This is what you should be using for symmetric encryption.
+
+-> aes_explanation_menu
+
+=== aes_explanation_menu ===
 
 + (asked_6) [How much stronger is AES than DES?]
     { asked_6 == 1:
@@ -341,9 +351,11 @@ Fast, secure, widely supported. This is what you should be using for symmetric e
     ECB (Electronic Codebook) encrypts each block independently - same input always produces same output. Leaks pattern information.
 
     Always use CBC or more modern modes like GCM. Never use ECB for real data.
++ [Back to symmetric encryption]
+    -> symmetric_menu
 + [Back to main menu]
     -> crypto_hub
-- -> symmetric_menu
+- -> aes_explanation_menu
 
 // ===========================================
 // PUBLIC KEY CRYPTOGRAPHY
