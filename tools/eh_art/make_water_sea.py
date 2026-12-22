@@ -7,7 +7,19 @@ from PixelLab in-betweens of phase-shifted keys, after make_water_flow.py (the c
   python3 tools/eh_art/make_water_sea.py chain <dir> <name> "<action>" [--keys 4] [--rx 2] [--ry 2] [--pad-h H] [--seed S] [--prefix key]
   python3 tools/eh_art/make_water_sea.py wrap  <dir> <name> [--h 64] [--ywrap 1]
   python3 tools/eh_art/make_water_sea.py snap  <dir> <name> [--ramp sea|shore]
+  python3 tools/eh_art/make_water_sea.py fix   <dir> <name> <frame> [--dy -2]
   python3 tools/eh_art/make_water_sea.py sheet <dir> <name> <out.png> [--h 64] [--roll R]
+Shipped (sea_surface.png, shore_lap.png; keys and PixelLab raw frames in tools/eh_art/water_sources/sea/):
+  sea:   keys s11L --life 11; chain s11L a "<action>" --seed 4101 (action text not recorded); wrap s11L a; snap s11L a;
+         frames copied to s11L/ship; fix s11L ship 13 --dy -2 (the -1/-3 hitch at frames 12-14); sheet s11L ship sea_surface.png
+  shore: shore-keys sh1 --rng 3; chain sh1 a "<action>" --rx 4 --ry 1 --pad-h 32 --seed 2101 (action, rx and pad-h not
+         recorded: the raw frames are 256x32); wrap sh1 a --h 16 --ywrap 0; snap sh1 a --ramp shore;
+         sheet sh1 a shore_lap.png --h 16 --roll 1 (the full wash lands a frame after a sea crest reaches tile row 0)
+  Engine: LOOPS.shore 8 fps, not staggered (water-lap.js), so the wash keeps step with the sea's 16-frame swell.
+Tried and not shipped (22 Dec): style 4 (long thin crests) on a brick lattice (--brick, drift 2 px north and 2 px
+across a frame), with or without --life and --slope, and as two different swells (--pair, 4 px a frame): the stills
+broke the rows of lumps, but PixelLab's in-betweens of these thin sparse crests lost track (crests jump and vanish
+between frames, best-fit shifts wander), so they would flicker. Style 1 on the brick lattice keeps its full-width rows.
 seed: a transparent 64x64 layer over the painted sea, periodic along x (64) and down y (period rows, one cell repeated): one
 swell (a dark trough row ahead of it, a crest line with brighter middles, a short back slope behind it in the sea
 steps' painted #152633) and one faint ripple line, no dither. keys: key n is the seed (with --life R, the style 1 seed of rng R at crest life stage n) carried north (up, towards the
@@ -149,6 +161,72 @@ def sea_tile3(rnd, period=32, h=32, arcs=8):
     return im
 
 
+SLOPE4 = [0]   # 1: style 4 crests get a full 1-2 px back slope (more for PixelLab to hold on to); set by --slope
+
+
+def sea_tile4(rnd, period=32, h=32, n=None):
+    """Long thin crests of uneven length with gaps (two or three per cell at their own heights, each a trough pixel
+    ahead and a crest line, a back slope only under their brighter middles), a faint ripple and a few glints. Laid
+    as a brick lattice by cmd_seed (the second row half a tile across), so no lump sits in a straight row.
+    n (key 0-3) moves a life stage along each crest: dim, normal, bright, breaking up."""
+    im = Image.new("RGBA", (W, h), CLEAR)
+    px = im.load()
+    slope = SLOPE4[0]
+    y0 = rnd.randrange(4, 8)
+    x0 = rnd.randrange(W)
+    segs, x = [], x0
+    for s in range(rnd.choice((2, 3))):
+        ln = rnd.randrange(18, 40)
+        segs.append((x, ln, (y0 + s * rnd.choice((7, 9, 11))) if s else y0))
+        x += ln + rnd.randrange(4, 12)
+    for s, (sx, ln, sy) in enumerate(segs):
+        ph = rnd.uniform(0, 6.28)
+        for i in range(ln):
+            xx = (sx + i) % W
+            st = 1 if n is None else (n + (i * 4) // ln + s) % 4
+            edge = min(i, ln - 1 - i)
+            if st == 3 and (i * 7 + s) % 5 < 2:
+                continue                                         # breaking up: holes in the line
+            y = sy + int(round(0.8 * math.sin(2 * math.pi * i / ln + ph)))
+            lvl = (1 if edge >= 4 else 0) + {0: -1, 1: 0, 2: 1, 3: 0}[st]
+            px[xx, (y - 1) % h] = TROUGH + (255,)
+            px[xx, y % h] = (CREST[min(2, lvl)] if lvl >= 0 else SLOPE) + (255,)
+            if (edge >= 2 if slope else edge >= 5 and lvl >= 1 and (i // 3) % 2 == 0):
+                px[xx, (y + 1) % h] = SLOPE + (255,)
+                if slope and edge >= 6 and lvl >= 1:
+                    px[xx, (y + 2) % h] = SLOPE + (255,)
+    y1 = y0 + period // 2 + rnd.choice((-1, 0, 1))                # faint ripple half a period behind
+    rx, rl = rnd.randrange(W), rnd.randrange(10, 20)
+    for i in range(rl):
+        if i % 6 != 5:
+            px[(rx + i) % W, y1 % h] = CREST[0] + (255,)
+    for g in range(2):                                             # glints
+        gx, gy = rnd.randrange(W), y0 + rnd.choice((2, 3, 14, 15))
+        if n is None or (n + g) % 4 in (1, 2):
+            for i in range(2):
+                px[(gx + i) % W, gy % h] = CREST[2] + (255,)
+    return im
+
+
+def brick(cell, half=None, cell2=None):
+    """Cell (64 x period) repeated down 64 rows, every other row moved half a tile across (half), or every other
+    row a second, different cell (cell2)."""
+    t = Image.new("RGBA", (W, 64), CLEAR)
+    for j, y in enumerate(range(0, 64, cell.height)):
+        c = cell2 if cell2 is not None and j % 2 else cell
+        c = roll_x(c, (W // 2) * (j % 2)) if half else c
+        t.paste(c, (0, y))
+    return t
+
+
+def roll_x(im, dx):
+    dx %= im.width
+    out = Image.new(im.mode, im.size)
+    out.paste(im, (dx, 0))
+    out.paste(im, (dx - im.width, 0))
+    return out
+
+
 def roll_y(im, dy):
     out = Image.new(im.mode, im.size)
     out.paste(im, (0, dy))
@@ -214,25 +292,27 @@ def tiled2(im, rx, ry, pad_h=0):
 def cmd_seed(a):
     d = Path(a.dir)
     d.mkdir(parents=True, exist_ok=True)
-    cell = {1: sea_tile, 2: sea_tile2, 3: sea_tile3}[a.style](random.Random(a.rng), a.period, a.period)
-    t = Image.new("RGBA", (W, 64), CLEAR)                # the cell repeated down y, so a roll of period rows closes the loop
-    for y in range(0, 64, a.period):
-        t.paste(cell, (0, y))
-    t.save(d / "seed.png")
+    fn = {1: sea_tile, 2: sea_tile2, 3: sea_tile3, 4: sea_tile4}[a.style]
+    cell = fn(random.Random(a.rng), a.period, a.period)
+    cell2 = fn(random.Random(a.rng + 1000), a.period, a.period) if a.pair else None
+    brick(cell, a.brick, cell2).save(d / "seed.png")     # the cell repeated down y, so a roll of period rows closes the loop
     print("wrote", d / "seed.png")
 
 
 def cmd_keys(a):
     d = Path(a.dir)
     s = Image.open(d / "seed.png").convert("RGBA")
+    travel = 64 if a.pair else a.period                  # two different swells: the loop carries the whole tile
     for n in range(a.keys + 1):
-        if a.life is not None:                           # style 1 redrawn with crest life stage n (key 4 = key 0)
-            cell = sea_tile(random.Random(a.life), a.period, a.period, n % a.keys)
-            s = Image.new("RGBA", (W, 64), CLEAR)
-            for y in range(0, 64, a.period):
-                s.paste(cell, (0, y))
-        roll_y(s, -(n * a.period // a.keys) % s.height).save(d / f"key{n}.png")
-    print("keys 0 ..", a.keys, "step", a.period // a.keys, "rows north")
+        if a.life is not None:                           # redrawn with crest life stage n (key 4 = key 0)
+            fn = sea_tile4 if a.style == 4 else sea_tile
+            c2 = fn(random.Random(a.life + 1000), a.period, a.period, (n + 2) % a.keys) if a.pair else None
+            s = brick(fn(random.Random(a.life), a.period, a.period, n % a.keys), a.brick, c2)
+        k = roll_y(s, -(n * travel // a.keys) % s.height)
+        if a.brick:                                      # brick lattice: repeats under (W/2, -period), so drift across too
+            k = roll_x(k, a.brick * n * (W // 2) // a.keys)
+        k.save(d / f"key{n}.png")
+    print("keys 0 ..", a.keys, "step", travel // a.keys, "rows north", f"and {a.brick * W // 2 // a.keys} px across" if a.brick else "")
 
 
 def cmd_shore_keys(a):
@@ -320,6 +400,15 @@ def cmd_snap(a):
     print("snapped", o)
 
 
+def cmd_fix(a):
+    """Loop repair: frame `frame` of <dir>/<name> becomes frame `frame - 1` rolled dy rows (a script roll of PixelLab's
+    own neighbouring frame), to take out a one-pixel hitch in an otherwise even scroll."""
+    o = Path(a.dir) / a.name
+    prev = Image.open(o / f"f{(a.frame - 1) % FRAMES:02d}.png").convert("RGBA")
+    roll_y(prev, a.dy % prev.height).save(o / f"f{a.frame:02d}.png")
+    print(f"f{a.frame:02d} = f{(a.frame - 1) % FRAMES:02d} rolled {a.dy} rows")
+
+
 def cmd_sheet(a):
     o = Path(a.dir) / a.name
     fr = [Image.open(p).convert("RGBA") for p in sorted(o.glob("f[0-9][0-9].png"))]
@@ -334,10 +423,17 @@ def cmd_sheet(a):
 ap = argparse.ArgumentParser()
 sub = ap.add_subparsers(dest="cmd", required=True)
 p = sub.add_parser("seed"); p.add_argument("dir"); p.add_argument("--rng", type=int, default=7)
-p.add_argument("--period", type=int, default=32); p.add_argument("--style", type=int, default=2, help="1 whole crest lines, 2 broken fronts, 3 scattered arcs")
+p.add_argument("--period", type=int, default=32); p.add_argument("--style", type=int, default=2, help="1 whole crest lines, 2 broken fronts, 3 scattered arcs, 4 long thin crests")
+p.add_argument("--brick", type=int, default=0, help="1 or -1: second row half a tile across (keys must get the same)")
+p.add_argument("--slope", type=int, default=0, help="1: style 4 crests with a full back slope")
+p.add_argument("--pair", type=int, default=0, help="1: the second row is a different swell (rng + 1000)")
 p.set_defaults(func=cmd_seed)
 p = sub.add_parser("keys"); p.add_argument("dir"); p.add_argument("--keys", type=int, default=4)
-p.add_argument("--life", type=int, default=None, help="rng of a style 1 seed: redraw each key at its crest life stage")
+p.add_argument("--life", type=int, default=None, help="rng of a style 1 or 4 seed: redraw each key at its crest life stage")
+p.add_argument("--style", type=int, default=1, help="style of the --life seed (1 or 4)")
+p.add_argument("--brick", type=int, default=0, help="1 or -1: brick lattice, drift W/2 across per loop (+1 east)")
+p.add_argument("--slope", type=int, default=0, help="1: style 4 crests with a full back slope")
+p.add_argument("--pair", type=int, default=0, help="1: two different swells, the loop travels 64 rows (4 px a frame)")
 p.add_argument("--period", type=int, default=32); p.set_defaults(func=cmd_keys)
 p = sub.add_parser("shore-keys"); p.add_argument("dir"); p.add_argument("--rng", type=int, default=7); p.set_defaults(func=cmd_shore_keys)
 p = sub.add_parser("chain"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("action")
@@ -347,8 +443,11 @@ p.add_argument("--seed", type=int, default=None); p.set_defaults(func=cmd_chain)
 p = sub.add_parser("wrap"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("--h", type=int, default=64)
 p.add_argument("--ywrap", type=int, default=1, help="0 for the shore (its field is padded, not two copies)"); p.set_defaults(func=cmd_wrap)
 p = sub.add_parser("snap"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("--ramp", default="sea"); p.set_defaults(func=cmd_snap)
+p = sub.add_parser("fix"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("frame", type=int)
+p.add_argument("--dy", type=int, default=-2); p.set_defaults(func=cmd_fix)
 p = sub.add_parser("sheet"); p.add_argument("dir"); p.add_argument("name"); p.add_argument("out")
 p.add_argument("--h", type=int, default=64); p.add_argument("--roll", type=int, default=0); p.set_defaults(func=cmd_sheet)
 if __name__ == "__main__":
     a = ap.parse_args()
+    SLOPE4[0] = getattr(a, "slope", 0)
     a.func(a)

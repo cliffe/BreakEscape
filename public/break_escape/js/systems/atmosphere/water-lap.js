@@ -43,7 +43,8 @@ export const MAX_ELLIPSE_W = MAX_TEXTURE_PX / FRAMES;   // an ellipse's canvas h
 // staggered, every tile shows frame t
 export const LOOPS = {
     sea:     { key: 'atmo_water_sea',     url: 'atmosphere/water/sea_surface.png',  fw: 64, fh: 64, fps: 8, stagger: false },
-    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 6, stagger: true },
+    // the wash runs in step with the sea swell (one crest reaches the kerb per 16-frame loop at 8 fps), whole kerb at once
+    shore:   { key: 'atmo_water_shore',   url: 'atmosphere/water/shore_lap.png',    fw: 64, fh: 16, fps: 8, stagger: false },
     // the flow scrolls about 4 px east a frame (64 px over 16), so every tile shows frame t and the joins are seamless
     channel: { key: 'atmo_water_channel', url: 'atmosphere/water/channel_flow.png', fw: 64, fh: 24, fps: 8, stagger: false },
     // drawn for one 100 x 32 ellipse rect (the lodge font): drip ripples and a rim slosh
